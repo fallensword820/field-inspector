@@ -924,6 +924,13 @@ async function matApply(it,fn){it.mats=fn([...matsOf(it)]);
 async function refsCard(s){if(!(s.refs||[]).length)return '';const a=[];
   for(const [ri,r] of s.refs.entries())a.push(`<label class="refrow"><input type="checkbox" data-refon="${ri}" ${r.off?'':'checked'}>${r.pid?`<img alt="" src="${await photoURL(r.pid)}">`:''}<span>${esc(r.caption||'Photo')}</span></label>`);
   return `<details class="card cmts" data-det="refs_${s.id}"${OPEN.has('refs_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${s.refs.filter(r=>!r.off).length} of ${s.refs.length} on)</summary>${a.join('')}</details>`}
+async function headCard(s){const D=await designOf(S.insp),pid=headPid(s,D),own=!!s.hphoto;
+  return `<details class="card cmts" data-det="hp_${s.id}"${OPEN.has('hp_'+s.id)||own?' open':''}><summary>Section header photo${pid?'':' (none)'}</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+   ${pid?`<img alt="Section header photo" src="${await photoURL(pid)}" style="border-radius:10px;max-height:220px;object-fit:cover">`:''}
+   <div class="muted">${own?'Prints under the section heading in the report.':pid?'From the template. Pick your own to replace it in this report.':'Prints under the section heading in the report, e.g. a wide shot of the room.'}</div>
+   <div class="row"><label class="btn small grow" for="hpc_${s.id}">Camera</label><label class="btn small grow" for="hpg_${s.id}">Gallery</label>${own?`<button class="btn small" data-a="hpdel">Remove</button>`:pid?`<button class="btn small" data-a="hpoff">Hide</button>`:''}</div>
+   ${s.hphoto===false?'<button class="linkbtn" data-a="hpon">Show the template\'s photo again</button>':''}
+   <input type="file" id="hpc_${s.id}" data-hphoto accept="image/*" capture="environment" hidden><input type="file" id="hpg_${s.id}" data-hphoto accept="image/*" hidden></div></details>`}
 async function vSection(){
   const i=S.insp,s=i.sections[S.sec];
   const parts=[];
@@ -949,7 +956,7 @@ async function vSection(){
   }
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} rated`,'back',`<button class="iconbtn" data-a="allS" aria-label="Mark unrated items satisfactory" title="Mark unrated items Satisfactory" style="font-size:14px;font-weight:700;width:auto;padding:0 8px">All S</button><button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
-  `<main><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
+  `<main><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${await headCard(s)}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button><button class="btn primary" data-a="next" ${S.sec>=i.sections.length-1?'disabled':''}>Next &#8594;</button></nav>`;
 }
@@ -966,12 +973,16 @@ const BLOCKS={head:'Item name & rating',mat:'Material / type',cmt:'Comments',not
 const PHOTO={S:{per:3,w:200,h:160,label:'Small',sub:'3 per row'},M:{per:2,w:300,h:240,label:'Medium',sub:'2 per row'},L:{per:1,w:560,h:420,label:'Large',sub:'1 per row'}};
 const RCOL={S:'#2E7D4F',M:'#A86A00',D:'#B3261E',NI:'#5F6B77',NP:'#5F6B77'};
 const TEXT={S:{pt:10,l:'Small',sub:'10 pt'},M:{pt:11,l:'Normal',sub:'11 pt'},L:{pt:12,l:'Large',sub:'12 pt'},XL:{pt:14,l:'Extra large',sub:'14 pt'}};
-const DESIGN0={summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
+const HPH={S:{w:280,h:190,l:'Small'},M:{w:440,h:300,l:'Medium'},L:{w:640,h:420,l:'Large'}};
+const DESIGN0={hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 const ovFrom=t=>{const o=(t&&t.overview)||{};return {intro:o.intro!=null?o.intro:REP.intro,walkthrough:o.walkthrough!=null?o.walkthrough:REP.walkthrough,refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
 async function overviewOf(insp){return ovFrom((await DB.all('templates')).find(x=>x.name===insp.templateName))}
-async function designOf(insp){const t=(await DB.all('templates')).find(x=>x.name===insp.templateName);return designFrom(t||{design:insp.design})}
+async function designOf(insp){const t=(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});
+  d.hp={};for(const x of (t&&t.sections)||[])if(x.hphoto)d.hp[x.name]=x.hphoto;return d}
+/* Section header photo: this inspection's own, else the one saved in the template */
+const headPid=(s,D)=>s.hphoto===false?null:s.hphoto||(D.hp&&D.hp[baseName(s)])||null;
 const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
 const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||(it.mat||[]).length;
 function bandHTML(text,D){const a='#'+D.accent;return D.headStyle==='bar'?`<div class="rband" style="background:${a}">${esc(text)}</div>`:`<div class="rband text" style="color:${a};border-color:${a}">${esc(text)}</div>`}
@@ -989,7 +1000,8 @@ async function sectionHTML(s,D){
   if(on.length){refs=`<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div>${on.filter(x=>!x.pid&&x.caption).map(x=>`<p style="margin:4px 0">${esc(x.caption)}</p>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}</div>`}
   let items='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));items+=itemHTML(it,D,urls)}
-  return bandHTML(s.name,D)+(D.refsPos==='top'?refs+items:items+refs)}
+  const hp=headPid(s,D);const head=hp?`<div style="text-align:center;margin:0 0 10px"><img alt="" src="${await photoURL(hp)}" style="max-width:${Math.round(HPH[D.hph||'M'].w/6.4)}%;max-height:${HPH[D.hph||'M'].h}px;border-radius:4px"></div>`:'';
+  return bandHTML(s.name,D)+head+(D.refsPos==='top'?refs+items:items+refs)}
 /* Sample photo for the layout preview */
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
 function vDesign(){const t=S.tpl,D=designFrom(t);
@@ -1014,6 +1026,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
    <div class="muted">Always-in-report comments &amp; photos</div>${seg('refsPos',[['top','Top of section'],['bottom','Bottom of section']])}
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
+   <div class="muted">Section header photo size</div>${seg('hph',Object.entries(HPH).map(([k,v])=>[k,v.l]))}
    <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
    <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}</div>
   <button class="btn" data-a="dzreset">Reset to default</button></div>
@@ -1048,7 +1061,7 @@ async function vTemplates(){
   <button class="btn primary block" data-a="newtpl">+ New blank template</button></main>`;
 }
 const REFURL={};
-async function vTplEdit(){for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
+async function vTplEdit(){for(const s of S.tpl.sections)if(s.hphoto)REFURL[s.hphoto]=await photoURL(s.hphoto);for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   return topbar('Edit template',t.name)+`<main>
@@ -1072,6 +1085,9 @@ function vTplEditSync(){
         <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button></div></div>`).join('')}
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div></div>`:''}`).join('')}
     <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
+    <div class="row" style="gap:8px;align-items:center;margin:4px 0">${s.hphoto?`<img alt="" src="${REFURL[s.hphoto]||''}" style="width:64px;height:44px;object-fit:cover;border-radius:6px">`:''}
+     <label class="btn small" for="thp_${s.id}">${s.hphoto?'Change header photo':'+ Header photo'}</label>${s.hphoto?`<button class="mini" data-a="thpdel" data-si="${si}" aria-label="Remove header photo">&times;</button>`:''}
+     <input type="file" id="thp_${s.id}" data-thphoto="${si}" accept="image/*" hidden></div>
     <details class="cmts" data-det="tlk_${s.id}"${OPEN.has('tlk_'+s.id)?' open':''}><summary>Code links (${(s.links||[]).length})</summary>
      <div class="muted" style="margin:4px 0">Links shown at the top of this section during an inspection. Tap one to open the code book page.</div>
      ${(s.links||[]).map((l,li)=>`<div class="tplitem" style="flex-wrap:wrap"><input type="text" id="tlt_${s.id}_${li}" data-tlk="${si}:${li}:t" value="${esc(l.t)}" placeholder="Label, e.g. Ch. 6 Wall Construction" style="flex:1 1 60%"><a class="mini" href="${esc(l.u)}" target="_blank" rel="noopener" aria-label="Open link" style="display:grid;place-items:center;text-decoration:none">&#8599;</a><button class="mini" data-a="tlkdel" data-si="${si}" data-li="${li}" aria-label="Remove link">&times;</button>
@@ -1172,7 +1188,7 @@ function addCopy(base){
   const at=same.length?same[same.length-1][1]+1:secs.length;secs.splice(at,0,ns);return at;
 }
 async function exportInspection(insp){
-  const ids=[insp.cover,...insp.sections.flatMap(s=>[...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])])].filter(Boolean);
+  const ids=[insp.cover,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])])].filter(Boolean);
   const photos={};for(const p of ids){const r=await DB.get('photos',p);if(r)photos[p]=await photoOut(r)}
   const name=`${insp.info.date||today()} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()}.inspection.json`;
   await saveFile(name,{format:'field-inspector/inspection',version:1,exportedAt:new Date().toISOString(),inspection:insp,photos});
@@ -1347,6 +1363,7 @@ async function exportWord(insp){
   /* ---- Sections ---- */
   for(const s of insp.sections){
     body.push(band(s.name,{pageBreakBefore:D.newPage}));
+    {const hp=headPid(s,D);const ph=hp&&await DB.get('photos',hp);const z=HPH[D.hph||'M'];if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:200},children:[await fit(ph.blob,z.w,z.h)]}))}
     const on=(s.refs||[]).filter(x=>!x.off),rph=on.filter(x=>x.pid),rtx=on.filter(x=>!x.pid&&(x.caption||'').trim());
     const refBlock=async()=>{if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:Z(24)})]})];
       for(const x of rtx)out.push(...lines(x.caption));out.push(...await photoGrid(rph.map(x=>x.pid),rph.map(x=>x.caption)));return out};
@@ -1459,7 +1476,7 @@ $app.addEventListener('click',async e=>{
   case 'secedit':S.secEdit=!S.secEdit;render();break;
   case 'secup':{const x=S.insp.sections,k=+b.dataset.ix;if(k>0){[x[k-1],x[k]]=[x[k],x[k-1]];await saveInsp();await rerender()}break}
   case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`)))break;
-    for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();toast(`${s.name} deleted`);break}
+    if(s.hphoto)await DB.del('photos',s.hphoto);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();toast(`${s.name} deleted`);break}
   case 'dupitem':{const s=S.insp.sections[S.sec];const it=s.items.find(x=>x.id===b.dataset.item);const base=itemBase(it);
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){same[0].name=base+' 1';same[0].base=base}
@@ -1485,7 +1502,7 @@ $app.addEventListener('click',async e=>{
     document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('[data-dup]').onclick=async()=>{o.remove();const ix=addCopy(baseName(s));await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`)};
     o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove')))return;
-      for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
+      if(s.hphoto)await DB.del('photos',s.hphoto);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;s.name=n;await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
     const ix=it.picked.findIndex(p=>p.text===c.t);
@@ -1556,11 +1573,11 @@ $app.addEventListener('click',async e=>{
   case 'multicam':openCamera(findItem(b.dataset.item));break;
   case 'markup':openMarkup(findItem(b.dataset.item),b.dataset.pid);break;
   case 'export':await saveInsp();await exportInspection(S.insp);break;
-  case 'word':{await saveInsp();const i=S.insp;let n=i.cover?1:0;for(const s of i.sections){n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
+  case 'word':{await saveInsp();const i=S.insp;let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){if(headPid(s,DD))n++;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
     n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;WP.open(n);
     try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}break}
   case 'backup':await exportAll();break;
-  case 'delinsp':if(await ask('Delete this inspection and its photos from this device? This cannot be undone.')){for(const s of S.insp.sections)for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);if(S.insp.cover)await DB.del('photos',S.insp.cover);await DB.del('inspections',S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
+  case 'delinsp':if(await ask('Delete this inspection and its photos from this device? This cannot be undone.')){for(const s of S.insp.sections)if(s.hphoto)await DB.del('photos',s.hphoto);for(const s of S.insp.sections)for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);if(S.insp.cover)await DB.del('photos',S.insp.cover);await DB.del('inspections',S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);S.openCmt=null;go('tpl');break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
@@ -1568,6 +1585,10 @@ $app.addEventListener('click',async e=>{
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
   case 'orefdel':{if(!(await ask('Remove this from the overview page?','Remove')))break;S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tovreset':{const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
+  case 'hpdel':{const s=S.insp.sections[S.sec];if(!(await ask('Remove the header photo for this section?','Remove')))break;await DB.del('photos',s.hphoto);delete s.hphoto;await saveInsp();await rerender();break}
+  case 'hpoff':{S.insp.sections[S.sec].hphoto=false;await saveInsp();await rerender();break}
+  case 'hpon':{delete S.insp.sections[S.sec].hphoto;await saveInsp();await rerender();break}
+  case 'thpdel':{const sec=S.tpl.sections[+b.dataset.si];delete sec.hphoto;await rerender();break}
   case 'trefaddtxt':{const sec=S.tpl.sections[+b.dataset.si];(sec.refs=sec.refs||[]).push({pid:null,caption:''});OPEN.add('tref_'+sec.id);await rerender();
     document.getElementById(`trc_${sec.id}_${sec.refs.length-1}`)?.focus();break}
   case 'tlkadd':{const sec=S.tpl.sections[+b.dataset.si];(sec.links=sec.links||[]).push({t:'',u:''});OPEN.add('tlk_'+sec.id);await rerender();document.getElementById(`tlt_${sec.id}_${sec.links.length-1}`)?.focus();break}
@@ -1613,6 +1634,10 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.tref!==undefined&&t.files.length){const sec=S.tpl.sections[+t.dataset.tref];sec.refs=sec.refs||[];
     for(const f of t.files){const blob=await shrinkImage(f,1600,0.8);const id='ref-'+uid();await DB.put('photos',{id,blob,ref:true});sec.refs.push({pid:id,caption:''})}
     await rerender();toast('Photo added. Add a caption if you like, then Save template.');return}
+  if(t.dataset.hphoto!==undefined&&t.files.length){const s=S.insp.sections[S.sec];const blob=await shrinkImage(t.files[0],1600,0.8);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
+    if(s.hphoto)await DB.del('photos',s.hphoto);s.hphoto=id;await saveInsp();await rerender();t.value='';toast('Header photo set');return}
+  if(t.dataset.thphoto!==undefined&&t.files.length){const sec=S.tpl.sections[+t.dataset.thphoto];const blob=await shrinkImage(t.files[0],1600,0.8);const id='ref-'+uid();await DB.put('photos',{id,blob,ref:true});
+    sec.hphoto=id;await rerender();t.value='';toast('Header photo added. Tap Save template to keep it.');return}
   if(t.dataset.cover!==undefined&&t.files.length){const blob=await shrinkImage(t.files[0],1600,0.8);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();await rerender();toast('Cover photo set');return}
   if(t.dataset.photo&&t.files.length){const it=findItem(t.dataset.photo);if(t.files.length>1)toast(`Adding ${t.files.length} photos…`);
