@@ -255,7 +255,7 @@ const CM={
 const commentsFor=n=>[...(CM[n]||[]),...GEN];
 function makeStdTemplate(){
   return {id:'tpl-standard',name:'Standard Residential',updatedAt:Date.now(),
-    sections:STD.map(([n,items])=>({id:uid(),name:n,items:items.map(i=>({id:uid(),name:i,comments:commentsFor(i)}))}))};
+    sections:STD.map(([n,items])=>({id:uid(),name:n,items:items.map(i=>({id:uid(),name:i,comments:commentsFor(i),mats:MATS[i]?[...MATS[i]]:undefined}))}))};
 }
 /* Pre-Drywall Inspection template. Code references use 2018 IRC section numbering
    (the base of the 2020 Indiana Residential Code). Each item: [name, [comments...]] */
@@ -500,11 +500,83 @@ const PD=[
 ];
 function makePreDrywallTemplate(){
   return {id:'tpl-predrywall',name:'Pre-Drywall Inspection',updatedAt:Date.now(),
-    sections:PD.map(([n,items])=>({id:uid(),name:n,items:items.map(([i,c])=>({id:uid(),name:i,comments:[...c,...PD_GEN]}))}))};
+    sections:PD.map(([n,items])=>({id:uid(),name:n,items:items.map(([i,c])=>({id:uid(),name:i,comments:[...c,...PD_GEN],mats:MATS[i]?[...MATS[i]]:undefined}))}))};
 }
 /* New inspection item from a template item */
-const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:[],photos:[],comments:[...(ti.comments||[])]});
+const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:[],photos:[],mat:[],mats:ti.mats?[...ti.mats]:undefined,comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>({id:uid(),name:name||ts.name,base:ts.name,items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))});
+/* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
+const MATS={
+ 'Driveway':['Concrete','Asphalt','Gravel','Pavers','Dirt'],
+ 'Walkways':['Concrete','Pavers','Brick','Stone','Gravel'],
+ 'Patio':['Concrete','Pavers','Brick','Stone','Wood'],
+ 'Decks, porches & balconies':['Wood','Pressure-treated wood','Composite','Concrete','PVC'],
+ 'Exterior steps & railings':['Concrete','Wood','Brick','Metal','Composite'],
+ 'Fences & retaining walls':['Wood','Vinyl','Chain link','Concrete block','Stone','Timber'],
+ 'Roof covering':['Asphalt shingle','Architectural shingle','Metal','Rolled roofing','Slate','Tile','Wood shake','Membrane (EPDM/TPO)'],
+ 'Flashing':['Aluminum','Galvanized steel','Copper','Rubber boot'],
+ 'Gutters & downspouts':['Aluminum','Vinyl','Galvanized steel','Copper','None'],
+ 'Skylights':['Fixed','Venting','Tubular'],
+ 'Chimney (exterior)':['Brick','Stone','Metal','Siding-clad','Concrete block'],
+ 'Roof vents & penetrations':['Ridge vent','Box vents','Turbine','Power vent','Gable vents'],
+ 'Siding / cladding':['Brick','Vinyl','Metal','Wood','Composite','Concrete','Fiber cement','Stucco','Stone','Aluminum'],
+ 'Trim, soffit & fascia':['Aluminum','Vinyl','Wood','Composite','Fiber cement'],
+ 'Exterior doors':['Steel','Wood','Fiberglass','Sliding glass','Storm door'],
+ 'Windows (exterior)':['Vinyl','Wood','Aluminum','Clad wood','Fiberglass','Double hung','Single hung','Casement','Slider','Fixed'],
+ 'Windows (interior)':['Vinyl','Wood','Aluminum','Double hung','Single hung','Casement','Slider','Fixed'],
+ 'Foundation walls':['Poured concrete','Concrete block','Stone','Brick','Wood'],
+ 'Basement / crawlspace':['Full basement','Partial basement','Crawlspace','Slab'],
+ 'Floor structure':['Dimensional lumber','I-joists','Floor trusses','Concrete'],
+ 'Columns & beams':['Steel','Wood','LVL','Masonry','Adjustable steel posts'],
+ 'Wall structure':['Wood frame','Masonry','Steel'],
+ 'Roof framing & sheathing':['Rafters','Trusses','Plywood','OSB','Plank'],
+ 'Insulation':['Fiberglass batt','Blown fiberglass','Cellulose','Spray foam','Rock wool','Vermiculite'],
+ 'Attic ventilation':['Ridge','Soffit','Gable','Box','Power'],
+ 'Attic access':['Scuttle hatch','Pull-down stairs','Walk-up stairs'],
+ 'Service entrance & meter':['Overhead','Underground'],
+ 'Main panel':['100 amp','150 amp','200 amp','Breakers','Fuses'],
+ 'Sub-panels':['Breakers','Fuses'],
+ 'Branch wiring':['Copper NM (Romex)','Aluminum','Knob & tube','Armored (BX/MC)','Conduit'],
+ 'Water supply piping':['Copper','PEX','CPVC','Galvanized','Polybutylene','PVC'],
+ 'Drain, waste & vent':['PVC','ABS','Cast iron','Galvanized','Copper'],
+ 'Water heater':['Gas','Electric','Propane','Tankless','Heat pump','Oil'],
+ 'Fuel / gas lines':['Black iron','CSST','Copper','Propane'],
+ 'Well equipment':['Submersible pump','Jet pump','Pressure tank'],
+ 'Heating equipment':['Gas forced air','Electric forced air','Heat pump','Boiler','Electric baseboard','Propane','Oil'],
+ 'Cooling equipment':['Central air','Heat pump','Ductless mini-split','Window units','None'],
+ 'Ductwork & distribution':['Sheet metal','Flex duct','Ductboard'],
+ 'Fireplace / wood stove':['Masonry fireplace','Prefab (zero clearance)','Wood stove','Gas insert','Gas logs','Pellet stove'],
+ 'Walls & ceilings':['Drywall','Plaster','Paneling'],
+ 'Walls & ceiling':['Drywall','Plaster','Paneling'],
+ 'Floors':['Carpet','Hardwood','Laminate','Vinyl / LVP','Tile','Concrete'],
+ 'Floor':['Carpet','Hardwood','Laminate','Vinyl / LVP','Tile','Concrete'],
+ 'Interior doors':['Hollow core','Solid wood','Pocket','Bi-fold'],
+ 'Door':['Hollow core','Solid wood','Pocket','Bi-fold'],
+ 'Cabinets & countertops':['Laminate','Granite','Quartz','Solid surface','Butcher block','Tile'],
+ 'Range / cooktop / oven':['Gas','Electric','Induction'],
+ 'Tub / shower':['Fiberglass','Acrylic','Tile','Cast iron','Steel'],
+ 'Garage door':['Steel','Wood','Aluminum','Fiberglass'],
+ 'Garage floor':['Concrete','Gravel'],
+ 'Dryer vent':['Rigid metal','Semi-rigid metal','Foil flex','Vinyl flex'],
+ 'Weather-resistive barrier':['House wrap','Felt paper','ZIP System sheathing','Fluid-applied'],
+ 'Window & door flashing':['Flashing tape','Metal flashing','Sill pan'],
+ 'Sill plate':['Treated lumber','Untreated lumber'],
+ 'Anchor bolts':['J-bolts','Anchor straps','Wedge anchors'],
+ 'Crawlspace':['Vented','Unvented (conditioned)'],
+ 'Joists & beams':['Dimensional lumber','I-joists','Floor trusses','LVL','Steel beam'],
+ 'Subfloor':['OSB','Plywood','AdvanTech'],
+ 'Studs':['2x4','2x6','Steel'],
+ 'Headers':['Dimensional lumber','LVL','Insulated header'],
+ 'Wall bracing & sheathing':['OSB','Plywood','ZIP System','Foam board','Let-in bracing'],
+ 'Trusses & rafters':['Trusses','Rafters'],
+ 'Roof sheathing':['OSB','Plywood','ZIP System'],
+ 'Insulation installation':['Fiberglass batt','Open-cell spray foam','Closed-cell spray foam','Blown-in','Rock wool'],
+ 'Gas piping':['Black iron','CSST','Copper'],
+ 'Duct installation & support':['Sheet metal','Flex duct','Ductboard'],
+ 'Dryer exhaust':['Rigid metal','Semi-rigid metal','Foil flex','Vinyl flex'],
+ 'Panel location & clearance':['100 amp','150 amp','200 amp']
+};
+const matsOf=it=>it.mats||MATS[itemBase(it)]||MATS[it.name]||[];
 const itemBase=it=>it.base||it.name.replace(/\s+\d+$/,'');
 const baseName=s=>s.base||s.name.replace(/\s+\d+$/,'');
 
@@ -684,6 +756,14 @@ function vInspection(){
   </main>`;
 }
 
+function matChips(it){const list=matsOf(it),sel=it.mat||[],edit=S.matEdit===it.id;
+  return `<span class="muted" style="align-self:center;font-weight:600">Material / type:</span>`+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'matdel':'mat'}" data-item="${it.id}" data-v="${esc(o)}">${esc(o)}${edit?' &times;':''}</button>`).join('')+
+   `<button type="button" class="qchip add" data-a="matadd" data-item="${it.id}" aria-label="Add a material option">+</button>${list.length?`<button type="button" class="qchip add" data-a="matedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}`}
+/* Update an item's material options here, in the inspection's template copy, and in the saved template */
+async function matApply(it,fn){it.mats=fn([...matsOf(it)]);
+  const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
+  const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
+  inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&inSecs(t.sections))await DB.put('templates',t)}
 async function refsCard(s){if(!(s.refs||[]).length)return '';const a=[];
   for(const [ri,r] of s.refs.entries())a.push(`<label class="refrow"><input type="checkbox" data-refon="${ri}" ${r.off?'':'checked'}>${r.pid?`<img alt="" src="${await photoURL(r.pid)}">`:''}<span>${esc(r.caption||'Photo')}</span></label>`);
   return `<details class="card cmts" data-det="refs_${s.id}"${OPEN.has('refs_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${s.refs.filter(r=>!r.off).length} of ${s.refs.length} on)</summary>${a.join('')}</details>`}
@@ -694,6 +774,7 @@ async function vSection(){
     const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button><span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button></div>`)}
     parts.push(`<div class="card item r-${it.rating||''}" id="it_${it.id}">
      <div class="row"><h3 class="grow">${esc(it.name)}${(it.rating==='D'||it.rating==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
+     <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
      <div class="rates" role="group" aria-label="Condition">${RATINGS.map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
      ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating==='D'||it.rating==='M'?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div></details>`:''}
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
@@ -728,7 +809,7 @@ async function vReport(){
   const flagged=[];for(const s of i.sections)for(const it of s.items)if(it.rating==='D'||it.rating==='M')flagged.push([s,it]);
   flagged.sort((a,b)=>(a[1].rating==='D'?0:1)-(b[1].rating==='D'?0:1));
   let sum='';for(const [s,it] of flagged)sum+=`<tr><td><span class="pill ${RMAP[it.rating].cls}">${RMAP[it.rating].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name)}</b><br>${styledHTML(it)}</td></tr>`;
-  let body='';for(const s of i.sections){let rows='';for(const it of s.items){const r=RMAP[it.rating];rows+=`<tr><td style="width:34%"><b>${esc(it.name)}</b></td><td style="width:22%">${r?`<span class="pill ${r.cls}">${r.label}</span>`:'<span class="muted">Not rated</span>'}</td><td>${styledHTML(it)}${await imgs(it.photos)}</td></tr>`}
+  let body='';for(const s of i.sections){let rows='';for(const it of s.items){const r=RMAP[it.rating];rows+=`<tr><td style="width:34%"><b>${esc(it.name)}</b>${(it.mat||[]).length?`<div class="muted">${esc(it.mat.join(', '))}</div>`:''}</td><td style="width:22%">${r?`<span class="pill ${r.cls}">${r.label}</span>`:'<span class="muted">Not rated</span>'}</td><td>${styledHTML(it)}${await imgs(it.photos)}</td></tr>`}
     const on=(s.refs||[]).filter(x=>!x.off);let refs='';for(const r of on.filter(x=>x.pid))refs+=`<figure style="margin:0"><img alt="" src="${await photoURL(r.pid)}"><figcaption class="muted">${esc(r.caption||'')}</figcaption></figure>`;
     const txt=on.filter(x=>!x.pid&&x.caption).map(x=>`<p style="margin:4px 0">${esc(x.caption)}</p>`).join('');
     body+=`<h4>${esc(s.name)}</h4><div class="tblwrap"><table>${rows}</table></div>${txt||refs?`<div class="muted" style="margin-top:8px;font-weight:700">General information</div>${txt}${refs?`<div class="rp">${refs}</div>`:''}`:''}`}
@@ -759,8 +840,9 @@ function vTplEditSync(){
   <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label></div>
   ${t.sections.map((s,si)=>`<div class="tplsec">
     <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
-    ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments" title="Comments" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
-    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b>
+    ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
+    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">Material / type options (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>
+      <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b>
       ${(it.comments||[]).map((c,ci)=>`<div class="tcrow" style="padding-left:0"><textarea id="tc_${it.id}_${ci}" rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-tc="${si}:${ii}:${ci}" style="${styleCSS(c)}">${esc(c.t)}</textarea>
         <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button></div></div>`).join('')}
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div></div>`:''}`).join('')}
@@ -1004,6 +1086,7 @@ async function exportWord(insp){
       const r=RMAP[it.rating];
       body.push(new Paragraph({spacing:{before:200,after:80},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:it.name,bold:true,size:24,color:INK}),
         ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:16,color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[])]}));
+      if((it.mat||[]).length)body.push(new Paragraph({spacing:{after:80},children:[new TextRun({text:'Material / type: ',bold:true,color:MUTED,size:20}),new TextRun({text:it.mat.join(', '),size:20})]}));
       for(const p of it.picked||[])body.push(new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,p))]}));
       body.push(...lines(it.notes));
       body.push(...await photoGrid(it.photos||[]));
@@ -1086,6 +1169,16 @@ $app.addEventListener('click',async e=>{
   case 'allS':{let n=0;for(const it of S.insp.sections[S.sec].items)if(!it.rating){it.rating='S';n++}await saveInsp();render();toast(n?`${n} item${n>1?'s':''} marked Satisfactory`:'Every item already has a rating');break}
   case 'delphoto':{if(!(await ask('Remove this photo?','Remove')))return;const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;S.insp.sections[S.sec].items.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});await saveInsp();render();break}
+  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v;it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];await saveInsp();document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
+  case 'matedit':{const prev=S.matEdit;S.matEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('mt_'+id))document.getElementById('mt_'+id).innerHTML=matChips(findItem(id));break}
+  case 'matdel':{const it=findItem(b.dataset.item),v=b.dataset.v;await matApply(it,l=>l.filter(x=>x!==v));it.mat=(it.mat||[]).filter(x=>x!==v);await saveInsp();document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
+  case 'matadd':{const it=findItem(b.dataset.item);const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog"><label class="f">New material / type for ${esc(itemBase(it))}<input type="text" id="newmat" placeholder="e.g. Fiber cement"></label>
+     <div class="muted">Saved to your template, so it shows on every future inspection.</div>
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add</button></div></form>`;
+    document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
+    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=ip.value.trim();o.remove();if(!v)return;
+      await matApply(it,l=>l.includes(v)?l:[...l,v]);it.mat=[...new Set([...(it.mat||[]),v])];await saveInsp();document.getElementById('mt_'+it.id).innerHTML=matChips(it);toast(`"${v}" added`)};break}
   case 'secedit':S.secEdit=!S.secEdit;render();break;
   case 'secup':{const x=S.insp.sections,k=+b.dataset.ix;if(k>0){[x[k-1],x[k]]=[x[k],x[k-1]];await saveInsp();await rerender()}break}
   case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`)))break;
@@ -1204,6 +1297,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.trc){const [si,ri]=d.trc.split(':').map(Number);S.tpl.sections[si].refs[ri].caption=t.value}
   else if(d.tplname!==undefined)S.tpl.name=t.value;
   else if(d.tsec)S.tpl.sections[+d.tsec].name=t.value;
+  else if(d.tmat){const [si,ii]=d.tmat.split(':').map(Number);S.tpl.sections[si].items[ii].mats=t.value.split(',').map(x=>x.trim()).filter(Boolean)}
   else if(d.tc){const [si,ii,ci]=d.tc.split(':').map(Number);S.tpl.sections[si].items[ii].comments[ci].t=t.value}
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
@@ -1242,7 +1336,7 @@ async function seedExample(tpl){
   const bi=sec.findIndex(s=>s.name==='Bathroom');sec[bi].name='Bathroom 1';sec.splice(bi+1,0,newSection(tpl.sections.find(s=>s.name==='Bathroom'),'Bathroom 2'));
   const set=(si,ii,r,n='',color='',hl='')=>{Object.assign(sec[si].items[ii],{rating:r,picked:n?[{id:uid(),text:n,color,hl}]:[]})};
   set(0,0,'M','Soil slopes toward the house at the northeast corner. Regrade so water drains away from the foundation.');
-  set(0,1,'S');set(0,2,'S');set(0,3,'NP');
+  set(0,1,'S');sec[0].items[1].mat=['Asphalt'];set(0,2,'S');set(0,3,'NP');
   set(1,0,'D','Several asphalt shingles lifted and creased on the south slope. Have a licensed roofer repair.','red','yellow');
   set(1,1,'S');set(1,2,'M','Gutters full of debris. Clean and confirm downspouts discharge at least 4 ft from the foundation.');
   set(5,1,'S');set(5,6,'D','No GFCI protection at the kitchen counter outlets left of the sink.','red');
