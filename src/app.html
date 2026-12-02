@@ -973,7 +973,10 @@ const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text
 const ovFrom=t=>{const o=(t&&t.overview)||{};return {intro:o.intro!=null?o.intro:REP.intro,walkthrough:o.walkthrough!=null?o.walkthrough:REP.walkthrough,refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
 async function overviewOf(insp){return ovFrom((await DB.all('templates')).find(x=>x.name===insp.templateName))}
 async function designOf(insp){const t=(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});
-  d.hp={};for(const x of (t&&t.sections)||[])if(x.hphoto)d.hp[x.name]=x.hphoto;return d}
+  return withSecOpts(d,t)}
+const withSecOpts=(d,t)=>{d.hp={};d.rp={};for(const x of (t&&t.sections)||[]){if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.refsPos)d.rp[x.name]=x.refsPos}return d};
+/* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
+const refsTop=(s,D)=>((D.rp&&D.rp[baseName(s)])||D.refsPos)==='top';
 /* Section header photo: this inspection's own, else the one saved in the template */
 const headPid=(s,D)=>s.hphoto===false?null:s.hphoto||(D.hp&&D.hp[baseName(s)])||null;
 const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
@@ -994,7 +997,7 @@ async function sectionHTML(s,D){
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}</div>`}
   let items='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));items+=itemHTML(it,D,urls)}
   const hp=headPid(s,D);const head=hp?`<div style="text-align:center;margin:0 0 10px"><img alt="" src="${await photoURL(hp)}" style="max-width:${Math.round(HPH[D.hph||'M'].w/6.4)}%;max-height:${HPH[D.hph||'M'].h}px;border-radius:4px"></div>`:'';
-  return bandHTML(s.name,D)+head+(D.refsPos==='top'?refs+items:items+refs)}
+  return bandHTML(s.name,D)+head+(refsTop(s,D)?refs+items:items+refs)}
 /* Sample photo for the layout preview */
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
 function vDesign(){const t=S.tpl,D=designFrom(t);
@@ -1017,7 +1020,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    ${seg('beside',[['false','Photos below text'],['true','Photos beside text']])}</div>
   <div class="card"><b>Layout of each item</b><div class="muted">Order things print in. Use ↑ to move a part up.</div>
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
-   <div class="muted">Always-in-report comments &amp; photos</div>${seg('refsPos',[['top','Top of section'],['bottom','Bottom of section']])}
+   <div class="muted">Always-in-report comments &amp; photos (default; each section can change it in Edit templates)</div>${seg('refsPos',[['top','Above the comments'],['bottom','Below the comments']])}
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
    <div class="muted">Section header photo size</div>${seg('hph',Object.entries(HPH).map(([k,v])=>[k,v.l]))}
    <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
@@ -1054,10 +1057,21 @@ async function vTemplates(){
   <button class="btn primary block" data-a="newtpl">+ New blank template</button></main>`;
 }
 const REFURL={};
-async function vTplEdit(){for(const s of S.tpl.sections)if(s.hphoto)REFURL[s.hphoto]=await photoURL(s.hphoto);for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
+/* Live report preview for the template being edited: overview page, then each section with the first comment of each item as a sample */
+async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
+  let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<p style="margin:6px 0;white-space:pre-wrap">${esc(r.caption)}</p>`;
+  let h=bandHTML('Inspection Overview',D)+`<div style="white-space:pre-wrap">${esc(ov.intro)}</div>${ovr}${ov.walkthrough?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${esc(ov.walkthrough)}</div>`:''}`;
+  if(D.summary)h+=bandHTML('Summary',D)+'<div style="color:#5f6b77">Defects and maintenance items are listed here.</div>';
+  for(const x of t.sections){const sample={name:x.name,base:x.name,hphoto:x.hphoto,refs:(x.refs||[]).map(r=>({...r,off:false})),
+    items:x.items.filter(i=>i.name.trim()).map(i=>{const c=(i.comments||[]).map(cm).find(c=>c.t.trim());return {name:i.name,rating:'',mat:[],notes:'',photos:[],picked:c?[{text:c.t,...sty(c)}]:[]}})};
+    h+=await sectionHTML(sample,D)}
+  return `<div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${h}</div>`}
+let tplPrevTimer=null;
+function tplPreviewSoon(){clearTimeout(tplPrevTimer);tplPrevTimer=setTimeout(async()=>{const el=document.getElementById('tplprevbody');if(el&&S.view==='tpl'&&S.tpl)el.innerHTML=await tplPreviewHTML(S.tpl)},500)}
+async function vTplEdit(){S.tplPrev=await tplPreviewHTML(S.tpl);for(const s of S.tpl.sections)if(s.hphoto)REFURL[s.hphoto]=await photoURL(s.hphoto);for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
-  return topbar('Edit template',t.name)+`<main>
+  return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px"><div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
   <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label>
    <button class="btn" data-a="design">Report design &amp; layout (colors, text size, summary, preview)</button></div>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
@@ -1087,13 +1101,15 @@ function vTplEditSync(){
        <input type="text" inputmode="url" autocapitalize="off" spellcheck="false" id="tlu_${s.id}_${li}" data-tlk="${si}:${li}:u" value="${esc(l.u)}" placeholder="https://…" style="flex:1 1 100%;font-size:13px"></div>`).join('')}
      <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="tlkadd" data-si="${si}">+ Link</button><select class="grow" data-tlkch="${si}" aria-label="Add a code chapter"><option value="">+ Code chapter…</option>${Object.keys(CODE_CH).map(n=>`<option value="${n}">Ch. ${n} ${CODE_CH[n]}</option>`).join('')}</select></div></details>
     <details class="cmts" data-det="tref_${s.id}"${OPEN.has('tref_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${(s.refs||[]).length})</summary>
+     <div class="muted" style="margin:6px 0 2px">Print these</div><div class="seg">${[['','Template default'],['top','Above the comments'],['bottom','Below the comments']].map(([v,l])=>`<button type="button" class="${(s.refsPos||'')===v?'on':''}" data-a="trpos" data-si="${si}" data-v="${v}">${l}</button>`).join('')}</div>
      <div class="muted" style="margin:4px 0">These print in this section of every report, whatever the condition. Use them for general advice, e.g. "Having exterior lights on at night helps prevent trip hazards…". Add a photo, a comment, or both.</div>
      <div class="reftpl">${(s.refs||[]).map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="trefdel" data-si="${si}" data-ri="${ri}" aria-label="Remove">&times;</button>
        <textarea id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" rows="${r.pid?2:3}" placeholder="${r.pid?'Caption (optional)':'Comment that appears in every report'}" style="font-size:14px;padding:8px;min-height:0;${r.pid?'':'padding-right:46px'}">${esc(r.caption||'')}</textarea></figure>`).join('')}</div>
      <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="trefaddtxt" data-si="${si}">+ Comment</button><label class="btn small grow" for="tref_${s.id}">+ Photos</label></div>
      <input type="file" id="tref_${s.id}" data-tref="${si}" accept="image/*" multiple hidden></details></div>`).join('')}
   <button class="btn block" data-a="tsadd">+ Add section</button>
-  <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div></main>`;
+  <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div></div>
+  <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100vh - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main>`;
 }
 function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
   return topbar('Report settings')+`<main><div class="muted">These appear on the cover and overview page of every Word report.</div>
@@ -1360,7 +1376,7 @@ async function exportWord(insp){
     const on=(s.refs||[]).filter(x=>!x.off),rph=on.filter(x=>x.pid),rtx=on.filter(x=>!x.pid&&(x.caption||'').trim());
     const refBlock=async()=>{if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:Z(24)})]})];
       for(const x of rtx)out.push(...lines(x.caption));out.push(...await photoGrid(rph.map(x=>x.pid),rph.map(x=>x.caption)));return out};
-    if(D.refsPos==='top')body.push(...await refBlock());
+    if(refsTop(s,D))body.push(...await refBlock());
     for(const it of s.items){
       if(!D.unrated&&!hasContent(it))continue;
       const r=RMAP[it.rating];
@@ -1380,7 +1396,7 @@ async function exportWord(insp){
           new TableCell({width:{size:42,type:WidthType.PERCENTAGE},children:right})]})]}),new Paragraph({spacing:{after:80},children:[]}));
       }else for(const k of D.order)body.push(...await B[k]());
     }
-    if(D.refsPos!=='top')body.push(...await refBlock());
+    if(!refsTop(s,D))body.push(...await refBlock());
   }
   const header=new Header({children:[new Paragraph({alignment:AlignmentType.RIGHT,border:{bottom:HAIR},children:[new TextRun({text:addr,size:Z(16),color:MUTED})]})]});
   const footer=new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:(REP.company?REP.company+'   |   ':''),size:Z(16),color:MUTED}),new TextRun({children:['Page ',PageNumber.CURRENT,' of ',PageNumber.TOTAL_PAGES],size:Z(16),color:MUTED})]})]});
@@ -1582,6 +1598,8 @@ $app.addEventListener('click',async e=>{
   case 'hpoff':{S.insp.sections[S.sec].hphoto=false;await saveInsp();await rerender();break}
   case 'hpon':{delete S.insp.sections[S.sec].hphoto;await saveInsp();await rerender();break}
   case 'thpdel':{const sec=S.tpl.sections[+b.dataset.si];delete sec.hphoto;await rerender();break}
+  case 'trpos':{const sec=S.tpl.sections[+b.dataset.si];if(b.dataset.v)sec.refsPos=b.dataset.v;else delete sec.refsPos;OPEN.add('tref_'+sec.id);await rerender();break}
+  case 'tpljump':document.getElementById('tplprev').scrollIntoView({behavior:'smooth'});break;
   case 'trefaddtxt':{const sec=S.tpl.sections[+b.dataset.si];(sec.refs=sec.refs||[]).push({pid:null,caption:''});OPEN.add('tref_'+sec.id);await rerender();
     document.getElementById(`trc_${sec.id}_${sec.refs.length-1}`)?.focus();break}
   case 'tlkadd':{const sec=S.tpl.sections[+b.dataset.si];(sec.links=sec.links||[]).push({t:'',u:''});OPEN.add('tlk_'+sec.id);await rerender();document.getElementById(`tlt_${sec.id}_${sec.links.length-1}`)?.focus();break}
@@ -1598,7 +1616,7 @@ $app.addEventListener('click',async e=>{
   case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected.`)){await DB.del('templates',S.tpl.id);back()}break}
   }
 });
-$app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+$app.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(S.view==='tpl')tplPreviewSoon();
   if(d.info&&S.view==='info')t.classList.toggle('blank',!t.value.trim());
   if(d.info&&e.isTrusted){const r=document.getElementById('fo_'+d.info);if(r)r.innerHTML=chipRow(d.info,t.value)}
   if(d.note){findItem(d.note).notes=t.value;saveInspSoon()}
