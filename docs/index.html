@@ -511,6 +511,7 @@ function makePreDrywallTemplate(){
 /* New inspection item from a template item */
 const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:[],photos:[],comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>({id:uid(),name:name||ts.name,base:ts.name,items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))});
+const itemBase=it=>it.base||it.name.replace(/\s+\d+$/,'');
 const baseName=s=>s.base||s.name.replace(/\s+\d+$/,'');
 
 /* ---------- Storage (IndexedDB, falls back to memory) ---------- */
@@ -664,7 +665,9 @@ const localSet=(k,v)=>{try{localStorage.setItem('fi_'+k,v)}catch(e){}};
 
 function vInspection(){
   const i=S.insp,st=stats(i);
-  const secs=i.sections.map((s,ix)=>{const ss=secStats(s);return `<button class="li" data-a="sec" data-ix="${ix}">
+  const secs=S.secEdit?i.sections.map((s,ix)=>`<div class="li" style="cursor:default"><div class="grow t">${esc(s.name)}</div>
+     <button class="mini" data-a="secup" data-ix="${ix}" aria-label="Move ${esc(s.name)} up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" style="color:var(--bad)">&times;</button></div>`).join(''):
+   i.sections.map((s,ix)=>{const ss=secStats(s);return `<button class="li" data-a="sec" data-ix="${ix}">
    <div class="grow"><div class="t">${esc(s.name)}</div><div class="prog" style="margin-top:6px"><i style="width:${ss.total?ss.done/ss.total*100:0}%"></i></div></div>
    <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button>`}).join('');
   return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>
@@ -672,7 +675,8 @@ function vInspection(){
   <div class="prog"><i style="width:${st.pct}%"></i></div>
   <div class="row">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.short} ${st.c[r.k]}</span>`).join('')}</div></div>
   <div class="row"><button class="btn grow" data-a="info">Property &amp; client</button><button class="btn grow" data-a="report">View report</button></div>
-  <h2>Sections</h2><div class="list">${secs}</div>
+  <div class="row" style="justify-content:space-between"><h2>Sections</h2><button class="btn small${S.secEdit?' primary':''}" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
+  ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
   <button class="btn block" data-a="addsec">+ Add a room or area (Kitchen 2, Bathroom 3…)</button>
   <h2>General notes</h2>
   <div class="card"><textarea id="gnotes" data-gnotes placeholder="Overall comments, limitations, areas not accessible…">${esc(i.notes||'')}</textarea></div>
@@ -683,15 +687,15 @@ function vInspection(){
 }
 
 async function refsCard(s){if(!(s.refs||[]).length)return '';const a=[];
-  for(const [ri,r] of s.refs.entries())a.push(`<label class="refrow"><input type="checkbox" data-refon="${ri}" ${r.off?'':'checked'}><img alt="" src="${await photoURL(r.pid)}"><span>${esc(r.caption||'Reference photo')}</span></label>`);
-  return `<details class="card cmts" data-det="refs_${s.id}"${OPEN.has('refs_'+s.id)?' open':''}><summary>Reference photos for the report (${s.refs.filter(r=>!r.off).length} of ${s.refs.length} included)</summary>${a.join('')}</details>`}
+  for(const [ri,r] of s.refs.entries())a.push(`<label class="refrow"><input type="checkbox" data-refon="${ri}" ${r.off?'':'checked'}>${r.pid?`<img alt="" src="${await photoURL(r.pid)}">`:''}<span>${esc(r.caption||'Photo')}</span></label>`);
+  return `<details class="card cmts" data-det="refs_${s.id}"${OPEN.has('refs_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${s.refs.filter(r=>!r.off).length} of ${s.refs.length} on)</summary>${a.join('')}</details>`}
 async function vSection(){
   const i=S.insp,s=i.sections[S.sec];
   const parts=[];
   for(const it of s.items){
     const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button><span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button></div>`)}
     parts.push(`<div class="card item r-${it.rating||''}" id="it_${it.id}">
-     <div class="row"><h3 class="grow">${esc(it.name)}</h3>${it.adhoc?`<button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove item">&times;</button>`:''}</div>
+     <div class="row"><h3 class="grow">${esc(it.name)}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
      <div class="rates" role="group" aria-label="Condition">${RATINGS.map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
      ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating==='D'||it.rating==='M'?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div></details>`:''}
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
@@ -727,8 +731,9 @@ async function vReport(){
   flagged.sort((a,b)=>(a[1].rating==='D'?0:1)-(b[1].rating==='D'?0:1));
   let sum='';for(const [s,it] of flagged)sum+=`<tr><td><span class="pill ${RMAP[it.rating].cls}">${RMAP[it.rating].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name)}</b><br>${styledHTML(it)}</td></tr>`;
   let body='';for(const s of i.sections){let rows='';for(const it of s.items){const r=RMAP[it.rating];rows+=`<tr><td style="width:34%"><b>${esc(it.name)}</b></td><td style="width:22%">${r?`<span class="pill ${r.cls}">${r.label}</span>`:'<span class="muted">Not rated</span>'}</td><td>${styledHTML(it)}${await imgs(it.photos)}</td></tr>`}
-    let refs='';for(const r of (s.refs||[]).filter(x=>!x.off))refs+=`<figure style="margin:0"><img alt="" src="${await photoURL(r.pid)}"><figcaption class="muted">${esc(r.caption||'')}</figcaption></figure>`;
-    body+=`<h4>${esc(s.name)}</h4><div class="tblwrap"><table>${rows}</table></div>${refs?`<div class="muted" style="margin-top:8px;font-weight:700">Reference</div><div class="rp">${refs}</div>`:''}`}
+    const on=(s.refs||[]).filter(x=>!x.off);let refs='';for(const r of on.filter(x=>x.pid))refs+=`<figure style="margin:0"><img alt="" src="${await photoURL(r.pid)}"><figcaption class="muted">${esc(r.caption||'')}</figcaption></figure>`;
+    const txt=on.filter(x=>!x.pid&&x.caption).map(x=>`<p style="margin:4px 0">${esc(x.caption)}</p>`).join('');
+    body+=`<h4>${esc(s.name)}</h4><div class="tblwrap"><table>${rows}</table></div>${txt||refs?`<div class="muted" style="margin-top:8px;font-weight:700">General information</div>${txt}${refs?`<div class="rp">${refs}</div>`:''}`:''}`}
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
   ${i.cover?`<img alt="Cover photo" src="${await photoURL(i.cover)}" style="width:100%;border-radius:8px;margin-bottom:10px">`:''}
@@ -749,7 +754,7 @@ async function vTemplates(){
   <button class="btn primary block" data-a="newtpl">+ New blank template</button></main>`;
 }
 const REFURL={};
-async function vTplEdit(){for(const s of S.tpl.sections)for(const r of s.refs||[])REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
+async function vTplEdit(){for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   return topbar('Edit template',t.name)+`<main>
@@ -762,11 +767,12 @@ function vTplEditSync(){
         <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button></div></div>`).join('')}
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div></div>`:''}`).join('')}
     <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
-    <details class="cmts" data-det="tref_${s.id}"${OPEN.has('tref_'+s.id)?' open':''}><summary>Reference photos (${(s.refs||[]).length})</summary>
-     <div class="muted" style="margin:4px 0">Saved with the template and added to the report for this section, e.g. how proper grading should look.</div>
-     <div class="reftpl">${(s.refs||[]).map((r,ri)=>`<figure><img alt="" src="${REFURL[r.pid]||''}" data-refimg="${r.pid}"><button class="mini" data-a="trefdel" data-si="${si}" data-ri="${ri}" aria-label="Remove reference photo">&times;</button>
-       <input type="text" id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" value="${esc(r.caption||'')}" placeholder="Caption"></figure>`).join('')}</div>
-     <label class="btn small" for="tref_${s.id}" style="margin-top:6px">+ Add reference photos</label><input type="file" id="tref_${s.id}" data-tref="${si}" accept="image/*" multiple hidden></details></div>`).join('')}
+    <details class="cmts" data-det="tref_${s.id}"${OPEN.has('tref_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${(s.refs||[]).length})</summary>
+     <div class="muted" style="margin:4px 0">These print in this section of every report, whatever the condition. Use them for general advice, e.g. "Having exterior lights on at night helps prevent trip hazards…". Add a photo, a comment, or both.</div>
+     <div class="reftpl">${(s.refs||[]).map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="trefdel" data-si="${si}" data-ri="${ri}" aria-label="Remove">&times;</button>
+       <textarea id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" rows="${r.pid?2:3}" placeholder="${r.pid?'Caption (optional)':'Comment that appears in every report'}" style="font-size:14px;padding:8px;min-height:0;${r.pid?'':'padding-right:46px'}">${esc(r.caption||'')}</textarea></figure>`).join('')}</div>
+     <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="trefaddtxt" data-si="${si}">+ Comment</button><label class="btn small grow" for="tref_${s.id}">+ Photos</label></div>
+     <input type="file" id="tref_${s.id}" data-tref="${si}" accept="image/*" multiple hidden></details></div>`).join('')}
   <button class="btn block" data-a="tsadd">+ Add section</button>
   <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div></main>`;
 }
@@ -802,7 +808,7 @@ async function libApply(it,text,fn,add=false){
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const touch=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);let c=list.find(x=>x.t===text);if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c)fn(c);return !!c};
   it.comments=it.comments||[];touch(it.comments);
-  const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===it.name);if(ti){ti.comments=ti.comments||[];return touch(ti.comments)}};
+  const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.comments=ti.comments||[];return touch(ti.comments)}};
   inSecs(S.insp.library);
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&inSecs(t.sections))await DB.put('templates',t);
 }
@@ -1004,8 +1010,10 @@ async function exportWord(insp){
       body.push(...lines(it.notes));
       body.push(...await photoGrid(it.photos||[]));
     }
-    const refs=(s.refs||[]).filter(x=>!x.off);
-    if(refs.length){body.push(new Paragraph({spacing:{before:240,after:100},keepNext:true,children:[new TextRun({text:'Reference',bold:true,color:NAVY,size:22})]}),...await photoGrid(refs.map(x=>x.pid),refs.map(x=>x.caption)))}
+    const on=(s.refs||[]).filter(x=>!x.off),ph=on.filter(x=>x.pid),tx=on.filter(x=>!x.pid&&(x.caption||'').trim());
+    if(ph.length||tx.length){body.push(new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:24})]}));
+      for(const x of tx)body.push(...lines(x.caption));
+      body.push(...await photoGrid(ph.map(x=>x.pid),ph.map(x=>x.caption)))}
   }
   const header=new Header({children:[new Paragraph({alignment:AlignmentType.RIGHT,border:{bottom:HAIR},children:[new TextRun({text:addr,size:16,color:MUTED})]})]});
   const footer=new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:(REP.company?REP.company+'   |   ':''),size:16,color:MUTED}),new TextRun({children:['Page ',PageNumber.CURRENT,' of ',PageNumber.TOTAL_PAGES],size:16,color:MUTED})]})]});
@@ -1078,7 +1086,18 @@ $app.addEventListener('click',async e=>{
   case 'allS':{let n=0;for(const it of S.insp.sections[S.sec].items)if(!it.rating){it.rating='S';n++}await saveInsp();render();toast(n?`${n} item${n>1?'s':''} marked Satisfactory`:'Every item already has a rating');break}
   case 'delphoto':{if(!(await ask('Remove this photo?','Remove')))return;const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;S.insp.sections[S.sec].items.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});await saveInsp();render();break}
-  case 'delitem':{if(!(await ask('Remove this item from the inspection?','Remove')))return;const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
+  case 'secedit':S.secEdit=!S.secEdit;render();break;
+  case 'secup':{const x=S.insp.sections,k=+b.dataset.ix;if(k>0){[x[k-1],x[k]]=[x[k],x[k-1]];await saveInsp();await rerender()}break}
+  case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`)))break;
+    for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();toast(`${s.name} deleted`);break}
+  case 'dupitem':{const s=S.insp.sections[S.sec];const it=s.items.find(x=>x.id===b.dataset.item);const base=itemBase(it);
+    const same=s.items.filter(x=>itemBase(x)===base);
+    if(same.length===1&&same[0].name===base){same[0].name=base+' 1';same[0].base=base}
+    let n=same.length+1;while(s.items.some(x=>x.name===`${base} ${n}`))n++;
+    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[]))}),name:`${base} ${n}`,base};
+    s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
+    document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
+  case 'delitem':{if(!(await ask(`Remove "${findItem(b.dataset.item).name}" and its rating, comments and photos from this inspection?`,'Remove')))return;const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
   case 'addsec':{const lib=S.insp.library||[];const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog" style="max-height:85vh;overflow:auto"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
     <div class="row">${lib.map((s,ix)=>`<button type="button" class="btn small" data-lib="${ix}">+ ${esc(s.name)}</button>`).join('')}</div>
@@ -1160,7 +1179,9 @@ $app.addEventListener('click',async e=>{
   case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);S.openCmt=null;go('tpl');break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
   case 'ticmt':S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;render();break;
-  case 'trefdel':{const sec=S.tpl.sections[+b.dataset.si];if(!(await ask('Remove this reference photo from the template? Inspections already started keep it.','Remove')))break;sec.refs.splice(+b.dataset.ri,1);await rerender();break}
+  case 'trefaddtxt':{const sec=S.tpl.sections[+b.dataset.si];(sec.refs=sec.refs||[]).push({pid:null,caption:''});OPEN.add('tref_'+sec.id);await rerender();
+    document.getElementById(`trc_${sec.id}_${sec.refs.length-1}`)?.focus();break}
+  case 'trefdel':{const sec=S.tpl.sections[+b.dataset.si];if(!(await ask('Remove this from the template? Inspections already started keep it.','Remove')))break;sec.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tsadd':S.tpl.sections.push({id:uid(),name:'New section',items:[]});render();break;
   case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});render();{const s=S.tpl.sections[+b.dataset.si];document.getElementById('ti_'+s.items[s.items.length-1].id).focus()}break;
   case 'tsup':{const i=+b.dataset.si;if(i>0){const x=S.tpl.sections;[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
@@ -1190,7 +1211,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.refon!==undefined){const s=S.insp.sections[S.sec];s.refs[+t.dataset.refon].off=!t.checked;await saveInsp();await rerender();return}
   if(t.dataset.tref!==undefined&&t.files.length){const sec=S.tpl.sections[+t.dataset.tref];sec.refs=sec.refs||[];
     for(const f of t.files){const blob=await shrinkImage(f,1600,0.82);const id='ref-'+uid();await DB.put('photos',{id,blob,ref:true});sec.refs.push({pid:id,caption:''})}
-    await rerender();toast('Reference photo added. Add a caption, then Save template.');return}
+    await rerender();toast('Photo added. Add a caption if you like, then Save template.');return}
   if(t.dataset.cover!==undefined&&t.files.length){const blob=await shrinkImage(t.files[0],2000,0.85);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();await rerender();toast('Cover photo set');return}
   if(t.dataset.photo&&t.files.length){const it=findItem(t.dataset.photo);if(t.files.length>1)toast(`Adding ${t.files.length} photos…`);
@@ -1210,6 +1231,9 @@ async function addBuiltinRefs(){
               await add('ref-vegetation','refs/vegetation.jpg','Vegetation: keep shrubs trimmed back from the siding and tree limbs off the roof to allow airflow and limit moisture and pest damage.')];
       await DB.put('templates',t)}
     localSet('refs-added','1')}catch(e){}
+  if(!localGet('refs-lights')){try{const t=await DB.get('templates','tpl-standard');const g=t&&t.sections.find(x=>x.name==='Exterior');
+    if(g){const txt='Having exterior lights on at night helps to prevent trip hazards, improves security, and helps to brighten up the home.';g.refs=g.refs||[];
+      if(!g.refs.some(r=>r.caption===txt)){g.refs.push({pid:null,caption:txt});await DB.put('templates',t)}}localSet('refs-lights','1')}catch(e){}}
 }
 /* ---------- Boot ---------- */
 async function seedExample(tpl){
