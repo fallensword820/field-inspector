@@ -202,9 +202,9 @@ const colOf=c=>CC[c||'']||CC[''];
 /* Comment text size, relative to the report's text size */
 const SZ={'':{l:'Normal',k:1},S:{l:'Small',k:.85},L:{l:'Large',k:1.2},XL:{l:'Extra large',k:1.45}};
 const szKey=v=>SZ[v]&&v?v:'';
-const styleCSS=x=>`${szKey(x.sz)?`font-size:${SZ[x.sz].k}em;`:''}color:${colOf(x.color).v};${hlKey(x.hl)?`background:${HC[hlKey(x.hl)].v};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
+const styleCSS=x=>`${x.font?`font-family:'${x.font}',sans-serif;`:''}${szKey(x.sz)?`font-size:${SZ[x.sz].k}em;`:''}color:${colOf(x.color).v};${hlKey(x.hl)?`background:${HC[hlKey(x.hl)].v};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
 const sty=x=>({color:x.color||'',hl:hlKey(x.hl),b:!!x.b,u:!!x.u,sz:szKey(x.sz)});
-const wordRun=(text,x,extra={})=>({text,...(szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,highlight:hlKey(x.hl)||undefined,bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
+const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,highlight:hlKey(x.hl)||undefined,bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
 /* Library comments may be plain strings (older) or {t,color,hl,uses} */
 const cm=c=>typeof c==='string'?{t:c,color:'',hl:'',uses:0}:c;
 const styledHTML=it=>(it.picked||[]).map(p=>`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>`).join('')+(it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'');
@@ -995,14 +995,16 @@ const rgbHex=c=>{const m=/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(
 function rteParse(root){const P=[[]];
   const styleAt=el=>{const cs=getComputedStyle(el),hex=rgbHex(cs.color);const c=CCOL.find(x=>x.hex===hex);let hl='',u=false;
     for(let a=el;a&&a!==root.parentElement;a=a.parentElement){const s=getComputedStyle(a);if(!u&&/underline/.test(s.textDecorationLine))u=true;if(!hl&&a!==root){const h=rgbHex(s.backgroundColor);if(h)hl=Object.keys(HLHEX).find(k=>HLHEX[k]===h)||''}}
-    return {color:c&&c.k?c.k:'',hl,b:+cs.fontWeight>=600,u}};
+    const fam=(cs.fontFamily.split(',')[0]||'').replace(/["']/g,'').trim();const font=FONTS.includes(fam)&&fam!=='Calibri'?fam:'';
+    return {color:c&&c.k?c.k:'',hl,b:+cs.fontWeight>=600,u,font}};
   const walk=n=>{for(const c of n.childNodes){
     if(c.nodeType===3){const t=c.data.replace(/\u00a0/g,' ');if(t)P[P.length-1].push({t,...styleAt(c.parentElement)})}
     else if(c.nodeName==='BR'){P.push([])}
     else if(c.nodeType===1){const blk=/^(DIV|P)$/.test(c.nodeName);if(blk&&P[P.length-1].length)P.push([]);walk(c);if(blk&&P[P.length-1].length)P.push([])}}};
   walk(root);while(P.length>1&&!P[P.length-1].length)P.pop();
-  return P.map(p=>p.reduce((a,r)=>{const l=a[a.length-1];if(l&&l.color===r.color&&l.hl===r.hl&&!!l.b===!!r.b&&!!l.u===!!r.u)l.t+=r.t;else a.push({...r});return a},[]).map(r=>{const o={t:r.t};if(r.color)o.color=r.color;if(r.hl)o.hl=r.hl;if(r.b)o.b=true;if(r.u)o.u=true;return o}))}
-function rteHTML(key,R){return `<div class="rtebar" data-rtebar="${key}">
+  return P.map(p=>p.reduce((a,r)=>{const l=a[a.length-1];if(l&&l.color===r.color&&l.hl===r.hl&&!!l.b===!!r.b&&!!l.u===!!r.u&&(l.font||'')===(r.font||''))l.t+=r.t;else a.push({...r});return a},[]).map(r=>{const o={t:r.t};if(r.color)o.color=r.color;if(r.hl)o.hl=r.hl;if(r.b)o.b=true;if(r.u)o.u=true;if(r.font)o.font=r.font;return o}))}
+function rteHTML(key,R,barStyle=''){return `<div class="rtebar" data-rtebar="${key}" style="${barStyle}">
+   <select data-rtefont="${key}" aria-label="Font for selected words" style="width:auto;padding:4px 6px;font-size:13px;min-height:30px"><option value="">Font…</option>${FONTS.map(f=>`<option value="${esc(f||'Calibri')}">${f||'Report default (Calibri)'}</option>`).join('')}</select>
    <button type="button" class="hlbtn" data-rte="bold" style="font-weight:800">B</button><button type="button" class="hlbtn" data-rte="underline" style="text-decoration:underline">U</button>
    ${CCOL.map(c=>`<button type="button" class="sw" data-rte="fore" data-v="#${c.hex}" style="background:${c.v}" title="${c.label} text" aria-label="${c.label} text"></button>`).join('')}
    <span class="muted" style="margin:0 2px 0 6px">Highlight</span>${HCOL.map(h=>`<button type="button" class="hlbtn" data-rte="hili" data-v="${h.k?'#'+HLHEX[h.k]:'transparent'}" style="background:${h.k?h.v:'var(--surface)'}">${h.label}</button>`).join('')}
@@ -1032,7 +1034,7 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per;
   return `<div class="ritem">${D.order.map(k=>B[k]).join('')}</div>`}
 async function sectionHTML(s,D){
   const on=(s.refs||[]).filter(x=>!x.off);let refs='';
-  if(on.length){refs=`<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div>${on.filter(x=>!x.pid&&x.caption).map(x=>`<p style="margin:4px 0">${esc(x.caption)}</p>`).join('')}
+  if(on.length){refs=`<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div>${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}</div>`}
   const DI={...D,itemHead:itemHS(s,D)};
   let items='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));items+=itemHTML(it,DI,urls)}
@@ -1076,7 +1078,7 @@ async function vReport(){
   flagged.sort((a,b)=>(a[1].rating==='D'?0:1)-(b[1].rating==='D'?0:1));
   let sum='';for(const [s,it] of flagged)sum+=`<tr><td><span class="pill ${RMAP[it.rating].cls}">${RMAP[it.rating].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name)}</b><br>${styledHTML(it)}</td></tr>`;
   const D=await designOf(i),OV=await overviewOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
-  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<p style="margin:6px 0;white-space:pre-wrap">${esc(r.caption)}</p>`;
+  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
   ${i.cover?`<img alt="Cover photo" src="${await photoURL(i.cover)}" style="width:100%;border-radius:8px;margin-bottom:10px">`:''}
@@ -1099,7 +1101,7 @@ async function vTemplates(){
 const REFURL={};
 /* Live report preview for the template being edited: overview page, then each section with the first comment of each item as a sample */
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
-  let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<p style="margin:6px 0;white-space:pre-wrap">${esc(r.caption)}</p>`;
+  let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   let h=bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:''}`;
   if(D.summary)h+=bandHTML('Summary',D)+'<div style="color:#5f6b77">Defects and maintenance items are listed here.</div>';
   for(const x of t.sections){const sample={name:x.name,base:x.name,hphoto:x.hphoto,refs:(x.refs||[]).map(r=>({...r,off:false})),
@@ -1120,13 +1122,13 @@ function vTplEditSync(){
    <div class="muted" style="margin-top:4px">Heading styles for the whole template (each section can have its own below)</div>
    <div class="row"><button class="stylebtn grow" data-a="hsedit" data-k="secHead" style="${hsCSS(designFrom(t).secHead,'')}">Aa Section headings</button><button class="stylebtn grow" data-a="hsedit" data-k="itemHead" style="${hsCSS(designFrom(t).itemHead,'')}">Aa Item headings</button></div></div>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
-   <div class="muted">Select words, then tap a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
+   <div class="muted">Select words, then pick a font, a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
    <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
    <div class="f fld"><span>Final walk-through note</span>${rteHTML('walkthrough',ov.walkR)}</div>
    ${o.intro!=null||o.walkthrough!=null?'<button class="linkbtn" data-a="tovreset">Use the standard text from Report settings instead</button>':'<div class="muted">Starts with the standard text from Report settings. Edit it here to give this template its own.</div>'}
    <b style="font-size:14px;margin-top:6px">Always-in-report comments &amp; photos</b><div class="muted" style="margin-top:-6px">Printed on the overview page of every report from this template.</div>
    <div class="reftpl">${R.map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="orefdel" data-ri="${ri}" aria-label="Remove">&times;</button>
-     <textarea id="orc_${ri}" data-orc="${ri}" rows="${r.pid?2:3}" placeholder="${r.pid?'Caption (optional)':'Comment that appears in every report'}" style="font-size:14px;padding:8px;min-height:0;${r.pid?'':'padding-right:46px'}">${esc(r.caption||'')}</textarea></figure>`).join('')}</div>
+     ${r.pid?`<textarea id="orc_${ri}" data-orc="${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML('or:'+ri,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="orefaddtxt">+ Comment</button><label class="btn small grow" for="oref_in">+ Photos</label></div>
    <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
   ${t.sections.map((s,si)=>`<div class="tplsec">
@@ -1153,7 +1155,7 @@ function vTplEditSync(){
      <div class="muted" style="margin:6px 0 2px">Print these</div><div class="seg">${[['','Template default'],['top','Above the comments'],['bottom','Below the comments']].map(([v,l])=>`<button type="button" class="${(s.refsPos||'')===v?'on':''}" data-a="trpos" data-si="${si}" data-v="${v}">${l}</button>`).join('')}</div>
      <div class="muted" style="margin:4px 0">These print in this section of every report, whatever the condition. Use them for general advice, e.g. "Having exterior lights on at night helps prevent trip hazards…". Add a photo, a comment, or both.</div>
      <div class="reftpl">${(s.refs||[]).map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="trefdel" data-si="${si}" data-ri="${ri}" aria-label="Remove">&times;</button>
-       <textarea id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" rows="${r.pid?2:3}" placeholder="${r.pid?'Caption (optional)':'Comment that appears in every report'}" style="font-size:14px;padding:8px;min-height:0;${r.pid?'':'padding-right:46px'}">${esc(r.caption||'')}</textarea></figure>`).join('')}</div>
+       ${r.pid?`<textarea id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML(`sr:${si}:${ri}`,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
      <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="trefaddtxt" data-si="${si}">+ Comment</button><label class="btn small grow" for="tref_${s.id}">+ Photos</label></div>
      <input type="file" id="tref_${s.id}" data-tref="${si}" accept="image/*" multiple hidden></details></div>`).join('')}
   <button class="btn block" data-a="tsadd">+ Add section</button>
@@ -1361,6 +1363,7 @@ async function exportWord(insp){
   const NB={style:BorderStyle.NONE,size:0,color:'FFFFFF'},NOB={top:NB,bottom:NB,left:NB,right:NB,insideHorizontal:NB,insideVertical:NB};
   const HAIR={style:BorderStyle.SINGLE,size:4,color:'D5DBE2'};
   const P=(text,o={})=>new Paragraph({spacing:{after:100},...o,children:[new TextRun({text:String(text),...(o.run||{})})]});
+  const richParas=R=>R.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}));
   const lines=(t,o)=>String(t||'').split('\n').filter(x=>x.trim()).map(x=>P(x,o));
   const fit=async(blob,maxW,maxH)=>{WP.step(`Adding photos… ${WP.n+1} of ${WP.total}`);let w=maxW,h=Math.round(maxW*.75),out=blob;try{const bm=await createImageBitmap(blob);const k=Math.min(maxW/bm.width,maxH/bm.height);w=Math.round(bm.width*k);h=Math.round(bm.height*k);
       /* Keep about twice the printed size: sharp on paper, much smaller file */
@@ -1405,7 +1408,7 @@ async function exportWord(insp){
   const OV=await overviewOf(insp);
   const body=[band('Inspection Overview'),...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}))];
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
-    if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...lines(r.caption))}
+    if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
   body.push(
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'Property information',color:NAVY})]}),
     kvTable([['Address',addr],['Client',inf.client]].filter(x=>x[1])),new Paragraph({spacing:{after:0},children:[]}),
@@ -1433,7 +1436,7 @@ async function exportWord(insp){
     {const hp=headPid(s,D);const ph=hp&&await DB.get('photos',hp);const z=HPH[D.hph||'M'];if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:200},children:[await fit(ph.blob,z.w,z.h)]}))}
     const on=(s.refs||[]).filter(x=>!x.off),rph=on.filter(x=>x.pid),rtx=on.filter(x=>!x.pid&&(x.caption||'').trim());
     const refBlock=async()=>{if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:Z(24)})]})];
-      for(const x of rtx)out.push(...lines(x.caption));out.push(...await photoGrid(rph.map(x=>x.pid),rph.map(x=>x.caption)));return out};
+      for(const x of rtx)out.push(...richParas(x.capR||plainRuns(x.caption)));out.push(...await photoGrid(rph.map(x=>x.pid),rph.map(x=>x.caption)));return out};
     if(refsTop(s,D))body.push(...await refBlock());
     for(const it of s.items){
       if(!D.unrated&&!hasContent(it))continue;
@@ -1683,13 +1686,24 @@ $app.addEventListener('click',async e=>{
 });
 $app.addEventListener('mousedown',e=>{if(e.target.closest('[data-rte]'))e.preventDefault()});
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-rte]');if(!b)return;e.stopPropagation();
-  const key=b.closest('[data-rtebar]').dataset.rtebar,ed=document.querySelector(`[data-rteed="${key}"]`);const sel=getSelection();
-  if(!sel.rangeCount||!ed.contains(sel.anchorNode)||sel.isCollapsed){toast('Select some words first');return}
+  const key=b.closest('[data-rtebar]').dataset.rtebar,ed=rteRestore(key);
+  if(!ed){toast('Select some words first');return}
   try{document.execCommand('styleWithCSS',false,true)}catch(x){}
   const a=b.dataset.rte;if(a==='bold'||a==='underline')document.execCommand(a);else if(a==='fore')document.execCommand('foreColor',false,b.dataset.v);
   else if(a==='hili')document.execCommand('hiliteColor',false,b.dataset.v);else if(a==='clear')document.execCommand('removeFormat');
   rteSave(ed)},true);
-function rteSave(ed){const k=ed.dataset.rteed,o=S.tpl.overview=S.tpl.overview||{};const R=rteParse(ed);o[k+'R']=R;o[k]=runsText(R);tplPreviewSoon()}
+function rteSave(ed){const k=ed.dataset.rteed,R=rteParse(ed),txt=runsText(R);const o=S.tpl.overview=S.tpl.overview||{};
+  if(k.startsWith('sr:')){const [,si,ri]=k.split(':').map(Number);const r=S.tpl.sections[si].refs[ri];r.caption=txt;r.capR=R}
+  else if(k.startsWith('or:')){const r=o.refs[+k.split(':')[1]];r.caption=txt;r.capR=R}
+  else{o[k+'R']=R;o[k]=txt}
+  tplPreviewSoon()}
+/* Remember the last selection inside an editor, so toolbar taps on phones and the font list still apply to it */
+let RTE_SEL=null;document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s.rangeCount||s.isCollapsed)return;const n=s.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement);const ed=el&&el.closest('[data-rteed]');if(ed)RTE_SEL={ed,r:s.getRangeAt(0).cloneRange()}});
+function rteRestore(key){const ed=document.querySelector(`[data-rteed="${key}"]`),s=getSelection();
+  if(s.rangeCount&&!s.isCollapsed&&ed.contains(s.anchorNode))return ed;
+  if(RTE_SEL&&RTE_SEL.ed===ed){ed.focus({preventScroll:true});s.removeAllRanges();s.addRange(RTE_SEL.r);return ed}return null}
+$app.addEventListener('change',e=>{const t=e.target;if(t.dataset.rtefont===undefined)return;e.stopPropagation();const ed=rteRestore(t.dataset.rtefont);const f=t.value;t.value='';
+  if(!ed||!f){if(f)toast('Select some words first');return}try{document.execCommand('styleWithCSS',false,true)}catch(x){}document.execCommand('fontName',false,f);rteSave(ed)},true);
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.rteed){rteSave(t);return}
   if(d.csearch!==undefined){S.csq={id:S.insp.sections[S.sec].id,q:t.value};filterCmts(t.value);return}
