@@ -32,6 +32,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .top h1{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
 .top .sub{display:block;font-size:12px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis}
 .codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
+.rtebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.rtebar .sw{width:26px;height:26px}.rtebar .hlbtn{min-height:30px;padding:3px 8px}
+.rte{font-weight:400;min-height:90px;outline:none;padding:10px 12px;white-space:normal;font-size:14px;line-height:1.45;cursor:text}.rte:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
 .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .iconbtn{background:transparent;border:0;color:inherit;font-size:22px;width:44px;height:44px;border-radius:10px;cursor:pointer;flex:none}
 .iconbtn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -977,7 +979,30 @@ const itemHS=(s,D)=>(D.ih&&D.ih[baseName(s)])||D.itemHead||H0;
 const DESIGN0={secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
-const ovFrom=t=>{const o=(t&&t.overview)||{};return {intro:o.intro!=null?o.intro:REP.intro,walkthrough:o.walkthrough!=null?o.walkthrough:REP.walkthrough,refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
+/* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
+const HLHEX={yellow:'FFF176',green:'B9F6CA',cyan:'B3ECFF',magenta:'F8BBD0',lightGray:'DFE3E8'};
+const plainRuns=txt=>String(txt||'').split('\n').map(l=>l?[{t:l}]:[]);
+const runsText=R=>R.map(p=>p.map(r=>r.t).join('')).join('\n');
+const runsHTML=R=>R.map(p=>`<div>${p.length?p.map(r=>`<span style="${styleCSS(r)}">${esc(r.t)}</span>`).join(''):'<br>'}</div>`).join('');
+const rgbHex=c=>{const m=/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c||'');if(!m||(m[4]!==undefined&&+m[4]===0))return null;return [m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join('').toUpperCase()};
+function rteParse(root){const P=[[]];
+  const styleAt=el=>{const cs=getComputedStyle(el),hex=rgbHex(cs.color);const c=CCOL.find(x=>x.hex===hex);let hl='',u=false;
+    for(let a=el;a&&a!==root.parentElement;a=a.parentElement){const s=getComputedStyle(a);if(!u&&/underline/.test(s.textDecorationLine))u=true;if(!hl&&a!==root){const h=rgbHex(s.backgroundColor);if(h)hl=Object.keys(HLHEX).find(k=>HLHEX[k]===h)||''}}
+    return {color:c&&c.k?c.k:'',hl,b:+cs.fontWeight>=600,u}};
+  const walk=n=>{for(const c of n.childNodes){
+    if(c.nodeType===3){const t=c.data.replace(/\u00a0/g,' ');if(t)P[P.length-1].push({t,...styleAt(c.parentElement)})}
+    else if(c.nodeName==='BR'){P.push([])}
+    else if(c.nodeType===1){const blk=/^(DIV|P)$/.test(c.nodeName);if(blk&&P[P.length-1].length)P.push([]);walk(c);if(blk&&P[P.length-1].length)P.push([])}}};
+  walk(root);while(P.length>1&&!P[P.length-1].length)P.pop();
+  return P.map(p=>p.reduce((a,r)=>{const l=a[a.length-1];if(l&&l.color===r.color&&l.hl===r.hl&&!!l.b===!!r.b&&!!l.u===!!r.u)l.t+=r.t;else a.push({...r});return a},[]).map(r=>{const o={t:r.t};if(r.color)o.color=r.color;if(r.hl)o.hl=r.hl;if(r.b)o.b=true;if(r.u)o.u=true;return o}))}
+function rteHTML(key,R){return `<div class="rtebar" data-rtebar="${key}">
+   <button type="button" class="hlbtn" data-rte="bold" style="font-weight:800">B</button><button type="button" class="hlbtn" data-rte="underline" style="text-decoration:underline">U</button>
+   ${CCOL.map(c=>`<button type="button" class="sw" data-rte="fore" data-v="#${c.hex}" style="background:${c.v}" title="${c.label} text" aria-label="${c.label} text"></button>`).join('')}
+   <span class="muted" style="margin:0 2px 0 6px">Highlight</span>${HCOL.map(h=>`<button type="button" class="hlbtn" data-rte="hili" data-v="${h.k?'#'+HLHEX[h.k]:'transparent'}" style="background:${h.k?h.v:'var(--surface)'}">${h.label}</button>`).join('')}
+   <button type="button" class="hlbtn" data-rte="clear">Clear style</button></div>
+   <div class="paper rte" contenteditable="true" data-rteed="${key}" spellcheck="true">${runsHTML(R)}</div>`}
+const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
+  return {intro,walkthrough,introR:o.intro!=null&&o.introR?o.introR:plainRuns(intro),walkR:o.walkthrough!=null&&o.walkthroughR?o.walkthroughR:plainRuns(walkthrough),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
 async function overviewOf(insp){return ovFrom((await DB.all('templates')).find(x=>x.name===insp.templateName))}
 async function designOf(insp){const t=(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});
   return withSecOpts(d,t)}
@@ -1049,8 +1074,8 @@ async function vReport(){
   `<main><div class="report">
   ${i.cover?`<img alt="Cover photo" src="${await photoURL(i.cover)}" style="width:100%;border-radius:8px;margin-bottom:10px">`:''}
   <h1>Home Inspection Report</h1><div class="muted">${esc(i.info.address||'')}${i.info.client?' · Prepared for '+esc(i.info.client):''}</div>
-  <h4>Inspection overview</h4><div style="white-space:pre-wrap;font-size:13px">${esc(OV.intro)}</div>${ovr}
-  ${OV.walkthrough?`<div class="banner" style="margin-top:8px"><b>Final walk-through:</b> ${esc(OV.walkthrough)}</div>`:''}
+  <h4>Inspection overview</h4><div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>${ovr}
+  ${OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
   ${flagged.length?`<div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
@@ -1068,7 +1093,7 @@ const REFURL={};
 /* Live report preview for the template being edited: overview page, then each section with the first comment of each item as a sample */
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
   let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<p style="margin:6px 0;white-space:pre-wrap">${esc(r.caption)}</p>`;
-  let h=bandHTML('Inspection Overview',D)+`<div style="white-space:pre-wrap">${esc(ov.intro)}</div>${ovr}${ov.walkthrough?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${esc(ov.walkthrough)}</div>`:''}`;
+  let h=bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:''}`;
   if(D.summary)h+=bandHTML('Summary',D)+'<div style="color:#5f6b77">Defects and maintenance items are listed here.</div>';
   for(const x of t.sections){const sample={name:x.name,base:x.name,hphoto:x.hphoto,refs:(x.refs||[]).map(r=>({...r,off:false})),
     items:x.items.filter(i=>i.name.trim()).map(i=>{const c=(i.comments||[]).map(cm).find(c=>c.t.trim());return {name:i.name,rating:'',mat:[],notes:'',photos:[],picked:c?[{text:c.t,...sty(c)}]:[]}})};
@@ -1088,8 +1113,9 @@ function vTplEditSync(){
    <div class="muted" style="margin-top:4px">Heading styles for the whole template (each section can have its own below)</div>
    <div class="row"><button class="stylebtn grow" data-a="hsedit" data-k="secHead" style="${hsCSS(designFrom(t).secHead,'')}">Aa Section headings</button><button class="stylebtn grow" data-a="hsedit" data-k="itemHead" style="${hsCSS(designFrom(t).itemHead,'')}">Aa Item headings</button></div></div>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
-   <label class="f">What a home inspection is<textarea id="tov_intro" data-tov="intro" rows="8">${esc(ov.intro)}</textarea></label>
-   <label class="f">Final walk-through note<textarea id="tov_walk" data-tov="walkthrough" rows="3">${esc(ov.walkthrough)}</textarea></label>
+   <div class="muted">Select words, then tap a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
+   <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
+   <div class="f fld"><span>Final walk-through note</span>${rteHTML('walkthrough',ov.walkR)}</div>
    ${o.intro!=null||o.walkthrough!=null?'<button class="linkbtn" data-a="tovreset">Use the standard text from Report settings instead</button>':'<div class="muted">Starts with the standard text from Report settings. Edit it here to give this template its own.</div>'}
    <b style="font-size:14px;margin-top:6px">Always-in-report comments &amp; photos</b><div class="muted" style="margin-top:-6px">Printed on the overview page of every report from this template.</div>
    <div class="reftpl">${R.map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="orefdel" data-ri="${ri}" aria-label="Remove">&times;</button>
@@ -1370,7 +1396,7 @@ async function exportWord(insp){
 
   /* ---- Page 2: overview ---- */
   const OV=await overviewOf(insp);
-  const body=[band('Inspection Overview'),...lines(OV.intro)];
+  const body=[band('Inspection Overview'),...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}))];
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
     if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...lines(r.caption))}
   body.push(
@@ -1379,9 +1405,9 @@ async function exportWord(insp){
     kv4([['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1])),
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'How items are rated',color:NAVY})]}),
     kv4([['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.'],['Not inspected','Not inspected due to access, conditions or scope. Reason given in the comments.'],['Not present','Not present at this property.']]));
-  if(OV.walkthrough)body.push(new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
+  if(OV.walkthrough.trim())body.push(new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
     border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
-    children:[new TextRun({text:'Final walk-through: ',bold:true}),new TextRun(OV.walkthrough)]}));
+    children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]}));
 
   /* ---- Summary (can be turned off in Report design) ---- */
   if(D.summary){body.push(band('Summary',{pageBreakBefore:true}),P(RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
@@ -1620,7 +1646,7 @@ $app.addEventListener('click',async e=>{
   case 'ticmt':S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;render();break;
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
   case 'orefdel':{if(!(await ask('Remove this from the overview page?','Remove')))break;S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
-  case 'tovreset':{const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
+  case 'tovreset':{const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
   case 'hpdel':{const s=S.insp.sections[S.sec];if(!(await ask('Remove the header photo for this section?','Remove')))break;await DB.del('photos',s.hphoto);delete s.hphoto;await saveInsp();await rerender();break}
   case 'hpoff':{S.insp.sections[S.sec].hphoto=false;await saveInsp();await rerender();break}
   case 'hpon':{delete S.insp.sections[S.sec].hphoto;await saveInsp();await rerender();break}
@@ -1648,7 +1674,17 @@ $app.addEventListener('click',async e=>{
   case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected.`)){await DB.del('templates',S.tpl.id);back()}break}
   }
 });
+$app.addEventListener('mousedown',e=>{if(e.target.closest('[data-rte]'))e.preventDefault()});
+$app.addEventListener('click',e=>{const b=e.target.closest('[data-rte]');if(!b)return;e.stopPropagation();
+  const key=b.closest('[data-rtebar]').dataset.rtebar,ed=document.querySelector(`[data-rteed="${key}"]`);const sel=getSelection();
+  if(!sel.rangeCount||!ed.contains(sel.anchorNode)||sel.isCollapsed){toast('Select some words first');return}
+  try{document.execCommand('styleWithCSS',false,true)}catch(x){}
+  const a=b.dataset.rte;if(a==='bold'||a==='underline')document.execCommand(a);else if(a==='fore')document.execCommand('foreColor',false,b.dataset.v);
+  else if(a==='hili')document.execCommand('hiliteColor',false,b.dataset.v);else if(a==='clear')document.execCommand('removeFormat');
+  rteSave(ed)},true);
+function rteSave(ed){const k=ed.dataset.rteed,o=S.tpl.overview=S.tpl.overview||{};const R=rteParse(ed);o[k+'R']=R;o[k]=runsText(R);tplPreviewSoon()}
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.rteed){rteSave(t);return}
   if(d.csearch!==undefined){S.csq={id:S.insp.sections[S.sec].id,q:t.value};filterCmts(t.value);return}
   if(d.tsearch!==undefined){tplSearch(+d.tsearch,t.value);return}
   if(S.view==='tpl')tplPreviewSoon();
