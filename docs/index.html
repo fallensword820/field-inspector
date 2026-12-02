@@ -120,6 +120,7 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .reftpl figure{margin:0;display:flex;flex-direction:column;gap:4px;position:relative}
 .reftpl img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;max-width:100%}
 .reftpl figure .mini{position:absolute;top:4px;right:4px}
+input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .linkbtn{background:none;border:0;padding:2px 0;font:inherit;font-size:12px;color:var(--ink-2);text-decoration:underline;cursor:pointer;align-self:flex-start}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .ph{position:relative;aspect-ratio:1;max-width:100%;border-radius:8px;overflow:hidden;background:var(--na-bg)}
@@ -583,7 +584,7 @@ function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
 function stats(insp){let total=0,done=0,c={S:0,M:0,D:0,NI:0,NP:0};
   for(const s of insp.sections)for(const i of s.items){total++;if(i.rating){done++;c[i.rating]++}}
   return {total,done,c,pct:total?Math.round(done/total*100):0}}
-function secStats(s){let done=0,d=0,m=0;for(const i of s.items){if(i.rating)done++;if(i.rating==='D')d++;if(i.rating==='M')m++}return {done,d,m,total:s.items.length}}
+function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+=(i.photos||[]).length;if(i.rating)done++;if(i.rating==='D')d++;if(i.rating==='M')m++}return {done,d,m,photos,total:s.items.length}}
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
@@ -653,7 +654,7 @@ function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
    (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
 function infoFields(v){
   return `<div class="grid2">${FIELDS.map(f=>`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
-   <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
+   <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} class="${S.view==='info'&&!String(v[f.k]||'').trim()?'blank':''}" id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
    <div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`).join('')}</div>`}
 const infoKV=inf=>[['Address',[inf.address,inf.city].filter(Boolean).join(', ')],['Inspection date',fmtDate(inf.date)],
   ...FIELDS.filter(f=>!['address','city','date'].includes(f.k)).map(f=>[f.l.replace('Client name','Client'),inf[f.k]])].filter(x=>x[1]);
@@ -669,12 +670,16 @@ function vInspection(){
      <button class="mini" data-a="secup" data-ix="${ix}" aria-label="Move ${esc(s.name)} up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" style="color:var(--bad)">&times;</button></div>`).join(''):
    i.sections.map((s,ix)=>{const ss=secStats(s);return `<button class="li" data-a="sec" data-ix="${ix}">
    <div class="grow"><div class="t">${esc(s.name)}</div><div class="prog" style="margin-top:6px"><i style="width:${ss.total?ss.done/ss.total*100:0}%"></i></div></div>
-   <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button>`}).join('');
+   <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.photos?'':'<span class="pill warn" title="No photos in this section">No photos</span>'}${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button>`}).join('');
   return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>
   <div class="card"><div class="row"><div class="grow"><b>${st.pct}% complete</b> <span class="muted">${st.done} of ${st.total} items rated</span></div></div>
   <div class="prog"><i style="width:${st.pct}%"></i></div>
   <div class="row">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.short} ${st.c[r.k]}</span>`).join('')}</div></div>
-  <div class="row"><button class="btn grow" data-a="info">Property &amp; client</button><button class="btn grow" data-a="report">View report</button></div>
+  ${(()=>{const blank=FIELDS.filter(f=>!String(i.info[f.k]||'').trim());const ok=i.cover&&!blank.length;
+    return `<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div>
+      <div class="muted">${ok?'Cover photo and all fields filled in':[!i.cover&&'No cover photo',blank.length&&`${blank.length} blank field${blank.length>1?'s':''}`].filter(Boolean).join(' · ')}</div></div>
+      <div class="row" style="gap:4px;flex-wrap:nowrap">${!i.cover?'<span class="pill warn">No photo</span>':''}${blank.length?`<span class="pill warn">${blank.length} blank</span>`:''}${ok?'<span class="pill ok">Complete</span>':''}</div></button>`})()}
+  <button class="btn block" data-a="report">View report</button>
   <div class="row" style="justify-content:space-between"><h2>Sections</h2><button class="btn small${S.secEdit?' primary':''}" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
   ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
   <button class="btn block" data-a="addsec">+ Add a room or area (Kitchen 2, Bathroom 3…)</button>
@@ -695,7 +700,7 @@ async function vSection(){
   for(const it of s.items){
     const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button><span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button></div>`)}
     parts.push(`<div class="card item r-${it.rating||''}" id="it_${it.id}">
-     <div class="row"><h3 class="grow">${esc(it.name)}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
+     <div class="row"><h3 class="grow">${esc(it.name)}${(it.rating==='D'||it.rating==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
      <div class="rates" role="group" aria-label="Condition">${RATINGS.map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
      ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating==='D'||it.rating==='M'?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div></details>`:''}
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
@@ -1081,6 +1086,8 @@ $app.addEventListener('click',async e=>{
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();
     const card=document.getElementById('it_'+it.id);card.className=`card item r-${it.rating}`;
     if(it.rating==='D'||it.rating==='M'){const det=card.querySelector('details.cmts');if(det)det.open=true}
+    {const h=card.querySelector('h3');const need=(it.rating==='D'||it.rating==='M')&&!(it.photos||[]).length;const tag=h.querySelector('.pill');
+     if(need&&!tag)h.insertAdjacentHTML('beforeend',' <span class="pill warn" style="vertical-align:middle">No photo</span>');else if(!need&&tag)tag.remove()}
     card.querySelectorAll('.rate').forEach(x=>{const on=x.dataset.r===it.rating;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
     const ss=secStats(S.insp.sections[S.sec]);const sub=document.querySelector('.top .sub');if(sub)sub.textContent=`Section ${S.sec+1} of ${S.insp.sections.length} · ${ss.done}/${ss.total} rated`;break}
   case 'allS':{let n=0;for(const it of S.insp.sections[S.sec].items)if(!it.rating){it.rating='S';n++}await saveInsp();render();toast(n?`${n} item${n>1?'s':''} marked Satisfactory`:'Every item already has a rating');break}
@@ -1194,6 +1201,7 @@ $app.addEventListener('click',async e=>{
   }
 });
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.info&&S.view==='info')t.classList.toggle('blank',!t.value.trim());
   if(d.info&&e.isTrusted){const r=document.getElementById('fo_'+d.info);if(r)r.innerHTML=chipRow(d.info,t.value)}
   if(d.note){findItem(d.note).notes=t.value;saveInspSoon()}
   else if(d.pk){const [iid,pid]=d.pk.split(':');const p=(findItem(iid).picked||[]).find(x=>x.id===pid);if(p){p.text=t.value;saveInspSoon()}}
