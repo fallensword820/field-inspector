@@ -959,8 +959,11 @@ const BLOCKS={head:'Item name & rating',mat:'Material / type',cmt:'Comments',not
 const PHOTO={S:{per:3,w:200,h:160,label:'Small',sub:'3 per row'},M:{per:2,w:300,h:240,label:'Medium',sub:'2 per row'},L:{per:1,w:560,h:420,label:'Large',sub:'1 per row'}};
 const RCOL={S:'#2E7D4F',M:'#A86A00',D:'#B3261E',NI:'#5F6B77',NP:'#5F6B77'};
 const TEXT={S:{pt:10,l:'Small',sub:'10 pt'},M:{pt:11,l:'Normal',sub:'11 pt'},L:{pt:12,l:'Large',sub:'12 pt'},XL:{pt:14,l:'Extra large',sub:'14 pt'}};
-const DESIGN0={text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
+const DESIGN0={summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
+/* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
+const ovFrom=t=>{const o=(t&&t.overview)||{};return {intro:o.intro!=null?o.intro:REP.intro,walkthrough:o.walkthrough!=null?o.walkthrough:REP.walkthrough,refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
+async function overviewOf(insp){return ovFrom((await DB.all('templates')).find(x=>x.name===insp.templateName))}
 async function designOf(insp){const t=(await DB.all('templates')).find(x=>x.name===insp.templateName);return designFrom(t||{design:insp.design})}
 const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
 const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||(it.mat||[]).length;
@@ -1004,6 +1007,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
    <div class="muted">Always-in-report comments &amp; photos</div>${seg('refsPos',[['top','Top of section'],['bottom','Bottom of section']])}
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
+   <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
    <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}</div>
   <button class="btn" data-a="dzreset">Reset to default</button></div>
   <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
@@ -1015,16 +1019,17 @@ async function vReport(){
   const flagged=[];for(const s of i.sections)for(const it of s.items)if(it.rating==='D'||it.rating==='M')flagged.push([s,it]);
   flagged.sort((a,b)=>(a[1].rating==='D'?0:1)-(b[1].rating==='D'?0:1));
   let sum='';for(const [s,it] of flagged)sum+=`<tr><td><span class="pill ${RMAP[it.rating].cls}">${RMAP[it.rating].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name)}</b><br>${styledHTML(it)}</td></tr>`;
-  const D=await designOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
+  const D=await designOf(i),OV=await overviewOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
+  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<p style="margin:6px 0;white-space:pre-wrap">${esc(r.caption)}</p>`;
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
   ${i.cover?`<img alt="Cover photo" src="${await photoURL(i.cover)}" style="width:100%;border-radius:8px;margin-bottom:10px">`:''}
   <h1>Home Inspection Report</h1><div class="muted">${esc(i.info.address||'')}${i.info.client?' · Prepared for '+esc(i.info.client):''}</div>
-  <h4>Inspection overview</h4><div style="white-space:pre-wrap;font-size:13px">${esc(REP.intro)}</div>
-  ${REP.walkthrough?`<div class="banner" style="margin-top:8px"><b>Final walk-through:</b> ${esc(REP.walkthrough)}</div>`:''}
+  <h4>Inspection overview</h4><div style="white-space:pre-wrap;font-size:13px">${esc(OV.intro)}</div>${ovr}
+  ${OV.walkthrough?`<div class="banner" style="margin-top:8px"><b>Final walk-through:</b> ${esc(OV.walkthrough)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
-  <h4>Summary</h4><div class="row" style="margin-bottom:8px">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
-  ${flagged.length?`<div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}
+  ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
+  ${flagged.length?`<div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
   ${i.notes?`<h4>General notes</h4><div style="white-space:pre-wrap">${esc(i.notes)}</div>`:''}
   </div><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${body}</div></main>`;
 }
@@ -1036,12 +1041,21 @@ async function vTemplates(){
   <button class="btn primary block" data-a="newtpl">+ New blank template</button></main>`;
 }
 const REFURL={};
-async function vTplEdit(){for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
+async function vTplEdit(){for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   return topbar('Edit template',t.name)+`<main>
   <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label>
-   <button class="btn" data-a="design">Report design &amp; layout (colors, photo size, preview)</button></div>
+   <button class="btn" data-a="design">Report design &amp; layout (colors, text size, summary, preview)</button></div>
+  ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+   <label class="f">What a home inspection is<textarea id="tov_intro" data-tov="intro" rows="8">${esc(ov.intro)}</textarea></label>
+   <label class="f">Final walk-through note<textarea id="tov_walk" data-tov="walkthrough" rows="3">${esc(ov.walkthrough)}</textarea></label>
+   ${o.intro!=null||o.walkthrough!=null?'<button class="linkbtn" data-a="tovreset">Use the standard text from Report settings instead</button>':'<div class="muted">Starts with the standard text from Report settings. Edit it here to give this template its own.</div>'}
+   <b style="font-size:14px;margin-top:6px">Always-in-report comments &amp; photos</b><div class="muted" style="margin-top:-6px">Printed on the overview page of every report from this template.</div>
+   <div class="reftpl">${R.map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="orefdel" data-ri="${ri}" aria-label="Remove">&times;</button>
+     <textarea id="orc_${ri}" data-orc="${ri}" rows="${r.pid?2:3}" placeholder="${r.pid?'Caption (optional)':'Comment that appears in every report'}" style="font-size:14px;padding:8px;min-height:0;${r.pid?'':'padding-right:46px'}">${esc(r.caption||'')}</textarea></figure>`).join('')}</div>
+   <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="orefaddtxt">+ Comment</button><label class="btn small grow" for="oref_in">+ Photos</label></div>
+   <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
   ${t.sections.map((s,si)=>`<div class="tplsec">
     <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
     ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
@@ -1239,9 +1253,16 @@ let docxLoading=null;
 function loadDocx(){if(window.docx)return Promise.resolve();
   return docxLoading||(docxLoading=new Promise((res,rej)=>{const s=document.createElement('script');
     s.src=EMBEDDED?'https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js':'vendor/docx.js';s.onload=res;s.onerror=()=>{docxLoading=null;rej()};document.head.appendChild(s)}))}
+/* Progress card while the Word report is built */
+const WP={o:null,n:0,total:1,
+  open(total){this.close();this.n=0;this.total=Math.max(1,total);const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<div class="dialog" role="status" aria-live="polite"><b>Building Word report</b><div style="font-size:34px;font-weight:750;font-variant-numeric:tabular-nums" data-pct>0%</div><div class="prog" style="height:10px"><i data-bar style="width:0%"></i></div><div class="muted" data-lbl>Starting…</div></div>`;
+    document.body.appendChild(o);this.o=o},
+  set(pct,lbl){if(!this.o)return;pct=Math.max(0,Math.min(100,Math.round(pct)));this.o.querySelector('[data-pct]').textContent=pct+'%';this.o.querySelector('[data-bar]').style.width=pct+'%';if(lbl)this.o.querySelector('[data-lbl]').textContent=lbl},
+  step(lbl){this.n++;this.set(this.n/this.total*92,lbl)},
+  close(){if(this.o){this.o.remove();this.o=null}}};
 async function exportWord(insp){
-  toast('Building Word report…');
-  try{await loadDocx()}catch(e){toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
+  try{await loadDocx()}catch(e){WP.close();toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType,Header,Footer,PageNumber,VerticalAlign}=window.docx;
   const inf=insp.info,st=stats(insp);
   const D=await designOf(insp),PH=PHOTO[D.photo];
@@ -1251,7 +1272,7 @@ async function exportWord(insp){
   const HAIR={style:BorderStyle.SINGLE,size:4,color:'D5DBE2'};
   const P=(text,o={})=>new Paragraph({spacing:{after:100},...o,children:[new TextRun({text:String(text),...(o.run||{})})]});
   const lines=(t,o)=>String(t||'').split('\n').filter(x=>x.trim()).map(x=>P(x,o));
-  const fit=async(blob,maxW,maxH)=>{let w=maxW,h=Math.round(maxW*.75),out=blob;try{const bm=await createImageBitmap(blob);const k=Math.min(maxW/bm.width,maxH/bm.height);w=Math.round(bm.width*k);h=Math.round(bm.height*k);
+  const fit=async(blob,maxW,maxH)=>{WP.step(`Adding photos… ${WP.n+1} of ${WP.total}`);let w=maxW,h=Math.round(maxW*.75),out=blob;try{const bm=await createImageBitmap(blob);const k=Math.min(maxW/bm.width,maxH/bm.height);w=Math.round(bm.width*k);h=Math.round(bm.height*k);
       /* Keep about twice the printed size: sharp on paper, much smaller file */
       const tw=Math.min(bm.width,w*2);if(tw<bm.width*0.9){const c=document.createElement('canvas');c.width=tw;c.height=Math.round(bm.height*tw/bm.width);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);out=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',0.75))}}catch(e){}
     return new ImageRun({type:'jpg',data:await out.arrayBuffer(),transformation:{width:w,height:h}})};
@@ -1291,23 +1312,28 @@ async function exportWord(insp){
   if(contact.length)cover.push(new Paragraph({alignment:AlignmentType.CENTER,border:{top:{style:BorderStyle.SINGLE,size:6,color:NAVY,space:8}},children:[new TextRun({text:contact.join('   |   '),size:Z(20),color:MUTED})]}));
 
   /* ---- Page 2: overview ---- */
-  const body=[band('Inspection Overview'),...lines(REP.intro),
+  const OV=await overviewOf(insp);
+  const body=[band('Inspection Overview'),...lines(OV.intro)];
+  for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
+    if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...lines(r.caption))}
+  body.push(
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'Property information',color:NAVY})]}),
     kvTable([['Address',addr],['Client',inf.client]].filter(x=>x[1])),new Paragraph({spacing:{after:0},children:[]}),
     kv4([['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1])),
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'How items are rated',color:NAVY})]}),
-    kv4([['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.'],['Not inspected','Not inspected due to access, conditions or scope. Reason given in the comments.'],['Not present','Not present at this property.']])];
-  if(REP.walkthrough)body.push(new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
+    kv4([['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.'],['Not inspected','Not inspected due to access, conditions or scope. Reason given in the comments.'],['Not present','Not present at this property.']]));
+  if(OV.walkthrough)body.push(new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
     border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
-    children:[new TextRun({text:'Final walk-through: ',bold:true}),new TextRun(REP.walkthrough)]}));
+    children:[new TextRun({text:'Final walk-through: ',bold:true}),new TextRun(OV.walkthrough)]}));
 
-  /* ---- Summary ---- */
-  body.push(band('Summary',{pageBreakBefore:true}),P(RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
+  /* ---- Summary (can be turned off in Report design) ---- */
+  if(D.summary){body.push(band('Summary',{pageBreakBefore:true}),P(RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
   for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){
     const list=[];for(const s of insp.sections)for(const it of s.items)if(it.rating===rk)list.push([s,it]);
     if(!list.length)continue;
     body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:`${title} (${list.length})`,color:COL[rk]})]}));
     for(const [s,it] of list)body.push(new Paragraph({bullet:{level:0},spacing:{after:80},children:[new TextRun({text:`${s.name}: ${it.name}. `,bold:true}),...(it.picked||[]).map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),new TextRun((it.notes||'').replace(/\n/g,' '))]}));
+  }
   }
   if(insp.notes){body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:'General notes',color:NAVY})]}),...lines(insp.notes))}
 
@@ -1345,7 +1371,8 @@ async function exportWord(insp){
   const doc=new Document({creator:inspectorName||'Field Inspector',title:'Home Inspection Report',
     styles:{default:{document:{run:{font:'Calibri',size:Z(22),color:INK}}}},
     sections:[{properties:{page},children:cover},{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});
-  const blob=await Packer.toBlob(doc);
+  WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
+  const blob=await Packer.toBlob(doc);WP.set(100,'Done');WP.close();
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
   await saveBlob(name,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 }
@@ -1522,13 +1549,18 @@ $app.addEventListener('click',async e=>{
   case 'multicam':openCamera(findItem(b.dataset.item));break;
   case 'markup':openMarkup(findItem(b.dataset.item),b.dataset.pid);break;
   case 'export':await saveInsp();await exportInspection(S.insp);break;
-  case 'word':await saveInsp();try{await exportWord(S.insp)}catch(err){console.error(err);toast('Word report failed: '+err.message)}break;
+  case 'word':{await saveInsp();const i=S.insp;let n=i.cover?1:0;for(const s of i.sections){n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
+    n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;WP.open(n);
+    try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}break}
   case 'backup':await exportAll();break;
   case 'delinsp':if(await ask('Delete this inspection and its photos from this device? This cannot be undone.')){for(const s of S.insp.sections)for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);if(S.insp.cover)await DB.del('photos',S.insp.cover);await DB.del('inspections',S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);S.openCmt=null;go('tpl');break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
   case 'ticmt':S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;render();break;
+  case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
+  case 'orefdel':{if(!(await ask('Remove this from the overview page?','Remove')))break;S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
+  case 'tovreset':{const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
   case 'trefaddtxt':{const sec=S.tpl.sections[+b.dataset.si];(sec.refs=sec.refs||[]).push({pid:null,caption:''});OPEN.add('tref_'+sec.id);await rerender();
     document.getElementById(`trc_${sec.id}_${sec.refs.length-1}`)?.focus();break}
   case 'tlkadd':{const sec=S.tpl.sections[+b.dataset.si];(sec.links=sec.links||[]).push({t:'',u:''});OPEN.add('tlk_'+sec.id);await rerender();document.getElementById(`tlt_${sec.id}_${sec.links.length-1}`)?.focus();break}
@@ -1554,6 +1586,8 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.info&&S.view==='info'){S.insp.info[d.info]=t.value;saveInspSoon()}
   else if(d.rs){REP[d.rs]=t.value;saveRepSoon()}
   else if(d.tlk){const [si,li,k]=d.tlk.split(':');S.tpl.sections[+si].links[+li][k]=t.value}
+  else if(d.tov){const o=S.tpl.overview=S.tpl.overview||{};o[d.tov]=t.value}
+  else if(d.orc!==undefined){S.tpl.overview.refs[+d.orc].caption=t.value}
   else if(d.trc){const [si,ri]=d.trc.split(':').map(Number);S.tpl.sections[si].refs[ri].caption=t.value}
   else if(d.tplname!==undefined)S.tpl.name=t.value;
   else if(d.tsec)S.tpl.sections[+d.tsec].name=t.value;
@@ -1566,6 +1600,9 @@ $app.addEventListener('change',async e=>{const t=e.target;
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
   if(t.id==='importFile'&&t.files[0]){await importFile(t.files[0]);t.value='';return}
   if(t.dataset.refon!==undefined){const s=S.insp.sections[S.sec];s.refs[+t.dataset.refon].off=!t.checked;await saveInsp();await rerender();return}
+  if(t.dataset.oref!==undefined&&t.files.length){const o=S.tpl.overview=S.tpl.overview||{};o.refs=o.refs||[];
+    for(const f of t.files){const blob=await shrinkImage(f,1600,0.8);const id='ref-'+uid();await DB.put('photos',{id,blob,ref:true});o.refs.push({pid:id,caption:''})}
+    OPEN.add('tov');await rerender();toast('Photo added. Add a caption if you like, then Save template.');return}
   if(t.dataset.tref!==undefined&&t.files.length){const sec=S.tpl.sections[+t.dataset.tref];sec.refs=sec.refs||[];
     for(const f of t.files){const blob=await shrinkImage(f,1600,0.8);const id='ref-'+uid();await DB.put('photos',{id,blob,ref:true});sec.refs.push({pid:id,caption:''})}
     await rerender();toast('Photo added. Add a caption if you like, then Save template.');return}
