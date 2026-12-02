@@ -1,0 +1,1112 @@
+<title>Field Inspector</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --surface-2:#f6f8fa; --line:#d5dbe2;
+  --ink:#1b2530; --ink-2:#55626f; --accent:#1f5fa8; --accent-ink:#ffffff;
+  --ok:#2e7d4f; --ok-bg:#e3f2e9; --warn:#a86a00; --warn-bg:#fff1d6;
+  --bad:#b3261e; --bad-bg:#fbe4e2; --na:#5f6b77; --na-bg:#e6eaee;
+  --bar:#16324f; --bar-ink:#f2f6fa;
+  --c-red:#c00000; --c-darkred:#7b1a12; --c-orange:#c55a11; --c-gold:#9c6500; --c-green:#2e7d4f; --c-teal:#00796b; --c-blue:#1f5fa8; --c-navy:#1a2f6b; --c-purple:#6a3fa0; --c-brown:#6d4c41; --c-gray:#666666;
+  --hl-yellow:#fff176; --hl-green:#b9f6ca; --hl-cyan:#b3ecff; --hl-magenta:#f8bbd0; --hl-lightGray:#dfe3e8;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","Roboto Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151b; --surface:#18212a; --surface-2:#1e2933; --line:#2d3a47;
+  --ink:#e6edf3; --ink-2:#9aa8b5; --accent:#6aa7ec; --accent-ink:#0b1622;
+  --ok:#6cc893; --ok-bg:#16301f; --warn:#f0b54a; --warn-bg:#33270e; --bad:#f28b82; --bad-bg:#3a1a18; --na:#a3afba; --na-bg:#25303a;
+  --bar:#0b1d30; --bar-ink:#e6edf3; --c-red:#ff8a80; --c-darkred:#e57373; --c-orange:#ffb066; --c-gold:#e8c35a; --c-green:#7fd3a0; --c-teal:#5fd3c3; --c-blue:#82b4f0; --c-navy:#9fb4f5; --c-purple:#c3a3f0; --c-brown:#c9a594; --c-gray:#aab3bd; --hl-yellow:#5c4b00; --hl-green:#1f4d2e; --hl-cyan:#13465a; --hl-magenta:#5a2240; --hl-lightGray:#3a444e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --surface:#18212a; --surface-2:#1e2933; --line:#2d3a47;
+  --ink:#e6edf3; --ink-2:#9aa8b5; --accent:#6aa7ec; --accent-ink:#0b1622;
+  --ok:#6cc893; --ok-bg:#16301f; --warn:#f0b54a; --warn-bg:#33270e; --bad:#f28b82; --bad-bg:#3a1a18; --na:#a3afba; --na-bg:#25303a;
+  --bar:#0b1d30; --bar-ink:#e6edf3; --c-red:#ff8a80; --c-darkred:#e57373; --c-orange:#ffb066; --c-gold:#e8c35a; --c-green:#7fd3a0; --c-teal:#5fd3c3; --c-blue:#82b4f0; --c-navy:#9fb4f5; --c-purple:#c3a3f0; --c-brown:#c9a594; --c-gray:#aab3bd; --hl-yellow:#5c4b00; --hl-green:#1f4d2e; --hl-cyan:#13465a; --hl-magenta:#5a2240; --hl-lightGray:#3a444e; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bar)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);color:var(--bar-ink);
+  padding-block:10px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));
+  display:flex;align-items:center;gap:8px;min-height:56px}
+.top h1{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
+.top .sub{display:block;font-size:12px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{background:transparent;border:0;color:inherit;font-size:22px;width:44px;height:44px;border-radius:10px;cursor:pointer;flex:none}
+.iconbtn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:0}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);margin:6px 2px 0;font-weight:650}
+h3{font-size:16px;margin:0;text-wrap:balance}
+.muted{color:var(--ink-2);font-size:13px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-weight:600;
+  padding:11px 14px;border-radius:10px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.small{padding:6px 10px;min-height:36px;font-size:13px}
+.btn.block{width:100%}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2);font-weight:600;min-width:0}
+input[type=text],input[type=date],input[type=time],input[type=tel],input[type=email],input[type=number],select,textarea{
+  font:inherit;font-size:16px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;min-width:0}
+textarea{min-height:70px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:480px){.grid2{grid-template-columns:1fr}}
+.list{display:flex;flex-direction:column;gap:10px}
+.li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.li:active{background:var(--surface-2)}
+.li .t{font-weight:650}
+.prog{height:6px;background:var(--na-bg);border-radius:4px;overflow:hidden}
+.prog>i{display:block;height:100%;background:var(--accent)}
+.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.na{background:var(--na-bg);color:var(--na)}
+.count{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink-2);white-space:nowrap}
+.item{border-left:5px solid var(--line)}
+.item.r-S{border-left-color:var(--ok)} .item.r-M{border-left-color:var(--warn)} .item.r-D{border-left-color:var(--bad)} .item.r-NI,.item.r-NP{border-left-color:var(--na)}
+.rates{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rate{font:inherit;font-weight:700;font-size:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);border-radius:9px;min-height:46px;cursor:pointer;padding:4px 2px;line-height:1.1}
+.rate small{display:block;font-size:10px;font-weight:600;letter-spacing:.02em}
+.rate.on.ok{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.rate.on.warn{background:var(--warn);border-color:var(--warn);color:var(--surface)}
+.rate.on.bad{background:var(--bad);border-color:var(--bad);color:var(--surface)}
+.rate.on.na{background:var(--na);border-color:var(--na);color:var(--surface)}
+.cmts summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);padding:4px 0;min-height:32px;display:flex;align-items:center}
+.chips{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
+.chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
+.picked{display:flex;flex-direction:column;gap:8px}
+.pk{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface-2)}
+.pk textarea{min-height:0;background:var(--surface);font-weight:500}
+div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
+.pkbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer;flex:none}
+.sw.on{box-shadow:0 0 0 3px var(--accent)}
+.hlbtn{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 10px;min-height:32px;cursor:pointer}
+.hlbtn.on{box-shadow:0 0 0 3px var(--accent)}
+.swrow{display:flex;gap:8px;flex-wrap:wrap}
+.stylebtn{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 10px;min-height:34px;cursor:pointer}
+.chip .uses{float:right;font-size:11px;color:var(--ink-2);font-weight:700;margin-left:8px}
+.tcrow{display:flex;gap:6px;align-items:flex-start;padding-left:12px}
+.tcrow textarea{flex:1;min-height:0;font-size:14px;padding:8px}
+.ph .edit{all:unset;display:block;width:100%;height:100%;cursor:pointer}
+.ph .pen{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;pointer-events:none}
+.mk{position:fixed;inset:0;z-index:40;background:#0b0f13;color:#f2f6fa;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.mkbar{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px}
+.mkbar button{font:inherit;font-weight:650;font-size:14px;border:1px solid #3a4652;background:#1b232c;color:#f2f6fa;border-radius:9px;min-height:42px;padding:0 12px;cursor:pointer}
+.mkbar button.on{background:#f2f6fa;color:#0b0f13}
+.mkbar .sw{border-color:#0b0f13}
+.mkbar .save{background:#2e7d4f;border-color:#2e7d4f}
+.mkstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mkstage canvas{touch-action:none;display:block;background:#222}
+.qchips{display:flex;flex-wrap:wrap;gap:6px}
+.qchip{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;min-height:32px;cursor:pointer}
+.qchip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.qchip.add{color:var(--accent);border-style:dashed}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--ink-2);font-weight:600}
+.fld.full{grid-column:1/-1}
+.linkbtn{background:none;border:0;padding:2px 0;font:inherit;font-size:12px;color:var(--ink-2);text-decoration:underline;cursor:pointer;align-self:flex-start}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.ph{position:relative;aspect-ratio:1;max-width:100%;border-radius:8px;overflow:hidden;background:var(--na-bg)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer}
+.stickybar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
+  padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
+.stickybar .btn{flex:1}
+.tplsec{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface-2)}
+.tplitem{display:flex;gap:6px;align-items:center}
+.tplitem input{flex:1}
+.mini{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;width:36px;height:36px;font-size:15px;cursor:pointer;flex:none}
+.overlay{position:fixed;inset:0;background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
+.banner{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:13px}
+.empty{text-align:center;padding:24px 10px;color:var(--ink-2)}
+/* Report */
+.report{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px}
+.report h1{font-size:22px;margin:0 0 4px}
+.report h4{margin:18px 0 6px;font-size:15px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.report table{width:100%;border-collapse:collapse;font-size:13px}
+.report td,.report th{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top;text-align:left}
+.report .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 16px;font-size:13px}
+.report .rp{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:6px}
+.report .rp img{width:100%;border-radius:4px}
+.tblwrap{overflow-x:auto}
+@media print{
+  .top,.stickybar,.noprint{display:none!important}
+  body{background:#fff;color:#000} main{padding:0;max-width:none}
+  .report{border:0;padding:0}
+  .report h4{break-after:avoid} .report tr{break-inside:avoid}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="app"></div>
+
+<script>
+(()=>{
+'use strict';
+const RATINGS=[
+  {k:'S',short:'S',label:'Satisfactory',cls:'ok'},
+  {k:'M',short:'M',label:'Maintenance',cls:'warn'},
+  {k:'D',short:'D',label:'Defect',cls:'bad'},
+  {k:'NI',short:'NI',label:'Not inspected',cls:'na'},
+  {k:'NP',short:'NP',label:'Not present',cls:'na'}];
+const RMAP=Object.fromEntries(RATINGS.map(r=>[r.k,r]));
+/* Comment text colors (v = on-screen token, hex = Word) and highlight colors (k = Word highlight name) */
+const CCOL=[['','Black','var(--ink)','000000'],['red','Red','var(--c-red)','C00000'],['darkred','Dark red','var(--c-darkred)','7B1A12'],['orange','Orange','var(--c-orange)','C55A11'],['gold','Gold','var(--c-gold)','9C6500'],['green','Green','var(--c-green)','2E7D4F'],['teal','Teal','var(--c-teal)','00796B'],['blue','Blue','var(--c-blue)','1F5FA8'],['navy','Navy','var(--c-navy)','1A2F6B'],['purple','Purple','var(--c-purple)','6A3FA0'],['brown','Brown','var(--c-brown)','6D4C41'],['gray','Gray','var(--c-gray)','666666']].map(([k,label,v,hex])=>({k,label,v,hex}));
+const CC=Object.fromEntries(CCOL.map(c=>[c.k,c]));
+const HCOL=[['','None','transparent'],['yellow','Yellow','var(--hl-yellow)'],['green','Green','var(--hl-green)'],['cyan','Blue','var(--hl-cyan)'],['magenta','Pink','var(--hl-magenta)'],['lightGray','Gray','var(--hl-lightGray)']].map(([k,label,v])=>({k,label,v}));
+const HC=Object.fromEntries(HCOL.map(c=>[c.k,c]));
+const hlKey=h=>h===true?'yellow':(h||'');
+const colOf=c=>CC[c||'']||CC[''];
+const styleCSS=x=>`color:${colOf(x.color).v};${hlKey(x.hl)?`background:${HC[hlKey(x.hl)].v};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
+const sty=x=>({color:x.color||'',hl:hlKey(x.hl),b:!!x.b,u:!!x.u});
+const wordRun=(text,x,extra={})=>({text,color:colOf(x.color).hex,highlight:hlKey(x.hl)||undefined,bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
+/* Library comments may be plain strings (older) or {t,color,hl,uses} */
+const cm=c=>typeof c==='string'?{t:c,color:'',hl:'',uses:0}:c;
+const styledHTML=it=>(it.picked||[]).map(p=>`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>`).join('')+(it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'');
+const plainText=it=>[...(it.picked||[]).map(p=>p.text),it.notes||''].map(x=>x.trim()).filter(Boolean).join(' ');
+const EMBEDDED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+
+/* ---------- Standard residential template ---------- */
+const STD=[
+ ['Grounds & Site',['Grading & drainage','Driveway','Walkways','Patio','Decks, porches & balconies','Exterior steps & railings','Fences & retaining walls','Vegetation & tree clearance']],
+ ['Roof',['Roof covering','Flashing','Gutters & downspouts','Skylights','Chimney (exterior)','Roof vents & penetrations']],
+ ['Exterior',['Siding / cladding','Trim, soffit & fascia','Exterior doors','Windows (exterior)','Caulking & sealants','Exterior outlets & lighting','Hose bibs']],
+ ['Structure & Foundation',['Foundation walls','Basement / crawlspace','Floor structure','Columns & beams','Wall structure','Signs of water intrusion']],
+ ['Attic & Insulation',['Attic access','Roof framing & sheathing','Insulation','Attic ventilation','Exhaust fan terminations']],
+ ['Electrical',['Service entrance & meter','Main panel','Sub-panels','Grounding & bonding','Branch wiring','Outlets & switches','GFCI protection','AFCI protection','Smoke alarms','CO alarms']],
+ ['Plumbing',['Main water shutoff','Water supply piping','Drain, waste & vent','Water heater','TPR valve & discharge','Fuel / gas lines','Sump pump','Well equipment','Septic (visual)']],
+ ['Heating & Cooling',['Heating equipment','Cooling equipment','Ductwork & distribution','Filter','Thermostat','Fireplace / wood stove','Venting & flue']],
+ ['Interior',['Walls & ceilings','Floors','Interior doors','Stairs & handrails']],
+ ['Kitchen',['Cabinets & countertops','Sink & faucet','Dishwasher','Range / cooktop / oven','Microwave','Refrigerator','Disposal','Range hood / exhaust','Outlets & GFCI']],
+ ['Bathroom',['Sink & faucet','Toilet','Tub / shower','Exhaust fan','Tile, grout & caulk','Outlets & GFCI']],
+ ['Bedroom',['Walls & ceiling','Floor','Door','Windows & egress','Closet','Outlets & lighting','Smoke alarm']],
+ ['Garage',['Garage door','Opener & auto-reverse','Firewall & fire door','Garage floor','Garage electrical']],
+ ['Laundry',['Washer connections','Dryer vent']]];
+/* Pre-written comments. Keys match item names; GEN applies to every item. */
+const GEN=['Functional at the time of inspection.','Not accessible at the time of inspection; recommend evaluation once accessible.','Recommend further evaluation and repair by a qualified contractor.'];
+const CM={
+ 'Grading & drainage':['Soil slopes toward the foundation in areas. Regrade so water flows away from the house at least 6 in. over the first 10 ft.','Low areas where water can pond near the foundation.'],
+ 'Driveway':['Typical settlement cracks noted. Seal cracks to limit water entry.','Trip hazard where slabs have heaved or settled.'],
+ 'Decks, porches & balconies':['Deck ledger not visibly lag-bolted or flashed at the house. Recommend evaluation by a qualified contractor.','Wood rot noted at deck boards / framing.','Guardrail missing or under 36 in. high where the drop exceeds 30 in.'],
+ 'Exterior steps & railings':['Handrail missing at steps with four or more risers.','Loose or damaged railing; safety hazard.'],
+ 'Vegetation & tree clearance':['Trees or shrubs in contact with the siding or roof. Trim back to allow airflow and limit pest access.'],
+ 'Roof covering':['Asphalt shingles appear in serviceable condition with normal wear for age.','Lifted, creased or missing shingles noted. Recommend repair by a licensed roofer.','Granule loss and curling indicate the roof is near the end of its service life. Budget for replacement.','Moss or debris accumulation on the roof surface.'],
+ 'Flashing':['Flashing loose, missing or improperly installed. Recommend repair by a licensed roofer.','Exposed fasteners at flashing should be sealed.'],
+ 'Gutters & downspouts':['Gutters full of debris. Clean and maintain.','Downspouts discharge too close to the foundation. Extend at least 4 ft from the house.','Gutter sections loose or sagging.'],
+ 'Chimney (exterior)':['Deteriorated mortar joints at the chimney. Recommend repointing by a qualified mason.','No chimney cap observed. Recommend installing a cap and spark arrestor.'],
+ 'Siding / cladding':['Damaged or loose siding noted. Repair to prevent water intrusion.','Siding in contact with soil. Maintain 6 in. clearance to grade.'],
+ 'Trim, soffit & fascia':['Wood rot noted at trim. Replace damaged material and paint.','Peeling paint; recommend scraping and repainting.'],
+ 'Windows (exterior)':['Failed thermal seal (fogging) noted at one or more window panes.','Missing or deteriorated caulk around window frames.'],
+ 'Hose bibs':['No anti-siphon / backflow device installed at the hose bib.','Hose bib leaks when operated.'],
+ 'Foundation walls':['Minor shrinkage cracks typical for this type of foundation. Monitor.','Horizontal or stair-step cracking noted. Recommend evaluation by a structural engineer.','Efflorescence on foundation walls indicates past moisture.'],
+ 'Basement / crawlspace':['Moisture or standing water in the crawlspace.','Vapor barrier missing, damaged or incomplete.','Evidence of past water intrusion (staining) in the basement.'],
+ 'Signs of water intrusion':['Active moisture detected with a moisture meter.','Staining noted; dry at the time of inspection.'],
+ 'Insulation':['Insulation appears adequate for the age of the home.','Insulation thin or displaced in areas. Recommend adding insulation.'],
+ 'Attic ventilation':['Inadequate attic ventilation. Signs of condensation or moisture.'],
+ 'Exhaust fan terminations':['Bathroom exhaust fan vents into the attic. Extend the duct to the exterior.'],
+ 'Service entrance & meter':['Overhead service drop clearance appears insufficient.','Vegetation in contact with service wires.'],
+ 'Main panel':['Double-tapped breaker(s) noted. Recommend correction by a licensed electrician.','Missing knockout covers / open slots in the panel cover.','Panel brand has a history of failures (e.g. Federal Pacific, Zinsco). Recommend evaluation by a licensed electrician.','Panel directory missing or incomplete.'],
+ 'Grounding & bonding':['Grounding electrode conductor not observed.','Gas piping bonding not observed.'],
+ 'Branch wiring':['Open splices / junction boxes without covers.','Extension cords used as permanent wiring.'],
+ 'Outlets & switches':['Open ground detected at outlet(s).','Reversed polarity detected at outlet(s).','Loose outlet(s) in the wall.'],
+ 'GFCI protection':['No GFCI protection at required locations. Recommend upgrade for safety.','GFCI device did not trip when tested.'],
+ 'Smoke alarms':['Smoke alarms missing in one or more required locations.','Smoke alarms older than 10 years. Recommend replacement.'],
+ 'CO alarms':['No carbon monoxide alarm observed. Recommend installing on each level and near sleeping areas.'],
+ 'Water supply piping':['Polybutylene piping observed. This material has a history of failures; recommend evaluation by a licensed plumber.','Corrosion on supply piping.'],
+ 'Drain, waste & vent':['Slow drainage noted.','Active leak at drain piping.','S-trap noted; does not meet current standards.'],
+ 'Water heater':['Water heater is near or beyond its typical service life of 10 to 15 years.','Corrosion or rust at the water heater tank or connections.','No drain pan where a leak could damage finished space.'],
+ 'TPR valve & discharge':['TPR discharge pipe missing or terminates too high. It should end 6 in. or less above the floor.'],
+ 'Fuel / gas lines':['Gas line not properly supported.','Sediment trap missing at the gas appliance.'],
+ 'Heating equipment':['Furnace operated normally using normal controls.','Heating system is near or beyond its typical service life. Budget for replacement.','Recommend annual servicing by a licensed HVAC contractor.'],
+ 'Cooling equipment':['Air conditioner not tested due to outdoor temperature below 65°F.','Temperature differential outside the normal range of 14 to 22°F.'],
+ 'Filter':['Air filter dirty. Replace now and on a regular schedule.'],
+ 'Fireplace / wood stove':['Recommend a Level 2 chimney inspection by a certified sweep before use.','Creosote buildup observed in the firebox / flue.'],
+ 'Walls & ceilings':['Typical cosmetic cracks noted.','Water staining on the ceiling. Dry at the time of inspection; ask the seller about past leaks.'],
+ 'Floors':['Floor slopes noticeably in areas.','Damaged or worn floor covering.'],
+ 'Interior doors':['Door rubs the frame or does not latch.','Door stop missing.'],
+ 'Stairs & handrails':['Handrail missing or not graspable.','Baluster spacing exceeds 4 in.; child safety hazard.'],
+ 'Sink & faucet':['Leak observed under the sink.','Faucet loose at the countertop.'],
+ 'Dishwasher':['No high loop or air gap at the dishwasher drain line.','Dishwasher operated through a normal cycle.'],
+ 'Range / cooktop / oven':['No anti-tip bracket installed on the range.','One or more burners did not operate.'],
+ 'Toilet':['Toilet loose at the floor. Reset with a new wax ring.','Toilet runs continuously.'],
+ 'Tub / shower':['Missing or deteriorated caulk at the tub / shower.','Loose or cracked tile at the shower surround.'],
+ 'Exhaust fan':['No exhaust fan in the bathroom. A window is present.','Exhaust fan inoperable or noisy.'],
+ 'Windows & egress':['Bedroom window does not meet egress size requirements.','Window difficult to open or will not stay open.'],
+ 'Garage door':['Damaged garage door panel(s).'],
+ 'Opener & auto-reverse':['Garage door did not reverse when meeting resistance. Safety hazard; adjust or repair.','Photo-eye sensors mounted too high (should be about 6 in. above the floor).'],
+ 'Firewall & fire door':['Door between the garage and house is not fire-rated or not self-closing.','Penetrations in the garage firewall should be sealed.'],
+ 'Dryer vent':['Dryer vent uses foil or vinyl flex duct. Replace with rigid metal duct.','Dryer vent lint buildup. Clean for fire safety.']
+};
+const commentsFor=n=>[...(CM[n]||[]),...GEN];
+function makeStdTemplate(){
+  return {id:'tpl-standard',name:'Standard Residential',updatedAt:Date.now(),
+    sections:STD.map(([n,items])=>({id:uid(),name:n,items:items.map(i=>({id:uid(),name:i,comments:commentsFor(i)}))}))};
+}
+/* Pre-Drywall Inspection template. Code references use 2018 IRC section numbering
+   (the base of the 2020 Indiana Residential Code). Each item: [name, [comments...]] */
+const FIX=' Recommend correction by the builder and verification before drywall is installed.';
+const PD_GEN=[
+ 'Installed and appeared in serviceable condition at the time of inspection.',
+ 'Not yet installed or not complete at the time of inspection. Recommend verifying completion before drywall is installed.',
+ 'Not visible or not accessible at the time of inspection.',
+ 'Recommend further evaluation and correction by the builder or a qualified contractor before drywall is installed.'];
+const PD=[
+['Site & Exterior Envelope',[
+ ['Grading & drainage',[
+  'Grade does not slope away from the foundation. IRC R401.3 requires a fall of at least 6 in. within the first 10 ft.'+FIX,
+  'Downspouts not yet installed or discharge next to the foundation. Recommend extensions and splash blocks directing water away from the house.']],
+ ['Weather-resistive barrier',[
+  'House wrap torn, missing or not lapped shingle-style at one or more locations. IRC R703.2 requires a water-resistive barrier over studs or sheathing, lapped to shed water.'+FIX,
+  'House wrap seams not taped where required by the manufacturer\'s installation instructions.'+FIX]],
+ ['Window & door flashing',[
+  'Window or door opening flashing missing, reverse-lapped or incomplete. IRC R703.4 requires flashing at exterior window and door openings installed to prevent water entry into the wall cavity.'+FIX,
+  'Sill pan flashing not observed at the exterior door. IRC R703.4 and the door manufacturer\'s instructions require flashing at door sills.'+FIX]],
+ ['Kick-out flashing',[
+  'Kick-out (diverter) flashing missing where the roof eave meets a sidewall. IRC R903.2.1 requires kick-out flashing that diverts water away from the wall.'+FIX]],
+ ['Exterior penetrations',[
+  'Gaps around exterior penetrations (vents, hose bibs, electrical, refrigerant lines) are not flashed or sealed. IRC R703.4 requires flashing or sealing at wall penetrations.'+FIX]]]],
+['Foundation',[
+ ['Foundation walls',[
+  'Minor shrinkage cracks observed in the concrete foundation. These are common; recommend sealing and monitoring.',
+  'Crack wider than 1/8 in. or with vertical displacement observed. Recommend evaluation by a structural engineer before drywall is installed.',
+  'Honeycombing or voids in the poured foundation wall. Recommend evaluation and repair by the builder.']],
+ ['Anchor bolts',[
+  'Anchor bolts missing or spaced more than 6 ft apart, or not within 12 in. of each end of a sill plate section. IRC R403.1.6 requires 1/2 in. bolts at 6 ft maximum spacing with a bolt within 12 in. of each plate end.'+FIX,
+  'Anchor bolt nut or washer missing or not tightened. IRC R403.1.6 requires a nut and washer on each bolt.'+FIX]],
+ ['Sill plate',[
+  'Sill plate on concrete does not appear to be preservative-treated or naturally durable wood. IRC R317.1 requires decay-resistant wood where framing rests on concrete or masonry in contact with the ground.'+FIX,
+  'Sill sealer / gasket missing between the sill plate and foundation. Recommend installation for air sealing (IRC N1102.4.1.1, Table N1102.4.1.1).']],
+ ['Damproofing & foundation drainage',[
+  'Foundation damproofing or waterproofing not observed where below-grade walls enclose habitable or usable space. IRC R406.1 requires damproofing of foundation walls below grade.',
+  'Foundation drain not observed. IRC R405.1 requires drains around foundations that enclose habitable or usable space below grade, except in well-drained soils.']],
+ ['Crawlspace',[
+  'Crawlspace vapor retarder missing, torn or not lapped. IRC R408.3 requires a continuous Class I vapor retarder with joints lapped 6 in. for unvented crawlspaces.'+FIX,
+  'Debris and wood scraps left in the crawlspace. IRC R408.5 requires removal of debris prior to completion. Recommend cleanup by the builder.']]]],
+['Floor Framing',[
+ ['Joists & beams',[
+  'Floor framing appeared properly sized, spaced and installed where visible.',
+  'Cracked, split or damaged joist observed. Recommend evaluation and repair per the engineer or manufacturer.'+FIX]],
+ ['Joist bearing',[
+  'Joist end bearing appears less than required. IRC R502.6 requires at least 1-1/2 in. bearing on wood or metal and 3 in. on masonry or concrete.'+FIX]],
+ ['Notching & boring of joists',[
+  'Sawn lumber joist notched or bored beyond allowed limits. IRC R502.8.1 limits notches to 1/6 of the depth (not in the middle third of the span) and holes to 1/3 of the depth, at least 2 in. from the top and bottom edges.'+FIX,
+  'Engineered I-joist or truss cut, notched or drilled outside the manufacturer\'s allowed zones. IRC R502.8.2 prohibits altering engineered wood products unless permitted by the manufacturer or a registered design professional.'+FIX]],
+ ['Hangers & connectors',[
+  'Joist hanger missing, not fully nailed or using the wrong fasteners. Hangers must be installed per the manufacturer\'s specifications (IRC R502.10 and R104.11).'+FIX,
+  'Tail joist or header connection over 6 ft not supported by hangers. IRC R502.10 requires approved framing anchors or ledger strips.'+FIX]],
+ ['Blocking & lateral restraint',[
+  'Blocking or rim board missing at joist ends. IRC R502.7 requires joists to be restrained at their supports.'+FIX]],
+ ['Subfloor',[
+  'Subfloor sheathing has gaps, unsupported edges, damage or missing fasteners. IRC R503 and Table R602.3(1) set sheathing and fastening requirements.'+FIX,
+  'Subfloor surface is wet or delaminated. Recommend drying and replacement of damaged panels before floor finishes.']]]],
+['Wall Framing',[
+ ['Studs',[
+  'Wall framing appeared plumb, properly spaced and installed where visible.',
+  'Bowed, twisted or split stud observed. Recommend replacement or correction to prevent drywall defects.',
+  'Stud spacing exceeds the limits of IRC Table R602.3(5).'+FIX]],
+ ['Notching & boring of studs',[
+  'Bearing wall stud notched more than 25% of its width. IRC R602.6 limits notches in bearing studs to 25% (40% in non-bearing walls).'+FIX,
+  'Bored hole in stud exceeds 60% of the stud width or is within 5/8 in. of the edge. IRC R602.6 limits bored holes (40% in bearing studs, up to 60% if the stud is doubled).'+FIX]],
+ ['Top plates',[
+  'Top plate cut or bored more than 50% of its width without a metal tie. IRC R602.6.1 requires a galvanized metal tie at least 0.054 in. thick and 1-1/2 in. wide, fastened across the opening.'+FIX,
+  'Double top plate splices not offset by at least 24 in. IRC R602.3.2 requires end joints in double top plates to be offset 24 in.'+FIX]],
+ ['Headers',[
+  'Header missing, undersized or not supported by jack studs. IRC R602.7 and Tables R602.7(1) and (2) set header sizes and support.'+FIX,
+  'Header appeared adequately sized and supported where visible.']],
+ ['Wall bracing & sheathing',[
+  'Wall sheathing has missing or overdriven fasteners. IRC Table R602.3(1) sets nailing for wall sheathing; overdriven nails reduce bracing capacity.'+FIX,
+  'Braced wall panel appears to be missing or interrupted. IRC R602.10 requires braced wall lines; recommend verification against the approved plans.'+FIX]],
+ ['Fasteners & connectors',[
+  'Framing connection missing nails or using undersized fasteners compared to the fastening schedule in IRC Table R602.3(1).'+FIX,
+  'Metal strap or hold-down shown on the plans not observed.'+FIX]]]],
+['Roof & Attic Framing',[
+ ['Trusses & rafters',[
+  'Roof framing appeared installed as designed where visible.',
+  'Truss member cut, notched, drilled or damaged. IRC R802.10.4 prohibits altering trusses without approval of a registered design professional.'+FIX,
+  'Permanent truss bracing not installed per the truss design drawings. IRC R802.10.3 requires bracing per the truss design.'+FIX]],
+ ['Ridge, rafter ties & ceiling joists',[
+  'Rafters not aligned with the ridge board or ridge board undersized. IRC R802.3 requires rafters to frame opposite each other to a ridge board at least 1 in. nominal thick and as deep as the cut end of the rafter.'+FIX,
+  'Rafter ties or ceiling joist connections missing or under-nailed. IRC R802.5.2 and Table R802.5.2 require rafter ties to resist outward thrust.'+FIX]],
+ ['Uplift connectors',[
+  'Hurricane ties or uplift connectors missing at truss or rafter bearing points where required. IRC R802.11 requires connections to resist wind uplift.'+FIX]],
+ ['Roof sheathing',[
+  'Roof sheathing has gaps, missing H-clips where required, or fasteners that missed framing (shiners). IRC R803 and Table R602.3(1) set sheathing requirements.'+FIX,
+  'Light visible through roof sheathing at one or more locations. Recommend the builder verify the roof covering is watertight.']],
+ ['Attic ventilation & baffles',[
+  'Insulation baffles missing at eaves. IRC R806.3 requires at least 1 in. of airspace between insulation and roof sheathing at the vent.'+FIX,
+  'Attic ventilation appears insufficient. IRC R806.2 requires net free ventilation area of 1/150 of the attic floor area (or 1/300 when conditions are met).']],
+ ['Attic access',[
+  'Attic access opening smaller than 22 in. by 30 in. or blocked. IRC R807.1 requires an access opening at least 22 by 30 in. with 30 in. of headroom above.'+FIX]]]],
+['Fire Safety',[
+ ['Fireblocking',[
+  'Fireblocking missing at the ceiling or floor level in a concealed wall space. IRC R302.11 requires fireblocking at ceiling and floor levels and at 10 ft maximum intervals.'+FIX,
+  'Openings around pipes, vents, ducts or wires at top or bottom plates not sealed with approved fireblocking material. IRC R302.11 item 4 requires these openings to be fireblocked.'+FIX,
+  'Fireblocking missing at the soffit, drop ceiling or chase connecting to wall cavities. IRC R302.11 item 3 requires fireblocking between concealed vertical and horizontal spaces.'+FIX,
+  'Fireblocking missing at stair stringers. IRC R302.11 item 3 requires fireblocking at the top and bottom of stringers.'+FIX]],
+ ['Draftstopping',[
+  'Draftstopping not observed in the floor/ceiling assembly over 1,000 sq ft with usable space above and below. IRC R302.12 requires draftstopping in these assemblies.'+FIX]],
+ ['Garage separation',[
+  'Penetrations in the house-to-garage wall or ceiling not sealed. IRC R302.5.3 requires penetrations to be protected with approved material.'+FIX,
+  'Duct in the garage is not 26-gauge steel or has an opening into the garage. IRC R302.5.2 requires minimum 26-gauge steel ducts with no openings into the garage.'+FIX,
+  'Reminder: IRC R302.6 requires 1/2 in. gypsum on the garage side of the house wall and 5/8 in. Type X gypsum on the garage ceiling where habitable rooms are above. Verify at drywall.']],
+ ['Garage entry door',[
+  'Door between the garage and house does not meet IRC R302.5.1 (solid wood or steel at least 1-3/8 in. thick, or 20-minute rated).'+FIX]],
+ ['Under-stair space',[
+  'Reminder: enclosed accessible space under stairs must have walls, underside and soffits protected with 1/2 in. gypsum board per IRC R302.7. Verify at drywall.']],
+ ['Smoke & CO alarm locations',[
+  'Smoke alarm box not observed in each bedroom, outside each sleeping area, or on each story. IRC R314.3 requires alarms in these locations, interconnected per R314.4.'+FIX,
+  'Carbon monoxide alarm box not observed outside the sleeping areas. IRC R315 requires CO alarms where there is a fuel-fired appliance or an attached garage.'+FIX]]]],
+['Stairs, Guards & Openings',[
+ ['Stair geometry',[
+  'Stair riser height exceeds 7-3/4 in. or tread depth is under 10 in. IRC R311.7.5 sets these limits.'+FIX,
+  'Riser heights or tread depths vary by more than 3/8 in. within the flight. IRC R311.7.5 limits the variation to 3/8 in.'+FIX]],
+ ['Stair width & headroom',[
+  'Headroom over the stair is under 6 ft 8 in. IRC R311.7.2 requires at least 6 ft 8 in. measured from the nosing line.'+FIX,
+  'Stair width appears under 36 in. IRC R311.7.1 requires at least 36 in. clear above the handrail height.'+FIX]],
+ ['Handrail & guard blocking',[
+  'Blocking for the handrail not installed. IRC R311.7.8 requires a handrail on at least one side of each flight with four or more risers, 34 to 38 in. high.'+FIX,
+  'Guard framing at an open side more than 30 in. above the floor below appears inadequate. IRC R312.1 requires guards at least 36 in. high with openings that will not pass a 4 in. sphere.'+FIX]],
+ ['Emergency escape openings',[
+  'Bedroom or basement window does not appear to meet emergency escape requirements. IRC R310.2 requires 5.7 sq ft net clear opening (5.0 sq ft at grade floor), at least 24 in. high and 20 in. wide, with a sill no higher than 44 in.'+FIX]],
+ ['Window fall protection',[
+  'Window sill is less than 24 in. above the finished floor where the opening is more than 72 in. above grade. IRC R312.2 requires fall protection or an opening control device.'+FIX]],
+ ['Safety glazing',[
+  'Glass in a hazardous location does not show a safety glazing label. IRC R308.4 requires safety glazing next to doors, at tubs and showers, near stairs and in large low panes.'+FIX]]]],
+['Plumbing Rough-In',[
+ ['DWV test',[
+  'Drain, waste and vent piping was under test at the time of inspection.',
+  'No test observed on the drain, waste and vent system. IRC P2503.5.1 requires a water test (10 ft head) or air test (5 psi) for 15 minutes. Recommend the builder provide test documentation.',
+  'Water level dropped or leak observed during the DWV test.'+FIX]],
+ ['Water supply test',[
+  'Water supply piping was pressurized at the time of inspection with no leaks observed.',
+  'No pressure test observed on the water supply piping. IRC P2503.7 requires testing at not less than the working pressure. Recommend the builder provide test documentation.']],
+ ['Pipe protection plates',[
+  'Pipe passes through framing less than 1-1/2 in. from the edge without a steel protection plate. IRC P2603.2.1 requires shield plates at least 0.0575 in. thick (16 ga) extending 2 in. beyond the member.'+FIX]],
+ ['Pipe support',[
+  'Piping not supported at the intervals in IRC Table P2605.1 (e.g. PEX every 32 in. horizontally).'+FIX,
+  'Pipe in contact with framing or other materials that may cause noise or abrasion. Recommend isolation.']],
+ ['Venting',[
+  'Fixture does not appear to be vented, or trap-to-vent distance exceeds IRC Table P3105.1.'+FIX,
+  'Air admittance valve is not accessible or not at least 4 in. above the horizontal branch it serves. IRC P3114 requires AAVs to be accessible and installed per their listing.'+FIX]],
+ ['Cleanouts',[
+  'Cleanout not observed at the base of a stack or at a required change of direction. IRC P3005.2 requires accessible cleanouts.'+FIX]],
+ ['Fixture rough-in & clearances',[
+  'Toilet rough-in is less than 15 in. from the center to a side wall or obstruction. IRC R307.1 requires 15 in. to the side and 21 in. clear in front.'+FIX,
+  'Shower is smaller than 30 in. in its smallest dimension or 900 sq in. in area. IRC P2708.1 sets these minimums.'+FIX]],
+ ['Tub & shower valves',[
+  'Shower or tub-shower valve does not appear to be a pressure-balance, thermostatic or combination type. IRC P2708.4 requires these valves, limited to 120°F.'+FIX]],
+ ['Tub access panel',[
+  'Access to the tub slip-joint drain connection not provided. IRC P2704.1 requires an access opening for slip joints.'+FIX]],
+ ['Water heater location',[
+  'Water heater is located where a leak would cause damage but no drain pan is planned. IRC P2801.6 requires a pan with a drain to an approved location.'+FIX]],
+ ['Gas piping',[
+  'Gas piping was under pressure test at the time of inspection with no pressure drop observed.',
+  'No pressure test observed on the gas piping. IRC G2417.4 requires a test at 1.5 times working pressure, not less than 3 psig, for at least 10 minutes.',
+  'Gas piping passing through framing near the edge without a protective shield plate. IRC G2415.7 requires protection from nails and screws.'+FIX]]]],
+['Electrical Rough-In',[
+ ['Panel location & clearance',[
+  'Panel location lacks the required working space. IRC E3405 requires 30 in. wide, 36 in. deep and 6.5 ft high clear space in front of the panel.'+FIX,
+  'Panel located in a clothes closet or bathroom. IRC E3405 prohibits these locations.'+FIX]],
+ ['Cable protection',[
+  'Cable in a bored hole less than 1-1/4 in. from the face of the framing without a steel plate. IRC E3802.3.1 requires a steel plate at least 1/16 in. thick.'+FIX,
+  'Cable run along the face of framing or in a notch without protection.'+FIX]],
+ ['Cable support',[
+  'Nonmetallic cable not secured within 12 in. of a box or at intervals over 4-1/2 ft. IRC Table E3802.1 sets support requirements.'+FIX,
+  'Staples overdriven or cable damaged at staple points.'+FIX]],
+ ['Boxes & box fill',[
+  'Box appears overfilled for its volume. IRC E3905.12 sets box fill limits.'+FIX,
+  'Box not set flush with the finished wall surface. IRC E3906.5 requires boxes in combustible walls to be flush with the finished surface.'+FIX,
+  'Less than 6 in. of free conductor at the box. Recommend correction so devices can be installed properly.'+FIX]],
+ ['Receptacle locations',[
+  'Wall space exceeds the spacing allowed between receptacles. IRC E3901.2.2 requires no point along the floor line to be more than 6 ft from a receptacle.'+FIX,
+  'Countertop receptacle spacing exceeds 4 ft between receptacles or a countertop space 12 in. or wider has none. IRC E3901.4 sets kitchen countertop requirements.'+FIX,
+  'Bathroom receptacle not within 36 in. of the basin. IRC E3901.6 requires one.'+FIX]],
+ ['GFCI & AFCI protection',[
+  'Verify at trim-out that receptacles in bathrooms, garages, outdoors, kitchens, laundry areas and unfinished basements have GFCI protection per IRC E3902.',
+  'Verify at trim-out that AFCI protection is provided for circuits required by IRC E3902 and local amendments.']],
+ ['Recessed lights',[
+  'Recessed light in contact with insulation is not IC-rated, or is not airtight-rated in the thermal envelope. IRC E4004.9 and N1102.4.5 require IC-rated, airtight fixtures.'+FIX]],
+ ['Grounding & bonding',[
+  'Grounding electrode conductor or concrete-encased electrode (Ufer) connection not observed. IRC E3608 requires a grounding electrode system.',
+  'Bonding of metal water or gas piping not observed. IRC E3609 requires bonding.']]]],
+['HVAC Rough-In',[
+ ['Duct sealing',[
+  'Duct joints and seams not sealed with mastic, listed tape or approved methods. IRC M1601.4.1 requires all joints and seams to be sealed.'+FIX]],
+ ['Duct installation & support',[
+  'Flex duct kinked, crushed, sagging or with excessive length. Recommend correction per the manufacturer and IRC M1601.4.'+FIX,
+  'Duct boot not fastened to the floor or ceiling opening.'+FIX]],
+ ['Bath exhaust',[
+  'Bathroom exhaust fan duct not run to the outdoors, or terminates in the attic or soffit vent area. IRC M1501.1 requires exhaust to discharge to the outdoors.'+FIX,
+  'Exhaust fan appears undersized. IRC M1505.4.4 requires 50 cfm intermittent or 20 cfm continuous.']],
+ ['Range hood',[
+  'Range hood duct is not smooth single-wall metal or does not terminate outdoors. IRC M1503.1 requires these.'+FIX]],
+ ['Dryer exhaust',[
+  'Dryer exhaust duct is not 4 in. smooth rigid metal or has screws protruding into the duct. IRC M1502.4 requires rigid metal duct with no fasteners extending more than 1/8 in. into the duct.'+FIX,
+  'Dryer duct length appears to exceed the maximum allowed by IRC M1502.4.5 (35 ft minus fitting allowances) without a listed booster or manufacturer approval.'+FIX]],
+ ['Return air',[
+  'Return air taken from a prohibited location (bathroom, kitchen, garage, mechanical room with fuel-burning appliance). IRC M1602.2 prohibits these sources.'+FIX,
+  'Building cavity used as a return without being sealed. IRC M1601.1.1 requires cavities used as ducts to be sealed.'+FIX]],
+ ['Equipment access & clearances',[
+  'Access to equipment appears inadequate. IRC M1305 requires access and working space for appliances (e.g. 30 in. by 30 in. in front of the control side).'+FIX]],
+ ['Venting & condensate',[
+  'Gas appliance vent has inadequate clearance to combustibles per its listing. IRC G2427 requires installation per the listing.'+FIX,
+  'Condensate drain line routing or termination not observed. IRC M1411.3 requires condensate disposal to an approved location.']]]],
+['Insulation & Air Sealing',[
+ ['Air barrier continuity',[
+  'Air barrier not continuous at one or more locations. IRC N1102.4.1.1 and Table N1102.4.1.1 require a continuous air barrier around the thermal envelope.'+FIX,
+  'Gaps at top plates, bottom plates or rough openings not sealed. Recommend sealing per Table N1102.4.1.1.'+FIX]],
+ ['Rim & band joists',[
+  'Rim or band joist not insulated and air sealed. Table N1102.4.1.1 requires both.'+FIX]],
+ ['Tubs & showers on exterior walls',[
+  'No air barrier between the tub or shower and the exterior wall insulation. Table N1102.4.1.1 requires an air barrier separating them.'+FIX]],
+ ['Penetrations & electrical boxes',[
+  'Penetrations through the thermal envelope (wiring, plumbing, vents) not sealed. Table N1102.4.1.1 requires sealing.'+FIX,
+  'Electrical boxes on exterior walls not sealed to the drywall or air barrier.'+FIX]],
+ ['Insulation installation',[
+  'Insulation appeared installed with full coverage and proper fit where visible.',
+  'Batt insulation compressed, gapped, misaligned or not cut around wiring and piping. Table N1102.4.1.1 requires insulation to fill cavities without voids.'+FIX,
+  'Insulation R-value markings not visible or not as specified. IRC N1101.10 requires R-value identification.'+FIX,
+  'Corners and headers on exterior walls not insulated where required. Table N1102.4.1.1 requires corners and headers to be insulated.'+FIX]],
+ ['Ducts outside conditioned space',[
+  'Supply ducts in the attic or other unconditioned space not insulated to the required R-value. IRC N1103.3.1 requires R-8 for supply ducts in attics (3 in. diameter and larger).'+FIX]],
+ ['Attic hatch',[
+  'Attic access hatch not insulated or weatherstripped. IRC N1102.2.4 requires it to be insulated to the level of the surrounding surface and weatherstripped.']]]],
+['Moisture & General Conditions',[
+ ['Framing moisture',[
+  'Elevated moisture readings in framing at one or more locations. Recommend drying to 19% moisture content or less before insulation and drywall are installed.',
+  'Framing appeared dry at the time of inspection.']],
+ ['Mold & staining',[
+  'Microbial growth (possible mold) observed on framing or sheathing. Recommend cleaning or replacement before drywall is installed.']],
+ ['Tub & shower backer',[
+  'Reminder: tile backer in tub and shower areas must be cement, fiber-cement, glass-mat gypsum or fiber-reinforced gypsum backer. IRC R702.4.2 does not allow regular gypsum board or water-resistant (green) board as a tile backer in these areas. Verify at installation.']],
+ ['Debris & workmanship',[
+  'Construction debris in wall or floor cavities. Recommend removal before drywall is installed.',
+  'Items shown on the approved plans could not be verified. Recommend the builder confirm before drywall is installed.']]]]
+];
+function makePreDrywallTemplate(){
+  return {id:'tpl-predrywall',name:'Pre-Drywall Inspection',updatedAt:Date.now(),
+    sections:PD.map(([n,items])=>({id:uid(),name:n,items:items.map(([i,c])=>({id:uid(),name:i,comments:[...c,...PD_GEN]}))}))};
+}
+/* New inspection item from a template item */
+const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:[],photos:[],comments:[...(ti.comments||[])]});
+const newSection=(ts,name)=>({id:uid(),name:name||ts.name,base:ts.name,items:ts.items.map(newItem)});
+const baseName=s=>s.base||s.name.replace(/\s+\d+$/,'');
+
+/* ---------- Storage (IndexedDB, falls back to memory) ---------- */
+const DB={db:null,mem:{templates:new Map(),inspections:new Map(),photos:new Map(),settings:new Map()},
+  async open(){
+    try{
+      this.db=await new Promise((res,rej)=>{
+        const r=indexedDB.open('field-inspector',2);
+        r.onupgradeneeded=()=>{const d=r.result;for(const s of ['templates','inspections','photos','settings'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})};
+        r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
+    }catch(e){this.db=null}
+    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  },
+  run(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const req=fn(t.objectStore(store));t.oncomplete=()=>res(req?req.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  async all(s){if(!this.db)return [...this.mem[s].values()];return this.run(s,'readonly',o=>o.getAll())},
+  async get(s,id){if(!this.db)return this.mem[s].get(id);return this.run(s,'readonly',o=>o.get(id))},
+  async put(s,v){if(!this.db){this.mem[s].set(v.id,v);return}return this.run(s,'readwrite',o=>o.put(v))},
+  async del(s,id){if(!this.db){this.mem[s].delete(id);return}return this.run(s,'readwrite',o=>o.delete(id))}
+};
+
+/* ---------- Photos ---------- */
+const urlCache=new Map();
+async function photoURL(id){
+  if(urlCache.has(id))return urlCache.get(id);
+  const p=await DB.get('photos',id); if(!p)return '';
+  const u=URL.createObjectURL(p.blob); urlCache.set(id,u); return u;
+}
+async function shrinkImage(file,max=1600,q=0.8){
+  try{
+    const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
+    const sc=Math.min(1,max/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',q));
+  }catch(e){return file}
+}
+const blobToDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+const dataURLToBlob=async d=>(await fetch(d)).blob();
+const photoOut=async r=>r.orig?{d:await blobToDataURL(r.blob),o:await blobToDataURL(r.orig),m:r.marks||[]}:await blobToDataURL(r.blob);
+
+/* ---------- App state ---------- */
+const OPEN=new Set();
+const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
+const $app=document.getElementById('app');
+function go(view,extra={}){S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
+  if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} render();scrollTo(0,0)}
+function back(fromPop){
+  if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){history.back();return}
+  const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec} render();}
+if(!EMBEDDED)addEventListener('popstate',()=>{if(S.stack.length)back(true)});
+
+let saveTimer=null;
+function saveInspSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,400)}
+async function saveInsp(){clearTimeout(saveTimer);if(!S.insp)return;S.insp.updatedAt=Date.now();await DB.put('inspections',S.insp)}
+
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
+  const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><div>${esc(msg)}</div><div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow ${danger?'danger':'primary'}" data-x="1">${esc(ok)}</button></div></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});
+  document.body.appendChild(o);o.querySelector('[data-x="1"]').focus();})}
+
+/* ---------- Stats ---------- */
+function stats(insp){let total=0,done=0,c={S:0,M:0,D:0,NI:0,NP:0};
+  for(const s of insp.sections)for(const i of s.items){total++;if(i.rating){done++;c[i.rating]++}}
+  return {total,done,c,pct:total?Math.round(done/total*100):0}}
+function secStats(s){let done=0,d=0,m=0;for(const i of s.items){if(i.rating)done++;if(i.rating==='D')d++;if(i.rating==='M')m++}return {done,d,m,total:s.items.length}}
+const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
+
+/* ---------- Views ---------- */
+const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
+
+async function vHome(){
+  const list=(await DB.all('inspections')).sort((a,b)=>b.updatedAt-a.updatedAt);
+  const items=list.map(i=>{const st=stats(i);return `<button class="li" data-a="open" data-id="${i.id}">
+    <div class="grow"><div class="t">${esc(i.info.address||'(no address)')}${i.example?' <span class="pill na">Example</span>':''}</div>
+    <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
+    <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.c.D?`<span class="pill bad">${st.c.D} D</span>`:''}</div></button>`}).join('');
+  return topbar('Field Inspector',navigator.onLine?'All data saved on this device':'Offline · all data saved on this device','none',`<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`)+
+  `<main>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
+  <button class="btn primary block" data-a="new">+ New inspection</button>
+  <h2>Inspections</h2>
+  <div class="list">${items||'<div class="empty">No inspections yet. Tap <b>New inspection</b> to start one.</div>'}</div>
+  <h2>Move data to your PC</h2>
+  <div class="card"><div class="muted">Open an inspection and tap <b>Save file for PC</b>, then copy the file over USB, email or Google Drive. On the PC, open this same app in Chrome or Edge and tap <b>Open a file</b>.</div>
+  <div class="row"><label class="btn grow" for="importFile">Open a file</label><button class="btn grow" data-a="backup">Back up everything</button></div>
+  <input type="file" id="importFile" accept=".json,application/json" hidden></div>
+  <h2>Templates</h2>
+  <button class="btn block" data-a="templates">Edit templates</button>
+  </main>`;
+}
+
+async function vNew(){
+  const tpls=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));
+  return topbar('New inspection')+`<main><div class="card">
+  <label class="f">Template<select id="n_tpl">${tpls.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
+  ${infoFields({date:today(),time:'',inspector:localGet('inspector')||''})}
+  </div><button class="btn primary block" data-a="create">Start inspection</button></main>`;
+}
+/* Property & client fields. mode: 'one' = tap replaces the value, 'multi' = tap adds/removes from a list. */
+const FIELDS=[
+ {k:'address',l:'Property address',ph:'123 County Rd 4',full:1,opts:[]},
+ {k:'city',l:'City, state, ZIP',opts:[]},
+ {k:'client',l:'Client name',opts:[]},
+ {k:'phone',l:'Client phone',t:'tel',opts:[]},
+ {k:'email',l:'Client email',t:'email',opts:[]},
+ {k:'date',l:'Inspection date',t:'date',fixed:1,opts:['Today']},
+ {k:'time',l:'Start time',opts:['8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM']},
+ {k:'inspector',l:'Inspector',opts:[]},
+ {k:'type',l:'Property type',opts:['Single family','Townhouse','Condo','Duplex','Manufactured home','New construction']},
+ {k:'weather',l:'Weather',mode:'multi',opts:['Clear','Sunny','Partly cloudy','Overcast','Light rain','Rain','Snow','Fog','Windy']},
+ {k:'temp',l:'Temperature',opts:['Below 32°F','32–50°F','50–65°F','65–80°F','Above 80°F']},
+ {k:'ground',l:'Ground conditions',opts:['Dry','Damp','Wet','Muddy','Frozen','Snow covered']},
+ {k:'yearBuilt',l:'Year built',num:1,opts:['Unknown']},
+ {k:'sqft',l:'Square feet',num:1,opts:[]},
+ {k:'foundation',l:'Foundation',opts:['Basement','Crawlspace','Slab','Basement & crawlspace','Pier & beam']},
+ {k:'occupancy',l:'Occupancy',opts:['Occupied','Vacant','Vacant, furnished','Under construction']},
+ {k:'utilities',l:'Utilities',mode:'multi',opts:['All on','Water off','Gas off','Electric off','Propane','Well & septic']},
+ {k:'present',l:'People present',mode:'multi',opts:['Buyer','Buyer\'s agent','Seller','Seller\'s agent','Builder','Tenant','No one']}];
+for(const f of FIELDS)if(!f.fixed)f.mode='multi';  /* every field allows several picks */
+const FMAP=Object.fromEntries(FIELDS.map(f=>[f.k,f]));
+let FOPTS={};   /* user-edited options, loaded from settings */
+const optsFor=k=>FOPTS[k]||FMAP[k].opts;
+const multiList=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
+function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
+  const on=o=>f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
+  return optsFor(k).map(o=>`<button type="button" class="qchip${!edit&&on(o)?' on':''}" data-a="${edit?'foptdel':'fopt'}" data-k="${k}" data-v="${esc(o)}">${esc(o)}${edit?' &times;':''}</button>`).join('')+
+   (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
+function infoFields(v){
+  return `<div class="grid2">${FIELDS.map(f=>`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
+   <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
+   <div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`).join('')}</div>`}
+const infoKV=inf=>[['Address',[inf.address,inf.city].filter(Boolean).join(', ')],['Date',fmtDate(inf.date)+(inf.time?' '+inf.time:'')],
+  ...FIELDS.filter(f=>!['address','city','date','time'].includes(f.k)).map(f=>[f.l.replace('Client name','Client'),inf[f.k]])].filter(x=>x[1]);
+async function saveFopts(){await DB.put('settings',{id:'fieldopts',map:FOPTS})}
+const localGet=k=>{try{return localStorage.getItem('fi_'+k)}catch(e){return null}};
+const localSet=(k,v)=>{try{localStorage.setItem('fi_'+k,v)}catch(e){}};
+
+function vInspection(){
+  const i=S.insp,st=stats(i);
+  const secs=i.sections.map((s,ix)=>{const ss=secStats(s);return `<button class="li" data-a="sec" data-ix="${ix}">
+   <div class="grow"><div class="t">${esc(s.name)}</div><div class="prog" style="margin-top:6px"><i style="width:${ss.total?ss.done/ss.total*100:0}%"></i></div></div>
+   <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button>`}).join('');
+  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>
+  <div class="card"><div class="row"><div class="grow"><b>${st.pct}% complete</b> <span class="muted">${st.done} of ${st.total} items rated</span></div></div>
+  <div class="prog"><i style="width:${st.pct}%"></i></div>
+  <div class="row">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.short} ${st.c[r.k]}</span>`).join('')}</div></div>
+  <div class="row"><button class="btn grow" data-a="info">Property &amp; client</button><button class="btn grow" data-a="report">View report</button></div>
+  <h2>Sections</h2><div class="list">${secs}</div>
+  <button class="btn block" data-a="addsec">+ Add a room or area (Kitchen 2, Bathroom 3…)</button>
+  <h2>General notes</h2>
+  <div class="card"><textarea id="gnotes" data-gnotes placeholder="Overall comments, limitations, areas not accessible…">${esc(i.notes||'')}</textarea></div>
+  <div class="row"><button class="btn primary grow" data-a="word">Word report</button><button class="btn primary grow" data-a="export">Save file for PC</button></div>
+  <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
+  <button class="btn danger" data-a="delinsp">Delete inspection</button>
+  </main>`;
+}
+
+async function vSection(){
+  const i=S.insp,s=i.sections[S.sec];
+  const parts=[];
+  for(const it of s.items){
+    const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button><span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button></div>`)}
+    parts.push(`<div class="card item r-${it.rating||''}" id="it_${it.id}">
+     <div class="row"><h3 class="grow">${esc(it.name)}</h3>${it.adhoc?`<button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove item">&times;</button>`:''}</div>
+     <div class="rates" role="group" aria-label="Condition">${RATINGS.map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
+     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating==='D'||it.rating==='M'?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div></details>`:''}
+     ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
+       <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
+       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button><span class="grow"></span>
+       <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div></div>`).join('')}</div>`:''}
+     <button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>
+     <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
+     ${photos.length?`<div class="photos">${photos.join('')}</div>`:''}
+     <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
+     <input type="file" id="cam_${it.id}" data-photo="${it.id}" accept="image/*" capture="environment" hidden>
+     <input type="file" id="gal_${it.id}" data-photo="${it.id}" accept="image/*" multiple hidden>
+    </div>`);
+  }
+  const ss=secStats(s);
+  return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} rated`,'back',`<button class="iconbtn" data-a="allS" aria-label="Mark unrated items satisfactory" title="Mark unrated items Satisfactory" style="font-size:14px;font-weight:700;width:auto;padding:0 8px">All S</button><button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
+  `<main><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${parts.join('')}
+  <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main>
+  <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button><button class="btn primary" data-a="next" ${S.sec>=i.sections.length-1?'disabled':''}>Next &#8594;</button></nav>`;
+}
+
+function vInfo(){return topbar('Property & client')+`<main><div class="card">${infoFields(S.insp.info)}</div><button class="btn primary block" data-a="back">Done</button></main>`}
+
+async function vReport(){
+  const i=S.insp,st=stats(i),inf=i.info;
+  const kv=infoKV(inf);
+  const imgs=async ids=>{if(!ids||!ids.length)return '';const a=[];for(const p of ids)a.push(`<img alt="" src="${await photoURL(p)}">`);return `<div class="rp">${a.join('')}</div>`};
+  const flagged=[];for(const s of i.sections)for(const it of s.items)if(it.rating==='D'||it.rating==='M')flagged.push([s,it]);
+  flagged.sort((a,b)=>(a[1].rating==='D'?0:1)-(b[1].rating==='D'?0:1));
+  let sum='';for(const [s,it] of flagged)sum+=`<tr><td><span class="pill ${RMAP[it.rating].cls}">${RMAP[it.rating].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name)}</b><br>${styledHTML(it)}</td></tr>`;
+  let body='';for(const s of i.sections){let rows='';for(const it of s.items){const r=RMAP[it.rating];rows+=`<tr><td style="width:34%"><b>${esc(it.name)}</b></td><td style="width:22%">${r?`<span class="pill ${r.cls}">${r.label}</span>`:'<span class="muted">Not rated</span>'}</td><td>${styledHTML(it)}${await imgs(it.photos)}</td></tr>`}
+    body+=`<h4>${esc(s.name)}</h4><div class="tblwrap"><table>${rows}</table></div>`}
+  return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
+  `<main><div class="report">
+  <h1>Home Inspection Report</h1><div class="muted">${esc(i.templateName)}</div>
+  <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
+  <h4>Summary</h4><div class="row" style="margin-bottom:8px">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
+  ${flagged.length?`<div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}
+  ${i.notes?`<h4>General notes</h4><div style="white-space:pre-wrap">${esc(i.notes)}</div>`:''}
+  ${body}</div></main>`;
+}
+
+async function vTemplates(){
+  const tpls=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));
+  return topbar('Templates')+`<main><div class="muted">Changes to a template apply to new inspections. Inspections you already started keep their own copy.</div>
+  <div class="list">${tpls.map(t=>`<button class="li" data-a="edittpl" data-id="${t.id}"><div class="grow"><div class="t">${esc(t.name)}</div><div class="muted">${t.sections.length} sections · ${t.sections.reduce((n,s)=>n+s.items.length,0)} items</div></div><span class="count">Edit</span></button>`).join('')}</div>
+  <button class="btn primary block" data-a="newtpl">+ New blank template</button></main>`;
+}
+function vTplEdit(){
+  const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
+  return topbar('Edit template',t.name)+`<main>
+  <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label></div>
+  ${t.sections.map((s,si)=>`<div class="tplsec">
+    <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
+    ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments" title="Comments" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
+    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b>
+      ${(it.comments||[]).map((c,ci)=>`<div class="tcrow" style="padding-left:0"><textarea id="tc_${it.id}_${ci}" rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-tc="${si}:${ii}:${ci}" style="${styleCSS(c)}">${esc(c.t)}</textarea>
+        <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button></div></div>`).join('')}
+      <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div></div>`:''}`).join('')}
+    <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button></div>`).join('')}
+  <button class="btn block" data-a="tsadd">+ Add section</button>
+  <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div></main>`;
+}
+function vMenu(){return topbar('More')+`<main>
+  <button class="btn block" data-a="templates">Edit templates</button>
+  <div class="card"><b>Pre-typed comment order</b><div class="row">
+   <button class="btn grow ${cmtOrder()==='used'?'primary':''}" data-a="corder" data-v="used">Most used first</button>
+   <button class="btn grow ${cmtOrder()==='mine'?'primary':''}" data-a="corder" data-v="mine">My order</button></div>
+   <div class="muted">"My order" follows the order you set in Edit templates.</div></div>
+  <button class="btn block" data-a="backup">Back up everything to a file</button>
+  <label class="btn block" for="importFile">Open an inspection or backup file</label><input type="file" id="importFile" accept=".json,application/json" hidden>
+  <div class="card"><b>How your data is kept</b><div class="muted">Everything is stored inside this browser on this device, and works with no signal. Clearing the browser's site data for this app deletes it, so back up to a file now and then.</div></div>
+  </main>`}
+
+const VIEWS={home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};
+async function render(){$app.innerHTML=await VIEWS[S.view]()}
+
+/* ---------- Actions ---------- */
+async function rerender(){const y=scrollY;await render();scrollTo(0,y)}
+const cmtOrder=()=>localGet('cmtorder')||'used';
+function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used')a.sort((x,y)=>(y[0].uses||0)-(x[0].uses||0)||x[1]-y[1]);return a}
+/* Apply fn to the matching comment in this item's list, the inspection's template copy and the saved template.
+   add=true creates it where missing. */
+async function libApply(it,text,fn,add=false){
+  const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
+  const touch=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);let c=list.find(x=>x.t===text);if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c)fn(c);return !!c};
+  it.comments=it.comments||[];touch(it.comments);
+  const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===it.name);if(ti){ti.comments=ti.comments||[];return touch(ti.comments)}};
+  inSecs(S.insp.library);
+  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&inSecs(t.sections))await DB.put('templates',t);
+}
+/* Color & highlight picker. Resolves {color,hl,save} or null. */
+function styleDialog(cur,{title='Style: bold, underline, color & highlight',saveLabel='',text=''}={}){return new Promise(res=>{
+  let color=cur.color||'',hl=hlKey(cur.hl),bo=!!cur.b,un=!!cur.u;const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<form class="dialog"><b>${esc(title)}</b>
+   <div class="ctext" data-prev style="padding:8px;border-radius:8px;border:1px solid var(--line)">${esc(text||'Sample comment text')}</div>
+   <div class="swrow"><button type="button" class="hlbtn" data-bold style="font-weight:800;min-width:64px">B Bold</button><button type="button" class="hlbtn" data-under style="text-decoration:underline;min-width:64px">U Underline</button></div>
+   <div class="muted">Text color</div><div class="swrow">${CCOL.map(c=>`<button type="button" class="sw" style="background:${c.v}" data-col="${c.k}" aria-label="${c.label}" title="${c.label}"></button>`).join('')}</div>
+   <div class="muted">Highlight</div><div class="swrow">${HCOL.map(h=>`<button type="button" class="hlbtn" style="background:${h.k?h.v:'var(--surface)'}" data-hl="${h.k}">${h.label}</button>`).join('')}</div>
+   ${saveLabel?`<label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="stsave" checked> ${esc(saveLabel)}</label>`:''}
+   <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Apply</button></div></form>`;
+  document.body.appendChild(o);
+  const paint=()=>{o.querySelector('[data-prev]').setAttribute('style','padding:8px;border-radius:8px;border:1px solid var(--line);'+styleCSS({color,hl,b:bo,u:un}));
+    o.querySelector('[data-bold]').classList.toggle('on',bo);o.querySelector('[data-under]').classList.toggle('on',un);
+    o.querySelectorAll('[data-col]').forEach(x=>x.classList.toggle('on',x.dataset.col===color));o.querySelectorAll('[data-hl]').forEach(x=>x.classList.toggle('on',x.dataset.hl===hl))};paint();
+  o.addEventListener('click',e=>{const c=e.target.closest('[data-col]');if(c){color=c.dataset.col;paint()}const h=e.target.closest('[data-hl]');if(h){hl=h.dataset.hl;paint()}
+    if(e.target.closest('[data-bold]')){bo=!bo;paint()}if(e.target.closest('[data-under]')){un=!un;paint()}
+    if(e.target.closest('[data-x]')){o.remove();res(null)}});
+  o.querySelector('form').onsubmit=e=>{e.preventDefault();const sv=o.querySelector('#stsave');o.remove();res({color,hl,b:bo,u:un,save:!!(sv&&sv.checked)})};
+})}
+function findItem(id){for(const s of S.insp.sections)for(const it of s.items)if(it.id===id)return it}
+/* Add another copy of a room/area (Kitchen -> Kitchen 2). Returns the new section's index. */
+function addCopy(base){
+  const secs=S.insp.sections;const same=secs.map((s,i)=>[s,i]).filter(([s])=>baseName(s)===base);
+  const lib=(S.insp.library||[]).find(s=>s.name===base);
+  const src=lib||(same.length?{name:base,items:same[0][0].items.map(i=>({name:i.name,comments:i.comments}))}:{name:base,items:[]});
+  if(same.length===1&&same[0][0].name===base)same[0][0].name=base+' 1';
+  let n=same.length+1;while(secs.some(s=>s.name===`${base} ${n}`))n++;
+  const ns=newSection(src,`${base} ${n}`);ns.base=base;
+  const at=same.length?same[same.length-1][1]+1:secs.length;secs.splice(at,0,ns);return at;
+}
+async function exportInspection(insp){
+  const photos={};for(const s of insp.sections)for(const it of s.items)for(const p of it.photos||[]){const r=await DB.get('photos',p);if(r)photos[p]=await photoOut(r)}
+  const name=`${insp.info.date||today()} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()}.inspection.json`;
+  await saveFile(name,{format:'field-inspector/inspection',version:1,exportedAt:new Date().toISOString(),inspection:insp,photos});
+}
+
+/* ---------- In-app camera: take several photos in a row ---------- */
+async function openCamera(it){
+  const fallback=()=>document.getElementById('cam_'+it.id).click();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fallback();return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false})}
+  catch(e){toast('Camera not available here, opening your phone camera');fallback();return}
+  const track=stream.getVideoTracks()[0];let torch=false;const caps=track.getCapabilities?track.getCapabilities():{};
+  const shots=[];const o=document.createElement('div');o.className='mk';o.setAttribute('role','dialog');o.setAttribute('aria-label','Camera');
+  o.innerHTML=`<div class="mkbar"><b style="flex:1;padding-left:6px">${esc(it.name)}</b>${caps.torch?'<button data-torch>Light off</button>':''}<button data-native>Phone camera</button></div>
+   <div class="mkstage" style="position:relative"><video playsinline muted autoplay style="max-width:100%;max-height:100%"></video><div data-flash style="position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s"></div></div>
+   <div class="mkbar" data-strip style="justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;min-height:64px"></div>
+   <div class="mkbar"><button data-cancel style="flex:1">Cancel</button><button data-shoot aria-label="Take photo" style="width:72px;height:72px;border-radius:50%;background:#f2f6fa;border:5px solid #3a4652;padding:0"></button><button data-done class="save" style="flex:1">Done (0)</button></div>`;
+  document.body.appendChild(o);const v=o.querySelector('video');v.srcObject=stream;
+  const stop=()=>{stream.getTracks().forEach(t=>t.stop());o.remove()};
+  const strip=o.querySelector('[data-strip]'),done=o.querySelector('[data-done]');
+  const refresh=()=>{done.textContent=`Done (${shots.length})`;strip.innerHTML=shots.map((sh,i)=>`<div style="position:relative;flex:none"><img src="${sh.url}" alt="" style="height:56px;border-radius:6px;display:block"><button data-rm="${i}" aria-label="Remove" style="position:absolute;top:-6px;right:-6px;min-height:0;width:24px;height:24px;padding:0;border-radius:50%">&times;</button></div>`).join('');strip.scrollLeft=strip.scrollWidth};
+  o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.hasAttribute('data-shoot')){if(!v.videoWidth)return;const sc=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));shots.push({blob,url:URL.createObjectURL(blob)});
+      const f=o.querySelector('[data-flash]');f.style.opacity=.7;setTimeout(()=>f.style.opacity=0,120);refresh()}
+    else if(b.dataset.rm!==undefined){URL.revokeObjectURL(shots[+b.dataset.rm].url);shots.splice(+b.dataset.rm,1);refresh()}
+    else if(b.hasAttribute('data-torch')){torch=!torch;try{await track.applyConstraints({advanced:[{torch}]});b.textContent=torch?'Light on':'Light off'}catch(err){}}
+    else if(b.hasAttribute('data-native')){stop();fallback()}
+    else if(b.hasAttribute('data-cancel')){if(shots.length&&!(await ask(`Discard ${shots.length} photo${shots.length>1?'s':''}?`,'Discard')))return;shots.forEach(x=>URL.revokeObjectURL(x.url));stop()}
+    else if(b.hasAttribute('data-done')){stop();for(const sh of shots){const id=uid();await DB.put('photos',{id,blob:sh.blob,inspectionId:S.insp.id});it.photos.push(id);URL.revokeObjectURL(sh.url)}
+      if(shots.length){await saveInsp();await rerender();toast(`${shots.length} photo${shots.length>1?'s':''} added`)}}
+  });
+}
+/* ---------- Photo markup: arrows, circles, boxes, freehand ---------- */
+async function openMarkup(it,pid){
+  const rec=await DB.get('photos',pid);if(!rec)return;
+  let base;try{base=await createImageBitmap(rec.orig||rec.blob)}catch(e){toast('Could not open this photo');return}
+  const W=base.width,H=base.height,LW=Math.max(4,Math.round(Math.max(W,H)/160));
+  let marks=JSON.parse(JSON.stringify(rec.marks||[])),tool='arrow',color='#ff2d2d',cur=null;
+  const TOOLS=[['arrow','Arrow'],['circle','Circle'],['box','Box'],['pen','Draw']];
+  const COLS=[['#ff2d2d','Red'],['#ffd400','Yellow'],['#ffffff','White'],['#2f8cff','Blue'],['#000000','Black']];
+  const o=document.createElement('div');o.className='mk';o.setAttribute('role','dialog');o.setAttribute('aria-label','Mark up photo');
+  o.innerHTML=`<div class="mkbar">${TOOLS.map(([k,l])=>`<button data-tool="${k}" class="${k===tool?'on':''}">${l}</button>`).join('')}</div>
+   <div class="mkstage"><canvas width="${W}" height="${H}"></canvas></div>
+   <div class="mkbar">${COLS.map(([c,l])=>`<button class="sw${c===color?' on':''}" data-col="${c}" style="background:${c};min-height:0;padding:0" aria-label="${l}"></button>`).join('')}
+   <button data-undo>Undo</button><button data-clear>Clear</button></div>
+   <div class="mkbar"><button data-cancel style="flex:1">Cancel</button><button data-save class="save" style="flex:1">Save</button></div>`;
+  document.body.appendChild(o);
+  const cv=o.querySelector('canvas'),ctx=cv.getContext('2d'),stage=o.querySelector('.mkstage');
+  const fit=()=>{const r=stage.getBoundingClientRect();const k=Math.min(r.width/W,r.height/H);cv.style.width=W*k+'px';cv.style.height=H*k+'px'};fit();
+  addEventListener('resize',fit);
+  const drawMark=m=>{const [a,b]=[m.p[0],m.p[m.p.length-1]];ctx.save();ctx.strokeStyle=m.c;ctx.fillStyle=m.c;ctx.lineWidth=m.w;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.shadowColor=m.c==='#000000'?'rgba(255,255,255,.6)':'rgba(0,0,0,.55)';ctx.shadowBlur=m.w*.8;ctx.beginPath();
+    if(m.t==='pen'){ctx.moveTo(m.p[0][0],m.p[0][1]);for(const q of m.p)ctx.lineTo(q[0],q[1]);ctx.stroke()}
+    else if(m.t==='box'){ctx.strokeRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))}
+    else if(m.t==='circle'){ctx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2||1,Math.abs(b[1]-a[1])/2||1,0,0,Math.PI*2);ctx.stroke()}
+    else if(m.t==='arrow'){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h=m.w*4.5;
+      ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0]-Math.cos(ang)*h*.6,b[1]-Math.sin(ang)*h*.6);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-h*Math.cos(ang-.45),b[1]-h*Math.sin(ang-.45));ctx.lineTo(b[0]-h*Math.cos(ang+.45),b[1]-h*Math.sin(ang+.45));ctx.closePath();ctx.fill()}
+    ctx.restore()};
+  const draw=()=>{ctx.drawImage(base,0,0);for(const m of marks)drawMark(m);if(cur)drawMark(cur)};draw();
+  const pt=e=>{const r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)*W/r.width),Math.round((e.clientY-r.top)*H/r.height)]};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const q=pt(e);cur={t:tool,c:color,w:LW,p:[q,q]};draw()});
+  cv.addEventListener('pointermove',e=>{if(!cur)return;const q=pt(e);if(cur.t==='pen')cur.p.push(q);else cur.p[1]=q;draw()});
+  const end=()=>{if(!cur)return;const [a,b]=[cur.p[0],cur.p[cur.p.length-1]];if(cur.t==='pen'?cur.p.length>2:Math.hypot(b[0]-a[0],b[1]-a[1])>LW*2)marks.push(cur);cur=null;draw()};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  const close=()=>{removeEventListener('resize',fit);o.remove()};
+  o.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.tool){tool=t.dataset.tool;o.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===t))}
+    else if(t.dataset.col){color=t.dataset.col;o.querySelectorAll('[data-col]').forEach(x=>x.classList.toggle('on',x===t))}
+    else if(t.hasAttribute('data-undo')){marks.pop();draw()}
+    else if(t.hasAttribute('data-clear')){marks=[];draw()}
+    else if(t.hasAttribute('data-cancel'))close();
+    else if(t.hasAttribute('data-save')){
+      rec.orig=rec.orig||rec.blob;rec.marks=marks;
+      rec.blob=marks.length?await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85)):rec.orig;
+      await DB.put('photos',rec);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}
+      S.insp.updatedAt=Date.now();await saveInsp();close();await rerender();toast('Photo saved')}
+  });
+}
+/* ---------- Word report ---------- */
+let docxLoading=null;
+function loadDocx(){if(window.docx)return Promise.resolve();
+  return docxLoading||(docxLoading=new Promise((res,rej)=>{const s=document.createElement('script');
+    s.src=EMBEDDED?'https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js':'vendor/docx.js';s.onload=res;s.onerror=()=>{docxLoading=null;rej()};document.head.appendChild(s)}))}
+async function exportWord(insp){
+  toast('Building Word report…');
+  try{await loadDocx()}catch(e){toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
+  const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle}=window.docx;
+  const inf=insp.info,st=stats(insp);
+  const COL={S:'2E7D4F',M:'A86A00',D:'B3261E',NI:'5F6B77',NP:'5F6B77'};
+  const P=(text,o={})=>new Paragraph({spacing:{after:80},...o,children:[new TextRun({text:String(text),...(o.run||{})})]});
+  const lines=t=>String(t||'').split('\n').filter(x=>x.trim()).map(x=>P(x));
+  const kv=infoKV(inf);
+  const none={style:BorderStyle.SINGLE,size:2,color:'D5DBE2'};
+  const cell=(t,bold,w)=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},borders:{top:none,bottom:none,left:none,right:none},children:[new Paragraph({children:[new TextRun({text:String(t),bold})]})]});
+  const kids=[
+    new Paragraph({heading:HeadingLevel.TITLE,children:[new TextRun('Home Inspection Report')]}),
+    P([inf.address,inf.city].filter(Boolean).join(', '),{run:{size:28,bold:true}}),
+    P(`Inspected ${fmtDate(inf.date)}${inf.inspector?' by '+inf.inspector:''}`),
+    new Paragraph({heading:HeadingLevel.HEADING_1,children:[new TextRun('Property & client')]}),
+    new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:kv.map(([k,v])=>new TableRow({children:[cell(k,true,30),cell(v,false,70)]}))}),
+    new Paragraph({heading:HeadingLevel.HEADING_1,children:[new TextRun('Summary')]}),
+    P(RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('   ·   '))];
+  for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){
+    const list=[];for(const s of insp.sections)for(const it of s.items)if(it.rating===rk)list.push([s,it]);
+    if(!list.length)continue;
+    kids.push(new Paragraph({heading:HeadingLevel.HEADING_2,children:[new TextRun({text:title,color:COL[rk]})]}));
+    for(const [s,it] of list)kids.push(new Paragraph({bullet:{level:0},children:[new TextRun({text:`${s.name}: ${it.name}. `,bold:true}),...(it.picked||[]).map(p=>new TextRun(wordRun(p.text+' ',p))),new TextRun((it.notes||'').replace(/\n/g,' '))]}));
+  }
+  if(insp.notes){kids.push(new Paragraph({heading:HeadingLevel.HEADING_1,children:[new TextRun('General notes')]}),...lines(insp.notes))}
+  for(const s of insp.sections){
+    kids.push(new Paragraph({heading:HeadingLevel.HEADING_1,pageBreakBefore:false,children:[new TextRun(s.name)]}));
+    for(const it of s.items){
+      const r=RMAP[it.rating];
+      kids.push(new Paragraph({spacing:{before:160,after:60},keepNext:true,children:[new TextRun({text:it.name,bold:true}),...(r?[new TextRun({text:'   '+r.label.toUpperCase(),bold:true,color:COL[r.k],size:18})]:[])]}));
+      for(const p of it.picked||[])kids.push(new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,p))]}));
+      kids.push(...lines(it.notes));
+      const runs=[];
+      for(const pid of it.photos||[]){const ph=await DB.get('photos',pid);if(!ph)continue;
+        let w=290,h=218;try{const bm=await createImageBitmap(ph.blob);h=Math.round(w*bm.height/bm.width);if(h>380){h=380;w=Math.round(h*bm.width/bm.height)}}catch(e){}
+        runs.push(new ImageRun({type:'jpg',data:await ph.blob.arrayBuffer(),transformation:{width:w,height:h}}),new TextRun('  '))}
+      if(runs.length)kids.push(new Paragraph({children:runs}));
+    }
+  }
+  const doc=new Document({creator:inf.inspector||'Field Inspector',title:'Home Inspection Report',
+    styles:{default:{document:{run:{font:'Calibri',size:22}}}},sections:[{properties:{page:{margin:{top:1080,bottom:1080,left:1080,right:1080}}},children:kids}]});
+  const blob=await Packer.toBlob(doc);
+  const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
+  await saveBlob(name,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+}
+async function exportAll(){
+  const ins=await DB.all('inspections'),tpls=await DB.all('templates'),photos={};
+  for(const p of await DB.all('photos'))photos[p.id]=await photoOut(p);
+  await saveFile(`field-inspector-backup ${today()}.json`,{format:'field-inspector/backup',version:1,exportedAt:new Date().toISOString(),templates:tpls,inspections:ins,photos});
+}
+const saveFile=(name,obj)=>saveBlob(name,new Blob([JSON.stringify(obj)],{type:'application/json'}),'application/json');
+async function saveBlob(name,blob,type){
+  const file=new File([blob],name,{type});
+  if(!EMBEDDED&&navigator.canShare&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
+    try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});toast('File ready to send');return}}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  toast(EMBEDDED?'Saving files works in the installed app, not this preview':'Saved to Downloads: '+name);
+}
+async function importFile(f){
+  let d;try{d=JSON.parse(await f.text())}catch(e){toast('That file is not an inspection file.');return}
+  const putPhotos=async ph=>{for(const [id,v] of Object.entries(ph||{})){
+    const rec=typeof v==='string'?{id,blob:await dataURLToBlob(v)}:{id,blob:await dataURLToBlob(v.d),orig:v.o?await dataURLToBlob(v.o):undefined,marks:v.m};
+    await DB.put('photos',rec);const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}}};
+  if(d.format==='field-inspector/inspection'){
+    const ex=await DB.get('inspections',d.inspection.id);
+    if(ex&&ex.updatedAt>d.inspection.updatedAt&&!(await ask('This device has a newer copy of this inspection. Replace it with the file?','Replace')))return;
+    await putPhotos(d.photos);await DB.put('inspections',d.inspection);toast(ex?'Inspection updated':'Inspection added');
+  }else if(d.format==='field-inspector/backup'){
+    await putPhotos(d.photos);let n=0;
+    for(const t of d.templates||[])await DB.put('templates',t);
+    for(const i of d.inspections||[]){const ex=await DB.get('inspections',i.id);if(!ex||ex.updatedAt<=i.updatedAt){await DB.put('inspections',i);n++}}
+    toast(`Backup restored: ${n} inspection${n===1?'':'s'}`);
+  }else{toast('That file is not an inspection file.');return}
+  S.stack=[];S.view='home';render();
+}
+
+$app.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  switch(a){
+  case 'back':await saveInsp();back();break;
+  case 'menu':go('menu');break;
+  case 'new':go('new');break;
+  case 'create':{
+    const t=await DB.get('templates',document.getElementById('n_tpl').value);
+    const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());
+    if(!info.address){toast('Enter the property address first');document.getElementById('i_address').focus();return}
+    if(info.inspector)localSet('inspector',info.inspector);
+    S.insp={id:uid(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),
+      library:JSON.parse(JSON.stringify(t.sections)),sections:t.sections.map(s=>newSection(s))};
+    await saveInsp();S.stack=[{view:'home',sec:0}];S.view='insp';render();break}
+  case 'open':S.insp=await DB.get('inspections',b.dataset.id);go('insp');break;
+  case 'sec':S.sec=+b.dataset.ix;go('sec');break;
+  case 'info':go('info');break;
+  case 'report':go('report');break;
+  case 'print':window.print();break;
+  case 'prev':case 'next':await saveInsp();S.sec+=a==='next'?1:-1;render();scrollTo(0,0);break;
+  case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();
+    const card=document.getElementById('it_'+it.id);card.className=`card item r-${it.rating}`;
+    if(it.rating==='D'||it.rating==='M'){const det=card.querySelector('details.cmts');if(det)det.open=true}
+    card.querySelectorAll('.rate').forEach(x=>{const on=x.dataset.r===it.rating;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
+    const ss=secStats(S.insp.sections[S.sec]);const sub=document.querySelector('.top .sub');if(sub)sub.textContent=`Section ${S.sec+1} of ${S.insp.sections.length} · ${ss.done}/${ss.total} rated`;break}
+  case 'allS':{let n=0;for(const it of S.insp.sections[S.sec].items)if(!it.rating){it.rating='S';n++}await saveInsp();render();toast(n?`${n} item${n>1?'s':''} marked Satisfactory`:'Every item already has a rating');break}
+  case 'delphoto':{if(!(await ask('Remove this photo?','Remove')))return;const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
+  case 'additem':{const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;S.insp.sections[S.sec].items.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});await saveInsp();render();break}
+  case 'delitem':{if(!(await ask('Remove this item from the inspection?','Remove')))return;const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
+  case 'addsec':{const lib=S.insp.library||[];const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog" style="max-height:85vh;overflow:auto"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
+    <div class="row">${lib.map((s,ix)=>`<button type="button" class="btn small" data-lib="${ix}">+ ${esc(s.name)}</button>`).join('')}</div>
+    <label class="f">Or a blank section named<input type="text" id="secname" placeholder="Shop building, pool…"></label>
+    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add blank</button></div></form>`;
+    document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();
+    o.addEventListener('click',async ev=>{const l=ev.target.closest('[data-lib]');if(!l)return;o.remove();const ix=addCopy(lib[+l.dataset.lib].name);await saveInsp();render();toast(`Added ${S.insp.sections[ix].name}`)});
+    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;S.insp.sections.push({id:uid(),name:n,base:n,items:[]});await saveInsp();S.sec=S.insp.sections.length-1;go('sec')};break}
+  case 'dupsec':{const ix=addCopy(baseName(S.insp.sections[S.sec]));await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`);break}
+  case 'secmenu':{const s=S.insp.sections[S.sec];const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog"><label class="f">Section name<input type="text" id="secrename" value="${esc(s.name)}"></label>
+    <button type="button" class="btn" data-dup>+ Add another ${esc(baseName(s))}</button>
+    <button type="button" class="btn danger" data-del>Remove this section</button>
+    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save name</button></div></form>`;
+    document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();
+    o.querySelector('[data-dup]').onclick=async()=>{o.remove();const ix=addCopy(baseName(s));await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`)};
+    o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove')))return;
+      for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
+    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;s.name=n;await saveInsp();render()};break}
+  case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
+    const ix=it.picked.findIndex(p=>p.text===c.t);
+    if(ix>=0)it.picked.splice(ix,1);else{it.picked.push({id:uid(),text:c.t,...sty(c)});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    await saveInsp();await rerender();break}
+  case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
+  case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
+    const inLib=(it.comments||[]).some(c=>cm(c).t===p.text);
+    const r=await styleDialog(p,{text:p.text,saveLabel:inLib?'Always use this style for this comment':''});if(!r)break;
+    Object.assign(p,sty(r));if(r.save)await libApply(it,p.text,x=>Object.assign(x,sty(r)));
+    await saveInsp();await rerender();if(r.save)toast('Style saved for this comment');break}
+  case 'addcmt':{const it=findItem(b.dataset.item);const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog"><b>Add a comment to ${esc(it.name)}</b>
+     <textarea id="newcmt" rows="4" placeholder="Type the comment…" required></textarea>
+     <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="savelib" checked> Save to my comment list for this item</label>
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Next: color</button></div></form>`;
+    document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
+    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;o.remove();if(!t)return;
+      const r=await styleDialog({},{text:t,title:'Pick a style (optional)'})||{};
+      (it.picked=it.picked||[]).push({id:uid(),text:t,...sty(r)});
+      if(lib)await libApply(it,t,x=>{Object.assign(x,sty(r));x.uses=(x.uses||0)+1},true);
+      await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
+  case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
+    if(f.k==='date'&&v==='Today')inp.value=today();
+    else if(f.mode==='multi'){let l=multiList(inp.value);l=l.includes(v)?l.filter(x=>x!==v):[...l,v];inp.value=l.join(', ')}
+    else inp.value=inp.value===v?'':v;
+    inp.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('fo_'+f.k).innerHTML=chipRow(f.k,inp.value);break}
+  case 'foptedit':{const k=b.dataset.k;const prev=S.foptEdit;S.foptEdit=prev===k?null:k;
+    for(const x of new Set([prev,k]))if(x&&document.getElementById('fo_'+x))document.getElementById('fo_'+x).innerHTML=chipRow(x,document.getElementById('i_'+x).value);break}
+  case 'foptdel':{const k=b.dataset.k;FOPTS[k]=optsFor(k).filter(x=>x!==b.dataset.v);await saveFopts();
+    document.getElementById('fo_'+k).innerHTML=chipRow(k,document.getElementById('i_'+k).value);break}
+  case 'foptadd':{const k=b.dataset.k,f=FMAP[k],cur=document.getElementById('i_'+k).value.trim();
+    const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog"><label class="f">New quick option for ${esc(f.l)}<input type="text" id="newopt" value="${esc(f.mode==='multi'?'':cur)}" placeholder="e.g. ${esc(optsFor(k)[0]||'Your option')}"></label>
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add option</button></div></form>`;
+    document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();ip.select();o.querySelector('[data-x]').onclick=()=>o.remove();
+    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=ip.value.trim();o.remove();if(!v)return;
+      if(!optsFor(k).includes(v)){FOPTS[k]=[...optsFor(k),v];await saveFopts()}
+      const inp=document.getElementById('i_'+k);document.getElementById('fo_'+k).innerHTML=chipRow(k,inp.value);toast(`"${v}" added`)};break}
+  case 'corder':localSet('cmtorder',b.dataset.v);render();toast(b.dataset.v==='used'?'Most used comments will show first':'Comments will follow your template order');break;
+  case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',uses:0});render();
+    const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);el&&el.focus();break}
+  case 'tcdel':case 'tcup':case 'tcstyle':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;
+    if(a==='tcdel'){list.splice(ci,1)}
+    else if(a==='tcup'){if(ci>0)[list[ci-1],list[ci]]=[list[ci],list[ci-1]]}
+    else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r))}
+    await rerender();break}
+  case 'tcsort':{const [si,ii]=b.dataset.k.split(':').map(Number);S.tpl.sections[si].items[ii].comments.sort((x,y)=>(y.uses||0)-(x.uses||0));await rerender();toast('Sorted by most used');break}
+  case 'multicam':openCamera(findItem(b.dataset.item));break;
+  case 'markup':openMarkup(findItem(b.dataset.item),b.dataset.pid);break;
+  case 'export':await saveInsp();await exportInspection(S.insp);break;
+  case 'word':await saveInsp();try{await exportWord(S.insp)}catch(err){console.error(err);toast('Word report failed: '+err.message)}break;
+  case 'backup':await exportAll();break;
+  case 'delinsp':if(await ask('Delete this inspection and its photos from this device? This cannot be undone.')){for(const s of S.insp.sections)for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);await DB.del('inspections',S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
+  case 'templates':go('templates');break;
+  case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);S.openCmt=null;go('tpl');break;
+  case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
+  case 'ticmt':S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;render();break;
+  case 'tsadd':S.tpl.sections.push({id:uid(),name:'New section',items:[]});render();break;
+  case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});render();{const s=S.tpl.sections[+b.dataset.si];document.getElementById('ti_'+s.items[s.items.length-1].id).focus()}break;
+  case 'tsup':{const i=+b.dataset.si;if(i>0){const x=S.tpl.sections;[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
+  case 'tiup':{const x=S.tpl.sections[+b.dataset.si].items,i=+b.dataset.ii;if(i>0){[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
+  case 'tsdel':if(await ask(`Delete the section "${S.tpl.sections[+b.dataset.si].name}" and its items?`)){S.tpl.sections.splice(+b.dataset.si,1);render()}break;
+  case 'tidel':S.tpl.sections[+b.dataset.si].items.splice(+b.dataset.ii,1);render();break;
+  case 'tplsave':S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Template saved');back();break;
+  case 'tpldup':{const c=JSON.parse(JSON.stringify(S.tpl));c.id=uid();c.name=S.tpl.name+' (copy)';await DB.put('templates',c);S.tpl=c;render();toast('Copy created');break}
+  case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected.`)){await DB.del('templates',S.tpl.id);back()}break}
+  }
+});
+$app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.info&&e.isTrusted){const r=document.getElementById('fo_'+d.info);if(r)r.innerHTML=chipRow(d.info,t.value)}
+  if(d.note){findItem(d.note).notes=t.value;saveInspSoon()}
+  else if(d.pk){const [iid,pid]=d.pk.split(':');const p=(findItem(iid).picked||[]).find(x=>x.id===pid);if(p){p.text=t.value;saveInspSoon()}}
+  else if(d.gnotes!==undefined){S.insp.notes=t.value;saveInspSoon()}
+  else if(d.info&&S.view==='info'){S.insp.info[d.info]=t.value;saveInspSoon()}
+  else if(d.tplname!==undefined)S.tpl.name=t.value;
+  else if(d.tsec)S.tpl.sections[+d.tsec].name=t.value;
+  else if(d.tc){const [si,ii,ci]=d.tc.split(':').map(Number);S.tpl.sections[si].items[ii].comments[ci].t=t.value}
+  else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
+});
+$app.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='importFile'&&t.files[0]){await importFile(t.files[0]);t.value='';return}
+  if(t.dataset.photo&&t.files.length){const it=findItem(t.dataset.photo);if(t.files.length>1)toast(`Adding ${t.files.length} photos…`);
+    for(const f of t.files){const blob=await shrinkImage(f);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});it.photos.push(id)}
+    await saveInsp();const y=scrollY;await render();scrollTo(0,y);}
+});
+$app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det)}},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveInsp()});
+
+/* ---------- Boot ---------- */
+async function seedExample(tpl){
+  const sec=tpl.sections.map(s=>newSection(s));
+  const bi=sec.findIndex(s=>s.name==='Bathroom');sec[bi].name='Bathroom 1';sec.splice(bi+1,0,newSection(tpl.sections.find(s=>s.name==='Bathroom'),'Bathroom 2'));
+  const set=(si,ii,r,n='',color='',hl='')=>{Object.assign(sec[si].items[ii],{rating:r,picked:n?[{id:uid(),text:n,color,hl}]:[]})};
+  set(0,0,'M','Soil slopes toward the house at the northeast corner. Regrade so water drains away from the foundation.');
+  set(0,1,'S');set(0,2,'S');set(0,3,'NP');
+  set(1,0,'D','Several asphalt shingles lifted and creased on the south slope. Have a licensed roofer repair.','red','yellow');
+  set(1,1,'S');set(1,2,'M','Gutters full of debris. Clean and confirm downspouts discharge at least 4 ft from the foundation.');
+  set(5,1,'S');set(5,6,'D','No GFCI protection at the kitchen counter outlets left of the sink.','red');
+  await DB.put('inspections',{id:'ex-'+uid(),example:true,templateName:tpl.name,library:JSON.parse(JSON.stringify(tpl.sections)),notes:'Example inspection to show how the app works. Delete it anytime.',
+    info:{address:'1450 County Road 12 (example)',city:'Millbrook, OH 44000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
+    sections:sec,createdAt:Date.now(),updatedAt:Date.now()});
+}
+(async()=>{
+  await DB.open();
+  try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
+  let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
+  if(!tpls.length){const t=makeStdTemplate();await DB.put('templates',t);if(!localGet('seeded')){await seedExample(t);localSet('seeded','1')}}
+  if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',makePreDrywallTemplate())}catch(e){}localSet('pd-added','1')}
+  render();
+  addEventListener('online',()=>S.view==='home'&&render());addEventListener('offline',()=>S.view==='home'&&render());
+})();
+})();
+</script>

@@ -1,0 +1,29 @@
+// Builds the installable offline app into ./docs (served by GitHub Pages) from src/app.html
+import fs from 'fs';
+const app=fs.readFileSync('src/app.html','utf8');
+const V=Date.now().toString(36);
+fs.mkdirSync('docs/vendor',{recursive:true});
+const head=`<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16324f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head><body>`;
+const tail=`<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script></body></html>`;
+fs.writeFileSync('docs/index.html',head+app+tail);
+fs.copyFileSync('vendor/docx.js','docs/vendor/docx.js');
+fs.writeFileSync('docs/manifest.webmanifest',JSON.stringify({name:'Field Inspector',short_name:'Inspector',start_url:'./',scope:'./',display:'standalone',background_color:'#eef1f4',theme_color:'#16324f',
+ icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]},null,1));
+fs.writeFileSync('docs/sw.js',`const C='fi-${V}';const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','vendor/docx.js'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
+ e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>{
+  const net=fetch(e.request).then(res=>{if(res.ok&&new URL(e.request.url).origin===location.origin){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp))}return res}).catch(()=>r);
+  return r||net;}))});
+`);
+console.log('built',V);
+for(const f of ['icon-192.png','icon-512.png'])fs.copyFileSync('assets/'+f,'docs/'+f);
+fs.writeFileSync('docs/.nojekyll','');
