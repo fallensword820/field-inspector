@@ -31,6 +31,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   display:flex;align-items:center;gap:8px;min-height:56px}
 .top h1{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
 .top .sub{display:block;font-size:12px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+.codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
+.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .iconbtn{background:transparent;border:0;color:inherit;font-size:22px;width:44px;height:44px;border-radius:10px;cursor:pointer;flex:none}
 .iconbtn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
@@ -519,11 +521,29 @@ const PD=[
 ];
 function makePreDrywallTemplate(){
   return {id:'tpl-predrywall',name:'Pre-Drywall Inspection',updatedAt:Date.now(),
-    sections:PD.map(([n,items])=>({id:uid(),name:n,items:items.map(([i,c])=>({id:uid(),name:i,comments:[...c,...PD_GEN],mats:MATS[i]?[...MATS[i]]:undefined}))}))};
+    sections:PD.map(([n,items])=>({id:uid(),name:n,links:pdLinks(n),items:items.map(([i,c])=>({id:uid(),name:i,comments:[...c,...PD_GEN],mats:MATS[i]?[...MATS[i]]:undefined}))}))};
 }
+/* Building code links: 2020 Indiana Residential Code (2018 IRC numbering) on ICC's free online library */
+const CODE_BASE='https://codes.iccsafe.org/content/INRC2020P1/';
+const CODE_CH={3:'Building Planning',4:'Foundations',5:'Floors',6:'Wall Construction',7:'Wall Covering',8:'Roof-Ceiling Construction',9:'Roof Assemblies',
+ 11:'Energy Efficiency',13:'General Mechanical System Requirements',14:'Heating and Cooling Equipment and Appliances',15:'Exhaust Systems',16:'Duct Systems',
+ 24:'Fuel Gas',27:'Plumbing Fixtures',28:'Water Heaters',29:'Water Supply and Distribution',30:'Sanitary Drainage',31:'Vents',
+ 34:'General Requirements',36:'Services',38:'Wiring Methods',39:'Power and Lighting Distribution',40:'Devices and Luminaires'};
+const chURL=n=>CODE_BASE+'chapter-'+n+'-'+(n===11?'re-energy-efficiency':CODE_CH[n].toLowerCase().replace(/[^a-z0-9]+/g,'-'));
+const chLink=n=>({t:`Ch. ${n} ${CODE_CH[n]}`,u:chURL(n)});
+/* Chapter of a cited section: R602.3 → 6, R1005 → 10, P2903.6 → 29, E3902 → 39, M1502 → 15, G2415 → 24, N1102 → 11 */
+const codeChapter=c=>{const m=/^([RNMGPE])(\d{3,4})/.exec(c);if(!m)return 0;return m[2].length===3?+m[2][0]:+m[2].slice(0,2)};
+const citedCodes=it=>[...new Set((it.comments||[]).concat(it.picked||[]).flatMap(c=>(String((c&&(c.t||c.text))||c).match(/\b[RNMGPE]\d{3,4}(?:\.\d+)*(?:\(\d+\))?/g)||[])))];
+const PD_LINKS={'Site & Exterior Envelope':[4,7],'Foundation':[4],'Floor Framing':[5],'Wall Framing':[6],'Roof & Attic Framing':[8],'Fire Safety':[3],
+ 'Stairs, Guards & Openings':[3],'Plumbing Rough-In':[27,28,29,30,31,24],'Electrical Rough-In':[34,38,39,40],'HVAC Rough-In':[13,14,15,16],
+ 'Insulation & Air Sealing':[11],'Moisture & General Conditions':[3,7]};
+const pdLinks=name=>(PD_LINKS[name]||[]).map(chLink);
+/* Section code links: from the section itself, else from the template snapshot this inspection was started from */
+const secLinks=s=>s.links||((S.insp&&S.insp.library||[]).find(x=>x.name===baseName(s))||{}).links||(S.insp&&/pre-?drywall/i.test(S.insp.templateName||'')?pdLinks(baseName(s)):[]);
+const linkA=(l,txt)=>`<a class="codelink" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(txt||l.t||l.u)} &#8599;</a>`;
 /* New inspection item from a template item */
 const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:[],photos:[],mat:[],mats:ti.mats?[...ti.mats]:undefined,comments:[...(ti.comments||[])]});
-const newSection=(ts,name)=>({id:uid(),name:name||ts.name,base:ts.name,items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))});
+const newSection=(ts,name)=>({id:uid(),name:name||ts.name,base:ts.name,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))});
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
 const MATS={
  'Driveway':['Concrete','Asphalt','Gravel','Pavers','Dirt'],
@@ -613,8 +633,113 @@ const DB={db:null,mem:{templates:new Map(),inspections:new Map(),photos:new Map(
   run(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const req=fn(t.objectStore(store));t.oncomplete=()=>res(req?req.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   async all(s){if(!this.db)return [...this.mem[s].values()];return this.run(s,'readonly',o=>o.getAll())},
   async get(s,id){if(!this.db)return this.mem[s].get(id);return this.run(s,'readonly',o=>o.get(id))},
-  async put(s,v){if(!this.db){this.mem[s].set(v.id,v);return}return this.run(s,'readwrite',o=>o.put(v))},
-  async del(s,id){if(!this.db){this.mem[s].delete(id);return}return this.run(s,'readwrite',o=>o.delete(id))}
+  /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
+  async put(s,v,keep){if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();Sync.soon()}
+    if(!this.db){this.mem[s].set(v.id,v);return}return this.run(s,'readwrite',o=>o.put(v))},
+  /* Deletes leave a tombstone so the delete reaches your other devices */
+  async del(s,id,keep){if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
+    if(!this.db){this.mem[s].delete(id);return}return this.run(s,'readwrite',o=>o.delete(id))}
+};
+
+/* ---------- Google Drive sync ----------
+   Each record is a file in the app's hidden folder in the user's own Drive (appDataFolder):
+   settings/<id>, templates/<id>, photos/<id>, inspections/<id>, plus deleted.json (tombstones).
+   The newer copy (by its _u stamp) wins. Only the user's own Google account ever sees the data. */
+const GCID_DEFAULT='';
+const SYNC_MENU=false; /* sync is paused at Jacob's request; set true to show it in More */
+const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total:0,pending:null,
+  cid(){return localGet('gcid')||GCID_DEFAULT},
+  on(){return localGet('gsync')==='1'&&!!this.cid()},
+  token(){try{const t=JSON.parse(localGet('gtok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
+  last(){return +localGet('glast')||0},
+  soon(ms=15000){if(EMBEDDED||!this.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
+  async tomb(s,id){const t=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
+  label(){if(!this.on())return navigator.onLine?'All data saved on this device':'Offline · all data saved on this device';
+    if(this.state==='busy')return this.total?`Syncing ${this.done} of ${this.total}…`:'Checking Google Drive…';
+    if(!navigator.onLine)return 'Offline · will sync when signal returns';
+    if(this.state==='auth'||!this.token())return 'Sync paused · tap ⟳ to reconnect Google';
+    if(this.state==='error')return 'Sync failed · tap ⟳ to retry';
+    const l=this.last();return l?'Synced '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'},
+  show(st,msg){if(st)this.state=st;if(msg!==undefined)this.msg=msg;
+    for(const el of document.querySelectorAll('[data-syncst]'))el.textContent=this.label();
+    for(const el of document.querySelectorAll('[data-syncerr]'))el.textContent=this.state==='error'?this.msg:'';
+    for(const b of document.querySelectorAll('.iconbtn[data-a="syncnow"]'))b.classList.toggle('spin',this.state==='busy')},
+  loadGIS(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+    return this._gis||(this._gis=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+      sc.onload=()=>res();sc.onerror=()=>{this._gis=null;rej(new Error('Could not reach Google. Check your signal and try again.'))};document.head.appendChild(sc)}))},
+  /* Call from a tap: Google shows its sign-in window */
+  async connect(){if(!this.cid())throw new Error('Paste your Google Client ID first.');
+    await this.loadGIS();
+    const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:this.cid(),scope:'https://www.googleapis.com/auth/drive.appdata',
+      callback:x=>x&&x.access_token?res(x):rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed')),
+      error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
+      tc.requestAccessToken({prompt:localGet('gsync')==='1'?'':'consent'})});
+    localSet('gtok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('gsync','1');this.show('idle','')},
+  off(){try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}
+    clearTimeout(this.timer);localSet('gtok','');localSet('gsync','');this.show('off','')},
+  async api(path,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in expired'),{auth:1});
+    const r=await fetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
+    if(r.status===401){localSet('gtok','');throw Object.assign(new Error('Google sign-in expired'),{auth:1})}
+    if(r.status===404&&o.method==='DELETE')return r;
+    if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`Google Drive error ${r.status}${m?': '+m:''}`)}
+    return r},
+  async list(){const out=[];let pt='';
+    do{const j=await (await this.api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)'+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();out.push(...(j.files||[]));pt=j.nextPageToken}while(pt);
+    return out},
+  async up(name,blob,props,fid){const B='fi'+uid();const meta=fid?{appProperties:props}:{name,parents:['appDataFolder'],appProperties:props};
+    const body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: ${blob.type||'application/octet-stream'}\r\n\r\n`,blob,`\r\n--${B}--`]);
+    const r=await this.api('upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
+    return (await r.json()).id},
+  async down(fid){return (await this.api('drive/v3/files/'+fid+'?alt=media')).blob()},
+  async rm(fid){await this.api('drive/v3/files/'+fid,{method:'DELETE'})},
+  async pool(jobs,n=4){let i=0;const w=async()=>{while(i<jobs.length){const j=jobs[i++];await j();this.done++;this.show()}};
+    await Promise.all(Array.from({length:Math.min(n,jobs.length)},w))},
+  stamp:r=>r._u||r.updatedAt||1,
+  async push(s,id,fid){const r=await DB.get(s,id);if(!r)return;const u=String(this.stamp(r));
+    if(s==='photos')await this.up(s+'/'+id,r.blob,{u,insp:r.inspectionId||'',ref:r.ref?'1':''},fid);
+    else await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u})],{type:'application/json'}),{u},fid)},
+  async pull(s,id,rf){const b=await this.down(rf.fid);const cur=await DB.get(s,id);if(cur&&this.stamp(cur)>=rf.u)return;
+    let rec;if(s==='photos'){rec={id,blob:b.type&&b.type.startsWith('image/')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
+      const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
+    else{rec=JSON.parse(await b.text());rec._u=rf.u}
+    await DB.put(s,rec,true);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
+  async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
+    if(!navigator.onLine){this.show();return}
+    if(!this.token()){this.show('auth');return}
+    this.running=true;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.show('busy','');
+    try{await this.pass();localSet('glast',String(Date.now()));this.show('idle','')}
+    catch(e){this.show(e.auth?'auth':'error',e.message||String(e))}
+    finally{this.running=false}
+    if(this.changed.size)this.apply();
+    if(this.again){this.again=false;this.soon(2000)}},
+  async pass(){
+    const R=new Map();
+    for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}const p=f.appProperties||{};R.set(f.name,{fid:f.id,u:+p.u||0,p})}
+    /* Merge deletes from every device */
+    const lt=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};let T={};const tf=R.get('deleted.json');
+    if(tf){try{T=JSON.parse(await (await this.down(tf.fid)).text())||{}}catch(e){T={}}}
+    let tDirty=false;for(const [k,v] of Object.entries(lt.map))if(!(T[k]>=v)){T[k]=v;tDirty=true}
+    /* Settings and templates first, then photos, then inspections, so an inspection never arrives before its photos */
+    const plan=[];
+    for(const s of ['settings','templates','photos','inspections']){const jobs=[];
+      const loc=new Map();for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||r.example)continue;if(s==='settings'&&!['report','fieldopts'].includes(r.id))continue;loc.set(r.id,this.stamp(r))}
+      const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
+      for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=T[key];
+        if(dt&&dt>=Math.max(lu||0,ru||0)){if(lu!==undefined){await DB.del(s,id,true);this.changed.add(s);if(S.insp&&S.insp.id===id&&s==='inspections')this.gone=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
+        if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(()=>this.push(s,id,rf&&rf.fid));
+        else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(()=>this.pull(s,id,rf))}
+      plan.push(jobs);this.total+=jobs.length}
+    this.show();
+    for(const jobs of plan)await this.pool(jobs);
+    if(tDirty||(!tf&&Object.keys(T).length))await this.up('deleted.json',new Blob([JSON.stringify(T)],{type:'application/json'}),{u:String(Date.now())},tf&&tf.fid);
+    await DB.put('settings',{id:'_tomb',map:T},true)},
+  /* Show what arrived from the other device without interrupting typing */
+  async apply(){
+    if(this.changed.has('settings')){try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}}
+    if(this.gone){this.gone=false;S.insp=null;S.stack=[];S.view='home';render();toast('This inspection was deleted on your other device');return}
+    if(this.pending){S.insp=this.pending;this.pending=null}
+    const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    if(!busy&&!['tpl','design','repset'].includes(S.view))render()}
 };
 
 /* ---------- Photos ---------- */
@@ -624,7 +749,10 @@ async function photoURL(id){
   const p=await DB.get('photos',id); if(!p)return '';
   const u=URL.createObjectURL(p.blob); urlCache.set(id,u); return u;
 }
-async function shrinkImage(file,max=1600,q=0.8){
+/* Photo size setting: Small 1024 px, Standard 1280 px (default), High 1920 px */
+const PQ={small:{l:'Small',px:1024,q:.7,d:'About 120 KB a photo. Smallest files.'},std:{l:'Standard',px:1280,q:.72,d:'About 180 KB a photo. Clear in the report.'},high:{l:'High',px:1920,q:.8,d:'About 450 KB a photo. Most detail, biggest files.'}};
+const pq=()=>PQ[localGet('photoq')]||PQ.std;
+async function shrinkImage(file,max=pq().px,q=pq().q){
   try{
     const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
     const sc=Math.min(1,max/Math.max(bmp.width,bmp.height));
@@ -681,7 +809,7 @@ async function vHome(){
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.c.D?`<span class="pill bad">${st.c.D} D</span>`:''}</div></button>`}).join('');
-  return topbar('Field Inspector',navigator.onLine?'All data saved on this device':'Offline · all data saved on this device','none',`<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`)+
+  return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?`<button class="iconbtn${Sync.state==='busy'?' spin':''}" data-a="syncnow" aria-label="Sync now">&#10227;</button>`:''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>')+
   `<main>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
   <button class="btn primary block" data-a="new">+ New inspection</button>
   <h2>Inspections</h2>
@@ -794,6 +922,7 @@ async function vSection(){
     parts.push(`<div class="card item r-${it.rating||''}" id="it_${it.id}">
      <div class="row"><h3 class="grow">${esc(it.name)}${(it.rating==='D'||it.rating==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
+     ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RATINGS.map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
      ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating==='D'||it.rating==='M'?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div></details>`:''}
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
@@ -810,7 +939,7 @@ async function vSection(){
   }
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} rated`,'back',`<button class="iconbtn" data-a="allS" aria-label="Mark unrated items satisfactory" title="Mark unrated items Satisfactory" style="font-size:14px;font-weight:700;width:auto;padding:0 8px">All S</button><button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
-  `<main><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${await refsCard(s)}${parts.join('')}
+  `<main><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button><button class="btn primary" data-a="next" ${S.sec>=i.sections.length-1?'disabled':''}>Next &#8594;</button></nav>`;
 }
@@ -915,6 +1044,11 @@ function vTplEditSync(){
         <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button></div></div>`).join('')}
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div></div>`:''}`).join('')}
     <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
+    <details class="cmts" data-det="tlk_${s.id}"${OPEN.has('tlk_'+s.id)?' open':''}><summary>Code links (${(s.links||[]).length})</summary>
+     <div class="muted" style="margin:4px 0">Links shown at the top of this section during an inspection. Tap one to open the code book page.</div>
+     ${(s.links||[]).map((l,li)=>`<div class="tplitem" style="flex-wrap:wrap"><input type="text" id="tlt_${s.id}_${li}" data-tlk="${si}:${li}:t" value="${esc(l.t)}" placeholder="Label, e.g. Ch. 6 Wall Construction" style="flex:1 1 60%"><a class="mini" href="${esc(l.u)}" target="_blank" rel="noopener" aria-label="Open link" style="display:grid;place-items:center;text-decoration:none">&#8599;</a><button class="mini" data-a="tlkdel" data-si="${si}" data-li="${li}" aria-label="Remove link">&times;</button>
+       <input type="text" inputmode="url" autocapitalize="off" spellcheck="false" id="tlu_${s.id}_${li}" data-tlk="${si}:${li}:u" value="${esc(l.u)}" placeholder="https://…" style="flex:1 1 100%;font-size:13px"></div>`).join('')}
+     <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="tlkadd" data-si="${si}">+ Link</button><select class="grow" data-tlkch="${si}" aria-label="Add a code chapter"><option value="">+ Code chapter…</option>${Object.keys(CODE_CH).map(n=>`<option value="${n}">Ch. ${n} ${CODE_CH[n]}</option>`).join('')}</select></div></details>
     <details class="cmts" data-det="tref_${s.id}"${OPEN.has('tref_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${(s.refs||[]).length})</summary>
      <div class="muted" style="margin:4px 0">These print in this section of every report, whatever the condition. Use them for general advice, e.g. "Having exterior lights on at night helps prevent trip hazards…". Add a photo, a comment, or both.</div>
      <div class="reftpl">${(s.refs||[]).map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="trefdel" data-si="${si}" data-ri="${ri}" aria-label="Remove">&times;</button>
@@ -938,12 +1072,29 @@ function vMenu(){return topbar('More')+`<main>
    <button class="btn grow ${cmtOrder()==='used'?'primary':''}" data-a="corder" data-v="used">Most used first</button>
    <button class="btn grow ${cmtOrder()==='mine'?'primary':''}" data-a="corder" data-v="mine">My order</button></div>
    <div class="muted">"My order" follows the order you set in Edit templates.</div></div>
+  ${SYNC_MENU||Sync.on()?`<button class="btn block" data-a="sync">Sync phone and PC (Google Drive)${Sync.on()?' · On':''}</button>`:''}
+  <div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
+   <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
   <button class="btn block" data-a="backup">Back up everything to a file</button>
   <label class="btn block" for="importFile">Open an inspection or backup file</label><input type="file" id="importFile" accept=".json,application/json" hidden>
-  <div class="card"><b>How your data is kept</b><div class="muted">Everything is stored inside this browser on this device, and works with no signal. Clearing the browser's site data for this app deletes it, so back up to a file now and then.</div></div>
+  <div class="card"><b>How your data is kept</b><div class="muted">Everything is stored inside this browser on this device, and works with no signal. ${Sync.on()?'Sync also keeps a copy in your Google Drive.':"Clearing the browser's site data for this app deletes it, so turn on sync or back up to a file now and then."}</div></div>
+  </main>`}
+function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
+  return topbar('Sync phone and PC')+`<main>
+  ${EMBEDDED?'<div class="card"><b>Not available in this preview</b><div class="muted">Sync works in the installed app at fallensword820.github.io/field-inspector. Turn it on there.</div></div>':''}
+  <div class="card"><b>Status</b><div data-syncst>${esc(Sync.label())}</div><div data-syncerr style="color:var(--bad)">${Sync.state==='error'?esc(Sync.msg):''}</div>
+   ${Sync.last()?`<div class="muted">Last synced ${esc(new Date(Sync.last()).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</div>`:''}</div>
+  ${on?`<button class="btn primary block" data-a="syncnow" ${EMBEDDED?'disabled':''}>Sync now</button>
+   <button class="btn block" data-a="syncoff">Turn off sync on this device</button>`
+  :`${fixed?'':`<div class="card"><label class="f">Google Client ID (from Google Cloud, step 6)<input id="gcid" value="${esc(localGet('gcid')||'')}" placeholder="1234-abc.apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>`}
+   <button class="btn primary block" data-a="syncon" ${EMBEDDED?'disabled':''}>Connect Google Drive</button>`}
+  <div class="card"><b>How it works</b><div class="muted">
+   Turn sync on here on your phone, and again on your PC, signed in to the same Google account. Inspections, photos, templates and settings are kept in a hidden app folder in your own Google Drive that only this app can open. It does not show up in your Drive files and does not touch anything else there.<br><br>
+   The app keeps working with no signal. It syncs on its own about 15 seconds after a change, every 5 minutes, and as soon as signal comes back. If one item is changed on both devices before they sync, the most recent save wins.<br><br>
+   Google asks the app to reconnect about once an hour. When the top of the home screen says "tap ⟳", tap it once to continue.</div></div>
   </main>`}
 
-const VIEWS={design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};
+const VIEWS={sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};
 async function render(){$app.innerHTML=await VIEWS[S.view]()}
 
 /* ---------- Actions ---------- */
@@ -1014,8 +1165,8 @@ async function openCamera(it){
   const strip=o.querySelector('[data-strip]'),done=o.querySelector('[data-done]');
   const refresh=()=>{done.textContent=`Done (${shots.length})`;strip.innerHTML=shots.map((sh,i)=>`<div style="position:relative;flex:none"><img src="${sh.url}" alt="" style="height:56px;border-radius:6px;display:block"><button data-rm="${i}" aria-label="Remove" style="position:absolute;top:-6px;right:-6px;min-height:0;width:24px;height:24px;padding:0;border-radius:50%">&times;</button></div>`).join('');strip.scrollLeft=strip.scrollWidth};
   o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.hasAttribute('data-shoot')){if(!v.videoWidth)return;const sc=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
-      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));shots.push({blob,url:URL.createObjectURL(blob)});
+    if(b.hasAttribute('data-shoot')){if(!v.videoWidth)return;const sc=Math.min(1,pq().px/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',pq().q));shots.push({blob,url:URL.createObjectURL(blob)});
       const f=o.querySelector('[data-flash]');f.style.opacity=.7;setTimeout(()=>f.style.opacity=0,120);refresh()}
     else if(b.dataset.rm!==undefined){URL.revokeObjectURL(shots[+b.dataset.rm].url);shots.splice(+b.dataset.rm,1);refresh()}
     else if(b.hasAttribute('data-torch')){torch=!torch;try{await track.applyConstraints({advanced:[{torch}]});b.textContent=torch?'Light on':'Light off'}catch(err){}}
@@ -1069,7 +1220,7 @@ async function openMarkup(it,pid){
       if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo')}
     else if(t.hasAttribute('data-save')){
       rec.orig=rec.orig||rec.blob;rec.marks=marks;
-      rec.blob=marks.length?await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85)):rec.orig;
+      rec.blob=marks.length?await new Promise(r=>cv.toBlob(r,'image/jpeg',0.8)):rec.orig;
       await DB.put('photos',rec);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}
       S.insp.updatedAt=Date.now();await saveInsp();close();await rerender();toast('Photo saved')}
   });
@@ -1091,8 +1242,10 @@ async function exportWord(insp){
   const HAIR={style:BorderStyle.SINGLE,size:4,color:'D5DBE2'};
   const P=(text,o={})=>new Paragraph({spacing:{after:100},...o,children:[new TextRun({text:String(text),...(o.run||{})})]});
   const lines=(t,o)=>String(t||'').split('\n').filter(x=>x.trim()).map(x=>P(x,o));
-  const fit=async(blob,maxW,maxH)=>{let w=maxW,h=Math.round(maxW*.75);try{const bm=await createImageBitmap(blob);const k=Math.min(maxW/bm.width,maxH/bm.height);w=Math.round(bm.width*k);h=Math.round(bm.height*k)}catch(e){}
-    return new ImageRun({type:'jpg',data:await blob.arrayBuffer(),transformation:{width:w,height:h}})};
+  const fit=async(blob,maxW,maxH)=>{let w=maxW,h=Math.round(maxW*.75),out=blob;try{const bm=await createImageBitmap(blob);const k=Math.min(maxW/bm.width,maxH/bm.height);w=Math.round(bm.width*k);h=Math.round(bm.height*k);
+      /* Keep about twice the printed size: sharp on paper, much smaller file */
+      const tw=Math.min(bm.width,w*2);if(tw<bm.width*0.9){const c=document.createElement('canvas');c.width=tw;c.height=Math.round(bm.height*tw/bm.width);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);out=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',0.75))}}catch(e){}
+    return new ImageRun({type:'jpg',data:await out.arrayBuffer(),transformation:{width:w,height:h}})};
   const band=(text,o={})=>D.headStyle==='bar'?new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:NAVY,color:'auto'},...o,
     children:[new TextRun({text:'  '+text,bold:true,color:'FFFFFF',size:30})]})
     :new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},border:{bottom:{style:BorderStyle.SINGLE,size:18,color:NAVY,space:2}},...o,children:[new TextRun({text,bold:true,color:NAVY,size:32})]});
@@ -1342,6 +1495,12 @@ $app.addEventListener('click',async e=>{
   case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
   case 'dzreset':S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
   case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
+  case 'sync':Sync.loadGIS().catch(()=>{});go('sync');break;
+  case 'photoq':localSet('photoq',b.dataset.v);render();toast(`New photos: ${pq().l}`);break;
+  case 'syncon':{const el=document.getElementById('gcid');if(el){const v=el.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');return}localSet('gcid',v)}
+    try{await Sync.connect();toast('Google Drive connected');render();Sync.run()}catch(e){toast(e.message)}break}
+  case 'syncnow':if(!Sync.token()){try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
+  case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
   case 'corder':localSet('cmtorder',b.dataset.v);render();toast(b.dataset.v==='used'?'Most used comments will show first':'Comments will follow your template order');break;
   case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',uses:0});render();
     const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);el&&el.focus();break}
@@ -1363,6 +1522,8 @@ $app.addEventListener('click',async e=>{
   case 'ticmt':S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;render();break;
   case 'trefaddtxt':{const sec=S.tpl.sections[+b.dataset.si];(sec.refs=sec.refs||[]).push({pid:null,caption:''});OPEN.add('tref_'+sec.id);await rerender();
     document.getElementById(`trc_${sec.id}_${sec.refs.length-1}`)?.focus();break}
+  case 'tlkadd':{const sec=S.tpl.sections[+b.dataset.si];(sec.links=sec.links||[]).push({t:'',u:''});OPEN.add('tlk_'+sec.id);await rerender();document.getElementById(`tlt_${sec.id}_${sec.links.length-1}`)?.focus();break}
+  case 'tlkdel':{const sec=S.tpl.sections[+b.dataset.si];sec.links.splice(+b.dataset.li,1);await rerender();break}
   case 'trefdel':{const sec=S.tpl.sections[+b.dataset.si];if(!(await ask('Remove this from the template? Inspections already started keep it.','Remove')))break;sec.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tsadd':S.tpl.sections.push({id:uid(),name:'New section',items:[]});render();break;
   case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});render();{const s=S.tpl.sections[+b.dataset.si];document.getElementById('ti_'+s.items[s.items.length-1].id).focus()}break;
@@ -1383,6 +1544,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.gnotes!==undefined){S.insp.notes=t.value;saveInspSoon()}
   else if(d.info&&S.view==='info'){S.insp.info[d.info]=t.value;saveInspSoon()}
   else if(d.rs){REP[d.rs]=t.value;saveRepSoon()}
+  else if(d.tlk){const [si,li,k]=d.tlk.split(':');S.tpl.sections[+si].links[+li][k]=t.value}
   else if(d.trc){const [si,ri]=d.trc.split(':').map(Number);S.tpl.sections[si].refs[ri].caption=t.value}
   else if(d.tplname!==undefined)S.tpl.name=t.value;
   else if(d.tsec)S.tpl.sections[+d.tsec].name=t.value;
@@ -1391,12 +1553,14 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
 $app.addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
+    if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
   if(t.id==='importFile'&&t.files[0]){await importFile(t.files[0]);t.value='';return}
   if(t.dataset.refon!==undefined){const s=S.insp.sections[S.sec];s.refs[+t.dataset.refon].off=!t.checked;await saveInsp();await rerender();return}
   if(t.dataset.tref!==undefined&&t.files.length){const sec=S.tpl.sections[+t.dataset.tref];sec.refs=sec.refs||[];
-    for(const f of t.files){const blob=await shrinkImage(f,1600,0.82);const id='ref-'+uid();await DB.put('photos',{id,blob,ref:true});sec.refs.push({pid:id,caption:''})}
+    for(const f of t.files){const blob=await shrinkImage(f,1600,0.8);const id='ref-'+uid();await DB.put('photos',{id,blob,ref:true});sec.refs.push({pid:id,caption:''})}
     await rerender();toast('Photo added. Add a caption if you like, then Save template.');return}
-  if(t.dataset.cover!==undefined&&t.files.length){const blob=await shrinkImage(t.files[0],2000,0.85);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
+  if(t.dataset.cover!==undefined&&t.files.length){const blob=await shrinkImage(t.files[0],1600,0.8);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();await rerender();toast('Cover photo set');return}
   if(t.dataset.photo&&t.files.length){const it=findItem(t.dataset.photo);if(t.files.length>1)toast(`Adding ${t.files.length} photos…`);
     for(const f of t.files){const blob=await shrinkImage(f);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});it.photos.push(id)}
@@ -1410,14 +1574,14 @@ async function addBuiltinRefs(){
   if(localGet('refs-added'))return;
   try{const t=await DB.get('templates','tpl-standard');const g=t&&t.sections.find(x=>x.name==='Grounds & Site');
     if(g&&!(g.refs||[]).length){
-      const add=async(id,file,caption)=>{if(!(await DB.get('photos',id))){const r=await fetch(file);if(!r.ok)throw 0;await DB.put('photos',{id,blob:await r.blob(),ref:true})}return {pid:id,caption}};
+      const add=async(id,file,caption)=>{if(!(await DB.get('photos',id))){const r=await fetch(file);if(!r.ok)throw 0;await DB.put('photos',{id,blob:await r.blob(),ref:true,_u:1},true)}return {pid:id,caption}};
       g.refs=[await add('ref-grading','refs/grading.jpg','Proper grading: soil should slope away from the foundation at least 6 in. within the first 10 ft, and downspouts should discharge at least 4 ft from the house.'),
               await add('ref-vegetation','refs/vegetation.jpg','Vegetation: keep shrubs trimmed back from the siding and tree limbs off the roof to allow airflow and limit moisture and pest damage.')];
-      await DB.put('templates',t)}
+      await DB.put('templates',t,true)}
     localSet('refs-added','1')}catch(e){}
   if(!localGet('refs-lights')){try{const t=await DB.get('templates','tpl-standard');const g=t&&t.sections.find(x=>x.name==='Exterior');
     if(g){const txt='Having exterior lights on at night helps to prevent trip hazards, improves security, and helps to brighten up the home.';g.refs=g.refs||[];
-      if(!g.refs.some(r=>r.caption===txt)){g.refs.push({pid:null,caption:txt});await DB.put('templates',t)}}localSet('refs-lights','1')}catch(e){}}
+      if(!g.refs.some(r=>r.caption===txt)){g.refs.push({pid:null,caption:txt});await DB.put('templates',t,true)}}localSet('refs-lights','1')}catch(e){}}
 }
 /* ---------- Boot ---------- */
 async function seedExample(tpl){
@@ -1438,12 +1602,15 @@ async function seedExample(tpl){
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
   try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}
   let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
-  let fresh=false;if(!tpls.length){await DB.put('templates',makeStdTemplate());fresh=true}
-  if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',makePreDrywallTemplate())}catch(e){}localSet('pd-added','1')}
+  let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
+  if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',{...makePreDrywallTemplate(),_u:1},true)}catch(e){}localSet('pd-added','1')}
+  if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
   render();
-  addEventListener('online',()=>S.view==='home'&&render());addEventListener('offline',()=>S.view==='home'&&render());
+  addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('offline',()=>Sync.show());
+  if(!EMBEDDED){if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})}
 })();
 })();
 </script>
