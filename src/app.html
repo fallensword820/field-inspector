@@ -114,6 +114,25 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .reftpl img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;max-width:100%}
 .reftpl figure .mini{position:absolute;top:4px;right:4px}
 input.blank{border-color:var(--warn);background:var(--warn-bg)}
+.dzgrid{display:flex;flex-direction:column;gap:14px}.dzctl{display:flex;flex-direction:column;gap:14px;min-width:0}.dzprev{min-width:0}
+@media (min-width:900px){.dzgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.dzprev{position:sticky;top:calc(70px + env(safe-area-inset-top,0px))}.dzjump{display:none}}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 12px;min-height:40px;cursor:pointer;line-height:1.15}
+.seg button small{display:block;font-size:11px;font-weight:500;color:var(--ink-2)}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.seg button.on small{color:inherit}
+/* Report paper: a printed page, so it keeps light colors in both themes */
+.paper{--ink:#1b2530;--ink-2:#5f6b77;--line:#d5dbe2;--c-red:#c00000;--c-darkred:#7b1a12;--c-orange:#c55a11;--c-gold:#9c6500;--c-green:#2e7d4f;--c-teal:#00796b;--c-blue:#1f5fa8;--c-navy:#1a2f6b;--c-purple:#6a3fa0;--c-brown:#6d4c41;--c-gray:#666666;
+  --hl-yellow:#fff176;--hl-green:#b9f6ca;--hl-cyan:#b3ecff;--hl-magenta:#f8bbd0;--hl-lightGray:#dfe3e8;background:#fff;color:#1b2530;border:1px solid #d5dbe2;border-radius:6px;padding:16px;font-family:Calibri,Carlito,var(--font);font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.paper .muted{color:#5f6b77}
+.rband{color:#fff;font-weight:700;font-size:16px;padding:5px 10px;margin:14px 0 8px}
+.rband:first-child{margin-top:0}
+.rband.text{background:none;border-bottom:3px solid;padding:2px 0}
+.ritem{margin:10px 0;display:flex;flex-direction:column;gap:4px}
+.rhead{border-bottom:1px solid #d5dbe2;padding-bottom:3px;font-size:14px}
+.rbadge{color:#fff;font-size:10px;font-weight:700;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.rmat{font-size:12px;color:#5f6b77}.rmat b{color:#5f6b77}
+.rgrid{display:grid;gap:6px}.rgrid img{width:100%;max-width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.rbeside{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;align-items:start}
 .linkbtn{background:none;border:0;padding:2px 0;font:inherit;font-size:12px;color:var(--ink-2);text-decoration:underline;cursor:pointer;align-self:flex-start}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .ph{position:relative;aspect-ratio:1;max-width:100%;border-radius:8px;overflow:hidden;background:var(--na-bg)}
@@ -802,6 +821,57 @@ async function coverCard(){const c=S.insp.cover;
   <input type="file" id="cov_cam" data-cover accept="image/*" capture="environment" hidden><input type="file" id="cov_gal" data-cover accept="image/*" hidden></div>`}
 async function vInfo(){return topbar('Property & client')+`<main>${await coverCard()}<div class="card">${infoFields(S.insp.info)}</div><button class="btn primary block" data-a="back">Done</button></main>`}
 
+/* ---------- Report design & layout (saved per template) ---------- */
+const DCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['6D4C41','Brown'],['C55A11','Orange']];
+const BLOCKS={head:'Item name & rating',mat:'Material / type',cmt:'Comments',notes:'Extra notes',photos:'Photos'};
+const PHOTO={S:{per:3,w:200,h:160,label:'Small',sub:'3 per row'},M:{per:2,w:300,h:240,label:'Medium',sub:'2 per row'},L:{per:1,w:560,h:420,label:'Large',sub:'1 per row'}};
+const RCOL={S:'#2E7D4F',M:'#A86A00',D:'#B3261E',NI:'#5F6B77',NP:'#5F6B77'};
+const DESIGN0={accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
+const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
+async function designOf(insp){const t=(await DB.all('templates')).find(x=>x.name===insp.templateName);return designFrom(t||{design:insp.design})}
+const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU});
+const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||(it.mat||[]).length;
+function bandHTML(text,D){const a='#'+D.accent;return D.headStyle==='bar'?`<div class="rband" style="background:${a}">${esc(text)}</div>`:`<div class="rband text" style="color:${a};border-color:${a}">${esc(text)}</div>`}
+function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per;
+  const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
+  const B={head:`<div class="rhead"><b>${esc(it.name)}</b>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}</div>`,
+    mat:(it.mat||[]).length?`<div class="rmat"><b>Material / type:</b> ${esc(it.mat.join(', '))}</div>`:'',
+    cmt:(it.picked||[]).map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join(''),
+    notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
+  if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
+    return `<div class="ritem">${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
+  return `<div class="ritem">${D.order.map(k=>B[k]).join('')}</div>`}
+async function sectionHTML(s,D){
+  const on=(s.refs||[]).filter(x=>!x.off);let refs='';
+  if(on.length){refs=`<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div>${on.filter(x=>!x.pid&&x.caption).map(x=>`<p style="margin:4px 0">${esc(x.caption)}</p>`).join('')}
+    ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}</div>`}
+  let items='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));items+=itemHTML(it,D,urls)}
+  return bandHTML(s.name,D)+(D.refsPos==='top'?refs+items:items+refs)}
+/* Sample photo for the layout preview */
+const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
+function vDesign(){const t=S.tpl,D=designFrom(t);
+  const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" class="${String(D[k])===String(v)?'on':''}" data-a="dz" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const sample={name:'Roof covering',rating:'D',mat:['Architectural shingle'],picked:[{text:'Lifted, creased or missing shingles noted. Recommend repair by a licensed roofer.',color:'',hl:''},{text:'Recommend further evaluation by a qualified roofing contractor.',color:'red',hl:'yellow',b:true}],notes:'South slope, above the garage.',photos:[]};
+  const sample2={name:'Gutters & downspouts',rating:'S',mat:['Aluminum'],picked:[{text:'Functional at the time of inspection.',color:'',hl:''}],notes:'',photos:[]};
+  const refs=`<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div><p style="margin:4px 0">Having exterior lights on at night helps to prevent trip hazards, improves security, and helps to brighten up the home.</p></div>`;
+  const items=itemHTML(sample,D,[SAMPLE_PH,SAMPLE_PH,SAMPLE_PH])+itemHTML(sample2,D,[SAMPLE_PH]);
+  return topbar('Report design & layout',t.name)+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
+  <div class="muted">Applies to every report made from this template, including inspections already started. Changes show in the preview right away.</div>
+  <div class="card"><b>Colors</b>
+   <div class="muted">Section heading color</div><div class="swrow">${DCOLS.map(([h,l])=>`<button type="button" class="sw${D.accent===h?' on':''}" style="background:#${h}" data-a="dz" data-k="accent" data-v="${h}" aria-label="${l}" title="${l}"></button>`).join('')}</div>
+   <div class="muted">Heading style</div>${seg('headStyle',[['bar','Color bar'],['text','Colored text']])}
+   <div class="muted">Default comment style (for comments without their own color)</div>
+   <button class="stylebtn" style="${styleCSS({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU})};align-self:flex-start" data-a="dzstyle">Aa Default comment style</button></div>
+  <div class="card"><b>Photos</b><div class="muted">Photo size in the report</div>${seg('photo',Object.entries(PHOTO).map(([k,v])=>[k,`${v.label}<small>${v.sub}</small>`]))}
+   ${seg('beside',[['false','Photos below text'],['true','Photos beside text']])}</div>
+  <div class="card"><b>Layout of each item</b><div class="muted">Order things print in. Use ↑ to move a part up.</div>
+   ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
+   <div class="muted">Always-in-report comments &amp; photos</div>${seg('refsPos',[['top','Top of section'],['bottom','Bottom of section']])}
+   <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
+   <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}</div>
+  <button class="btn" data-a="dzreset">Reset to default</button></div>
+  <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper">${bandHTML('Roof',D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
+  <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
 async function vReport(){
   const i=S.insp,st=stats(i),inf=i.info;
   const kv=infoKV(inf);
@@ -809,10 +879,7 @@ async function vReport(){
   const flagged=[];for(const s of i.sections)for(const it of s.items)if(it.rating==='D'||it.rating==='M')flagged.push([s,it]);
   flagged.sort((a,b)=>(a[1].rating==='D'?0:1)-(b[1].rating==='D'?0:1));
   let sum='';for(const [s,it] of flagged)sum+=`<tr><td><span class="pill ${RMAP[it.rating].cls}">${RMAP[it.rating].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name)}</b><br>${styledHTML(it)}</td></tr>`;
-  let body='';for(const s of i.sections){let rows='';for(const it of s.items){const r=RMAP[it.rating];rows+=`<tr><td style="width:34%"><b>${esc(it.name)}</b>${(it.mat||[]).length?`<div class="muted">${esc(it.mat.join(', '))}</div>`:''}</td><td style="width:22%">${r?`<span class="pill ${r.cls}">${r.label}</span>`:'<span class="muted">Not rated</span>'}</td><td>${styledHTML(it)}${await imgs(it.photos)}</td></tr>`}
-    const on=(s.refs||[]).filter(x=>!x.off);let refs='';for(const r of on.filter(x=>x.pid))refs+=`<figure style="margin:0"><img alt="" src="${await photoURL(r.pid)}"><figcaption class="muted">${esc(r.caption||'')}</figcaption></figure>`;
-    const txt=on.filter(x=>!x.pid&&x.caption).map(x=>`<p style="margin:4px 0">${esc(x.caption)}</p>`).join('');
-    body+=`<h4>${esc(s.name)}</h4><div class="tblwrap"><table>${rows}</table></div>${txt||refs?`<div class="muted" style="margin-top:8px;font-weight:700">General information</div>${txt}${refs?`<div class="rp">${refs}</div>`:''}`:''}`}
+  const D=await designOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
   ${i.cover?`<img alt="Cover photo" src="${await photoURL(i.cover)}" style="width:100%;border-radius:8px;margin-bottom:10px">`:''}
@@ -823,7 +890,7 @@ async function vReport(){
   <h4>Summary</h4><div class="row" style="margin-bottom:8px">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
   ${flagged.length?`<div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}
   ${i.notes?`<h4>General notes</h4><div style="white-space:pre-wrap">${esc(i.notes)}</div>`:''}
-  ${body}</div></main>`;
+  </div><div class="paper">${body}</div></main>`;
 }
 
 async function vTemplates(){
@@ -837,7 +904,8 @@ async function vTplEdit(){for(const s of S.tpl.sections)for(const r of s.refs||[
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   return topbar('Edit template',t.name)+`<main>
-  <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label></div>
+  <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label>
+   <button class="btn" data-a="design">Report design &amp; layout (colors, photo size, preview)</button></div>
   ${t.sections.map((s,si)=>`<div class="tplsec">
     <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
     ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
@@ -875,7 +943,7 @@ function vMenu(){return topbar('More')+`<main>
   <div class="card"><b>How your data is kept</b><div class="muted">Everything is stored inside this browser on this device, and works with no signal. Clearing the browser's site data for this app deletes it, so back up to a file now and then.</div></div>
   </main>`}
 
-const VIEWS={repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};
+const VIEWS={design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};
 async function render(){$app.innerHTML=await VIEWS[S.view]()}
 
 /* ---------- Actions ---------- */
@@ -1016,7 +1084,8 @@ async function exportWord(insp){
   try{await loadDocx()}catch(e){toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType,Header,Footer,PageNumber,VerticalAlign}=window.docx;
   const inf=insp.info,st=stats(insp);
-  const NAVY='16324F',INK='1B2530',MUTED='5F6B77',LIGHT='EEF1F4';
+  const D=await designOf(insp),PH=PHOTO[D.photo];
+  const NAVY=D.accent,INK='1B2530',MUTED='5F6B77',LIGHT='EEF1F4';
   const COL={S:'2E7D4F',M:'A86A00',D:'B3261E',NI:'5F6B77',NP:'5F6B77'};
   const NB={style:BorderStyle.NONE,size:0,color:'FFFFFF'},NOB={top:NB,bottom:NB,left:NB,right:NB,insideHorizontal:NB,insideVertical:NB};
   const HAIR={style:BorderStyle.SINGLE,size:4,color:'D5DBE2'};
@@ -1024,8 +1093,9 @@ async function exportWord(insp){
   const lines=(t,o)=>String(t||'').split('\n').filter(x=>x.trim()).map(x=>P(x,o));
   const fit=async(blob,maxW,maxH)=>{let w=maxW,h=Math.round(maxW*.75);try{const bm=await createImageBitmap(blob);const k=Math.min(maxW/bm.width,maxH/bm.height);w=Math.round(bm.width*k);h=Math.round(bm.height*k)}catch(e){}
     return new ImageRun({type:'jpg',data:await blob.arrayBuffer(),transformation:{width:w,height:h}})};
-  const band=(text,o={})=>new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:NAVY,color:'auto'},...o,
-    children:[new TextRun({text:'  '+text,bold:true,color:'FFFFFF',size:30})]});
+  const band=(text,o={})=>D.headStyle==='bar'?new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:NAVY,color:'auto'},...o,
+    children:[new TextRun({text:'  '+text,bold:true,color:'FFFFFF',size:30})]})
+    :new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},border:{bottom:{style:BorderStyle.SINGLE,size:18,color:NAVY,space:2}},...o,children:[new TextRun({text,bold:true,color:NAVY,size:32})]});
   const kvTable=rows=>new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},
     rows:rows.map(([k,v])=>new TableRow({children:[
       new TableCell({width:{size:38,type:WidthType.PERCENTAGE},shading:{type:ShadingType.CLEAR,fill:LIGHT,color:'auto'},margins:{top:60,bottom:60,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:k,bold:true,color:NAVY})]})]}),
@@ -1034,13 +1104,13 @@ async function exportWord(insp){
     const V=(v,w)=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},margins:{top:40,bottom:40,left:100,right:80},children:[new Paragraph({children:[new TextRun({text:String(v),size:19})]})]});
     const rows=[];for(let k=0;k<list.length;k+=2){const a=list[k],b=list[k+1]||['',''];rows.push(new TableRow({cantSplit:true,children:[L(a[0],22),V(a[1],28),L(b[0],22),V(b[1],28)]}))}
     return new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},rows})};
-  const photoGrid=async(ids,captions)=>{const cells=[];
+  const photoGrid=async(ids,captions,per=PH.per,pw=PH.w,phh=PH.h)=>{const cells=[];const cw=Math.floor(100/per);
     for(const [n,pid] of ids.entries()){const ph=await DB.get('photos',pid);if(!ph)continue;
-      const kids=[new Paragraph({alignment:AlignmentType.CENTER,children:[await fit(ph.blob,300,240)]})];
+      const kids=[new Paragraph({alignment:AlignmentType.CENTER,children:[await fit(ph.blob,pw,phh)]})];
       if(captions&&captions[n])kids.push(new Paragraph({spacing:{before:60},children:[new TextRun({text:captions[n],italics:true,size:18,color:MUTED})]}));
-      cells.push(new TableCell({width:{size:50,type:WidthType.PERCENTAGE},margins:{top:80,bottom:80,left:60,right:60},children:kids}))}
+      cells.push(new TableCell({width:{size:cw,type:WidthType.PERCENTAGE},margins:{top:80,bottom:80,left:60,right:60},children:kids}))}
     if(!cells.length)return [];
-    const rows=[];for(let k=0;k<cells.length;k+=2)rows.push(new TableRow({cantSplit:true,children:[cells[k],cells[k+1]||new TableCell({width:{size:50,type:WidthType.PERCENTAGE},children:[new Paragraph('')]})]}));
+    const rows=[];for(let k=0;k<cells.length;k+=per){const row=cells.slice(k,k+per);while(row.length<per)row.push(new TableCell({width:{size:cw,type:WidthType.PERCENTAGE},children:[new Paragraph('')]}));rows.push(new TableRow({cantSplit:true,children:row}))}
     return [new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows}),new Paragraph({spacing:{after:120},children:[]})]};
   const addr=[inf.address,inf.city].filter(Boolean).join(', ');
   const inspectorName=inf.inspector||REP.inspectorName;
@@ -1075,26 +1145,37 @@ async function exportWord(insp){
     const list=[];for(const s of insp.sections)for(const it of s.items)if(it.rating===rk)list.push([s,it]);
     if(!list.length)continue;
     body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:`${title} (${list.length})`,color:COL[rk]})]}));
-    for(const [s,it] of list)body.push(new Paragraph({bullet:{level:0},spacing:{after:80},children:[new TextRun({text:`${s.name}: ${it.name}. `,bold:true}),...(it.picked||[]).map(p=>new TextRun(wordRun(p.text+' ',p))),new TextRun((it.notes||'').replace(/\n/g,' '))]}));
+    for(const [s,it] of list)body.push(new Paragraph({bullet:{level:0},spacing:{after:80},children:[new TextRun({text:`${s.name}: ${it.name}. `,bold:true}),...(it.picked||[]).map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),new TextRun((it.notes||'').replace(/\n/g,' '))]}));
   }
   if(insp.notes){body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:'General notes',color:NAVY})]}),...lines(insp.notes))}
 
   /* ---- Sections ---- */
   for(const s of insp.sections){
-    body.push(band(s.name,{pageBreakBefore:true}));
+    body.push(band(s.name,{pageBreakBefore:D.newPage}));
+    const on=(s.refs||[]).filter(x=>!x.off),rph=on.filter(x=>x.pid),rtx=on.filter(x=>!x.pid&&(x.caption||'').trim());
+    const refBlock=async()=>{if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:24})]})];
+      for(const x of rtx)out.push(...lines(x.caption));out.push(...await photoGrid(rph.map(x=>x.pid),rph.map(x=>x.caption)));return out};
+    if(D.refsPos==='top')body.push(...await refBlock());
     for(const it of s.items){
+      if(!D.unrated&&!hasContent(it))continue;
       const r=RMAP[it.rating];
-      body.push(new Paragraph({spacing:{before:200,after:80},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:it.name,bold:true,size:24,color:INK}),
-        ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:16,color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[])]}));
-      if((it.mat||[]).length)body.push(new Paragraph({spacing:{after:80},children:[new TextRun({text:'Material / type: ',bold:true,color:MUTED,size:20}),new TextRun({text:it.mat.join(', '),size:20})]}));
-      for(const p of it.picked||[])body.push(new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,p))]}));
-      body.push(...lines(it.notes));
-      body.push(...await photoGrid(it.photos||[]));
+      const B={
+        head:()=>[new Paragraph({spacing:{before:200,after:80},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:it.name,bold:true,size:24,color:INK}),
+          ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:16,color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[])]})],
+        mat:()=>(it.mat||[]).length?[new Paragraph({spacing:{after:80},children:[new TextRun({text:'Material / type: ',bold:true,color:MUTED,size:20}),new TextRun({text:it.mat.join(', '),size:20})]})]:[],
+        cmt:()=>(it.picked||[]).map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]})),
+        notes:()=>lines(it.notes),
+        photos:async()=>await photoGrid(it.photos||[])};
+      if(D.beside&&(it.photos||[]).length){
+        for(const k of D.order)if(k==='head'||k==='mat')body.push(...B[k]());
+        const left=[];for(const k of D.order)if(k==='cmt'||k==='notes')left.push(...B[k]());
+        const right=[];for(const pid of it.photos){const ph=await DB.get('photos',pid);if(ph)right.push(new Paragraph({spacing:{after:80},alignment:AlignmentType.CENTER,children:[await fit(ph.blob,250,200)]}))}
+        body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[
+          new TableCell({width:{size:58,type:WidthType.PERCENTAGE},margins:{right:160},children:left.length?left:[new Paragraph('')]}),
+          new TableCell({width:{size:42,type:WidthType.PERCENTAGE},children:right})]})]}),new Paragraph({spacing:{after:80},children:[]}));
+      }else for(const k of D.order)body.push(...await B[k]());
     }
-    const on=(s.refs||[]).filter(x=>!x.off),ph=on.filter(x=>x.pid),tx=on.filter(x=>!x.pid&&(x.caption||'').trim());
-    if(ph.length||tx.length){body.push(new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:24})]}));
-      for(const x of tx)body.push(...lines(x.caption));
-      body.push(...await photoGrid(ph.map(x=>x.pid),ph.map(x=>x.caption)))}
+    if(D.refsPos!=='top')body.push(...await refBlock());
   }
   const header=new Header({children:[new Paragraph({alignment:AlignmentType.RIGHT,border:{bottom:HAIR},children:[new TextRun({text:addr,size:16,color:MUTED})]})]});
   const footer=new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:(REP.company?REP.company+'   |   ':''),size:16,color:MUTED}),new TextRun({children:['Page ',PageNumber.CURRENT,' of ',PageNumber.TOTAL_PAGES],size:16,color:MUTED})]})]});
@@ -1253,6 +1334,14 @@ $app.addEventListener('click',async e=>{
   case 'coverfrom':{const pid=b.dataset.pid;const r=await DB.get('photos',pid);if(!r)break;const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo');break}
   case 'repset':go('repset');break;
+  case 'design':go('design');break;
+  case 'dz':{const D=designFrom(S.tpl);let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;D[b.dataset.k]=v;S.tpl.design=D;await rerender();break}
+  case 'dzup':{const D=designFrom(S.tpl),k=+b.dataset.ix;if(k>0)[D.order[k-1],D.order[k]]=[D.order[k],D.order[k-1]];S.tpl.design=D;await rerender();break}
+  case 'dzstyle':{const D=designFrom(S.tpl);const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU},{title:'Default comment style',text:'Comments without their own color print like this.'});
+    if(r){Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u});S.tpl.design=D;await rerender()}break}
+  case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
+  case 'dzreset':S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
+  case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
   case 'corder':localSet('cmtorder',b.dataset.v);render();toast(b.dataset.v==='used'?'Most used comments will show first':'Comments will follow your template order');break;
   case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',uses:0});render();
     const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);el&&el.focus();break}
