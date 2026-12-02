@@ -41,6 +41,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
 .rtebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.rtebar .sw{width:26px;height:26px}.rtebar .hlbtn{min-height:30px;padding:3px 8px}
 .rte{font-weight:400;min-height:90px;outline:none;padding:10px 12px;white-space:normal;font-size:14px;line-height:1.45;cursor:text}.rte:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+.palrow{align-items:center}.palrow .sw{position:relative}.palx{display:none;position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:var(--bad);color:#fff;font-size:13px;line-height:18px;text-align:center;font-weight:700}
+.palrow.editing .palx{display:block}.palrow .palreset{display:none}.palrow.editing .palreset{display:inline-block}
+.palplus{display:grid;place-items:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)!important;overflow:hidden}.palplus input{opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .iconbtn{background:transparent;border:0;color:inherit;font-size:22px;width:44px;height:44px;border-radius:10px;cursor:pointer;flex:none}
 .iconbtn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -198,13 +201,18 @@ const CC=Object.fromEntries(CCOL.map(c=>[c.k,c]));
 const HCOL=[['','None','transparent'],['yellow','Yellow','var(--hl-yellow)'],['green','Green','var(--hl-green)'],['cyan','Blue','var(--hl-cyan)'],['magenta','Pink','var(--hl-magenta)'],['lightGray','Gray','var(--hl-lightGray)']].map(([k,label,v])=>({k,label,v}));
 const HC=Object.fromEntries(HCOL.map(c=>[c.k,c]));
 const hlKey=h=>h===true?'yellow':(h||'');
-const colOf=c=>CC[c||'']||CC[''];
+/* Custom colors are stored as '#RRGGBB' alongside the named ones */
+const isHex=v=>/^#[0-9a-f]{6}$/i.test(v||'');
+const colOf=c=>isHex(c)?{k:c,label:c.toUpperCase(),v:c,hex:c.slice(1).toUpperCase()}:(CC[c||'']||CC['']);
+const hlCss=h=>{h=hlKey(h);return isHex(h)?h:(HC[h]||HC['']).v};
+/* Word: named highlights use Word's highlight; custom ones use shading so any color prints */
+const hlWord=h=>{h=hlKey(h);return !h?{}:isHex(h)?{shading:{type:'clear',fill:h.slice(1).toUpperCase(),color:'auto'}}:{highlight:h}};
 /* Comment text size, relative to the report's text size */
 const SZ={'':{l:'Normal',k:1},S:{l:'Small',k:.85},L:{l:'Large',k:1.2},XL:{l:'Extra large',k:1.45}};
 const szKey=v=>SZ[v]&&v?v:'';
-const styleCSS=x=>`${x.font?`font-family:'${x.font}',sans-serif;`:''}${szKey(x.sz)?`font-size:${SZ[x.sz].k}em;`:''}color:${colOf(x.color).v};${hlKey(x.hl)?`background:${HC[hlKey(x.hl)].v};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
+const styleCSS=x=>`${x.font?`font-family:'${x.font}',sans-serif;`:''}${szKey(x.sz)?`font-size:${SZ[x.sz].k}em;`:''}color:${colOf(x.color).v};${hlKey(x.hl)?`background:${hlCss(x.hl)};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
 const sty=x=>({color:x.color||'',hl:hlKey(x.hl),b:!!x.b,u:!!x.u,sz:szKey(x.sz)});
-const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,highlight:hlKey(x.hl)||undefined,bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
+const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,...hlWord(x.hl),bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
 /* Library comments may be plain strings (older) or {t,color,hl,uses} */
 const cm=c=>typeof c==='string'?{t:c,color:'',hl:'',uses:0}:c;
 const styledHTML=it=>(it.picked||[]).map(p=>`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>`).join('')+(it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'');
@@ -983,36 +991,67 @@ const HPH={S:{w:280,h:190,l:'Small'},M:{w:440,h:300,l:'Medium'},L:{w:640,h:420,l
 /* Heading styles: color ('' = automatic), highlight, bold, underline, size, font */
 const FONTS=['','Calibri','Arial','Cambria','Georgia','Times New Roman','Verdana','Tahoma'];
 const H0={b:true};
-const hsCSS=(h,auto)=>`${h.color?`color:${colOf(h.color).v};`:auto?`color:${auto};`:''}${hlKey(h.hl)?`background:${HC[hlKey(h.hl)].v};padding:0 3px;`:''}font-weight:${h.b===false?400:700};${h.u?'text-decoration:underline;':''}${szKey(h.sz)?`font-size:${SZ[h.sz].k}em;`:''}${h.font?`font-family:'${h.font}',sans-serif;`:''}`;
-const hsRun=(text,h,autoHex,size)=>({text,bold:h.b!==false,color:h.color?colOf(h.color).hex:autoHex,highlight:hlKey(h.hl)||undefined,underline:h.u?{}:undefined,size:Math.round(size*SZ[szKey(h.sz)].k),font:h.font||undefined});
+const hsCSS=(h,auto)=>`${h.color?`color:${colOf(h.color).v};`:auto?`color:${auto};`:''}${hlKey(h.hl)?`background:${hlCss(h.hl)};padding:0 3px;`:''}font-weight:${h.b===false?400:700};${h.u?'text-decoration:underline;':''}${szKey(h.sz)?`font-size:${SZ[h.sz].k}em;`:''}${h.font?`font-family:'${h.font}',sans-serif;`:''}`;
+const hsRun=(text,h,autoHex,size)=>({text,bold:h.b!==false,color:h.color?colOf(h.color).hex:autoHex,...hlWord(h.hl),underline:h.u?{}:undefined,size:Math.round(size*SZ[szKey(h.sz)].k),font:h.font||undefined});
 const secHS=(s,D)=>(D.sh&&D.sh[baseName(s)])||D.secHead||H0;
 const itemHS=(s,D)=>(D.ih&&D.ih[baseName(s)])||D.itemHead||H0;
 const DESIGN0={secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
+/* ---------- Shared color palette (editable: add any color from the color wheel, remove swatches) ---------- */
+const PALDEF=()=>({text:CCOL.map(c=>c.k).filter(Boolean),hl:HCOL.map(h=>h.k).filter(Boolean),bg:BGCOLS.map(b=>b[0])});
+let PAL=PALDEF();
+const savePal=()=>DB.put('settings',{id:'palette',...PAL});
+const palCss=(kind,v)=>kind==='text'?colOf(v).v:kind==='hl'?hlCss(v):'#'+v;
+const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].label:v.toUpperCase()):((BGCOLS.find(b=>b[0]===v)||[])[1]||'#'+v);
+/* How a swatch applies its value in each place it is used */
+const palAttrs=(mk,v)=>mk==='col'?`data-col="${esc(v)}"`:mk==='hl'?`data-hl="${esc(v)}"`:mk==='bg'?`data-bg="${esc(v)}"`:mk==='dzacc'?`data-a="dz" data-k="accent" data-v="${esc(v)}"`
+  :mk==='rtefore'?`data-rte="fore" data-v="#${colOf(v).hex}"`:mk==='rtehili'?`data-rte="hili" data-v="${isHex(v)?v:'#'+HLHEX[v]}"`:'';
+const palBtn=(kind,mk,v,on)=>`<button type="button" class="sw${on?' on':''}" ${palAttrs(mk,v)} style="background:${palCss(kind,v)}" title="${esc(palLabel(kind,v))}" aria-label="${esc(palLabel(kind,v))}"><span class="palx" data-paldel="${kind}|${esc(v)}" aria-label="Remove this color">&times;</span></button>`;
+function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal="${kind}" data-mk="${mk}">${lead}${PAL[kind].map(v=>palBtn(kind,mk,v,cur===v)).join('')}
+   <label class="sw palplus" title="Pick any color from the color wheel" aria-label="Pick any color"><input type="color" data-palpick value="${kind==='bg'?'#16324f':'#c00000'}"></label>
+   <button type="button" class="hlbtn paledit" data-paledit>Edit colors</button><button type="button" class="hlbtn palreset" data-palreset>Reset colors</button></div>`}
+/* Palette events work in dialogs and pages alike */
+document.addEventListener('click',e=>{
+  const x=e.target.closest('[data-paldel]');if(x&&x.closest('.palrow.editing')){e.preventDefault();e.stopPropagation();const [kind,v]=x.dataset.paldel.split('|');
+    PAL[kind]=PAL[kind].filter(c=>c!==v);savePal();document.querySelectorAll(`.palrow[data-pal="${kind}"] [data-paldel="${kind}|${CSS.escape(v)}"]`).forEach(n=>n.parentElement.remove());return}
+  const ed=e.target.closest('[data-paledit]');if(ed){e.preventDefault();e.stopPropagation();const row=ed.closest('.palrow');row.classList.toggle('editing');ed.textContent=row.classList.contains('editing')?'Done':'Edit colors';return}
+  const rs=e.target.closest('[data-palreset]');if(rs){e.preventDefault();e.stopPropagation();const row=rs.closest('.palrow'),kind=row.dataset.pal;PAL[kind]=PALDEF()[kind];savePal();
+    document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{r.querySelectorAll('.sw:not(.palplus)').forEach(n=>{if(n.querySelector('[data-paldel]'))n.remove()});r.querySelector('.palplus').insertAdjacentHTML('beforebegin',PAL[kind].map(v=>palBtn(kind,r.dataset.mk,v,false)).join(''))});
+    row.classList.remove('editing');row.querySelector('[data-paledit]').textContent='Edit colors';toast('Colors reset');return}
+  const sv=e.target.closest('[data-palsave]');if(sv){e.preventDefault();e.stopPropagation();const [kind,v]=sv.dataset.palsave.split('|');if(!PAL[kind].includes(v)){PAL[kind].push(v);savePal()}
+    sv.remove();toast('Color saved to your colors');return}
+},true);
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.palpick===undefined)return;e.stopPropagation();const row=t.closest('.palrow'),kind=row.dataset.pal,mk=row.dataset.mk;
+  const v=kind==='bg'?t.value.slice(1).toUpperCase():t.value.toLowerCase();
+  let b=[...row.querySelectorAll('.sw')].find(n=>n.querySelector(`[data-paldel="${kind}|${v}"]`));
+  if(!b){row.querySelector('.palplus').insertAdjacentHTML('beforebegin',palBtn(kind,mk,v,false));b=row.querySelector('.palplus').previousElementSibling;
+    if(!PAL[kind].includes(v)&&!row.querySelector('[data-palsave]'))row.insertAdjacentHTML('beforeend',`<button type="button" class="hlbtn" data-palsave="${kind}|${v}">+ Save to my colors</button>`)}
+  else{const old=row.querySelector('[data-palsave]');if(old)old.remove()}
+  b.click()},true);
 const HLHEX={yellow:'FFF176',green:'B9F6CA',cyan:'B3ECFF',magenta:'F8BBD0',lightGray:'DFE3E8'};
 const plainRuns=txt=>String(txt||'').split('\n').map(l=>l?[{t:l}]:[]);
 const runsText=R=>R.map(p=>p.map(r=>r.t).join('')).join('\n');
 const runsHTML=R=>R.map(p=>`<div>${p.length?p.map(r=>`<span style="${styleCSS(r)}">${esc(r.t)}</span>`).join(''):'<br>'}</div>`).join('');
 const rgbHex=c=>{const m=/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c||'');if(!m||(m[4]!==undefined&&+m[4]===0))return null;return [m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join('').toUpperCase()};
 function rteParse(root){const P=[[]];
-  const styleAt=el=>{const cs=getComputedStyle(el),hex=rgbHex(cs.color);const c=CCOL.find(x=>x.hex===hex);let hl='',u=false;
-    for(let a=el;a&&a!==root.parentElement;a=a.parentElement){const s=getComputedStyle(a);if(!u&&/underline/.test(s.textDecorationLine))u=true;if(!hl&&a!==root){const h=rgbHex(s.backgroundColor);if(h)hl=Object.keys(HLHEX).find(k=>HLHEX[k]===h)||''}}
+  const styleAt=el=>{const cs=getComputedStyle(el),hex=rgbHex(cs.color);const c=CCOL.find(x=>x.hex===hex);const ccol=c?c.k:(hex&&hex!=='1B2530'?'#'+hex.toLowerCase():'');let hl='',u=false;
+    for(let a=el;a&&a!==root.parentElement;a=a.parentElement){const s=getComputedStyle(a);if(!u&&/underline/.test(s.textDecorationLine))u=true;if(!hl&&a!==root){const h=rgbHex(s.backgroundColor);if(h)hl=Object.keys(HLHEX).find(k=>HLHEX[k]===h)||('#'+h.toLowerCase())}}
     const fam=(cs.fontFamily.split(',')[0]||'').replace(/["']/g,'').trim();const font=FONTS.includes(fam)&&fam!=='Calibri'?fam:'';
-    return {color:c&&c.k?c.k:'',hl,b:+cs.fontWeight>=600,u,font}};
+    return {color:ccol,hl,b:+cs.fontWeight>=600,u,font}};
   const walk=n=>{for(const c of n.childNodes){
     if(c.nodeType===3){const t=c.data.replace(/\u00a0/g,' ');if(t)P[P.length-1].push({t,...styleAt(c.parentElement)})}
     else if(c.nodeName==='BR'){P.push([])}
     else if(c.nodeType===1){const blk=/^(DIV|P)$/.test(c.nodeName);if(blk&&P[P.length-1].length)P.push([]);walk(c);if(blk&&P[P.length-1].length)P.push([])}}};
   walk(root);while(P.length>1&&!P[P.length-1].length)P.pop();
   return P.map(p=>p.reduce((a,r)=>{const l=a[a.length-1];if(l&&l.color===r.color&&l.hl===r.hl&&!!l.b===!!r.b&&!!l.u===!!r.u&&(l.font||'')===(r.font||''))l.t+=r.t;else a.push({...r});return a},[]).map(r=>{const o={t:r.t};if(r.color)o.color=r.color;if(r.hl)o.hl=r.hl;if(r.b)o.b=true;if(r.u)o.u=true;if(r.font)o.font=r.font;return o}))}
-function rteHTML(key,R,barStyle=''){return `<div class="rtebar" data-rtebar="${key}" style="${barStyle}">
+function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="display:flex;flex-direction:column;gap:4px;${barStyle}"><div class="rtebar">
    <select data-rtefont="${key}" aria-label="Font for selected words" style="width:auto;padding:4px 6px;font-size:13px;min-height:30px"><option value="">Font…</option>${FONTS.map(f=>`<option value="${esc(f||'Calibri')}">${f||'Report default (Calibri)'}</option>`).join('')}</select>
    <button type="button" class="hlbtn" data-rte="bold" style="font-weight:800">B</button><button type="button" class="hlbtn" data-rte="underline" style="text-decoration:underline">U</button>
-   ${CCOL.map(c=>`<button type="button" class="sw" data-rte="fore" data-v="#${c.hex}" style="background:${c.v}" title="${c.label} text" aria-label="${c.label} text"></button>`).join('')}
-   <span class="muted" style="margin:0 2px 0 6px">Highlight</span>${HCOL.map(h=>`<button type="button" class="hlbtn" data-rte="hili" data-v="${h.k?'#'+HLHEX[h.k]:'transparent'}" style="background:${h.k?h.v:'var(--surface)'}">${h.label}</button>`).join('')}
-   <button type="button" class="hlbtn" data-rte="clear">Clear style</button></div>
+   </div><div class="muted" style="font-size:12px">Text color</div>${palRow('text','rtefore','',`<button type="button" class="sw" data-rte="fore" data-v="#1B2530" style="background:#1b2530" title="Default" aria-label="Default text color"></button>`)}
+   <div class="muted" style="font-size:12px">Highlight</div>${palRow('hl','rtehili','',`<button type="button" class="hlbtn" data-rte="hili" data-v="transparent">None</button>`)}<div class="rtebar">
+   <button type="button" class="hlbtn" data-rte="clear">Clear style</button></div></div>
    <div class="paper rte" contenteditable="true" data-rteed="${key}" spellcheck="true">${runsHTML(R)}</div>`}
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
   return {intro,walkthrough,introR:o.intro!=null&&o.introR?o.introR:plainRuns(intro),walkR:o.walkthrough!=null&&o.walkthroughR?o.walkthroughR:plainRuns(walkthrough),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
@@ -1060,7 +1099,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    ${seg('text',Object.entries(TEXT).map(([k,v])=>[k,`${v.l}<small>${v.sub}</small>`]))}
    <div class="muted">Each comment can also have its own size: tap Aa on a comment.</div></div>
   <div class="card"><b>Colors</b>
-   <div class="muted">Section heading color</div><div class="swrow">${DCOLS.map(([h,l])=>`<button type="button" class="sw${D.accent===h?' on':''}" style="background:#${h}" data-a="dz" data-k="accent" data-v="${h}" aria-label="${l}" title="${l}"></button>`).join('')}</div>
+   <div class="muted">Section heading color</div>${palRow('bg','dzacc',D.accent)}
    <div class="muted">Heading style</div>${seg('headStyle',[['bar','Color bar'],['text','Colored text']])}
    <div class="muted">Default comment style (for comments without their own color)</div>
    <button class="stylebtn" style="${styleCSS({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU})};align-self:flex-start" data-a="dzstyle">Aa Default comment style</button></div>
@@ -1234,11 +1273,11 @@ function styleDialog(cur,{title='Style: size, bold, underline, color & highlight
   o.innerHTML=`<form class="dialog"><b>${esc(title)}</b>
    <div class="ctext" data-prev style="padding:8px;border-radius:8px;border:1px solid var(--line)">${esc(text||'Sample comment text')}</div>
    <div class="swrow"><button type="button" class="hlbtn" data-bold style="font-weight:800;min-width:64px">B Bold</button><button type="button" class="hlbtn" data-under style="text-decoration:underline;min-width:64px">U Underline</button></div>
-   ${bg?`<div class="muted">Heading background (the bar behind the heading)</div><div class="swrow"><button type="button" class="hlbtn" data-bg="">Template color</button><button type="button" class="hlbtn" data-bg="none">None</button>${BGCOLS.map(([h,l])=>`<button type="button" class="sw" data-bg="${h}" style="background:#${h}" title="${l}" aria-label="${l} background"></button>`).join('')}</div>`:''}
+   ${bg?`<div class="muted">Heading background (the bar behind the heading)</div>${palRow('bg','bg','',`<button type="button" class="hlbtn" data-bg="">Template color</button><button type="button" class="hlbtn" data-bg="none">None</button>`)}`:''}
    ${fonts?`<div class="muted">Font</div><div class="swrow">${FONTS.map(f=>`<button type="button" class="hlbtn" data-font="${esc(f)}" style="${f?`font-family:'${f}'`:''}">${f||'Report default'}</button>`).join('')}</div>`:''}
    <div class="muted">Text size</div><div class="swrow">${Object.entries(SZ).map(([k,v])=>`<button type="button" class="hlbtn" data-sz="${k}" style="font-size:${Math.round(13*v.k)}px">${v.l}</button>`).join('')}</div>
-   <div class="muted">Text color</div><div class="swrow">${CCOL.map(c=>`<button type="button" class="sw" style="background:${c.v}" data-col="${c.k}" aria-label="${c.label}" title="${c.label}"></button>`).join('')}</div>
-   <div class="muted">Highlight</div><div class="swrow">${HCOL.map(h=>`<button type="button" class="hlbtn" style="background:${h.k?h.v:'var(--surface)'}" data-hl="${h.k}">${h.label}</button>`).join('')}</div>
+   <div class="muted">Text color</div>${palRow('text','col','',`<button type="button" class="sw" style="background:var(--ink)" data-col="" aria-label="Default (black)" title="Default (black)"></button>`)}
+   <div class="muted">Highlight</div>${palRow('hl','hl','',`<button type="button" class="hlbtn" data-hl="">None</button>`)}
    ${saveLabel?`<label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="stsave" checked> ${esc(saveLabel)}</label>`:''}
    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Apply</button></div></form>`;
   document.body.appendChild(o);
@@ -1696,7 +1735,7 @@ $app.addEventListener('click',async e=>{
 });
 $app.addEventListener('mousedown',e=>{if(e.target.closest('[data-rte]'))e.preventDefault()});
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-rte]');if(!b)return;e.stopPropagation();
-  const key=b.closest('[data-rtebar]').dataset.rtebar,ed=rteRestore(key);
+  const key=b.closest('[data-rtewrap]').dataset.rtewrap,ed=rteRestore(key);
   if(!ed){toast('Select some words first');return}
   try{document.execCommand('styleWithCSS',false,true)}catch(x){}
   const a=b.dataset.rte;if(a==='bold'||a==='underline')document.execCommand(a);else if(a==='fore')document.execCommand('foreColor',false,b.dataset.v);
@@ -1792,6 +1831,7 @@ async function seedExample(tpl){
   await DB.open();
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
   try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}
+  try{const pl=await DB.get('settings','palette');if(pl)for(const k of ['text','hl','bg'])if(Array.isArray(pl[k]))PAL[k]=pl[k]}catch(e){}
   let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
   let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
   if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',{...makePreDrywallTemplate(),_u:1},true)}catch(e){}localSet('pd-added','1')}
