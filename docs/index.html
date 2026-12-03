@@ -1092,8 +1092,8 @@ function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="di
    <div class="paper rte" contenteditable="true" data-rteed="${key}" spellcheck="true">${runsHTML(R)}</div>`}
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
   return {intro,walkthrough,introR:o.intro!=null&&o.introR?o.introR:plainRuns(intro),walkR:o.walkthrough!=null&&o.walkthroughR?o.walkthroughR:plainRuns(walkthrough),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
-async function overviewOf(insp){return ovFrom((await DB.all('templates')).find(x=>x.name===insp.templateName))}
-async function designOf(insp){const t=(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});
+async function overviewOf(insp){return ovFrom(insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName))}
+async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});
   return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};for(const x of (t&&t.sections)||[]){if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
@@ -1132,6 +1132,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
   const items=itemHTML(sample,D,[SAMPLE_PH,SAMPLE_PH,SAMPLE_PH])+itemHTML(sample2,D,[SAMPLE_PH]);
   return topbar('Report design & layout',t.name)+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Applies to every report made from this template, including inspections already started. Changes show in the preview right away.</div>
+  <div class="card"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button></div></div>
   <div class="card"><b>Cover page (page 1)</b><div class="muted">Only these parts print on the cover. Tick to show, ↑ to move up, and set each one's alignment, size and space above it.</div>
    ${cvOf(D).map((x,ix)=>{const sel=(f,opts)=>`<select data-cv="${ix}:${f}" aria-label="${CVK[x.k]} ${f}" style="width:auto;padding:5px 6px;font-size:13px">${opts.map(([v,l])=>`<option value="${v}" ${String(x[f])===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
      return `<div class="cvrow"><div class="row" style="gap:8px;align-items:center"><label class="row grow" style="gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-cvon="${ix}" ${x.on?'checked':''}> ${ix+1}. ${CVK[x.k]}</label><button class="mini" data-a="cvup" data-ix="${ix}" aria-label="Move ${CVK[x.k]} up" ${ix?'':'disabled'}>&#8593;</button></div>
@@ -1215,6 +1216,7 @@ function vTplEditSync(){
   return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px"><div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
   <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label>
    <button class="btn" data-a="design">Report design &amp; layout (colors, text size, summary, preview)</button>
+   <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button></div>
    <div class="muted" style="margin-top:4px">Heading styles for the whole template (each section can have its own below)</div>
    <div class="row"><button class="stylebtn grow" data-a="hsedit" data-k="secHead" style="${(()=>{const D=designFrom(t),bg=barOf(D.secHead,D);return hsCSS(D.secHead,bg&&!isLight(bg)?'#fff':'')+(bg?`background:#${bg};`:'')})()}">Aa Section headings &amp; background</button><button class="stylebtn grow" data-a="hsedit" data-k="itemHead" style="${hsCSS(designFrom(t).itemHead,'')}">Aa Item headings</button></div></div>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
@@ -1874,9 +1876,8 @@ $app.addEventListener('click',async e=>{
   case 'multicam':openCamera(findItem(b.dataset.item));break;
   case 'markup':openMarkup(findItem(b.dataset.item),b.dataset.pid);break;
   case 'export':await saveInsp();await exportInspection(S.insp);break;
-  case 'word':{await saveInsp();const i=S.insp;let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){if(headPid(s,DD))n++;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
-    n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;WP.open(n);
-    try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}break}
+  case 'word':{await saveInsp();await wordWithProgress(S.insp);break}
+  case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
   case 'backup':await exportAll();if(S.view==='home')render();break;
   case 'bkpick':try{const h=await BK.choose();toast('Backups will be saved to “'+h.name+'” every day');render()}catch(e){if(e.name!=='AbortError')toast('Could not use that folder: '+e.message)}break;
   case 'bkresume':try{await BK.resume();render()}catch(e){toast('Backup failed: '+e.message)}break;
@@ -2037,6 +2038,20 @@ async function addBuiltinRefs(){
     if(g){const txt='Having exterior lights on at night helps to prevent trip hazards, improves security, and helps to brighten up the home.';g.refs=g.refs||[];
       if(!g.refs.some(r=>r.caption===txt)){g.refs.push({pid:null,caption:txt});await DB.put('templates',t,true)}}localSet('refs-lights','1')}catch(e){}}
 }
+/* ---------- Example report from a template (kept in memory, not saved as an inspection) ---------- */
+async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
+  let blob=null;try{const im=new Image();im.src=SAMPLE_PH;await im.decode();const c=document.createElement('canvas');c.width=1200;c.height=900;c.getContext('2d').drawImage(im,0,0,1200,900);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){}
+  const pid=blob?'tmpex-'+uid():null;if(pid)await DB.put('photos',{id:pid,blob,ref:true},true);
+  const R=['S','M','D'];let n=0;
+  const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating=r;it.picked=c?[{id:uid(),text:c.t,...sty(c)}]:[];
+    if((it.mats||MATS[it.name]||[]).length)it.mat=[(it.mats||MATS[it.name])[0]];if(r==='D'&&pid&&!ph){it.photos=[pid];ph=true}});return x});
+  const insp={id:'exr-'+uid(),example:true,_tpl:t,templateName:t.name,library:t.sections,cover:pid,
+    info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
+    sections,createdAt:Date.now(),updatedAt:Date.now()};
+  return {insp,done:()=>{if(pid)setTimeout(()=>DB.del('photos',pid).catch(()=>{}),15000)}}}
+async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){if(headPid(s,DD))n++;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
+  n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;WP.open(n);
+  try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}}
 /* ---------- Boot ---------- */
 async function seedExample(tpl){
   const sec=tpl.sections.map(s=>newSection(s));
