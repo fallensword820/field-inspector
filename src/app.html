@@ -824,6 +824,7 @@ async function vHome(){
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.c.D?`<span class="pill bad">${st.c.D} D</span>`:''}</div></button>`}).join('');
   return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?`<button class="iconbtn${Sync.state==='busy'?' spin':''}" data-a="syncnow" aria-label="Sync now">&#10227;</button>`:''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>')+
   `<main>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
+  ${await backupBanner()}
   <button class="btn primary block" data-a="new">+ New inspection</button>
   <h2>Inspections</h2>
   <div class="list">${items||'<div class="empty">No inspections yet. Tap <b>New inspection</b> to start one.</div>'}</div>
@@ -1217,7 +1218,9 @@ function vMenu(){return topbar('More')+`<main>
   ${SYNC_MENU||Sync.on()?`<button class="btn block" data-a="sync">Sync phone and PC (Google Drive)${Sync.on()?' · On':''}</button>`:''}
   <div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
-  <button class="btn block" data-a="backup">Back up everything to a file</button>
+  <div class="card"><b>Backups</b><div class="muted">Last backup: ${agoText(BK.last())}. ${BK.can()?'':'On your phone, tap Back up now and save the file to Google Drive or Files. The home screen reminds you when there are changes not backed up for a day.'}</div>
+   <button class="btn block" data-a="backup">Back up now</button>
+   ${BK.can()?`<div class="muted">On this computer, the app can save a dated backup to a folder automatically each day, keeping the last 14.</div><div class="row"><button class="btn grow" data-a="bkpick">Choose backup folder…</button><button class="btn" data-a="bkoff">Turn off</button></div>`:''}</div>
   <label class="btn block" for="importFile">Open an inspection or backup file</label><input type="file" id="importFile" accept=".json,application/json" hidden>
   <div class="card"><b>How your data is kept</b><div class="muted">Everything is stored inside this browser on this device, and works with no signal. ${Sync.on()?'Sync also keeps a copy in your Google Drive.':"Clearing the browser's site data for this app deletes it, so turn on sync or back up to a file now and then."}</div></div>
   </main>`}
@@ -1338,7 +1341,7 @@ async function openMarkup(it,pid){
   let base;try{base=await createImageBitmap(rec.orig||rec.blob)}catch(e){toast('Could not open this photo');return}
   const W=base.width,H=base.height,LW=Math.max(4,Math.round(Math.max(W,H)/160));
   let marks=JSON.parse(JSON.stringify(rec.marks||[])),tool='arrow',color='#ff2d2d',cur=null;
-  const TOOLS=[['arrow','Arrow'],['circle','Circle'],['box','Box'],['pen','Draw']];
+  const TOOLS=[['arrow','Arrow'],['circle','Circle'],['box','Box'],['pen','Draw'],['text','Text']];
   const COLS=[['#ff2d2d','Red'],['#ffd400','Yellow'],['#ffffff','White'],['#2f8cff','Blue'],['#000000','Black']];
   const o=document.createElement('div');o.className='mk';o.setAttribute('role','dialog');o.setAttribute('aria-label','Mark up photo');
   o.innerHTML=`<div class="mkbar">${TOOLS.map(([k,l])=>`<button data-tool="${k}" class="${k===tool?'on':''}">${l}</button>`).join('')}</div>
@@ -1352,6 +1355,10 @@ async function openMarkup(it,pid){
   addEventListener('resize',fit);
   const drawMark=m=>{const [a,b]=[m.p[0],m.p[m.p.length-1]];ctx.save();ctx.strokeStyle=m.c;ctx.fillStyle=m.c;ctx.lineWidth=m.w;ctx.lineCap='round';ctx.lineJoin='round';
     ctx.shadowColor=m.c==='#000000'?'rgba(255,255,255,.6)':'rgba(0,0,0,.55)';ctx.shadowBlur=m.w*.8;ctx.beginPath();
+    if(m.t==='text'){const fs=m.w*7;ctx.shadowBlur=0;ctx.font=`700 ${fs}px system-ui,Arial,sans-serif`;ctx.textBaseline='middle';
+      const lines=String(m.s).split('\n'),tw=Math.max(...lines.map(l=>ctx.measureText(l).width)),pad=fs*.3,lh=fs*1.2,x=a[0],y=a[1];
+      ctx.fillStyle=m.c==='#ffffff'||m.c==='#ffd400'?'rgba(0,0,0,.72)':'rgba(255,255,255,.88)';ctx.fillRect(x-pad,y-lh/2-pad,tw+pad*2,lh*lines.length+pad*2-lh*.2);
+      ctx.fillStyle=m.c;lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));ctx.restore();return}
     if(m.t==='pen'){ctx.moveTo(m.p[0][0],m.p[0][1]);for(const q of m.p)ctx.lineTo(q[0],q[1]);ctx.stroke()}
     else if(m.t==='box'){ctx.strokeRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))}
     else if(m.t==='circle'){ctx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2||1,Math.abs(b[1]-a[1])/2||1,0,0,Math.PI*2);ctx.stroke()}
@@ -1361,7 +1368,12 @@ async function openMarkup(it,pid){
     ctx.restore()};
   const draw=()=>{ctx.drawImage(base,0,0);for(const m of marks)drawMark(m);if(cur)drawMark(cur)};draw();
   const pt=e=>{const r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)*W/r.width),Math.round((e.clientY-r.top)*H/r.height)]};
-  cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const q=pt(e);cur={t:tool,c:color,w:LW,p:[q,q]};draw()});
+  const askText=()=>new Promise(res=>{const d=document.createElement('div');d.className='overlay';d.style.zIndex=1001;
+    d.innerHTML=`<form class="dialog"><b>Label text</b><textarea rows="2" placeholder="e.g. Missing flashing" required></textarea><div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add label</button></div></form>`;
+    document.body.appendChild(d);const ta=d.querySelector('textarea');ta.focus();d.querySelector('[data-x]').onclick=()=>{d.remove();res(null)};d.querySelector('form').onsubmit=ev=>{ev.preventDefault();d.remove();res(ta.value.trim()||null)}});
+  cv.addEventListener('pointerdown',async e=>{e.preventDefault();const q=pt(e);
+    if(tool==='text'){const t=await askText();if(t){marks.push({t:'text',c:color,w:LW,p:[q],s:t});draw()}return}
+    cv.setPointerCapture(e.pointerId);cur={t:tool,c:color,w:LW,p:[q,q]};draw()});
   cv.addEventListener('pointermove',e=>{if(!cur)return;const q=pt(e);if(cur.t==='pen')cur.p.push(q);else cur.p[1]=q;draw()});
   const end=()=>{if(!cur)return;const [a,b]=[cur.p[0],cur.p[cur.p.length-1]];if(cur.t==='pen'?cur.p.length>2:Math.hypot(b[0]-a[0],b[1]-a[1])>LW*2)marks.push(cur);cur=null;draw()};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
@@ -1512,11 +1524,37 @@ async function exportWord(insp){
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
   await saveBlob(name,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 }
-async function exportAll(){
+async function backupBlob(){
   const ins=await DB.all('inspections'),tpls=await DB.all('templates'),photos={};
   for(const p of await DB.all('photos'))photos[p.id]=await photoOut(p);
-  await saveFile(`field-inspector-backup ${today()}.json`,{format:'field-inspector/backup',version:1,exportedAt:new Date().toISOString(),templates:tpls,inspections:ins,photos});
-}
+  const settings=[];for(const id of ['report','fieldopts','palette']){const r=await DB.get('settings',id);if(r)settings.push(r)}
+  return new Blob([JSON.stringify({format:'field-inspector/backup',version:1,exportedAt:new Date().toISOString(),templates:tpls,inspections:ins,settings,photos})],{type:'application/json'})}
+async function exportAll(){toast('Making backup…');await saveBlob(`field-inspector-backup ${today()}.json`,await backupBlob(),'application/json');localSet('lastbackup',String(Date.now()))}
+/* ---------- Backups ----------
+   Phone: a reminder on the home screen when there are changes not backed up for a day, with one-tap backup.
+   PC (Chrome/Edge): pick a folder once and a dated backup is written there automatically each day (keeps the last 14). */
+const BK={
+  can:()=>!EMBEDDED&&'showDirectoryPicker' in window,
+  async dir(){try{const r=await DB.get('settings','_bkdir');return r&&r.h||null}catch(e){return null}},
+  async lastChange(){let t=0;for(const i of await DB.all('inspections'))if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);return t},
+  last:()=>+localGet('lastbackup')||0,
+  async due(){const l=this.last();return Date.now()-l>20*3600e3&&(await this.lastChange())>Math.max(l,1)},
+  async choose(){const h=await showDirectoryPicker({id:'fi-backups',mode:'readwrite'});await DB.put('settings',{id:'_bkdir',h},true);localSet('bkpaused','');await this.write(h);return h},
+  async write(h){const name=`field-inspector-backup ${today()}.json`;const f=await h.getFileHandle(name,{create:true});const w=await f.createWritable();await w.write(await backupBlob());await w.close();
+    localSet('lastbackup',String(Date.now()));
+    const old=[];for await(const [n,e] of h.entries())if(e.kind==='file'&&/^field-inspector-backup \d{4}-\d{2}-\d{2}\.json$/.test(n))old.push(n);old.sort();
+    for(const n of old.slice(0,-14))try{await h.removeEntry(n)}catch(e){}return name},
+  /* Runs quietly; if the browser needs permission again, the home screen shows a one-tap button */
+  async auto(){if(!this.can()||!(await this.due()))return;const h=await this.dir();if(!h)return;
+    try{if((await h.queryPermission({mode:'readwrite'}))!=='granted'){localSet('bkpaused','1');if(S.view==='home')render();return}
+      await this.write(h);localSet('bkpaused','');toast('Automatic backup saved')}catch(e){console.warn('auto backup',e)}},
+  async resume(){const h=await this.dir();if(!h)return this.choose();if((await h.requestPermission({mode:'readwrite'}))!=='granted')return;localSet('bkpaused','');const n=await this.write(h);toast('Backup saved: '+n)}
+};
+const agoText=t=>{if(!t)return 'never';const d=Math.floor((Date.now()-t)/86400e3);return d<1?'today':d===1?'yesterday':d+' days ago'};
+async function backupBanner(){if(EMBEDDED)return '';
+  if(localGet('bkpaused')==='1'&&BK.can())return `<div class="banner row" style="gap:8px"><span class="grow">Automatic backups are paused until you allow the backup folder again.</span><button class="btn small primary" data-a="bkresume">Allow and back up</button></div>`;
+  if(!(await BK.due()))return '';
+  return `<div class="banner row" style="gap:8px"><span class="grow"><b>Back up your work.</b> Last backup: ${agoText(BK.last())}. A backup file keeps your inspections safe if this browser's data is ever cleared.</span><button class="btn small primary" data-a="backup">Back up now</button></div>`}
 const saveFile=(name,obj)=>saveBlob(name,new Blob([JSON.stringify(obj)],{type:'application/json'}),'application/json');
 async function saveBlob(name,blob,type){
   const file=new File([blob],name,{type});
@@ -1539,6 +1577,7 @@ async function importFile(f){
   }else if(d.format==='field-inspector/backup'){
     await putPhotos(d.photos);let n=0;
     for(const t of d.templates||[])await DB.put('templates',t);
+    for(const st of d.settings||[])if(['report','fieldopts','palette'].includes(st.id))await DB.put('settings',st);
     for(const i of d.inspections||[]){const ex=await DB.get('inspections',i.id);if(!ex||ex.updatedAt<=i.updatedAt){await DB.put('inspections',i);n++}}
     toast(`Backup restored: ${n} inspection${n===1?'':'s'}`);
   }else{toast('That file is not an inspection file.');return}
@@ -1688,7 +1727,10 @@ $app.addEventListener('click',async e=>{
   case 'word':{await saveInsp();const i=S.insp;let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){if(headPid(s,DD))n++;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
     n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;WP.open(n);
     try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}break}
-  case 'backup':await exportAll();break;
+  case 'backup':await exportAll();if(S.view==='home')render();break;
+  case 'bkpick':try{const h=await BK.choose();toast('Backups will be saved to “'+h.name+'” every day');render()}catch(e){if(e.name!=='AbortError')toast('Could not use that folder: '+e.message)}break;
+  case 'bkresume':try{await BK.resume();render()}catch(e){toast('Backup failed: '+e.message)}break;
+  case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
   case 'delinsp':if(await ask('Delete this inspection and its photos from this device? This cannot be undone.')){for(const s of S.insp.sections)if(s.hphoto)await DB.del('photos',s.hphoto);for(const s of S.insp.sections)for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);if(S.insp.cover)await DB.del('photos',S.insp.cover);await DB.del('inspections',S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);S.openCmt=null;go('tpl');break;
@@ -1833,7 +1875,7 @@ async function seedExample(tpl){
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
   render();
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('offline',()=>Sync.show());
-  if(!EMBEDDED){if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
+  if(!EMBEDDED){setTimeout(()=>BK.auto(),4000);setInterval(()=>BK.auto(),3600e3);if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})}
 })();
 })();
