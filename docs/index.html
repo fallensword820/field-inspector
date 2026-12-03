@@ -175,6 +175,8 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .report .rp img{width:100%;border-radius:4px}
 .tblwrap{overflow-x:auto}
 #pdfroot{display:none}
+.plogo{display:block;margin:0 auto 10px;max-width:60%;object-fit:contain}.pcimg.big{max-height:5.6in}
+.pbanner{padding:14px 10px;margin:-2px 0 14px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pcvtbl{max-width:5.5in;margin:6px auto 10px}
 .sigpad{width:100%;height:170px;border:2px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block}
 .agtext{font-size:14px;line-height:1.5;max-height:50vh;overflow:auto}.pagree p{margin:0 0 8px}.psig{margin-top:18px;border-top:1px solid #d5dbe2;padding-top:8px;break-inside:avoid}.psig img{height:80px;width:auto;display:block;background:#fff}
 .pdfdoc{border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35}
@@ -1012,7 +1014,9 @@ const hsCSS=(h,auto)=>`${h.color?`color:${colOf(h.color).v};`:auto?`color:${auto
 const hsRun=(text,h,autoHex,size)=>({text,bold:h.b!==false,color:h.color?colOf(h.color).hex:autoHex,...hlWord(h.hl),underline:h.u?{}:undefined,size:Math.round(size*SZ[szKey(h.sz)].k),font:h.font||undefined});
 const secHS=(s,D)=>(D.sh&&D.sh[baseName(s)])||D.secHead||H0;
 const itemHS=(s,D)=>(D.ih&&D.ih[baseName(s)])||D.itemHead||H0;
-const DESIGN0={secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
+const COVERS={classic:{l:'Classic',sub:'Title, photo, details'},photo:{l:'Photo first',sub:'Big photo on top'},banner:{l:'Color banner',sub:'Title in a color band'}};
+const LOGO={S:{h:70,l:'Small'},M:{h:100,l:'Medium'},L:{h:140,l:'Large'}};
+const DESIGN0={cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
@@ -1112,6 +1116,11 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
   const items=itemHTML(sample,D,[SAMPLE_PH,SAMPLE_PH,SAMPLE_PH])+itemHTML(sample2,D,[SAMPLE_PH]);
   return topbar('Report design & layout',t.name)+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Applies to every report made from this template, including inspections already started. Changes show in the preview right away.</div>
+  <div class="card"><b>Cover page (page 1)</b><div class="muted">Layout</div>${seg('cover',Object.entries(COVERS).map(([k,v])=>[k,`${v.l}<small>${v.sub}</small>`]))}
+   <div class="muted">Company logo (prints above the cover photo, same logo for every template)</div>
+   <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:48px;max-width:140px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label>${REP.logo?'<button class="btn small" data-a="logodel">Remove</button>':''}</div>
+   <input type="file" id="logo_in" data-logo accept="image/*" hidden>
+   ${REP.logo?`<div class="muted">Logo size</div>${seg('logoSize',Object.entries(LOGO).map(([k,v])=>[k,v.l]))}`:''}</div>
   <div class="card"><b>Text size</b><div class="muted">Size of all text in the report: headings, comments, notes and the cover grow or shrink together</div>
    ${seg('text',Object.entries(TEXT).map(([k,v])=>[k,`${v.l}<small>${v.sub}</small>`]))}
    <div class="muted">Each comment can also have its own size: tap Aa on a comment.</div></div>
@@ -1127,10 +1136,11 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Always-in-report comments &amp; photos (default; each section can change it in Edit templates)</div>${seg('refsPos',[['top','Above the comments'],['bottom','Below the comments']])}
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
    <div class="muted">Section header photo size</div>${seg('hph',Object.entries(HPH).map(([k,v])=>[k,v.l]))}
+   <div class="muted">Final walk-through note on page 2</div>${seg('walk',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
    <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}</div>
   <button class="btn" data-a="dzreset">Reset to default</button></div>
-  <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
+  <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
   <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
 async function vReport(){
   const i=S.insp,st=stats(i),inf=i.info;
@@ -1143,10 +1153,9 @@ async function vReport(){
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
-  ${i.cover?`<img alt="Cover photo" src="${await photoURL(i.cover)}" style="width:100%;border-radius:8px;margin-bottom:10px">`:''}
-  <h1>Home Inspection Report</h1><div class="muted">${esc(i.info.address||'')}${i.info.client?' · Prepared for '+esc(i.info.client):''}</div>
+  <div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>
   <h4>Inspection overview</h4><div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>${ovr}
-  ${OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
+  ${D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
   ${flagged.length?`<div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
@@ -1164,7 +1173,7 @@ const REFURL={};
 /* Live report preview for the template being edited: overview page, then each section with the first comment of each item as a sample */
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
   let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  let h=bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:''}`;
+  let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.walk&&ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:''}`;
   if(D.summary)h+=bandHTML('Summary',D)+'<div style="color:#5f6b77">Defects and maintenance items are listed here.</div>';
   for(const x of t.sections){const sample={name:x.name,base:x.name,hphoto:x.hphoto,refs:(x.refs||[]).map(r=>({...r,off:false})),
     items:x.items.filter(i=>i.name.trim()).map(i=>{const c=(i.comments||[]).map(cm).find(c=>c.t.trim());return {name:i.name,rating:'',mat:[],notes:'',photos:[],picked:c?[{text:c.t,...sty(c)}]:[]}})};
@@ -1186,7 +1195,8 @@ function vTplEditSync(){
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">Select words, then pick a font, a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
    <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
-   <div class="f fld"><span>Final walk-through note</span>${rteHTML('walkthrough',ov.walkR)}</div>
+   <label class="row" style="gap:8px;font-size:14px;align-items:center"><input type="checkbox" data-walk ${designFrom(t).walk?'checked':''}> Print the final walk-through note on page 2</label>
+   ${designFrom(t).walk?`<div class="f fld"><span>Final walk-through note</span>${rteHTML('walkthrough',ov.walkR)}</div>`:''}
    ${o.intro!=null||o.walkthrough!=null?'<button class="linkbtn" data-a="tovreset">Use the standard text from Report settings instead</button>':'<div class="muted">Starts with the standard text from Report settings. Edit it here to give this template its own.</div>'}
    <b style="font-size:14px;margin-top:6px">Always-in-report comments &amp; photos</b><div class="muted" style="margin-top:-6px">Printed on the overview page of every report from this template.</div>
    <div class="reftpl">${R.map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="orefdel" data-ri="${ri}" aria-label="Remove">&times;</button>
@@ -1226,6 +1236,9 @@ function vTplEditSync(){
 }
 function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
   return topbar('Report settings')+`<main><div class="muted">These appear on the cover and overview page of every Word report.</div>
+  <div class="card"><b>Company logo</b><div class="muted">Prints above the cover photo. Choose its size and the cover layout in Edit templates, then Report design &amp; layout.</div>
+   <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:60px;max-width:180px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label>${REP.logo?'<button class="btn small" data-a="logodel">Remove</button>':''}</div>
+   <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
   <div class="card"><b>Your business</b>${f('company','Company name')}<div class="grid2">${f('inspectorName','Inspector name')}${f('license','License number')}</div>
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
   <div class="card"><b>Overview page</b><label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
@@ -1266,7 +1279,7 @@ function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
   </main>`}
 
 const VIEWS={agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};
-async function render(){$app.innerHTML=await VIEWS[S.view]();if(S.view==='agree')sigPad();if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+async function render(){$app.innerHTML=await VIEWS[S.view]();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -1471,18 +1484,26 @@ async function exportWord(insp){
   const addr=[inf.address,inf.city].filter(Boolean).join(', ');
   const inspectorName=inf.inspector||REP.inspectorName;
 
-  /* ---- Page 1: cover ---- */
-  const cover=[
-    new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:60},children:[new TextRun({text:(REP.company||'').toUpperCase(),bold:true,color:MUTED,size:Z(22),characterSpacing:40})]}),
-    new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:280},children:[new TextRun({text:'HOME INSPECTION REPORT',bold:true,color:NAVY,size:Z(52),characterSpacing:30})]})];
-  if(insp.cover){const ph=await DB.get('photos',insp.cover);if(ph)cover.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:320},children:[await fit(ph.blob,640,480)]}))}
-  else cover.push(new Paragraph({spacing:{after:600},children:[]}));
-  cover.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:60},children:[new TextRun({text:inf.address||'',bold:true,size:Z(40),color:INK})]}));
-  if(inf.city)cover.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:280},children:[new TextRun({text:inf.city,size:Z(28),color:INK})]}));
-  if(inf.client)cover.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:60},children:[new TextRun({text:'Prepared for ',color:MUTED,size:Z(26)}),new TextRun({text:inf.client,bold:true,size:Z(26)})]}));
-  cover.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:400},children:[new TextRun({text:'Inspection date ',color:MUTED,size:Z(26)}),new TextRun({text:fmtDate(inf.date),bold:true,size:Z(26)})]}));
+  /* ---- Page 1: cover (layout chosen in Report design) ---- */
+  const CV=COVERS[D.cover]?D.cover:'classic',C=(o,kids)=>new Paragraph({alignment:AlignmentType.CENTER,...o,children:kids});
+  let logoP=null;if(REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let w=200,h=LOGO[D.logoSize]?.h||100;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>440){h=Math.round(h*440/w);w=440}}catch(e){}
+    logoP=C({spacing:{after:200}},[new ImageRun({type:/png/.test(lg.blob.type)?'png':'jpg',data:await lg.blob.arrayBuffer(),transformation:{width:w,height:h}})])}}
+  let photoP=C({spacing:{after:500}},[]);if(insp.cover){const ph=await DB.get('photos',insp.cover);if(ph)photoP=C({spacing:{after:320}},[await fit(ph.blob,CV==='photo'?680:640,CV==='photo'?560:480)])}
+  const coP=REP.company?C({spacing:{after:60}},[new TextRun({text:REP.company.toUpperCase(),bold:true,color:MUTED,size:Z(22),characterSpacing:40})]):null;
+  const titleP=C({spacing:{after:280}},[new TextRun({text:'HOME INSPECTION REPORT',bold:true,color:NAVY,size:Z(52),characterSpacing:30})]);
+  const addrP=[C({spacing:{after:60}},[new TextRun({text:inf.address||'',bold:true,size:Z(40),color:INK})]),...(inf.city?[C({spacing:{after:280}},[new TextRun({text:inf.city,size:Z(28),color:INK})])]:[])];
+  const metaP=[...(inf.client?[C({spacing:{after:60}},[new TextRun({text:'Prepared for ',color:MUTED,size:Z(26)}),new TextRun({text:inf.client,bold:true,size:Z(26)})])]:[]),
+    C({spacing:{after:400}},[new TextRun({text:'Inspection date ',color:MUTED,size:Z(26)}),new TextRun({text:fmtDate(inf.date),bold:true,size:Z(26)})])];
   const contact=[inspectorName&&`Inspector: ${inspectorName}`,REP.license&&`License #${REP.license}`,REP.phone,REP.email,REP.website].filter(Boolean);
-  if(contact.length)cover.push(new Paragraph({alignment:AlignmentType.CENTER,border:{top:{style:BorderStyle.SINGLE,size:6,color:NAVY,space:8}},children:[new TextRun({text:contact.join('   |   '),size:Z(20),color:MUTED})]}));
+  const ctP=contact.length?C({border:{top:{style:BorderStyle.SINGLE,size:6,color:NAVY,space:8}}},[new TextRun({text:contact.join('   |   '),size:Z(20),color:MUTED})]):null;
+  let cover;
+  if(CV==='photo')cover=[logoP,photoP,titleP,...addrP,...metaP,ctP];
+  else if(CV==='banner'){const band1=C({spacing:{after:0},shading:{type:ShadingType.CLEAR,fill:NAVY,color:'auto'}},[new TextRun({text:' ',size:Z(20)})]);
+    const bt=C({spacing:{after:0},shading:{type:ShadingType.CLEAR,fill:NAVY,color:'auto'}},[new TextRun({text:'HOME INSPECTION REPORT',bold:true,color:'FFFFFF',size:Z(48),characterSpacing:30})]);
+    const bc=C({spacing:{after:360},shading:{type:ShadingType.CLEAR,fill:NAVY,color:'auto'}},[new TextRun({text:REP.company?REP.company.toUpperCase():' ',bold:true,color:'FFFFFF',size:Z(22),characterSpacing:40})]);
+    cover=[band1,bt,bc,logoP,photoP,kvTable([['Property',[inf.address,inf.city].filter(Boolean).join(', ')],['Client',inf.client],['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName]].filter(x=>x[1])),new Paragraph({spacing:{after:300},children:[]}),ctP]}
+  else cover=[logoP,coP,titleP,photoP,...addrP,...metaP,ctP];
+  cover=cover.filter(Boolean);
 
   /* ---- Page 2: overview ---- */
   const OV=await overviewOf(insp);
@@ -1495,7 +1516,7 @@ async function exportWord(insp){
     kv4([['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1])),
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'How items are rated',color:NAVY})]}),
     kv4([['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.'],['Not inspected','Not inspected due to access, conditions or scope. Reason given in the comments.'],['Not present','Not present at this property.']]));
-  if(OV.walkthrough.trim())body.push(new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
+  if(D.walk&&OV.walkthrough.trim())body.push(new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
     border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
     children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]}));
 
@@ -1559,6 +1580,21 @@ async function backupBlob(){
   const settings=[];for(const id of ['report','fieldopts','palette']){const r=await DB.get('settings',id);if(r)settings.push(r)}
   return new Blob([JSON.stringify({format:'field-inspector/backup',version:1,exportedAt:new Date().toISOString(),templates:tpls,inspections:ins,settings,photos})],{type:'application/json'})}
 /* ---------- PDF report: a print layout that mirrors the Word report; the phone/PC print screen saves it as PDF (works offline) ---------- */
+async function coverHTML(inf,coverPid,D,{sample}={}){const A='#'+D.accent,cv=COVERS[D.cover]?D.cover:'classic',insp_=inf.inspector||REP.inspectorName;
+  const logo=REP.logo?`<img class="plogo" src="${await photoURL(REP.logo)}" alt="Company logo" style="max-height:${LOGO[D.logoSize]||LOGO.M}px">`:'';
+  const photo=coverPid?`<img class="pcimg${cv==='photo'?' big':''}" src="${await photoURL(coverPid)}" alt="">`:sample?`<img class="pcimg" src="${SAMPLE_PH}" alt="">`:'<div style="height:1.2in"></div>';
+  const contact=[insp_&&`Inspector: ${insp_}`,REP.license&&`License #${REP.license}`,REP.phone,REP.email,REP.website].filter(Boolean);
+  const co=REP.company?`<div class="pco">${esc(REP.company.toUpperCase())}</div>`:'',title=`<div class="ptitle" style="color:${A}">HOME INSPECTION REPORT</div>`;
+  const addr=`<div class="paddr">${esc(inf.address||'')}</div>${inf.city?`<div class="pcity">${esc(inf.city)}</div>`:''}`;
+  const meta=`${inf.client?`<div class="pmeta"><span>Prepared for</span> <b>${esc(inf.client)}</b></div>`:''}<div class="pmeta"><span>Inspection date</span> <b>${esc(fmtDate(inf.date))}</b></div>`;
+  const ct=contact.length?`<div class="pcontact" style="border-color:${A}">${contact.map(esc).join('&nbsp;&nbsp;|&nbsp;&nbsp;')}</div>`:'';
+  let h;
+  if(cv==='photo')h=logo+photo+title+addr+meta+ct;
+  else if(cv==='banner'){const rows=[['Property',[inf.address,inf.city].filter(Boolean).join(', ')],['Client',inf.client],['Inspection date',fmtDate(inf.date)],['Inspector',insp_]].filter(x=>x[1]);
+    h=`<div class="pbanner" style="background:${A}"><div class="ptitle" style="color:#fff;margin:0">HOME INSPECTION REPORT</div>${REP.company?`<div style="color:#fff;opacity:.85;letter-spacing:.12em;font-weight:700">${esc(REP.company.toUpperCase())}</div>`:''}</div>
+      ${logo}${photo}<table class="pkv pcvtbl">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>${ct}`}
+  else h=logo+co+title+photo+addr+meta+ct;
+  return `<section class="pcover pc-${cv}">${h}</section>`}
 const RATE_DEF=[['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.'],['Not inspected','Not inspected due to access, conditions or scope. Reason given in the comments.'],['Not present','Not present at this property.']];
 async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
   const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
@@ -1566,16 +1602,12 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
   const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;
   const contact=[insp_&&`Inspector: ${insp_}`,REP.license&&`License #${REP.license}`,REP.phone,REP.email,REP.website].filter(Boolean);
-  let h=`<section class="pcover">${REP.company?`<div class="pco">${esc(REP.company.toUpperCase())}</div>`:''}<div class="ptitle" style="color:${A}">HOME INSPECTION REPORT</div>
-    ${insp.cover?`<img class="pcimg" src="${await photoURL(insp.cover)}" alt="">`:'<div style="height:1.5in"></div>'}
-    <div class="paddr">${esc(inf.address||'')}</div>${inf.city?`<div class="pcity">${esc(inf.city)}</div>`:''}
-    ${inf.client?`<div class="pmeta"><span>Prepared for</span> <b>${esc(inf.client)}</b></div>`:''}<div class="pmeta"><span>Inspection date</span> <b>${esc(fmtDate(inf.date))}</b></div>
-    ${contact.length?`<div class="pcontact" style="border-color:${A}">${contact.map(esc).join('&nbsp;&nbsp;|&nbsp;&nbsp;')}</div>`:''}</section>`;
+  let h=await coverHTML(inf,insp.cover,D);
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   h+=`<section class="pbreak">${bandHTML('Inspection Overview',D)}<div class="prich">${runsHTML(OV.introR)}</div>${ovr}
     ${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}
     ${h2('How items are rated')}${kv4(RATE_DEF)}
-    ${OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
+    ${D.walk&&OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
   if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(it.rating===rk)list.push([s,it]);if(!list.length)continue;
       sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name)}.</b> ${(it.picked||[]).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>`).join(' ')} ${esc((it.notes||'').replace(/\n/g,' '))}</li>`).join('')}</ul>`}
     h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
@@ -1790,8 +1822,9 @@ $app.addEventListener('click',async e=>{
   case 'delcover':if(await ask('Remove the cover photo?','Remove')){await DB.del('photos',S.insp.cover);S.insp.cover=null;await saveInsp();await rerender()}break;
   case 'coverfrom':{const pid=b.dataset.pid;const r=await DB.get('photos',pid);if(!r)break;const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo');break}
-  case 'repset':go('repset');break;
-  case 'design':go('design');break;
+  case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';go('repset');break;
+  case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';go('design');break;
+  case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
   case 'dz':{const D=designFrom(S.tpl);let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;D[b.dataset.k]=v;S.tpl.design=D;await rerender();break}
   case 'dzup':{const D=designFrom(S.tpl),k=+b.dataset.ix;if(k>0)[D.order[k-1],D.order[k]]=[D.order[k],D.order[k-1]];S.tpl.design=D;await rerender();break}
   case 'dzstyle':{const D=designFrom(S.tpl);const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,sz:D.cmtSz},{title:'Default comment style',text:'Comments without their own color print like this.'});
@@ -1916,6 +1949,11 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
 $app.addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset.logo!==undefined&&t.files.length){const f=t.files[0];let blob=f;
+    try{const bm=await createImageBitmap(f);const k=Math.min(1,800/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+      const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}
+    const id='logo-'+uid();await DB.put('photos',{id,blob,ref:true});if(REP.logo)await DB.del('photos',REP.logo);REP.logo=id;saveRepSoon();S.logoURL=await photoURL(id);t.value='';await rerender();toast('Logo added');return}
+  if(t.dataset.walk!==undefined){const D=designFrom(S.tpl);D.walk=t.checked;S.tpl.design=D;OPEN.add('tov');await rerender();return}
   if(t.dataset.agattach!==undefined){S.insp.agreement.attach=t.checked;await saveInsp();toast(t.checked?'Agreement will be added to reports':'Agreement left out of reports');return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
