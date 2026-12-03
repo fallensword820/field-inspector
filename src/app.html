@@ -1269,7 +1269,29 @@ function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${
   <label class="f">Agreement text<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea></label>
   <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
   <button class="btn primary block" data-a="back">Done</button></main>`}
-function vMenu(){return topbar('More')+`<main>
+async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}" aria-label="${label}" style="width:auto;padding:6px 8px">${opts.map(([v,l])=>`<option value="${v}" ${+cur===v?'selected':''}>${l}</option>`).join('')}</select>`;
+  const dir=BK.can()?await BK.dir():null,snaps=await SNAP.list();
+  return `<div class="card"><b>Backups</b>
+   <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">Automatic backups every</span>${sel('bkint',BK.mins(),[[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour'],[240,'4 hours'],[1440,'1 day']],'Backup interval')}</div>
+   <div class="muted">Backups run while the app is open, and only when something changed.${BK.can()?' This covers the folder, Google Drive and restore points.':' On this phone that means the restore points below and Google Drive.'}</div>
+   <div style="margin-top:6px;font-weight:600">${BK.can()?'Backup folder on this computer':'Backup file on this phone'}</div>
+   ${BK.can()?(dir?`<div class="muted">Saving to “${esc(dir.name)}”. Last saved ${agoText(BK.last())}. The file “field-inspector-backup latest.json” is updated each time, and one dated copy a day is kept for 14 days.</div>
+     <div class="row"><button class="btn grow" data-a="backup">Save a backup file now</button><button class="btn" data-a="bkpick">Change folder</button><button class="btn" data-a="bkoff">Turn off</button></div>`
+     :`<div class="muted">Pick a folder once, for example in Documents or OneDrive, and the app saves to it automatically.</div><div class="row"><button class="btn grow primary" data-a="bkpick">Choose backup folder…</button><button class="btn" data-a="backup">Save a file now</button></div>`)
+   :`<div class="muted">Android needs a tap to save a file, so the home screen reminds you. Last file saved ${agoText(BK.last())}.</div>
+     <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">Remind me after</span>${sel('bkrem',BK.remH(),[[1,'1 hour'],[4,'4 hours'],[8,'8 hours'],[24,'1 day'],[72,'3 days'],[168,'1 week']],'Reminder interval')}</div>
+     <button class="btn block primary" data-a="backup">Save backup file</button>`}
+   <div style="margin-top:8px;font-weight:600">Google Drive backup</div>
+   ${EMBEDDED?'<div class="muted">Works in the installed app.</div>':!Sync.cid()?`<div class="muted">Not set up yet. It needs a one-time Google setup on your PC (a Client ID). Once that is pasted here, tap Connect.</div>
+     <div class="row"><input id="gbcid" placeholder="Google Client ID (ends in .apps.googleusercontent.com)" style="flex:1;min-width:0"><button class="btn" data-a="gbcid">Save</button></div>`
+     :DBK.on()?`<div class="muted">On. Saves to the “${DBK.FOLDER}” folder in your Google Drive. Last saved ${agoText(DBK.last())}.${DBK.token()?'':' Signed out, tap Sign in to continue.'}</div>
+     <div class="row">${DBK.token()?'<button class="btn grow" data-a="gbnow">Back up to Drive now</button>':'<button class="btn grow primary" data-a="gbconnect">Sign in</button>'}<button class="btn" data-a="gboff">Turn off</button></div>`
+     :`<div class="muted">Saves the same backup to a “${DBK.FOLDER}” folder in your own Google Drive.</div><button class="btn block" data-a="gbconnect">Connect Google Drive</button>`}
+   <details style="margin-top:8px"><summary style="font-weight:600;cursor:pointer">Restore points (${snaps.length})</summary>
+    <div class="muted">Copies of your inspections and templates kept inside the app, so you can undo a bad edit or a lost inspection. Photos are not copied. Clearing the browser's data removes these too.</div>
+    ${snaps.length?snaps.map(r=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow">${whenText(r.t)}<span class="muted" style="display:block">${(r.inspections||[]).length} inspections, ${(r.templates||[]).length} templates${r.why?' · '+esc(r.why):''}</span></span><button class="btn small" data-a="snaprestore" data-id="${r.id}">Restore</button></div>`).join(''):'<div class="muted">None yet. The first one is made after your next change.</div>'}
+   </details></div>`}
+async function vMenu(){return topbar('More')+`<main>
   <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
   <button class="btn block" data-a="templates">Edit templates</button>
   <div class="card"><b>Pre-typed comment order</b><div class="row">
@@ -1279,9 +1301,7 @@ function vMenu(){return topbar('More')+`<main>
   ${SYNC_MENU||Sync.on()?`<button class="btn block" data-a="sync">Sync phone and PC (Google Drive)${Sync.on()?' · On':''}</button>`:''}
   <div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
-  <div class="card"><b>Backups</b><div class="muted">Last backup: ${agoText(BK.last())}. ${BK.can()?'':'On your phone, tap Back up now and save the file to Google Drive or Files. The home screen reminds you when there are changes not backed up for a day.'}</div>
-   <button class="btn block" data-a="backup">Back up now</button>
-   ${BK.can()?`<div class="muted">On this computer, the app can save a dated backup to a folder automatically each day, keeping the last 14.</div><div class="row"><button class="btn grow" data-a="bkpick">Choose backup folder…</button><button class="btn" data-a="bkoff">Turn off</button></div>`:''}</div>
+  ${await bkCard()}
   <label class="btn block" for="importFile">Open an inspection or backup file</label><input type="file" id="importFile" accept=".json,application/json" hidden>
   <div class="card"><b>How your data is kept</b><div class="muted">Everything is stored inside this browser on this device, and works with no signal. ${Sync.on()?'Sync also keeps a copy in your Google Drive.':"Clearing the browser's site data for this app deletes it, so turn on sync or back up to a file now and then."}</div></div>
   </main>`}
@@ -1690,21 +1710,87 @@ const BK={
   async dir(){try{const r=await DB.get('settings','_bkdir');return r&&r.h||null}catch(e){return null}},
   async lastChange(){let t=0;for(const i of await DB.all('inspections'))if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);return t},
   last:()=>+localGet('lastbackup')||0,
-  async due(){const l=this.last();return Date.now()-l>20*3600e3&&(await this.lastChange())>Math.max(l,1)},
+  mins:()=>+localGet('bkint')||10,
+  remH:()=>+localGet('bkrem')||24,
+  /* PC folder: due every N minutes when something changed */
+  async dueAuto(){const l=this.last();return Date.now()-l>=this.mins()*60e3-5000&&(await this.lastChange())>Math.max(l,1)},
+  /* Phone reminder to save a backup file */
+  async due(){const l=this.last();return Date.now()-l>=this.remH()*3600e3&&(await this.lastChange())>Math.max(l,1)},
   async choose(){const h=await showDirectoryPicker({id:'fi-backups',mode:'readwrite'});await DB.put('settings',{id:'_bkdir',h},true);localSet('bkpaused','');await this.write(h);return h},
-  async write(h){const name=`field-inspector-backup ${today()}.json`;const f=await h.getFileHandle(name,{create:true});const w=await f.createWritable();await w.write(await backupBlob());await w.close();
+  async write(h){const blob=await backupBlob();const put=async n=>{const f=await h.getFileHandle(n,{create:true});const w=await f.createWritable();await w.write(blob);await w.close()};
+    const name='field-inspector-backup latest.json';await put(name);
+    if(localGet('bkday')!==today()){await put(`field-inspector-backup ${today()}.json`);localSet('bkday',today())}
     localSet('lastbackup',String(Date.now()));
     const old=[];for await(const [n,e] of h.entries())if(e.kind==='file'&&/^field-inspector-backup \d{4}-\d{2}-\d{2}\.json$/.test(n))old.push(n);old.sort();
     for(const n of old.slice(0,-14))try{await h.removeEntry(n)}catch(e){}return name},
   /* Runs quietly; if the browser needs permission again, the home screen shows a one-tap button */
-  async auto(){if(!this.can()||!(await this.due()))return;const h=await this.dir();if(!h)return;
-    try{if((await h.queryPermission({mode:'readwrite'}))!=='granted'){localSet('bkpaused','1');if(S.view==='home')render();return}
-      await this.write(h);localSet('bkpaused','');toast('Automatic backup saved')}catch(e){console.warn('auto backup',e)}},
+  async auto(){if(!this.can()||this.busy)return;const h=await this.dir();if(!h||!(await this.dueAuto()))return;this.busy=1;
+    try{if((await h.queryPermission({mode:'readwrite'}))!=='granted'){if(localGet('bkpaused')!=='1'){localSet('bkpaused','1');if(S.view==='home')render()}return}
+      await this.write(h);localSet('bkpaused','')}catch(e){console.warn('auto backup',e)}finally{this.busy=0}},
   async resume(){const h=await this.dir();if(!h)return this.choose();if((await h.requestPermission({mode:'readwrite'}))!=='granted')return;localSet('bkpaused','');const n=await this.write(h);toast('Backup saved: '+n)}
 };
-const agoText=t=>{if(!t)return 'never';const d=Math.floor((Date.now()-t)/86400e3);return d<1?'today':d===1?'yesterday':d+' days ago'};
+/* Restore points: small copies of inspections and templates kept inside the app (no photos), every N minutes when something changed.
+   Newest 12 are kept, plus the last one of each of the past 7 days. Ids start with _ so sync and backups skip them. */
+const SNAP={
+  last:()=>+localGet('snaplast')||0,
+  async list(){return (await DB.all('settings')).filter(r=>String(r.id).startsWith('_snap-')).sort((a,b)=>b.t-a.t)},
+  async take(why=''){const ins=(await DB.all('inspections')).filter(i=>!i.example),tpls=await DB.all('templates');const t=Date.now();
+    await DB.put('settings',{id:'_snap-'+t,t,why,inspections:ins,templates:tpls},true);localSet('snaplast',String(t));await this.prune()},
+  async prune(){const all=await this.list(),keep=new Set(all.slice(0,12).map(r=>r.id)),days=new Set();
+    for(const r of all){const d=new Date(r.t).toDateString();if(!days.has(d)&&Date.now()-r.t<7*86400e3){days.add(d);keep.add(r.id)}}
+    for(const r of all)if(!keep.has(r.id))await DB.del('settings',r.id,true)},
+  async auto(force){if(this.busy)return;const l=this.last();if(!force&&Date.now()-l<BK.mins()*60e3-5000)return;if((await BK.lastChange())<=l)return;
+    this.busy=1;try{await this.take()}catch(e){console.warn('restore point',e)}finally{this.busy=0}},
+  async restore(id){const r=await DB.get('settings',id);if(!r)throw new Error('That restore point is gone');
+    await this.take('Before restoring');for(const x of r.templates||[])await DB.put('templates',x);for(const x of r.inspections||[])await DB.put('inspections',x);
+    if(S.insp){const cur=(r.inspections||[]).find(i=>i.id===S.insp.id);if(cur)S.insp=cur}return r}
+};
+/* Google Drive backup: saves the same backup file to a "Field Inspector Backups" folder in the user's own Drive.
+   Uses the Client ID from sync setup and only the drive.file permission (the app sees only files it made). */
+const DBK={
+  FOLDER:'Field Inspector Backups',
+  on(){return localGet('gbk')==='1'&&!!Sync.cid()},
+  token(){try{const t=JSON.parse(localGet('gbtok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
+  last:()=>+localGet('gblast')||0,
+  async connect(){if(!Sync.cid())throw new Error('Add the Google Client ID first.');await Sync.loadGIS();
+    const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:'https://www.googleapis.com/auth/drive.file',
+      callback:x=>x&&x.access_token?res(x):rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed')),
+      error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
+      tc.requestAccessToken({prompt:localGet('gbk')==='1'?'':'consent'})});
+    localSet('gbtok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('gbk','1')},
+  off(){localSet('gbk','');localSet('gbtok','');localSet('gbfolder','')},
+  async api(path,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in expired'),{auth:1});
+    const r=await fetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
+    if(r.status===401){localSet('gbtok','');throw Object.assign(new Error('Google sign-in expired'),{auth:1})}
+    if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`Google Drive error ${r.status}${m?': '+m:''}`)}return r},
+  q:s=>encodeURIComponent(s),
+  async folder(){let id=localGet('gbfolder');if(id){try{const j=await (await this.api('drive/v3/files/'+id+'?fields=id,trashed')).json();if(!j.trashed)return id}catch(e){if(e.auth)throw e}}
+    const j=await (await this.api('drive/v3/files?fields=files(id)&q='+this.q(`name='${this.FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`))).json();
+    id=j.files&&j.files[0]&&j.files[0].id;
+    if(!id)id=(await (await this.api('drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:this.FOLDER,mimeType:'application/vnd.google-apps.folder'})})).json()).id;
+    localSet('gbfolder',id);return id},
+  async files(fid){const j=await (await this.api('drive/v3/files?pageSize=200&fields=files(id,name)&q='+this.q(`'${fid}' in parents and trashed=false`))).json();return j.files||[]},
+  async put(fid,list,name,blob){const ex=list.find(x=>x.name===name);
+    if(ex){await this.api('upload/drive/v3/files/'+ex.id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:blob});return}
+    const B='fi'+uid();const body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name,parents:[fid]})}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n`,blob,`\r\n--${B}--`]);
+    await this.api('upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body})},
+  async run(){const fid=await this.folder(),list=await this.files(fid),blob=await backupBlob();
+    await this.put(fid,list,'field-inspector-backup latest.json',blob);
+    if(localGet('gbday')!==today()){await this.put(fid,list,`field-inspector-backup ${today()}.json`,blob);localSet('gbday',today())}
+    const old=list.map(x=>x.name).filter(n=>/^field-inspector-backup \d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
+    for(const n of old.slice(0,-13)){const x=list.find(y=>y.name===n);try{await this.api('drive/v3/files/'+x.id,{method:'DELETE'})}catch(e){}}
+    localSet('gblast',String(Date.now()))},
+  async auto(){if(EMBEDDED||!this.on()||this.busy||!navigator.onLine||!this.token())return;const l=this.last();
+    if(Date.now()-l<BK.mins()*60e3-5000||(await BK.lastChange())<=l)return;this.busy=1;
+    try{await this.run()}catch(e){console.warn('drive backup',e)}finally{this.busy=0}}
+};
+const bkTick=()=>{BK.auto();SNAP.auto();DBK.auto()};
+const agoText=t=>{if(!t)return 'never';const m=Math.floor((Date.now()-t)/60e3);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d===1?'yesterday':d+' days ago'};
+const whenText=t=>{const d=new Date(t),n=new Date();const tm=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(d.toDateString()===n.toDateString())return 'Today '+tm;const y=new Date(n-86400e3);if(d.toDateString()===y.toDateString())return 'Yesterday '+tm;return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+' '+tm};
 async function backupBanner(){if(EMBEDDED)return '';
   if(localGet('bkpaused')==='1'&&BK.can())return `<div class="banner row" style="gap:8px"><span class="grow">Automatic backups are paused until you allow the backup folder again.</span><button class="btn small primary" data-a="bkresume">Allow and back up</button></div>`;
+  if(DBK.on()&&!DBK.token()&&!localGet('gbquiet'))return `<div class="banner row" style="gap:8px"><span class="grow">Google Drive backup needs a quick sign-in to keep going.</span><button class="btn small primary" data-a="gbconnect">Sign in</button></div>`;
+  if(BK.can()&&localGet('bkpaused')!=='1'&&await BK.dir())return '';
   if(!(await BK.due()))return '';
   return `<div class="banner row" style="gap:8px"><span class="grow"><b>Back up your work.</b> Last backup: ${agoText(BK.last())}. A backup file keeps your inspections safe if this browser's data is ever cleared.</span><button class="btn small primary" data-a="backup">Back up now</button></div>`}
 const saveFile=(name,obj)=>saveBlob(name,new Blob([JSON.stringify(obj)],{type:'application/json'}),'application/json');
@@ -1881,8 +1967,14 @@ $app.addEventListener('click',async e=>{
   case 'export':await saveInsp();await exportInspection(S.insp);break;
   case 'word':{await saveInsp();await wordWithProgress(S.insp);break}
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
-  case 'backup':await exportAll();if(S.view==='home')render();break;
-  case 'bkpick':try{const h=await BK.choose();toast('Backups will be saved to “'+h.name+'” every day');render()}catch(e){if(e.name!=='AbortError')toast('Could not use that folder: '+e.message)}break;
+  case 'backup':if(BK.can()&&await BK.dir()){try{await BK.resume()}catch(e){toast('Backup failed: '+e.message)}}else await exportAll();if(S.view==='home'||S.view==='menu')await rerender();break;
+  case 'snaprestore':{const r=await DB.get('settings',b.dataset.id);if(!r)break;if(!(await ask(`Restore inspections and templates to ${whenText(r.t)}? Your current version is saved as a restore point first, so you can undo this.`,'Restore',false)))break;
+    try{await SNAP.restore(b.dataset.id);toast('Restored to '+whenText(r.t));await rerender()}catch(e){toast('Restore failed: '+e.message)}break}
+  case 'gbcid':{const v=(document.getElementById('gbcid').value||'').trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');break}localSet('gcid',v);toast('Client ID saved');await rerender();break}
+  case 'gbconnect':try{await DBK.connect();toast('Google Drive connected. Backing up…');await DBK.run();toast('Backed up to Google Drive');await rerender()}catch(e){toast(e.message)}break;
+  case 'gbnow':try{toast('Backing up to Google Drive…');await DBK.run();toast('Backed up to Google Drive');await rerender()}catch(e){if(e.auth)await rerender();toast(e.message)}break;
+  case 'gboff':DBK.off();toast('Google Drive backup turned off');await rerender();break;
+  case 'bkpick':try{const h=await BK.choose();toast('Backups will be saved to “'+h.name+'”');render()}catch(e){if(e.name!=='AbortError')toast('Could not use that folder: '+e.message)}break;
   case 'bkresume':try{await BK.resume();render()}catch(e){toast('Backup failed: '+e.message)}break;
   case 'agree':go('agree');break;
   case 'agclear':{const cv=document.getElementById('agsig');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false;break}
@@ -2002,6 +2094,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
     const id='logo-'+uid();await DB.put('photos',{id,blob,ref:true});if(REP.logo)await DB.del('photos',REP.logo);REP.logo=id;saveRepSoon();S.logoURL=await photoURL(id);t.value='';await rerender();toast('Logo added');return}
   if(t.dataset.cvon!==undefined||t.dataset.cv!==undefined){const D=designFrom(S.tpl),a=cvOf(D);if(t.dataset.cvon!==undefined)a[+t.dataset.cvon].on=t.checked;else{const [ix,f]=t.dataset.cv.split(':');a[+ix][f]=t.value}D.cv=a;S.tpl.design=D;await rerender();return}
   if(t.dataset.hf!==undefined||t.dataset.hfo!==undefined){const D=designFrom(S.tpl),H=hfOf(D);if(t.dataset.hf!==undefined){const [p,k]=t.dataset.hf.split(':');H[p][k]=t.value}else{const k=t.dataset.hfo;H[k]=t.type==='checkbox'?t.checked:t.value}D.hf=H;S.tpl.design=D;await rerender();return}
+  if(t.dataset.bkset!==undefined){localSet(t.dataset.bkset,t.value);toast('Saved');return}
   if(t.dataset.walk!==undefined){const D=designFrom(S.tpl);D.walk=t.checked;S.tpl.design=D;OPEN.add('tov');await rerender();return}
   if(t.dataset.agattach!==undefined){S.insp.agreement.attach=t.checked;await saveInsp();toast(t.checked?'Agreement will be added to reports':'Agreement left out of reports');return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
@@ -2082,7 +2175,7 @@ async function seedExample(tpl){
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
   render();
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('offline',()=>Sync.show());
-  if(!EMBEDDED){setTimeout(()=>BK.auto(),4000);setInterval(()=>BK.auto(),3600e3);if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
+  if(!EMBEDDED){setTimeout(bkTick,4000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})}
 })();
 })();
