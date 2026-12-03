@@ -1222,7 +1222,7 @@ function vTplEditSync(){
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="orefaddtxt">+ Comment</button><label class="btn small grow" for="oref_in">+ Photos</label></div>
    <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
   ${t.sections.map((s,si)=>`<div class="tplsec">
-    <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
+    <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
     ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
     ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">Material / type options (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>
       <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b>
@@ -1913,6 +1913,25 @@ $app.addEventListener('click',async e=>{
   case 'trefdel':{const sec=S.tpl.sections[+b.dataset.si];if(!(await ask('Remove this from the template? Inspections already started keep it.','Remove')))break;sec.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tsadd':S.tpl.sections.push({id:uid(),name:'New section',items:[]});render();break;
   case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});render();{const s=S.tpl.sections[+b.dataset.si];document.getElementById('ti_'+s.items[s.items.length-1].id).focus()}break;
+  case 'tscopy':{const src=S.tpl.sections[+b.dataset.si];const all=(await DB.all('templates')).map(x=>x.id===S.tpl.id?S.tpl:x);
+    const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog"><b>Copy "${esc(src.name)}" to a template</b>
+     <label class="f">Template<select id="cp_t">${all.map(x=>`<option value="${x.id}" ${x.id===S.tpl.id?'':''}>${esc(x.name)}${x.id===S.tpl.id?' (this one)':''}</option>`).join('')}</select></label>
+     <label class="f">Put it<select id="cp_at"></select></label>
+     <label class="f">Section name<input type="text" id="cp_n" value="${esc(src.name)}"></label>
+     <div class="muted">Copies every item, comment, material, reference comment and photo, header photo, heading style and code link. The original stays as it is.</div>
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Copy</button></div></form>`;
+    document.body.appendChild(o);const ts=o.querySelector('#cp_t'),at=o.querySelector('#cp_at'),nm=o.querySelector('#cp_n');
+    const others=all.filter(x=>x.id!==S.tpl.id);if(others.length)ts.value=others[0].id;
+    const fill=()=>{const t=all.find(x=>x.id===ts.value);at.innerHTML='<option value="end">At the end</option><option value="0">At the top</option>'+t.sections.map((x,k)=>`<option value="${k+1}">After ${esc(x.name)}</option>`).join('');
+      let n=src.name,k=2;const has=v=>t.sections.some(x=>x.name.trim().toLowerCase()===v.toLowerCase());if(has(n)){while(has(src.name+' '+k))k++;n=src.name+' '+k}nm.value=n};
+    ts.onchange=fill;fill();o.querySelector('[data-x]').onclick=()=>o.remove();
+    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=all.find(x=>x.id===ts.value),pos=at.value,name=nm.value.trim()||src.name;o.remove();
+      const c=JSON.parse(JSON.stringify(src));c.id=uid();c.name=name;for(const it of c.items||[])it.id=uid();
+      const dup=async pid=>{const ph=pid&&await DB.get('photos',pid);if(!ph)return null;const id='ref-'+uid();await DB.put('photos',{id,blob:ph.blob,ref:true});return id};
+      if(c.hphoto)c.hphoto=await dup(c.hphoto)||c.hphoto;for(const r of c.refs||[])if(r.pid)r.pid=await dup(r.pid)||r.pid;
+      const k=pos==='end'?t.sections.length:+pos;t.sections.splice(k,0,c);
+      if(t===S.tpl){await rerender();toast(`Copied as "${name}". Tap Save template to keep it.`)}else{t.updatedAt=Date.now();await DB.put('templates',t);toast(`"${name}" copied to ${t.name}`)}};break}
   case 'tsup':{const i=+b.dataset.si;if(i>0){const x=S.tpl.sections;[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
   case 'tiup':{const x=S.tpl.sections[+b.dataset.si].items,i=+b.dataset.ii;if(i>0){[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
   case 'tsdel':if(await ask(`Delete the section "${S.tpl.sections[+b.dataset.si].name}" and its items?`)){S.tpl.sections.splice(+b.dataset.si,1);render()}break;
