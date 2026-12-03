@@ -175,6 +175,8 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .report .rp img{width:100%;border-radius:4px}
 .tblwrap{overflow-x:auto}
 #pdfroot{display:none}
+.sigpad{width:100%;height:170px;border:2px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block}
+.agtext{font-size:14px;line-height:1.5;max-height:50vh;overflow:auto}.pagree p{margin:0 0 8px}.psig{margin-top:18px;border-top:1px solid #d5dbe2;padding-top:8px;break-inside:avoid}.psig img{height:80px;width:auto;display:block;background:#fff}
 .pdfdoc{border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35}
 .pdfdoc .rgrid img{aspect-ratio:auto;object-fit:contain;max-height:3.4in}.pdfdoc .pbreak{break-before:page}.pdfdoc .ritem{break-inside:avoid}.pdfdoc .rband{break-after:avoid}.pdfdoc img{break-inside:avoid}
 .pcover{text-align:center;padding-top:.2in}.pco{font-weight:700;color:#5f6b77;letter-spacing:.15em;font-size:1em}.ptitle{font-weight:800;font-size:2.3em;letter-spacing:.06em;margin:.1in 0 .25in}
@@ -800,6 +802,7 @@ const OPEN=new Set();
 /* Report settings (company details and the standard overview text) */
 const REP={id:'report',company:'',inspectorName:'',license:'',phone:'',email:'',website:'',
   intro:'A home inspection is a visual, non-invasive look at the readily accessible systems and components of a home. It describes the condition of the home on the day of the inspection only. It is not a guarantee, warranty or insurance policy, and it does not predict future conditions. The inspector does not move furniture or stored items, remove finished surfaces or perform destructive testing, so some conditions may be hidden.\n\nItems marked Defect should be evaluated and repaired by qualified, licensed contractors before closing. Items marked Maintenance are routine upkeep. Please read the entire report, including the comments and photos, and call with any questions.',
+  agreement:'PRE-INSPECTION AGREEMENT\n\nThis agreement is between {company} ("Inspector") and {client} ("Client") for a home inspection of {address}, scheduled for {date}. The inspection fee is {fee}.\n\nScope. The Inspector will perform a visual, non-invasive inspection of the readily accessible systems and components of the home and provide a written report. The inspection reflects conditions on the day of the inspection only.\n\nLimitations. The inspection is not a guarantee, warranty or insurance policy. The Inspector will not move furniture or stored items, remove finished surfaces, perform destructive testing, or inspect areas that are not readily accessible. The inspection is not a code compliance inspection, and it does not include testing for mold, radon, asbestos, lead, pests or other environmental hazards unless agreed separately in writing.\n\nReport. The report is for the Client\'s use only. The Client agrees to read the entire report and to have any items of concern evaluated by qualified, licensed contractors before closing.\n\nPayment. The fee is due at or before the time of the inspection.\n\nBy signing below, the Client confirms they have read, understand and agree to these terms.',
   walkthrough:'Things can change from day to day. Do a final walk through just before closing. This could help determine if any problems have developed or were concealed since the inspection was conducted.'};
 let repTimer=null;const saveRepSoon=()=>{clearTimeout(repTimer);repTimer=setTimeout(()=>DB.put('settings',{...REP}),400)};
 const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
@@ -922,6 +925,9 @@ function vInspection(){
     return `<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div>
       <div class="muted">${ok?'Cover photo and all fields filled in':[!i.cover&&'No cover photo',blank.length&&`${blank.length} blank field${blank.length>1?'s':''}`].filter(Boolean).join(' · ')}</div></div>
       <div class="row" style="gap:4px;flex-wrap:nowrap">${!i.cover?'<span class="pill warn">No photo</span>':''}${blank.length?`<span class="pill warn">${blank.length} blank</span>`:''}${ok?'<span class="pill ok">Complete</span>':''}</div></button>`})()}
+  ${(()=>{const g=i.agreement;return `<button class="li" data-a="agree"><div class="grow"><div class="t">Pre-inspection agreement</div>
+      <div class="muted">${g&&g.signedAt?`Signed by ${esc(g.name)} on ${esc(new Date(g.signedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}`:'Not signed yet. Tap to have your client sign.'}</div></div>
+      ${g&&g.signedAt?'<span class="pill ok">Signed</span>':'<span class="pill warn">Not signed</span>'}</button>`})()}
   <button class="btn block" data-a="report">View report</button>
   <div class="row" style="justify-content:space-between"><h2>Sections</h2><button class="btn small${S.secEdit?' primary':''}" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
   ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
@@ -1224,6 +1230,9 @@ function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
   <div class="card"><b>Overview page</b><label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
   <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label></div>
+  <div class="card"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
+  <label class="f">Agreement text<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea></label>
+  <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
   <button class="btn primary block" data-a="back">Done</button></main>`}
 function vMenu(){return topbar('More')+`<main>
   <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
@@ -1256,8 +1265,8 @@ function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
    Google asks the app to reconnect about once an hour. When the top of the home screen says "tap ⟳", tap it once to continue.</div></div>
   </main>`}
 
-const VIEWS={sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};
-async function render(){$app.innerHTML=await VIEWS[S.view]();if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+const VIEWS={agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};
+async function render(){$app.innerHTML=await VIEWS[S.view]();if(S.view==='agree')sigPad();if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -1318,7 +1327,7 @@ function addCopy(base){
   const at=same.length?same[same.length-1][1]+1:secs.length;secs.splice(at,0,ns);return at;
 }
 async function exportInspection(insp){
-  const ids=[insp.cover,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])])].filter(Boolean);
+  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])])].filter(Boolean);
   const photos={};for(const p of ids){const r=await DB.get('photos',p);if(r)photos[p]=await photoOut(r)}
   const name=`${insp.info.date||today()} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()}.inspection.json`;
   await saveFile(name,{format:'field-inspector/inspection',version:1,exportedAt:new Date().toISOString(),inspection:insp,photos});
@@ -1530,6 +1539,9 @@ async function exportWord(insp){
     }
     if(!refsTop(s,D))body.push(...await refBlock());
   }
+  {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:true}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
+    const ph=await DB.get('photos',g.sig);if(ph)body.push(new Paragraph({spacing:{before:240},children:[new ImageRun({type:'png',data:await ph.blob.arrayBuffer(),transformation:{width:260,height:90}})]}));
+    body.push(P(`${g.name}, Client`,{run:{bold:true}}),P('Signed '+new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}),{run:{color:MUTED}}))}}
   const header=new Header({children:[new Paragraph({alignment:AlignmentType.RIGHT,border:{bottom:HAIR},children:[new TextRun({text:addr,size:Z(16),color:MUTED})]})]});
   const footer=new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:(REP.company?REP.company+'   |   ':''),size:Z(16),color:MUTED}),new TextRun({children:['Page ',PageNumber.CURRENT,' of ',PageNumber.TOTAL_PAGES],size:Z(16),color:MUTED})]})]});
   const page={margin:{top:1080,bottom:1080,left:1080,right:1080}};
@@ -1570,19 +1582,46 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
       ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
   else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;
   for(const s of insp.sections)h+=`<section class="${D.newPage?'pbreak':''}">${await sectionHTML(s,D)}</section>`;
+  if(insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach)h+=`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`;
   return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||''}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company}=await pdfHTML(insp);
+  await printDoc({html,addr,company,title:`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report`})}
+async function printDoc({html,addr,company,title,firstHeader}){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   document.getElementById('pdfroot')?.remove();document.getElementById('pdfpage')?.remove();
   const root=document.createElement('div');root.id='pdfroot';root.innerHTML=html;document.body.appendChild(root);
-  const st=document.createElement('style');st.id='pdfpage';st.textContent=`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}@page:first{@top-right{content:none}@bottom-center{content:none}}`;
+  const st=document.createElement('style');st.id='pdfpage';st.textContent=`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}${firstHeader?'':'@page:first{@top-right{content:none}@bottom-center{content:none}}'}`;
   document.head.appendChild(st);
   await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
-  const oldTitle=document.title;document.title=`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report`;
+  const oldTitle=document.title;document.title=title;
   const done=()=>{document.title=oldTitle;root.remove();st.remove();document.body.classList.remove('printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);
   document.body.classList.add('printing');setTimeout(()=>window.print(),60)}
 const inf_date=i=>i.info.date||today();
+/* ---------- Pre-inspection agreement with signature ---------- */
+const agreeFill=(txt,i,fee)=>String(txt||'').replace(/\{(client|address|date|fee|company|inspector)\}/g,(m,k)=>({client:i.info.client||'the Client',address:[i.info.address,i.info.city].filter(Boolean).join(', ')||'the property',
+  date:fmtDate(i.info.date)||'the inspection date',fee:fee||REP.fee||'as agreed',company:REP.company||REP.inspectorName||'the Inspector',inspector:i.info.inspector||REP.inspectorName||'the Inspector'})[k]);
+async function agreeHTML(i){const g=i.agreement;if(!g||!g.signedAt)return '';
+  return `<div class="pagree">${g.text.split('\n').map(l=>l.trim()?`<p>${esc(l)}</p>`:'').join('')}
+    <div class="psig"><img src="${await photoURL(g.sig)}" alt="Client signature"><div><b>${esc(g.name)}</b>, Client</div><div class="pmuted">Signed ${esc(new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}))}</div></div></div>`}
+async function vAgree(){const i=S.insp,g=i.agreement||{};
+  if(g.signedAt)return topbar('Agreement',i.info.address||'')+`<main><div class="card"><span class="pill ok" style="align-self:flex-start">Signed</span>${await agreeHTML(i)}</div>
+    <label class="row card" style="gap:8px;flex-direction:row;align-items:center"><input type="checkbox" data-agattach ${g.attach?'checked':''}> Add the signed agreement to the end of the Word and PDF reports</label>
+    <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="agpdf">Save agreement as PDF</button>'}<button class="btn grow danger" data-a="agreset">Remove signature</button></div></main>`;
+  const fee=g.fee!=null?g.fee:(REP.fee||'');
+  return topbar('Agreement',i.info.address||'')+`<main>
+   <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label></div>
+   <div class="card agtext" id="agtext">${agreeFill(REP.agreement,i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
+   <div class="card"><label class="f">Client name (printed)<input type="text" id="ag_name" value="${esc(g.name||i.info.client||'')}" autocomplete="off"></label>
+    <div class="muted">Client signs with a finger in the box below</div><canvas id="agsig" class="sigpad" aria-label="Signature pad"></canvas>
+    <div class="row"><button class="btn grow" data-a="agclear">Clear</button><button class="btn primary grow" data-a="agsign">Sign agreement</button></div></div>
+   <div class="muted">Change the wording in More, then Report settings.</div></main>`}
+function sigPad(){const cv=document.getElementById('agsig');if(!cv||cv._on)return;cv._on=1;const dpr=devicePixelRatio||1,r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;
+  const x=cv.getContext('2d');x.scale(dpr,dpr);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0b1d30';cv._ink=false;let last=null;
+  const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);last=pt(e);x.beginPath();x.arc(last[0],last[1],1.1,0,7);x.fillStyle='#0b1d30';x.fill();cv._ink=true});
+  cv.addEventListener('pointermove',e=>{if(!last)return;const q=pt(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(q[0],q[1]);x.stroke();last=q});
+  const up=()=>last=null;cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)}
 async function exportAll(){toast('Making backup…');await saveBlob(`field-inspector-backup ${today()}.json`,await backupBlob(),'application/json');localSet('lastbackup',String(Date.now()))}
 /* ---------- Backups ----------
    Phone: a reminder on the home screen when there are changes not backed up for a day, with one-tap backup.
@@ -1784,8 +1823,19 @@ $app.addEventListener('click',async e=>{
   case 'backup':await exportAll();if(S.view==='home')render();break;
   case 'bkpick':try{const h=await BK.choose();toast('Backups will be saved to “'+h.name+'” every day');render()}catch(e){if(e.name!=='AbortError')toast('Could not use that folder: '+e.message)}break;
   case 'bkresume':try{await BK.resume();render()}catch(e){toast('Backup failed: '+e.message)}break;
+  case 'agree':go('agree');break;
+  case 'agclear':{const cv=document.getElementById('agsig');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false;break}
+  case 'agsign':{const cv=document.getElementById('agsig'),name=document.getElementById('ag_name').value.trim(),fee=document.getElementById('ag_fee').value.trim();
+    if(!name){toast('Type the client\'s name first');return}if(!cv._ink){toast('Have the client sign in the box first');return}
+    const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const ox=out.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0);
+    const blob=await new Promise(r=>out.toBlob(r,'image/png'));const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
+    S.insp.agreement={text:agreeFill(REP.agreement,S.insp,fee),name,fee,sig:id,signedAt:Date.now(),attach:true};if(!S.insp.info.client){S.insp.info.client=name}
+    await saveInsp();render();toast('Agreement signed and saved with this inspection');break}
+  case 'agreset':if(await ask('Remove the signature? The client will need to sign again.','Remove')){const g=S.insp.agreement;if(g&&g.sig)await DB.del('photos',g.sig);S.insp.agreement={fee:g&&g.fee};await saveInsp();render()}break;
+  case 'agpdf':{const i=S.insp;await printDoc({html:`<div class="paper pdfdoc" style="font-size:11pt"><div class="pco" style="text-align:center;margin-bottom:10px">${esc((REP.company||'').toUpperCase())}</div>${await agreeHTML(i)}</div>`,
+    addr:[i.info.address,i.info.city].filter(Boolean).join(', '),company:REP.company||'',title:`${i.info.date||today()} ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} agreement`,firstHeader:true});break}
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
-  case 'delinsp':if(await ask('Delete this inspection and its photos from this device? This cannot be undone.')){for(const s of S.insp.sections)if(s.hphoto)await DB.del('photos',s.hphoto);for(const s of S.insp.sections)for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);if(S.insp.cover)await DB.del('photos',S.insp.cover);await DB.del('inspections',S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
+  case 'delinsp':if(await ask('Delete this inspection and its photos from this device? This cannot be undone.')){if(S.insp.agreement&&S.insp.agreement.sig)await DB.del('photos',S.insp.agreement.sig);for(const s of S.insp.sections)if(s.hphoto)await DB.del('photos',s.hphoto);for(const s of S.insp.sections)for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);if(S.insp.cover)await DB.del('photos',S.insp.cover);await DB.del('inspections',S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);S.openCmt=null;go('tpl');break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
@@ -1844,6 +1894,7 @@ $app.addEventListener('change',e=>{const t=e.target;if(t.dataset.rtefont===undef
   if(!ed||!f){if(f)toast('Select some words first');return}try{document.execCommand('styleWithCSS',false,true)}catch(x){}document.execCommand('fontName',false,f);rteSave(ed)},true);
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.rteed){rteSave(t);return}
+  if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(REP.agreement,S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
   if(d.csearch!==undefined){S.csq={id:S.insp.sections[S.sec].id,q:t.value};filterCmts(t.value);return}
   if(d.tsearch!==undefined){tplSearch(+d.tsearch,t.value);return}
   if(S.view==='tpl')tplPreviewSoon();
@@ -1865,6 +1916,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
 $app.addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset.agattach!==undefined){S.insp.agreement.attach=t.checked;await saveInsp();toast(t.checked?'Agreement will be added to reports':'Agreement left out of reports');return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
   if(t.id==='importFile'&&t.files[0]){await importFile(t.files[0]);t.value='';return}
