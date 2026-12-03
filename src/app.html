@@ -1018,6 +1018,12 @@ const CVGAP={'0':{l:'None',in:0},S:{l:'Small',in:.15},M:{l:'Medium',in:.4},L:{l:
 const CVPHOTO={S:3,M:4.5,L:6,XL:7};   /* photo width in inches */
 const CVLOGO={S:.7,M:1,L:1.4,XL:1.9}; /* logo height in inches */
 const CVPT={address:22,client:14,date:13}; /* text size in pt at Medium */
+const HF0={head:{l:'{address}',c:'',r:'Page {page} of {pages}'},foot:{l:'',c:'This confidential report is prepared exclusively for {client}\n{company}   |   {phone}',r:''},line:true,cover:false,sz:'8'};
+const HFKEYS=['address','client','date','company','phone','email','website','inspector','license','page','pages'];
+const hfOf=D=>{const h=D.hf||{};return {...HF0,...h,head:{...HF0.head,...(h.head||{})},foot:{...HF0.foot,...(h.foot||{})}}};
+const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i.client||'the client',date:fmtDate(i.date)||'',company:REP.company||'',phone:REP.phone||'',email:REP.email||'',website:REP.website||'',inspector:i.inspector||REP.inspectorName||'',license:REP.license||''});
+const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
+const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v)});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
 const DESIGN0={cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
@@ -1126,6 +1132,13 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted" style="margin-top:6px">Company logo (same logo for every template)</div>
    <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:48px;max-width:140px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label>${REP.logo?'<button class="btn small" data-a="logodel">Remove</button>':''}</div>
    <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
+  <div class="card"><b>Header &amp; footer</b><div class="muted">Prints at the top and bottom of every page in Word and PDF. Fill-ins: ${HFKEYS.map(k=>'{'+k+'}').join(' ')}. Company and phone come from Settings.</div>
+   ${(()=>{const H=hfOf(D),ta=(p,k,l)=>`<label class="grow" style="min-width:0"><span class="muted">${l}</span><textarea class="fld" rows="2" data-hf="${p}:${k}" style="font-size:13px;width:100%">${esc(H[p][k])}</textarea></label>`;
+     const row=(p,n)=>`<div style="margin-top:6px;font-weight:600">${n}</div><div class="row" style="gap:6px;align-items:flex-start">${ta(p,'l','Left')}${ta(p,'c','Center')}${ta(p,'r','Right')}</div>`;
+     const V={address:'123 Main St, Anytown',client:'Pat Client',date:fmtDate(today()),company:REP.company||'Your Company',phone:REP.phone||'(555) 555-0100',email:REP.email||'',website:REP.website||'',inspector:REP.inspectorName||'',license:REP.license||''};
+     const pv=(o,top)=>`<div style="display:flex;gap:8px;font-size:${(+H.sz||8)+1}px;color:#5f6b77;${top&&H.line?'border-bottom:1px solid #d5dbe2;padding-bottom:3px':''}">${['l','c','r'].map(k=>`<div style="flex:1;white-space:pre-wrap;text-align:${{l:'left',c:'center',r:'right'}[k]}">${esc(hfFill(o[k],V).replace(/\{page\}/g,'2').replace(/\{pages\}/g,'14'))}</div>`).join('')}</div>`;
+     return row('head','Header')+row('foot','Footer')+`<div class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px;align-items:center"><label class="row" style="gap:6px;align-items:center"><input type="checkbox" data-hfo="line" ${H.line?'checked':''}> Line under header</label><label class="row" style="gap:6px;align-items:center"><input type="checkbox" data-hfo="cover" ${H.cover?'checked':''}> Also on cover page</label><select data-hfo="sz" aria-label="Header and footer text size" style="width:auto;padding:5px 6px;font-size:13px">${[['7','Text 7 pt'],['8','Text 8 pt'],['9','Text 9 pt'],['10','Text 10 pt']].map(([v,l])=>`<option value="${v}" ${String(H.sz)===v?'selected':''}>${l}</option>`).join('')}</select><button class="btn small" data-a="hfreset">Reset to default</button></div>
+     <div class="muted" style="margin-top:8px">Preview (page 2)</div><div style="background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 10px">${pv(H.head,true)}<div style="height:34px"></div>${pv(H.foot,false)}</div>`})()}</div>
   <div class="card"><b>Text size</b><div class="muted">Size of all text in the report: headings, comments, notes and the cover grow or shrink together</div>
    ${seg('text',Object.entries(TEXT).map(([k,v])=>[k,`${v.l}<small>${v.sub}</small>`]))}
    <div class="muted">Each comment can also have its own size: tap Aa on a comment.</div></div>
@@ -1559,12 +1572,20 @@ async function exportWord(insp){
   {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:true}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
     const ph=await DB.get('photos',g.sig);if(ph)body.push(new Paragraph({spacing:{before:240},children:[new ImageRun({type:'png',data:await ph.blob.arrayBuffer(),transformation:{width:260,height:90}})]}));
     body.push(P(`${g.name}, Client`,{run:{bold:true}}),P('Signed '+new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}),{run:{color:MUTED}}))}}
-  const header=new Header({children:[new Paragraph({alignment:AlignmentType.RIGHT,border:{bottom:HAIR},children:[new TextRun({text:addr,size:Z(16),color:MUTED})]})]});
-  const footer=new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:(REP.company?REP.company+'   |   ':''),size:Z(16),color:MUTED}),new TextRun({children:['Page ',PageNumber.CURRENT,' of ',PageNumber.TOTAL_PAGES],size:Z(16),color:MUTED})]})]});
+  const HF=hfResolved(D,inf),hsz=Z(2*(+HF.sz||8));
+  const hfRuns=t=>t.split(/(\{pages?\})/).filter(Boolean).map(x=>x==='{page}'?PageNumber.CURRENT:x==='{pages}'?PageNumber.TOTAL_PAGES:x);
+  const hfBlock=(o,top)=>{const ks=['l','c','r'].filter(k=>o[k].trim());if(!ks.length)return [new Paragraph({children:[]})];
+    const AL3={l:AlignmentType.LEFT,c:AlignmentType.CENTER,r:AlignmentType.RIGHT};
+    const w=ks.map(k=>Math.max(8,...o[k].split('\n').map(l=>l.replace(/\{pages?\}/g,'99').length))),tw=w.reduce((a,b)=>a+b,0);
+    const bord=top&&HF.line?{...NOB,bottom:HAIR}:NOB;
+    return [new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:bord,rows:[new TableRow({children:ks.map((k,j)=>new TableCell({width:{size:Math.round(100*w[j]/tw),type:WidthType.PERCENTAGE},margins:{bottom:top?60:0,top:top?0:60},
+      children:o[k].split('\n').map(l=>new Paragraph({alignment:AL3[k],children:[new TextRun({children:hfRuns(l),size:hsz,color:MUTED})]}))}))})]}),new Paragraph({spacing:{after:0},children:[new TextRun({text:'',size:2})]})]};
+  const header=new Header({children:hfBlock(HF.head,true)});
+  const footer=new Footer({children:hfBlock(HF.foot,false)});
   const page={margin:{top:1080,bottom:1080,left:1080,right:1080}};
   const doc=new Document({creator:inspectorName||'Field Inspector',title:'Home Inspection Report',
     styles:{default:{document:{run:{font:'Calibri',size:Z(22),color:INK}}}},
-    sections:[{properties:{page},children:cover},{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});
+    sections:[{properties:{page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover},{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});
   WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
   const blob=await Packer.toBlob(doc);WP.set(100,'Done');WP.close();
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
@@ -1604,15 +1625,20 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;
   for(const s of insp.sections)h+=`<section class="${D.newPage?'pbreak':''}">${await sectionHTML(s,D)}</section>`;
   if(insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach)h+=`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`;
-  return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||''}}
+  return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||'',hf:hfResolved(D,inf)}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
-  toast('Preparing PDF…');const {html,addr,company}=await pdfHTML(insp);
-  await printDoc({html,addr,company,title:`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report`})}
-async function printDoc({html,addr,company,title,firstHeader}){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
+  toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
+  await printDoc({html,addr,company,hf,title:`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report`})}
+const cssContent=t=>{const p=String(t).replace(/["\\]/g,'').split(/(\{pages?\}|\n)/).filter(Boolean).map(x=>x==='{page}'?'counter(page)':x==='{pages}'?'counter(pages)':x==='\n'?'"\\A "':'"'+x+'"');return p.length?p.join(' '):'""'};
+const hfCSS=h=>{const box=(pos,t,line)=>`@${pos}{content:${cssContent(t)};font:${h.sz||8}pt Calibri,Carlito,sans-serif;color:#5f6b77;white-space:pre-wrap;${line?'border-bottom:.75pt solid #d5dbe2;vertical-align:bottom;padding-bottom:3pt;':'vertical-align:top;padding-top:3pt;'}}`;
+  const any=o=>['l','c','r'].some(k=>o[k].trim()),hl=h.line&&any(h.head);
+  const side=(o,pre,line)=>['l','c','r'].filter(k=>o[k].trim()||line).map(k=>box(pre+'-'+{l:'left',c:'center',r:'right'}[k],o[k],line)).join('');
+  return side(h.head,'top',hl)+side(h.foot,'bottom',false)};
+async function printDoc({html,addr,company,title,firstHeader,hf}){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   document.getElementById('pdfroot')?.remove();document.getElementById('pdfpage')?.remove();
   const root=document.createElement('div');root.id='pdfroot';root.innerHTML=html;document.body.appendChild(root);
-  const st=document.createElement('style');st.id='pdfpage';st.textContent=`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}${firstHeader?'':'@page:first{@top-right{content:none}@bottom-center{content:none}}'}`;
+  const st=document.createElement('style');st.id='pdfpage';st.textContent=hf?`@page{size:letter;margin:.75in .7in .85in;${hfCSS(hf)}}${hf.cover?'':'@page:first{@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}'}`:`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}${firstHeader?'':'@page:first{@top-right{content:none}@bottom-center{content:none}}'}`;
   document.head.appendChild(st);
   await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
   const oldTitle=document.title;document.title=title;
@@ -1813,6 +1839,7 @@ $app.addEventListener('click',async e=>{
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo');break}
   case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';go('repset');break;
   case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';go('design');break;
+  case 'hfreset':{const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
   case 'cvup':{const D=designFrom(S.tpl),a=cvOf(D),ix=+b.dataset.ix;[a[ix-1],a[ix]]=[a[ix],a[ix-1]];D.cv=a;S.tpl.design=D;await rerender();break}
   case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
   case 'dz':{const D=designFrom(S.tpl);let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;D[b.dataset.k]=v;S.tpl.design=D;await rerender();break}
@@ -1944,6 +1971,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}
     const id='logo-'+uid();await DB.put('photos',{id,blob,ref:true});if(REP.logo)await DB.del('photos',REP.logo);REP.logo=id;saveRepSoon();S.logoURL=await photoURL(id);t.value='';await rerender();toast('Logo added');return}
   if(t.dataset.cvon!==undefined||t.dataset.cv!==undefined){const D=designFrom(S.tpl),a=cvOf(D);if(t.dataset.cvon!==undefined)a[+t.dataset.cvon].on=t.checked;else{const [ix,f]=t.dataset.cv.split(':');a[+ix][f]=t.value}D.cv=a;S.tpl.design=D;await rerender();return}
+  if(t.dataset.hf!==undefined||t.dataset.hfo!==undefined){const D=designFrom(S.tpl),H=hfOf(D);if(t.dataset.hf!==undefined){const [p,k]=t.dataset.hf.split(':');H[p][k]=t.value}else{const k=t.dataset.hfo;H[k]=t.type==='checkbox'?t.checked:t.value}D.hf=H;S.tpl.design=D;await rerender();return}
   if(t.dataset.walk!==undefined){const D=designFrom(S.tpl);D.walk=t.checked;S.tpl.design=D;OPEN.add('tov');await rerender();return}
   if(t.dataset.agattach!==undefined){S.insp.agreement.attach=t.checked;await saveInsp();toast(t.checked?'Agreement will be added to reports':'Agreement left out of reports');return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
