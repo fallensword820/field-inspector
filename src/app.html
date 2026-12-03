@@ -168,6 +168,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .report .rp img{width:100%;border-radius:4px}
 .tblwrap{overflow-x:auto}
 #pdfroot{display:none}
+.cvrow{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:6px}
 .plogo{display:block;margin:0 auto 10px;max-width:60%;object-fit:contain}.pcimg.big{max-height:5.6in}
 .pbanner{padding:14px 10px;margin:-2px 0 14px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pcvtbl{max-width:5.5in;margin:6px auto 10px}
 .sigpad{width:100%;height:170px;border:2px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block}
@@ -1009,6 +1010,15 @@ const secHS=(s,D)=>(D.sh&&D.sh[baseName(s)])||D.secHead||H0;
 const itemHS=(s,D)=>(D.ih&&D.ih[baseName(s)])||D.itemHead||H0;
 const COVERS={classic:{l:'Classic',sub:'Title, photo, details'},photo:{l:'Photo first',sub:'Big photo on top'},banner:{l:'Color banner',sub:'Title in a color band'}};
 const LOGO={S:{h:70,l:'Small'},M:{h:100,l:'Medium'},L:{h:140,l:'Large'}};
+/* Cover page builder: Jacob's five parts, each with show/hide, order, alignment, size and space above */
+const CVK={logo:'Company logo',photo:'Cover photo',address:'Address',client:'Client name',date:'Inspection date'};
+const CV0=[{k:'logo',on:true,align:'center',size:'M',gap:'0'},{k:'photo',on:true,align:'center',size:'L',gap:'S'},{k:'address',on:true,align:'center',size:'M',gap:'M'},{k:'client',on:true,align:'center',size:'M',gap:'S'},{k:'date',on:true,align:'center',size:'M',gap:'0'}];
+const CVSZ={S:{l:'Small',k:.75},M:{l:'Medium',k:1},L:{l:'Large',k:1.3},XL:{l:'Extra large',k:1.6}};
+const CVGAP={'0':{l:'None',in:0},S:{l:'Small',in:.15},M:{l:'Medium',in:.4},L:{l:'Large',in:1},XL:{l:'Extra large',in:2}};
+const CVPHOTO={S:3,M:4.5,L:6,XL:7};   /* photo width in inches */
+const CVLOGO={S:.7,M:1,L:1.4,XL:1.9}; /* logo height in inches */
+const CVPT={address:22,client:14,date:13}; /* text size in pt at Medium */
+const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
 const DESIGN0={cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
@@ -1109,11 +1119,13 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
   const items=itemHTML(sample,D,[SAMPLE_PH,SAMPLE_PH,SAMPLE_PH])+itemHTML(sample2,D,[SAMPLE_PH]);
   return topbar('Report design & layout',t.name)+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Applies to every report made from this template, including inspections already started. Changes show in the preview right away.</div>
-  <div class="card"><b>Cover page (page 1)</b><div class="muted">Layout</div>${seg('cover',Object.entries(COVERS).map(([k,v])=>[k,`${v.l}<small>${v.sub}</small>`]))}
-   <div class="muted">Company logo (prints above the cover photo, same logo for every template)</div>
+  <div class="card"><b>Cover page (page 1)</b><div class="muted">Only these parts print on the cover. Tick to show, ↑ to move up, and set each one's alignment, size and space above it.</div>
+   ${cvOf(D).map((x,ix)=>{const sel=(f,opts)=>`<select data-cv="${ix}:${f}" aria-label="${CVK[x.k]} ${f}" style="width:auto;padding:5px 6px;font-size:13px">${opts.map(([v,l])=>`<option value="${v}" ${String(x[f])===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
+     return `<div class="cvrow"><div class="row" style="gap:8px;align-items:center"><label class="row grow" style="gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-cvon="${ix}" ${x.on?'checked':''}> ${ix+1}. ${CVK[x.k]}</label><button class="mini" data-a="cvup" data-ix="${ix}" aria-label="Move ${CVK[x.k]} up" ${ix?'':'disabled'}>&#8593;</button></div>
+       ${x.on?`<div class="row" style="gap:6px;flex-wrap:wrap">${sel('align',[['left','Left'],['center','Center'],['right','Right']])}${sel('size',Object.entries(CVSZ).map(([k,v])=>[k,(x.k==='photo'?'Photo ':x.k==='logo'?'Logo ':'Text ')+v.l.toLowerCase()]))}${sel('gap',Object.entries(CVGAP).map(([k,v])=>[k,'Space above: '+v.l.toLowerCase()]))}</div>`:''}</div>`}).join('')}
+   <div class="muted" style="margin-top:6px">Company logo (same logo for every template)</div>
    <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:48px;max-width:140px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label>${REP.logo?'<button class="btn small" data-a="logodel">Remove</button>':''}</div>
-   <input type="file" id="logo_in" data-logo accept="image/*" hidden>
-   ${REP.logo?`<div class="muted">Logo size</div>${seg('logoSize',Object.entries(LOGO).map(([k,v])=>[k,v.l]))}`:''}</div>
+   <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
   <div class="card"><b>Text size</b><div class="muted">Size of all text in the report: headings, comments, notes and the cover grow or shrink together</div>
    ${seg('text',Object.entries(TEXT).map(([k,v])=>[k,`${v.l}<small>${v.sub}</small>`]))}
    <div class="muted">Each comment can also have its own size: tap Aa on a comment.</div></div>
@@ -1477,26 +1489,17 @@ async function exportWord(insp){
   const addr=[inf.address,inf.city].filter(Boolean).join(', ');
   const inspectorName=inf.inspector||REP.inspectorName;
 
-  /* ---- Page 1: cover (layout chosen in Report design) ---- */
-  const CV=COVERS[D.cover]?D.cover:'classic',C=(o,kids)=>new Paragraph({alignment:AlignmentType.CENTER,...o,children:kids});
-  let logoP=null;if(REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let w=200,h=LOGO[D.logoSize]?.h||100;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>440){h=Math.round(h*440/w);w=440}}catch(e){}
-    logoP=C({spacing:{after:200}},[new ImageRun({type:/png/.test(lg.blob.type)?'png':'jpg',data:await lg.blob.arrayBuffer(),transformation:{width:w,height:h}})])}}
-  let photoP=C({spacing:{after:500}},[]);if(insp.cover){const ph=await DB.get('photos',insp.cover);if(ph)photoP=C({spacing:{after:320}},[await fit(ph.blob,CV==='photo'?680:640,CV==='photo'?560:480)])}
-  const coP=REP.company?C({spacing:{after:60}},[new TextRun({text:REP.company.toUpperCase(),bold:true,color:MUTED,size:Z(22),characterSpacing:40})]):null;
-  const titleP=C({spacing:{after:280}},[new TextRun({text:'HOME INSPECTION REPORT',bold:true,color:NAVY,size:Z(52),characterSpacing:30})]);
-  const addrP=[C({spacing:{after:60}},[new TextRun({text:inf.address||'',bold:true,size:Z(40),color:INK})]),...(inf.city?[C({spacing:{after:280}},[new TextRun({text:inf.city,size:Z(28),color:INK})])]:[])];
-  const metaP=[...(inf.client?[C({spacing:{after:60}},[new TextRun({text:'Prepared for ',color:MUTED,size:Z(26)}),new TextRun({text:inf.client,bold:true,size:Z(26)})])]:[]),
-    C({spacing:{after:400}},[new TextRun({text:'Inspection date ',color:MUTED,size:Z(26)}),new TextRun({text:fmtDate(inf.date),bold:true,size:Z(26)})])];
-  const contact=[inspectorName&&`Inspector: ${inspectorName}`,REP.license&&`License #${REP.license}`,REP.phone,REP.email,REP.website].filter(Boolean);
-  const ctP=contact.length?C({border:{top:{style:BorderStyle.SINGLE,size:6,color:NAVY,space:8}}},[new TextRun({text:contact.join('   |   '),size:Z(20),color:MUTED})]):null;
-  let cover;
-  if(CV==='photo')cover=[logoP,photoP,titleP,...addrP,...metaP,ctP];
-  else if(CV==='banner'){const band1=C({spacing:{after:0},shading:{type:ShadingType.CLEAR,fill:NAVY,color:'auto'}},[new TextRun({text:' ',size:Z(20)})]);
-    const bt=C({spacing:{after:0},shading:{type:ShadingType.CLEAR,fill:NAVY,color:'auto'}},[new TextRun({text:'HOME INSPECTION REPORT',bold:true,color:'FFFFFF',size:Z(48),characterSpacing:30})]);
-    const bc=C({spacing:{after:360},shading:{type:ShadingType.CLEAR,fill:NAVY,color:'auto'}},[new TextRun({text:REP.company?REP.company.toUpperCase():' ',bold:true,color:'FFFFFF',size:Z(22),characterSpacing:40})]);
-    cover=[band1,bt,bc,logoP,photoP,kvTable([['Property',[inf.address,inf.city].filter(Boolean).join(', ')],['Client',inf.client],['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName]].filter(x=>x[1])),new Paragraph({spacing:{after:300},children:[]}),ctP]}
-  else cover=[logoP,coP,titleP,photoP,...addrP,...metaP,ctP];
-  cover=cover.filter(Boolean);
+  /* ---- Page 1: cover (parts, order, alignment and sizes from Report design) ---- */
+  const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT};const cover=[];
+  for(const x of cvOf(D)){if(!x.on)continue;const o={alignment:AL[x.align]||AlignmentType.CENTER,spacing:{before:Math.round((CVGAP[x.gap]?.in||0)*1440),after:80}};
+    if(x.k==='logo'&&REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let h=Math.round((CVLOGO[x.size]||1)*96),w=h*2;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>650){h=Math.round(h*650/w);w=650}}catch(e){}
+      cover.push(new Paragraph({...o,children:[new ImageRun({type:/png/.test(lg.blob.type)?'png':'jpg',data:await lg.blob.arrayBuffer(),transformation:{width:w,height:h}})]}))}}
+    else if(x.k==='photo'&&insp.cover){const ph=await DB.get('photos',insp.cover);if(ph)cover.push(new Paragraph({...o,children:[await fit(ph.blob,Math.round((CVPHOTO[x.size]||6)*96),Math.round(7*96))]}))}
+    else if(['address','client','date'].includes(x.k)){const sz=Math.round(CVPT[x.k]*2*(CVSZ[x.size]?.k||1));
+      if(x.k==='address'&&(inf.address||inf.city))cover.push(new Paragraph({...o,children:[new TextRun({text:inf.address||'',bold:true,size:sz,color:INK}),...(inf.city?[new TextRun({text:inf.city,bold:true,size:sz,color:INK,break:inf.address?1:0})]:[])]}));
+      if(x.k==='client'&&inf.client)cover.push(new Paragraph({...o,children:[new TextRun({text:'Prepared for ',size:sz,color:MUTED}),new TextRun({text:inf.client,bold:true,size:sz,color:INK})]}));
+      if(x.k==='date'&&inf.date)cover.push(new Paragraph({...o,children:[new TextRun({text:'Inspection date ',size:sz,color:MUTED}),new TextRun({text:fmtDate(inf.date),bold:true,size:sz,color:INK})]}))}}
+  if(!cover.length)cover.push(new Paragraph(''));
 
   /* ---- Page 2: overview ---- */
   const OV=await overviewOf(insp);
@@ -1573,21 +1576,14 @@ async function backupBlob(){
   const settings=[];for(const id of ['report','fieldopts','palette']){const r=await DB.get('settings',id);if(r)settings.push(r)}
   return new Blob([JSON.stringify({format:'field-inspector/backup',version:1,exportedAt:new Date().toISOString(),templates:tpls,inspections:ins,settings,photos})],{type:'application/json'})}
 /* ---------- PDF report: a print layout that mirrors the Word report; the phone/PC print screen saves it as PDF (works offline) ---------- */
-async function coverHTML(inf,coverPid,D,{sample}={}){const A='#'+D.accent,cv=COVERS[D.cover]?D.cover:'classic',insp_=inf.inspector||REP.inspectorName;
-  const logo=REP.logo?`<img class="plogo" src="${await photoURL(REP.logo)}" alt="Company logo" style="max-height:${LOGO[D.logoSize]||LOGO.M}px">`:'';
-  const photo=coverPid?`<img class="pcimg${cv==='photo'?' big':''}" src="${await photoURL(coverPid)}" alt="">`:sample?`<img class="pcimg" src="${SAMPLE_PH}" alt="">`:'<div style="height:1.2in"></div>';
-  const contact=[insp_&&`Inspector: ${insp_}`,REP.license&&`License #${REP.license}`,REP.phone,REP.email,REP.website].filter(Boolean);
-  const co=REP.company?`<div class="pco">${esc(REP.company.toUpperCase())}</div>`:'',title=`<div class="ptitle" style="color:${A}">HOME INSPECTION REPORT</div>`;
-  const addr=`<div class="paddr">${esc(inf.address||'')}</div>${inf.city?`<div class="pcity">${esc(inf.city)}</div>`:''}`;
-  const meta=`${inf.client?`<div class="pmeta"><span>Prepared for</span> <b>${esc(inf.client)}</b></div>`:''}<div class="pmeta"><span>Inspection date</span> <b>${esc(fmtDate(inf.date))}</b></div>`;
-  const ct=contact.length?`<div class="pcontact" style="border-color:${A}">${contact.map(esc).join('&nbsp;&nbsp;|&nbsp;&nbsp;')}</div>`:'';
-  let h;
-  if(cv==='photo')h=logo+photo+title+addr+meta+ct;
-  else if(cv==='banner'){const rows=[['Property',[inf.address,inf.city].filter(Boolean).join(', ')],['Client',inf.client],['Inspection date',fmtDate(inf.date)],['Inspector',insp_]].filter(x=>x[1]);
-    h=`<div class="pbanner" style="background:${A}"><div class="ptitle" style="color:#fff;margin:0">HOME INSPECTION REPORT</div>${REP.company?`<div style="color:#fff;opacity:.85;letter-spacing:.12em;font-weight:700">${esc(REP.company.toUpperCase())}</div>`:''}</div>
-      ${logo}${photo}<table class="pkv pcvtbl">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>${ct}`}
-  else h=logo+co+title+photo+addr+meta+ct;
-  return `<section class="pcover pc-${cv}">${h}</section>`}
+async function coverHTML(inf,coverPid,D,{sample}={}){let h='';
+  for(const x of cvOf(D)){if(!x.on)continue;const st=`text-align:${x.align};margin-top:${CVGAP[x.gap]?.in||0}in`;
+    if(x.k==='logo'){if(REP.logo)h+=`<div style="${st}"><img src="${await photoURL(REP.logo)}" alt="Company logo" style="height:${CVLOGO[x.size]||1}in;max-width:100%;object-fit:contain;display:inline-block"></div>`}
+    else if(x.k==='photo'){const src=coverPid?await photoURL(coverPid):sample?SAMPLE_PH:'';if(src)h+=`<div style="${st}"><img src="${src}" alt="" style="width:${CVPHOTO[x.size]||6}in;max-width:100%;max-height:7in;object-fit:contain;display:inline-block"></div>`}
+    else{const v=x.k==='address'?[inf.address,inf.city].filter(Boolean).join('<br>'):x.k==='client'?(inf.client||''):fmtDate(inf.date);const pt=CVPT[x.k]*(CVSZ[x.size]?.k||1);
+      const lab=x.k==='client'?'Prepared for ':x.k==='date'?'Inspection date ':'';
+      if(v)h+=`<div style="${st};font-size:${pt.toFixed(1)}pt;line-height:1.25">${lab?`<span style="color:#5f6b77">${lab}</span>`:''}<b>${x.k==='address'?v.split('<br>').map(esc).join('<br>'):esc(v)}</b></div>`}}
+  return `<section class="pcover">${h}</section>`}
 const RATE_DEF=[['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.'],['Not inspected','Not inspected due to access, conditions or scope. Reason given in the comments.'],['Not present','Not present at this property.']];
 async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
   const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
@@ -1817,6 +1813,7 @@ $app.addEventListener('click',async e=>{
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo');break}
   case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';go('repset');break;
   case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';go('design');break;
+  case 'cvup':{const D=designFrom(S.tpl),a=cvOf(D),ix=+b.dataset.ix;[a[ix-1],a[ix]]=[a[ix],a[ix-1]];D.cv=a;S.tpl.design=D;await rerender();break}
   case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
   case 'dz':{const D=designFrom(S.tpl);let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;D[b.dataset.k]=v;S.tpl.design=D;await rerender();break}
   case 'dzup':{const D=designFrom(S.tpl),k=+b.dataset.ix;if(k>0)[D.order[k-1],D.order[k]]=[D.order[k],D.order[k-1]];S.tpl.design=D;await rerender();break}
@@ -1946,6 +1943,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
     try{const bm=await createImageBitmap(f);const k=Math.min(1,800/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}
     const id='logo-'+uid();await DB.put('photos',{id,blob,ref:true});if(REP.logo)await DB.del('photos',REP.logo);REP.logo=id;saveRepSoon();S.logoURL=await photoURL(id);t.value='';await rerender();toast('Logo added');return}
+  if(t.dataset.cvon!==undefined||t.dataset.cv!==undefined){const D=designFrom(S.tpl),a=cvOf(D);if(t.dataset.cvon!==undefined)a[+t.dataset.cvon].on=t.checked;else{const [ix,f]=t.dataset.cv.split(':');a[+ix][f]=t.value}D.cv=a;S.tpl.design=D;await rerender();return}
   if(t.dataset.walk!==undefined){const D=designFrom(S.tpl);D.walk=t.checked;S.tpl.design=D;OPEN.add('tov');await rerender();return}
   if(t.dataset.agattach!==undefined){S.insp.agreement.attach=t.checked;await saveInsp();toast(t.checked?'Agreement will be added to reports':'Agreement left out of reports');return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
