@@ -167,7 +167,17 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .report .rp{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:6px}
 .report .rp img{width:100%;border-radius:4px}
 .tblwrap{overflow-x:auto}
+#pdfroot{display:none}
+.pdfdoc{border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35}
+.pdfdoc .rgrid img{aspect-ratio:auto;object-fit:contain;max-height:3.4in}.pdfdoc .pbreak{break-before:page}.pdfdoc .ritem{break-inside:avoid}.pdfdoc .rband{break-after:avoid}.pdfdoc img{break-inside:avoid}
+.pcover{text-align:center;padding-top:.2in}.pco{font-weight:700;color:#5f6b77;letter-spacing:.15em;font-size:1em}.ptitle{font-weight:800;font-size:2.3em;letter-spacing:.06em;margin:.1in 0 .25in}
+.pcimg{max-width:100%;max-height:4.6in;object-fit:contain;margin:0 auto .3in;display:block}.paddr{font-weight:700;font-size:1.8em}.pcity{font-size:1.25em;margin-bottom:.25in}
+.pmeta{font-size:1.15em;margin:.04in 0}.pmeta span{color:#5f6b77}.pcontact{border-top:1.5px solid;margin-top:.35in;padding-top:.1in;color:#5f6b77;font-size:.9em}
+.pkv{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:.92em}.pkv th,.pkv td{border-top:1px solid #d5dbe2;border-bottom:1px solid #d5dbe2;padding:4px 7px;text-align:left;vertical-align:top}.pkv th{background:#eef1f4;font-weight:700;width:22%}.pkv4 th{width:16%}
+.ph2{font-size:1.15em;margin:14px 0 6px}.pwalk{margin:16px 0;padding:8px 10px;border:1.5px solid #A86A00;background:#FFF4D6}.prich>div{margin:0 0 4px}.pmuted{color:#5f6b77;margin:4px 0 8px}
+.psum{margin:4px 0 8px;padding-left:20px}.psum li{margin:3px 0}.pfig{margin:8px auto;text-align:center}.pfig img{max-width:70%;max-height:3.2in}.pfig figcaption{color:#5f6b77;font-style:italic;font-size:.85em}
 @media print{
+  body.printing>*:not(#pdfroot){display:none!important} body.printing #pdfroot{display:block}
   .top,.stickybar,.noprint{display:none!important}
   body{background:#fff;color:#000} main{padding:0;max-width:none}
   .report{border:0;padding:0}
@@ -911,7 +921,7 @@ function vInspection(){
   <button class="btn block" data-a="addsec">+ Add a room or area (Kitchen 2, Bathroom 3…)</button>
   <h2>General notes</h2>
   <div class="card"><textarea id="gnotes" data-gnotes placeholder="Overall comments, limitations, areas not accessible…">${esc(i.notes||'')}</textarea></div>
-  <div class="row"><button class="btn primary grow" data-a="word">Word report</button><button class="btn primary grow" data-a="export">Save file for PC</button></div>
+  <div class="row"><button class="btn primary grow" data-a="word">Word report</button>${EMBEDDED?'':'<button class="btn primary grow" data-a="pdf">PDF report</button>'}<button class="btn primary grow" data-a="export">Save file for PC</button></div>
   <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
   <button class="btn danger" data-a="delinsp">Delete inspection</button>
   </main>`;
@@ -1529,6 +1539,43 @@ async function backupBlob(){
   for(const p of await DB.all('photos'))photos[p.id]=await photoOut(p);
   const settings=[];for(const id of ['report','fieldopts','palette']){const r=await DB.get('settings',id);if(r)settings.push(r)}
   return new Blob([JSON.stringify({format:'field-inspector/backup',version:1,exportedAt:new Date().toISOString(),templates:tpls,inspections:ins,settings,photos})],{type:'application/json'})}
+/* ---------- PDF report: a print layout that mirrors the Word report; the phone/PC print screen saves it as PDF (works offline) ---------- */
+const RATE_DEF=[['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.'],['Not inspected','Not inspected due to access, conditions or scope. Reason given in the comments.'],['Not present','Not present at this property.']];
+async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
+  const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
+  const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
+  const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
+  const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;
+  const contact=[insp_&&`Inspector: ${insp_}`,REP.license&&`License #${REP.license}`,REP.phone,REP.email,REP.website].filter(Boolean);
+  let h=`<section class="pcover">${REP.company?`<div class="pco">${esc(REP.company.toUpperCase())}</div>`:''}<div class="ptitle" style="color:${A}">HOME INSPECTION REPORT</div>
+    ${insp.cover?`<img class="pcimg" src="${await photoURL(insp.cover)}" alt="">`:'<div style="height:1.5in"></div>'}
+    <div class="paddr">${esc(inf.address||'')}</div>${inf.city?`<div class="pcity">${esc(inf.city)}</div>`:''}
+    ${inf.client?`<div class="pmeta"><span>Prepared for</span> <b>${esc(inf.client)}</b></div>`:''}<div class="pmeta"><span>Inspection date</span> <b>${esc(fmtDate(inf.date))}</b></div>
+    ${contact.length?`<div class="pcontact" style="border-color:${A}">${contact.map(esc).join('&nbsp;&nbsp;|&nbsp;&nbsp;')}</div>`:''}</section>`;
+  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
+  h+=`<section class="pbreak">${bandHTML('Inspection Overview',D)}<div class="prich">${runsHTML(OV.introR)}</div>${ovr}
+    ${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}
+    ${h2('How items are rated')}${kv4(RATE_DEF)}
+    ${OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
+  if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(it.rating===rk)list.push([s,it]);if(!list.length)continue;
+      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name)}.</b> ${(it.picked||[]).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>`).join(' ')} ${esc((it.notes||'').replace(/\n/g,' '))}</li>`).join('')}</ul>`}
+    h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
+      ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
+  else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;
+  for(const s of insp.sections)h+=`<section class="${D.newPage?'pbreak':''}">${await sectionHTML(s,D)}</section>`;
+  return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||''}}
+const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
+async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
+  toast('Preparing PDF…');const {html,addr,company}=await pdfHTML(insp);
+  document.getElementById('pdfroot')?.remove();document.getElementById('pdfpage')?.remove();
+  const root=document.createElement('div');root.id='pdfroot';root.innerHTML=html;document.body.appendChild(root);
+  const st=document.createElement('style');st.id='pdfpage';st.textContent=`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}@page:first{@top-right{content:none}@bottom-center{content:none}}`;
+  document.head.appendChild(st);
+  await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+  const oldTitle=document.title;document.title=`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report`;
+  const done=()=>{document.title=oldTitle;root.remove();st.remove();document.body.classList.remove('printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);
+  document.body.classList.add('printing');setTimeout(()=>window.print(),60)}
+const inf_date=i=>i.info.date||today();
 async function exportAll(){toast('Making backup…');await saveBlob(`field-inspector-backup ${today()}.json`,await backupBlob(),'application/json');localSet('lastbackup',String(Date.now()))}
 /* ---------- Backups ----------
    Phone: a reminder on the home screen when there are changes not backed up for a day, with one-tap backup.
@@ -1602,7 +1649,7 @@ $app.addEventListener('click',async e=>{
   case 'sec':S.sec=+b.dataset.ix;go('sec');break;
   case 'info':go('info');break;
   case 'report':go('report');break;
-  case 'print':window.print();break;
+  case 'print':case 'pdf':await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
   case 'prev':case 'next':await saveInsp();S.sec+=a==='next'?1:-1;render();scrollTo(0,0);break;
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();
     const card=document.getElementById('it_'+it.id);card.className=`card item r-${it.rating}`;
