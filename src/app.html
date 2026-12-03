@@ -155,6 +155,8 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .overlay{position:fixed;inset:0;background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
+.bkst{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.bkst button{flex:1;min-width:150px;display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;line-height:1.25}
+.bkst b{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--na)}.bkdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--na)}.bkdot.ok{background:var(--ok)}.bkdot.warn{background:var(--warn)}.bkdot.bad{background:var(--bad)}
 .banner{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:13px}
 .empty{text-align:center;padding:24px 10px;color:var(--ink-2)}
 /* Report */
@@ -842,6 +844,7 @@ async function vHome(){
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.c.D?`<span class="pill bad">${st.c.D} D</span>`:''}</div></button>`}).join('');
   return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?`<button class="iconbtn${Sync.state==='busy'?' spin':''}" data-a="syncnow" aria-label="Sync now">&#10227;</button>`:''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>')+
   `<main>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
+  <div class="bkst" data-bkst>${await bkStatus()}</div>
   ${await backupBanner()}
   <button class="btn primary block" data-a="new">+ New inspection</button>
   <h2>Inspections</h2>
@@ -908,14 +911,14 @@ async function saveFopts(){await DB.put('settings',{id:'fieldopts',map:FOPTS})}
 const localGet=k=>{try{return localStorage.getItem('fi_'+k)}catch(e){return null}};
 const localSet=(k,v)=>{try{localStorage.setItem('fi_'+k,v)}catch(e){}};
 
-function vInspection(){
+async function vInspection(){
   const i=S.insp,st=stats(i);
   const secs=S.secEdit?i.sections.map((s,ix)=>`<div class="li" style="cursor:default"><div class="grow t">${esc(s.name)}</div>
      <button class="mini" data-a="secup" data-ix="${ix}" aria-label="Move ${esc(s.name)} up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" style="color:var(--bad)">&times;</button></div>`).join(''):
    i.sections.map((s,ix)=>{const ss=secStats(s);return `<button class="li" data-a="sec" data-ix="${ix}">
    <div class="grow"><div class="t">${esc(s.name)}</div><div class="prog" style="margin-top:6px"><i style="width:${ss.total?ss.done/ss.total*100:0}%"></i></div></div>
    <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.photos?'':'<span class="pill warn" title="No photos in this section">No photos</span>'}${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button>`}).join('');
-  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>
+  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main><div class="bkst" data-bkst>${await bkStatus()}</div>
   <div class="card"><div class="row"><div class="grow"><b>${st.pct}% complete</b> <span class="muted">${st.done} of ${st.total} items rated</span></div></div>
   <div class="prog"><i style="width:${st.pct}%"></i></div>
   <div class="row">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.short} ${st.c[r.k]}</span>`).join('')}</div></div>
@@ -1784,7 +1787,19 @@ const DBK={
     if(Date.now()-l<BK.mins()*60e3-5000||(await BK.lastChange())<=l)return;this.busy=1;
     try{await this.run()}catch(e){console.warn('drive backup',e)}finally{this.busy=0}}
 };
-const bkTick=()=>{BK.auto();SNAP.auto();DBK.auto()};
+/* Backup indicator: last local and last cloud backup, shown on the home and inspection screens and refreshed every minute */
+async function bkStatus(){if(EMBEDDED)return '';const chg=await BK.lastChange(),int=BK.mins()*60e3;
+  const lvl=t=>!t?'bad':chg<=t?'ok':Date.now()-t<Math.max(2*int,15*60e3)?'ok':Date.now()-t<86400e3?'warn':'bad';
+  let lt,lw;const dir=BK.can()?await BK.dir():null;
+  if(dir){lt=BK.last();lw=localGet('bkpaused')==='1'?'Paused, tap to allow':lt?'Folder '+agoText(lt):'Not saved yet'}
+  else if(BK.can()){lt=BK.last();lw='No folder chosen · '+(lt?'file '+agoText(lt):'tap to set up')}
+  else{lt=SNAP.last();const f=BK.last();lw=(lt?'In app '+agoText(lt):'Not saved yet')+' · file '+(f?agoText(f):'never')}
+  let ll=dir&&localGet('bkpaused')==='1'?'warn':lvl(lt);
+  let cw,cl;if(!Sync.cid()){cw='Not set up yet';cl='na'}else if(!DBK.on()){cw='Off, tap to connect';cl='na'}else if(!DBK.token()){cw='Sign-in needed'+(DBK.last()?' · last '+agoText(DBK.last()):'');cl='warn'}else{cw=DBK.last()?'Drive '+agoText(DBK.last()):'Not saved yet';cl=lvl(DBK.last())}
+  const it=(lab,w,l)=>`<button type="button" data-a="menu"><span class="bkdot ${l==='na'?'':l}"></span><span><b>${lab}</b>${esc(w)}</span></button>`;
+  return it('Local backup',lw,ll)+it('Cloud backup',cw,cl)}
+async function bkStatusRefresh(){const els=document.querySelectorAll('[data-bkst]');if(!els.length)return;const h=await bkStatus();for(const el of els)el.innerHTML=h}
+const bkTick=async()=>{await Promise.all([BK.auto(),SNAP.auto(),DBK.auto()]);bkStatusRefresh()};
 const agoText=t=>{if(!t)return 'never';const m=Math.floor((Date.now()-t)/60e3);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d===1?'yesterday':d+' days ago'};
 const whenText=t=>{const d=new Date(t),n=new Date();const tm=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(d.toDateString()===n.toDateString())return 'Today '+tm;const y=new Date(n-86400e3);if(d.toDateString()===y.toDateString())return 'Yesterday '+tm;return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+' '+tm};
 async function backupBanner(){if(EMBEDDED)return '';
