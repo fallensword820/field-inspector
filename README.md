@@ -20,3 +20,13 @@ Offline home inspection app (installable web app) for an Android phone and a Win
 
 - **Inspection sync**: with the company Google account connected (Office settings), inspections, photos, templates and report settings sync between every device that is signed in. It can be turned off per device in Office settings.
 - **Email signing**: `src/signing.gs` is a small Google Apps Script web app that runs in the company account. The app copies it with a private key filled in (Office settings → Email signing → Copy setup script). Clients get a "Review and sign" email from the company Gmail and sign on their phone. Both the client and the company get a signed copy by email, and the job and inspection show the agreement as signed. `node build.mjs` embeds the script in the app.
+
+## How sync stays safe
+
+- An inspection is only saved when something in it changed, so opening one on another device never makes that copy "newer".
+- Each record remembers the version it last sent or received (`_base`). If two devices both change the same inspection before syncing, the other device's version is kept as a separate copy ("Other device's version"). The inspection screen shows both versions, so the user can keep one. Nothing is overwritten silently.
+- Each device is locked to the company Google account. The first sign-in asks "is this the company account?", and any other account is turned away after that.
+- The Google sign-in is renewed on the next tap when it has under 10 minutes left.
+- The home screen shows how many changes are waiting to send.
+- **Space on this device** (More): inspections that are fully sent to Google can be removed from a device, either by hand or automatically after 30, 60, 90 or 180 days. They download again when tapped under "In Google Drive only".
+- Drive is listed in full once every 6 hours. Otherwise only files changed in the last few minutes are listed.
