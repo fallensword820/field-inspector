@@ -212,9 +212,11 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .tg .tcol{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--line) 47px,var(--line) 48px)}
 .tg .tcol.today{background-color:color-mix(in srgb,var(--accent) 6%,transparent)}
 .tg .thr{position:relative;font-size:10px;color:var(--ink-2);text-align:right;padding-right:4px}.tg .thr span{position:absolute;right:4px;transform:translateY(-50%)}
-.tg .tev{all:unset;box-sizing:border-box;position:absolute;border-radius:6px;padding:3px 4px;font-size:11px;line-height:1.25;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.6)}
+.tg .tev{all:unset;box-sizing:border-box;position:absolute;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:left;border-radius:6px;padding:3px 4px;font-size:11px;line-height:1.25;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.6)}
 .tg .tev b{display:block;font-size:11px}.tg .tev.cx{opacity:.5;text-decoration:line-through}
 .flash{animation:flash 1.2s ease}@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.calbody{touch-action:pan-y;will-change:transform}
+.tg.w7 .tev{padding:2px;font-size:10px}.tg.w7 .tev b{font-size:10px}.tg.w7 .tgh b{font-size:16px}.tg.w7 .thr{font-size:9px}
 .tg .tnow{position:absolute;left:0;right:0;border-top:2px solid var(--bad);z-index:2}
 .mgrid .dow{background:var(--surface-2);font-size:11px;font-weight:700;text-align:center;padding:4px 0;color:var(--ink-2)}
 .mday{background:var(--surface);min-height:72px;padding:3px;display:flex;flex-direction:column;gap:2px;cursor:pointer;border:0;font:inherit;color:inherit;text-align:left;min-width:0;align-items:stretch}
@@ -976,6 +978,21 @@ function go(view,extra={}){S.stack.push({view:S.view,sec:S.sec});Object.assign(S
 function back(fromPop){
   if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
   delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec} render();}
+/* ---------- Calendar: step and swipe ---------- */
+function calNav(n){const C=S.cal;if(!C)return;const d=parseYmd(C.day);if(C.mode==='month'){const m=new Date(d.getFullYear(),d.getMonth()+n,1);C.day=ymd(m)}else{d.setDate(d.getDate()+(C.mode==='3day'?3:7)*n);C.day=ymd(d)}}
+let SW=null,swipedAt=0;
+$app.addEventListener('pointerdown',e=>{if(S.view!=='sched'||e.button>0)return;const el=e.target.closest('#calbody');if(!el)return;SW={x:e.clientX,y:e.clientY,el,id:e.pointerId,dx:0,lock:null}});
+$app.addEventListener('pointermove',e=>{if(!SW||e.pointerId!==SW.id)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
+  if(SW.lock===null&&Math.hypot(dx,dy)>10)SW.lock=Math.abs(dx)>Math.abs(dy)*1.2?'x':'y';
+  if(SW.lock==='x'){SW.dx=dx;SW.el.style.transition='none';SW.el.style.transform=`translateX(${dx}px)`;SW.el.style.opacity=String(1-Math.min(.5,Math.abs(dx)/SW.el.offsetWidth))}});
+async function swipeEnd(e){if(!SW||e.pointerId!==SW.id)return;const s=SW;SW=null;if(s.lock!=='x')return;swipedAt=Date.now();
+  const W=s.el.offsetWidth||400;if(e.type==='pointercancel'||Math.abs(s.dx)<Math.min(70,W*.18)){s.el.style.transition='transform .2s,opacity .2s';s.el.style.transform='';s.el.style.opacity='';return}
+  const dir=s.dx<0?1:-1;s.el.style.transition='transform .16s ease-in,opacity .16s';s.el.style.transform=`translateX(${-dir*W}px)`;s.el.style.opacity='0';await new Promise(r=>setTimeout(r,160));
+  calNav(dir);await render();const nb=document.getElementById('calbody');
+  if(nb){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}}
+$app.addEventListener('pointerup',swipeEnd);$app.addEventListener('pointercancel',swipeEnd);
+/* A swipe that ends on a job or a day must not also open it */
+document.addEventListener('click',e=>{if(Date.now()-swipedAt<350&&e.target.closest('#calbody')){e.preventDefault();e.stopImmediatePropagation()}},true);
 /* ---------- Unsaved changes: ask before leaving a screen that has a Save button ---------- */
 const LSNAP={};
 const jstr=(o,skip)=>JSON.stringify(o,(k,v)=>skip.includes(k)?undefined:v);
@@ -1792,30 +1809,28 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[]}
     const dl=by.get(C.day)||[];
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
      <h2 id="daylist">${esc(longDay(C.day))}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`}
-  else if(C.mode==='3day'){const days=[0,1,2].map(k=>{const x=new Date(d);x.setDate(d.getDate()+k);return ymd(x)});
-    const e=parseYmd(days[2]);label=`${d.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
+  else{const wk=C.mode==='week',s0=new Date(d);if(wk)s0.setDate(d.getDate()-d.getDay());
+    const days=Array.from({length:wk?7:3},(_,k)=>{const x=new Date(s0);x.setDate(s0.getDate()+k);return ymd(x)});
+    const e=parseYmd(days[days.length-1]);label=`${s0.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
     const mins=hm=>{const [h,m]=(hm||'09:00').split(':').map(Number);return h*60+(m||0)};let h0=7,h1=19;
     for(const k of days)for(const j of by.get(k)||[]){const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
     h1=Math.min(h1,24);const PX=48,H=(h1-h0)*PX;
     let cols='';for(const k of days){const js=by.get(k)||[],lane=[],ends=[];
       for(const j of js){const a=mins(j.start);let l=ends.findIndex(x=>x<=a);if(l<0){l=ends.length;ends.push(0)}ends[l]=a+(+j.dur||180);lane.push(l)}
       const n=Math.max(1,ends.length);let now='';if(k===t){const m=new Date().getHours()*60+new Date().getMinutes();if(m>=h0*60&&m<=h1*60)now=`<div class="tnow" style="top:${(m-h0*60)/60*PX}px"></div>`}
-      cols+=`<div class="tcol${k===t?' today':''}" style="height:${H}px">${now}${js.map((j,ix)=>{const a=mins(j.start),c=inspColor(j.insp);
-        return `<button class="tev${j.status==='cancelled'?' cx':''}" data-a="o-job" data-id="${j.id}" style="top:${(a-h0*60)/60*PX+1}px;height:${Math.max(22,(+j.dur||180)/60*PX-2)}px;left:calc(${lane[ix]*100/n}% + 2px);width:calc(${100/n}% - 4px);background:${c};color:${inkOn(c)}"><b>${esc(tShort(j.start))} ${esc(j.address||'')}</b>${esc((j.client&&j.client.name)||'')}${inspById(j.insp)?' · '+esc(inspById(j.insp).name):''}</button>`}).join('')}</div>`}
+      cols+=`<div class="tcol${k===t?' today':''}" style="height:${H}px">${now}${js.map((j,ix)=>{const a=mins(j.start),c=inspColor(j.insp),who=(j.client&&j.client.name)||'';
+        const txt=wk?`<b>${esc(tShort(j.start))}</b>${esc(who.split(' ').slice(-1)[0]||j.address||'')}`:`<b>${esc(tShort(j.start))} ${esc(j.address||'')}</b>${esc(who)}${inspById(j.insp)?' · '+esc(inspById(j.insp).name):''}`;
+        return `<button class="tev${j.status==='cancelled'?' cx':''}" data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(j.address||'')+' '+who)}" style="top:${(a-h0*60)/60*PX+1}px;height:${Math.max(22,(+j.dur||180)/60*PX-2)}px;left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${c};color:${inkOn(c)}">${txt}</button>`}).join('')}</div>`}
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
-    body=`<div class="tg"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}">${x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
-     <div>${hrs}</div>${cols}</div><div class="muted" style="margin-top:6px">Tap a job to open it. Tap a day to see it on the month.</div>`}
-  else{const s=new Date(d);s.setDate(d.getDate()-d.getDay());const e=new Date(s);e.setDate(s.getDate()+6);
-    label=`${s.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
-    for(let k=0;k<7;k++){const x=new Date(s);x.setDate(s.getDate()+k);const key=ymd(x),js=by.get(key)||[];
-      body+=`<div class="wday${key===t?' today':''}"><button class="wdh" data-a="o-day" data-d="${key}">${esc(longDay(key))}${key===t?' · Today':''}</button>${js.length?`<div class="list">${js.map(j=>jobLi(j)).join('')}</div>`:'<div class="muted" style="padding:2px 4px 6px">Nothing booked</div>'}</div>`}}
+    body=`<div class="tg${wk?' w7':''}" style="grid-template-columns:${wk?'32px':'38px'} repeat(${days.length},minmax(0,1fr))"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}">${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
+     <div>${hrs}</div>${cols}</div><div class="muted" style="margin-top:6px">Tap a job to open it. Tap a day to see its list. Slide left or right for the next or previous ${wk?'week':'3 days'}.</div>`}
   const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(all.some(j=>!inspById(j.insp))?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
   return oTop('Schedule')+`<main>${await oBanner()}
    ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.hide.includes(x.id)?'':' on'}" data-a="o-ifilt" data-id="${x.id}" style="${C.hide.includes(x.id)?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
    <div class="calhead"><button class="iconbtn" data-a="o-nav" data-v="-1" aria-label="Previous">&#8249;</button><b class="grow" style="text-align:center">${esc(label)}</b><button class="iconbtn" data-a="o-nav" data-v="1" aria-label="Next">&#8250;</button></div>
    <div class="row"><div class="seg grow"><button class="${C.mode==='month'?'on':''}" data-a="o-mode" data-v="month">Month</button><button class="${C.mode==='week'?'on':''}" data-a="o-mode" data-v="week">Week</button><button class="${C.mode==='3day'?'on':''}" data-a="o-mode" data-v="3day">3 days</button><button data-a="o-today">Today</button></div></div>
    <label class="row muted" style="gap:6px;justify-content:flex-end;margin-top:-4px"><input type="checkbox" data-ocx ${C.cx?'checked':''}> Show cancelled</label>
-   ${body}</main>
+   <div id="calbody" class="calbody">${body}</div></main>
    <nav class="stickybar"><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
 async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: scheduling works here, but Google Calendar and Maps need the installed app.</div>';
   if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar. <button class="linkbtn" data-a="o-offset" style="font-size:13px">Set it up in Office settings</button></div>`;
@@ -2019,10 +2034,10 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-gdisc':if(await ask('Disconnect this device from the company Google account? Jobs stay on this device but stop syncing and stop going to Google Calendar.','Disconnect')){OG.off();await rerender()}break;
   case 'o-mode':C.mode=b.dataset.v;render();break;
   case 'o-today':{C.day=today();await render();
-    const el=C.mode==='month'?document.getElementById('daylist'):C.mode==='week'?document.querySelector('.wday.today'):document.querySelector('.tg');
+    const el=C.mode==='month'?document.getElementById('daylist'):document.querySelector('.tg');
     if(el){const top=el.getBoundingClientRect().top+scrollY-(document.querySelector('header.top')||{offsetHeight:60}).offsetHeight-10;scrollTo({top:Math.max(0,top),behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}
     toast('Today: '+longDay(C.day));break}
-  case 'o-nav':{const d=parseYmd(C.day),n=+b.dataset.v;if(C.mode==='month'){const m=new Date(d.getFullYear(),d.getMonth()+n,1);C.day=ymd(m)}else{d.setDate(d.getDate()+(C.mode==='3day'?3:7)*n);C.day=ymd(d)}render();break}
+  case 'o-nav':calNav(+b.dataset.v);render();break;
   case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='month'}await rerender();break;
   case 'o-ifilt':{const id=b.dataset.id,i=C.hide.indexOf(id);if(i<0)C.hide.push(id);else C.hide.splice(i,1);await rerender();break}
   case 'o-newjob':S.job=newJob(C.day&&C.day>=today()?C.day:today());S.jobNew=true;S.jobDirty=false;go('job');break;
