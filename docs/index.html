@@ -200,6 +200,24 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
   .report{border:0;padding:0}
   .report h4{break-after:avoid} .report tr{break-inside:avoid}
 }
+/* Office: schedule, jobs, receipts */
+.calhead{display:flex;align-items:center;gap:6px}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mgrid .dow{background:var(--surface-2);font-size:11px;font-weight:700;text-align:center;padding:4px 0;color:var(--ink-2)}
+.mday{background:var(--surface);min-height:72px;padding:3px;display:flex;flex-direction:column;gap:2px;cursor:pointer;border:0;font:inherit;color:inherit;text-align:left;min-width:0;align-items:stretch}
+.mday.out{background:var(--surface-2);color:var(--ink-2)}.mday.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+.mday .dn{font-size:12px;font-weight:700;align-self:flex-start;padding:0 5px;border-radius:999px}.mday.today .dn{background:var(--accent);color:var(--accent-ink)}
+.evb{font-size:10.5px;line-height:1.3;border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.evb.cx{opacity:.45;text-decoration:line-through}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
+.jobli.cx{opacity:.6}.jobli.cx .t{text-decoration:line-through}
+.wday{display:flex;flex-direction:column;gap:6px}.wdh{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;padding:6px 2px 0}.wday.today .wdh{color:var(--accent)}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}
+.svc{display:flex;gap:6px;align-items:center}.svc input{min-width:0}
+.jsum{display:flex;flex-direction:column;gap:4px;background:var(--surface-2);border-radius:10px;padding:10px}.sumrow{display:flex;justify-content:space-between;gap:8px}
+.sumrow.tot{font-weight:800;font-size:17px;border-top:1px solid var(--line);padding-top:6px}.price{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rch{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:2px solid #16324f;padding-bottom:10px}
+.rct{width:100%;border-collapse:collapse;margin-top:12px}.rct th,.rct td{padding:6px 7px;border-bottom:1px solid #d5dbe2;text-align:left}.rct thead th{background:#eef1f4}.rct .rtot td{font-weight:800}
+.rstamp{margin:18px auto 0;width:max-content;border:3px solid;padding:6px 18px;font-weight:800;font-size:1.4em;letter-spacing:.1em;border-radius:6px;transform:rotate(-4deg)}.rstamp.ok{color:#2e7d4f}.rstamp.due{color:#b3261e}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -662,12 +680,12 @@ const itemBase=it=>it.base||it.name.replace(/\s+\d+$/,'');
 const baseName=s=>s.base||s.name.replace(/\s+\d+$/,'');
 
 /* ---------- Storage (IndexedDB, falls back to memory) ---------- */
-const DB={db:null,mem:{templates:new Map(),inspections:new Map(),photos:new Map(),settings:new Map()},
+const DB={db:null,mem:{templates:new Map(),inspections:new Map(),photos:new Map(),settings:new Map(),clients:new Map(),realtors:new Map(),jobs:new Map()},
   async open(){
     try{
       this.db=await new Promise((res,rej)=>{
-        const r=indexedDB.open('field-inspector',2);
-        r.onupgradeneeded=()=>{const d=r.result;for(const s of ['templates','inspections','photos','settings'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})};
+        const r=indexedDB.open('field-inspector',3);
+        r.onupgradeneeded=()=>{const d=r.result;for(const s of ['templates','inspections','photos','settings','clients','realtors','jobs'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})};
         r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
     }catch(e){this.db=null}
     try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -856,6 +874,7 @@ async function vHome(){
   `<main>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
   <div class="bkst" data-bkst>${await bkStatus()}</div>
   ${await backupBanner()}
+  ${await todayCard()}
   <button class="btn primary block" data-a="new">+ New inspection</button>
   <h2>Inspections</h2>
   <div class="list">${items||'<div class="empty">No inspections yet. Tap <b>New inspection</b> to start one.</div>'}</div>
@@ -1305,6 +1324,7 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
     ${snaps.length?snaps.map(r=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow">${whenText(r.t)}<span class="muted" style="display:block">${(r.inspections||[]).length} inspections, ${(r.templates||[]).length} templates${r.why?' · '+esc(r.why):''}</span></span><button class="btn small" data-a="snaprestore" data-id="${r.id}">Restore</button></div>`).join(''):'<div class="muted">None yet. The first one is made after your next change.</div>'}
    </details></div>`}
 async function vMenu(){return topbar('More')+`<main>
+  <button class="btn block" data-a="o-offset">Office settings (inspectors, services, prices, Google Calendar)</button>
   <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
   <button class="btn block" data-a="templates">Edit templates</button>
   <div class="card"><b>Pre-typed comment order</b><div class="row">
@@ -1336,7 +1356,495 @@ function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
    Google asks the app to reconnect about once an hour. When the top of the home screen says "tap ⟳", tap it once to continue.</div></div>
   </main>`}
 
-const VIEWS={agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};
+/* ---------- Office: clients, real estate agents, scheduling, fees, payments, Google Calendar and Google Maps ----------
+   Everyone in the office signs in to the one company Google account. Clients, agents, jobs and office settings are
+   kept on each device and synced through that account's hidden app folder in Google Drive (files named o/<store>/<id>),
+   separately from inspection sync. Each inspector gets their own Google Calendar in the company account, in their color.
+   Jobs are made in the app and copied to Google Calendar. A job moved or deleted in Google Calendar is updated in the app. */
+const OFF0={id:'office',address:'',mapsKey:'',dur:180,start:'09:00',inspectors:[],
+  services:[{id:'svc-home',name:'Home inspection',price:400},{id:'svc-radon',name:'Radon test',price:150},{id:'svc-sewer',name:'Sewer scope',price:200},{id:'svc-pd',name:'Pre-drywall inspection',price:300}],
+  tiers:[{miles:25,fee:0},{miles:40,fee:35},{miles:60,fee:75}],stepMiles:10,stepFee:25};
+let OFF=JSON.parse(JSON.stringify(OFF0));
+const loadOff=r=>{OFF=Object.assign(JSON.parse(JSON.stringify(OFF0)),r||{});for(const k of ['inspectors','services','tiers'])if(!Array.isArray(OFF[k]))OFF[k]=[]};
+let offTimer=null;const saveOffSoon=()=>{clearTimeout(offTimer);offTimer=setTimeout(saveOff,500)};
+async function saveOff(){clearTimeout(offTimer);await DB.put('settings',OFF);OS.soon()}
+const ICOL=['#1f5fa8','#2e7d4f','#c55a11','#6a3fa0','#00796b','#b3261e','#9c6500','#1a2f6b','#c2185b','#546e7a'];
+const PAYM=['Square','PayPal','Cash','Check','Other'];
+const pad2=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const parseYmd=s=>{const [y,m,d]=String(s||today()).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const t12=hm=>{if(!hm)return '';let [h,m]=hm.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return `${h}:${pad2(m)} ${ap}`};
+const tShort=hm=>{if(!hm)return '';let [h,m]=hm.split(':').map(Number);const ap=h>=12?'p':'a';h=h%12||12;return h+(m?':'+pad2(m):'')+ap};
+const jobStart=j=>{const [h,m]=(j.start||'09:00').split(':').map(Number);const d=parseYmd(j.date);d.setHours(h,m,0,0);return d};
+const jobEnd=j=>new Date(jobStart(j).getTime()+(+j.dur||180)*6e4);
+const localISO=d=>`${ymd(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`;
+const longDay=s=>parseYmd(s).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
+const shortDay=s=>parseYmd(s).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+const money=n=>{n=Math.round((+n||0)*100)/100;return (n<0?'-$':'$')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})};
+const durText=m=>{m=+m||0;const h=Math.floor(m/60),r=m%60;return (h?h+' hr':'')+(h&&r?' ':'')+(r?r+' min':'')||'0 min'};
+const inspById=id=>OFF.inspectors.find(x=>x.id===id);
+const inspColor=id=>(inspById(id)||{}).color||'#5f6b77';
+const inkOn=hex=>isLight(String(hex||'#5f6b77').replace('#',''))?'#111':'#fff';
+const devId=()=>{let d=localGet('dev');if(!d){d=uid();localSet('dev',d)}return d};
+
+/* Travel fee: "up to N miles costs $X" bands, then optionally $Y for every Z miles (or part of) past the last band */
+function travelFee(mi){if(mi===''||mi==null||isNaN(+mi))return 0;mi=+mi;const t=[...OFF.tiers].filter(x=>x.miles!==''&&!isNaN(+x.miles)).sort((a,b)=>a.miles-b.miles);
+  for(const x of t)if(mi<=+x.miles)return +x.fee||0;
+  const last=t[t.length-1]||{miles:0,fee:0};if(!(+OFF.stepMiles>0)||!(+OFF.stepFee))return +last.fee||0;
+  return (+last.fee||0)+Math.ceil((mi-last.miles)/OFF.stepMiles-1e-9)*(+OFF.stepFee)}
+const has=v=>v!==''&&v!=null&&!isNaN(+v);
+const jobSub=j=>(j.services||[]).reduce((s,x)=>s+(+x.price||0),0);
+const jobTravel=j=>has(j.travelManual)?+j.travelManual:travelFee(j.miles);
+const jobCalc=j=>jobSub(j)+jobTravel(j);
+const jobTotal=j=>has(j.priceManual)?+j.priceManual:jobCalc(j);
+const jobPaid=j=>{const p=j.pay||{};return p.status==='paid'?(has(p.amount)?+p.amount:jobTotal(j)):p.status==='partial'?(+p.amount||0):0};
+const jobDue=j=>Math.max(0,Math.round((jobTotal(j)-jobPaid(j))*100)/100);
+const payPill=j=>{const p=(j.pay||{}).status;return p==='paid'?'<span class="pill ok">Paid</span>':p==='partial'?'<span class="pill warn">Part paid</span>':'<span class="pill bad">Unpaid</span>'};
+const addrOf=j=>[j.address,j.city].filter(Boolean).join(', ');
+const rcptNo=j=>'R-'+String(j.date||'').replace(/-/g,'').slice(2)+'-'+String(j.id).slice(-4).toUpperCase();
+
+/* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
+async function putO(s,r){await DB.put(s,r);OS.soon()}
+async function delO(s,id){await OS.tomb(s,id);await DB.del(s,id,true);OS.soon()}
+
+/* ---------- Google sign-in for the office (company account): Drive app folder + Calendar ---------- */
+const OG={
+  SCOPES:['https://www.googleapis.com/auth/drive.appdata','https://www.googleapis.com/auth/calendar'],
+  on(){return localGet('ogon')==='1'&&!!Sync.cid()},
+  token(){try{const t=JSON.parse(localGet('otok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
+  acct:()=>localGet('oacct')||'',
+  async connect(){if(!Sync.cid())throw new Error('Paste the Google Client ID first.');await Sync.loadGIS();
+    const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:this.SCOPES.join(' '),
+      callback:x=>{if(!x||!x.access_token)return rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed'));
+        if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(x,...this.SCOPES))return rej(new Error('On the Google screen, tick both boxes (Calendar and app data) so scheduling can work.'));res(x)},
+      error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
+      tc.requestAccessToken({prompt:this.on()?'':'consent'})});
+    localSet('otok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('ogon','1');
+    try{const j=await (await this.api('https://www.googleapis.com/calendar/v3/calendars/primary?fields=id')).json();if(j.id)localSet('oacct',j.id)}catch(e){}},
+  off(){try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('otok','');localSet('ogon','')},
+  async api(url,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in needed'),{auth:1});
+    const r=await fetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.body&&typeof o.body==='string'?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});
+    if(r.status===401){localSet('otok','');throw Object.assign(new Error('Google sign-in needed'),{auth:1})}
+    if(o.soft&&(r.status===404||r.status===410))return r;
+    if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`Google error ${r.status}${m?': '+m:''}`)}
+    return r},
+  label(){if(EMBEDDED)return 'Preview · saved in this preview only';if(!this.on())return 'Not connected to Google · saved on this device';if(OS.busy)return 'Syncing with Google…';
+    if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return 'Google sign-in needed · tap ⟳';if(OS.err)return 'Sync problem · tap ⟳ to retry';
+    const l=OS.last();return l?'Synced with Google '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'}
+};
+
+/* ---------- Office sync through the company Drive app folder ---------- */
+const OSTORES=['settings','clients','realtors','jobs'];
+const OS={busy:false,again:false,timer:null,err:'',changed:false,
+  last:()=>+localGet('olast')||0,
+  soon(ms=6000){if(EMBEDDED||!OG.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
+  async tomb(s,id){const t=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
+  show(){for(const el of document.querySelectorAll('[data-ost]'))el.textContent=OG.label();for(const b of document.querySelectorAll('[data-a="o-sync"]'))b.classList.toggle('spin',this.busy)},
+  async list(){const out=[];let pt='';
+    do{const j=await (await OG.api('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)'+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
+      out.push(...(j.files||[]).filter(f=>f.name.startsWith('o/')));pt=j.nextPageToken}while(pt);return out},
+  async up(name,obj,u,fid){const B='fo'+uid();const meta=fid?{appProperties:{u}}:{name,parents:['appDataFolder'],appProperties:{u}};
+    const body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(obj)}\r\n--${B}--`;
+    await OG.api('https://www.googleapis.com/upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body})},
+  async down(fid){return (await OG.api('https://www.googleapis.com/drive/v3/files/'+fid+'?alt=media')).json()},
+  async rm(fid){await OG.api('https://www.googleapis.com/drive/v3/files/'+fid,{method:'DELETE',soft:1})},
+  async pass(){const R=new Map();
+    for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}R.set(f.name,{fid:f.id,u:+(f.appProperties||{}).u||0})}
+    const lt=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};let T={};const tf=R.get('o/deleted.json');
+    if(tf){try{T=(await this.down(tf.fid))||{}}catch(e){T={}}}
+    let dirty=false;for(const [k,v] of Object.entries(lt.map))if(!(T[k]>=v)){T[k]=v;dirty=true}
+    const jobs=[];
+    for(const s of OSTORES){const loc=new Map();for(const r of await DB.all(s)){if(s==='settings'&&r.id!=='office')continue;loc.set(r.id,r._u||1)}
+      const pre='o/'+s+'/',ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(pre))ids.add(n.slice(pre.length));
+      for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get('o/'+key),ru=rf?rf.u:undefined,dt=T[key];
+        if(dt&&dt>=Math.max(lu||0,ru||0)){if(lu!==undefined){await DB.del(s,id,true);this.changed=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
+        if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(async()=>{const r=await DB.get(s,id);if(r)await this.up('o/'+key,r,String(r._u||1),rf&&rf.fid)});
+        else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{const rec=await this.down(rf.fid);const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;
+          rec._u=ru;await DB.put(s,rec,true);this.changed=true;if(s==='settings')loadOff(rec)})}}
+    let i=0;await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(i<jobs.length)await jobs[i++]()}));
+    if(dirty||(!tf&&Object.keys(T).length))await this.up('o/deleted.json',T,String(Date.now()),tf&&tf.fid);
+    await DB.put('settings',{id:'_otomb',map:T},true)},
+  async run(){if(EMBEDDED||!OG.on())return;if(this.busy){this.again=true;return}
+    if(!navigator.onLine||!OG.token()){this.show();return}
+    this.busy=true;this.changed=false;this.show();
+    try{await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err=''}
+    catch(e){this.err=e.message||String(e);console.warn('office sync',e)}
+    finally{this.busy=false;this.show()}
+    if(this.changed){const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+      if(!busy&&['sched','crm','home','offset'].includes(S.view))rerender()}
+    if(this.again){this.again=false;this.soon(1500)}}
+};
+
+/* ---------- Google Calendar: one calendar per inspector, in their color ---------- */
+const CAL={
+  base:'https://www.googleapis.com/calendar/v3/',
+  tz:()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){return 'America/Indiana/Indianapolis'}},
+  evURL(cal,id){return this.base+'calendars/'+encodeURIComponent(cal)+'/events'+(id?'/'+encodeURIComponent(id):'')},
+  /* Make each inspector's calendar once, and keep its name, color and sharing up to date */
+  async inspectors(){let ch=false;
+    for(const ins of OFF.inspectors){if(!ins.name)continue;
+      if(!ins.calId){const tag='fi-ins:'+ins.id;
+        const l=await (await OG.api(this.base+'users/me/calendarList?minAccessRole=owner&maxResults=250')).json();
+        const ex=(l.items||[]).find(c=>(c.description||'').includes(tag));
+        ins.calId=ex?ex.id:(await (await OG.api(this.base+'calendars',{method:'POST',body:JSON.stringify({summary:ins.name+' · Inspections',description:'Field Inspector schedule for '+ins.name+' ('+tag+')',timeZone:this.tz()})})).json()).id;
+        ins.calDirty=true;ch=true}
+      if(ins.calDirty){
+        await OG.api(this.base+'calendars/'+encodeURIComponent(ins.calId),{method:'PATCH',body:JSON.stringify({summary:ins.name+' · Inspections'})});
+        await OG.api(this.base+'users/me/calendarList/'+encodeURIComponent(ins.calId)+'?colorRgbFormat=true',{method:'PATCH',body:JSON.stringify({backgroundColor:ins.color,foregroundColor:inkOn(ins.color),selected:true})});
+        ins.calDirty=false;ch=true}
+      const em=(ins.share||'').trim().toLowerCase();
+      if(em&&ins.shared!==em&&/^\S+@\S+\.\S+$/.test(em)){
+        await OG.api(this.base+'calendars/'+encodeURIComponent(ins.calId)+'/acl?sendNotifications=true',{method:'POST',body:JSON.stringify({role:'reader',scope:{type:'user',value:em}})});
+        ins.shared=em;ch=true}}
+    if(ch){await DB.put('settings',OFF);OS.changed=true}},
+  body(j){const ins=inspById(j.insp),c=j.client||{},r=j.realtor||{},p=j.pay||{};
+    const svc=(j.services||[]).map(x=>`${x.name||'Item'} ${money(x.price)}`).join(', ');
+    const desc=[c.name&&`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`,r.name&&`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`,
+      svc&&`Services: ${svc}`,has(j.miles)&&`Travel: ${j.miles} mi · ${money(jobTravel(j))}`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
+      j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',j.notes&&`Notes: ${j.notes}`,ins&&`Inspector: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean).join('\n');
+    return {summary:`Inspection: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,location:addrOf(j),description:desc,
+      start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}},
+  async push(j){const ins=inspById(j.insp),want=j.status!=='cancelled'&&ins&&ins.calId&&j.date;
+    if(!want){if(j.ev)await OG.api(this.evURL(j.ev.cal,j.ev.id),{method:'DELETE',soft:1});j.ev=null}
+    else{const cal=ins.calId;
+      if(j.ev&&j.ev.cal!==cal){const r=await OG.api(this.evURL(j.ev.cal,j.ev.id)+'/move?destination='+encodeURIComponent(cal),{method:'POST',soft:1});j.ev=r.ok?{cal,id:j.ev.id}:null}
+      if(j.ev){const r=await OG.api(this.evURL(cal,j.ev.id),{method:'PATCH',soft:1,body:JSON.stringify({...this.body(j),status:'confirmed'})});if(!r.ok)j.ev=null}
+      if(!j.ev){const f=await (await OG.api(this.evURL(cal)+'?privateExtendedProperty='+encodeURIComponent('fiJob='+j.id))).json();const ex=(f.items||[])[0];
+        if(ex){await OG.api(this.evURL(cal,ex.id),{method:'PATCH',body:JSON.stringify(this.body(j))});j.ev={cal,id:ex.id}}
+        else{const e=await (await OG.api(this.evURL(cal),{method:'POST',body:JSON.stringify(this.body(j))})).json();j.ev={cal,id:e.id}}}}
+    j.calDirty=false;await DB.put('jobs',j)},
+  async flush(){let n=0;for(const j of await DB.all('jobs'))if(j.calDirty){const ins=inspById(j.insp);if(ins&&!ins.calId&&j.status!=='cancelled')continue;await this.push(j);n++}if(n)OS.changed=true;return n},
+  /* Bring back changes made in Google Calendar: a job dragged to a new time or calendar, or deleted */
+  async pull(){const seen=new Map();
+    for(const ins of OFF.inspectors){if(!ins.calId)continue;const k='opull_'+ins.calId,since=+localGet(k)||0,t0=Date.now();let pt='';
+      do{const u=this.evURL(ins.calId)+'?showDeleted=true&maxResults=250&singleEvents=true'+(since?'&updatedMin='+encodeURIComponent(new Date(since-120000).toISOString()):'&timeMin='+encodeURIComponent(new Date(Date.now()-120*864e5).toISOString()))+(pt?'&pageToken='+encodeURIComponent(pt):'');
+        const r=await OG.api(u,{soft:1});if(!r.ok){if(r.status===404){ins.calId='';ins.shared='';await DB.put('settings',OFF)}break}
+        const j=await r.json();for(const ev of j.items||[]){const id=ev.extendedProperties&&ev.extendedProperties.private&&ev.extendedProperties.private.fiJob;if(!id)continue;
+          const prev=seen.get(id);if(!prev||(prev.ev.status==='cancelled'&&ev.status!=='cancelled'))seen.set(id,{ev,ins})}
+        pt=j.nextPageToken}while(pt);
+      localSet(k,String(t0))}
+    for(const [id,{ev,ins}] of seen){const j=await DB.get('jobs',id);if(!j)continue;if((Date.parse(ev.updated)||0)<=(j._u||0)+3000)continue;
+      if(ev.status==='cancelled'){if(j.ev&&j.ev.id===ev.id&&j.ev.cal===ins.calId&&j.status!=='cancelled'){j.status='cancelled';j.ev=null;await DB.put('jobs',j);OS.changed=true}continue}
+      const s=new Date(ev.start.dateTime||ev.start.date+'T09:00:00'),e=new Date(ev.end.dateTime||ev.end.date+'T12:00:00');
+      Object.assign(j,{date:ymd(s),start:`${pad2(s.getHours())}:${pad2(s.getMinutes())}`,dur:Math.max(15,Math.round((e-s)/6e4)),insp:ins.id,ev:{cal:ins.calId,id:ev.id},status:'booked'});
+      await DB.put('jobs',j);OS.changed=true}}
+};
+
+/* ---------- Google Maps: driving miles from the office ---------- */
+async function driveMiles(dest){const key=(OFF.mapsKey||'').trim();
+  if(!key)throw new Error('Add the Google Maps key in Office settings first, or type the miles.');
+  if(!OFF.address)throw new Error('Add the office address in Office settings first.');
+  if(!navigator.onLine)throw new Error('No signal. Type the miles for now.');
+  const r=await fetch('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'routes.distanceMeters,routes.duration'},
+    body:JSON.stringify({origin:{address:OFF.address},destination:{address:dest},travelMode:'DRIVE',units:'IMPERIAL'})});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error('Google Maps: '+((j.error&&j.error.message)||'error '+r.status));
+  const rt=j.routes&&j.routes[0];if(!rt||rt.distanceMeters==null)throw new Error('Google Maps could not find a driving route to that address.');
+  return {miles:Math.round(rt.distanceMeters/1609.344*10)/10,mins:Math.round((parseInt(rt.duration)||0)/60)}}
+
+/* ---------- Views ---------- */
+const oStatus=()=>`<span class="sub" data-ost>${esc(OG.label())}</span>`;
+const oTop=(title,right='')=>topbar(title,'x','back',`${OG.on()&&!EMBEDDED?`<button class="iconbtn${OS.busy?' spin':''}" data-a="o-sync" aria-label="Sync with Google now">&#10227;</button>`:''}${right}`).replace(/<span class="sub">x<\/span>/,oStatus());
+function jobLi(j,showDate){const ins=inspById(j.insp),c=j.client||{},col=inspColor(j.insp),cx=j.status==='cancelled';
+  return `<button class="li jobli${cx?' cx':''}" data-a="o-job" data-id="${j.id}" style="border-left:6px solid ${col}">
+   <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(j.address||'(no address)')}</div>
+   <div class="muted">${[c.name,ins?ins.name:'No inspector',(j.services||[]).map(x=>x.name).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div></div>
+   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${cx?'<span class="pill na">Cancelled</span>':`<span class="count">${money(jobTotal(j))}</span>${payPill(j)}`}${!cx&&j.agree&&j.agree.at?'<span class="pill ok">Signed</span>':''}</div></button>`}
+async function todayCard(){const t=today(),list=(await DB.all('jobs')).filter(j=>j.date===t&&j.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  return `<div class="row"><button class="btn grow primary" data-a="o-sched">&#128197; Schedule</button><button class="btn grow" data-a="o-crm">&#128101; Clients &amp; agents</button></div>
+   ${list.length?`<h2>Today</h2><div class="list">${list.map(j=>jobLi(j)).join('')}</div>`:''}`}
+
+async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[]});
+  const all=await DB.all('jobs'),vis=j=>!C.hide.includes(j.insp||'none')&&(C.cx||j.status!=='cancelled');
+  const by=new Map();for(const j of all)if(vis(j)){if(!by.has(j.date))by.set(j.date,[]);by.get(j.date).push(j)}
+  for(const l of by.values())l.sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  const d=parseYmd(C.day),t=today();let body='',label='';
+  if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});
+    let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
+      cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===C.day?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
+       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>`<span class="evb${j.status==='cancelled'?' cx':''}" style="background:${inspColor(j.insp)};color:${inkOn(inspColor(j.insp))}">${esc(tShort(j.start))} ${esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
+    const dl=by.get(C.day)||[];
+    body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
+     <h2>${esc(longDay(C.day))}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`}
+  else{const s=new Date(d);s.setDate(d.getDate()-d.getDay());const e=new Date(s);e.setDate(s.getDate()+6);
+    label=`${s.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
+    for(let k=0;k<7;k++){const x=new Date(s);x.setDate(s.getDate()+k);const key=ymd(x),js=by.get(key)||[];
+      body+=`<div class="wday${key===t?' today':''}"><button class="wdh" data-a="o-day" data-d="${key}">${esc(longDay(key))}${key===t?' · Today':''}</button>${js.length?`<div class="list">${js.map(j=>jobLi(j)).join('')}</div>`:'<div class="muted" style="padding:2px 4px 6px">Nothing booked</div>'}</div>`}}
+  const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(all.some(j=>!inspById(j.insp))?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
+  return oTop('Schedule')+`<main>${await oBanner()}
+   ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.hide.includes(x.id)?'':' on'}" data-a="o-ifilt" data-id="${x.id}" style="${C.hide.includes(x.id)?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
+   <div class="calhead"><button class="iconbtn" data-a="o-nav" data-v="-1" aria-label="Previous">&#8249;</button><b class="grow" style="text-align:center">${esc(label)}</b><button class="iconbtn" data-a="o-nav" data-v="1" aria-label="Next">&#8250;</button></div>
+   <div class="row"><div class="seg grow"><button class="${C.mode==='month'?'on':''}" data-a="o-mode" data-v="month">Month</button><button class="${C.mode==='week'?'on':''}" data-a="o-mode" data-v="week">Week</button><button data-a="o-today">Today</button></div>
+    <label class="row muted" style="gap:6px"><input type="checkbox" data-ocx ${C.cx?'checked':''}> Show cancelled</label></div>
+   ${body}</main>
+   <nav class="stickybar"><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
+async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: scheduling works here, but Google Calendar and Maps need the installed app.</div>';
+  if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar. <button class="linkbtn" data-a="o-offset" style="font-size:13px">Set it up in Office settings</button></div>`;
+  if(!OG.token())return `<div class="banner row" style="gap:8px"><span class="grow">Google asks the app to sign in again about once an hour.</span><button class="btn small primary" data-a="o-gconnect">Sign in</button></div>`;
+  return OS.err?`<div class="banner">Last sync had a problem: ${esc(OS.err)}</div>`:''}
+
+const newJob=date=>({id:'job-'+uid(),date:date||today(),start:OFF.start||'09:00',dur:+OFF.dur||180,insp:OFF.inspectors.length===1?OFF.inspectors[0].id:(localGet('myinsp')&&inspById(localGet('myinsp'))?localGet('myinsp'):''),
+  address:'',city:'',client:{name:'',phone:'',email:''},realtor:{name:'',email:'',phone:'',company:''},services:OFF.services.length?[{...OFF.services[0]}]:[],miles:'',travelManual:'',priceManual:'',
+  pay:{status:'unpaid',method:'',amount:'',date:'',note:''},notes:'',status:'booked',createdAt:Date.now()});
+function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.miles);
+  return `<div class="sumrow"><span>Services</span><span class="price">${money(jobSub(j))}</span></div>
+   <div class="sumrow"><span>Travel${has(j.miles)?` (${esc(j.miles)} mi)`:''}${has(j.travelManual)?' · set by hand':''}</span><span class="price">${money(tr)}</span></div>
+   ${has(j.priceManual)?`<div class="sumrow muted"><span>Calculated price</span><span class="price">${money(calc)}</span></div><div class="sumrow muted"><span>Adjustment</span><span class="price">${money(+j.priceManual-calc)}</span></div>`:''}
+   <div class="sumrow tot"><span>Total</span><span class="price">${money(jobTotal(j))}</span></div>
+   ${has(j.travelManual)&&has(j.miles)?`<div class="muted">The fee table says ${money(auto)} for ${esc(j.miles)} miles.</div>`:''}
+   ${jobPaid(j)?`<div class="sumrow"><span>Paid</span><span class="price">${money(jobPaid(j))}</span></div><div class="sumrow" style="font-weight:700"><span>Balance due</span><span class="price">${money(jobDue(j))}</span></div>`:''}`}
+const sugg=(list,q,a)=>{q=(q||'').trim().toLowerCase();if(q.length<2)return '';const m=list.filter(x=>(x.name||'').toLowerCase().includes(q)||(x.email||'').toLowerCase().includes(q)||(x.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'~')).slice(0,5);
+  return m.length?`<span class="muted" style="align-self:center">Saved:</span>`+m.map(x=>`<button type="button" class="qchip" data-a="${a}" data-id="${x.id}">${esc(x.name)}${x.company?' · '+esc(x.company):''}${x.phone?' · '+esc(x.phone):''}</button>`).join(''):''};
+async function vJob(){const j=S.job,ins=inspById(j.insp),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
+  const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
+  const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
+  return topbar(S.jobNew?'Book inspection':'Inspection job',j.address||'')+`<main>
+  ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
+  <div class="card"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
+   <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
+   <div class="f fld"><span>Inspector</span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${j.insp===x.id?' on':''}" data-a="o-jins" data-id="${x.id}" style="${j.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div>`
+     :'<div class="muted">Add your inspectors in Office settings so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset">Office settings</button></div>'}</div>
+   <div id="jclash">${await clashHTML(j)}</div></div>
+  <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
+   <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
+   <div class="muted" id="jmilesnote">${j.mins?`About ${durText(j.mins)} drive from the office. `:''}${OFF.mapsKey?'Miles fill in from Google Maps when you enter the address.':'Type the miles, or add a Google Maps key in Office settings to fill them in.'}</div></div>
+  <div class="card"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
+   <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>
+   ${j.clientId?`<div class="muted">Saved client. Changes here also update the client's card. <button class="linkbtn" data-a="o-cunlink">Make this a new client instead</button></div>`:''}</div>
+  <div class="card"><b>Real estate agent</b>${f('realtor.name','Name','text','Agent name')}<div class="qchips" id="rsugg"></div>
+   <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${f('realtor.company','Brokerage','text','optional')}
+   ${j.realtorId?`<div class="muted">Saved agent. <button class="linkbtn" data-a="o-runlink">Make this a new agent instead</button></div>`:''}</div>
+  <div class="card"><b>Services and price</b>
+   <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(j.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
+   ${(j.services||[]).map((x,ix)=>`<div class="svc"><input type="text" data-j="services.${ix}.name" value="${esc(x.name)}" placeholder="Item" class="grow" aria-label="Item name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-j="services.${ix}.price" data-num value="${esc(x.price)}" aria-label="Price for ${esc(x.name)}" style="width:100px"><button class="mini" data-a="o-lndel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>`).join('')}
+   <div class="grid2">${f('travelManual','Travel fee by hand (blank = from the fee table)','number','auto')}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
+   <div id="jsum" class="jsum">${jobSumHTML(j)}</div></div>
+  <div class="card"><b>Payment</b>
+   <div class="seg">${[['unpaid','Unpaid'],['partial','Part paid'],['paid','Paid']].map(([k,l])=>`<button class="${p.status===k?'on':''}" data-a="o-pay" data-v="${k}">${l}</button>`).join('')}</div>
+   ${p.status!=='unpaid'?`<div class="seg">${PAYM.map(m=>`<button class="${p.method===m?'on':''}" data-a="o-pm" data-v="${m}">${m}</button>`).join('')}</div>
+    <div class="grid2">${f('pay.amount','Amount paid','number',money(jobTotal(j)))}${f('pay.date','Date paid','date')}</div>${f('pay.note','Payment note (receipt or transaction number)','text','optional')}`:'<div class="muted">Mark it paid once the Square or PayPal payment comes in.</div>'}
+   <div class="row"><button class="btn grow" data-a="o-receipt">${p.status==='paid'?'Receipt':'Invoice / receipt'}</button><button class="btn grow" data-a="o-confirm">Email confirmation</button></div></div>
+  <div class="card"><b>Inspection and agreement</b>
+   <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
+   ${S.jobNew?'<div class="muted">Save the job first.</div>':insp?`<div class="row"><button class="btn grow" data-a="o-openinsp">Open inspection</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>`
+     :j.inspectionId?'<div class="muted">The inspection for this job was started on another device.</div>':`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button><button class="btn grow" data-a="o-signnow">Have client sign now</button></div>
+     <div class="muted">Fills in the address, client, date, inspector and fee for you.</div>`}</div>
+  <div class="card"><label class="f">Notes (lockbox, access, pets…)<textarea data-j="notes" rows="3">${esc(j.notes||'')}</textarea></label></div>
+  ${S.jobNew?'':`<div class="row"><button class="btn grow" data-a="o-jcancel">${j.status==='cancelled'?'Restore job':'Cancel job'}</button><button class="btn danger" data-a="o-jdel">Delete</button></div>`}
+  ${j.ev&&!S.jobNew?`<div class="muted">On Google Calendar${ins?' in '+esc(ins.name)+"'s calendar":''}.${j.calDirty?' Changes are waiting to sync.':''}</div>`:''}
+  </main><nav class="stickybar"><button class="btn" data-a="back">Close</button><button class="btn primary" data-a="o-jsave">${S.jobNew?'Book it':'Save'}</button></nav>`}
+async function clashHTML(j){if(!j.insp||!j.date||j.status==='cancelled')return '';const a=jobStart(j),b=jobEnd(j);
+  const c=(await DB.all('jobs')).filter(x=>x.id!==j.id&&x.insp===j.insp&&x.date===j.date&&x.status!=='cancelled'&&jobStart(x)<b&&jobEnd(x)>a);
+  return c.length?`<div class="banner">${esc(inspById(j.insp).name)} already has ${c.map(x=>`${t12(x.start)}–${t12(localISO(jobEnd(x)).slice(11,16))} at ${x.address||'(no address)'}`).map(esc).join('; ')}.</div>`:''}
+
+/* Clients and agents */
+async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.all('jobs');
+  const list=(await DB.all(tab)).filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  const key=tab==='clients'?'clientId':'realtorId';
+  const rows=list.map(x=>{const js=jobs.filter(j=>j[key]===x.id&&j.status!=='cancelled');return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
+    <div class="muted">${[x.company,x.phone,x.email].filter(Boolean).map(esc).join(' · ')}</div></div><div style="text-align:right"><span class="count">${js.length} job${js.length===1?'':'s'}</span>${tab==='realtors'&&js.length?`<div class="count">${money(js.reduce((s,j)=>s+jobTotal(j),0))}</div>`:''}</div></button>`}).join('');
+  return oTop('Clients & agents')+`<main>
+   <div class="seg"><button class="${tab==='clients'?'on':''}" data-a="o-crmtab" data-v="clients">Clients</button><button class="${tab==='realtors'?'on':''}" data-a="o-crmtab" data-v="realtors">Real estate agents</button></div>
+   <input type="search" data-crmq value="${esc(S.crmQ||'')}" placeholder="Search by name, phone or email">
+   <button class="btn block" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button>
+   <div class="list">${rows||`<div class="empty">${q?'No match.':tab==='clients'?'No clients yet. They are added when you book an inspection.':'No agents yet. They are added when you book an inspection.'}</div>`}</div>
+   ${tab==='realtors'&&list.length?`<div class="muted">The number on the right is how many jobs each agent has sent you, and their total.</div>`:''}</main>`}
+async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='text')=>`<label class="f">${l}<input type="${t}" data-ct="${key}" value="${esc(r[key]||'')}"></label>`;
+  const js=S.contactNew?[]:(await DB.all('jobs')).filter(j=>j[isC?'clientId':'realtorId']===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const tel=(r.phone||'').replace(/[^\d+]/g,'');
+  return topbar(isC?'Client':'Real estate agent',r.name||'')+`<main><div class="card">${f('name','Name')}<div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${isC?'':f('company','Brokerage')}
+   <label class="f">Notes<textarea data-ct="notes" rows="3">${esc(r.notes||'')}</textarea></label>
+   ${tel||r.email?`<div class="row">${tel?`<a class="btn grow" href="tel:${esc(tel)}">Call</a><a class="btn grow" href="sms:${esc(tel)}">Text</a>`:''}${r.email?`<a class="btn grow" href="mailto:${esc(r.email)}">Email</a>`:''}</div>`:''}</div>
+   ${js.length?`<h2>Jobs (${js.length})</h2><div class="list">${js.map(j=>jobLi(j,true)).join('')}</div>`:''}
+   <div class="row"><button class="btn primary grow" data-a="o-csave">Save</button>${S.contactNew?'':'<button class="btn danger" data-a="o-cdel">Delete</button>'}</div></main>`}
+
+/* Office settings */
+function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
+  const ex=[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');
+  return oTop('Office settings')+`<main>
+  <div class="card"><b>Company Google account</b>
+   ${EMBEDDED?'<div class="muted">Google works in the installed app, not this preview.</div>':!Sync.cid()?`<div class="muted">Paste the Google Client ID from the one-time Google Cloud setup.</div><div class="row"><input id="gbcid" placeholder="ends in .apps.googleusercontent.com" style="flex:1;min-width:0" autocapitalize="off" spellcheck="false"><button class="btn" data-a="gbcid">Save</button></div>`
+    :OG.on()?`<div class="muted">Connected${OG.acct()?' as <b>'+esc(OG.acct())+'</b>':''}. <span data-ost>${esc(OG.label())}</span></div>${OS.err?`<div style="color:var(--bad)">${esc(OS.err)}</div>`:''}
+      <div class="row">${OG.token()?'<button class="btn grow" data-a="o-sync">Sync now</button>':'<button class="btn grow primary" data-a="o-gconnect">Sign in again</button>'}<button class="btn" data-a="o-gdisc">Disconnect</button></div>`
+    :`<div class="muted">Sign in with the <b>company</b> Google account on every phone and computer that books jobs. Clients, agents, jobs and these settings then stay the same on all of them, and jobs go on Google Calendar.</div><button class="btn primary block" data-a="o-gconnect">Connect company Google account</button>`}</div>
+  <div class="card"><b>Inspectors</b><div class="muted">Each inspector gets their own Google Calendar in this color. Add an inspector's own Gmail to have their calendar show on their phone too.</div>
+   ${OFF.inspectors.map((x,ix)=>`<div class="tplsec"><div class="row"><span class="dot" style="background:${x.color};width:22px;height:22px"></span><input type="text" class="grow" data-off="inspectors.${ix}.name" data-insp value="${esc(x.name)}" placeholder="Inspector name" aria-label="Inspector name"><button class="mini" data-a="o-idel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>
+     <div class="swrow">${ICOL.map(c=>`<button class="sw${x.color===c?' on':''}" style="background:${c}" data-a="o-icol" data-ix="${ix}" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-icolor="${ix}" value="${esc(x.color)}"></label></div>
+     <input type="email" data-off="inspectors.${ix}.share" value="${esc(x.share||'')}" placeholder="Their own Gmail (optional)" aria-label="Inspector's own email">
+     <div class="muted">${x.calId?'Google Calendar made'+(x.shared?', shared with '+esc(x.shared):''):'Calendar is made at the next sync'}</div>
+     <label class="row muted" style="gap:6px"><input type="radio" name="myinsp" data-myinsp="${x.id}" ${localGet('myinsp')===x.id?'checked':''}> This is me on this device (new jobs start with this inspector)</label></div>`).join('')}
+   <button class="btn block" data-a="o-iadd">+ Add inspector</button></div>
+  <div class="card"><b>Services and prices</b><div class="muted">Tap these when booking. You can still change a price on any job.</div>
+   ${OFF.services.map((x,ix)=>`<div class="svc"><input type="text" class="grow" data-off="services.${ix}.name" value="${esc(x.name)}" placeholder="Service" aria-label="Service name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-off="services.${ix}.price" data-num value="${esc(x.price)}" style="width:100px" aria-label="Price"><button class="mini" data-a="o-sup" data-ix="${ix}" aria-label="Move up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="o-sdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
+   <button class="btn block" data-a="o-sadd">+ Add service</button></div>
+  <div class="card"><b>Travel fee by distance</b>${o('address','Office address (miles are measured from here)','text','123 Main St, Town, IN 46000')}
+   ${OFF.tiers.map((x,ix)=>`<div class="svc"><span class="muted">Up to</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.miles" data-num value="${esc(x.miles)}" style="width:80px" aria-label="Miles"><span class="muted">miles:</span><span class="muted">$</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-tdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
+   <button class="btn block" data-a="o-tadd">+ Add a distance</button>
+   <div class="svc" style="flex-wrap:wrap"><span class="muted">Past the last distance, add $</span><input type="number" inputmode="decimal" data-off="stepFee" data-num value="${esc(OFF.stepFee)}" style="width:80px" aria-label="Extra fee"><span class="muted">for every</span><input type="number" inputmode="decimal" data-off="stepMiles" data-num value="${esc(OFF.stepMiles)}" style="width:70px" aria-label="Extra miles"><span class="muted">more miles</span></div>
+   <div class="muted" id="feeex">Examples: ${ex}</div></div>
+  <div class="card"><b>Google Maps (driving miles)</b><div class="muted">Paste the Maps key from Google Cloud. Without it, type the miles on each job.</div>
+   ${o('mapsKey','Google Maps key','text','AIza…','autocapitalize="off" spellcheck="false" autocomplete="off"')}
+   <div class="row"><input type="text" id="mtest" placeholder="Test address" class="grow" style="flex:1"><button class="btn" data-a="o-mtest">Test</button></div></div>
+  <div class="card"><b>Booking defaults</b><div class="grid2">${o('start','Usual start time','time')}<label class="f">Usual length<select data-off="dur" data-num>${[60,90,120,150,180,210,240,300].map(m=>`<option value="${m}" ${+OFF.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label></div></div>
+  </main>`}
+
+/* Receipt / invoice */
+async function receiptHTML(j){const p=j.pay||{},paid=p.status==='paid',c=j.client||{},r=j.realtor||{},ins=inspById(j.insp),logo=REP.logo?await photoURL(REP.logo):'';
+  const lines=(j.services||[]).map(x=>[x.name||'Service',+x.price||0]);if(jobTravel(j))lines.push([`Travel${has(j.miles)?` (${j.miles} miles)`:''}`,jobTravel(j)]);
+  if(has(j.priceManual)&&Math.abs(+j.priceManual-jobCalc(j))>.004)lines.push(['Price adjustment',+j.priceManual-jobCalc(j)]);
+  return `<div class="paper pdfdoc rcpt" style="font-size:11pt">
+   <div class="rch"><div>${logo?`<img src="${logo}" alt="" style="max-height:70px;max-width:220px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em">${esc(REP.company||REP.inspectorName||'')}</div>
+     <div class="pmuted" style="margin:0">${[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ')}${REP.license?'<br>License '+esc(REP.license):''}</div></div>
+    <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em">${paid?'RECEIPT':'INVOICE'}</div><div>No. ${esc(rcptNo(j))}</div><div>${esc(new Date().toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
+   <table class="pkv" style="margin-top:14px"><tr><th>Client</th><td>${esc(c.name||'')}${c.phone?'<br>'+esc(c.phone):''}${c.email?'<br>'+esc(c.email):''}</td></tr>
+    <tr><th>Property</th><td>${esc(addrOf(j))}</td></tr><tr><th>Inspection</th><td>${esc(longDay(j.date))}, ${esc(t12(j.start))}${ins?' · '+esc(ins.name):''}</td></tr>
+    ${r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}</table>
+   <table class="rct"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${lines.map(([n,v])=>`<tr><td>${esc(n)}</td><td style="text-align:right">${money(v)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr class="rtot"><td>Total</td><td style="text-align:right">${money(jobTotal(j))}</td></tr>
+     ${jobPaid(j)?`<tr><td>Paid${p.method?' by '+esc(p.method):''}${p.date?' on '+esc(fmtDate(p.date)):''}${p.note?' · '+esc(p.note):''}</td><td style="text-align:right">${money(-jobPaid(j))}</td></tr>`:''}
+     <tr class="rtot"><td>Balance due</td><td style="text-align:right">${money(jobDue(j))}</td></tr></tfoot></table>
+   <div class="rstamp ${jobDue(j)?'due':'ok'}">${jobDue(j)?(jobPaid(j)?'PARTLY PAID':'UNPAID'):'PAID IN FULL'}</div>
+   <div class="pmuted" style="text-align:center;margin-top:18px">Thank you for your business.</div></div>`}
+async function vReceipt(){const j=S.job;return topbar(j.pay&&j.pay.status==='paid'?'Receipt':'Invoice',j.address||'')+`<main>${await receiptHTML(j)}
+  <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="o-rpdf">Save PDF / print</button>'}<button class="btn grow" data-a="o-remail">Email to client</button>${navigator.share?'<button class="btn grow" data-a="o-rshare">Share</button>':''}</div>
+  <div class="muted">Email opens your mail app with the receipt written out. To attach the PDF instead, save the PDF first, then attach it.</div></main>`}
+function receiptText(j){const p=j.pay||{},paid=jobDue(j)===0;
+  const lines=(j.services||[]).map(x=>`  ${x.name||'Service'}: ${money(x.price)}`);if(jobTravel(j))lines.push(`  Travel${has(j.miles)?` (${j.miles} mi)`:''}: ${money(jobTravel(j))}`);
+  if(has(j.priceManual)&&Math.abs(+j.priceManual-jobCalc(j))>.004)lines.push(`  Price adjustment: ${money(+j.priceManual-jobCalc(j))}`);
+  return `${paid?'Receipt':'Invoice'} ${rcptNo(j)}\n${REP.company||''}\n\nClient: ${(j.client||{}).name||''}\nProperty: ${addrOf(j)}\nInspection: ${longDay(j.date)}, ${t12(j.start)}\n\n${lines.join('\n')}\n  Total: ${money(jobTotal(j))}\n`+
+    (jobPaid(j)?`  Paid${p.method?' by '+p.method:''}${p.date?' on '+fmtDate(p.date):''}: ${money(jobPaid(j))}\n`:'')+`  Balance due: ${money(jobDue(j))}\n\n${paid?'PAID IN FULL. ':''}Thank you for your business.\n${[REP.inspectorName,REP.phone,REP.email].filter(Boolean).join('\n')}`}
+
+/* ---------- Actions ---------- */
+const OVIEWS={sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,receipt:vReceipt};
+const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
+async function upsertContact(store,idKey,snap){if(!snap||!snap.name||!snap.name.trim())return;const j=S.job;
+  let rec=j[idKey]&&await DB.get(store,j[idKey]);
+  if(!rec){const all=await DB.all(store),nm=snap.name.trim().toLowerCase();rec=all.find(x=>(x.name||'').trim().toLowerCase()===nm&&((snap.email&&x.email===snap.email)||(snap.phone&&x.phone===snap.phone)||(!snap.email&&!snap.phone)))}
+  if(!rec)rec={id:(store==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()};
+  let ch=false;for(const [k,v] of Object.entries(snap))if(v&&rec[k]!==v){rec[k]=v;ch=true}
+  if(ch||!j[idKey])await putO(store,rec);j[idKey]=rec.id}
+async function fillMiles(quiet){const j=S.job,dest=addrOf(j);if(!j.address){if(!quiet)toast('Enter the address first');return}
+  try{if(!quiet)toast('Asking Google Maps…');const r=await driveMiles(dest);j.miles=r.miles;j.mins=r.mins;j.milesFor=dest;S.jobDirty=true;
+    const el=document.querySelector('[data-j="miles"]');if(el)el.value=r.miles;
+    const n=document.getElementById('jmilesnote');if(n)n.textContent=`About ${durText(r.mins)} drive from the office (${r.miles} miles).`;
+    const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j)}catch(e){if(!quiet)toast(e.message)}}
+async function saveJob(){const j=S.job;
+  if(!j.date){toast('Pick a date');return false}
+  if(OFF.inspectors.length&&!j.insp&&j.status!=='cancelled'&&!(await ask('No inspector is picked, so this job will not go on Google Calendar. Save anyway?','Save',false)))return false;
+  if((await clashHTML(j))&&!(await ask('This inspector already has a job at that time. Book it anyway?','Book anyway',false)))return false;
+  if(j.address&&!has(j.miles)&&OFF.mapsKey&&navigator.onLine)await fillMiles(true);
+  await upsertContact('clients','clientId',j.client);await upsertContact('realtors','realtorId',j.realtor);
+  j.services=(j.services||[]).filter(x=>(x.name||'').trim()||+x.price);j.calDirty=true;j.updatedAt=Date.now();
+  await putO('jobs',j);if(j.insp)localSet('lastinsp',j.insp);S.jobDirty=false;S.jobNew=false;OS.soon(800);return true}
+
+/* "Discard changes?" when leaving an unsaved job */
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-a="back"]');if(!b||S.view!=='job'||!S.jobDirty)return;e.stopImmediatePropagation();
+  if(await ask('Leave without saving this job?','Leave')){S.jobDirty=false;back()}},true);
+
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]');if(!b)return;const a=b.dataset.a,j=S.job,C=S.cal||(S.cal={mode:'month',day:today(),hide:[]});
+  switch(a){
+  case 'o-sched':go('sched');break;
+  case 'o-crm':S.crmQ='';go('crm');break;
+  case 'o-offset':go('offset');break;
+  case 'o-sync':if(!OG.token()){try{await OG.connect()}catch(err){toast(err.message);break}}OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
+  case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
+  case 'o-gdisc':if(await ask('Disconnect this device from the company Google account? Jobs stay on this device but stop syncing and stop going to Google Calendar.','Disconnect')){OG.off();await rerender()}break;
+  case 'o-mode':C.mode=b.dataset.v;render();break;
+  case 'o-today':C.day=today();render();break;
+  case 'o-nav':{const d=parseYmd(C.day),n=+b.dataset.v;if(C.mode==='month'){const m=new Date(d.getFullYear(),d.getMonth()+n,1);C.day=ymd(m)}else{d.setDate(d.getDate()+7*n);C.day=ymd(d)}render();break}
+  case 'o-day':C.day=b.dataset.d;if(C.mode==='week'){C.mode='month'}await rerender();break;
+  case 'o-ifilt':{const id=b.dataset.id,i=C.hide.indexOf(id);if(i<0)C.hide.push(id);else C.hide.splice(i,1);await rerender();break}
+  case 'o-newjob':S.job=newJob(C.day&&C.day>=today()?C.day:today());S.jobNew=true;S.jobDirty=false;go('job');break;
+  case 'o-job':S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');break;
+  case 'o-jins':j.insp=j.insp===b.dataset.id?'':b.dataset.id;S.jobDirty=true;await rerender();break;
+  case 'o-svc':{const s=OFF.services.find(x=>x.id===b.dataset.id),i=(j.services||[]).findIndex(x=>x.id===s.id);if(i>=0)j.services.splice(i,1);else (j.services=j.services||[]).push({id:s.id,name:s.name,price:s.price});S.jobDirty=true;await rerender();break}
+  case 'o-custom':(j.services=j.services||[]).push({id:'x-'+uid(),name:'',price:''});S.jobDirty=true;await rerender();{const el=document.querySelector(`[data-j="services.${j.services.length-1}.name"]`);if(el)el.focus()}break;
+  case 'o-lndel':j.services.splice(+b.dataset.ix,1);S.jobDirty=true;await rerender();break;
+  case 'o-pay':{const p=j.pay=j.pay||{};p.status=b.dataset.v;if(p.status==='paid'){if(!has(p.amount))p.amount=jobTotal(j);if(!p.date)p.date=today()}if(p.status==='unpaid'){p.amount='';p.date=''}if(p.status==='partial'&&!p.date)p.date=today();S.jobDirty=true;await rerender();break}
+  case 'o-pm':j.pay.method=b.dataset.v;S.jobDirty=true;await rerender();break;
+  case 'o-miles':await fillMiles(false);break;
+  case 'o-csel':case 'o-rsel':{const isC=a==='o-csel',r=await DB.get(isC?'clients':'realtors',b.dataset.id);if(!r)break;
+    if(isC){j.clientId=r.id;j.client={name:r.name||'',phone:r.phone||'',email:r.email||''}}else{j.realtorId=r.id;j.realtor={name:r.name||'',email:r.email||'',phone:r.phone||'',company:r.company||''}}S.jobDirty=true;await rerender();break}
+  case 'o-cunlink':delete j.clientId;S.jobDirty=true;await rerender();break;
+  case 'o-runlink':delete j.realtorId;S.jobDirty=true;await rerender();break;
+  case 'o-jsave':if(await saveJob()){toast(OG.on()?'Saved. Going on Google Calendar…':'Saved');back()}break;
+  case 'o-jcancel':{const cx=j.status!=='cancelled';if(cx&&!(await ask('Cancel this job? It comes off Google Calendar. You can restore it later.','Cancel job')))break;
+    j.status=cx?'cancelled':'booked';j.calDirty=true;await putO('jobs',j);OS.soon(800);S.jobDirty=false;toast(cx?'Job cancelled':'Job restored');await rerender();break}
+  case 'o-jdel':if(await ask('Delete this job for good? It also comes off Google Calendar.')){const ev=j.ev;await delO('jobs',j.id);
+    if(ev&&OG.token())OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1}).catch(()=>{});else if(ev){const t=JSON.parse(localGet('oevdel')||'[]');t.push(ev);localSet('oevdel',JSON.stringify(t))}
+    S.jobDirty=false;back();toast('Job deleted')}break;
+  case 'o-receipt':go('receipt');break;
+  case 'o-rpdf':await printDoc({html:await receiptHTML(j),addr:addrOf(j),company:REP.company||'',title:`${j.date} ${(j.address||'job').replace(/[^\w\- ]+/g,'').trim()} ${jobDue(j)?'invoice':'receipt'}`,firstHeader:false});break;
+  case 'o-remail':{const c=j.client||{};location.href=`mailto:${encodeURIComponent(c.email||'')}?subject=${encodeURIComponent(`${jobDue(j)?'Invoice':'Receipt'} for your inspection at ${j.address||''}`)}&body=${encodeURIComponent(receiptText(j))}`;break}
+  case 'o-rshare':try{await navigator.share({title:(jobDue(j)?'Invoice ':'Receipt ')+rcptNo(j),text:receiptText(j)})}catch(err){}break;
+  case 'o-confirm':{const c=j.client||{},ins=inspById(j.insp),r=j.realtor||{};
+    const body=`Hi ${c.name?c.name.split(' ')[0]:''},\n\nYour home inspection is booked:\n\n  ${longDay(j.date)} at ${t12(j.start)}\n  ${addrOf(j)}${ins?'\n  Inspector: '+ins.name:''}\n\n${(j.services||[]).map(x=>`  ${x.name}: ${money(x.price)}`).join('\n')}${jobTravel(j)?`\n  Travel: ${money(jobTravel(j))}`:''}\n  Total: ${money(jobTotal(j))}\n\nPlease plan to sign the pre-inspection agreement before we start. Reply to this email with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
+    location.href=`mailto:${encodeURIComponent(c.email||'')}?${r.email?'cc='+encodeURIComponent(r.email)+'&':''}subject=${encodeURIComponent('Inspection confirmed: '+(j.address||'')+', '+shortDay(j.date))}&body=${encodeURIComponent(body)}`;break}
+  case 'o-startinsp':case 'o-signnow':{if(S.jobDirty&&!(await saveJob()))break;
+    let insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);
+    if(!insp){const tpls=(await DB.all('templates')).sort((x,y)=>x.name.localeCompare(y.name));let t=tpls[0];
+      if(tpls.length>1){const guess=(j.services||[]).some(x=>/drywall/i.test(x.name))?tpls.find(x=>/drywall/i.test(x.name)):tpls.find(x=>x.id==='tpl-standard');
+        t=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>Start the inspection</b><label class="f">Template<select id="si_t">${tpls.map(x=>`<option value="${x.id}" ${guess&&guess.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+          <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Start</button></div></form>`;document.body.appendChild(o);
+          o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
+      if(!t)break;const ins=inspById(j.insp),c=j.client||{};
+      insp={id:uid(),jobId:j.id,templateName:t.name,info:{address:j.address||'',city:j.city||'',client:c.name||'',phone:c.phone||'',email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:''},
+        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:t.sections.map(s=>newSection(s)),agreement:{fee:money(jobTotal(j))}};
+      await DB.put('inspections',insp);j.inspectionId=insp.id;await putO('jobs',j)}
+    S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
+  case 'o-openinsp':S.insp=await DB.get('inspections',j.inspectionId);go('insp');break;
+  case 'o-crmtab':S.crmTab=b.dataset.v;S.crmQ='';render();break;
+  case 'o-cadd':S.contact={k:S.crmTab||'clients',r:{id:((S.crmTab||'clients')==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()}};S.contactNew=true;go('contact');break;
+  case 'o-copen':S.contact={k:b.dataset.k,r:{...(await DB.get(b.dataset.k,b.dataset.id))}};S.contactNew=false;go('contact');break;
+  case 'o-csave':{const {k,r}=S.contact;if(!(r.name||'').trim()){toast('Enter a name');break}await putO(k,r);
+    const key=k==='clients'?'clientId':'realtorId',sk=k==='clients'?'client':'realtor';
+    for(const x of await DB.all('jobs'))if(x[key]===r.id){const snap=x[sk]||{};let ch=false;for(const f of ['name','phone','email','company'])if(r[f]!==undefined&&(f!=='company'||k==='realtors')&&snap[f]!==r[f]){snap[f]=r[f];ch=true}if(ch){x[sk]=snap;x.calDirty=true;await putO('jobs',x)}}
+    S.contactNew=false;toast('Saved');back();break}
+  case 'o-cdel':{const {k,r}=S.contact;if(await ask(`Delete ${r.name||'this card'}? Jobs already booked keep the name and contact details.`)){await delO(k,r.id);back()}break}
+  case 'o-iadd':{const used=OFF.inspectors.map(x=>x.color);OFF.inspectors.push({id:'ins-'+uid(),name:'',color:ICOL.find(c=>!used.includes(c))||ICOL[0]});await saveOff();await rerender();
+    const els=document.querySelectorAll('[data-insp]');els[els.length-1]?.focus();break}
+  case 'o-idel':{const x=OFF.inspectors[+b.dataset.ix];if(!(await ask(`Remove ${x.name||'this inspector'}? Their jobs stay, with no inspector. Their Google Calendar stays in the company account until you delete it there.`,'Remove')))break;
+    OFF.inspectors.splice(+b.dataset.ix,1);await saveOff();await rerender();break}
+  case 'o-icol':{const x=OFF.inspectors[+b.dataset.ix];x.color=b.dataset.v;x.calDirty=!!x.calId||x.calDirty;await saveOff();await rerender();break}
+  case 'o-sadd':OFF.services.push({id:'svc-'+uid(),name:'',price:''});await saveOff();await rerender();{const els=document.querySelectorAll('[data-off$=".name"][data-off^="services"]');els[els.length-1]?.focus()}break;
+  case 'o-sdel':OFF.services.splice(+b.dataset.ix,1);await saveOff();await rerender();break;
+  case 'o-sup':{const i=+b.dataset.ix,x=OFF.services;[x[i-1],x[i]]=[x[i],x[i-1]];await saveOff();await rerender();break}
+  case 'o-tadd':{const last=OFF.tiers[OFF.tiers.length-1];OFF.tiers.push({miles:last?(+last.miles||0)+15:25,fee:last?(+last.fee||0)+25:0});await saveOff();await rerender();break}
+  case 'o-tdel':OFF.tiers.splice(+b.dataset.ix,1);await saveOff();await rerender();break;
+  case 'o-mtest':{const v=(document.getElementById('mtest').value||'').trim();if(!v){toast('Type an address to test');break}
+    try{await saveOff();const r=await driveMiles(v);toast(`${r.miles} miles, about ${durText(r.mins)}. Travel fee ${money(travelFee(r.miles))}.`)}catch(err){toast(err.message)}break}
+  }});
+
+$app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.j!==undefined&&S.job){const j=S.job;let v=t.value;if(d.num!==undefined||(t.type==='number'&&!d.j.startsWith('services.')))v=v===''?'':+v;if(d.j==='dur')v=+v;
+    if(d.j.endsWith('.price'))v=v===''?'':+v;setPath(j,d.j,v);S.jobDirty=true;
+    if(['address','city'].includes(d.j)&&j.milesFor&&j.milesFor!==addrOf(j)){j.miles='';j.mins=0;j.milesFor='';const m=document.querySelector('[data-j="miles"]');if(m)m.value=''}
+    if(d.j==='client.name'){if(j.clientId)delete j.clientId;DB.all('clients').then(l=>{const el=document.getElementById('csugg');if(el)el.innerHTML=sugg(l,t.value,'o-csel')})}
+    if(d.j==='realtor.name'){if(j.realtorId)delete j.realtorId;DB.all('realtors').then(l=>{const el=document.getElementById('rsugg');if(el)el.innerHTML=sugg(l,t.value,'o-rsel')})}
+    if(['date','start','dur'].includes(d.j))clashHTML(j).then(h=>{const el=document.getElementById('jclash');if(el)el.innerHTML=h});
+    const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j);return}
+  if(d.off!==undefined){let v=t.value;if(d.num!==undefined)v=v===''?'':+v;setPath(OFF,d.off,v);
+    if(/^inspectors\.\d+\.name$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];if(x.calId)x.calDirty=true}
+    if(/^inspectors\.\d+\.share$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];x.shared=x.shared&&x.shared===v.trim().toLowerCase()?x.shared:''}
+    saveOffSoon();const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');return}
+  if(d.icolor!==undefined){const x=OFF.inspectors[+d.icolor];x.color=t.value;if(x.calId)x.calDirty=true;saveOffSoon();return}
+  if(d.ct!==undefined){S.contact.r[d.ct]=t.value;return}
+  if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(async()=>{const pos=t.selectionStart;await rerender();const el=document.querySelector('[data-crmq]');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(x){}}},250);return}
+});
+$app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+  if(d.icolor!==undefined){await saveOff();await rerender();return}
+  if(d.ocx!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[]}).cx=t.checked;await rerender();return}
+  if(d.myinsp!==undefined){localSet('myinsp',d.myinsp);toast('New jobs on this device start with this inspector');return}
+  if(d.j&&['address','city'].includes(d.j)&&S.job&&S.job.address&&OFF.mapsKey&&!has(S.job.travelManual)&&(!has(S.job.miles)||S.job.milesFor&&S.job.milesFor!==addrOf(S.job)))fillMiles(true);
+});
+/* Mark the job when its client signs the agreement in the inspection (or the signature is removed) */
+async function jobAgreeSync(insp){if(!insp||!insp.jobId)return;const j=await DB.get('jobs',insp.jobId);if(!j)return;const g=insp.agreement||{};
+  j.agree=g.signedAt?{name:g.name,at:g.signedAt}:null;j.calDirty=true;await putO('jobs',j);if(S.job&&S.job.id===j.id){S.job.agree=j.agree;S.job.inspectionId=insp.id}}
+/* Deletes that happened offline reach Google Calendar at the next sync */
+async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
+  for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
+
+const VIEWS={agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};Object.assign(VIEWS,OVIEWS);
 async function render(){$app.innerHTML=await VIEWS[S.view]();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
@@ -1634,8 +2142,9 @@ async function exportWord(insp){
 async function backupBlob(){
   const ins=await DB.all('inspections'),tpls=await DB.all('templates'),photos={};
   for(const p of await DB.all('photos'))photos[p.id]=await photoOut(p);
-  const settings=[];for(const id of ['report','fieldopts','palette']){const r=await DB.get('settings',id);if(r)settings.push(r)}
-  return new Blob([JSON.stringify({format:'field-inspector/backup',version:1,exportedAt:new Date().toISOString(),templates:tpls,inspections:ins,settings,photos})],{type:'application/json'})}
+  const settings=[];for(const id of ['report','fieldopts','palette','office']){const r=await DB.get('settings',id);if(r)settings.push(r)}
+  const office={clients:await DB.all('clients'),realtors:await DB.all('realtors'),jobs:await DB.all('jobs')};
+  return new Blob([JSON.stringify({format:'field-inspector/backup',version:1,exportedAt:new Date().toISOString(),templates:tpls,inspections:ins,settings,office,photos})],{type:'application/json'})}
 /* ---------- PDF report: a print layout that mirrors the Word report; the phone/PC print screen saves it as PDF (works offline) ---------- */
 async function coverHTML(inf,coverPid,D,{sample}={}){let h='';
   for(const x of cvOf(D)){if(!x.on)continue;const st=`text-align:${x.align};margin-top:${CVGAP[x.gap]?.in||0}in`;
@@ -1724,7 +2233,7 @@ async function exportAll(){toast('Making backup…');await saveBlob(`field-inspe
 const BK={
   can:()=>!EMBEDDED&&'showDirectoryPicker' in window,
   async dir(){try{const r=await DB.get('settings','_bkdir');return r&&r.h||null}catch(e){return null}},
-  async lastChange(){let t=0;for(const i of await DB.all('inspections'))if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);return t},
+  async lastChange(){let t=0;for(const i of await DB.all('inspections'))if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs'])for(const x of await DB.all(k))t=Math.max(t,x._u||0);return t},
   last:()=>+localGet('lastbackup')||0,
   mins:()=>+localGet('bkint')||10,
   remH:()=>+localGet('bkrem')||24,
@@ -1843,7 +2352,8 @@ async function importFile(f){
   }else if(d.format==='field-inspector/backup'){
     await putPhotos(d.photos);let n=0;
     for(const t of d.templates||[])await DB.put('templates',t);
-    for(const st of d.settings||[])if(['report','fieldopts','palette'].includes(st.id))await DB.put('settings',st);
+    for(const st of d.settings||[])if(['report','fieldopts','palette','office'].includes(st.id)){await DB.put('settings',st);if(st.id==='office')loadOff(st)}
+    for(const k of ['clients','realtors','jobs'])for(const r of (d.office&&d.office[k])||[]){const ex=await DB.get(k,r.id);if(!ex||(ex._u||0)<=(r._u||0))await DB.put(k,r)}
     for(const i of d.inspections||[]){const ex=await DB.get('inspections',i.id);if(!ex||ex.updatedAt<=i.updatedAt){await DB.put('inspections',i);n++}}
     toast(`Backup restored: ${n} inspection${n===1?'':'s'}`);
   }else{toast('That file is not an inspection file.');return}
@@ -2012,8 +2522,8 @@ $app.addEventListener('click',async e=>{
     const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const ox=out.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0);
     const blob=await new Promise(r=>out.toBlob(r,'image/png'));const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
     S.insp.agreement={text:agreeFill(REP.agreement,S.insp,fee),name,fee,sig:id,signedAt:Date.now(),attach:true};if(!S.insp.info.client){S.insp.info.client=name}
-    await saveInsp();render();toast('Agreement signed and saved with this inspection');break}
-  case 'agreset':if(await ask('Remove the signature? The client will need to sign again.','Remove')){const g=S.insp.agreement;if(g&&g.sig)await DB.del('photos',g.sig);S.insp.agreement={fee:g&&g.fee};await saveInsp();render()}break;
+    await saveInsp();jobAgreeSync(S.insp);render();toast('Agreement signed and saved with this inspection');break}
+  case 'agreset':if(await ask('Remove the signature? The client will need to sign again.','Remove')){const g=S.insp.agreement;if(g&&g.sig)await DB.del('photos',g.sig);S.insp.agreement={fee:g&&g.fee};await saveInsp();jobAgreeSync(S.insp);render()}break;
   case 'agpdf':{const i=S.insp;await printDoc({html:`<div class="paper pdfdoc" style="font-size:11pt"><div class="pco" style="text-align:center;margin-bottom:10px">${esc((REP.company||'').toUpperCase())}</div>${await agreeHTML(i)}</div>`,
     addr:[i.info.address,i.info.city].filter(Boolean).join(', '),company:REP.company||'',title:`${i.info.date||today()} ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} agreement`,firstHeader:true});break}
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
@@ -2195,6 +2705,7 @@ async function seedExample(tpl){
   await DB.open();
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
   try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}
+  try{const of=await DB.get('settings','office');if(of)loadOff(of)}catch(e){}
   try{const pl=await DB.get('settings','palette');if(pl)for(const k of ['text','hl','bg'])if(Array.isArray(pl[k]))PAL[k]=pl[k]}catch(e){}
   let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
   let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
@@ -2205,7 +2716,9 @@ async function seedExample(tpl){
   render();
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('offline',()=>Sync.show());
   if(!EMBEDDED){setTimeout(bkTick,4000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})}
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})
+    if(OG.on()){Sync.loadGIS().catch(()=>{});OS.run()}setInterval(()=>OS.run(),120000);addEventListener('online',()=>OS.soon(1500));addEventListener('offline',()=>OS.show());
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')OS.soon(1500)})}
 })();
 })();
 </script>
