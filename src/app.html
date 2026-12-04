@@ -210,6 +210,11 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .flash{animation:flash 1.2s ease}@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 .calbody{touch-action:pan-y;will-change:transform}
 .tg.w7 .tev{padding:2px;font-size:10px}.tg.w7 .tev b{font-size:10px}.tg.w7 .tgh b{font-size:16px}.tg.w7 .thr{font-size:9px}
+.evb.off{background:repeating-linear-gradient(135deg,var(--surface-2) 0 4px,color-mix(in srgb,var(--ic) 30%,var(--surface-2)) 4px 8px);color:var(--ink-2);border-left:3px solid var(--ic)}
+.evb.mix,.tg .tev.mix{text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.tg .tev i{display:block;font-style:normal;font-weight:700;font-size:10px;margin-top:2px}
+.tg .toff{all:unset;box-sizing:border-box;position:absolute;left:0;right:0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border-left:3px solid var(--ic);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ic) 10%,var(--surface-2)) 0 6px,color-mix(in srgb,var(--ic) 28%,var(--surface-2)) 6px 12px);font-size:10px;font-weight:700;color:var(--ink-2);padding:3px;overflow:hidden}
+.tg .toff span{background:var(--surface);border-radius:4px;padding:1px 3px}
 .tg .tnow{position:absolute;left:0;right:0;border-top:2px solid var(--bad);z-index:2}
 .mgrid .dow{background:var(--surface-2);font-size:11px;font-weight:700;text-align:center;padding:4px 0;color:var(--ink-2)}
 .mday{background:var(--surface);min-height:72px;padding:3px;display:flex;flex-direction:column;gap:2px;cursor:pointer;border:0;font:inherit;color:inherit;text-align:left;min-width:0;align-items:stretch}
@@ -1578,6 +1583,26 @@ const t12=hm=>{if(!hm)return '';let [h,m]=hm.split(':').map(Number);const ap=h>=
 const tShort=hm=>{if(!hm)return '';let [h,m]=hm.split(':').map(Number);const ap=h>=12?'p':'a';h=h%12||12;return h+(m?':'+pad2(m):'')+ap};
 const jobStart=j=>{const [h,m]=(j.start||'09:00').split(':').map(Number);const d=parseYmd(j.date);d.setHours(h,m,0,0);return d};
 const jobEnd=j=>new Date(jobStart(j).getTime()+(+j.dur||180)*6e4);
+const endT=j=>t12(localISO(jobEnd(j)).slice(11,16));
+/* A job can have several inspectors: insps lists them, the first is the lead (also kept in insp for older copies) */
+const jIns=j=>{const l=Array.isArray(j.insps)&&j.insps.length?j.insps:(j.insp?[j.insp]:[]);return l.filter((x,i)=>x&&l.indexOf(x)===i)};
+const insOf=j=>{const l=jIns(j).map(inspById).filter(Boolean);return l.length?{...l[0],name:l.map(x=>x.name||'(no name)').join(' & ')}:null};
+/* Access to the house: how it was confirmed with the seller or listing agent, plus a note (lockbox code etc.) */
+const ACC=[['supra','Supra'],['showing','Showing time'],['code','Code']];
+const accOK=j=>!!(j.access&&j.access.how);
+const accLbl=j=>accOK(j)?(ACC.find(x=>x[0]===j.access.how)||['',''])[1]:'';
+const ACC_RED='#c62828';
+const accWarn=j=>!isOff(j)&&!accOK(j)&&j.status!=='cancelled'&&j.date>=today();
+/* Calendar color: the inspector colors, with the right half red until access is confirmed (upcoming jobs only) */
+function jobBg(j){const cols=jIns(j).map(inspColor);if(!cols.length)cols.push('#5f6b77');const red=accWarn(j),P=red?50:100;
+  if(cols.length===1&&!red)return cols[0];const st=cols.map((c,i)=>`${c} ${(P*i/cols.length).toFixed(1)}% ${(P*(i+1)/cols.length).toFixed(1)}%`);if(red)st.push(`${ACC_RED} 50% 100%`);
+  return `linear-gradient(135deg,${st.join(',')})`}
+const jobInk=j=>jIns(j).length<=1&&!accWarn(j)?inkOn(inspColor(jIns(j)[0])):'#fff';
+const jobMix=j=>jIns(j).length>1||accWarn(j);
+/* Time off: stored with the jobs (kind 'off') so it syncs and goes on the inspector's Google Calendar */
+const isOff=j=>j&&j.kind==='off';
+const offDays=j=>{const out=[],e=parseYmd(j.endDate&&j.endDate>=j.date?j.endDate:j.date);for(let x=parseYmd(j.date);x<=e&&out.length<62;x.setDate(x.getDate()+1))out.push(ymd(x));return out};
+const offWhen=j=>(j.allDay?'All day':`${t12(j.start)}–${endT(j)}`)+(j.endDate&&j.endDate>j.date?` · ${shortDay(j.date)} to ${shortDay(j.endDate)}`:'');
 const localISO=d=>`${ymd(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`;
 const longDay=s=>parseYmd(s).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
 const shortDay=s=>parseYmd(s).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
@@ -1733,14 +1758,25 @@ const CAL={
         await OG.api(this.base+'calendars/'+encodeURIComponent(ins.calId)+'/acl?sendNotifications=true',{method:'POST',body:JSON.stringify({role:'reader',scope:{type:'user',value:em}})});
         ins.shared=em;ch=true}}
     if(ch){await DB.put('settings',OFF);OS.changed=true}},
-  body(j){const ins=inspById(j.insp),c=j.client||{},r=j.realtor||{},p=j.pay||{};
+  body(j){if(isOff(j)){const ins=inspById(j.insp),days=offDays(j),last=days[days.length-1],b={summary:`Time off: ${ins?ins.name:'Inspector'}${j.note?' – '+j.note:''}`,description:(j.note?j.note+'\n':'')+'Marked in Field Inspector',transparency:'opaque',extendedProperties:{private:{fiJob:j.id}}};
+      if(j.allDay){const e=parseYmd(last);e.setDate(e.getDate()+1);return {...b,start:{date:j.date},end:{date:ymd(e)}}}
+      return {...b,start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},...(days.length>1?{recurrence:[`RRULE:FREQ=DAILY;COUNT=${days.length}`]}:{})}}
+    const ins=insOf(j),c=j.client||{},r=j.realtor||{},p=j.pay||{};
     const svc=(j.services||[]).map(x=>`${x.name||'Item'} ${money(x.price)}`).join(', ');
     const desc=[c.name&&`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`,r.name&&`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`,
       svc&&`Services: ${svc}`,has(j.miles)&&`Travel: ${j.miles} mi · ${money(jobTravel(j))}`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
-      j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',j.notes&&`Notes: ${j.notes}`,ins&&`Inspector: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean).join('\n');
-    return {summary:`Inspection: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,location:addrOf(j),description:desc,
+      j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
+    const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
+    return {summary:`${accWarn(j)?'⚠ Access? · ':''}Inspection: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}},
-  async push(j){const ins=inspById(j.insp),want=j.status!=='cancelled'&&ins&&ins.calId&&j.date;
+  /* Extra inspectors on a job each get a copy of the event on their own calendar */
+  async pushX(j){const want=j.status!=='cancelled'&&j.date&&!isOff(j)?jIns(j).slice(1).filter(id=>inspById(id)&&inspById(id).calId):[],X=j.evx||{};
+    for(const id of Object.keys(X)){const ins=inspById(id);if(!want.includes(id)||!ins||X[id].cal!==ins.calId){await OG.api(this.evURL(X[id].cal,X[id].id),{method:'DELETE',soft:1});delete X[id]}}
+    for(const id of want){const cal=inspById(id).calId,bd={...this.body(j),extendedProperties:{private:{fiJob:j.id,fiX:id}}};
+      if(X[id]){const r=await OG.api(this.evURL(cal,X[id].id),{method:'PATCH',soft:1,body:JSON.stringify({...bd,status:'confirmed'})});if(r.ok)continue;delete X[id]}
+      const e=await (await OG.api(this.evURL(cal),{method:'POST',body:JSON.stringify(bd)})).json();X[id]={cal,id:e.id}}
+    if(Object.keys(X).length)j.evx=X;else delete j.evx},
+  async push(j){await this.pushX(j);const ins=inspById(isOff(j)?j.insp:jIns(j)[0]),want=j.status!=='cancelled'&&ins&&ins.calId&&j.date;
     if(!want){if(j.ev)await OG.api(this.evURL(j.ev.cal,j.ev.id),{method:'DELETE',soft:1});j.ev=null}
     else{const cal=ins.calId;
       if(j.ev&&j.ev.cal!==cal){const r=await OG.api(this.evURL(j.ev.cal,j.ev.id)+'/move?destination='+encodeURIComponent(cal),{method:'POST',soft:1});j.ev=r.ok?{cal,id:j.ev.id}:null}
@@ -1749,20 +1785,21 @@ const CAL={
         if(ex){await OG.api(this.evURL(cal,ex.id),{method:'PATCH',body:JSON.stringify(this.body(j))});j.ev={cal,id:ex.id}}
         else{const e=await (await OG.api(this.evURL(cal),{method:'POST',body:JSON.stringify(this.body(j))})).json();j.ev={cal,id:e.id}}}}
     j.calDirty=false;await DB.put('jobs',j)},
-  async flush(){let n=0;for(const j of await DB.all('jobs'))if(j.calDirty){const ins=inspById(j.insp);if(ins&&!ins.calId&&j.status!=='cancelled')continue;await this.push(j);n++}if(n)OS.changed=true;return n},
+  async flush(){let n=0;for(const j of await DB.all('jobs'))if(j.calDirty){const ins=inspById(isOff(j)?j.insp:jIns(j)[0]);if(ins&&!ins.calId&&j.status!=='cancelled')continue;await this.push(j);n++}if(n)OS.changed=true;return n},
   /* Bring back changes made in Google Calendar: a job dragged to a new time or calendar, or deleted */
   async pull(){const seen=new Map();
     for(const ins of OFF.inspectors){if(!ins.calId)continue;const k='opull_'+ins.calId,since=+localGet(k)||0,t0=Date.now();let pt='';
       do{const u=this.evURL(ins.calId)+'?showDeleted=true&maxResults=250&singleEvents=true'+(since?'&updatedMin='+encodeURIComponent(new Date(since-120000).toISOString()):'&timeMin='+encodeURIComponent(new Date(Date.now()-120*864e5).toISOString()))+(pt?'&pageToken='+encodeURIComponent(pt):'');
         const r=await OG.api(u,{soft:1});if(!r.ok){if(r.status===404){ins.calId='';ins.shared='';await DB.put('settings',OFF)}break}
-        const j=await r.json();for(const ev of j.items||[]){const id=ev.extendedProperties&&ev.extendedProperties.private&&ev.extendedProperties.private.fiJob;if(!id)continue;
+        const j=await r.json();for(const ev of j.items||[]){const pv=ev.extendedProperties&&ev.extendedProperties.private,id=pv&&pv.fiJob;if(!id||pv.fiX)continue;
           const prev=seen.get(id);if(!prev||(prev.ev.status==='cancelled'&&ev.status!=='cancelled'))seen.set(id,{ev,ins})}
         pt=j.nextPageToken}while(pt);
       localSet(k,String(t0))}
-    for(const [id,{ev,ins}] of seen){const j=await DB.get('jobs',id);if(!j)continue;if((Date.parse(ev.updated)||0)<=(j._u||0)+3000)continue;
-      if(ev.status==='cancelled'){if(j.ev&&j.ev.id===ev.id&&j.ev.cal===ins.calId&&j.status!=='cancelled'){j.status='cancelled';j.ev=null;await DB.put('jobs',j);OS.changed=true}continue}
+    for(const [id,{ev,ins}] of seen){const j=await DB.get('jobs',id);if(!j||isOff(j))continue;if((Date.parse(ev.updated)||0)<=(j._u||0)+3000)continue;
+      if(ev.status==='cancelled'){if(j.ev&&j.ev.id===ev.id&&j.ev.cal===ins.calId&&j.status!=='cancelled'){j.status='cancelled';j.ev=null;if(j.evx)j.calDirty=true;await DB.put('jobs',j);OS.changed=true}continue}
       const s=new Date(ev.start.dateTime||ev.start.date+'T09:00:00'),e=new Date(ev.end.dateTime||ev.end.date+'T12:00:00');
-      Object.assign(j,{date:ymd(s),start:`${pad2(s.getHours())}:${pad2(s.getMinutes())}`,dur:Math.max(15,Math.round((e-s)/6e4)),insp:ins.id,ev:{cal:ins.calId,id:ev.id},status:'booked'});
+      const was=jIns(j);Object.assign(j,{date:ymd(s),start:`${pad2(s.getHours())}:${pad2(s.getMinutes())}`,dur:Math.max(15,Math.round((e-s)/6e4)),insp:ins.id,ev:{cal:ins.calId,id:ev.id},status:'booked'});
+      if(was.length>1)j.insps=[ins.id,...was.filter(x=>x!==ins.id)];else delete j.insps;
       await DB.put('jobs',j);OS.changed=true}}
 };
 
@@ -1781,24 +1818,27 @@ async function driveMiles(dest){const key=(OFF.mapsKey||'').trim();
 /* ---------- Views ---------- */
 const oStatus=()=>`<span class="sub" data-ost>${esc(OG.label())}</span>`;
 const oTop=(title,right='')=>topbar(title,'x','back',`${OG.on()&&!EMBEDDED?`<button class="iconbtn${OS.busy?' spin':''}" data-a="o-sync" aria-label="Sync with Google now">&#10227;</button>`:''}${right}`).replace(/<span class="sub">x<\/span>/,oStatus());
-function jobLi(j,showDate){const ins=inspById(j.insp),c=j.client||{},col=inspColor(j.insp),cx=j.status==='cancelled';
+function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor(j.insp);
+    return `<button class="li jobli offli" data-a="o-off" data-id="${j.id}" style="border-left:6px solid ${col}"><div class="grow"><div class="t">Time off · ${esc(ins?ins.name:'Inspector')}</div><div class="muted">${esc(offWhen(j))}${j.note?' · '+esc(j.note):''}</div></div><span class="pill na">Unavailable</span></button>`}
+  const ins=insOf(j),c=j.client||{},col=inspColor(jIns(j)[0]),cx=j.status==='cancelled';
   return `<button class="li jobli${cx?' cx':''}" data-a="o-job" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(j.address||'(no address)')}</div>
    <div class="muted">${[c.name,ins?ins.name:'No inspector',(j.services||[]).map(x=>x.name).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div></div>
-   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${cx?'<span class="pill na">Cancelled</span>':`<span class="count">${money(jobTotal(j))}</span>${payPill(j)}`}${!cx&&j.agree&&j.agree.at?'<span class="pill ok">Signed</span>':''}</div></button>`}
-async function todayCard(){const t=today(),list=(await DB.all('jobs')).filter(j=>j.date===t&&j.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${cx?'<span class="pill na">Cancelled</span>':`<span class="count">${money(jobTotal(j))}</span>${payPill(j)}`}${!cx&&j.agree&&j.agree.at?'<span class="pill ok">Signed</span>':''}${accWarn(j)?'<span class="pill bad">Access?</span>':''}</div></button>`}
+async function todayCard(){const t=today(),all=await DB.all('jobs'),list=all.filter(j=>!isOff(j)&&j.date===t&&j.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  const offs=all.filter(j=>isOff(j)&&offDays(j).includes(t));
   return `<div class="row"><button class="btn grow primary" data-a="o-sched">&#128197; Schedule</button><button class="btn grow" data-a="o-crm">&#128101; Clients &amp; agents</button></div>
-   ${list.length?`<h2>Today</h2><div class="list">${list.map(j=>jobLi(j)).join('')}</div>`:''}`}
+   ${list.length||offs.length?`<h2>Today</h2><div class="list">${offs.map(j=>jobLi(j)).join('')}${list.map(j=>jobLi(j)).join('')}</div>`:''}`}
 
 async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[]});
-  const all=await DB.all('jobs'),vis=j=>!C.hide.includes(j.insp||'none')&&(C.cx||j.status!=='cancelled');
-  const by=new Map();for(const j of all)if(vis(j)){if(!by.has(j.date))by.set(j.date,[]);by.get(j.date).push(j)}
-  for(const l of by.values())l.sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  const all=await DB.all('jobs'),shown=id=>!C.hide.includes(id),vis=j=>(isOff(j)?shown(j.insp||'none'):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
+  const by=new Map(),add=(k,j)=>{if(!by.has(k))by.set(k,[]);by.get(k).push(j)};for(const j of all)if(vis(j)){if(isOff(j))offDays(j).forEach(k=>add(k,j));else add(j.date,j)}
+  for(const l of by.values())l.sort((a,b)=>(isOff(b)-isOff(a))||((a.allDay?'':a.start)||'').localeCompare((b.allDay?'':b.start)||''));
   const d=parseYmd(C.day),t=today();let body='',label='';
   if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});
     let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
       cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===C.day?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
-       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>`<span class="evb${j.status==='cancelled'?' cx':''}" style="background:${inspColor(j.insp)};color:${inkOn(inspColor(j.insp))}">${esc(tShort(j.start))} ${esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
+       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}">Off ${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}" style="background:${jobBg(j)};color:${jobInk(j)}">${esc(tShort(j.start))} ${esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
      <h2 id="daylist">${esc(longDay(C.day))}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`}
@@ -1806,25 +1846,27 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[]}
     const days=Array.from({length:wk?7:3},(_,k)=>{const x=new Date(s0);x.setDate(s0.getDate()+k);return ymd(x)});
     const e=parseYmd(days[days.length-1]);label=`${s0.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
     const mins=hm=>{const [h,m]=(hm||'09:00').split(':').map(Number);return h*60+(m||0)};let h0=7,h1=19;
-    for(const k of days)for(const j of by.get(k)||[]){const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
+    for(const k of days)for(const j of by.get(k)||[]){if(j.allDay)continue;const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
     h1=Math.min(h1,24);const PX=48,H=(h1-h0)*PX;
-    let cols='';for(const k of days){const js=by.get(k)||[],lane=[],ends=[];
+    let cols='';for(const k of days){const dayAll=by.get(k)||[],js=dayAll.filter(j=>!isOff(j)),offs=dayAll.filter(isOff),lane=[],ends=[];
+      const offHTML=offs.map(o=>{const c=inspColor(o.insp),nm=((inspById(o.insp)||{}).name||'Inspector');const top=o.allDay?0:(mins(o.start)-h0*60)/60*PX,ht=o.allDay?H:Math.max(22,(+o.dur||180)/60*PX);
+        return `<button class="toff" data-a="o-off" data-id="${o.id}" title="${esc('Time off: '+nm+(o.note?' – '+o.note:''))}" style="top:${top}px;height:${ht}px;--ic:${c}"><span>Off ${esc(wk?nm.split(' ')[0]:nm)}${!wk&&o.note?' · '+esc(o.note):''}</span></button>`}).join('');
       for(const j of js){const a=mins(j.start);let l=ends.findIndex(x=>x<=a);if(l<0){l=ends.length;ends.push(0)}ends[l]=a+(+j.dur||180);lane.push(l)}
       const n=Math.max(1,ends.length);let now='';if(k===t){const m=new Date().getHours()*60+new Date().getMinutes();if(m>=h0*60&&m<=h1*60)now=`<div class="tnow" style="top:${(m-h0*60)/60*PX}px"></div>`}
-      cols+=`<div class="tcol${k===t?' today':''}" style="height:${H}px">${now}${js.map((j,ix)=>{const a=mins(j.start),c=inspColor(j.insp),who=(j.client&&j.client.name)||'';
-        const txt=wk?`<b>${esc(tShort(j.start))}</b>${esc(who.split(' ').slice(-1)[0]||j.address||'')}`:`<b>${esc(tShort(j.start))} ${esc(j.address||'')}</b>${esc(who)}${inspById(j.insp)?' · '+esc(inspById(j.insp).name):''}`;
-        return `<button class="tev${j.status==='cancelled'?' cx':''}" data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(j.address||'')+' '+who)}" style="top:${(a-h0*60)/60*PX+1}px;height:${Math.max(22,(+j.dur||180)/60*PX-2)}px;left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${c};color:${inkOn(c)}">${txt}</button>`}).join('')}</div>`}
+      cols+=`<div class="tcol${k===t?' today':''}" style="height:${H}px">${now}${offHTML}${js.map((j,ix)=>{const a=mins(j.start),who=(j.client&&j.client.name)||'',ins=insOf(j);
+        const txt=wk?`<b>${esc(tShort(j.start))}</b>${esc(who.split(' ').slice(-1)[0]||j.address||'')}`:`<b>${esc(tShort(j.start))} ${esc(j.address||'')}</b>${esc(who)}${ins?' · '+esc(ins.name):''}${accWarn(j)?'<i>Access not confirmed</i>':j.access&&j.access.how?`<i>${esc(accLbl(j))}${j.access.note?': '+esc(j.access.note):''}</i>`:''}`;
+        return `<button data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(j.address||'')+' '+who)}" style="top:${(a-h0*60)/60*PX+1}px;height:${Math.max(22,(+j.dur||180)/60*PX-2)}px;left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)}" class="tev${jobMix(j)?' mix':''}${j.status==='cancelled'?' cx':''}">${txt}</button>`}).join('')}</div>`}
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
     body=`<div class="tg${wk?' w7':''}" style="grid-template-columns:${wk?'32px':'38px'} repeat(${days.length},minmax(0,1fr))"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}">${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
      <div>${hrs}</div>${cols}</div><div class="muted" style="margin-top:6px">Tap a job to open it. Tap a day to see its list. Slide left or right for the next or previous ${wk?'week':'3 days'}.</div>`}
-  const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(all.some(j=>!inspById(j.insp))?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
+  const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(all.some(j=>!isOff(j)&&!jIns(j).some(inspById))?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
   return oTop('Schedule')+`<main>${await oBanner()}
    ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.hide.includes(x.id)?'':' on'}" data-a="o-ifilt" data-id="${x.id}" style="${C.hide.includes(x.id)?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
    <div class="calhead"><button class="iconbtn" data-a="o-nav" data-v="-1" aria-label="Previous">&#8249;</button><b class="grow" style="text-align:center">${esc(label)}</b><button class="iconbtn" data-a="o-nav" data-v="1" aria-label="Next">&#8250;</button></div>
    <div class="row"><div class="seg grow"><button class="${C.mode==='month'?'on':''}" data-a="o-mode" data-v="month">Month</button><button class="${C.mode==='week'?'on':''}" data-a="o-mode" data-v="week">Week</button><button class="${C.mode==='3day'?'on':''}" data-a="o-mode" data-v="3day">3 days</button><button data-a="o-today">Today</button></div></div>
    <label class="row muted" style="gap:6px;justify-content:flex-end;margin-top:-4px"><input type="checkbox" data-ocx ${C.cx?'checked':''}> Show cancelled</label>
    <div id="calbody" class="calbody">${body}</div></main>
-   <nav class="stickybar"><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
+   <nav class="stickybar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
 async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: scheduling works here, but Google Calendar and Maps need the installed app.</div>';
   if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar. <button class="linkbtn" data-a="o-offset" style="font-size:13px">Set it up in Office settings</button></div>`;
   if(!OG.token())return `<div class="banner row" style="gap:8px"><span class="grow">Google asks the app to sign in again about once an hour.</span><button class="btn small primary" data-a="o-gconnect">Sign in</button></div>`;
@@ -1844,14 +1886,14 @@ function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.mi
    ${jobPaid(j)?`<div class="sumrow"><span>Paid</span><span class="price">${money(jobPaid(j))}</span></div><div class="sumrow" style="font-weight:700"><span>Balance due</span><span class="price">${money(jobDue(j))}</span></div>`:''}`}
 const sugg=(list,q,a)=>{q=(q||'').trim().toLowerCase();if(q.length<2)return '';const m=list.filter(x=>(x.name||'').toLowerCase().includes(q)||(x.email||'').toLowerCase().includes(q)||(x.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'~')).slice(0,5);
   return m.length?`<span class="muted" style="align-self:center">Saved:</span>`+m.map(x=>`<button type="button" class="qchip" data-a="${a}" data-id="${x.id}">${esc(x.name)}${x.company?' · '+esc(x.company):''}${x.phone?' · '+esc(x.phone):''}</button>`).join(''):''};
-async function vJob(){const j=S.job,ins=inspById(j.insp),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
+async function vJob(){const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   return topbar(S.jobNew?'Book inspection':'Inspection job',j.address||'')+`<main>
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
   <div class="card"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
-   <div class="f fld"><span>Inspector</span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${j.insp===x.id?' on':''}" data-a="o-jins" data-id="${x.id}" style="${j.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div>`
+   <div class="f fld"><span>Inspectors <span class="muted" style="font-weight:400">(tap more than one if needed${jIns(j).length>1?'; the first is the lead':''})</span></span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>{const on=jIns(j).includes(x.id),lead=on&&jIns(j).length>1&&jIns(j)[0]===x.id;return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jins" data-id="${x.id}" aria-pressed="${on}" style="${on?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${lead?' · lead':''}</button>`}).join('')}</div>`
      :'<div class="muted">Add your inspectors in Office settings so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset">Office settings</button></div>'}</div>
    <div id="jclash">${await clashHTML(j)}</div></div>
   <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
@@ -1860,6 +1902,11 @@ async function vJob(){const j=S.job,ins=inspById(j.insp),f=(k,l,t='text',ph='')=
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
    <button class="btn" data-a="o-zillow" style="width:100%">Look up on Zillow &#8599;</button>
    <div class="muted">Opens Zillow for this address in a new tab. Copy the year built and square feet into the boxes above. They go into the inspection when you tap Start inspection.</div></div>
+  <div class="card" id="jaccess"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
+   <div class="muted">Once the seller or listing agent confirms how to get in, tap how. The job then shows in full color on the calendar instead of half red.</div>
+   <div class="seg" role="group" aria-label="Access confirmed by">${ACC.map(([k,l])=>`<button type="button" class="${j.access&&j.access.how===k?'on':''}" data-a="o-acc" data-v="${k}" aria-pressed="${!!(j.access&&j.access.how===k)}">${l}</button>`).join('')}</div>
+   ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
+     <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}</div>
   <div class="card"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>
    ${j.clientId?`<div class="muted">Saved client. Changes here also update the client's card. <button class="linkbtn" data-a="o-cunlink">Make this a new client instead</button></div>`:''}</div>
@@ -1889,9 +1936,14 @@ async function vJob(){const j=S.job,ins=inspById(j.insp),f=(k,l,t='text',ph='')=
   ${S.jobNew?'':`<div class="row"><button class="btn grow" data-a="o-jcancel">${j.status==='cancelled'?'Restore job':'Cancel job'}</button><button class="btn danger" data-a="o-jdel">Delete</button></div>`}
   ${j.ev&&!S.jobNew?`<div class="muted">On Google Calendar${ins?' in '+esc(ins.name)+"'s calendar":''}.${j.calDirty?' Changes are waiting to sync.':''}</div>`:''}
   </main><nav class="stickybar"><button class="btn" data-a="back">Close</button><button class="btn primary" data-a="o-jsave">${S.jobNew?'Book it':'Save'}</button></nav>`}
-async function clashHTML(j){if(!j.insp||!j.date||j.status==='cancelled')return '';const a=jobStart(j),b=jobEnd(j);
-  const c=(await DB.all('jobs')).filter(x=>x.id!==j.id&&x.insp===j.insp&&x.date===j.date&&x.status!=='cancelled'&&jobStart(x)<b&&jobEnd(x)>a);
-  return c.length?`<div class="banner">${esc(inspById(j.insp).name)} already has ${c.map(x=>`${t12(x.start)}–${t12(localISO(jobEnd(x)).slice(11,16))} at ${x.address||'(no address)'}`).map(esc).join('; ')}.</div>`:''}
+async function clashHTML(j){const ids=jIns(j);if(!ids.length||!j.date||j.status==='cancelled')return '';const a=jobStart(j),b=jobEnd(j),out=[];
+  for(const x of await DB.all('jobs')){if(x.id===j.id||x.status==='cancelled')continue;
+    if(isOff(x)){if(!ids.includes(x.insp)||!offDays(x).includes(j.date))continue;
+      if(!x.allDay){const xs=jobStart({...x,date:j.date}),xe=jobEnd({...x,date:j.date});if(!(xs<b&&xe>a))continue}
+      out.push(`${(inspById(x.insp)||{}).name||'This inspector'} is off ${x.allDay?'all day':`${t12(x.start)}–${endT(x)}`}${x.note?' ('+x.note+')':''}`);continue}
+    const sh=jIns(x).filter(y=>ids.includes(y));if(!sh.length||x.date!==j.date||!(jobStart(x)<b&&jobEnd(x)>a))continue;
+    out.push(`${sh.map(y=>(inspById(y)||{}).name||'Inspector').join(' & ')} already ${sh.length>1?'have':'has'} ${t12(x.start)}–${endT(x)} at ${x.address||'(no address)'}`)}
+  return out.length?`<div class="banner">${out.map(esc).join('<br>')}</div>`:''}
 
 /* Clients and agents */
 async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.all('jobs');
@@ -1967,7 +2019,7 @@ function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}
   </main>`}
 
 /* Receipt / invoice */
-async function receiptHTML(j){const p=j.pay||{},paid=p.status==='paid',c=j.client||{},r=j.realtor||{},ins=inspById(j.insp),logo=REP.logo?await photoURL(REP.logo):'';
+async function receiptHTML(j){const p=j.pay||{},paid=p.status==='paid',c=j.client||{},r=j.realtor||{},ins=insOf(j),logo=REP.logo?await photoURL(REP.logo):'';
   const lines=(j.services||[]).map(x=>[x.name||'Service',+x.price||0]);if(jobTravel(j))lines.push([`Travel${has(j.miles)?` (${j.miles} miles)`:''}`,jobTravel(j)]);if(jobAgeFee(j))lines.push([ageLbl(j),jobAgeFee(j)]);if(jobSizeFee(j))lines.push([sizeLbl(j),jobSizeFee(j)]);
   if(has(j.priceManual)&&Math.abs(+j.priceManual-jobCalc(j))>.004)lines.push(['Price adjustment',+j.priceManual-jobCalc(j)]);
   return `<div class="paper pdfdoc rcpt" style="font-size:11pt">
@@ -2008,7 +2060,7 @@ async function fillMiles(quiet){const j=S.job,dest=addrOf(j);if(!j.address){if(!
     const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j)}catch(e){if(!quiet)toast(e.message)}}
 async function saveJob(){const j=S.job;
   if(!j.date){toast('Pick a date');return false}
-  if(OFF.inspectors.length&&!j.insp&&j.status!=='cancelled'&&!(await ask('No inspector is picked, so this job will not go on Google Calendar. Save anyway?','Save',false)))return false;
+  if(OFF.inspectors.length&&!jIns(j).length&&j.status!=='cancelled'&&!(await ask('No inspector is picked, so this job will not go on Google Calendar. Save anyway?','Save',false)))return false;
   if((await clashHTML(j))&&!(await ask('This inspector already has a job at that time. Book it anyway?','Book anyway',false)))return false;
   if(j.address&&!has(j.miles)&&OFF.mapsKey&&navigator.onLine)await fillMiles(true);
   await upsertContact('clients','clientId',j.client);await upsertContact('realtors','realtorId',j.realtor);
@@ -2033,9 +2085,12 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-nav':calNav(+b.dataset.v);render();break;
   case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='month'}await rerender();break;
   case 'o-ifilt':{const id=b.dataset.id,i=C.hide.indexOf(id);if(i<0)C.hide.push(id);else C.hide.splice(i,1);await rerender();break}
-  case 'o-newjob':S.job=newJob(C.day&&C.day>=today()?C.day:today());S.jobNew=true;S.jobDirty=false;go('job');break;
-  case 'o-job':S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');if(S.job.esign&&!(S.job.agree&&S.job.agree.at))ESIGN.poll(true).then(n=>{if(n&&S.view==='job')rerender()}).catch(()=>{});break;
-  case 'o-jins':j.insp=j.insp===b.dataset.id?'':b.dataset.id;S.jobDirty=true;await rerender();break;
+  case 'o-newjob':S.accNote=false;S.job=newJob(C.day&&C.day>=today()?C.day:today());S.jobNew=true;S.jobDirty=false;go('job');break;
+  case 'o-job':S.accNote=false;S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');if(S.job.esign&&!(S.job.agree&&S.job.agree.at))ESIGN.poll(true).then(n=>{if(n&&S.view==='job')rerender()}).catch(()=>{});break;
+  case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
+  case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.at=Date.now();S.jobDirty=true;await rerender();break}
+  case 'o-accnote':S.accNote=true;await rerender();document.getElementById('jaccnote')?.focus();break;
+  case 'o-off':{const r=b.dataset.id?await DB.get('jobs',b.dataset.id):null;if(await offDialog(r))await rerender();break}
   case 'o-svc':{const s=OFF.services.find(x=>x.id===b.dataset.id),i=(j.services||[]).findIndex(x=>x.id===s.id);if(i>=0)j.services.splice(i,1);else (j.services=j.services||[]).push({id:s.id,name:s.name,price:s.price});S.jobDirty=true;await rerender();break}
   case 'o-custom':(j.services=j.services||[]).push({id:'x-'+uid(),name:'',price:''});S.jobDirty=true;await rerender();{const el=document.querySelector(`[data-j="services.${j.services.length-1}.name"]`);if(el)el.focus()}break;
   case 'o-lndel':j.services.splice(+b.dataset.ix,1);S.jobDirty=true;await rerender();break;
@@ -2051,14 +2106,13 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-jsave':if(await saveJob()){toast(OG.on()?'Saved. Going on Google Calendar…':'Saved');back()}break;
   case 'o-jcancel':{const cx=j.status!=='cancelled';if(cx&&!(await ask('Cancel this job? It comes off Google Calendar. You can restore it later.','Cancel job')))break;
     j.status=cx?'cancelled':'booked';j.calDirty=true;await putO('jobs',j);OS.soon(800);S.jobDirty=false;toast(cx?'Job cancelled':'Job restored');await rerender();break}
-  case 'o-jdel':if(await ask('Delete this job for good? It also comes off Google Calendar.')){const ev=j.ev;await delO('jobs',j.id);
-    if(ev&&OG.token())OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1}).catch(()=>{});else if(ev){const t=JSON.parse(localGet('oevdel')||'[]');t.push(ev);localSet('oevdel',JSON.stringify(t))}
+  case 'o-jdel':if(await ask('Delete this job for good? It also comes off Google Calendar.')){await delO('jobs',j.id);dropEvents(j);
     S.jobDirty=false;back();toast('Job deleted')}break;
   case 'o-receipt':go('receipt');break;
   case 'o-rpdf':await printDoc({html:await receiptHTML(j),addr:addrOf(j),company:REP.company||'',title:`${j.date} ${(j.address||'job').replace(/[^\w\- ]+/g,'').trim()} ${jobDue(j)?'invoice':'receipt'}`,firstHeader:false});break;
   case 'o-remail':{const c=j.client||{};location.href=`mailto:${encodeURIComponent(c.email||'')}?subject=${encodeURIComponent(`${jobDue(j)?'Invoice':'Receipt'} for your inspection at ${j.address||''}`)}&body=${encodeURIComponent(receiptText(j))}`;break}
   case 'o-rshare':try{await navigator.share({title:(jobDue(j)?'Invoice ':'Receipt ')+rcptNo(j),text:receiptText(j)})}catch(err){}break;
-  case 'o-confirm':{const c=j.client||{},ins=inspById(j.insp),r=j.realtor||{};
+  case 'o-confirm':{const c=j.client||{},ins=insOf(j),r=j.realtor||{};
     const body=`Hi ${c.name?c.name.split(' ')[0]:''},\n\nYour home inspection is booked:\n\n  ${longDay(j.date)} at ${t12(j.start)}\n  ${addrOf(j)}${ins?'\n  Inspector: '+ins.name:''}\n\n${(j.services||[]).map(x=>`  ${x.name}: ${money(x.price)}`).join('\n')}${jobTravel(j)?`\n  Travel: ${money(jobTravel(j))}`:''}${jobAgeFee(j)?`\n  ${ageLbl(j)}: ${money(jobAgeFee(j))}`:''}${jobSizeFee(j)?`\n  ${sizeLbl(j)}: ${money(jobSizeFee(j))}`:''}\n  Total: ${money(jobTotal(j))}\n\nPlease plan to sign the pre-inspection agreement before we start. Reply to this email with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
     location.href=`mailto:${encodeURIComponent(c.email||'')}?${r.email?'cc='+encodeURIComponent(r.email)+'&':''}subject=${encodeURIComponent('Inspection confirmed: '+(j.address||'')+', '+shortDay(j.date))}&body=${encodeURIComponent(body)}`;break}
   case 'o-startinsp':case 'o-signnow':{if(S.jobDirty&&!(await saveJob()))break;
@@ -2068,7 +2122,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
         t=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>Start the inspection</b><label class="f">Template<select id="si_t">${tpls.map(x=>`<option value="${x.id}" ${guess&&guess.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
           <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Start</button></div></form>`;document.body.appendChild(o);
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
-      if(!t)break;const ins=inspById(j.insp),c=j.client||{};
+      if(!t)break;const ins=insOf(j),c=j.client||{};
       insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:c.name||'',phone:c.phone||'',email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||'')},
         notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:t.sections.map(s=>newSection(s)),agreement:{fee:money(jobTotal(j))}};
       await DB.put('inspections',insp);j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j);insp=await DB.get('inspections',insp.id)}
@@ -2117,7 +2171,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
     if(['address','city'].includes(d.j)&&j.milesFor&&j.milesFor!==addrOf(j)){j.miles='';j.mins=0;j.milesFor='';const m=document.querySelector('[data-j="miles"]');if(m)m.value=''}
     if(d.j==='client.name'){if(j.clientId)delete j.clientId;DB.all('clients').then(l=>{const el=document.getElementById('csugg');if(el)el.innerHTML=sugg(l,t.value,'o-csel')})}
     if(d.j==='realtor.name'){if(j.realtorId)delete j.realtorId;DB.all('realtors').then(l=>{const el=document.getElementById('rsugg');if(el)el.innerHTML=sugg(l,t.value,'o-rsel')})}
-    if(['date','start','dur'].includes(d.j))clashHTML(j).then(h=>{const el=document.getElementById('jclash');if(el)el.innerHTML=h});
+    if(['date','start','dur'].includes(d.j)||d.j==='insp')clashHTML(j).then(h=>{const el=document.getElementById('jclash');if(el)el.innerHTML=h});
     const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j);return}
   if(d.off!==undefined){let v=t.value;if(d.num!==undefined)v=v===''?'':+v;setPath(OFF,d.off,v);
     if(/^inspectors\.\d+\.name$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];if(x.calId)x.calDirty=true}
@@ -2147,7 +2201,7 @@ const ESIGN={busy:false,last:0,
     try{j=await r.json()}catch(e){throw new Error('The signing script did not answer. Check it is deployed as a Web app with access for Anyone.')}
     if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
   pending:async()=>(await DB.all('jobs')).filter(j=>j.esign&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'),
-  async send(j){const ins=inspById(j.insp),c=j.client||{};
+  async send(j){const ins=insOf(j),c=j.client||{};
     const text=agreeFill(REP.agreement,{info:{client:c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
     const r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',text});
@@ -2169,6 +2223,33 @@ async function linkAgree(j){if(!j.agreeDoc||!j.agreeDoc.sig||!j.inspectionId||!j
   insp.agreement={text:j.agreeDoc.text,name:j.agree.name,fee:money(jobTotal(j)),sig:id,signedAt:j.agree.at,attach:true,remote:true};insp.updatedAt=Date.now();await DB.put('inspections',insp);
   if(S.insp&&S.insp.id===insp.id)S.insp=insp}
 /* Deletes that happened offline reach Google Calendar at the next sync */
+/* Take a deleted job's or time off's events off Google Calendar now, or at the next sync when offline */
+function dropEvents(j){const evs=[j.ev,...Object.values(j.evx||{})].filter(Boolean);if(!evs.length)return;
+  if(OG.token())for(const ev of evs)OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1}).catch(()=>{});
+  else{const t=JSON.parse(localGet('oevdel')||'[]');t.push(...evs);localSet('oevdel',JSON.stringify(t))}}
+/* Time off / unavailable: one inspector, one day or a range, all day or set hours */
+function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!rec;
+  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'off-'+uid(),kind:'off',insp:(localGet('myinsp')&&inspById(localGet('myinsp')))?localGet('myinsp'):((OFF.inspectors[0]||{}).id||''),date:C.day&&C.day>=today()?C.day:today(),endDate:'',allDay:true,start:'08:00',dur:240,note:'',status:'booked',createdAt:Date.now()};
+  if(!OFF.inspectors.length){toast('Add your inspectors in Office settings first');res(false);return}
+  const o=document.createElement('div');o.className='overlay';
+  const draw=()=>{const end=localISO(jobEnd(r)).slice(11,16);
+    o.innerHTML=`<form class="dialog"><b>${isNew?'Mark time off':'Time off'}</b>
+     <div class="f fld"><span>Who is unavailable</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>
+     <div class="grid2"><label class="f">From<input type="date" id="of_d" value="${esc(r.date)}" required></label><label class="f">Through (optional)<input type="date" id="of_e" value="${esc(r.endDate||'')}"></label></div>
+     <label class="row" style="gap:8px"><input type="checkbox" id="of_all" ${r.allDay?'checked':''}> All day</label>
+     ${r.allDay?'':`<div class="grid2"><label class="f">Start<input type="time" id="of_s" value="${esc(r.start)}"></label><label class="f">End<input type="time" id="of_t" value="${esc(end)}"></label></div>`}
+     <label class="f">Note (optional)<input type="text" id="of_n" value="${esc(r.note||'')}" placeholder="Vacation, doctor, training…"></label>
+     <div class="muted">Shows on the calendar and on their Google Calendar. Booking them during this time gives a warning.</div>
+     <div class="row">${isNew?'':'<button type="button" class="btn danger" data-del>Delete</button>'}<button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save</button></div></form>`};
+  const read=()=>{const q=id=>o.querySelector(id);r.date=q('#of_d').value||r.date;r.endDate=q('#of_e').value&&q('#of_e').value>r.date?q('#of_e').value:'';r.note=q('#of_n').value.trim();
+    if(q('#of_s')){r.start=q('#of_s').value||r.start;const [h,m]=(q('#of_t').value||'').split(':').map(Number),[sh,sm]=r.start.split(':').map(Number);if(!isNaN(h))r.dur=Math.max(15,(h*60+m)-(sh*60+sm))}};
+  draw();document.body.appendChild(o);
+  o.addEventListener('click',async e=>{const ib=e.target.closest('[data-ins]');if(ib){read();r.insp=ib.dataset.ins;draw();return}
+    if(e.target.closest('[data-x]')){o.remove();res(false);return}
+    if(e.target.closest('[data-del]')){if(!(await ask('Delete this time off? It also comes off Google Calendar.','Delete')))return;o.remove();await delO('jobs',r.id);dropEvents(rec);OS.soon(800);toast('Time off deleted');res(true)}});
+  o.addEventListener('change',e=>{if(e.target.id==='of_all'){read();r.allDay=e.target.checked;draw()}});
+  o.addEventListener('submit',async e=>{e.preventDefault();read();if(!r.insp){toast('Pick who is unavailable');return}if(!r.allDay&&!(r.dur>0)){toast('The end time must be after the start');return}
+    r.calDirty=true;o.remove();await putO('jobs',r);OS.soon(800);toast('Time off saved');res(true)})})}
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 

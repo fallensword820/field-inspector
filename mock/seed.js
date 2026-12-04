@@ -42,23 +42,26 @@
       clientId: c, client: cl(c), ...(a ? { realtorId: a, realtor: ag(a) } : { realtor: { name: '', email: '', phone: '', company: '' } }),
       services: svcs.map(x => ({ id: x.id, name: x.name, price: x.price })), miles, yearBuilt: yb, sqft: sq, travelManual: '', priceManual: o.price || '',
       pay: o.pay || { status: 'unpaid', method: '', amount: '', date: '', note: '' }, notes: o.notes || '', status: o.status || 'booked',
-      ...(o.signed ? { agree: { name: cl(c).name, at: new Date(now - 86400000).toISOString() } } : {}), createdAt: now });
+      ...(o.signed ? { agree: { name: cl(c).name, at: new Date(now - 86400000).toISOString() } } : {}),
+      ...(o.access ? { access: { how: o.access[0], note: o.access[1] || '', at: now } } : {}), ...(o.insps ? { insps: o.insps } : {}), createdAt: now });
     const paid = (m, d) => ({ status: 'paid', method: m, amount: '', date: day(d), note: '' });
     J(-6, '09:00', 'ins-a', '55 Oak Lane', 'Elkhart, IN 46514', 'cl-1', 'ag-1', [SV.home, SV.radon], 18, '1962', '1650', { pay: paid('Square', -6), signed: true });
     J(-5, '13:00', 'ins-b', '9 Pine Ct', 'Goshen, IN 46526', 'cl-2', null, [SV.pd], 6, '2026', '2400', { pay: paid('PayPal', -5), signed: true });
     J(-3, '10:00', 'ins-a', '210 Cedar St', 'Middlebury, IN 46540', 'cl-6', 'ag-2', [SV.home], 12, '1998', '2100', { pay: { status: 'partial', method: 'Check', amount: 200, date: day(-3), note: 'Rest due at closing' }, signed: true });
     J(-1, '09:00', 'ins-b', '18 Willow Rd', 'Bristol, IN 46507', 'cl-7', null, [SV.home, SV.sewer], 21, '1975', '1800', { status: 'cancelled', notes: 'Buyer backed out' });
-    J(0, '09:00', 'ins-a', '1450 County Road 12', 'Millersburg, IN 46543', 'cl-3', 'ag-1', [SV.home, SV.sewer], 32, '1950', '2600', { signed: true, notes: 'Lockbox 4417. Dog in the back yard.' });
+    J(0, '09:00', 'ins-a', '1450 County Road 12', 'Millersburg, IN 46543', 'cl-3', 'ag-1', [SV.home, SV.sewer], 32, '1950', '2600', { signed: true, notes: 'Dog in the back yard.', access: ['supra', 'Supra on the side door. Listing agent okayed 9 to 1.'] });
     J(0, '13:30', 'ins-b', '77 Elm St', 'Nappanee, IN 46550', 'cl-4', 'ag-2', [SV.home, SV.wdi], 44, '1988', '3400');
-    J(1, '09:00', 'ins-a', '12 Birch Way', 'Goshen, IN 46526', 'cl-10', null, [SV.home], 8, '2005', '1900', { signed: true });
+    J(1, '09:00', 'ins-a', '12 Birch Way', 'Goshen, IN 46526', 'cl-10', null, [SV.home], 8, '2005', '1900', { signed: true, access: ['showing', 'Confirmed in ShowingTime, 9:00 to 12:00'] });
     J(1, '10:30', 'ins-b', '4 Ash St', 'Goshen, IN 46526', 'cl-9', 'ag-3', [SV.radon], 3, '', '', { dur: 60 });
-    J(2, '09:00', 'ins-b', '42 Maple Ave', 'Middlebury, IN 46540', 'cl-6', 'ag-1', [SV.home, SV.radon], 12, '1940', '4600');
+    J(2, '09:00', 'ins-b', '42 Maple Ave', 'Middlebury, IN 46540', 'cl-6', 'ag-1', [SV.home, SV.radon], 12, '1940', '4600', { insps: ['ins-b', 'ins-a'], notes: 'Big house, both inspectors', access: ['code', 'Door code 4417#. Alarm code 2580.'] });
     J(3, '10:00', 'ins-a', '310 Lake Dr', 'Syracuse, IN 46567', 'cl-5', 'ag-3', [SV.home, SV.radon], 29, '1972', '2250');
     J(4, '14:00', 'ins-a', '8 River Rd', 'Bristol, IN 46507', 'cl-7', null, [SV.sewer], 21, '', '', { dur: 90 });
     J(6, '09:00', 'ins-b', '600 Wood St', 'Warsaw, IN 46580', 'cl-8', 'ag-2', [SV.home, SV.radon, SV.sewer], 52, '1925', '3100', { notes: 'Old house, allow extra time' });
     J(8, '09:00', 'ins-a', '23 Hill St', 'Goshen, IN 46526', 'cl-9', null, [SV.home], 5, '2015', '1500', { price: 350, notes: 'Repeat client discount' });
     J(10, '13:00', 'ins-b', '91 Orchard Ln', 'Ligonier, IN 46767', 'cl-1', 'ag-1', [SV.pd], 38, '2026', '2800');
     J(14, '09:00', 'ins-a', '5 Prairie Ct', 'Elkhart, IN 46516', 'cl-2', 'ag-3', [SV.home, SV.wdi], 16, '1958', '1400');
+    put('jobs', { id: 'off-m1', kind: 'off', insp: 'ins-b', date: day(3), endDate: day(5), allDay: true, start: '08:00', dur: 240, note: 'Vacation', status: 'booked', createdAt: now });
+    put('jobs', { id: 'off-m2', kind: 'off', insp: 'ins-a', date: day(2), allDay: false, start: '13:00', dur: 180, note: 'Doctor', status: 'booked', createdAt: now });
     await new Promise((r, j) => { tx.oncomplete = r; tx.onerror = () => j(tx.error); });
     db.close();
     try { localStorage.setItem('fim_mockseed', String(now)); localStorage.setItem('fim_myinsp', 'ins-a'); } catch (e) {}
