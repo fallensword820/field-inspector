@@ -964,15 +964,42 @@ const $app=document.getElementById('app');
 function go(view,extra={}){S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
   if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} render();scrollTo(0,0)}
 function back(fromPop){
-  if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){history.back();return}
-  const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec} render();}
-if(!EMBEDDED)addEventListener('popstate',()=>{if(S.stack.length)back(true)});
+  if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
+  delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec} render();}
+/* ---------- Unsaved changes: ask before leaving a screen that has a Save button ---------- */
+const LSNAP={};
+const jstr=(o,skip)=>JSON.stringify(o,(k,v)=>skip.includes(k)?undefined:v);
+const GUARD={
+  tpl:{obj:()=>S.tpl,str:o=>jstr(o,['design','updatedAt','_u','_base']),save:'tplsave',what:'this template'},
+  design:{obj:()=>S.tpl,str:o=>JSON.stringify(o.design||null),save:'dzsave',what:'the report design',undo:o=>{const v=LSNAP.design.json;if(v==='null')delete o.design;else o.design=JSON.parse(v)}},
+  contact:{obj:()=>S.contact&&S.contact.r,str:o=>JSON.stringify(o),save:'o-csave',what:'this contact'},
+  job:{dirty:()=>!!S.jobDirty,save:'o-jsave',what:'this job',undo:()=>{S.jobDirty=false}},
+  agree:{dirty:()=>{const c=document.getElementById('agsig');return !!(c&&c._ink)},save:'agsign',what:'the agreement (the signature is not saved yet)'}};
+function takeSnap(){const g=GUARD[S.view];if(!g||!g.obj)return;const o=g.obj();if(o&&(!LSNAP[S.view]||LSNAP[S.view].obj!==o))LSNAP[S.view]={obj:o,json:g.str(o)}}
+function isDirty(){const g=GUARD[S.view];if(!g)return false;if(g.dirty)return g.dirty();const o=g.obj(),sn=LSNAP[S.view];return !!(o&&sn&&sn.obj===o&&g.str(o)!==sn.json)}
+function ask3(msg){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Unsaved changes</b><div>${esc(msg)}</div><button class="btn primary" data-x="save">Save</button><div class="row"><button class="btn grow" data-x="">Stay here</button><button class="btn grow danger" data-x="discard">Don't save</button></div></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(b?b.dataset.x:'')}});document.body.appendChild(o);o.querySelector('[data-x="save"]').focus()})}
+/* true = go ahead and leave. Save presses the screen's own Save button, which leaves by itself when the save works. */
+async function leaveOK(){if(!isDirty())return true;const g=GUARD[S.view];document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+  const c=await ask3(`You have changes to ${g.what} that are not saved. Save them before leaving?`);
+  if(c==='save'){const b=document.querySelector(`[data-a="${g.save}"]`);if(b)b.click();return false}
+  if(c==='discard'){if(g.undo)g.undo(g.obj&&g.obj());delete LSNAP[S.view];return true}
+  return false}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="back"]');if(!b||!isDirty())return;e.preventDefault();e.stopImmediatePropagation();if(await leaveOK())back()},true);
+if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if(S.stack.length)back(true);return}if(!S.stack.length)return;
+  if(isDirty()){try{history.pushState({d:S.stack.length},'')}catch(e){}leaveOK().then(ok=>{if(ok)back()});return}
+  back(true)});
+/* Closing the tab or browser: the browser shows its own "Leave site?" warning when something is not saved yet */
+addEventListener('beforeunload',e=>{if(isDirty()||S.savePending){if(S.savePending)saveInsp();e.preventDefault();e.returnValue=''}});
+/* Phone: switching apps or locking the screen saves the open inspection right away */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S.savePending)saveInsp()});
 
 let saveTimer=null;
-function saveInspSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,400)}
+function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);if(!S.insp||S.insp.archived)return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();await DB.put('inspections',S.insp)}
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived)return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();await DB.put('inspections',S.insp)}
 
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
@@ -1927,8 +1954,6 @@ async function saveJob(){const j=S.job;
   await putO('jobs',j);if(j.insp)localSet('lastinsp',j.insp);S.jobDirty=false;S.jobNew=false;OS.soon(800);return true}
 
 /* "Discard changes?" when leaving an unsaved job */
-$app.addEventListener('click',async e=>{const b=e.target.closest('[data-a="back"]');if(!b||S.view!=='job'||!S.jobDirty)return;e.stopImmediatePropagation();
-  if(await ask('Leave without saving this job?','Leave')){S.jobDirty=false;back()}},true);
 
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]');if(!b)return;const a=b.dataset.a,j=S.job,C=S.cal||(S.cal={mode:'month',day:today(),hide:[]});
   switch(a){
@@ -2077,7 +2102,7 @@ async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(
 const VIEWS={agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};Object.assign(VIEWS,OVIEWS);
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
-async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;$app.innerHTML=h;if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;$app.innerHTML=h;takeSnap();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
