@@ -78,7 +78,7 @@ textarea{min-height:70px;resize:vertical}
 .count{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink-2);white-space:nowrap}
 .item{border-left:5px solid var(--line)}
 .item.r-S{border-left-color:var(--ok)} .item.r-M{border-left-color:var(--warn)} .item.r-D{border-left-color:var(--bad)} .item.r-NI,.item.r-NP{border-left-color:var(--na)}
-.rates{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rates{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 .rate{font:inherit;font-weight:700;font-size:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);border-radius:9px;min-height:46px;cursor:pointer;padding:4px 2px;line-height:1.1}
 .rate small{display:block;font-size:10px;font-weight:600;letter-spacing:.02em}
 .rate.on.ok{background:var(--ok);border-color:var(--ok);color:var(--surface)}
@@ -235,6 +235,12 @@ const RATINGS=[
   {k:'NI',short:'NI',label:'Not inspected',cls:'na'},
   {k:'NP',short:'NP',label:'Not present',cls:'na'}];
 const RMAP=Object.fromEntries(RATINGS.map(r=>[r.k,r]));
+/* Buttons on each item: only Not inspected and Not present. Satisfactory, Maintenance and Defect come from comment colors. */
+const RBTN=RATINGS.filter(r=>r.k==='NI'||r.k==='NP');
+const KCOL={red:'D',darkred:'D',orange:'M',gold:'M',green:'S'},KRANK={D:3,M:2,S:1};
+/* What an item counts as: NI/NP button, an older S/M/D rating, else the most serious comment color (red = defect, orange or gold = maintenance, green = satisfactory). */
+function kindOf(it){if(it.rating)return it.rating;let k='';for(const p of it.picked||[]){const x=KCOL[p.color||''];if(x&&(!k||KRANK[x]>KRANK[k]))k=x}return k}
+const isDone=it=>!!(it.rating||(it.picked||[]).length||(it.notes||'').trim()||(it.photos||[]).length||(it.mat||[]).length);
 /* Comment text colors (v = on-screen token, hex = Word) and highlight colors (k = Word highlight name) */
 const CCOL=[['','Black','var(--ink)','000000'],['red','Red','var(--c-red)','C00000'],['darkred','Dark red','var(--c-darkred)','7B1A12'],['orange','Orange','var(--c-orange)','C55A11'],['gold','Gold','var(--c-gold)','9C6500'],['green','Green','var(--c-green)','2E7D4F'],['teal','Teal','var(--c-teal)','00796B'],['blue','Blue','var(--c-blue)','1F5FA8'],['navy','Navy','var(--c-navy)','1A2F6B'],['purple','Purple','var(--c-purple)','6A3FA0'],['brown','Brown','var(--c-brown)','6D4C41'],['gray','Gray','var(--c-gray)','666666']].map(([k,label,v,hex])=>({k,label,v,hex}));
 const CC=Object.fromEntries(CCOL.map(c=>[c.k,c]));
@@ -970,9 +976,9 @@ function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
 
 /* ---------- Stats ---------- */
 function stats(insp){let total=0,done=0,c={S:0,M:0,D:0,NI:0,NP:0};
-  for(const s of insp.sections)for(const i of s.items){total++;if(i.rating){done++;c[i.rating]++}}
+  for(const s of insp.sections)for(const i of s.items){total++;if(isDone(i))done++;const k=kindOf(i);if(k)c[k]++}
   return {total,done,c,pct:total?Math.round(done/total*100):0}}
-function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+=(i.photos||[]).length;if(i.rating)done++;if(i.rating==='D')d++;if(i.rating==='M')m++}return {done,d,m,photos,total:s.items.length}}
+function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+=(i.photos||[]).length;if(isDone(i))done++;const k=kindOf(i);if(k==='D')d++;if(k==='M')m++}return {done,d,m,photos,total:s.items.length}}
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
@@ -1072,10 +1078,10 @@ async function vInspection(){
    ${i.mergeFlags.map(f=>{const si=i.sections.findIndex(x=>x.id===f.s);return si>=0?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="mfgo" data-ix="${si}" data-item="${esc(f.i)}">${esc(f.label)}</button>`:f.label.startsWith('Property')?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="info">${esc(f.label)}</button>`:`<div>${esc(f.label)}</div>`}).join('')}
    <button class="btn small" data-a="mfdone">All checked</button></div>`:''}
   ${vers.length?`<div class="banner" style="display:flex;flex-direction:column;gap:8px"><b>This inspection was changed on two devices at once.</b>
-   <div>You are looking at ${i.conflictOf?'the version from the other device':'this device\'s version'} (${esc(vtime(i))}, ${stats(i).done} items rated, ${inspPhotoIds(i).size} photos). Nothing has been lost. Look at both, then keep one.</div>
-   ${vers.map(x=>`<button class="btn small" data-a="cfopen" data-id="${x.id}">Look at the ${x.conflictOf?'other device\'s':'first'} version (${esc(vtime(x))}, ${stats(x).done} rated, ${inspPhotoIds(x).size} photos)</button>`).join('')}
+   <div>You are looking at ${i.conflictOf?'the version from the other device':'this device\'s version'} (${esc(vtime(i))}, ${stats(i).done} items done, ${inspPhotoIds(i).size} photos). Nothing has been lost. Look at both, then keep one.</div>
+   ${vers.map(x=>`<button class="btn small" data-a="cfopen" data-id="${x.id}">Look at the ${x.conflictOf?'other device\'s':'first'} version (${esc(vtime(x))}, ${stats(x).done} done, ${inspPhotoIds(x).size} photos)</button>`).join('')}
    <button class="btn small primary" data-a="cfkeep">Keep this version, delete the other</button></div>`:''}
-  <div class="card"><div class="row"><div class="grow"><b>${st.pct}% complete</b> <span class="muted">${st.done} of ${st.total} items rated</span></div></div>
+  <div class="card"><div class="row"><div class="grow"><b>${st.pct}% complete</b> <span class="muted">${st.done} of ${st.total} items done</span></div></div>
   <div class="prog"><i style="width:${st.pct}%"></i></div>
   <div class="row">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.short} ${st.c[r.k]}</span>`).join('')}</div></div>
   ${(()=>{const blank=FIELDS.filter(f=>!String(i.info[f.k]||'').trim());const ok=i.cover&&!blank.length;
@@ -1121,12 +1127,12 @@ async function vSection(){
   const parts=[];
   for(const it of s.items){
     const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button><span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button></div>`)}
-    parts.push(`<div class="card item r-${it.rating||''}" id="it_${it.id}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
-     <div class="row"><h3 class="grow">${esc(it.name)}${(it.rating==='D'||it.rating==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
+    parts.push(`<div class="card item r-${kindOf(it)}" id="it_${it.id}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
+     <div class="row"><h3 class="grow">${esc(it.name)}${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
-     <div class="rates" role="group" aria-label="Condition">${RATINGS.map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
-     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating==='D'||it.rating==='M'?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div></details>`:''}
+     <div class="rates" role="group" aria-label="Condition">${RBTN.map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
+     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div></details>`:''}
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
        <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button><span class="grow"></span>
@@ -1140,7 +1146,7 @@ async function vSection(){
     </div>`);
   }
   const ss=secStats(s);
-  return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} rated`,'back',`<button class="iconbtn" data-a="allS" aria-label="Mark unrated items satisfactory" title="Mark unrated items Satisfactory" style="font-size:14px;font-weight:700;width:auto;padding:0 8px">All S</button><button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
+  return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',`<button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
   `<main><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${await headCard(s)}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button><button class="btn primary" data-a="next" ${S.sec>=i.sections.length-1?'disabled':''}>Next &#8594;</button></nav>`;
@@ -1158,7 +1164,7 @@ const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','
 const isLight=h=>{const n=parseInt(h,16),r=n>>16,g=(n>>8)&255,b=n&255;return (r*299+g*587+b*114)/1000>160};
 const barOf=(h,D)=>h&&h.bg==='none'?null:((h&&h.bg)||D.accent);
 const DCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['6D4C41','Brown'],['C55A11','Orange']];
-const BLOCKS={head:'Item name & rating',mat:'Material / type',cmt:'Comments',notes:'Extra notes',photos:'Photos'};
+const BLOCKS={head:'Item name',mat:'Material / type',cmt:'Comments',notes:'Extra notes',photos:'Photos'};
 const PHOTO={S:{per:3,w:200,h:160,label:'Small',sub:'3 per row'},M:{per:2,w:300,h:240,label:'Medium',sub:'2 per row'},L:{per:1,w:560,h:420,label:'Large',sub:'1 per row'}};
 const RCOL={S:'#2E7D4F',M:'#A86A00',D:'#B3261E',NI:'#5F6B77',NP:'#5F6B77'};
 const TEXT={S:{pt:10,l:'Small',sub:'10 pt'},M:{pt:11,l:'Normal',sub:'11 pt'},L:{pt:12,l:'Large',sub:'12 pt'},XL:{pt:14,l:'Extra large',sub:'14 pt'}};
@@ -1281,8 +1287,8 @@ async function sectionHTML(s,D){
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
 function vDesign(){const t=S.tpl,D=designFrom(t);
   const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" class="${String(D[k])===String(v)?'on':''}" data-a="dz" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  const sample={name:'Roof covering',rating:'D',mat:['Architectural shingle'],picked:[{text:'Lifted, creased or missing shingles noted. Recommend repair by a licensed roofer.',color:'',hl:''},{text:'Recommend further evaluation by a qualified roofing contractor.',color:'red',hl:'yellow',b:true}],notes:'South slope, above the garage.',photos:[]};
-  const sample2={name:'Gutters & downspouts',rating:'S',mat:['Aluminum'],picked:[{text:'Functional at the time of inspection.',color:'',hl:''}],notes:'',photos:[]};
+  const sample={name:'Roof covering',rating:'',mat:['Architectural shingle'],picked:[{text:'Lifted, creased or missing shingles noted. Recommend repair by a licensed roofer.',color:'red',hl:''},{text:'Recommend further evaluation by a qualified roofing contractor.',color:'red',hl:'yellow',b:true}],notes:'South slope, above the garage.',photos:[]};
+  const sample2={name:'Gutters & downspouts',rating:'',mat:['Aluminum'],picked:[{text:'Functional at the time of inspection.',color:'green',hl:''}],notes:'',photos:[]};
   const refs=`<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div><p style="margin:4px 0">Having exterior lights on at night helps to prevent trip hazards, improves security, and helps to brighten up the home.</p></div>`;
   const items=itemHTML(sample,D,[SAMPLE_PH,SAMPLE_PH,SAMPLE_PH])+itemHTML(sample2,D,[SAMPLE_PH]);
   return topbar('Report design & layout',t.name)+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
@@ -1327,9 +1333,9 @@ async function vReport(){
   const i=S.insp,st=stats(i),inf=i.info;
   const kv=infoKV(inf);
   const imgs=async ids=>{if(!ids||!ids.length)return '';const a=[];for(const p of ids)a.push(`<img alt="" src="${await photoURL(p)}">`);return `<div class="rp">${a.join('')}</div>`};
-  const flagged=[];for(const s of i.sections)for(const it of s.items)if(it.rating==='D'||it.rating==='M')flagged.push([s,it]);
-  flagged.sort((a,b)=>(a[1].rating==='D'?0:1)-(b[1].rating==='D'?0:1));
-  let sum='';for(const [s,it] of flagged)sum+=`<tr><td><span class="pill ${RMAP[it.rating].cls}">${RMAP[it.rating].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name)}</b><br>${styledHTML(it)}</td></tr>`;
+  const flagged=[];for(const s of i.sections)for(const it of s.items){const k=kindOf(it);if(k==='D'||k==='M')flagged.push([s,it])}
+  flagged.sort((a,b)=>(kindOf(a[1])==='D'?0:1)-(kindOf(b[1])==='D'?0:1));
+  let sum='';for(const [s,it] of flagged)sum+=`<tr><td><span class="pill ${RMAP[kindOf(it)].cls}">${RMAP[kindOf(it)].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name)}</b><br>${styledHTML(it)}</td></tr>`;
   const D=await designOf(i),OV=await overviewOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
@@ -2294,7 +2300,7 @@ async function exportWord(insp){
   /* ---- Summary (can be turned off in Report design) ---- */
   if(D.summary){body.push(band('Summary',{pageBreakBefore:true}),P(RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
   for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){
-    const list=[];for(const s of insp.sections)for(const it of s.items)if(it.rating===rk)list.push([s,it]);
+    const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);
     if(!list.length)continue;
     body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:`${title} (${list.length})`,color:COL[rk]})]}));
     for(const [s,it] of list)body.push(new Paragraph({bullet:{level:0},spacing:{after:80},children:[new TextRun({text:`${s.name}: ${it.name}. `,bold:true}),...(it.picked||[]).map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),new TextRun((it.notes||'').replace(/\n/g,' '))]}));
@@ -2381,7 +2387,7 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
     ${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}
     ${h2('How items are rated')}${kv4(RATE_DEF)}
     ${D.walk&&OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
-  if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(it.rating===rk)list.push([s,it]);if(!list.length)continue;
+  if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);if(!list.length)continue;
       sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name)}.</b> ${(it.picked||[]).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>`).join(' ')} ${esc((it.notes||'').replace(/\n/g,' '))}</li>`).join('')}</ul>`}
     h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
       ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
@@ -2612,14 +2618,7 @@ $app.addEventListener('click',async e=>{
   case 'report':go('report');break;
   case 'print':case 'pdf':await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
   case 'prev':case 'next':await saveInsp();S.sec+=a==='next'?1:-1;render();scrollTo(0,0);break;
-  case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();
-    const card=document.getElementById('it_'+it.id);card.className=`card item r-${it.rating}`;
-    if(it.rating==='D'||it.rating==='M'){const det=card.querySelector('details.cmts');if(det)det.open=true}
-    {const h=card.querySelector('h3');const need=(it.rating==='D'||it.rating==='M')&&!(it.photos||[]).length;const tag=h.querySelector('.pill');
-     if(need&&!tag)h.insertAdjacentHTML('beforeend',' <span class="pill warn" style="vertical-align:middle">No photo</span>');else if(!need&&tag)tag.remove()}
-    card.querySelectorAll('.rate').forEach(x=>{const on=x.dataset.r===it.rating;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
-    const ss=secStats(S.insp.sections[S.sec]);const sub=document.querySelector('.top .sub');if(sub)sub.textContent=`Section ${S.sec+1} of ${S.insp.sections.length} · ${ss.done}/${ss.total} rated`;break}
-  case 'allS':{let n=0;for(const it of S.insp.sections[S.sec].items)if(!it.rating){it.rating='S';n++}await saveInsp();render();toast(n?`${n} item${n>1?'s':''} marked Satisfactory`:'Every item already has a rating');break}
+  case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();await rerender();break}
   case 'delphoto':{if(!(await ask('Remove this photo?','Remove')))return;const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;S.insp.sections[S.sec].items.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});await saveInsp();render();break}
   case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v;it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];await saveInsp();document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
@@ -2912,7 +2911,7 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
   let blob=null;try{const im=new Image();im.src=SAMPLE_PH;await im.decode();const c=document.createElement('canvas');c.width=1200;c.height=900;c.getContext('2d').drawImage(im,0,0,1200,900);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){}
   const pid=blob?'tmpex-'+uid():null;if(pid)await DB.put('photos',{id:pid,blob,ref:true},true);
   const R=['S','M','D'];let n=0;
-  const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating=r;it.picked=c?[{id:uid(),text:c.t,...sty(c)}]:[];
+  const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating='';it.picked=c?[{id:uid(),text:c.t,...sty(c),color:{S:'green',M:'orange',D:'red'}[r]}]:[];
     if((it.mats||MATS[it.name]||[]).length)it.mat=[(it.mats||MATS[it.name])[0]];if(r==='D'&&pid&&!ph){it.photos=[pid];ph=true}});return x});
   const insp={id:'exr-'+uid(),example:true,_tpl:t,templateName:t.name,library:t.sections,cover:pid,
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
@@ -2925,7 +2924,7 @@ async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);
 async function seedExample(tpl){
   const sec=tpl.sections.map(s=>newSection(s));
   const bi=sec.findIndex(s=>s.name==='Bathroom');sec[bi].name='Bathroom 1';sec.splice(bi+1,0,newSection(tpl.sections.find(s=>s.name==='Bathroom'),'Bathroom 2'));
-  const set=(si,ii,r,n='',color='',hl='')=>{Object.assign(sec[si].items[ii],{rating:r,picked:n?[{id:uid(),text:n,color,hl}]:[]})};
+  const KC={S:'green',M:'orange',D:'red'};const set=(si,ii,r,n='',color='',hl='')=>{if(KC[r]){if(!n&&r==='S')n='Functional at the time of inspection.';color=color||KC[r];r=''}Object.assign(sec[si].items[ii],{rating:r,picked:n?[{id:uid(),text:n,color,hl}]:[]})};
   set(0,0,'M','Soil slopes toward the house at the northeast corner. Regrade so water drains away from the foundation.');
   set(0,1,'S');sec[0].items[1].mat=['Asphalt'];set(0,2,'S');set(0,3,'NP');
   set(1,0,'D','Several asphalt shingles lifted and creased on the south slope. Have a licensed roofer repair.','red','yellow');
