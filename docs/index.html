@@ -213,7 +213,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .tg .tcol.today{background-color:color-mix(in srgb,var(--accent) 6%,transparent)}
 .tg .thr{position:relative;font-size:10px;color:var(--ink-2);text-align:right;padding-right:4px}.tg .thr span{position:absolute;right:4px;transform:translateY(-50%)}
 .tg .tev{all:unset;box-sizing:border-box;position:absolute;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:left;border-radius:6px;padding:3px 4px;font-size:11px;line-height:1.25;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.6)}
-.tg .tev b{display:block;font-size:11px}.tg .tev.cx{opacity:.5;text-decoration:line-through}
+.tg .tev b{display:block;font-size:11px}.tg .tev.cx{text-decoration:line-through}
 .flash{animation:flash 1.2s ease}@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 .calbody{touch-action:pan-y;will-change:transform}
 .tg.w7 .tev{padding:2px;font-size:10px}.tg.w7 .tev b{font-size:10px}.tg.w7 .tgh b{font-size:16px}.tg.w7 .thr{font-size:9px}
@@ -222,14 +222,18 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .tg .tev i{display:block;font-style:normal;font-weight:700;font-size:10px;margin-top:2px}
 .tg .toff{all:unset;box-sizing:border-box;position:absolute;left:0;right:0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border-left:3px solid var(--ic);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ic) 10%,var(--surface-2)) 0 6px,color-mix(in srgb,var(--ic) 28%,var(--surface-2)) 6px 12px);font-size:10px;font-weight:700;color:var(--ink-2);padding:3px;overflow:hidden}
 .tg .toff span{background:var(--surface);border-radius:4px;padding:1px 3px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:700px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kpi .v{font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap}.kpi .l{font-size:12px;color:var(--ink-2);font-weight:600}.kpi .s{font-size:12px;color:var(--ink-2)}
+.brow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;padding:3px 0}.brow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .bar{height:14px;background:var(--surface-2);border-radius:4px;overflow:hidden}.brow .bar i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--accent)}.brow .n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:var(--ink-2)}.brow .n b{color:var(--ink)}
 .tg .tnow{position:absolute;left:0;right:0;border-top:2px solid var(--bad);z-index:2}
 .mgrid .dow{background:var(--surface-2);font-size:11px;font-weight:700;text-align:center;padding:4px 0;color:var(--ink-2)}
 .mday{background:var(--surface);min-height:72px;padding:3px;display:flex;flex-direction:column;gap:2px;cursor:pointer;border:0;font:inherit;color:inherit;text-align:left;min-width:0;align-items:stretch}
 .mday.out{background:var(--surface-2);color:var(--ink-2)}.mday.sel{box-shadow:inset 0 0 0 2px var(--accent)}
 .mday .dn{font-size:12px;font-weight:700;align-self:flex-start;padding:0 5px;border-radius:999px}.mday.today .dn{background:var(--accent);color:var(--accent-ink)}
 .evb{font-size:10.5px;line-height:1.3;border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.evb.cx{opacity:.45;text-decoration:line-through}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
-.jobli.cx{opacity:.6}.jobli.cx .t{text-decoration:line-through}
+.evb.cx{text-decoration:line-through}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
+.jobli.cx{background:color-mix(in srgb,#a7b0ba 28%,var(--surface))}.jobli.cx .t{text-decoration:line-through}
 .wday{display:flex;flex-direction:column;gap:6px}.wdh{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;padding:6px 2px 0}.wday.today .wdh{color:var(--accent)}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}
 .svc{display:flex;gap:6px;align-items:center}.svc input{min-width:0}
@@ -1600,12 +1604,14 @@ const accOK=j=>!!(j.access&&j.access.how);
 const accLbl=j=>accOK(j)?(ACC.find(x=>x[0]===j.access.how)||['',''])[1]:'';
 const ACC_RED='#c62828';
 const accWarn=j=>!isOff(j)&&!accOK(j)&&j.status!=='cancelled'&&j.date>=today();
-/* Calendar color: the inspector colors, with the right half red until access is confirmed (upcoming jobs only) */
-function jobBg(j){const cols=jIns(j).map(inspColor);if(!cols.length)cols.push('#5f6b77');const red=accWarn(j),P=red?50:100;
-  if(cols.length===1&&!red)return cols[0];const st=cols.map((c,i)=>`${c} ${(P*i/cols.length).toFixed(1)}% ${(P*(i+1)/cols.length).toFixed(1)}%`);if(red)st.push(`${ACC_RED} 50% 100%`);
-  return `linear-gradient(135deg,${st.join(',')})`}
-const jobInk=j=>jIns(j).length<=1&&!accWarn(j)?inkOn(inspColor(jIns(j)[0])):'#fff';
-const jobMix=j=>jIns(j).length>1||accWarn(j);
+/* Calendar color: inspectors side by side (lead on the left). Upcoming jobs without confirmed access: inspector colors on the top half, red on the bottom half.
+   Cancelled jobs: gray. */
+const CX_GRAY='#a7b0ba';
+function jobBg(j){if(!isOff(j)&&j.status==='cancelled')return CX_GRAY;const cols=jIns(j).map(inspColor);if(!cols.length)cols.push('#5f6b77');
+  const split=cols.length===1?cols[0]:`linear-gradient(to right,${cols.map((c,i)=>`${c} ${(100*i/cols.length).toFixed(1)}% ${(100*(i+1)/cols.length).toFixed(1)}%`).join(',')})`;
+  return accWarn(j)?`linear-gradient(to bottom,transparent 50%,${ACC_RED} 50%),${split}`:split}
+const jobInk=j=>j.status==='cancelled'?'#1b2530':jIns(j).length<=1&&!accWarn(j)?inkOn(inspColor(jIns(j)[0])):'#fff';
+const jobMix=j=>j.status!=='cancelled'&&(jIns(j).length>1||accWarn(j));
 /* Time off: stored with the jobs (kind 'off') so it syncs and goes on the inspector's Google Calendar */
 const isOff=j=>j&&j.kind==='off';
 const offDays=j=>{const out=[],e=parseYmd(j.endDate&&j.endDate>=j.date?j.endDate:j.date);for(let x=parseYmd(j.date);x<=e&&out.length<62;x.setDate(x.getDate()+1))out.push(ymd(x));return out};
@@ -1739,7 +1745,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     finally{this.busy=false;this.show()}
     try{if(await ESIGN.poll())this.changed=true}catch(e){}
     if(this.changed){const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-      if(!busy&&['sched','crm','home','offset'].includes(S.view))rerender()}
+      if(!busy&&['sched','crm','home','offset','admin'].includes(S.view))rerender()}
     if(this.again){this.again=false;this.soon(1500)}}
 };
 
@@ -1827,7 +1833,7 @@ const oStatus=()=>`<span class="sub" data-ost>${esc(OG.label())}</span>`;
 const oTop=(title,right='')=>topbar(title,'x','back',`${OG.on()&&!EMBEDDED?`<button class="iconbtn${OS.busy?' spin':''}" data-a="o-sync" aria-label="Sync with Google now">&#10227;</button>`:''}${right}`).replace(/<span class="sub">x<\/span>/,oStatus());
 function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor(j.insp);
     return `<button class="li jobli offli" data-a="o-off" data-id="${j.id}" style="border-left:6px solid ${col}"><div class="grow"><div class="t">Time off · ${esc(ins?ins.name:'Inspector')}</div><div class="muted">${esc(offWhen(j))}${j.note?' · '+esc(j.note):''}</div></div><span class="pill na">Unavailable</span></button>`}
-  const ins=insOf(j),c=j.client||{},col=inspColor(jIns(j)[0]),cx=j.status==='cancelled';
+  const ins=insOf(j),c=j.client||{},cx=j.status==='cancelled',col=cx?CX_GRAY:inspColor(jIns(j)[0]);
   return `<button class="li jobli${cx?' cx':''}" data-a="o-job" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(j.address||'(no address)')}</div>
    <div class="muted">${[c.name,ins?ins.name:'No inspector',(j.services||[]).map(x=>x.name).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div></div>
@@ -1835,9 +1841,10 @@ function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor
 async function todayCard(){const t=today(),all=await DB.all('jobs'),list=all.filter(j=>!isOff(j)&&j.date===t&&j.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
   const offs=all.filter(j=>isOff(j)&&offDays(j).includes(t));
   return `<div class="row"><button class="btn grow primary" data-a="o-sched">&#128197; Schedule</button><button class="btn grow" data-a="o-crm">&#128101; Clients &amp; agents</button></div>
+   <button class="btn block" data-a="o-admin">&#128200; Analytics</button>
    ${list.length||offs.length?`<h2>Today</h2><div class="list">${offs.map(j=>jobLi(j)).join('')}${list.map(j=>jobLi(j)).join('')}</div>`:''}`}
 
-async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[]});
+async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],cx:true});
   const all=await DB.all('jobs'),shown=id=>!C.hide.includes(id),vis=j=>(isOff(j)?shown(j.insp||'none'):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
   const by=new Map(),add=(k,j)=>{if(!by.has(k))by.set(k,[]);by.get(k).push(j)};for(const j of all)if(vis(j)){if(isOff(j))offDays(j).forEach(k=>add(k,j));else add(j.date,j)}
   for(const l of by.values())l.sort((a,b)=>(isOff(b)-isOff(a))||((a.allDay?'':a.start)||'').localeCompare((b.allDay?'':b.start)||''));
@@ -2052,7 +2059,46 @@ function receiptText(j){const p=j.pay||{},paid=jobDue(j)===0;
     (jobPaid(j)?`  Paid${p.method?' by '+p.method:''}${p.date?' on '+fmtDate(p.date):''}: ${money(jobPaid(j))}\n`:'')+`  Balance due: ${money(jobDue(j))}\n\n${paid?'PAID IN FULL. ':''}Thank you for your business.\n${[REP.inspectorName,REP.phone,REP.email].filter(Boolean).join('\n')}`}
 
 /* ---------- Actions ---------- */
-const OVIEWS={sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,receipt:vReceipt};
+/* ---------- Analytics (admin) ---------- */
+function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d);
+  if(A.range==='month')return [f(new Date(y,m,1)),f(new Date(y,m+1,0))];if(A.range==='last')return [f(new Date(y,m-1,1)),f(new Date(y,m,0))];
+  if(A.range==='year')return [f(new Date(y,0,1)),f(new Date(y,11,31))];if(A.range==='lastyear')return [f(new Date(y-1,0,1)),f(new Date(y-1,11,31))];
+  if(A.range==='12m')return [f(new Date(y,m-11,1)),f(new Date(y,m+1,0))];if(A.range==='custom')return [A.from||'0000-01-01',A.to||'9999-12-31'];return ['0000-01-01','9999-12-31']}
+const jobText=j=>{const c=j.client||{},r=j.realtor||{};return [c.name,c.email,c.phone,r.name,r.company,r.email,j.address,j.city,j.notes,j.access&&j.access.note,accLbl(j),...(j.services||[]).map(x=>x.name),insOf(j)&&insOf(j).name,(j.pay||{}).method,(j.pay||{}).note].filter(Boolean).join(' ').toLowerCase()};
+async function vAdmin(){const A=S.an||(S.an={range:'year',q:'',insp:''});const [from,to]=anRange(A),q=(A.q||'').trim().toLowerCase(),tod=today();
+  const all=(await DB.all('jobs')).filter(j=>!isOff(j)&&j.date);
+  const list=all.filter(j=>j.date>=from&&j.date<=to&&(!A.insp||jIns(j).includes(A.insp))&&(!q||q.split(/\s+/).every(w=>jobText(j).includes(w)))).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
+  const live=list.filter(j=>j.status!=='cancelled'),cx=list.length-live.length,rev=live.reduce((s,j)=>s+jobTotal(j),0),paid=live.reduce((s,j)=>s+jobPaid(j),0),due=live.reduce((s,j)=>s+jobDue(j),0);
+  const done=live.filter(j=>j.date<tod),up=live.filter(j=>j.date>=tod),noAcc=up.filter(accWarn).length,noSign=up.filter(j=>!(j.agree&&j.agree.at)).length;
+  const grp=(keyFn)=>{const m=new Map();for(const j of live)for(const [k,lbl,amt,col] of keyFn(j)){if(!k)continue;const g=m.get(k)||{k,lbl,n:0,amt:0,col};g.n++;g.amt+=amt;m.set(k,g)}return [...m.values()].sort((a,b)=>b.amt-a.amt||b.n-a.n)};
+  const byIns=grp(j=>{const l=jIns(j);return l.length?l.map(id=>[id,(inspById(id)||{}).name||'(removed)',jobTotal(j)/l.length,inspColor(id)]):[['none','No inspector',jobTotal(j),'#5f6b77']]});
+  const bySvc=grp(j=>(j.services||[]).map(x=>[(x.name||'Other').trim().toLowerCase(),x.name||'Other',+x.price||0]));
+  const byAg=grp(j=>[[j.realtor&&j.realtor.name?(j.realtorId||j.realtor.name.toLowerCase()):'',j.realtor&&j.realtor.name?j.realtor.name+(j.realtor.company?' · '+j.realtor.company:''):'',jobTotal(j)]]);
+  const byCity=grp(j=>[[(j.city||'').split(',')[0].trim().toLowerCase(),(j.city||'').split(',')[0].trim(),jobTotal(j)]]);
+  const byMon=(()=>{const m=new Map();for(const j of live){const k=j.date.slice(0,7),g=m.get(k)||{k,n:0,amt:0};g.n++;g.amt+=jobTotal(j);m.set(k,g)}return [...m.values()].sort((a,b)=>a.k.localeCompare(b.k))})();
+  const bars=(rows,lbl,max=8)=>{if(!rows.length)return '<div class="muted">Nothing in this range.</div>';const top=Math.max(...rows.map(r=>r.amt),1);
+    return rows.slice(0,max).map(r=>`<div class="brow" title="${esc(lbl(r))}: ${r.n} job${r.n===1?'':'s'}, ${money(r.amt)}"><span class="nm">${r.col?`<span class="dot" style="background:${r.col};display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px"></span>`:''}${esc(lbl(r))}</span><span class="bar"><i style="width:${Math.max(1.5,r.amt/top*100).toFixed(1)}%;${r.col?'background:'+r.col:''}"></i></span><span class="n"><b>${money(Math.round(r.amt))}</b> · ${r.n}</span></div>`).join('')+(rows.length>max?`<div class="muted">+ ${rows.length-max} more</div>`:'')};
+  const mName=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString([],{month:'short',year:'2-digit'})};
+  const kpi=(l,v,sub='')=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${sub?`<div class="s">${sub}</div>`:''}</div>`;
+  const RANGES=[['month','This month'],['last','Last month'],['12m','Last 12 months'],['year','This year'],['lastyear','Last year'],['all','All time'],['custom','Pick dates']];
+  return oTop('Analytics')+`<main>
+   <div class="card"><input type="search" data-anq value="${esc(A.q||'')}" placeholder="Search client, agent, address, city, service, notes…" aria-label="Search jobs">
+    <div class="grid2"><label class="f">Dates<select data-an="range">${RANGES.map(([k,l])=>`<option value="${k}" ${A.range===k?'selected':''}>${l}</option>`).join('')}</select></label>
+     <label class="f">Inspector<select data-an="insp"><option value="">Everyone</option>${OFF.inspectors.map(x=>`<option value="${x.id}" ${A.insp===x.id?'selected':''}>${esc(x.name||'(no name)')}</option>`).join('')}</select></label></div>
+    ${A.range==='custom'?`<div class="grid2"><label class="f">From<input type="date" data-an="from" value="${esc(A.from||'')}"></label><label class="f">To<input type="date" data-an="to" value="${esc(A.to||'')}"></label></div>`:''}
+    <div class="muted">${list.length} job${list.length===1?'':'s'}${q?` matching “${esc(A.q.trim())}”`:''} · ${from==='0000-01-01'?'all dates':`${esc(fmtDate(from))} to ${esc(fmtDate(to))}`}</div></div>
+   <div class="kpis">${kpi('Revenue',money(Math.round(rev)),`${live.length} job${live.length===1?'':'s'} booked`)}${kpi('Collected',money(Math.round(paid)),rev?Math.round(paid/rev*100)+'% of revenue':'')}
+    ${kpi('Still owed',money(Math.round(due)),`${live.filter(j=>jobDue(j)>0).length} job${live.filter(j=>jobDue(j)>0).length===1?'':'s'}`)}${kpi('Average job',live.length?money(Math.round(rev/live.length)):'–','before any discounts by hand')}
+    ${kpi('Done / upcoming',`${done.length} / ${up.length}`,'')}${kpi('Cancelled',String(cx),list.length?Math.round(cx/list.length*100)+'% of jobs':'')}
+    ${kpi('Access not confirmed',String(noAcc),'upcoming jobs')}${kpi('Agreement not signed',String(noSign),'upcoming jobs')}</div>
+   <div class="card"><b>Revenue by month</b>${bars(byMon.map(r=>({...r})),r=>mName(r.k),24)}</div>
+   <div class="card"><b>By inspector</b><div class="muted">A job with two inspectors counts for both; its revenue is split between them.</div>${bars(byIns,r=>r.lbl)}</div>
+   <div class="card"><b>By service</b>${bars(bySvc,r=>r.lbl)}</div>
+   <div class="card"><b>Top referring agents</b>${bars(byAg,r=>r.lbl)}</div>
+   <div class="card"><b>By city</b>${bars(byCity,r=>r.lbl)}</div>
+   <h2>Jobs${list.length>60?' (newest 60)':''}</h2><div class="list">${list.slice(0,60).map(j=>jobLi(j,true)).join('')||'<div class="empty">No jobs match.</div>'}</div>
+  </main>`}
+const OVIEWS={admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,receipt:vReceipt};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
 async function upsertContact(store,idKey,snap){if(!snap||!snap.name||!snap.name.trim())return;const j=S.job;
   let rec=j[idKey]&&await DB.get(store,j[idKey]);
@@ -2076,10 +2122,11 @@ async function saveJob(){const j=S.job;
 
 /* "Discard changes?" when leaving an unsaved job */
 
-$app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]');if(!b)return;const a=b.dataset.a,j=S.job,C=S.cal||(S.cal={mode:'month',day:today(),hide:[]});
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]');if(!b)return;const a=b.dataset.a,j=S.job,C=S.cal||(S.cal={mode:'month',day:today(),hide:[],cx:true});
   switch(a){
   case 'o-sched':go('sched');break;
   case 'o-crm':S.crmQ='';go('crm');break;
+  case 'o-admin':go('admin');break;
   case 'o-offset':go('offset');break;
   case 'o-sync':if(!OG.token()){try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
   case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();Sync.show('idle','');Sync.soon(500);await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
@@ -2186,11 +2233,13 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
     saveOffSoon();const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');const me=modEx();for(const k of ['age','sqft']){const el=document.getElementById(k+'ex');if(el)el.textContent=me[k]}return}
   if(d.icolor!==undefined){const x=OFF.inspectors[+d.icolor];x.color=t.value;if(x.calId)x.calDirty=true;saveOffSoon();return}
   if(d.ct!==undefined){S.contact.r[d.ct]=t.value;return}
+  if(d.anq!==undefined){(S.an=S.an||{range:'year',q:'',insp:''}).q=t.value;clearTimeout(S.anT);S.anT=setTimeout(async()=>{const pos=t.selectionStart;await rerender();const el=document.querySelector('[data-anq]');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(x){}}},300);return}
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(async()=>{const pos=t.selectionStart;await rerender();const el=document.querySelector('[data-crmq]');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(x){}}},250);return}
 });
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.icolor!==undefined){await saveOff();await rerender();return}
-  if(d.ocx!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[]}).cx=t.checked;await rerender();return}
+  if(d.ocx!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[],cx:true}).cx=t.checked;await rerender();return}
+  if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.smods!==undefined){const x=OFF.services[+d.smods];if(x){if(t.checked)delete x.mods;else x.mods=false;await saveOff()}return}
   if(d.myinsp!==undefined){localSet('myinsp',d.myinsp);toast('New jobs on this device start with this inspector');return}
   if(d.j&&['address','city'].includes(d.j)&&S.job&&S.job.address&&OFF.mapsKey&&!has(S.job.travelManual)&&(!has(S.job.miles)||S.job.milesFor&&S.job.milesFor!==addrOf(S.job)))fillMiles(true);
