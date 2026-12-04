@@ -199,6 +199,16 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 /* Office: schedule, jobs, receipts */
 .calhead{display:flex;align-items:center;gap:6px}
 .mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tg{display:grid;grid-template-columns:38px repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.tg .tgh{all:unset;cursor:pointer;text-align:center;font-size:12px;font-weight:700;color:var(--ink-2);padding:6px 2px;border-left:1px solid var(--line);background:var(--surface-2);line-height:1.2}
+.tg .tgh b{display:block;font-size:18px;color:var(--ink)}.tg .tgh.today b{display:inline-block;background:var(--accent);color:#fff;border-radius:50%;min-width:28px;line-height:28px}
+.tg .tcol{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--line) 47px,var(--line) 48px)}
+.tg .tcol.today{background-color:color-mix(in srgb,var(--accent) 6%,transparent)}
+.tg .thr{position:relative;font-size:10px;color:var(--ink-2);text-align:right;padding-right:4px}.tg .thr span{position:absolute;right:4px;transform:translateY(-50%)}
+.tg .tev{all:unset;box-sizing:border-box;position:absolute;border-radius:6px;padding:3px 4px;font-size:11px;line-height:1.25;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.6)}
+.tg .tev b{display:block;font-size:11px}.tg .tev.cx{opacity:.5;text-decoration:line-through}
+.flash{animation:flash 1.2s ease}@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.tg .tnow{position:absolute;left:0;right:0;border-top:2px solid var(--bad);z-index:2}
 .mgrid .dow{background:var(--surface-2);font-size:11px;font-weight:700;text-align:center;padding:4px 0;color:var(--ink-2)}
 .mday{background:var(--surface);min-height:72px;padding:3px;display:flex;flex-direction:column;gap:2px;cursor:pointer;border:0;font:inherit;color:inherit;text-align:left;min-width:0;align-items:stretch}
 .mday.out{background:var(--surface-2);color:var(--ink-2)}.mday.sel{box-shadow:inset 0 0 0 2px var(--accent)}
@@ -1536,9 +1546,10 @@ function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
    Jobs are made in the app and copied to Google Calendar. A job moved or deleted in Google Calendar is updated in the app. */
 const OFF0={id:'office',address:'',mapsKey:'',dur:180,start:'09:00',inspectors:[],
   services:[{id:'svc-home',name:'Home inspection',price:400},{id:'svc-radon',name:'Radon test',price:150},{id:'svc-sewer',name:'Sewer scope',price:200},{id:'svc-pd',name:'Pre-drywall inspection',price:300}],
-  tiers:[{miles:25,fee:0},{miles:40,fee:35},{miles:60,fee:75}],stepMiles:10,stepFee:25};
+  tiers:[{miles:25,fee:0},{miles:40,fee:35},{miles:60,fee:75}],stepMiles:10,stepFee:25,
+  ageTiers:[],sqftTiers:[],sqftStepSize:'',sqftStepFee:''};
 let OFF=JSON.parse(JSON.stringify(OFF0));
-const loadOff=r=>{OFF=Object.assign(JSON.parse(JSON.stringify(OFF0)),r||{});for(const k of ['inspectors','services','tiers'])if(!Array.isArray(OFF[k]))OFF[k]=[]};
+const loadOff=r=>{OFF=Object.assign(JSON.parse(JSON.stringify(OFF0)),r||{});for(const k of ['inspectors','services','tiers','ageTiers','sqftTiers'])if(!Array.isArray(OFF[k]))OFF[k]=[]};
 let offTimer=null;const saveOffSoon=()=>{clearTimeout(offTimer);offTimer=setTimeout(saveOff,500)};
 async function saveOff(){clearTimeout(offTimer);await DB.put('settings',OFF);OS.soon()}
 const ICOL=['#1f5fa8','#2e7d4f','#c55a11','#6a3fa0','#00796b','#b3261e','#9c6500','#1a2f6b','#c2185b','#546e7a'];
@@ -1561,14 +1572,29 @@ const inkOn=hex=>isLight(String(hex||'#5f6b77').replace('#',''))?'#111':'#fff';
 const devId=()=>{let d=localGet('dev');if(!d){d=uid();localSet('dev',d)}return d};
 
 /* Travel fee: "up to N miles costs $X" bands, then optionally $Y for every Z miles (or part of) past the last band */
-function travelFee(mi){if(mi===''||mi==null||isNaN(+mi))return 0;mi=+mi;const t=[...OFF.tiers].filter(x=>x.miles!==''&&!isNaN(+x.miles)).sort((a,b)=>a.miles-b.miles);
-  for(const x of t)if(mi<=+x.miles)return +x.fee||0;
-  const last=t[t.length-1]||{miles:0,fee:0};if(!(+OFF.stepMiles>0)||!(+OFF.stepFee))return +last.fee||0;
-  return (+last.fee||0)+Math.ceil((mi-last.miles)/OFF.stepMiles-1e-9)*(+OFF.stepFee)}
+/* "Up to N: $fee" bands, then $stepFee for every stepSize past the last band */
+function bandFee(tiers,k,v,stepSize,stepFee){if(v===''||v==null||isNaN(+v))return 0;v=+v;const t=[...tiers].filter(x=>x[k]!==''&&x[k]!=null&&!isNaN(+x[k])).sort((a,b)=>a[k]-b[k]);
+  for(const x of t)if(v<=+x[k])return +x.fee||0;
+  const last=t[t.length-1];if(!last)return 0;if(!(+stepSize>0)||!(+stepFee))return +last.fee||0;
+  return (+last.fee||0)+Math.ceil((v-last[k])/stepSize-1e-9)*(+stepFee)}
+function travelFee(mi){return bandFee(OFF.tiers,'miles',mi,OFF.stepMiles,OFF.stepFee)}
+/* Home age: the band with the highest "N or more years old" that the house reaches */
+const ageOf=yr=>{yr=String(yr||'').trim();if(!/^\d{4}$/.test(yr))return null;const a=new Date().getFullYear()-(+yr);return a>=0?a:null};
+function ageFee(yr){const a=ageOf(yr);if(a==null)return 0;let f=0,best=-1;for(const x of OFF.ageTiers||[])if(has(x.age)&&a>=+x.age&&+x.age>best){best=+x.age;f=+x.fee||0}return f}
+function sqftFee(sq){return bandFee(OFF.sqftTiers||[],'sqft',sq,OFF.sqftStepSize,OFF.sqftStepFee)}
+/* Add-ons count when the job has at least one service that uses them (set per service in Office settings) */
+const modsApply=j=>(j.services||[]).some(x=>{const s=OFF.services.find(y=>y.id===x.id);return s&&s.mods!==false});
+const jobAgeFee=j=>modsApply(j)?ageFee(j.yearBuilt):0;
+const jobSizeFee=j=>modsApply(j)?sqftFee(j.sqft):0;
+const ageLbl=j=>`Home age${ageOf(j.yearBuilt)!=null?` (built ${j.yearBuilt}, ${ageOf(j.yearBuilt)} yrs)`:''}`;
+const sizeLbl=j=>`Home size${has(j.sqft)&&String(j.sqft).trim()?` (${Number(j.sqft).toLocaleString()} sq ft)`:''}`;
 const has=v=>v!==''&&v!=null&&!isNaN(+v);
+function modEx(){const y=new Date().getFullYear();
+  return {age:(OFF.ageTiers||[]).length?'Examples: '+[10,30,50,80].map(a=>`${a} yrs (built ${y-a}): ${money(ageFee(y-a))}`).join(' · '):'',
+    sqft:(OFF.sqftTiers||[]).length?'Examples: '+[1200,2000,3000,4500].map(q=>`${q.toLocaleString()} sq ft: ${money(sqftFee(q))}`).join(' · '):''}}
 const jobSub=j=>(j.services||[]).reduce((s,x)=>s+(+x.price||0),0);
 const jobTravel=j=>has(j.travelManual)?+j.travelManual:travelFee(j.miles);
-const jobCalc=j=>jobSub(j)+jobTravel(j);
+const jobCalc=j=>jobSub(j)+jobTravel(j)+jobAgeFee(j)+jobSizeFee(j);
 const jobTotal=j=>has(j.priceManual)?+j.priceManual:jobCalc(j);
 const jobPaid=j=>{const p=j.pay||{};return p.status==='paid'?(has(p.amount)?+p.amount:jobTotal(j)):p.status==='partial'?(+p.amount||0):0};
 const jobDue=j=>Math.max(0,Math.round((jobTotal(j)-jobPaid(j))*100)/100);
@@ -1758,7 +1784,20 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[]}
        <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>`<span class="evb${j.status==='cancelled'?' cx':''}" style="background:${inspColor(j.insp)};color:${inkOn(inspColor(j.insp))}">${esc(tShort(j.start))} ${esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
-     <h2>${esc(longDay(C.day))}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`}
+     <h2 id="daylist">${esc(longDay(C.day))}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`}
+  else if(C.mode==='3day'){const days=[0,1,2].map(k=>{const x=new Date(d);x.setDate(d.getDate()+k);return ymd(x)});
+    const e=parseYmd(days[2]);label=`${d.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
+    const mins=hm=>{const [h,m]=(hm||'09:00').split(':').map(Number);return h*60+(m||0)};let h0=7,h1=19;
+    for(const k of days)for(const j of by.get(k)||[]){const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
+    h1=Math.min(h1,24);const PX=48,H=(h1-h0)*PX;
+    let cols='';for(const k of days){const js=by.get(k)||[],lane=[],ends=[];
+      for(const j of js){const a=mins(j.start);let l=ends.findIndex(x=>x<=a);if(l<0){l=ends.length;ends.push(0)}ends[l]=a+(+j.dur||180);lane.push(l)}
+      const n=Math.max(1,ends.length);let now='';if(k===t){const m=new Date().getHours()*60+new Date().getMinutes();if(m>=h0*60&&m<=h1*60)now=`<div class="tnow" style="top:${(m-h0*60)/60*PX}px"></div>`}
+      cols+=`<div class="tcol${k===t?' today':''}" style="height:${H}px">${now}${js.map((j,ix)=>{const a=mins(j.start),c=inspColor(j.insp);
+        return `<button class="tev${j.status==='cancelled'?' cx':''}" data-a="o-job" data-id="${j.id}" style="top:${(a-h0*60)/60*PX+1}px;height:${Math.max(22,(+j.dur||180)/60*PX-2)}px;left:calc(${lane[ix]*100/n}% + 2px);width:calc(${100/n}% - 4px);background:${c};color:${inkOn(c)}"><b>${esc(tShort(j.start))} ${esc(j.address||'')}</b>${esc((j.client&&j.client.name)||'')}${inspById(j.insp)?' · '+esc(inspById(j.insp).name):''}</button>`}).join('')}</div>`}
+    const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
+    body=`<div class="tg"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}">${x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
+     <div>${hrs}</div>${cols}</div><div class="muted" style="margin-top:6px">Tap a job to open it. Tap a day to see it on the month.</div>`}
   else{const s=new Date(d);s.setDate(d.getDate()-d.getDay());const e=new Date(s);e.setDate(s.getDate()+6);
     label=`${s.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
     for(let k=0;k<7;k++){const x=new Date(s);x.setDate(s.getDate()+k);const key=ymd(x),js=by.get(key)||[];
@@ -1767,8 +1806,8 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[]}
   return oTop('Schedule')+`<main>${await oBanner()}
    ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.hide.includes(x.id)?'':' on'}" data-a="o-ifilt" data-id="${x.id}" style="${C.hide.includes(x.id)?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
    <div class="calhead"><button class="iconbtn" data-a="o-nav" data-v="-1" aria-label="Previous">&#8249;</button><b class="grow" style="text-align:center">${esc(label)}</b><button class="iconbtn" data-a="o-nav" data-v="1" aria-label="Next">&#8250;</button></div>
-   <div class="row"><div class="seg grow"><button class="${C.mode==='month'?'on':''}" data-a="o-mode" data-v="month">Month</button><button class="${C.mode==='week'?'on':''}" data-a="o-mode" data-v="week">Week</button><button data-a="o-today">Today</button></div>
-    <label class="row muted" style="gap:6px"><input type="checkbox" data-ocx ${C.cx?'checked':''}> Show cancelled</label></div>
+   <div class="row"><div class="seg grow"><button class="${C.mode==='month'?'on':''}" data-a="o-mode" data-v="month">Month</button><button class="${C.mode==='week'?'on':''}" data-a="o-mode" data-v="week">Week</button><button class="${C.mode==='3day'?'on':''}" data-a="o-mode" data-v="3day">3 days</button><button data-a="o-today">Today</button></div></div>
+   <label class="row muted" style="gap:6px;justify-content:flex-end;margin-top:-4px"><input type="checkbox" data-ocx ${C.cx?'checked':''}> Show cancelled</label>
    ${body}</main>
    <nav class="stickybar"><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
 async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: scheduling works here, but Google Calendar and Maps need the installed app.</div>';
@@ -1782,6 +1821,8 @@ const newJob=date=>({id:'job-'+uid(),date:date||today(),start:OFF.start||'09:00'
 function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.miles);
   return `<div class="sumrow"><span>Services</span><span class="price">${money(jobSub(j))}</span></div>
    <div class="sumrow"><span>Travel${has(j.miles)?` (${esc(j.miles)} mi)`:''}${has(j.travelManual)?' · set by hand':''}</span><span class="price">${money(tr)}</span></div>
+   ${jobAgeFee(j)?`<div class="sumrow"><span>${esc(ageLbl(j))}</span><span class="price">${money(jobAgeFee(j))}</span></div>`:''}
+   ${jobSizeFee(j)?`<div class="sumrow"><span>${esc(sizeLbl(j))}</span><span class="price">${money(jobSizeFee(j))}</span></div>`:''}
    ${has(j.priceManual)?`<div class="sumrow muted"><span>Calculated price</span><span class="price">${money(calc)}</span></div><div class="sumrow muted"><span>Adjustment</span><span class="price">${money(+j.priceManual-calc)}</span></div>`:''}
    <div class="sumrow tot"><span>Total</span><span class="price">${money(jobTotal(j))}</span></div>
    ${has(j.travelManual)&&has(j.miles)?`<div class="muted">The fee table says ${money(auto)} for ${esc(j.miles)} miles.</div>`:''}
@@ -1887,13 +1928,23 @@ function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}
      <label class="row muted" style="gap:6px"><input type="radio" name="myinsp" data-myinsp="${x.id}" ${localGet('myinsp')===x.id?'checked':''}> This is me on this device (new jobs start with this inspector)</label></div>`).join('')}
    <button class="btn block" data-a="o-iadd">+ Add inspector</button></div>
   <div class="card"><b>Services and prices</b><div class="muted">Tap these when booking. You can still change a price on any job.</div>
-   ${OFF.services.map((x,ix)=>`<div class="svc"><input type="text" class="grow" data-off="services.${ix}.name" value="${esc(x.name)}" placeholder="Service" aria-label="Service name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-off="services.${ix}.price" data-num value="${esc(x.price)}" style="width:100px" aria-label="Price"><button class="mini" data-a="o-sup" data-ix="${ix}" aria-label="Move up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="o-sdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
+   ${OFF.services.map((x,ix)=>`<div class="svc"><input type="text" class="grow" data-off="services.${ix}.name" value="${esc(x.name)}" placeholder="Service" aria-label="Service name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-off="services.${ix}.price" data-num value="${esc(x.price)}" style="width:100px" aria-label="Price"><button class="mini" data-a="o-sup" data-ix="${ix}" aria-label="Move up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="o-sdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>
+    <label class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px"><input type="checkbox" data-smods="${ix}" ${x.mods!==false?'checked':''}> Add the home age and size add-ons when booked</label>`).join('')}
    <button class="btn block" data-a="o-sadd">+ Add service</button></div>
   <div class="card"><b>Travel fee by distance</b>${o('address','Office address (miles are measured from here)','text','123 Main St, Town, IN 46000')}
    ${OFF.tiers.map((x,ix)=>`<div class="svc"><span class="muted">Up to</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.miles" data-num value="${esc(x.miles)}" style="width:80px" aria-label="Miles"><span class="muted">miles:</span><span class="muted">$</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-tdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
    <button class="btn block" data-a="o-tadd">+ Add a distance</button>
    <div class="svc" style="flex-wrap:wrap"><span class="muted">Past the last distance, add $</span><input type="number" inputmode="decimal" data-off="stepFee" data-num value="${esc(OFF.stepFee)}" style="width:80px" aria-label="Extra fee"><span class="muted">for every</span><input type="number" inputmode="decimal" data-off="stepMiles" data-num value="${esc(OFF.stepMiles)}" style="width:70px" aria-label="Extra miles"><span class="muted">more miles</span></div>
    <div class="muted" id="feeex">Examples: ${ex}</div></div>
+  <div class="card"><b>Home age add-on</b><div class="muted">Added to the price from the job's Year built. The highest age the house reaches is used. Leave empty for no age add-on.</div>
+   ${(OFF.ageTiers||[]).map((x,ix)=>`<div class="svc"><input type="number" inputmode="numeric" data-off="ageTiers.${ix}.age" data-num value="${esc(x.age)}" style="width:80px" aria-label="Years old"><span class="muted">years or older: add $</span><input type="number" inputmode="decimal" data-off="ageTiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-adel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
+   <button class="btn block" data-a="o-aadd">+ Add an age</button>
+   <div class="muted" id="ageex">${modEx().age}</div></div>
+  <div class="card"><b>Home size add-on (square feet)</b><div class="muted">Added to the price from the job's Square feet. Leave empty for no size add-on.</div>
+   ${(OFF.sqftTiers||[]).map((x,ix)=>`<div class="svc"><span class="muted">Up to</span><input type="number" inputmode="numeric" data-off="sqftTiers.${ix}.sqft" data-num value="${esc(x.sqft)}" style="width:90px" aria-label="Square feet"><span class="muted">sq ft: add $</span><input type="number" inputmode="decimal" data-off="sqftTiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-qdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
+   <button class="btn block" data-a="o-qadd">+ Add a size</button>
+   ${(OFF.sqftTiers||[]).length?`<div class="svc" style="flex-wrap:wrap"><span class="muted">Past the last size, add $</span><input type="number" inputmode="decimal" data-off="sqftStepFee" data-num value="${esc(OFF.sqftStepFee)}" style="width:80px" aria-label="Extra fee"><span class="muted">for every</span><input type="number" inputmode="numeric" data-off="sqftStepSize" data-num value="${esc(OFF.sqftStepSize)}" style="width:80px" aria-label="Extra square feet"><span class="muted">more sq ft</span></div>`:''}
+   <div class="muted" id="sqftex">${modEx().sqft}</div></div>
   <div class="card"><b>Google Maps (driving miles)</b><div class="muted">Paste the Maps key from Google Cloud. Without it, type the miles on each job.</div>
    ${o('mapsKey','Google Maps key','text','AIza…','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <div class="row"><input type="text" id="mtest" placeholder="Test address" class="grow" style="flex:1"><button class="btn" data-a="o-mtest">Test</button></div></div>
@@ -1902,7 +1953,7 @@ function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}
 
 /* Receipt / invoice */
 async function receiptHTML(j){const p=j.pay||{},paid=p.status==='paid',c=j.client||{},r=j.realtor||{},ins=inspById(j.insp),logo=REP.logo?await photoURL(REP.logo):'';
-  const lines=(j.services||[]).map(x=>[x.name||'Service',+x.price||0]);if(jobTravel(j))lines.push([`Travel${has(j.miles)?` (${j.miles} miles)`:''}`,jobTravel(j)]);
+  const lines=(j.services||[]).map(x=>[x.name||'Service',+x.price||0]);if(jobTravel(j))lines.push([`Travel${has(j.miles)?` (${j.miles} miles)`:''}`,jobTravel(j)]);if(jobAgeFee(j))lines.push([ageLbl(j),jobAgeFee(j)]);if(jobSizeFee(j))lines.push([sizeLbl(j),jobSizeFee(j)]);
   if(has(j.priceManual)&&Math.abs(+j.priceManual-jobCalc(j))>.004)lines.push(['Price adjustment',+j.priceManual-jobCalc(j)]);
   return `<div class="paper pdfdoc rcpt" style="font-size:11pt">
    <div class="rch"><div>${logo?`<img src="${logo}" alt="" style="max-height:70px;max-width:220px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em">${esc(REP.company||REP.inspectorName||'')}</div>
@@ -1921,7 +1972,7 @@ async function vReceipt(){const j=S.job;return topbar(j.pay&&j.pay.status==='pai
   <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="o-rpdf">Save PDF / print</button>'}<button class="btn grow" data-a="o-remail">Email to client</button>${navigator.share?'<button class="btn grow" data-a="o-rshare">Share</button>':''}</div>
   <div class="muted">Email opens your mail app with the receipt written out. To attach the PDF instead, save the PDF first, then attach it.</div></main>`}
 function receiptText(j){const p=j.pay||{},paid=jobDue(j)===0;
-  const lines=(j.services||[]).map(x=>`  ${x.name||'Service'}: ${money(x.price)}`);if(jobTravel(j))lines.push(`  Travel${has(j.miles)?` (${j.miles} mi)`:''}: ${money(jobTravel(j))}`);
+  const lines=(j.services||[]).map(x=>`  ${x.name||'Service'}: ${money(x.price)}`);if(jobTravel(j))lines.push(`  Travel${has(j.miles)?` (${j.miles} mi)`:''}: ${money(jobTravel(j))}`);if(jobAgeFee(j))lines.push(`  ${ageLbl(j)}: ${money(jobAgeFee(j))}`);if(jobSizeFee(j))lines.push(`  ${sizeLbl(j)}: ${money(jobSizeFee(j))}`);
   if(has(j.priceManual)&&Math.abs(+j.priceManual-jobCalc(j))>.004)lines.push(`  Price adjustment: ${money(+j.priceManual-jobCalc(j))}`);
   return `${paid?'Receipt':'Invoice'} ${rcptNo(j)}\n${REP.company||''}\n\nClient: ${(j.client||{}).name||''}\nProperty: ${addrOf(j)}\nInspection: ${longDay(j.date)}, ${t12(j.start)}\n\n${lines.join('\n')}\n  Total: ${money(jobTotal(j))}\n`+
     (jobPaid(j)?`  Paid${p.method?' by '+p.method:''}${p.date?' on '+fmtDate(p.date):''}: ${money(jobPaid(j))}\n`:'')+`  Balance due: ${money(jobDue(j))}\n\n${paid?'PAID IN FULL. ':''}Thank you for your business.\n${[REP.inspectorName,REP.phone,REP.email].filter(Boolean).join('\n')}`}
@@ -1960,9 +2011,12 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();Sync.show('idle','');Sync.soon(500);await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
   case 'o-gdisc':if(await ask('Disconnect this device from the company Google account? Jobs stay on this device but stop syncing and stop going to Google Calendar.','Disconnect')){OG.off();await rerender()}break;
   case 'o-mode':C.mode=b.dataset.v;render();break;
-  case 'o-today':C.day=today();render();break;
-  case 'o-nav':{const d=parseYmd(C.day),n=+b.dataset.v;if(C.mode==='month'){const m=new Date(d.getFullYear(),d.getMonth()+n,1);C.day=ymd(m)}else{d.setDate(d.getDate()+7*n);C.day=ymd(d)}render();break}
-  case 'o-day':C.day=b.dataset.d;if(C.mode==='week'){C.mode='month'}await rerender();break;
+  case 'o-today':{C.day=today();await render();
+    const el=C.mode==='month'?document.getElementById('daylist'):C.mode==='week'?document.querySelector('.wday.today'):document.querySelector('.tg');
+    if(el){const top=el.getBoundingClientRect().top+scrollY-(document.querySelector('header.top')||{offsetHeight:60}).offsetHeight-10;scrollTo({top:Math.max(0,top),behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}
+    toast('Today: '+longDay(C.day));break}
+  case 'o-nav':{const d=parseYmd(C.day),n=+b.dataset.v;if(C.mode==='month'){const m=new Date(d.getFullYear(),d.getMonth()+n,1);C.day=ymd(m)}else{d.setDate(d.getDate()+(C.mode==='3day'?3:7)*n);C.day=ymd(d)}render();break}
+  case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='month'}await rerender();break;
   case 'o-ifilt':{const id=b.dataset.id,i=C.hide.indexOf(id);if(i<0)C.hide.push(id);else C.hide.splice(i,1);await rerender();break}
   case 'o-newjob':S.job=newJob(C.day&&C.day>=today()?C.day:today());S.jobNew=true;S.jobDirty=false;go('job');break;
   case 'o-job':S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');if(S.job.esign&&!(S.job.agree&&S.job.agree.at))ESIGN.poll(true).then(n=>{if(n&&S.view==='job')rerender()}).catch(()=>{});break;
@@ -1990,7 +2044,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-remail':{const c=j.client||{};location.href=`mailto:${encodeURIComponent(c.email||'')}?subject=${encodeURIComponent(`${jobDue(j)?'Invoice':'Receipt'} for your inspection at ${j.address||''}`)}&body=${encodeURIComponent(receiptText(j))}`;break}
   case 'o-rshare':try{await navigator.share({title:(jobDue(j)?'Invoice ':'Receipt ')+rcptNo(j),text:receiptText(j)})}catch(err){}break;
   case 'o-confirm':{const c=j.client||{},ins=inspById(j.insp),r=j.realtor||{};
-    const body=`Hi ${c.name?c.name.split(' ')[0]:''},\n\nYour home inspection is booked:\n\n  ${longDay(j.date)} at ${t12(j.start)}\n  ${addrOf(j)}${ins?'\n  Inspector: '+ins.name:''}\n\n${(j.services||[]).map(x=>`  ${x.name}: ${money(x.price)}`).join('\n')}${jobTravel(j)?`\n  Travel: ${money(jobTravel(j))}`:''}\n  Total: ${money(jobTotal(j))}\n\nPlease plan to sign the pre-inspection agreement before we start. Reply to this email with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
+    const body=`Hi ${c.name?c.name.split(' ')[0]:''},\n\nYour home inspection is booked:\n\n  ${longDay(j.date)} at ${t12(j.start)}\n  ${addrOf(j)}${ins?'\n  Inspector: '+ins.name:''}\n\n${(j.services||[]).map(x=>`  ${x.name}: ${money(x.price)}`).join('\n')}${jobTravel(j)?`\n  Travel: ${money(jobTravel(j))}`:''}${jobAgeFee(j)?`\n  ${ageLbl(j)}: ${money(jobAgeFee(j))}`:''}${jobSizeFee(j)?`\n  ${sizeLbl(j)}: ${money(jobSizeFee(j))}`:''}\n  Total: ${money(jobTotal(j))}\n\nPlease plan to sign the pre-inspection agreement before we start. Reply to this email with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
     location.href=`mailto:${encodeURIComponent(c.email||'')}?${r.email?'cc='+encodeURIComponent(r.email)+'&':''}subject=${encodeURIComponent('Inspection confirmed: '+(j.address||'')+', '+shortDay(j.date))}&body=${encodeURIComponent(body)}`;break}
   case 'o-startinsp':case 'o-signnow':{if(S.jobDirty&&!(await saveJob()))break;
     let insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);
@@ -2024,6 +2078,10 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-sup':{const i=+b.dataset.ix,x=OFF.services;[x[i-1],x[i]]=[x[i],x[i-1]];await saveOff();await rerender();break}
   case 'o-tadd':{const last=OFF.tiers[OFF.tiers.length-1];OFF.tiers.push({miles:last?(+last.miles||0)+15:25,fee:last?(+last.fee||0)+25:0});await saveOff();await rerender();break}
   case 'o-tdel':OFF.tiers.splice(+b.dataset.ix,1);await saveOff();await rerender();break;
+  case 'o-aadd':{const L=OFF.ageTiers=OFF.ageTiers||[],last=L[L.length-1];L.push({age:last?(+last.age||0)+20:30,fee:last?(+last.fee||0)+25:25});await saveOff();await rerender();break}
+  case 'o-adel':OFF.ageTiers.splice(+b.dataset.ix,1);await saveOff();await rerender();break;
+  case 'o-qadd':{const L=OFF.sqftTiers=OFF.sqftTiers||[],last=L[L.length-1];L.push({sqft:last?(+last.sqft||0)+1000:2000,fee:last?(+last.fee||0)+50:0});await saveOff();await rerender();break}
+  case 'o-qdel':OFF.sqftTiers.splice(+b.dataset.ix,1);await saveOff();await rerender();break;
   case 'o-isync':if(b.dataset.v==='1'){localSet('isync','');Sync.show('idle','');Sync.soon(300);toast('Inspections will sync with the company account')}else{if(!(await ask('Stop syncing inspections on this device? Nothing is deleted.','Stop',false)))break;localSet('isync','0');Sync.show('off','')}await rerender();break;
   case 'o-gscopy':case 'o-gsdl':{if(!OFF.signSecret){OFF.signSecret=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');await saveOff()}
     const gs=SIGN_GS.replace('__SECRET__',OFF.signSecret);
@@ -2049,7 +2107,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.off!==undefined){let v=t.value;if(d.num!==undefined)v=v===''?'':+v;setPath(OFF,d.off,v);
     if(/^inspectors\.\d+\.name$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];if(x.calId)x.calDirty=true}
     if(/^inspectors\.\d+\.share$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];x.shared=x.shared&&x.shared===v.trim().toLowerCase()?x.shared:''}
-    saveOffSoon();const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');return}
+    saveOffSoon();const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');const me=modEx();for(const k of ['age','sqft']){const el=document.getElementById(k+'ex');if(el)el.textContent=me[k]}return}
   if(d.icolor!==undefined){const x=OFF.inspectors[+d.icolor];x.color=t.value;if(x.calId)x.calDirty=true;saveOffSoon();return}
   if(d.ct!==undefined){S.contact.r[d.ct]=t.value;return}
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(async()=>{const pos=t.selectionStart;await rerender();const el=document.querySelector('[data-crmq]');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(x){}}},250);return}
@@ -2057,6 +2115,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.icolor!==undefined){await saveOff();await rerender();return}
   if(d.ocx!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[]}).cx=t.checked;await rerender();return}
+  if(d.smods!==undefined){const x=OFF.services[+d.smods];if(x){if(t.checked)delete x.mods;else x.mods=false;await saveOff()}return}
   if(d.myinsp!==undefined){localSet('myinsp',d.myinsp);toast('New jobs on this device start with this inspector');return}
   if(d.j&&['address','city'].includes(d.j)&&S.job&&S.job.address&&OFF.mapsKey&&!has(S.job.travelManual)&&(!has(S.job.miles)||S.job.milesFor&&S.job.milesFor!==addrOf(S.job)))fillMiles(true);
 });
