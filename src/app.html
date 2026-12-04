@@ -750,6 +750,22 @@ const idxStale=key=>idxEdit(key,st=>{st.stale=true});
 const inspPhotoIds=i=>{const a=new Set();if(!i)return a;if(i.cover)a.add(i.cover);if(i.agreement&&i.agreement.sig)a.add(i.agreement.sig);
   for(const s of i.sections||[]){if(s.hphoto)a.add(s.hphoto);for(const it of s.items||[])for(const p of it.photos||[])a.add(p)}return a};
 const SYNC_MENU=true; /* inspection sync; with the company Google account connected it uses that sign-in */
+/* Whose inspection is it? Each device has an id; "This is me" in Office settings adds the inspector id, so the same person on phone and PC match.
+   Phones download only their own inspections; other inspectors' stay in Google Drive and download when tapped (unless "all" is on, e.g. the office PC). */
+const OWN={
+  dev(){let d=localGet('devid');if(!d){d='dev-'+uid();localSet('devid',d)}return d},
+  keys(){return [this.dev(),localGet('myinsp')].filter(Boolean)},
+  me(){return localGet('myinsp')||this.dev()},
+  name(){return (localGet('inspector')||'').trim().toLowerCase()},
+  all:()=>localGet('allinsp')==='1',
+  /* own = owner id, nm = inspector name on the inspection. Unknown owner and no name = treat as mine (older inspections) */
+  mine(own,nm){if(own&&this.keys().includes(own))return true;const n=this.name();if(nm&&n&&String(nm).trim().toLowerCase()===n)return true;return !own&&!(nm&&n)},
+  /* Inspections downloaded on purpose (tapped in "In Google Drive"): id -> time, so they stay on the device for a while */
+  async pinMap(){return ((await DB.get('settings','_pinned'))||{}).map||{}},
+  async pinned(){return Object.keys(await this.pinMap())},
+  async pin(id,on){const p=await this.pinMap();if(on)p[id]=Date.now();else delete p[id];await DB.put('settings',{id:'_pinned',map:p},true)},
+  meta(i){const c=v=>String(v||'').slice(0,80);return {a:c(i.info&&i.info.address),cy:c(i.info&&i.info.city),c:c(i.info&&i.info.client),d:c(i.info&&i.info.date),i:c(i.info&&i.info.inspector),n:String(inspPhotoIds(i).size)}}
+};
 const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total:0,pending:null,
   cid(){return localGet('gcid')||GCID_DEFAULT},
   on(){return (localGet('gsync')==='1'||(OG.on()&&localGet('isync')!=='0'))&&!!this.cid()},
@@ -798,8 +814,9 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     await Promise.all(Array.from({length:Math.min(n,jobs.length)},w))},
   stamp:r=>r._u||r.updatedAt||1,
   async push(s,id,fid){const r=await DB.get(s,id);if(!r)return;const u=String(this.stamp(r));
+    if(s==='inspections'&&!r.owner&&r._base===undefined){r.owner=OWN.me();await DB.put(s,r,true)}
     if(s==='photos')await this.up(s+'/'+id,r.blob,{u,insp:r.inspectionId||'',ref:r.ref?'1':''},fid);
-    else await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined})],{type:'application/json'}),{u},fid);
+    else await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined})],{type:'application/json'}),s==='inspections'?{u,own:r.owner||'',...OWN.meta(r)}:{u},fid);
     if(s==='inspections')await this.snap(id,r);await this.setBase(s,id,+u)},
   /* _base = the stamp this device last sent or received, so "changed here since the last sync" is _u !== _base */
   async setBase(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r)},
@@ -844,7 +861,14 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(tf){try{T=JSON.parse(await (await this.down(tf.fid)).text())||{}}catch(e){T={}}}
     let tDirty=false;for(const [k,v] of Object.entries(lt.map))if(!(T[k]>=v)){T[k]=v;tDirty=true}
     /* Settings and templates first, then photos, then inspections, so an inspection never arrives before its photos */
-    const plan=[],arch=await ARCH.map(),base=new Map();
+    const arch=await ARCH.map();
+    if(!OWN.all()){const pins=new Set(await OWN.pinned());let ch=false;
+      for(const [n,rf] of R){if(!n.startsWith('inspections/'))continue;const id=n.slice(12);if(arch[id]||pins.has(id)||T[n]||(await DB.get('inspections',id)))continue;
+        let p=rf.p,rec=null;if(!('own' in p)){try{rec=JSON.parse(await (await this.down(rf.fid)).text())}catch(e){continue}}
+        const own=rec?rec.owner:p.own,nm=rec?(rec.info||{}).inspector:p.i;if(OWN.mine(own,nm))continue;
+        const m=rec?OWN.meta(rec):p;arch[id]={address:m.a||'',city:m.cy||'',client:m.c||'',date:m.d||'',who:m.i||'',n:+m.n||0,o:1};ch=true}
+      if(ch)await ARCH.save(arch)}
+    const plan=[],base=new Map();
     for(const s of ['settings','templates','photos','inspections']){const jobs=[];
       const loc=new Map();for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts','palette'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
       const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
@@ -935,11 +959,14 @@ const ARCH={
   async put(i){const why=await this.why(i);if(why)throw new Error(why);
     const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);
     for(const pid of inspPhotoIds(i))if(!used.has(pid)){await DB.del('photos',pid,true);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}}
-    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',n:inspPhotoIds(i).size};await this.save(m)},
-  async auto(){const d=this.days();if(!d||!Sync.on())return 0;const cut=Date.now()-d*864e5;let n=0;
-    for(const i of await DB.all('inspections')){if(i.example||(S.insp&&S.insp.id===i.id)||(i.updatedAt||0)>cut)continue;if(await this.why(i))continue;await this.put(i);n++}
+    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector);m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{})};await this.save(m);await OWN.pin(i.id,false)},
+  async auto(){const d=this.days();if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;
+    for(const i of await DB.all('inspections')){if(i.example||(S.insp&&S.insp.id===i.id))continue;
+      const mine=OWN.all()||OWN.mine(i.owner,(i.info||{}).inspector);
+      /* Mine: removed after the chosen number of days. Someone else's that I downloaded: kept 7 days (or the chosen days, if longer) after the download. */
+      if(mine){if(!d||Math.max(i.updatedAt||0,pm[i.id]||0)>cut)continue}else if(pins.has(i.id)&&Date.now()-pm[i.id]<Math.max(d,7)*864e5)continue;if(await this.why(i))continue;await this.put(i);n++}
     if(n&&S.view==='home')rerender();return n},
-  async fetch(id){const m=await this.map();delete m[id];await this.save(m);
+  async fetch(id){const m=await this.map();delete m[id];await this.save(m);await OWN.pin(id,true);
     for(let k=0;k<3&&!(await DB.get('inspections',id));k++){await Sync.run();for(let w=0;w<120&&Sync.running;w++)await new Promise(r=>setTimeout(r,500))}
     return DB.get('inspections',id)}
 };
@@ -1080,8 +1107,11 @@ async function vHome(){
   ${Sync.on()&&Sync.waiting&&(!navigator.onLine||Sync.state!=='idle')?`<div class="banner"><b>${Sync.waiting} change${Sync.waiting===1?'':'s'}${Sync.waitingPh?` (${Sync.waitingPh} photo${Sync.waitingPh===1?'':'s'})`:''} only on this device.</b> Keep the app open with signal until the top says Synced, so the office can see them.</div>`:''}
   <h2>Inspections</h2>
   <div class="list">${items||'<div class="empty">No inspections yet. Tap <b>New inspection</b> to start one.</div>'}</div>
-  ${arch.length?`<details class="card cmts" data-det="arch"${OPEN.has('arch')?' open':''}><summary>In Google Drive only (${arch.length})</summary><div class="muted">Removed from this device to save space. Tap one to download it again (needs signal).</div>
-   <div class="list">${arch.map(([id,a])=>`<button class="li" data-a="unarch" data-id="${esc(id)}"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}</div></div><span class="pill na">&#8681; Download</span></button>`).join('')}</div></details>`:''}
+  ${arch.length?(()=>{const row=([id,a])=>`<button class="li" data-a="unarch" data-id="${esc(id)}"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}${a.o&&a.who?' · '+esc(a.who):''}${a.n?' · '+a.n+' photos':''}</div></div><span class="pill na">&#8681; Download</span></button>`;
+    const mine=arch.filter(([,a])=>!a.o),oth=arch.filter(([,a])=>a.o);
+    const grp=(k,t,l,note)=>l.length?`<details class="card cmts" data-det="${k}"${OPEN.has(k)?' open':''}><summary>${t} (${l.length})</summary><div class="muted">${note} Tap one to download it (needs signal). Use the search at the top to find one by address, client or date.</div>
+     <div class="list">${l.slice(0,OPEN.has(k+'all')?99999:30).map(row).join('')}</div>${l.length>30&&!OPEN.has(k+'all')?`<button class="btn block" data-a="archmore" data-k="${k}">Show all ${l.length}</button>`:''}</details>`:'';
+    return grp('arch','My older inspections, in Google Drive',mine,'Removed from this device to save space.')+grp('archo','Other inspectors\' inspections, in Google Drive',oth,'Kept in Google Drive, not on this device.')})():''}
   <h2>Move data to your PC</h2>
   <div class="card"><div class="muted">Open an inspection and tap <b>Save file for PC</b>, then copy the file over USB, email or Google Drive. On the PC, open this same app in Chrome or Edge and tap <b>Open a file</b>.</div>
   <div class="row"><label class="btn grow" for="importFile">Open a file</label><button class="btn grow" data-a="backup">Back up everything</button></div>
@@ -1525,11 +1555,13 @@ function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${
   <div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   <button class="btn primary block" data-a="back">Done</button></main>`}
 async function spaceCard(){let est='';try{const e=await navigator.storage.estimate();est=`This device is using about ${(e.usage/1048576).toFixed(0)} MB for the app. `}catch(e){}
-  const d=ARCH.days(),opt=[[0,'Never (keep everything)'],[30,'After 30 days'],[60,'After 60 days'],[90,'After 90 days'],[180,'After 6 months']];
+  const d=ARCH.days(),opt=[[0,'Never (keep everything)'],[7,'After 7 days'],[14,'After 14 days'],[30,'After 30 days'],[60,'After 60 days'],[90,'After 90 days'],[180,'After 6 months']];
   return `<div class="card"><b>Space on this device</b><div class="muted">${est}Old inspections can live in Google Drive only, to save space on this phone. They download again when you tap them.</div>
    <label class="f">Remove inspections from this device<select data-keepdays>${opt.map(([v,l])=>`<option value="${v}" ${d===v?'selected':''}>${l}</option>`).join('')}</select></label>
    <button class="btn" data-a="freeup">Free up space now${d?'':' (older than 30 days)'}</button>
-   <div class="muted">Only inspections that are fully sent to Google are removed. Each phone and computer has its own setting; keep "Never" on the office PC.</div></div>`}
+   <div class="muted">Only inspections that are fully sent to Google are removed. Each phone and computer has its own setting; keep "Never" on the office PC.</div>
+   <label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:flex-start;margin-top:10px"><input type="checkbox" data-allinsp ${OWN.all()?'checked':''} style="margin-top:3px"><span><b>Download other inspectors' inspections to this device</b><span class="muted" style="display:block">Off: only your own inspections and photos are kept here. Other inspectors' are listed on the home screen and download when you tap one. Turn on for the office PC. The calendar, jobs, templates and report settings always sync either way.</span></span></label>
+   <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Who are you on this device? ${localGet('myinsp')&&typeof inspById==='function'&&inspById(localGet('myinsp'))?'<b>'+esc(inspById(localGet('myinsp')).name)+'</b>':'Pick "This is me" under Inspectors in Office settings, so your phone and PC both know which inspections are yours.'}</span></div></div>`}
 async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}" aria-label="${label}" style="width:auto;padding:6px 8px">${opts.map(([v,l])=>`<option value="${v}" ${+cur===v?'selected':''}>${l}</option>`).join('')}</select>`;
   const dir=BK.can()?await BK.dir():null,snaps=await SNAP.list();
   return `<div class="card"><b>Backups</b>
@@ -3176,6 +3208,7 @@ $app.addEventListener('click',async e=>{
       await ARCH.put(S.insp);S.insp=null;S.stack=[];S.view='home';render();toast('Removed from this device. It is still in Google Drive.')}catch(e){toast(e.message)}break}
   case 'unarch':{if(!navigator.onLine){toast('Needs signal to download');break}if(!Sync.on()){toast('Turn on inspection sync first');break}toast('Downloading from Google Drive…');
     const id=b.dataset.id;const i=await ARCH.fetch(id);if(i){S.insp=i;go('insp')}else{toast(Sync.state==='auth'?'Sign in to Google first (tap ⟳), then try again':'Could not download it. Try again with better signal.');await rerender()}break}
+  case 'archmore':OPEN.add(b.dataset.k+'all');await rerender();break;
   case 'freeup':{if(!Sync.on()){toast('Turn on inspection sync first');break}toast('Checking…');if(Sync.waiting)await Sync.run();const d=ARCH.days()||30;const cut=Date.now()-d*864e5;let n=0,skip=0;
     for(const i of await DB.all('inspections')){if(i.example||(i.updatedAt||0)>cut)continue;if(await ARCH.why(i)){skip++;continue}await ARCH.put(i);n++}
     toast(n?`Removed ${n} inspection${n===1?'':'s'} older than ${d} days. They are still in Google Drive.`:`Nothing older than ${d} days to remove${skip?` (${skip} not sent to Google yet)`:''}.`);await rerender();break}
@@ -3447,6 +3480,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.cvon!==undefined||t.dataset.cv!==undefined){const D=designFrom(S.tpl),a=cvOf(D);if(t.dataset.cvon!==undefined)a[+t.dataset.cvon].on=t.checked;else{const [ix,f]=t.dataset.cv.split(':');a[+ix][f]=t.value}D.cv=a;S.tpl.design=D;await rerender();return}
   if(t.dataset.hf!==undefined||t.dataset.hfo!==undefined){const D=designFrom(S.tpl),H=hfOf(D);if(t.dataset.hf!==undefined){const [p,k]=t.dataset.hf.split(':');H[p][k]=t.value}else{const k=t.dataset.hfo;H[k]=t.type==='checkbox'?t.checked:t.value}D.hf=H;S.tpl.design=D;await rerender();return}
   if(t.dataset.bkset!==undefined){localSet(t.dataset.bkset,t.value);toast('Saved');return}
+  if(t.dataset.allinsp!==undefined){localSet('allinsp',t.checked?'1':'');if(t.checked){const m=await ARCH.map();for(const k of Object.keys(m))if(m[k].o)delete m[k];await ARCH.save(m);toast('Other inspectors\' inspections will download at the next sync')}else toast('Other inspectors\' inspections will be removed from this device at the next sync');Sync.soon(1000);return}
   if(t.dataset.keepdays!==undefined){localSet('keepdays',t.value);toast(+t.value?'Saved. Older inspections are removed after the next sync.':'Saved. Everything stays on this device.');if(+t.value)Sync.soon(1000);return}
   if(t.dataset.walk!==undefined){const D=designFrom(S.tpl);D.walk=t.checked;S.tpl.design=D;OPEN.add('tov');await rerender();return}
   if(t.dataset.agattach!==undefined){S.insp.agreement.attach=t.checked;await saveInsp();toast(t.checked?'Agreement will be added to reports':'Agreement left out of reports');return}
