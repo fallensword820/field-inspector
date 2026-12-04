@@ -27,3 +27,4 @@ These also need accounts set up at your desk (for example a texting service, and
 - [x] Drive-time buffer warning between jobs
 - [x] Re-inspection button
 - [x] Spreadsheet export for bookkeeping (Analytics page)
+- [x] Receipt design page, separate invoices (termite billed to the seller), receipt as its own PDF or Word file, and the receipt placed in the report where you choose

@@ -28,7 +28,8 @@
       tiers: [{ miles: 25, fee: 0 }, { miles: 40, fee: 35 }, { miles: 60, fee: 75 }], stepMiles: 10, stepFee: 25,
       ageTiers: [{ age: 30, fee: 25 }, { age: 50, fee: 50 }, { age: 80, fee: 75 }],
       sqftTiers: [{ sqft: 2000, fee: 0 }, { sqft: 3000, fee: 50 }, { sqft: 4000, fee: 100 }], sqftStepSize: 500, sqftStepFee: 25 });
-    put('settings', { id: 'report', company: 'Sample Home Inspections (fake)', inspectorName: 'Mike Daniels', license: 'HI-000000', phone: '(555) 010-2000', email: 'office@example.com', website: 'example.com' });
+    put('settings', { id: 'report', company: 'Sample Home Inspections (fake)', inspectorName: 'Mike Daniels', license: 'HI-000000', phone: '(555) 010-2000', email: 'office@example.com', website: 'example.com',
+      rcpt: { addr: '100 Main St\nGoshen, IN 46526', extra: 'Tax ID 00-0000000 (fake)', payTo: 'Pay with the Square link in your email, or mail a check to Sample Home Inspections, 100 Main St, Goshen, IN 46526.', notes: 'Re-inspections within 30 days are $150.' } });
     const C = [['cl-1', 'Sarah Buyer', '(555) 010-0101'], ['cl-2', 'Tom Client', '(555) 010-0102'], ['cl-3', 'Maria Lopez', '(555) 010-0103'], ['cl-4', 'Ben Carter', '(555) 010-0104'],
       ['cl-5', 'Amy Chen', '(555) 010-0105'], ['cl-6', 'Chris Hall', '(555) 010-0106'], ['cl-7', 'Pat Green', '(555) 010-0107'], ['cl-8', 'Kim Ortiz', '(555) 010-0108'],
       ['cl-9', 'Lee Ward', '(555) 010-0109'], ['cl-10', 'Joe Smith', '(555) 010-0110']];
@@ -43,7 +44,7 @@
       services: svcs.map(x => ({ id: x.id, name: x.name, price: x.price })), miles, yearBuilt: yb, sqft: sq, travelManual: '', priceManual: o.price || '',
       pay: o.pay || { status: 'unpaid', method: '', amount: '', date: '', note: '' }, notes: o.notes || '', status: o.status || 'booked',
       ...(o.signed ? { agree: { name: cl(c).name, at: new Date(now - 86400000).toISOString() } } : {}),
-      ...(o.access ? { access: { how: o.access[0], note: o.access[1] || '', at: now } } : {}), ...(o.insps ? { insps: o.insps } : {}), ...(o.reOf ? { reOf: o.reOf } : {}), createdAt: now };
+      ...(o.access ? { access: { how: o.access[0], note: o.access[1] || '', at: now } } : {}), ...(o.insps ? { insps: o.insps } : {}), ...(o.reOf ? { reOf: o.reOf } : {}), ...(o.bills ? { bills: o.bills } : {}), createdAt: now };
       put('jobs', r); JOBS.push(r); return r; };
     const paid = (m, d) => ({ status: 'paid', method: m, amount: '', date: day(d), note: '' });
     J(-6, '09:00', 'ins-a', '55 Oak Lane', 'Elkhart, IN 46514', 'cl-1', 'ag-1', [SV.home, SV.radon], 18, '1962', '1650', { pay: paid('Square', -6), signed: true });
@@ -51,7 +52,7 @@
     J(-3, '10:00', 'ins-a', '210 Cedar St', 'Middlebury, IN 46540', 'cl-6', 'ag-2', [SV.home], 12, '1998', '2100', { pay: { status: 'partial', method: 'Check', amount: 200, date: day(-3), note: 'Rest due at closing' }, signed: true });
     J(-1, '09:00', 'ins-b', '18 Willow Rd', 'Bristol, IN 46507', 'cl-7', null, [SV.home, SV.sewer], 21, '1975', '1800', { status: 'cancelled', notes: 'Buyer backed out' });
     J(0, '09:00', 'ins-a', '1450 County Road 12', 'Millersburg, IN 46543', 'cl-3', 'ag-1', [SV.home, SV.sewer], 32, '1950', '2600', { signed: true, notes: 'Dog in the back yard.', access: ['supra', 'Supra on the side door. Listing agent okayed 9 to 1.'] });
-    J(0, '13:30', 'ins-b', '77 Elm St', 'Nappanee, IN 46550', 'cl-4', 'ag-2', [SV.home, SV.wdi], 44, '1988', '3400');
+    J(0, '13:30', 'ins-b', '77 Elm St', 'Nappanee, IN 46550', 'cl-4', 'ag-2', [SV.home, SV.wdi], 44, '1988', '3400', { bills: [{ id: 'b-seller1', to: { kind: 'seller', name: 'Robert Seller', phone: '(555) 010-0201', email: 'robert@example.com', addr: '77 Elm St\nNappanee, IN 46550' }, items: ['s:svc-wdi'], pay: { status: 'unpaid', method: '', amount: '', date: '', note: '' }, inReport: false }] });
     J(1, '09:00', 'ins-a', '12 Birch Way', 'Goshen, IN 46526', 'cl-10', null, [SV.home], 8, '2005', '1900', { signed: true, access: ['showing', 'Confirmed in ShowingTime, 9:00 to 12:00'] });
     J(1, '10:30', 'ins-b', '4 Ash St', 'Goshen, IN 46526', 'cl-9', 'ag-3', [SV.radon], 3, '', '', { dur: 60 });
     J(2, '09:00', 'ins-b', '42 Maple Ave', 'Middlebury, IN 46540', 'cl-6', 'ag-1', [SV.home, SV.radon], 12, '1940', '4600', { insps: ['ins-b', 'ins-a'], notes: 'Big house, both inspectors', access: ['code', 'Door code 4417#. Alarm code 2580.'] });

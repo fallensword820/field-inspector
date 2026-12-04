@@ -880,7 +880,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(this.gone){this.gone=false;S.insp=null;S.stack=[];S.view='home';render();toast('This inspection was deleted on your other device');return}
     if(this.pending){S.insp=this.pending;this.pending=null}
     const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-    if(!busy&&!['tpl','design','repset'].includes(S.view))render()}
+    if(!busy&&!['tpl','design','repset','rcptset'].includes(S.view))render()}
 };
 
 /* MERGE START */
@@ -1265,7 +1265,7 @@ const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v)});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
-const DESIGN0={cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true};
+const DESIGN0={cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
@@ -1397,7 +1397,9 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Section header photo size</div>${seg('hph',Object.entries(HPH).map(([k,v])=>[k,v.l]))}
    <div class="muted">Final walk-through note on page 2</div>${seg('walk',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
-   <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}</div>
+   <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}
+   <div class="muted">Receipt (from the scheduled job)</div><select data-dzsel="rcptPos" aria-label="Where the receipt goes in the report">${RCPOS(t).map(([v,l])=>`<option value="${esc(v)}" ${D.rcptPos===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
+   <div class="muted">Prints the job's receipt on its own page at that spot. On each job, under Payment, you choose which receipts go in. <button class="linkbtn" data-a="o-rcset">Receipt design</button></div></div>
   <button class="btn" data-a="dzreset">Reset to default</button></div>
   <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
   <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
@@ -1419,7 +1421,8 @@ async function vReport(){
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
   ${flagged.length?`<div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
   ${i.notes?`<h4>General notes</h4><div style="white-space:pre-wrap">${esc(i.notes)}</div>`:''}
-  </div><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${body}</div></main>`;
+  </div><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${body}</div>
+  ${await (async()=>{const RC=await reportRcpts(i,D);if(!RC)return '';let x=`<h4>Receipt in the report (${esc((RCPOS({sections:i.sections}).find(o=>o[0]===RC.pos)||['','At the end'])[1].toLowerCase())})</h4>`;for(const id of RC.ids)x+=await receiptHTML(RC.j,id);return x})()}</main>`;
 }
 
 async function vTemplates(){
@@ -1510,6 +1513,7 @@ function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${
   <div class="card"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
   <label class="f">Agreement text<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea></label>
   <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
+  <div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   <button class="btn primary block" data-a="back">Done</button></main>`}
 async function spaceCard(){let est='';try{const e=await navigator.storage.estimate();est=`This device is using about ${(e.usage/1048576).toFixed(0)} MB for the app. `}catch(e){}
   const d=ARCH.days(),opt=[[0,'Never (keep everything)'],[30,'After 30 days'],[60,'After 60 days'],[90,'After 90 days'],[180,'After 6 months']];
@@ -1657,7 +1661,8 @@ const jobSub=j=>(j.services||[]).reduce((s,x)=>s+(+x.price||0),0);
 const jobTravel=j=>has(j.travelManual)?+j.travelManual:travelFee(j.miles);
 const jobCalc=j=>jobSub(j)+jobTravel(j)+jobAgeFee(j)+jobSizeFee(j);
 const jobTotal=j=>has(j.priceManual)?+j.priceManual:jobCalc(j);
-const jobPaid=j=>{const p=j.pay||{};return p.status==='paid'?(has(p.amount)?+p.amount:jobTotal(j)):p.status==='partial'?(+p.amount||0):0};
+/* Paid so far: the client's invoice plus any separate invoices (a termite inspection billed to the seller) */
+const jobPaid=j=>['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billPaid(j,id),0);
 const jobDue=j=>Math.max(0,Math.round((jobTotal(j)-jobPaid(j))*100)/100);
 const payPill=j=>{const p=(j.pay||{}).status;return p==='paid'?'<span class="pill ok">Paid</span>':p==='partial'?'<span class="pill warn">Part paid</span>':'<span class="pill bad">Unpaid</span>'};
 const addrOf=j=>[j.address,j.city].filter(Boolean).join(', ');
@@ -1980,10 +1985,25 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <div class="grid2">${f('travelManual','Travel fee by hand (blank = from the fee table)','number','auto')}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
    <div id="jsum" class="jsum">${jobSumHTML(j)}</div></div>
   <div class="card"><b>Payment</b>
+   ${billsOf(j).length?`<div class="row" style="gap:8px"><b class="grow">Client's invoice</b><span class="price">${money(billTotal(j,'main'))}</span></div>`:''}
    <div class="seg">${[['unpaid','Unpaid'],['partial','Part paid'],['paid','Paid']].map(([k,l])=>`<button class="${p.status===k?'on':''}" data-a="o-pay" data-v="${k}">${l}</button>`).join('')}</div>
    ${p.status!=='unpaid'?`<div class="seg">${PAYM.map(m=>`<button class="${p.method===m?'on':''}" data-a="o-pm" data-v="${m}">${m}</button>`).join('')}</div>
-    <div class="grid2">${f('pay.amount','Amount paid','number',money(jobTotal(j)))}${f('pay.date','Date paid','date')}</div>${f('pay.note','Payment note (receipt or transaction number)','text','optional')}`:'<div class="muted">Mark it paid once the Square or PayPal payment comes in.</div>'}
-   <div class="row"><button class="btn grow" data-a="o-receipt">${p.status==='paid'?'Receipt':'Invoice / receipt'}</button><button class="btn grow" data-a="o-confirm">Email confirmation</button></div></div>
+    <div class="grid2">${f('pay.amount','Amount paid','number',money(billTotal(j,'main')))}${f('pay.date','Date paid','date')}</div>${f('pay.note','Payment note (receipt or transaction number)','text','optional')}`:'<div class="muted">Mark it paid once the Square or PayPal payment comes in.</div>'}
+   <label class="row muted" style="gap:8px;align-items:center"><input type="checkbox" data-rin="main" ${j.rcptOff?'':'checked'}> Put this receipt in the inspection report</label>
+   <div class="row"><button class="btn grow" data-a="o-receipt" data-b="main">${billIsReceipt(j,'main')?'Receipt':'Invoice / receipt'}</button><button class="btn grow" data-a="o-confirm">Email confirmation</button></div>
+   ${billsOf(j).map((b,bi)=>{const bp=b.pay||{};return `<div class="tplsec" style="margin-top:10px"><div class="row" style="gap:8px"><b class="grow">Invoice ${bi+2}: ${esc(billToLbl(b))}</b><span class="price">${money(billTotal(j,b.id))}</span><button class="mini" data-a="o-billdel" data-b="${b.id}" aria-label="Remove this invoice" style="color:var(--bad)">&times;</button></div>
+     <div class="seg" role="group" aria-label="Who pays this invoice">${BILLTO.map(([k,l])=>`<button type="button" class="${(b.to||{}).kind===k?'on':''}" data-a="o-billto" data-b="${b.id}" data-v="${k}">${l}</button>`).join('')}</div>
+     ${f(`bills.${bi}.to.name`,'Name','text',(b.to||{}).kind==='seller'?'Seller name':'Name')}<div class="grid2">${f(`bills.${bi}.to.phone`,'Phone','tel')}${f(`bills.${bi}.to.email`,'Email','email')}</div>
+     <label class="f">Mailing address (optional)<textarea data-j="bills.${bi}.to.addr" rows="2">${esc((b.to||{}).addr||'')}</textarea></label>
+     <div class="muted">What goes on this invoice (tap to move it off the client's invoice)</div>
+     <div class="qchips">${jobLines(j).map(l=>{const o=billFor(j,l.k),on=!!o&&o.id===b.id;return `<button type="button" class="qchip${on?' on':''}" data-a="o-billitem" data-b="${b.id}" data-k="${esc(l.k)}" aria-pressed="${on}">${esc(l.n)} · ${money(l.v)}${o&&!on?` (invoice ${billsOf(j).indexOf(o)+2})`:''}</button>`}).join('')}</div>
+     <div class="seg">${[['unpaid','Unpaid'],['partial','Part paid'],['paid','Paid']].map(([k,l])=>`<button class="${(bp.status||'unpaid')===k?'on':''}" data-a="o-bpay" data-b="${b.id}" data-v="${k}">${l}</button>`).join('')}</div>
+     ${bp.status&&bp.status!=='unpaid'?`<div class="seg">${PAYM.map(m=>`<button class="${bp.method===m?'on':''}" data-a="o-bpm" data-b="${b.id}" data-v="${m}">${m}</button>`).join('')}</div>
+      <div class="grid2">${f(`bills.${bi}.pay.amount`,'Amount paid','number',money(billTotal(j,b.id)))}${f(`bills.${bi}.pay.date`,'Date paid','date')}</div>`:''}
+     <label class="row muted" style="gap:8px;align-items:center"><input type="checkbox" data-rin="${b.id}" ${b.inReport?'checked':''}> Put this receipt in the inspection report</label>
+     <button class="btn" data-a="o-receipt" data-b="${b.id}">${billIsReceipt(j,b.id)?'Receipt':'Invoice / receipt'}</button></div>`}).join('')}
+   <button class="btn" data-a="o-billadd" style="margin-top:6px">+ Separate invoice for someone else</button>
+   <div class="muted">For example a termite inspection the seller pays for. Pick what goes on it; it comes off the client's invoice and gets its own receipt.</div></div>
   <div class="card"><b>Inspection and agreement</b>
    <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
    ${!(j.agree&&j.agree.at)&&j.esign?`<div class="muted">Signing link emailed to ${esc(j.esign.to)} ${esc(new Date(j.esign.sentAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}. Waiting for the client to sign.</div>`:''}
@@ -2117,30 +2137,140 @@ function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}
   </main>`}
 
 /* Receipt / invoice */
-async function receiptHTML(j){const p=j.pay||{},paid=p.status==='paid',c=j.client||{},r=j.realtor||{},ins=insOf(j),logo=REP.logo?await photoURL(REP.logo):'';
-  const lines=(j.services||[]).map(x=>[x.name||'Service',+x.price||0]);if(jobTravel(j))lines.push([`Travel${has(j.miles)?` (${j.miles} miles)`:''}`,jobTravel(j)]);if(jobAgeFee(j))lines.push([ageLbl(j),jobAgeFee(j)]);if(jobSizeFee(j))lines.push([sizeLbl(j),jobSizeFee(j)]);
-  if(has(j.priceManual)&&Math.abs(+j.priceManual-jobCalc(j))>.004)lines.push(['Price adjustment',+j.priceManual-jobCalc(j)]);
-  return `<div class="paper pdfdoc rcpt" style="font-size:11pt">
-   <div class="rch"><div>${logo?`<img src="${logo}" alt="" style="max-height:70px;max-width:220px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em">${esc(REP.company||REP.inspectorName||'')}</div>
-     <div class="pmuted" style="margin:0">${[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ')}${REP.license?'<br>License '+esc(REP.license):''}</div></div>
-    <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em">${paid?'RECEIPT':'INVOICE'}</div><div>No. ${esc(rcptNo(j))}</div><div>${esc(new Date().toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
-   <table class="pkv" style="margin-top:14px"><tr><th>Client</th><td>${esc(c.name||'')}${c.phone?'<br>'+esc(c.phone):''}${c.email?'<br>'+esc(c.email):''}</td></tr>
-    <tr><th>Property</th><td>${esc(addrOf(j))}</td></tr><tr><th>Inspection</th><td>${esc(longDay(j.date))}, ${esc(t12(j.start))}${ins?' · '+esc(ins.name):''}</td></tr>
-    ${r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}</table>
-   <table class="rct"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${lines.map(([n,v])=>`<tr><td>${esc(n)}</td><td style="text-align:right">${money(v)}</td></tr>`).join('')}</tbody>
-    <tfoot><tr class="rtot"><td>Total</td><td style="text-align:right">${money(jobTotal(j))}</td></tr>
-     ${jobPaid(j)?`<tr><td>Paid${p.method?' by '+esc(p.method):''}${p.date?' on '+esc(fmtDate(p.date)):''}${p.note?' · '+esc(p.note):''}</td><td style="text-align:right">${money(-jobPaid(j))}</td></tr>`:''}
-     <tr class="rtot"><td>Balance due</td><td style="text-align:right">${money(jobDue(j))}</td></tr></tfoot></table>
-   <div class="rstamp ${jobDue(j)?'due':'ok'}">${jobDue(j)?(jobPaid(j)?'PARTLY PAID':'UNPAID'):'PAID IN FULL'}</div>
-   <div class="pmuted" style="text-align:center;margin-top:18px">Thank you for your business.</div></div>`}
-async function vReceipt(){const j=S.job;return topbar(j.pay&&j.pay.status==='paid'?'Receipt':'Invoice',j.address||'')+`<main>${await receiptHTML(j)}
-  <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="o-rpdf">Save PDF / print</button>'}<button class="btn grow" data-a="o-remail">Email to client</button>${navigator.share?'<button class="btn grow" data-a="o-rshare">Share</button>':''}</div>
-  <div class="muted">Email opens your mail app with the receipt written out. To attach the PDF instead, save the PDF first, then attach it.</div></main>`}
-function receiptText(j){const p=j.pay||{},paid=jobDue(j)===0;
-  const lines=(j.services||[]).map(x=>`  ${x.name||'Service'}: ${money(x.price)}`);if(jobTravel(j))lines.push(`  Travel${has(j.miles)?` (${j.miles} mi)`:''}: ${money(jobTravel(j))}`);if(jobAgeFee(j))lines.push(`  ${ageLbl(j)}: ${money(jobAgeFee(j))}`);if(jobSizeFee(j))lines.push(`  ${sizeLbl(j)}: ${money(jobSizeFee(j))}`);
-  if(has(j.priceManual)&&Math.abs(+j.priceManual-jobCalc(j))>.004)lines.push(`  Price adjustment: ${money(+j.priceManual-jobCalc(j))}`);
-  return `${paid?'Receipt':'Invoice'} ${rcptNo(j)}\n${REP.company||''}\n\nClient: ${(j.client||{}).name||''}\nProperty: ${addrOf(j)}\nInspection: ${longDay(j.date)}, ${t12(j.start)}\n\n${lines.join('\n')}\n  Total: ${money(jobTotal(j))}\n`+
-    (jobPaid(j)?`  Paid${p.method?' by '+p.method:''}${p.date?' on '+fmtDate(p.date):''}: ${money(jobPaid(j))}\n`:'')+`  Balance due: ${money(jobDue(j))}\n\n${paid?'PAID IN FULL. ':''}Thank you for your business.\n${[REP.inspectorName,REP.phone,REP.email].filter(Boolean).join('\n')}`}
+/* ---------- Invoices and receipts ---------- */
+/* Every price line of a job. A line can go on its own invoice to someone else (a termite inspection billed to the seller); the rest stay on the client's invoice ('main'). */
+function jobLines(j){const L=(j.services||[]).map((x,i)=>({k:'s:'+(x.id||i),n:x.name||'Service',v:+x.price||0}));
+  if(jobTravel(j))L.push({k:'t',n:`Travel${has(j.miles)?` (${j.miles} miles)`:''}`,v:jobTravel(j)});
+  if(jobAgeFee(j))L.push({k:'a',n:ageLbl(j),v:jobAgeFee(j)});if(jobSizeFee(j))L.push({k:'z',n:sizeLbl(j),v:jobSizeFee(j)});
+  if(has(j.priceManual)&&Math.abs(+j.priceManual-jobCalc(j))>.004)L.push({k:'adj',n:'Price adjustment',v:+j.priceManual-jobCalc(j)});return L}
+const billsOf=j=>Array.isArray(j&&j.bills)?j.bills:[];
+const billFor=(j,k)=>billsOf(j).find(b=>(b.items||[]).includes(k));
+const billLines=(j,bid)=>jobLines(j).filter(l=>{const b=billFor(j,l.k);return bid==='main'?!b:!!b&&b.id===bid});
+const billTotal=(j,bid)=>Math.round(billLines(j,bid).reduce((s,l)=>s+l.v,0)*100)/100;
+const billPay=(j,bid)=>bid==='main'?(j.pay||{}):((billsOf(j).find(b=>b.id===bid)||{}).pay||{});
+function billPaid(j,bid){const p=billPay(j,bid);return p.status==='paid'?(has(p.amount)?+p.amount:billTotal(j,bid)):p.status==='partial'?(+p.amount||0):0}
+const billDue=(j,bid)=>Math.max(0,Math.round((billTotal(j,bid)-billPaid(j,bid))*100)/100);
+const billNo=(j,bid)=>{const i=billsOf(j).findIndex(b=>b.id===bid);return rcptNo(j)+(i>=0?'-'+(i+2):'')};
+const BILLTO=[['seller','Seller'],['listing','Listing agent'],['agent',"Buyer's agent"],['other','Someone else']];
+const billToLbl=b=>b?(BILLTO.find(x=>x[0]===(b.to||{}).kind)||['','Bill to'])[1]:'Client';
+const billTo=(j,bid)=>{const b=billsOf(j).find(x=>x.id===bid);return b?{...(b.to||{})}:{name:(j.client||{}).name||'',phone:(j.client||{}).phone||'',email:(j.client||{}).email||''}};
+const billIsReceipt=(j,bid)=>billTotal(j,bid)>0&&billDue(j,bid)===0;
+const billFile=(j,bid)=>`${j.date||today()} ${(j.address||'job').replace(/[^\w\- ]+/g,'').trim()} ${billIsReceipt(j,bid)?'receipt':'invoice'}${bid==='main'?'':' '+billToLbl(billsOf(j).find(b=>b.id===bid)).toLowerCase().replace(/[^a-z ]/g,'')}`;
+/* Receipt design (Settings): logo, color, titles and your own text. Same for every receipt and invoice. */
+const RCPT0={logo:true,logoSize:'M',accent:'#16324f',title:'INVOICE',titlePaid:'RECEIPT',addr:'',showContact:true,showLicense:true,extra:'',showProp:true,showInsp:true,showAgent:true,notes:'',payTo:'',thanks:'Thank you for your business.',terms:'',stamp:true};
+const rcOf=()=>({...RCPT0,...(REP.rcpt||{})});
+const RCLOGO={S:45,M:70,L:100};
+const ml=t=>esc(t||'').replace(/\n/g,'<br>');
+async function receiptHTML(j,bid='main',o={}){const R=rcOf(),b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j),A=R.accent||'#16324f';
+  const logo=R.logo&&REP.logo?await photoURL(REP.logo):'',lines=billLines(j,bid),tot=billTotal(j,bid),paid=billPaid(j,bid),due=billDue(j,bid),to=billTo(j,bid);
+  const contact=[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ');
+  const inner=`<div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em">${esc(REP.company||REP.inspectorName||'')}</div>
+     <div class="pmuted" style="margin:0">${[R.addr&&ml(R.addr),R.showContact&&contact,R.showLicense&&REP.license&&'License '+esc(REP.license),R.extra&&ml(R.extra)].filter(Boolean).join('<br>')}</div></div>
+    <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)}">${esc(billIsReceipt(j,bid)?R.titlePaid:R.title)}</div><div style="white-space:nowrap">No. ${esc(billNo(j,bid))}</div><div>${esc(new Date().toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
+   <table class="pkv" style="margin-top:14px"><tr><th>Bill to</th><td>${b?`<span class="pmuted" style="margin:0">${esc(billToLbl(b))}</span><br>`:''}${esc(to.name||'')}${to.addr?'<br>'+ml(to.addr):''}${to.phone?'<br>'+esc(to.phone):''}${to.email?'<br>'+esc(to.email):''}</td></tr>
+    ${R.showProp?`<tr><th>Property</th><td>${esc(addrOf(j))}</td></tr>`:''}${R.showInsp?`<tr><th>Inspection</th><td>${esc(longDay(j.date))}, ${esc(t12(j.start))}${ins?' · '+esc(ins.name):''}</td></tr>`:''}
+    ${R.showAgent&&!b&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}</table>
+   <table class="rct"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${lines.map(l=>`<tr><td>${esc(l.n)}</td><td style="text-align:right">${money(l.v)}</td></tr>`).join('')||'<tr><td colspan="2" class="pmuted">Nothing on this invoice yet.</td></tr>'}</tbody>
+    <tfoot><tr class="rtot"><td>Total</td><td style="text-align:right">${money(tot)}</td></tr>
+     ${paid?`<tr><td>Paid${p.method?' by '+esc(p.method):''}${p.date?' on '+esc(fmtDate(p.date)):''}${p.note?' · '+esc(p.note):''}</td><td style="text-align:right">${money(-paid)}</td></tr>`:''}
+     <tr class="rtot"><td>Balance due</td><td style="text-align:right">${money(due)}</td></tr></tfoot></table>
+   ${R.stamp&&tot?`<div class="rstamp ${due?'due':'ok'}">${due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL'}</div>`:''}
+   ${due&&R.payTo?`<div style="margin-top:16px"><b>How to pay</b><br>${ml(R.payTo)}</div>`:''}
+   ${R.notes?`<div style="margin-top:12px">${ml(R.notes)}</div>`:''}
+   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px">${ml(R.thanks)}</div>`:''}
+   ${R.terms?`<div class="pmuted" style="font-size:.8em;margin-top:12px">${ml(R.terms)}</div>`:''}`;
+  return o.inner?inner:`<div class="paper pdfdoc rcpt" style="font-size:11pt">${inner}</div>`}
+const rcptIds=j=>['main',...billsOf(j).map(b=>b.id)];
+async function vReceipt(){const j=S.job,ids=rcptIds(j),bid=ids.includes(S.rcptBill)?S.rcptBill:'main';
+  const nm=id=>id==='main'?'Client'+((j.client||{}).name?': '+j.client.name:''):(b=>billToLbl(b)+((b.to||{}).name?': '+b.to.name:''))(billsOf(j).find(x=>x.id===id));
+  return topbar(billIsReceipt(j,bid)?'Receipt':'Invoice',j.address||'')+`<main>
+  ${ids.length>1?`<div class="seg" role="group" aria-label="Which invoice">${ids.map(id=>`<button class="${id===bid?'on':''}" data-a="o-rbill" data-v="${id}">${esc(nm(id))}</button>`).join('')}</div>`:''}
+  ${await receiptHTML(j,bid)}
+  <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="o-rpdf">Save PDF / print</button>'}<button class="btn grow${EMBEDDED?' primary':''}" data-a="o-rword">Save Word file</button></div>
+  <div class="row"><button class="btn grow" data-a="o-remail">Email it</button>${navigator.share?'<button class="btn grow" data-a="o-rshare">Share</button>':''}</div>
+  <button class="btn" data-a="o-rcset">&#9998; Receipt design: logo, color and your own text</button>
+  <div class="muted">Email opens your mail app with the receipt written out. To attach the file instead, save the PDF or Word file first, then attach it.</div></main>`}
+function receiptText(j,bid='main'){const R=rcOf(),p=billPay(j,bid),paid=billPaid(j,bid),rec=billIsReceipt(j,bid),to=billTo(j,bid);
+  return `${rec?'Receipt':'Invoice'} ${billNo(j,bid)}\n${REP.company||''}\n\nBill to: ${to.name||''}\nProperty: ${addrOf(j)}\nInspection: ${longDay(j.date)}, ${t12(j.start)}\n\n${billLines(j,bid).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(billTotal(j,bid))}\n`+
+    (paid?`  Paid${p.method?' by '+p.method:''}${p.date?' on '+fmtDate(p.date):''}: ${money(paid)}\n`:'')+`  Balance due: ${money(billDue(j,bid))}\n\n${rec?'PAID IN FULL. ':''}${!rec&&R.payTo?'How to pay: '+R.payTo+'\n\n':''}${R.thanks||''}\n${[REP.inspectorName,REP.phone,REP.email].filter(Boolean).join('\n')}`}
+/* The receipt as Word paragraphs and tables: on its own, or as a page in the Word report */
+async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType}=window.docx;
+  const R=rcOf(),A=String(R.accent||'#16324f').replace('#','').toUpperCase(),MUTED='5F6B77',b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j);
+  const tot=billTotal(j,bid),paid=billPaid(j,bid),due=billDue(j,bid),to=billTo(j,bid);
+  const NB={style:BorderStyle.NONE,size:0,color:'FFFFFF'},NOB={top:NB,bottom:NB,left:NB,right:NB,insideHorizontal:NB,insideVertical:NB},HAIR={style:BorderStyle.SINGLE,size:4,color:'D5DBE2'};
+  const T=(t,o={})=>new TextRun({text:String(t),...o});
+  const P=(runs,o={})=>new Paragraph({spacing:{after:40},...o,children:Array.isArray(runs)?runs:[T(runs)]});
+  const multi=(t,o={},po={})=>String(t||'').split('\n').map(l=>P([T(l,o)],po));
+  const cell=(children,w,o={})=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},margins:{top:70,bottom:70,left:110,right:110},children:children.length?children:[P('')],...o});
+  const left=[];
+  if(R.logo&&REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let h=Math.round((RCLOGO[R.logoSize]||70)*.95),w=h*2;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>260){h=Math.round(h*260/w);w=260}}catch(e){}
+    left.push(new Paragraph({spacing:{after:60},children:[new ImageRun({type:/png/.test(lg.blob.type)?'png':'jpg',data:await lg.blob.arrayBuffer(),transformation:{width:w,height:h}})]}))}}
+  left.push(P([T(REP.company||REP.inspectorName||'',{bold:true,size:28})]));
+  if(R.addr)left.push(...multi(R.addr,{size:18,color:MUTED}));
+  const ct=[REP.phone,REP.email,REP.website].filter(Boolean).join(' · ');if(R.showContact&&ct)left.push(P([T(ct,{size:18,color:MUTED})]));
+  if(R.showLicense&&REP.license)left.push(P([T('License '+REP.license,{size:18,color:MUTED})]));
+  if(R.extra)left.push(...multi(R.extra,{size:18,color:MUTED}));
+  const RA={alignment:AlignmentType.RIGHT};
+  const right=[P([T(billIsReceipt(j,bid)?R.titlePaid:R.title,{bold:true,size:36,color:A})],RA),P('No. '+billNo(j,bid),RA),P(new Date().toLocaleDateString([],{dateStyle:'long'}),RA)];
+  const out=[new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,bottom:{style:BorderStyle.SINGLE,size:14,color:A}},rows:[new TableRow({children:[cell(left,62),cell(right,38)]})]}),P('',{spacing:{after:160}})];
+  const th=t=>cell([P([T(t,{bold:true})])],24,{shading:{type:ShadingType.CLEAR,fill:'EEF1F4',color:'auto'}});
+  const kv=[[ 'Bill to',[...(b?[P([T(billToLbl(b),{color:MUTED,size:18})])]:[]),P([T(to.name||'',{bold:true})]),...(to.addr?multi(to.addr):[]),...[to.phone,to.email].filter(Boolean).map(x=>P(x))]]];
+  if(R.showProp)kv.push(['Property',[P(addrOf(j))]]);if(R.showInsp)kv.push(['Inspection',[P(`${longDay(j.date)}, ${t12(j.start)}${ins?' · '+ins.name:''}`)]]);
+  if(R.showAgent&&!b&&r.name)kv.push(['Agent',[P([r.name,r.company].filter(Boolean).join(', '))]]);
+  out.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{top:HAIR,bottom:HAIR,left:NB,right:NB,insideHorizontal:HAIR,insideVertical:NB},rows:kv.map(([k,v])=>new TableRow({children:[th(k),cell(v,76)]}))}),P('',{spacing:{after:160}}));
+  const amt=(t,o={})=>cell([P([T(t,o)],RA)],25),row=(a,b2,o={},sh)=>new TableRow({children:[cell([P([T(a,o)])],75,sh?{shading:sh}:{}),cell([P([T(b2,o)],RA)],25,sh?{shading:sh}:{})]});
+  const HS={type:ShadingType.CLEAR,fill:'EEF1F4',color:'auto'};
+  const rows=[row('Description','Amount',{bold:true},HS),...billLines(j,bid).map(l=>row(l.n,money(l.v))),row('Total',money(tot),{bold:true})];
+  if(paid)rows.push(row(`Paid${p.method?' by '+p.method:''}${p.date?' on '+fmtDate(p.date):''}${p.note?' · '+p.note:''}`,money(-paid)));
+  rows.push(row('Balance due',money(due),{bold:true}));
+  out.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{top:HAIR,bottom:HAIR,left:NB,right:NB,insideHorizontal:HAIR,insideVertical:NB},rows}));
+  if(R.stamp&&tot){const col=due?'B3261E':'2E7D4F',bd={style:BorderStyle.SINGLE,size:18,color:col,space:4};
+    out.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:320,after:200},children:[T(' '+(due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL')+' ',{bold:true,size:32,color:col,border:bd})]}))}
+  if(due&&R.payTo)out.push(P([T('How to pay',{bold:true})],{spacing:{before:200,after:40}}),...multi(R.payTo));
+  if(R.notes)out.push(P('',{spacing:{after:80}}),...multi(R.notes));
+  if(R.thanks)out.push(...multi(R.thanks,{color:MUTED},{alignment:AlignmentType.CENTER,spacing:{before:240,after:40}}));
+  if(R.terms)out.push(P('',{spacing:{after:80}}),...multi(R.terms,{size:16,color:MUTED}));
+  return out}
+async function exportRcptWord(j,bid){try{await loadDocx()}catch(e){toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
+  const {Document,Packer}=window.docx;
+  const doc=new Document({creator:REP.company||'Field Inspector',title:(billIsReceipt(j,bid)?'Receipt ':'Invoice ')+billNo(j,bid),styles:{default:{document:{run:{font:'Calibri',size:22,color:'1B2530'}}}},
+    sections:[{properties:{page:{margin:{top:1080,bottom:1080,left:1080,right:1080}}},children:await rcptDocx(j,bid)}]});
+  await saveBlob(billFile(j,bid)+'.docx',await Packer.toBlob(doc),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
+/* Which receipts go in this inspection's report, and where (Report design & layout) */
+async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobId)return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
+  const ids=[...(j.rcptOff?[]:['main']),...billsOf(j).filter(b=>b.inReport).map(b=>b.id)].filter(id=>billTotal(j,id)>0);
+  if(!ids.length)return null;let pos=D.rcptPos;if(pos.startsWith('sec:')&&!insp.sections.some(s=>s.name===pos.slice(4)||baseName(s)===pos.slice(4)))pos='end';if(pos==='summary'&&!D.summary)pos='overview';
+  return {j,ids,pos,at:s=>pos==='sec:'+s.name||pos==='sec:'+baseName(s)}}
+const RCPOS=t=>[['none','Leave it out'],['overview','After the overview page'],['summary','After the summary'],...((t&&t.sections)||[]).map(s=>['sec:'+s.name,'After '+s.name]),['end','At the end (before the agreement)'],['last','Last page (after the agreement)']];
+/* Receipt design page: your logo, color, titles and text, with a live preview */
+const RC_SAMPLE=()=>({id:'sample-ab12',date:today(),start:'09:00',dur:180,address:'1450 County Road 12',city:'Millbrook, OH 44000',client:{name:'Sample Client',phone:'(555) 555-0100',email:'client@example.com'},
+  realtor:{name:'Pat Agent',company:'Sample Realty'},services:[{id:'a',name:'Home inspection',price:400},{id:'b',name:'Radon test',price:150}],miles:'',travelManual:'',priceManual:'',pay:{status:'unpaid'}});
+async function vRcptSet(){const R=rcOf(),j=S.rcJob||RC_SAMPLE(),bid=S.rcJob&&rcptIds(j).includes(S.rcptBill)?S.rcptBill:'main';
+  const tx=(k,l,ph='',rows=0)=>rows?`<label class="f">${l}<textarea data-rc="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(R[k]||'')}</textarea></label>`:`<label class="f">${l}<input type="text" data-rc="${k}" value="${esc(R[k]||'')}" placeholder="${esc(ph)}"></label>`;
+  const ck=(k,l)=>`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-rc="${k}" ${R[k]?'checked':''}> ${l}</label>`;
+  const cols=['#16324f',...ICOL];
+  return topbar('Receipt design','Every invoice and receipt')+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
+  <div class="muted">Used for every invoice and receipt: on its own (PDF or Word), and inside the inspection report when the report design puts it there. Changes save as you go.</div>
+  <div class="card"><b>Logo</b>${ck('logo','Show the company logo')}
+   <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:48px;max-width:140px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label></div>
+   <input type="file" id="logo_in" data-logo accept="image/*" hidden>
+   ${R.logo?`<div class="seg">${[['S','Small'],['M','Medium'],['L','Large']].map(([k,l])=>`<button class="${R.logoSize===k?'on':''}" data-a="o-rcv" data-k="logoSize" data-v="${k}">${l}</button>`).join('')}</div>`:''}</div>
+  <div class="card"><b>Color</b><div class="muted">Title and the line under the top</div>
+   <div class="swrow">${cols.map(c=>`<button class="sw${R.accent===c?' on':''}" style="background:${c}" data-a="o-rcv" data-k="accent" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-rc="accent" value="${esc(R.accent)}"></label></div></div>
+  <div class="card"><b>Titles</b><div class="grid2">${tx('title','When money is owed','INVOICE')}${tx('titlePaid','When paid in full','RECEIPT')}</div></div>
+  <div class="card"><b>Your business</b><div class="muted">Company name, phone, email, website and license come from Report settings.</div>
+   ${tx('addr','Mailing address','123 Main St\nAnytown, IN 46000',2)}${ck('showContact','Show phone, email and website')}${ck('showLicense','Show license number')}
+   ${tx('extra','Other lines under your name','Tax ID, office hours, anything else',3)}</div>
+  <div class="card"><b>What shows about the job</b>${ck('showProp','Property address')}${ck('showInsp','Inspection date and inspector')}${ck('showAgent',"Buyer's agent (client's invoice only)")}${ck('stamp','PAID / UNPAID stamp')}</div>
+  <div class="card"><b>Your text</b>
+   ${tx('payTo','How to pay (only shows while money is owed)','Square or PayPal link, Zelle, checks payable to…',3)}
+   ${tx('notes','Note under the amounts','Warranty, re-inspection policy, anything else',3)}
+   ${tx('thanks','Thank-you line','Thank you for your business.',2)}
+   ${tx('terms','Small print at the bottom','Terms, late fees…',3)}</div>
+  <button class="btn" data-a="o-rcreset">Reset to default</button></div>
+  <div class="dzprev"><h2>Preview${S.rcJob?'':' (sample job)'}</h2><div id="rcprev">${await receiptHTML(j,bid)}</div></div></div></main>
+  <nav class="stickybar"><button class="btn primary" data-a="back">Done</button></nav>`}
+let rcPrevT=null;function rcPrevSoon(){clearTimeout(rcPrevT);rcPrevT=setTimeout(async()=>{const el=document.getElementById('rcprev');if(el&&S.view==='rcptset')el.innerHTML=await receiptHTML(S.rcJob||RC_SAMPLE(),S.rcJob&&rcptIds(S.rcJob).includes(S.rcptBill)?S.rcptBill:'main')},250)}
 
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
@@ -2157,11 +2287,11 @@ async function anList(){const A=S.an||(S.an={range:'year',q:'',insp:''});const [
 async function exportCSV(){const {from,to,list}=await anList();if(!list.length){toast('No jobs to export. Change the dates or search.');return}
   const cell=v=>{v=v==null?'':String(v);if(/^[=+\-@]/.test(v)&&!/^-?\d/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const n2=v=>(Math.round((+v||0)*100)/100).toFixed(2);
-  const H=['Invoice number','Date','Start','Status','Kind','Address','City, state, ZIP','Client','Client email','Client phone','Agent','Brokerage','Agent email','Inspectors','Services','Services $','Travel $','Home age $','Home size $','Adjustment $','Total $','Payment status','Payment method','Amount paid $','Date paid','Balance due $','Payment note','Agreement signed'];
+  const H=['Invoice number','Date','Start','Status','Kind','Address','City, state, ZIP','Client','Client email','Client phone','Agent','Brokerage','Agent email','Inspectors','Services','Services $','Travel $','Home age $','Home size $','Adjustment $','Total $','Payment status','Payment method','Amount paid $','Date paid','Balance due $','Payment note','Agreement signed','Separate invoices'];
   const rows=[...list].reverse().map(j=>{const c=j.client||{},r=j.realtor||{},p=j.pay||{},cx=j.status==='cancelled',calc=jobCalc(j);
     return [rcptNo(j),j.date,t12(j.start),cx?'Cancelled':j.date<today()?'Done':'Upcoming',j.reOf?'Re-inspection':'Inspection',j.address,j.city,c.name,c.email,c.phone,r.name,r.company,r.email,(insOf(j)||{}).name||'',
       (j.services||[]).map(x=>`${x.name||'Item'} (${n2(x.price)})`).join('; '),n2(jobSub(j)),n2(jobTravel(j)),n2(jobAgeFee(j)),n2(jobSizeFee(j)),n2(has(j.priceManual)?+j.priceManual-calc:0),n2(jobTotal(j)),
-      cx?'':p.status==='paid'?'Paid':p.status==='partial'?'Part paid':'Unpaid',p.method||'',n2(cx?0:jobPaid(j)),p.date||'',n2(cx?0:jobDue(j)),p.note||'',j.agree&&j.agree.at?'Yes':'No'].map(cell).join(',')});
+      cx?'':p.status==='paid'?'Paid':p.status==='partial'?'Part paid':'Unpaid',p.method||'',n2(cx?0:jobPaid(j)),p.date||'',n2(cx?0:jobDue(j)),p.note||'',j.agree&&j.agree.at?'Yes':'No',billsOf(j).map(b=>`${billToLbl(b)}${(b.to||{}).name?' '+b.to.name:''}: ${billLines(j,b.id).map(l=>l.n).join(' + ')} ${n2(billTotal(j,b.id))} ${billIsReceipt(j,b.id)?'paid':'owed '+n2(billDue(j,b.id))}`).join('; ')].map(cell).join(',')});
   const name=`jobs ${from==='0000-01-01'?'all dates':from+' to '+to}.csv`;
   await saveBlob(name,new Blob(['\ufeff'+[H.map(cell).join(','),...rows].join('\r\n')],{type:'text/csv'}),'text/csv')}
 async function vAdmin(){const {A,from,to,q,list}=await anList(),tod=today();
@@ -2196,7 +2326,7 @@ async function vAdmin(){const {A,from,to,q,list}=await anList(),tod=today();
    <div class="card"><b>By city</b>${bars(byCity,r=>r.lbl)}</div>
    <h2>Jobs${list.length>60?' (newest 60)':''}</h2><div class="list">${list.slice(0,60).map(j=>jobLi(j,true)).join('')||'<div class="empty">No jobs match.</div>'}</div>
   </main>`}
-const OVIEWS={admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,receipt:vReceipt};
+const OVIEWS={rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,receipt:vReceipt};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
 async function upsertContact(store,idKey,snap){if(!snap||!snap.name||!snap.name.trim())return;const j=S.job;
   let rec=j[idKey]&&await DB.get(store,j[idKey]);
@@ -2264,7 +2394,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-svc':{const s=OFF.services.find(x=>x.id===b.dataset.id),i=(j.services||[]).findIndex(x=>x.id===s.id);if(i>=0)j.services.splice(i,1);else (j.services=j.services||[]).push({id:s.id,name:s.name,price:s.price});S.jobDirty=true;await rerender();break}
   case 'o-custom':(j.services=j.services||[]).push({id:'x-'+uid(),name:'',price:''});S.jobDirty=true;await rerender();{const el=document.querySelector(`[data-j="services.${j.services.length-1}.name"]`);if(el)el.focus()}break;
   case 'o-lndel':j.services.splice(+b.dataset.ix,1);S.jobDirty=true;await rerender();break;
-  case 'o-pay':{const p=j.pay=j.pay||{};p.status=b.dataset.v;if(p.status==='paid'){if(!has(p.amount))p.amount=jobTotal(j);if(!p.date)p.date=today()}if(p.status==='unpaid'){p.amount='';p.date=''}if(p.status==='partial'&&!p.date)p.date=today();S.jobDirty=true;await rerender();break}
+  case 'o-pay':{const p=j.pay=j.pay||{};p.status=b.dataset.v;if(p.status==='paid'){if(!has(p.amount))p.amount=billTotal(j,'main');if(!p.date)p.date=today()}if(p.status==='unpaid'){p.amount='';p.date=''}if(p.status==='partial'&&!p.date)p.date=today();S.jobDirty=true;await rerender();break}
   case 'o-pm':j.pay.method=b.dataset.v;S.jobDirty=true;await rerender();break;
   case 'o-miles':await fillMiles(false);break;
   case 'o-zillow':{const a=[j.address,j.city].map(x=>(x||'').trim()).filter(Boolean).join(', ');if(!(j.address||'').trim()){toast('Type the address first');break}
@@ -2289,10 +2419,26 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     if(jIns(p).length>1)n.insps=[...jIns(p)];if(p.clientId)n.clientId=p.clientId;if(p.realtorId)n.realtorId=p.realtorId;
     S.accNote=false;S.job=n;S.jobNew=true;S.jobDirty=true;go('job');S.stack[S.stack.length-1].job=p;toast('Re-inspection filled in. Pick the date and time, then tap Book it.');break}
   case 'o-csv':await exportCSV();break;
-  case 'o-receipt':go('receipt');break;
-  case 'o-rpdf':await printDoc({html:await receiptHTML(j),addr:addrOf(j),company:REP.company||'',title:`${j.date} ${(j.address||'job').replace(/[^\w\- ]+/g,'').trim()} ${jobDue(j)?'invoice':'receipt'}`,firstHeader:false});break;
-  case 'o-remail':{const c=j.client||{};location.href=`mailto:${encodeURIComponent(c.email||'')}?subject=${encodeURIComponent(`${jobDue(j)?'Invoice':'Receipt'} for your inspection at ${j.address||''}`)}&body=${encodeURIComponent(receiptText(j))}`;break}
-  case 'o-rshare':try{await navigator.share({title:(jobDue(j)?'Invoice ':'Receipt ')+rcptNo(j),text:receiptText(j)})}catch(err){}break;
+  case 'o-receipt':S.rcptBill=b.dataset.b||'main';go('receipt');break;
+  case 'o-rbill':S.rcptBill=b.dataset.v;await rerender();break;
+  case 'o-rword':await exportRcptWord(j,S.rcptBill||'main');break;
+  case 'o-rcset':S.rcJob=S.view==='receipt'&&j?j:null;S.logoURL=REP.logo?await photoURL(REP.logo):'';go('rcptset');break;
+  case 'o-rcv':REP.rcpt={...rcOf(),[b.dataset.k]:b.dataset.v};saveRepSoon();await rerender();break;
+  case 'o-rcreset':if(await ask('Put the receipt design back to the default? Your logo and company details stay.','Reset',false)){delete REP.rcpt;saveRepSoon();await rerender()}break;
+  case 'o-billadd':{const tm=jobLines(j).filter(l=>/termite|wdi|wood.?destroy/i.test(l.n)&&!billFor(j,l.k)).map(l=>l.k);
+    (j.bills=billsOf(j)).push({id:'b-'+uid(),to:{kind:'seller',name:'',phone:'',email:'',addr:''},items:tm,pay:{status:'unpaid',method:'',amount:'',date:'',note:''},inReport:false});S.jobDirty=true;await rerender();
+    if(tm.length)toast('Termite moved to the new invoice');break}
+  case 'o-billdel':{const i=billsOf(j).findIndex(x=>x.id===b.dataset.b);if(i<0)break;if(!(await ask('Remove this invoice? Its items go back on the client\'s invoice.','Remove')))break;j.bills.splice(i,1);if(!j.bills.length)delete j.bills;S.jobDirty=true;await rerender();break}
+  case 'o-billto':{const x=billsOf(j).find(y=>y.id===b.dataset.b);if(!x)break;const t=x.to=x.to||{};t.kind=b.dataset.v;
+    if(t.kind==='agent'&&!t.name&&j.realtor&&j.realtor.name)Object.assign(t,{name:j.realtor.name+(j.realtor.company?', '+j.realtor.company:''),phone:j.realtor.phone||'',email:j.realtor.email||''});S.jobDirty=true;await rerender();break}
+  case 'o-billitem':{const x=billsOf(j).find(y=>y.id===b.dataset.b),k=b.dataset.k;if(!x)break;const o=billFor(j,k);
+    if(o&&o.id===x.id)x.items=x.items.filter(y=>y!==k);else{if(o)o.items=o.items.filter(y=>y!==k);(x.items=x.items||[]).push(k)}S.jobDirty=true;await rerender();break}
+  case 'o-bpay':{const x=billsOf(j).find(y=>y.id===b.dataset.b);if(!x)break;const p=x.pay=x.pay||{};p.status=b.dataset.v;
+    if(p.status==='paid'){if(!has(p.amount))p.amount=billTotal(j,x.id);if(!p.date)p.date=today()}if(p.status==='unpaid'){p.amount='';p.date=''}if(p.status==='partial'&&!p.date)p.date=today();S.jobDirty=true;await rerender();break}
+  case 'o-bpm':{const x=billsOf(j).find(y=>y.id===b.dataset.b);if(x){x.pay.method=b.dataset.v;S.jobDirty=true;await rerender()}break}
+  case 'o-rpdf':{const bid=S.rcptBill||'main';await printDoc({html:await receiptHTML(j,bid),addr:addrOf(j),company:REP.company||'',title:billFile(j,bid),firstHeader:false});break}
+  case 'o-remail':{const bid=S.rcptBill||'main',to=billTo(j,bid);location.href=`mailto:${encodeURIComponent(to.email||'')}?subject=${encodeURIComponent(`${billIsReceipt(j,bid)?'Receipt':'Invoice'} ${billNo(j,bid)}: inspection at ${j.address||''}`)}&body=${encodeURIComponent(receiptText(j,bid))}`;break}
+  case 'o-rshare':{const bid=S.rcptBill||'main';try{await navigator.share({title:(billIsReceipt(j,bid)?'Receipt ':'Invoice ')+billNo(j,bid),text:receiptText(j,bid)})}catch(err){}break}
   case 'o-confirm':{const c=j.client||{},ins=insOf(j),r=j.realtor||{};
     const body=`Hi ${c.name?c.name.split(' ')[0]:''},\n\nYour home inspection is booked:\n\n  ${longDay(j.date)} at ${t12(j.start)}\n  ${addrOf(j)}${ins?'\n  Inspector: '+ins.name:''}\n\n${(j.services||[]).map(x=>`  ${x.name}: ${money(x.price)}`).join('\n')}${jobTravel(j)?`\n  Travel: ${money(jobTravel(j))}`:''}${jobAgeFee(j)?`\n  ${ageLbl(j)}: ${money(jobAgeFee(j))}`:''}${jobSizeFee(j)?`\n  ${sizeLbl(j)}: ${money(jobSizeFee(j))}`:''}\n  Total: ${money(jobTotal(j))}\n\nPlease plan to sign the pre-inspection agreement before we start. Reply to this email with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
     location.href=`mailto:${encodeURIComponent(c.email||'')}?${r.email?'cc='+encodeURIComponent(r.email)+'&':''}subject=${encodeURIComponent('Inspection confirmed: '+(j.address||'')+', '+shortDay(j.date))}&body=${encodeURIComponent(body)}`;break}
@@ -2361,12 +2507,15 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
     saveOffSoon();const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');const me=modEx();for(const k of ['age','sqft']){const el=document.getElementById(k+'ex');if(el)el.textContent=me[k]}return}
   if(d.icolor!==undefined){const x=OFF.inspectors[+d.icolor];x.color=t.value;if(x.calId)x.calDirty=true;saveOffSoon();return}
   if(d.ct!==undefined){S.contact.r[d.ct]=t.value;return}
+  if(d.rc!==undefined&&t.type!=='checkbox'){REP.rcpt={...rcOf(),[d.rc]:t.value};saveRepSoon();rcPrevSoon();return}
   if(d.anq!==undefined){(S.an=S.an||{range:'year',q:'',insp:''}).q=t.value;clearTimeout(S.anT);S.anT=setTimeout(async()=>{const pos=t.selectionStart;await rerender();const el=document.querySelector('[data-anq]');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(x){}}},300);return}
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(async()=>{const pos=t.selectionStart;await rerender();const el=document.querySelector('[data-crmq]');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(x){}}},250);return}
 });
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.icolor!==undefined){await saveOff();await rerender();return}
   if(d.ocx!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[],cx:true}).cx=t.checked;await rerender();return}
+  if(d.rc!==undefined){REP.rcpt={...rcOf(),[d.rc]:t.type==='checkbox'?t.checked:t.value};saveRepSoon();if(t.type==='checkbox'&&d.rc==='logo')await rerender();else rcPrevSoon();return}
+  if(d.rin!==undefined&&S.job){const j=S.job;if(d.rin==='main'){if(t.checked)delete j.rcptOff;else j.rcptOff=true}else{const x=billsOf(j).find(y=>y.id===d.rin);if(x)x.inReport=t.checked}S.jobDirty=true;return}
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}
   if(d.smods!==undefined){const x=OFF.services[+d.smods];if(x){if(t.checked)delete x.mods;else x.mods=false;await saveOff()}return}
@@ -2658,6 +2807,8 @@ async function exportWord(insp){
       if(x.k==='date'&&inf.date)cover.push(new Paragraph({...o,children:[new TextRun({text:'Inspection date ',size:sz,color:MUTED}),new TextRun({text:fmtDate(inf.date),bold:true,size:sz,color:INK})]}))}}
   if(!cover.length)cover.push(new Paragraph(''));
 
+  /* ---- Receipt pages (Report design says where) ---- */
+  const RC=await reportRcpts(insp,D);const rcW=async()=>{const out=[];if(!RC)return out;for(const id of RC.ids)out.push(new Paragraph({pageBreakBefore:true,spacing:{after:0},children:[]}),...await rcptDocx(RC.j,id));return out};
   /* ---- Page 2: overview ---- */
   const OV=await overviewOf(insp);
   const body=[band('Inspection Overview'),...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}))];
@@ -2673,6 +2824,7 @@ async function exportWord(insp){
     border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
     children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]}));
 
+  if(RC&&RC.pos==='overview')body.push(...await rcW());
   /* ---- Summary (can be turned off in Report design) ---- */
   if(D.summary){body.push(band('Summary',{pageBreakBefore:true}),P(RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
   for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){
@@ -2684,6 +2836,7 @@ async function exportWord(insp){
   }
   if(insp.notes){body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:'General notes',color:NAVY})]}),...lines(insp.notes))}
 
+  if(RC&&RC.pos==='summary')body.push(...await rcW());
   /* ---- Sections ---- */
   for(const s of insp.sections){
     body.push(band(s.name,{pageBreakBefore:D.newPage},secHS(s,D)));const IH=itemHS(s,D);
@@ -2712,10 +2865,13 @@ async function exportWord(insp){
       }else for(const k of D.order)body.push(...await B[k]());
     }
     if(!refsTop(s,D))body.push(...await refBlock());
+    if(RC&&RC.at(s))body.push(...await rcW());
   }
+  if(RC&&RC.pos==='end')body.push(...await rcW());
   {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:true}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
     const ph=await DB.get('photos',g.sig);if(ph)body.push(new Paragraph({spacing:{before:240},children:[new ImageRun({type:'png',data:await ph.blob.arrayBuffer(),transformation:{width:260,height:90}})]}));
     body.push(P(`${g.name}, Client`,{run:{bold:true}}),P('Signed '+new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}),{run:{color:MUTED}}))}}
+  if(RC&&RC.pos==='last')body.push(...await rcW());
   const HF=hfResolved(D,inf),hsz=Z(2*(+HF.sz||8));
   const hfRuns=t=>t.split(/(\{pages?\})/).filter(Boolean).map(x=>x==='{page}'?PageNumber.CURRENT:x==='{pages}'?PageNumber.TOTAL_PAGES:x);
   const hfBlock=(o,top)=>{const ks=['l','c','r'].filter(k=>o[k].trim());if(!ks.length)return [new Paragraph({children:[]})];
@@ -2757,19 +2913,24 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
   const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;
   const contact=[insp_&&`Inspector: ${insp_}`,REP.license&&`License #${REP.license}`,REP.phone,REP.email,REP.website].filter(Boolean);
-  let h=await coverHTML(inf,insp.cover,D);
+  let h=await coverHTML(inf,insp.cover,D);const RC=await reportRcpts(insp,D);
+  const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   h+=`<section class="pbreak">${bandHTML('Inspection Overview',D)}<div class="prich">${runsHTML(OV.introR)}</div>${ovr}
     ${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}
     ${h2('How items are rated')}${kv4(RATE_DEF)}
     ${D.walk&&OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
+  if(RC&&RC.pos==='overview')h+=await rcH();
   if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);if(!list.length)continue;
       sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name)}.</b> ${(it.picked||[]).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>`).join(' ')} ${esc((it.notes||'').replace(/\n/g,' '))}</li>`).join('')}</ul>`}
     h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
       ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
   else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;
-  for(const s of insp.sections)h+=`<section class="${D.newPage?'pbreak':''}">${await sectionHTML(s,D)}</section>`;
+  if(RC&&RC.pos==='summary')h+=await rcH();
+  for(const s of insp.sections){h+=`<section class="${D.newPage?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH()}
+  if(RC&&RC.pos==='end')h+=await rcH();
   if(insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach)h+=`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`;
+  if(RC&&RC.pos==='last')h+=await rcH();
   return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||'',hf:hfResolved(D,inf)}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
@@ -3250,6 +3411,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
     try{const bm=await createImageBitmap(f);const k=Math.min(1,800/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}
     const id='logo-'+uid();await DB.put('photos',{id,blob,ref:true});if(REP.logo)await DB.del('photos',REP.logo);REP.logo=id;saveRepSoon();S.logoURL=await photoURL(id);t.value='';await rerender();toast('Logo added');return}
+  if(t.dataset.dzsel!==undefined){const D=designFrom(S.tpl);D[t.dataset.dzsel]=t.value;S.tpl.design=D;await rerender();return}
   if(t.dataset.cvon!==undefined||t.dataset.cv!==undefined){const D=designFrom(S.tpl),a=cvOf(D);if(t.dataset.cvon!==undefined)a[+t.dataset.cvon].on=t.checked;else{const [ix,f]=t.dataset.cv.split(':');a[+ix][f]=t.value}D.cv=a;S.tpl.design=D;await rerender();return}
   if(t.dataset.hf!==undefined||t.dataset.hfo!==undefined){const D=designFrom(S.tpl),H=hfOf(D);if(t.dataset.hf!==undefined){const [p,k]=t.dataset.hf.split(':');H[p][k]=t.value}else{const k=t.dataset.hfo;H[k]=t.type==='checkbox'?t.checked:t.value}D.hf=H;S.tpl.design=D;await rerender();return}
   if(t.dataset.bkset!==undefined){localSet(t.dataset.bkset,t.value);toast('Saved');return}
