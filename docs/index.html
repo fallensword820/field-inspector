@@ -1055,6 +1055,20 @@ const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+d
 /* ---------- Views ---------- */
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
+/* Home search: inspections on this device, ones kept only in Google Drive, scheduled jobs and contacts */
+async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();if(!q)return '<div id="homeres"></div>';const ws=q.split(/\s+/),m=txt=>{txt=txt.toLowerCase();return ws.every(w=>txt.includes(w))};
+  const iText=i=>[...Object.values(i.info||{}).filter(v=>typeof v==='string'),fmtDate(i.info&&i.info.date||''),i.templateName||'',i.notes||''].join(' ');
+  const ins=list.filter(i=>m(iText(i)));const ar=arch.filter(([id,a])=>m([a.address,a.client,a.date,fmtDate(a.date||'')].filter(Boolean).join(' ')));
+  let jobs=[],cons=[];try{jobs=(await DB.all('jobs')).filter(j=>isJob(j)&&m(jobText(j)+' '+(j.date||'')+' '+fmtDate(j.date||''))).sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')))}catch(e){}
+  for(const k of ['clients','realtors'])try{cons.push(...(await DB.all(k)).filter(c=>m([c.name,c.phone,c.email,c.company].filter(Boolean).join(' '))).map(c=>({...c,_k:k})))}catch(e){}
+  const contactLi=c=>`<button class="li" data-a="o-copen" data-k="${c._k}" data-id="${c.id}"><div class="grow"><div class="t">${esc(c.name||'(no name)')}</div><div class="muted">${[c._k==='clients'?'Client':'Agent',c.company,c.phone,c.email].filter(Boolean).map(esc).join(' · ')}</div></div></button>`;
+  const iLi=i=>`<button class="li" data-a="open" data-id="${i.id}"><div class="grow"><div class="t">${esc(i.info.address||'(no address)')}</div><div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}${i.info.city?' · '+esc(i.info.city):''}</div></div><span class="count">${stats(i).pct}%</span></button>`;
+  const sec=(h,html,n)=>n?`<h2>${h} (${n})</h2><div class="list">${html}</div>`:'';
+  const out=sec('Inspections',ins.slice(0,50).map(iLi).join(''),ins.length)
+    +sec('In Google Drive only',ar.map(([id,a])=>`<button class="li" data-a="unarch" data-id="${esc(id)}"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}</div></div><span class="pill na">&#8681; Download</span></button>`).join(''),ar.length)
+    +(typeof jobLi==='function'?sec('Scheduled jobs',jobs.slice(0,50).map(j=>jobLi(j,true)).join(''),jobs.length):'')
+    +sec('Clients & agents',cons.slice(0,30).map(contactLi).join(''),cons.length);
+  return `<div id="homeres">${out||'<div class="empty">Nothing matches. Try a street, last name, city or date like 12/4.</div>'}</div>`}
 async function vHome(){
   const list=(await DB.all('inspections')).sort((a,b)=>b.updatedAt-a.updatedAt),arch=Object.entries(await ARCH.map()).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
   const items=list.map(i=>{const st=stats(i);return `<button class="li" data-a="open" data-id="${i.id}">
@@ -1063,7 +1077,9 @@ async function vHome(){
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.c.D?`<span class="pill bad">${st.c.D} D</span>`:''}</div></button>`}).join('');
   return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?`<button class="iconbtn${Sync.state==='busy'?' spin':''}" data-a="syncnow" aria-label="Sync now">&#10227;</button>`:''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>')+
-  `<main>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
+  `<main><input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
+  ${await homeSearch(list,arch)}
+  <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
   <div class="bkst" data-bkst>${await bkStatus()}</div>
   ${await backupBanner()}
   ${await todayCard()}
@@ -1079,7 +1095,7 @@ async function vHome(){
   <input type="file" id="importFile" accept=".json,application/json" hidden></div>
   <h2>Templates</h2>
   <button class="btn block" data-a="templates">Edit templates</button>
-  </main>`;
+  </div></main>`;
 }
 
 async function vNew(){
@@ -1927,8 +1943,16 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
    <div class="calhead"><button class="iconbtn" data-a="o-nav" data-v="-1" aria-label="Previous">&#8249;</button><b class="grow" style="text-align:center">${esc(label)}</b><button class="iconbtn" data-a="o-nav" data-v="1" aria-label="Next">&#8250;</button></div>
    <div class="row"><div class="seg grow"><button class="${C.mode==='month'?'on':''}" data-a="o-mode" data-v="month">Month</button><button class="${C.mode==='week'?'on':''}" data-a="o-mode" data-v="week">Week</button><button class="${C.mode==='3day'?'on':''}" data-a="o-mode" data-v="3day">3 days</button><button data-a="o-today">Today</button></div></div>
    <label class="row muted" style="gap:6px;justify-content:flex-end;margin-top:-4px"><input type="checkbox" data-ocx ${C.cx?'checked':''}> Show cancelled</label>
-   <div id="calbody" class="calbody">${body}</div></main>
+   <input type="search" data-calq value="${esc(C.q||'')}" placeholder="Search past and upcoming jobs: client, address, agent, phone…" aria-label="Search jobs">
+   ${await calSearch(all)}
+   <div id="calbody" class="calbody"${(C.q||'').trim()?' hidden':''}>${body}</div></main>
    <nav class="stickybar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
+/* Calendar search: every job, past and upcoming, newest first (ignores the inspector and cancelled filters so nothing is missed) */
+async function calSearch(all){const q=((S.cal&&S.cal.q)||'').trim().toLowerCase();if(!q)return '<div id="calres"></div>';
+  const ws=q.split(/\s+/),t=today(),hit=all.filter(j=>isJob(j)&&ws.every(w=>(jobText(j)+' '+(j.date||'')+' '+fmtDate(j.date||'')).toLowerCase().includes(w)));
+  const up=hit.filter(j=>(j.date||'')>=t).sort((a,b)=>((a.date||'')+(a.start||'')).localeCompare((b.date||'')+(b.start||''))),past=hit.filter(j=>(j.date||'')<t).sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')));
+  const grp=(h,l)=>l.length?`<h2>${h} (${l.length})</h2><div class="list">${l.slice(0,100).map(j=>jobLi(j,true)).join('')}</div>${l.length>100?'<div class="muted">Showing the first 100. Add another word to narrow it down.</div>':''}`:'';
+  return `<div id="calres">${hit.length?grp('Upcoming',up)+grp('Past',past):'<div class="empty">No jobs match. Try a last name, street or phone number.</div>'}</div>`}
 /* Tight spots (not enough time to drive between visits) for the shown days */
 function tightBanner(list,withDay){const g=dayTight(list.filter(x=>!isOff(x)));
   return g.length?`<div class="banner tight" role="note">${g.map(x=>`&#9201; ${withDay?`<b>${esc(shortDay(x.to.date))}</b> · `:''}${esc(gapText(x))}`).join('<br>')}</div>`:''}
@@ -2517,6 +2541,8 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.ct!==undefined){S.contact.r[d.ct]=t.value;return}
   if(d.rc!==undefined&&t.type!=='checkbox'){REP.rcpt={...rcOf(),[d.rc]:t.value};saveRepSoon();rcPrevSoon();return}
   if(d.anq!==undefined){(S.an=S.an||{range:'year',q:'',insp:''}).q=t.value;clearTimeout(S.anT);S.anT=setTimeout(()=>swapParts(['ancount','anres']),250);return}
+  if(d.calq!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[],cx:true}).q=t.value;clearTimeout(S.calT);S.calT=setTimeout(async()=>{await swapParts(['calres']);const cb=document.getElementById('calbody');if(cb)cb.hidden=!!t.value.trim()},200);return}
+  if(d.homeq!==undefined){S.homeQ=t.value;clearTimeout(S.homeT);S.homeT=setTimeout(async()=>{await swapParts(['homeres']);const hb=document.getElementById('homebody');if(hb)hb.hidden=!!t.value.trim()},200);return}
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}
 });
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
