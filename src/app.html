@@ -1909,7 +1909,8 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
       cols+=`<div class="tcol${k===t?' today':''}" style="height:${H}px">${now}${offHTML}${js.map((j,ix)=>{const a=mins(j.start),who=(j.client&&j.client.name)||'',ins=insOf(j);
         const txt=wk?`<b>${esc(tShort(j.start))}</b>${isPick(j)?'Pickup':esc(who.split(' ').slice(-1)[0]||j.address||'')}`:`<b>${esc(tShort(j.start))} ${isPick(j)?'Radon pickup · ':''}${esc(j.address||'')}</b>${esc(who)}${ins?' · '+esc(ins.name):''}${accWarn(j)?'<i>Access not confirmed</i>':j.access&&j.access.how?`<i>${esc(accLbl(j))}${j.access.note?': '+esc(j.access.note):''}</i>`:''}`;
         const short=(+j.dur||180)<=45,line=short?`<b>${esc(tShort(j.start))} ${isPick(j)?'Pickup':''}${!wk?' · '+esc(j.address||''):''}</b>`:txt;
-        return `<button data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who)}" style="top:${(a-h0*60)/60*PX+1}px;height:${Math.max(22,(+j.dur||180)/60*PX-2)}px;left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.status==='cancelled'?' cx':''}">${line}</button>`}).join('')}</div>`}
+        const top=(a-h0*60)/60*PX+1,over=a+(+j.dur||180)>24*60,ht=Math.max(22,Math.min((+j.dur||180)/60*PX-2,H-top-1));
+        return `<button data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.status==='cancelled'?' cx':''}">${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}</div>`}
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
     body=`<div class="tg${wk?' w7':''}" style="grid-template-columns:${wk?'32px':'38px'} repeat(${days.length},minmax(0,1fr))"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}">${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
      <div>${hrs}</div>${cols}</div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap a job to open it. Tap a day to see its list. Slide left or right for the next or previous ${wk?'week':'3 days'}.</div>`}
@@ -1940,7 +1941,9 @@ function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.mi
    ${has(j.priceManual)?`<div class="sumrow muted"><span>Calculated price</span><span class="price">${money(calc)}</span></div><div class="sumrow muted"><span>Adjustment</span><span class="price">${money(+j.priceManual-calc)}</span></div>`:''}
    <div class="sumrow tot"><span>Total</span><span class="price">${money(jobTotal(j))}</span></div>
    ${has(j.travelManual)&&has(j.miles)?`<div class="muted">The fee table says ${money(auto)} for ${esc(j.miles)} miles.</div>`:''}
-   ${jobPaid(j)?`<div class="sumrow"><span>Paid</span><span class="price">${money(jobPaid(j))}</span></div><div class="sumrow" style="font-weight:700"><span>Balance due</span><span class="price">${money(jobDue(j))}</span></div>`:''}`}
+   ${jobPaid(j)?`<div class="sumrow"><span>Paid</span><span class="price">${money(jobPaid(j))}</span></div><div class="sumrow" style="font-weight:700"><span>Balance due</span><span class="price">${money(jobDue(j))}</span></div>`:''}
+   ${jobTotal(j)<0?'<div class="banner">The total is below zero. Check the total typed by hand.</div>':''}
+   ${jobPaid(j)-jobTotal(j)>.004?`<div class="banner">Paid ${money(jobPaid(j)-jobTotal(j))} more than the total. Check the amount paid.</div>`:''}`}
 const sugg=(list,q,a)=>{q=(q||'').trim().toLowerCase();if(q.length<2)return '';const m=list.filter(x=>(x.name||'').toLowerCase().includes(q)||(x.email||'').toLowerCase().includes(q)||(x.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'~')).slice(0,5);
   return m.length?`<span class="muted" style="align-self:center">Saved:</span>`+m.map(x=>`<button type="button" class="qchip" data-a="${a}" data-id="${x.id}">${esc(x.name)}${x.company?' · '+esc(x.company):''}${x.phone?' · '+esc(x.phone):''}</button>`).join(''):''};
 function insChips(j){return `<div class="f fld"><span>Inspectors <span class="muted" style="font-weight:400">(tap more than one if needed${jIns(j).length>1?'; the first is the lead':''})</span></span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>{const on=jIns(j).includes(x.id),lead=on&&jIns(j).length>1&&jIns(j)[0]===x.id;return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jins" data-id="${x.id}" aria-pressed="${on}" style="${on?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${lead?' · lead':''}</button>`}).join('')}</div>`
@@ -1950,7 +1953,7 @@ function accCard(j){return `<div class="card" id="jaccess"><div class="row" styl
    <div class="seg" role="group" aria-label="Access confirmed by">${ACC.map(([k,l])=>`<button type="button" class="${j.access&&j.access.how===k?'on':''}" data-a="o-acc" data-v="${k}" aria-pressed="${!!(j.access&&j.access.how===k)}">${l}</button>`).join('')}</div>
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
      <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}</div>`}
-async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}if(isPick(S.job))return vPick();const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
+async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.all('jobs');if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   return topbar(S.jobNew?(j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<main>
@@ -1958,7 +1961,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   <div class="card"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}
-   <div id="jclash">${await clashHTML(j)}</div></div>
+   <div id="jclash">${await clashHTML(j,all)}</div></div>
   <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${j.mins?`About ${durText(j.mins)} drive from the office. `:''}${OFF.mapsKey?'Miles fill in from Google Maps when you enter the address.':'Type the miles, or add a Google Maps key in Office settings to fill them in.'}</div>
@@ -2006,14 +2009,14 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${S.jobNew?'<div class="muted">Save the job first.</div>':insp?`<div class="row"><button class="btn grow" data-a="o-openinsp">Open inspection</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>`
      :j.inspectionId?'<div class="muted">The inspection for this job was started on another device.</div>':`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button>${j.agree&&j.agree.at?'':'<button class="btn grow" data-a="o-signnow">Have client sign now</button>'}</div>
      <div class="muted">Fills in the address, client, date, inspector and fee for you.</div>`}</div>
-  ${await visitsCard(j)}
+  ${await visitsCard(j,all)}
   <div class="card"><label class="f">Notes (lockbox, access, pets…)<textarea data-j="notes" rows="3">${esc(j.notes||'')}</textarea></label></div>
   ${S.jobNew?'':`<div class="row"><button class="btn grow" data-a="o-jcancel">${j.status==='cancelled'?'Restore job':'Cancel job'}</button><button class="btn danger" data-a="o-jdel">Delete</button></div>`}
   ${j.ev&&!S.jobNew?`<div class="muted">On Google Calendar${ins?' in '+esc(ins.name)+"'s calendar":''}.${j.calDirty?' Changes are waiting to sync.':''}</div>`:''}
   </main><nav class="stickybar"><button class="btn" data-a="back">Close</button><button class="btn primary" data-a="o-jsave">${S.jobNew?'Book it':'Save'}</button></nav>`}
 /* Booking warnings: the inspector is busy or off at that time (clash), or there is not enough time to drive between visits (tight) */
 /* Radon pickup, re-inspections, and the first inspection (for a re-inspection) */
-async function visitsCard(j){const all=await DB.all('jobs'),h=pkHours(j),pk=all.find(x=>isPick(x)&&x.parentId===j.id),re=all.filter(x=>isJob(x)&&x.reOf===j.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),orig=j.reOf&&all.find(x=>x.id===j.reOf);
+async function visitsCard(j,all){all=all||await DB.all('jobs');const h=pkHours(j),pk=all.find(x=>isPick(x)&&x.parentId===j.id),re=all.filter(x=>isJob(x)&&x.reOf===j.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),orig=j.reOf&&all.find(x=>x.id===j.reOf);
   const parts=[];
   if(j.reOf)parts.push(`<div class="muted">This is a re-inspection${orig?' of':'. The first inspection was deleted.'}</div>${orig?`<div class="list">${jobLi(orig,true)}</div>`:''}`);
   if(h||pk)parts.push(`<div class="row" style="gap:8px"><b class="grow">Radon pickup</b>${pk&&pk.status!=='cancelled'?(accOK(pk)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'):''}</div>`+
@@ -2024,13 +2027,13 @@ async function visitsCard(j){const all=await DB.all('jobs'),h=pkHours(j),pk=all.
   if(!S.jobNew&&isJob(j)&&j.status!=='cancelled')parts.push(`<button class="btn" data-a="o-reinsp">&#8635; Book re-inspection</button><div class="muted">Makes a new job at this address with the same client, agent and inspector. You pick the date.</div>`);
   return parts.length?`<div class="card" id="jvisits">${parts.join('')}</div>`:''}
 /* The radon pickup visit: when, who, and access */
-async function vPick(){const j=S.job,par=j.parentId&&await DB.get('jobs',j.parentId),c=j.client||{},f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(j[k]??'')}"></label>`;
+async function vPick(all){const j=S.job,par=j.parentId&&await DB.get('jobs',j.parentId),c=j.client||{},f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(j[k]??'')}"></label>`;
   const durs=[15,30,45,60,90];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   return topbar('Radon pickup',j.address||'')+`<main>
   ${j.status==='cancelled'?`<div class="banner">This pickup is cancelled${par&&par.status==='cancelled'?' because the inspection job is cancelled':''}. It is not on Google Calendar.</div>`:''}
   <div class="card"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
-   ${insChips(j)}<div id="jclash">${await clashHTML(j)}</div>
+   ${insChips(j)}<div id="jclash">${await clashHTML(j,all)}</div>
    ${j.auto&&par?'<div class="muted">Moves with the inspection job until you change the date or time here.</div>':''}</div>
   ${accCard(j)}
   ${par&&accOK(par)&&!(j.access&&j.access.how===par.access.how&&(j.access.note||'')===(par.access.note||''))?`<button class="btn" data-a="o-pkacc">Use the same access as the inspection (${esc(accLbl(par))})</button>`:''}
@@ -2057,14 +2060,15 @@ function clashes(j,all){const ids=jIns(j);if(!ids.length||!j.date||j.status==='c
 async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.all('jobs');
   const list=(await DB.all(tab)).filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   const key=tab==='clients'?'clientId':'realtorId';
-  const rows=list.map(x=>{const js=jobs.filter(j=>j[key]===x.id&&j.status!=='cancelled');return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
+  const byC=new Map();for(const j of jobs)if(j[key]&&j.status!=='cancelled'){if(!byC.has(j[key]))byC.set(j[key],[]);byC.get(j[key]).push(j)}
+  const rows=list.map(x=>{const js=byC.get(x.id)||[];return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
     <div class="muted">${[x.company,x.phone,x.email].filter(Boolean).map(esc).join(' · ')}</div></div><div style="text-align:right"><span class="count">${js.length} job${js.length===1?'':'s'}</span>${tab==='realtors'&&js.length?`<div class="count">${money(js.reduce((s,j)=>s+jobTotal(j),0))}</div>`:''}</div></button>`}).join('');
   return oTop('Clients & agents')+`<main>
    <div class="seg"><button class="${tab==='clients'?'on':''}" data-a="o-crmtab" data-v="clients">Clients</button><button class="${tab==='realtors'?'on':''}" data-a="o-crmtab" data-v="realtors">Real estate agents</button></div>
    <input type="search" data-crmq value="${esc(S.crmQ||'')}" placeholder="Search by name, phone or email">
    <button class="btn block" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button>
-   <div class="list">${rows||`<div class="empty">${q?'No match.':tab==='clients'?'No clients yet. They are added when you book an inspection.':'No agents yet. They are added when you book an inspection.'}</div>`}</div>
-   ${tab==='realtors'&&list.length?`<div class="muted">The number on the right is how many jobs each agent has sent you, and their total.</div>`:''}</main>`}
+   <div id="crmres"><div class="list">${rows||`<div class="empty">${q?'No match.':tab==='clients'?'No clients yet. They are added when you book an inspection.':'No agents yet. They are added when you book an inspection.'}</div>`}</div>
+   ${tab==='realtors'&&list.length?`<div class="muted">The number on the right is how many jobs each agent has sent you, and their total.</div>`:''}</div></main>`}
 async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='text')=>`<label class="f">${l}<input type="${t}" data-ct="${key}" value="${esc(r[key]||'')}"></label>`;
   const js=S.contactNew?[]:(await DB.all('jobs')).filter(j=>j[isC?'clientId':'realtorId']===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const tel=(r.phone||'').replace(/[^\d+]/g,'');
@@ -2306,9 +2310,9 @@ async function vAdmin(){const {A,from,to,q,list}=await anList(),tod=today();
     <div class="grid2"><label class="f">Dates<select data-an="range">${RANGES.map(([k,l])=>`<option value="${k}" ${A.range===k?'selected':''}>${l}</option>`).join('')}</select></label>
      <label class="f">Inspector<select data-an="insp"><option value="">Everyone</option>${OFF.inspectors.map(x=>`<option value="${x.id}" ${A.insp===x.id?'selected':''}>${esc(x.name||'(no name)')}</option>`).join('')}</select></label></div>
     ${A.range==='custom'?`<div class="grid2"><label class="f">From<input type="date" data-an="from" value="${esc(A.from||'')}"></label><label class="f">To<input type="date" data-an="to" value="${esc(A.to||'')}"></label></div>`:''}
-    <div class="muted">${list.length} job${list.length===1?'':'s'}${q?` matching “${esc(A.q.trim())}”`:''} · ${from==='0000-01-01'?'all dates':`${esc(fmtDate(from))} to ${esc(fmtDate(to))}`}</div>
+    <div class="muted" id="ancount">${list.length} job${list.length===1?'':'s'}${q?` matching “${esc(A.q.trim())}”`:''} · ${from==='0000-01-01'?'all dates':`${esc(fmtDate(from))} to ${esc(fmtDate(to))}`}</div>
     <button class="btn" data-a="o-csv">&#11015; Download spreadsheet</button><div class="muted">The jobs above with prices and payments, one row each. Opens in Excel or Google Sheets, and imports into QuickBooks.</div></div>
-   <div class="kpis">${kpi('Revenue',money(Math.round(rev)),`${live.length} job${live.length===1?'':'s'} booked`)}${kpi('Collected',money(Math.round(paid)),rev?Math.round(paid/rev*100)+'% of revenue':'')}
+   <div id="anres"><div class="kpis">${kpi('Revenue',money(Math.round(rev)),`${live.length} job${live.length===1?'':'s'} booked`)}${kpi('Collected',money(Math.round(paid)),rev?Math.round(paid/rev*100)+'% of revenue':'')}
     ${kpi('Still owed',money(Math.round(due)),`${live.filter(j=>jobDue(j)>0).length} job${live.filter(j=>jobDue(j)>0).length===1?'':'s'}`)}${kpi('Average job',live.length?money(Math.round(rev/live.length)):'–','before any discounts by hand')}
     ${kpi('Done / upcoming',`${done.length} / ${up.length}`,'')}${kpi('Cancelled',String(cx),list.length?Math.round(cx/list.length*100)+'% of jobs':'')}
     ${kpi('Access not confirmed',String(noAcc),'upcoming jobs')}${kpi('Agreement not signed',String(noSign),'upcoming jobs')}</div>
@@ -2317,8 +2321,12 @@ async function vAdmin(){const {A,from,to,q,list}=await anList(),tod=today();
    <div class="card"><b>By service</b>${bars(bySvc,r=>r.lbl)}</div>
    <div class="card"><b>Top referring agents</b>${bars(byAg,r=>r.lbl)}</div>
    <div class="card"><b>By city</b>${bars(byCity,r=>r.lbl)}</div>
-   <h2>Jobs${list.length>60?' (newest 60)':''}</h2><div class="list">${list.slice(0,60).map(j=>jobLi(j,true)).join('')||'<div class="empty">No jobs match.</div>'}</div>
+   <h2>Jobs${list.length>60?' (newest 60)':''}</h2><div class="list">${list.slice(0,60).map(j=>jobLi(j,true)).join('')||'<div class="empty">No jobs match.</div>'}</div></div>
   </main>`}
+/* Redraw only parts of the screen (search results), so the search box is never replaced while someone types in it */
+let swapSeq=0;
+async function swapParts(ids){const n=++swapSeq,v=S.view,h=await VIEWS[v]();if(n!==swapSeq||S.view!==v)return;const tmp=document.createElement('div');tmp.innerHTML=h;
+  for(const id of ids){const a=document.getElementById(id),b=tmp.querySelector('#'+id);if(a&&b)a.replaceWith(b)}}
 const OVIEWS={rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,receipt:vReceipt};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
 async function upsertContact(store,idKey,snap){if(!snap||!snap.name||!snap.name.trim())return;const j=S.job;
@@ -2351,7 +2359,7 @@ async function syncPickup(j){const no={what:''};if(!isJob(j))return no;const h=p
   if(!h||j.noPick){if(pk&&!j.noPick){await delO('jobs',pk.id);dropEvents(pk);return {what:'removed'}}return no}
   if(!pk&&j.status==='cancelled')return no;
   const at=new Date(jobStart(j).getTime()+h*36e5),when={date:ymd(at),start:`${pad2(at.getHours())}:${pad2(at.getMinutes())}`};
-  const r=pk||{id:'pk-'+uid(),kind:'pickup',parentId:j.id,dur:30,auto:true,insp:jIns(j)[0]||'',notes:'',status:'booked',createdAt:Date.now()},was=JSON.stringify(r),when0=r.date+' '+r.start;
+  const r=pk||{id:'pk-'+j.id,kind:'pickup',parentId:j.id,dur:30,auto:true,insp:jIns(j)[0]||'',notes:'',status:'booked',createdAt:Date.now()},was=JSON.stringify(r),when0=r.date+' '+r.start;
   Object.assign(r,{address:j.address||'',city:j.city||'',client:{name:(j.client||{}).name||'',phone:(j.client||{}).phone||'',email:(j.client||{}).email||''}});
   if(r.auto)Object.assign(r,when);
   if(j.status==='cancelled')r.status='cancelled';else if(r.status==='cancelled'&&!r.cxSelf)r.status='booked';
@@ -2396,7 +2404,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     if(isC){j.clientId=r.id;j.client={name:r.name||'',phone:r.phone||'',email:r.email||''}}else{j.realtorId=r.id;j.realtor={name:r.name||'',email:r.email||'',phone:r.phone||'',company:r.company||''}}S.jobDirty=true;await rerender();break}
   case 'o-cunlink':delete j.clientId;S.jobDirty=true;await rerender();break;
   case 'o-runlink':delete j.realtorId;S.jobDirty=true;await rerender();break;
-  case 'o-jsave':S.pkMsg='';if(await saveJob()){toast((OG.on()?'Saved. Going on Google Calendar…':'Saved')+(S.pkMsg?' '+S.pkMsg+'.':''));S.pkMsg='';back()}break;
+  case 'o-jsave':if(S.saving)break;S.saving=true;try{S.pkMsg='';if(await saveJob()){toast((OG.on()?'Saved. Going on Google Calendar…':'Saved')+(S.pkMsg?' '+S.pkMsg+'.':''));S.pkMsg='';back()}}finally{S.saving=false}break;
   case 'o-jcancel':{const cx=j.status!=='cancelled',pk=isPick(j),pkn=pk?'pickup':'job';if(cx&&!(await ask(`Cancel this ${pkn}? It comes off Google Calendar. You can restore it later.${!pk&&pkHours(j)?' Its radon pickup is cancelled too.':''}`,'Cancel '+pkn)))break;
     j.status=cx?'cancelled':'booked';if(pk){if(cx)j.cxSelf=true;else delete j.cxSelf}j.calDirty=true;await putO('jobs',j);if(!pk)await syncPickup(j);OS.soon(800);S.jobDirty=false;toast(pk?(cx?'Pickup cancelled':'Pickup restored'):(cx?'Job cancelled':'Job restored'));await rerender();break}
   case 'o-jdel':{const pk=isPick(j);if(await ask(pk?'Delete this radon pickup? It also comes off Google Calendar. The inspection job will not add it again unless you tap Add pickup visit.':'Delete this job for good? It also comes off Google Calendar.'+(pkHours(j)?' Its radon pickup is deleted too.':''))){await delO('jobs',j.id);dropEvents(j);
@@ -2501,8 +2509,8 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.icolor!==undefined){const x=OFF.inspectors[+d.icolor];x.color=t.value;if(x.calId)x.calDirty=true;saveOffSoon();return}
   if(d.ct!==undefined){S.contact.r[d.ct]=t.value;return}
   if(d.rc!==undefined&&t.type!=='checkbox'){REP.rcpt={...rcOf(),[d.rc]:t.value};saveRepSoon();rcPrevSoon();return}
-  if(d.anq!==undefined){(S.an=S.an||{range:'year',q:'',insp:''}).q=t.value;clearTimeout(S.anT);S.anT=setTimeout(async()=>{const pos=t.selectionStart;await rerender();const el=document.querySelector('[data-anq]');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(x){}}},300);return}
-  if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(async()=>{const pos=t.selectionStart;await rerender();const el=document.querySelector('[data-crmq]');if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(x){}}},250);return}
+  if(d.anq!==undefined){(S.an=S.an||{range:'year',q:'',insp:''}).q=t.value;clearTimeout(S.anT);S.anT=setTimeout(()=>swapParts(['ancount','anres']),250);return}
+  if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}
 });
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.icolor!==undefined){await saveOff();await rerender();return}
@@ -2583,7 +2591,12 @@ async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(
 const VIEWS={agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};Object.assign(VIEWS,OVIEWS);
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
-async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;$app.innerHTML=h;takeSnap();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+/* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
+function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)||!/^(INPUT|TEXTAREA)$/.test(ae.tagName)||/^(checkbox|radio|file|date|time|color|button|submit)$/.test(ae.type))return null;
+  let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
+  return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
+function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
+async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);takeSnap();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
