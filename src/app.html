@@ -184,6 +184,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .ph2{font-size:1.15em;margin:14px 0 6px}.pwalk{margin:16px 0;padding:8px 10px;border:1.5px solid #A86A00;background:#FFF4D6}.prich>div{margin:0 0 4px}.pmuted{color:#5f6b77;margin:4px 0 8px}
 .psum{margin:4px 0 8px;padding-left:20px}.psum li{margin:3px 0}.pfig{margin:8px auto;text-align:center}.pfig img{max-width:70%;max-height:3.2in}.pfig figcaption{color:#5f6b77;font-style:italic;font-size:.85em}
 @media print{
+  html{zoom:1!important}
   html,body.printing{background:#fff!important}
   body.printing #pdfroot,body.printing #pdfroot *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
   body.printing>*:not(#pdfroot){display:none!important} body.printing #pdfroot{display:block}
@@ -198,6 +199,8 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 <div id="app"></div>
 
 <script>
+/* App display size (per device): scales icons, menus, buttons and boxes. Reports are not affected. */
+const UIZ=[80,90,100,110,120,135,150];const uiZoom=()=>{let z=100;try{z=+localStorage.getItem('fi_uizoom')||100}catch(e){}return z};const applyZoom=()=>{document.documentElement.style.zoom=uiZoom()/100};applyZoom();
 (()=>{
 'use strict';
 const RATINGS=[
@@ -1302,6 +1305,9 @@ async function vMenu(){return topbar('More')+`<main>
    <button class="btn grow ${cmtOrder()==='mine'?'primary':''}" data-a="corder" data-v="mine">My order</button></div>
    <div class="muted">"My order" follows the order you set in Edit templates.</div></div>
   ${SYNC_MENU||Sync.on()?`<button class="btn block" data-a="sync">Sync phone and PC (Google Drive)${Sync.on()?' · On':''}</button>`:''}
+  <div class="card"><b>App display size</b><div class="muted">Makes icons, menus, buttons and info boxes bigger or smaller on this device. Reports are not affected.</div>
+   <div class="row" style="align-items:center;gap:8px"><button class="btn" data-a="uiz" data-v="-1" aria-label="Smaller" style="font-size:20px;min-width:52px">A&minus;</button><div class="grow" style="text-align:center;font-weight:700">${uiZoom()}%</div><button class="btn" data-a="uiz" data-v="1" aria-label="Bigger" style="font-size:20px;min-width:52px">A+</button></div>
+   <div class="seg">${UIZ.map(z=>`<button type="button" class="${uiZoom()===z?'on':''}" data-a="uiz" data-z="${z}">${z}%</button>`).join('')}</div></div>
   <div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
   ${await bkCard()}
@@ -1963,6 +1969,7 @@ $app.addEventListener('click',async e=>{
   case 'dzreset':S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
   case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
   case 'sync':Sync.loadGIS().catch(()=>{});go('sync');break;
+  case 'uiz':{let z=b.dataset.z?+b.dataset.z:UIZ[Math.max(0,Math.min(UIZ.length-1,UIZ.indexOf(uiZoom())+ +b.dataset.v))];localSet('uizoom',String(z));applyZoom();await rerender();toast('Display size '+z+'%');break}
   case 'photoq':localSet('photoq',b.dataset.v);render();toast(`New photos: ${pq().l}`);break;
   case 'syncon':{const el=document.getElementById('gcid');if(el){const v=el.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');return}localSet('gcid',v)}
     try{await Sync.connect();toast('Google Drive connected');render();Sync.run()}catch(e){toast(e.message)}break}
