@@ -24,7 +24,9 @@ Offline home inspection app (installable web app) for an Android phone and a Win
 ## How sync stays safe
 
 - An inspection is only saved when something in it changed, so opening one on another device never makes that copy "newer".
-- Each record remembers the version it last sent or received (`_base`). If two devices both change the same inspection before syncing, the other device's version is kept as a separate copy ("Other device's version"). The inspection screen shows both versions, so the user can keep one. Nothing is overwritten silently.
+- Each record remembers the version it last sent or received (`_base`). Each device also keeps a copy of every inspection as it was at its last sync (`settings/_ib-<id>`).
+- If two devices both change the same inspection before syncing, the two are **merged piece by piece** against that copy (`merge3` in `src/app.html`). Ratings, notes and comments on different items, photos, rooms and property fields from both sides are all kept. Deletes made on one side are applied, unless the other side changed that piece. If both sides changed the very same value, the later save wins, and the spot is listed in `mergeFlags`. The inspection screen links to each one, and the item shows a "Check" note with an OK button.
+- If no merge copy exists yet (inspections from before this feature), the other device's version is kept as a separate copy ("Other device's version"), so the user can pick one.
 - Each device is locked to the company Google account. The first sign-in asks "is this the company account?", and any other account is turned away after that.
 - The Google sign-in is renewed on the next tap when it has under 10 minutes left.
 - The home screen shows how many changes are waiting to send.

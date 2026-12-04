@@ -765,11 +765,20 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async push(s,id,fid){const r=await DB.get(s,id);if(!r)return;const u=String(this.stamp(r));
     if(s==='photos')await this.up(s+'/'+id,r.blob,{u,insp:r.inspectionId||'',ref:r.ref?'1':''},fid);
     else await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined})],{type:'application/json'}),{u},fid);
-    await this.setBase(s,id,+u)},
+    if(s==='inspections')await this.snap(id,r);await this.setBase(s,id,+u)},
   /* _base = the stamp this device last sent or received, so "changed here since the last sync" is _u !== _base */
-  async setBase(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}},
+  async setBase(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r)},
+  /* The copy both devices agree on, kept so a later clash can be merged piece by piece */
+  async snap(id,rec){const d={...rec};for(const k of ['_u','_base','updatedAt'])delete d[k];await DB.put('settings',{id:'_ib-'+id,d},true)},
   /* Both devices changed this inspection: keep the other device's version as a separate copy, then send ours */
-  async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid)).text());const cid=id+'-v'+rf.u;
+  async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid)).text());
+    if(S.insp&&S.insp.id===id)await saveInsp();
+    const cur=await DB.get('inspections',id),snap=await DB.get('settings','_ib-'+id);
+    if(cur&&snap&&snap.d){const {res,flags}=merge3(snap.d,cur,{...rec,_u:rf.u},this.stamp(cur)>rf.u);
+      res.id=id;res.mergeFlags=[...(res.mergeFlags||[]),...flags];if(!res.mergeFlags.length)delete res.mergeFlags;res._base=rf.u;res.updatedAt=Date.now();
+      await DB.put('inspections',res);this.merged=(this.merged||0)+1;this.flagged=(this.flagged||0)+flags.length;
+      if(S.insp&&S.insp.id===id)this.pending=res;this.changed.add('inspections');await this.push('inspections',id,rf.fid);return}
+    const cid=id+'-v'+rf.u;
     if(!(await DB.get('inspections',cid))){await DB.put('inspections',{...rec,id:cid,conflictOf:id,conflictAt:rf.u,_base:undefined,updatedAt:Date.now()});this.conflicts=(this.conflicts||0)+1}
     this.changed.add('inspections');await this.push('inspections',id,rf.fid)},
   async pull(s,id,rf){const b=await this.down(rf.fid);const cur=await DB.get(s,id);
@@ -778,16 +787,17 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     let rec;if(s==='photos'){rec={id,blob:b.type&&b.type.startsWith('image/')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
     else{rec=JSON.parse(await b.text());rec._u=rf.u}
-    rec._base=rf.u;await DB.put(s,rec,true);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
+    rec._base=rf.u;await DB.put(s,rec,true);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
     if(!navigator.onLine){await this.countWaiting();return}
     if(!this.token()){await this.countWaiting();this.show('auth');return}
-    this.running=true;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.show('busy','');
+    this.running=true;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.show('busy','');
     try{await saveInsp();await this.pass();localSet('glast',String(Date.now()));this.show('idle','')}
     catch(e){if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',e.message||String(e))}
     finally{this.running=false}
     await this.countWaiting();
-    if(this.conflicts)toast(`An inspection was changed on two devices at once. Both versions are kept. Open it to pick one.`);
+    if(this.merged)toast(this.flagged?`Combined work from two devices. ${this.flagged} spot${this.flagged===1?' was':'s were'} changed on both; the inspection lists them to check.`:'Combined work from two devices into one inspection.');
+    else if(this.conflicts)toast(`An inspection was changed on two devices at once. Both versions are kept. Open it to pick one.`);
     try{await ARCH.auto()}catch(e){}
     if(this.changed.size)this.apply();
     if(this.again){this.again=false;this.soon(2000)}},
@@ -804,7 +814,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       const loc=new Map();for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
       const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
       for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=T[key];
-        if(dt&&dt>=Math.max(lu||0,ru||0)){if(s==='inspections'&&arch[id]){const am=await ARCH.map();delete am[id];await ARCH.save(am);delete arch[id];this.changed.add(s)}if(lu!==undefined){await DB.del(s,id,true);this.changed.add(s);if(S.insp&&S.insp.id===id&&s==='inspections')this.gone=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
+        if(dt&&dt>=Math.max(lu||0,ru||0)){if(s==='inspections'&&arch[id]){const am=await ARCH.map();delete am[id];await ARCH.save(am);delete arch[id];this.changed.add(s)}if(lu!==undefined){await DB.del(s,id,true);if(s==='inspections')await DB.del('settings','_ib-'+id,true);this.changed.add(s);if(S.insp&&S.insp.id===id&&s==='inspections')this.gone=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu===undefined&&((s==='inspections'&&arch[id])||(s==='photos'&&rf&&arch[rf.p.insp])))continue;
         const bs=base.get(key);
         if(lu!==undefined&&lu===ru){if(bs!==lu)jobs.push(()=>this.setBase(s,id,lu));continue}
@@ -831,6 +841,53 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(!busy&&!['tpl','design','repset'].includes(S.view))render()}
 };
 
+/* MERGE START */
+/* Three-way merge of an inspection. base = the copy both devices last agreed on (kept on each device as settings/_ib-<id>),
+   mine = this device's copy, theirs = the other device's copy. A piece changed on only one side is taken from that side.
+   Lists with ids (rooms, items, picked comments) are merged entry by entry; photo and material lists are merged as sets.
+   When both sides changed the same value differently, the later save wins and the spot is listed in mergeFlags. */
+const MERGE_SKIP=new Set(['_u','_base','updatedAt','conflictOf','conflictAt']);
+const MERGE_QUIET=new Set(['comments','library','mats','links','refs','uses','design','base']);
+const MERGE_LBL={rating:'rating',notes:'notes',picked:'comments',text:'comment wording',mat:'material',photos:'photos',name:'name',hphoto:'header photo',cover:'cover photo',color:'comment color',hl:'comment highlight',b:'bold',u:'underline',agreement:'agreement',templateName:'template'};
+const stab=v=>v===undefined?'~':JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+const meq=(a,b)=>stab(a)===stab(b);
+const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const idList=a=>Array.isArray(a)&&a.length>0&&a.every(x=>isObj(x)&&x.id!=null);
+const listish=a=>a==null||(Array.isArray(a)&&(a.length===0||idList(a)));
+const primList=a=>Array.isArray(a)&&a.every(x=>x==null||typeof x!=='object');
+function merge3(base,mine,theirs,mineLater){const flags=[];
+  const label=(ctx,key)=>{const f=MERGE_LBL[key]||key;if(ctx.sec&&ctx.item)return `${ctx.sec.name} › ${ctx.item.name}: ${f}`;if(ctx.sec)return `${ctx.sec.name}: ${f}`;
+    if(ctx.info)return `Property & client: ${(typeof FMAP!=='undefined'&&FMAP[key]&&FMAP[key].l)||key}`;return key==='notes'?'General notes':f};
+  const flag=(ctx,key)=>{if(!MERGE_QUIET.has(key)&&!ctx.quiet)flags.push({id:'mf-'+Math.random().toString(36).slice(2,10),s:ctx.sec?ctx.sec.id:'',i:ctx.item?ctx.item.id:'',label:label(ctx,key)})};
+  function val(b,m,t,ctx,key){
+    if(meq(m,t))return m;if(meq(b,m))return t;if(meq(b,t))return m;
+    if(isObj(m)&&isObj(t))return obj(isObj(b)?b:{},m,t,ctx);
+    if(listish(m)&&listish(t)&&(idList(m)||idList(t)))return list(Array.isArray(b)?b:[],m||[],t||[],ctx,key);
+    if(primList(m)&&primList(t))return set(Array.isArray(b)?b:[],m,t);
+    flag(ctx,key);return mineLater?m:t}
+  function obj(b,m,t,ctx){const out={};
+    for(const k of new Set([...Object.keys(m),...Object.keys(t)])){
+      if(ctx.top&&MERGE_SKIP.has(k)){if(m[k]!==undefined)out[k]=m[k];continue}
+      const c=ctx.top?(k==='info'?{info:true}:k==='library'?{quiet:true}:{}):ctx;
+      const v=val(b[k],m[k],t[k],c,k);if(v!==undefined)out[k]=v}
+    return out}
+  function set(b,m,t){const bs=new Set(b),ms=new Set(m),ts=new Set(t);const out=m.filter(x=>!(bs.has(x)&&!ts.has(x)));for(const x of t)if(!bs.has(x)&&!ms.has(x))out.push(x);return out}
+  function list(b,m,t,ctx,key){const B=new Map(b.map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Map(t.map(x=>[x.id,x]));
+    const sub=x=>key==='sections'?{...ctx,sec:x,item:null}:key==='items'?{...ctx,item:x}:ctx;
+    const one=id=>{const bb=B.get(id),mm=M.get(id),tt=T.get(id);
+      if(mm&&tt)return val(bb,mm,tt,sub(mm),key);
+      if(mm)return bb&&meq(bb,mm)?null:mm;   /* the other side deleted it: gone, unless this side changed it */
+      if(tt)return bb&&meq(bb,tt)?null:tt;
+      return null};
+    const out=[];for(const x of m){const v=one(x.id);if(v)out.push(v)}
+    /* entries only the other side added go after their neighbor there (or before the next one, or at the end) */
+    t.forEach((x,ix)=>{if(M.has(x.id))return;const v=one(x.id);if(!v)return;let at=-1;
+      for(let k=ix-1;k>=0&&at<0;k--){const p=out.findIndex(y=>y.id===t[k].id);if(p>=0)at=p+1}
+      for(let k=ix+1;k<t.length&&at<0;k++){const p=out.findIndex(y=>y.id===t[k].id);if(p>=0)at=p}
+      out.splice(at<0?out.length:at,0,v)});
+    return out}
+  return {res:obj(base||{},mine,theirs,{top:true}),flags}}
+/* MERGE END */
 /* ---------- Space on this device (fix 5): finished inspections can live in Google Drive only, and come back when opened ---------- */
 const ARCH={
   async map(){return ((await DB.get('settings','_archived'))||{}).map||{}},
@@ -843,7 +900,7 @@ const ARCH={
   async put(i){const why=await this.why(i);if(why)throw new Error(why);
     const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);
     for(const pid of inspPhotoIds(i))if(!used.has(pid)){await DB.del('photos',pid,true);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}}
-    await DB.del('inspections',i.id,true);const m=await this.map();m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',n:inspPhotoIds(i).size};await this.save(m)},
+    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',n:inspPhotoIds(i).size};await this.save(m)},
   async auto(){const d=this.days();if(!d||!Sync.on())return 0;const cut=Date.now()-d*864e5;let n=0;
     for(const i of await DB.all('inspections')){if(i.example||(S.insp&&S.insp.id===i.id)||(i.updatedAt||0)>cut)continue;if(await this.why(i))continue;await this.put(i);n++}
     if(n&&S.view==='home')rerender();return n},
@@ -1004,6 +1061,9 @@ async function vInspection(){
   const vers=(await DB.all('inspections')).filter(x=>x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf))));
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
   return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main><div class="bkst" data-bkst>${await bkStatus()}</div>
+  ${(i.mergeFlags||[]).length?`<div class="banner" style="display:flex;flex-direction:column;gap:6px"><b>Work from two devices was combined.</b><div>These spots were changed on both devices, and the later change was kept. Check each one:</div>
+   ${i.mergeFlags.map(f=>{const si=i.sections.findIndex(x=>x.id===f.s);return si>=0?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="mfgo" data-ix="${si}" data-item="${esc(f.i)}">${esc(f.label)}</button>`:f.label.startsWith('Property')?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="info">${esc(f.label)}</button>`:`<div>${esc(f.label)}</div>`}).join('')}
+   <button class="btn small" data-a="mfdone">All checked</button></div>`:''}
   ${vers.length?`<div class="banner" style="display:flex;flex-direction:column;gap:8px"><b>This inspection was changed on two devices at once.</b>
    <div>You are looking at ${i.conflictOf?'the version from the other device':'this device\'s version'} (${esc(vtime(i))}, ${stats(i).done} items rated, ${inspPhotoIds(i).size} photos). Nothing has been lost. Look at both, then keep one.</div>
    ${vers.map(x=>`<button class="btn small" data-a="cfopen" data-id="${x.id}">Look at the ${x.conflictOf?'other device\'s':'first'} version (${esc(vtime(x))}, ${stats(x).done} rated, ${inspPhotoIds(x).size} photos)</button>`).join('')}
@@ -1054,7 +1114,7 @@ async function vSection(){
   const parts=[];
   for(const it of s.items){
     const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button><span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button></div>`)}
-    parts.push(`<div class="card item r-${it.rating||''}" id="it_${it.id}">
+    parts.push(`<div class="card item r-${it.rating||''}" id="it_${it.id}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
      <div class="row"><h3 class="grow">${esc(it.name)}${(it.rating==='D'||it.rating==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
@@ -2538,6 +2598,9 @@ $app.addEventListener('click',async e=>{
     for(const i of await DB.all('inspections')){if(i.example||(i.updatedAt||0)>cut)continue;if(await ARCH.why(i)){skip++;continue}await ARCH.put(i);n++}
     toast(n?`Removed ${n} inspection${n===1?'':'s'} older than ${d} days. They are still in Google Drive.`:`Nothing older than ${d} days to remove${skip?` (${skip} not sent to Google yet)`:''}.`);await rerender();break}
   case 'sec':S.sec=+b.dataset.ix;go('sec');break;
+  case 'mfgo':{S.sec=+b.dataset.ix;go('sec');const id=b.dataset.item;if(id)setTimeout(()=>{const el=document.getElementById('it_'+id);if(el){scrollTo(0,el.getBoundingClientRect().top+scrollY-(document.querySelector('.top')?.offsetHeight||56)-12);el.style.outline='3px solid var(--warn)';setTimeout(()=>el.style.outline='',2500)}},250);break}
+  case 'mfok':S.insp.mergeFlags=(S.insp.mergeFlags||[]).filter(f=>f.i!==b.dataset.item);if(!S.insp.mergeFlags.length)delete S.insp.mergeFlags;await saveInsp();await rerender();break;
+  case 'mfdone':delete S.insp.mergeFlags;await saveInsp();await rerender();toast('Marked as checked');break;
   case 'info':go('info');break;
   case 'report':go('report');break;
   case 'print':case 'pdf':await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
@@ -2690,7 +2753,7 @@ $app.addEventListener('click',async e=>{
     addr:[i.info.address,i.info.city].filter(Boolean).join(', '),company:REP.company||'',title:`${i.info.date||today()} ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} agreement`,firstHeader:true});break}
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
   case 'delinsp':if(await ask(Sync.on()?'Delete this inspection and its photos from every device and Google Drive? This cannot be undone.':'Delete this inspection and its photos from this device? This cannot be undone.')){const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==S.insp.id)for(const p of inspPhotoIds(x))used.add(p);
-    for(const p of inspPhotoIds(S.insp))if(!used.has(p))await DB.del('photos',p);await DB.del('inspections',S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
+    for(const p of inspPhotoIds(S.insp))if(!used.has(p))await DB.del('photos',p);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);S.openCmt=null;go('tpl');break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
