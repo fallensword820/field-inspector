@@ -1,6 +1,6 @@
 // Builds the installable offline app into ./docs (served by GitHub Pages) from src/app.html
 import fs from 'fs';
-const app=fs.readFileSync('src/app.html','utf8');
+const app=fs.readFileSync('src/app.html','utf8').replace("/*SIGN_GS*/''",()=>JSON.stringify(fs.readFileSync('src/signing.gs','utf8')).replace(/<\//g,'<\\/'));
 const V=Date.now().toString(36);
 fs.mkdirSync('docs/vendor',{recursive:true});
 const head=`<!doctype html>

@@ -61,7 +61,7 @@ h3{font-size:16px;margin:0;text-wrap:balance}
 .btn.small{padding:6px 10px;min-height:36px;font-size:13px}
 .btn.block{width:100%}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2);font-weight:600;min-width:0}
-input[type=text],input[type=date],input[type=time],input[type=tel],input[type=email],input[type=number],select,textarea{
+input[type=text],input[type=date],input[type=time],input[type=tel],input[type=email],input[type=number],input[type=url],input[type=search],select,textarea{
   font:inherit;font-size:16px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;min-width:0}
 textarea{min-height:70px;resize:vertical}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -706,11 +706,11 @@ const DB={db:null,mem:{templates:new Map(),inspections:new Map(),photos:new Map(
    settings/<id>, templates/<id>, photos/<id>, inspections/<id>, plus deleted.json (tombstones).
    The newer copy (by its _u stamp) wins. Only the user's own Google account ever sees the data. */
 const GCID_DEFAULT='';
-const SYNC_MENU=false; /* sync is paused at Jacob's request; set true to show it in More */
+const SYNC_MENU=true; /* inspection sync; with the company Google account connected it uses that sign-in */
 const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total:0,pending:null,
   cid(){return localGet('gcid')||GCID_DEFAULT},
-  on(){return localGet('gsync')==='1'&&!!this.cid()},
-  token(){try{const t=JSON.parse(localGet('gtok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
+  on(){return (localGet('gsync')==='1'||(OG.on()&&localGet('isync')!=='0'))&&!!this.cid()},
+  token(){if(OG.on())return OG.token();try{const t=JSON.parse(localGet('gtok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
   last(){return +localGet('glast')||0},
   soon(ms=15000){if(EMBEDDED||!this.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
   async tomb(s,id){const t=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
@@ -728,15 +728,15 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     return this._gis||(this._gis=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
       sc.onload=()=>res();sc.onerror=()=>{this._gis=null;rej(new Error('Could not reach Google. Check your signal and try again.'))};document.head.appendChild(sc)}))},
   /* Call from a tap: Google shows its sign-in window */
-  async connect(){if(!this.cid())throw new Error('Paste your Google Client ID first.');
+  async connect(){if(OG.on()){await OG.connect();this.show('idle','');return}if(!this.cid())throw new Error('Paste your Google Client ID first.');
     await this.loadGIS();
     const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:this.cid(),scope:'https://www.googleapis.com/auth/drive.appdata',
       callback:x=>x&&x.access_token?res(x):rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed')),
       error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
       tc.requestAccessToken({prompt:localGet('gsync')==='1'?'':'consent'})});
     localSet('gtok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('gsync','1');this.show('idle','')},
-  off(){try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}
-    clearTimeout(this.timer);localSet('gtok','');localSet('gsync','');this.show('off','')},
+  off(){try{const t=this.token();if(t&&!OG.on()&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}
+    clearTimeout(this.timer);localSet('gtok','');localSet('gsync','');if(OG.on())localSet('isync','0');this.show('off','')},
   async api(path,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in expired'),{auth:1});
     const r=await fetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
     if(r.status===401){localSet('gtok','');throw Object.assign(new Error('Google sign-in expired'),{auth:1})}
@@ -1470,6 +1470,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     try{await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err=''}
     catch(e){this.err=e.message||String(e);console.warn('office sync',e)}
     finally{this.busy=false;this.show()}
+    try{if(await ESIGN.poll())this.changed=true}catch(e){}
     if(this.changed){const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
       if(!busy&&['sched','crm','home','offset'].includes(S.view))rerender()}
     if(this.again){this.again=false;this.soon(1500)}}
@@ -1626,8 +1627,12 @@ async function vJob(){const j=S.job,ins=inspById(j.insp),f=(k,l,t='text',ph='')=
    <div class="row"><button class="btn grow" data-a="o-receipt">${p.status==='paid'?'Receipt':'Invoice / receipt'}</button><button class="btn grow" data-a="o-confirm">Email confirmation</button></div></div>
   <div class="card"><b>Inspection and agreement</b>
    <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
+   ${!(j.agree&&j.agree.at)&&j.esign?`<div class="muted">Signing link emailed to ${esc(j.esign.to)} ${esc(new Date(j.esign.sentAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}. Waiting for the client to sign.</div>`:''}
+   ${j.agree&&j.agree.remote?'<div class="muted">Signed by email link. The signed copy is in the inspection and was emailed to the client and to the company account.</div>':''}
+   ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?(ESIGN.on()?`<div class="row"><button class="btn grow${j.esign?'':' primary'}" data-a="o-esend">${j.esign?'Email the link again':'Email agreement to sign'}</button>${j.esign?'<button class="btn grow" data-a="o-echeck">Check now</button>':''}</div>`
+     :'<div class="muted">To have clients sign by email before the inspection, set up Email signing in Office settings.</div>'):''}
    ${S.jobNew?'<div class="muted">Save the job first.</div>':insp?`<div class="row"><button class="btn grow" data-a="o-openinsp">Open inspection</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>`
-     :j.inspectionId?'<div class="muted">The inspection for this job was started on another device.</div>':`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button><button class="btn grow" data-a="o-signnow">Have client sign now</button></div>
+     :j.inspectionId?'<div class="muted">The inspection for this job was started on another device.</div>':`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button>${j.agree&&j.agree.at?'':'<button class="btn grow" data-a="o-signnow">Have client sign now</button>'}</div>
      <div class="muted">Fills in the address, client, date, inspector and fee for you.</div>`}</div>
   <div class="card"><label class="f">Notes (lockbox, access, pets…)<textarea data-j="notes" rows="3">${esc(j.notes||'')}</textarea></label></div>
   ${S.jobNew?'':`<div class="row"><button class="btn grow" data-a="o-jcancel">${j.status==='cancelled'?'Restore job':'Cancel job'}</button><button class="btn danger" data-a="o-jdel">Delete</button></div>`}
@@ -1667,6 +1672,18 @@ function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}
     :OG.on()?`<div class="muted">Connected${OG.acct()?' as <b>'+esc(OG.acct())+'</b>':''}. <span data-ost>${esc(OG.label())}</span></div>${OS.err?`<div style="color:var(--bad)">${esc(OS.err)}</div>`:''}
       <div class="row">${OG.token()?'<button class="btn grow" data-a="o-sync">Sync now</button>':'<button class="btn grow primary" data-a="o-gconnect">Sign in again</button>'}<button class="btn" data-a="o-gdisc">Disconnect</button></div>`
     :`<div class="muted">Sign in with the <b>company</b> Google account on every phone and computer that books jobs. Clients, agents, jobs and these settings then stay the same on all of them, and jobs go on Google Calendar.</div><button class="btn primary block" data-a="o-gconnect">Connect company Google account</button>`}</div>
+  ${OG.on()&&!EMBEDDED?`<div class="card"><b>Inspections and photos</b><div class="muted">${Sync.on()?'Synced between every device signed in to the company account. ':'Not synced on this device. '}Inspections, photos, templates and report settings. A phone needs signal to send its photos.</div>
+   <div class="seg"><button class="${Sync.on()?'on':''}" data-a="o-isync" data-v="1">Sync inspections</button><button class="${Sync.on()?'':'on'}" data-a="o-isync" data-v="0">Keep on this device only</button></div></div>`:''}
+  <div class="card"><b>Email signing</b>
+   ${OFF.signUrl?`<div class="muted">On. Clients get a "Review and sign" email from the company Gmail. The signed agreement comes back to the job and inspection.</div>`:'<div class="muted">Lets clients sign the agreement on their own phone before the inspection. One-time setup on a computer:</div>'}
+   <details ${OFF.signUrl?'':'open'}><summary style="font-weight:600;cursor:pointer">${OFF.signUrl?'Setup steps':'How to set it up (5 minutes)'}</summary><ol class="muted" style="margin:6px 0;padding-left:20px;line-height:1.6">
+    <li>Tap <b>Copy setup script</b> below.</li><li>On a computer signed in to the <b>company</b> Google account, go to <b>script.google.com</b> and click <b>New project</b>.</li>
+    <li>Delete what is in the editor, paste, and click the save icon.</li><li>Click <b>Deploy</b>, then <b>New deployment</b>. Click the gear, pick <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Click <b>Deploy</b>.</li>
+    <li>Google asks for access. Click <b>Authorize access</b>, choose the company account. If it says Google hasn't verified the app, click <b>Advanced</b>, then <b>Go to … (unsafe)</b>; it is your own script. Click <b>Allow</b>.</li>
+    <li>Copy the <b>Web app URL</b> and paste it below, then tap <b>Test</b>.</li></ol></details>
+   <div class="row"><button class="btn grow" data-a="o-gscopy">Copy setup script</button><button class="btn" data-a="o-gsdl">Save as file</button></div>
+   ${o('signUrl','Web app URL','url','https://script.google.com/macros/s/…/exec','autocapitalize="off" spellcheck="false" autocomplete="off"')}
+   <button class="btn" data-a="o-gstest">Test</button></div>
   <div class="card"><b>Inspectors</b><div class="muted">Each inspector gets their own Google Calendar in this color. Add an inspector's own Gmail to have their calendar show on their phone too.</div>
    ${OFF.inspectors.map((x,ix)=>`<div class="tplsec"><div class="row"><span class="dot" style="background:${x.color};width:22px;height:22px"></span><input type="text" class="grow" data-off="inspectors.${ix}.name" data-insp value="${esc(x.name)}" placeholder="Inspector name" aria-label="Inspector name"><button class="mini" data-a="o-idel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>
      <div class="swrow">${ICOL.map(c=>`<button class="sw${x.color===c?' on':''}" style="background:${c}" data-a="o-icol" data-ix="${ix}" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-icolor="${ix}" value="${esc(x.color)}"></label></div>
@@ -1746,8 +1763,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-sched':go('sched');break;
   case 'o-crm':S.crmQ='';go('crm');break;
   case 'o-offset':go('offset');break;
-  case 'o-sync':if(!OG.token()){try{await OG.connect()}catch(err){toast(err.message);break}}OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
-  case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
+  case 'o-sync':if(!OG.token()){try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
+  case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();Sync.show('idle','');Sync.soon(500);await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
   case 'o-gdisc':if(await ask('Disconnect this device from the company Google account? Jobs stay on this device but stop syncing and stop going to Google Calendar.','Disconnect')){OG.off();await rerender()}break;
   case 'o-mode':C.mode=b.dataset.v;render();break;
   case 'o-today':C.day=today();render();break;
@@ -1755,7 +1772,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-day':C.day=b.dataset.d;if(C.mode==='week'){C.mode='month'}await rerender();break;
   case 'o-ifilt':{const id=b.dataset.id,i=C.hide.indexOf(id);if(i<0)C.hide.push(id);else C.hide.splice(i,1);await rerender();break}
   case 'o-newjob':S.job=newJob(C.day&&C.day>=today()?C.day:today());S.jobNew=true;S.jobDirty=false;go('job');break;
-  case 'o-job':S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');break;
+  case 'o-job':S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');if(S.job.esign&&!(S.job.agree&&S.job.agree.at))ESIGN.poll(true).then(n=>{if(n&&S.view==='job')rerender()}).catch(()=>{});break;
   case 'o-jins':j.insp=j.insp===b.dataset.id?'':b.dataset.id;S.jobDirty=true;await rerender();break;
   case 'o-svc':{const s=OFF.services.find(x=>x.id===b.dataset.id),i=(j.services||[]).findIndex(x=>x.id===s.id);if(i>=0)j.services.splice(i,1);else (j.services=j.services||[]).push({id:s.id,name:s.name,price:s.price});S.jobDirty=true;await rerender();break}
   case 'o-custom':(j.services=j.services||[]).push({id:'x-'+uid(),name:'',price:''});S.jobDirty=true;await rerender();{const el=document.querySelector(`[data-j="services.${j.services.length-1}.name"]`);if(el)el.focus()}break;
@@ -1790,7 +1807,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
       if(!t)break;const ins=inspById(j.insp),c=j.client||{};
       insp={id:uid(),jobId:j.id,templateName:t.name,info:{address:j.address||'',city:j.city||'',client:c.name||'',phone:c.phone||'',email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:''},
         notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:t.sections.map(s=>newSection(s)),agreement:{fee:money(jobTotal(j))}};
-      await DB.put('inspections',insp);j.inspectionId=insp.id;await putO('jobs',j)}
+      await DB.put('inspections',insp);j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j);insp=await DB.get('inspections',insp.id)}
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
   case 'o-openinsp':S.insp=await DB.get('inspections',j.inspectionId);go('insp');break;
   case 'o-crmtab':S.crmTab=b.dataset.v;S.crmQ='';render();break;
@@ -1811,6 +1828,16 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-sup':{const i=+b.dataset.ix,x=OFF.services;[x[i-1],x[i]]=[x[i],x[i-1]];await saveOff();await rerender();break}
   case 'o-tadd':{const last=OFF.tiers[OFF.tiers.length-1];OFF.tiers.push({miles:last?(+last.miles||0)+15:25,fee:last?(+last.fee||0)+25:0});await saveOff();await rerender();break}
   case 'o-tdel':OFF.tiers.splice(+b.dataset.ix,1);await saveOff();await rerender();break;
+  case 'o-isync':if(b.dataset.v==='1'){localSet('isync','');Sync.show('idle','');Sync.soon(300);toast('Inspections will sync with the company account')}else{if(!(await ask('Stop syncing inspections on this device? Nothing is deleted.','Stop',false)))break;localSet('isync','0');Sync.show('off','')}await rerender();break;
+  case 'o-gscopy':case 'o-gsdl':{if(!OFF.signSecret){OFF.signSecret=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');await saveOff()}
+    const gs=SIGN_GS.replace('__SECRET__',OFF.signSecret);
+    if(a==='o-gscopy'){try{await navigator.clipboard.writeText(gs);toast('Script copied. Paste it at script.google.com')}catch(err){await saveBlob('field-inspector-signing.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain');toast('Saved as a file instead. Open it and copy everything.')}}
+    else await saveBlob('field-inspector-signing.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain');break}
+  case 'o-gstest':try{await saveOff();const r=await ESIGN.call({action:'ping'});toast('Email signing works. Emails go out from '+(r.account||'the company account'))}catch(err){toast(err.message)}break;
+  case 'o-esend':{if(S.jobDirty&&!(await saveJob()))break;const to=((j.client||{}).email||'').trim();if(!/^\S+@\S+\.\S+$/.test(to)){toast('Add the client\'s email first');break}
+    if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
+    try{toast('Sending…');await ESIGN.send(j);await putO('jobs',j);toast('Sent. The job updates when the client signs.');await rerender()}catch(err){toast(err.message)}break}
+  case 'o-echeck':try{const n=await ESIGN.poll(true);if(!n)toast('Not signed yet');await rerender()}catch(err){toast(err.message)}break;
   case 'o-mtest':{const v=(document.getElementById('mtest').value||'').trim();if(!v){toast('Type an address to test');break}
     try{await saveOff();const r=await driveMiles(v);toast(`${r.miles} miles, about ${durText(r.mins)}. Travel fee ${money(travelFee(r.miles))}.`)}catch(err){toast(err.message)}break}
   }});
@@ -1840,6 +1867,37 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
 /* Mark the job when its client signs the agreement in the inspection (or the signature is removed) */
 async function jobAgreeSync(insp){if(!insp||!insp.jobId)return;const j=await DB.get('jobs',insp.jobId);if(!j)return;const g=insp.agreement||{};
   j.agree=g.signedAt?{name:g.name,at:g.signedAt}:null;j.calDirty=true;await putO('jobs',j);if(S.job&&S.job.id===j.id){S.job.agree=j.agree;S.job.inspectionId=insp.id}}
+/* ---------- Email signing through the company's own Google Apps Script web app (src/signing.gs) ---------- */
+const SIGN_GS="/* Field Inspector: email signing for the pre-inspection agreement.\n   Paste this into a new Apps Script project (script.google.com) while signed in to the company Google account.\n   Then Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the Web app URL into the app.\n   Agreements are kept as files in the \"Field Inspector Agreements\" folder in this account's Google Drive. */\nvar SECRET = '__SECRET__';\nvar FOLDER = 'Field Inspector Agreements';\n\nfunction folder_() {\n  var it = DriveApp.getFoldersByName(FOLDER);\n  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);\n}\nfunction read_(t) {\n  if (!/^[A-Za-z0-9]{20,64}$/.test(t || '')) return null;\n  var it = folder_().getFilesByName(t + '.json');\n  if (!it.hasNext()) return null;\n  var file = it.next();\n  return { file: file, data: JSON.parse(file.getBlob().getDataAsString()) };\n}\nfunction save_(t, data, f) {\n  var s = JSON.stringify(data);\n  if (f && f.file) f.file.setContent(s); else folder_().createFile(t + '.json', s, 'application/json');\n}\nfunction out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\nfunction esc_(s) { return String(s == null ? '' : s).replace(/[&<>\"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]; }); }\nfunction paras_(text) { return String(text || '').split('\\n').filter(function (l) { return l.trim(); }).map(function (l) { return '<p>' + esc_(l) + '<\/p>'; }).join(''); }\nfunction when_(iso) { return Utilities.formatDate(new Date(iso), Session.getScriptTimeZone(), \"MMMM d, yyyy 'at' h:mm a\"); }\nfunction mail_(o, company) { if (company) o.name = company; for (var k in o) if (o[k] === undefined || o[k] === '') delete o[k]; MailApp.sendEmail(o); }\n\n/* Calls from the Field Inspector app */\nfunction doPost(e) {\n  var b;\n  try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ error: 'bad request' }); }\n  if (b.secret !== SECRET) return out_({ error: 'wrong key' });\n  if (b.action === 'ping') return out_({ ok: true, account: Session.getEffectiveUser().getEmail() });\n  if (b.action === 'send') {\n    var f = read_(b.token);\n    if (!f && !/^[A-Za-z0-9]{20,64}$/.test(b.token || '')) return out_({ error: 'bad token' });\n    if (f && f.data.signedAt) return out_({ error: 'This agreement is already signed.' });\n    var d = { job: b.job, to: b.to, client: b.client, address: b.address, date: b.date, company: b.company, phone: b.phone || '', email: b.email || '', text: b.text, sentAt: new Date().toISOString() };\n    save_(b.token, d, f);\n    var url = ScriptApp.getService().getUrl() + '?t=' + b.token;\n    var first = String(b.client || '').split(' ')[0];\n    var html = '<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b2530\">' +\n      '<p>Hi ' + esc_(first) + ',<\/p><p>Please review and sign the pre-inspection agreement for <b>' + esc_(b.address) + '<\/b> before your inspection on ' + esc_(b.date) + '. It takes about a minute on your phone.<\/p>' +\n      '<p><a href=\"' + url + '\" style=\"display:inline-block;background:#1f5fa8;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px\">Review and sign<\/a><\/p>' +\n      '<p>Thank you,<br>' + esc_(b.company) + (b.phone ? '<br>' + esc_(b.phone) : '') + '<\/p><\/div>';\n    mail_({ to: b.to, replyTo: b.email || undefined, subject: 'Please sign: inspection agreement for ' + b.address, htmlBody: html, body: 'Please review and sign your inspection agreement: ' + url }, b.company);\n    return out_({ ok: true, url: url });\n  }\n  if (b.action === 'status') {\n    var r = {};\n    (b.tokens || []).slice(0, 200).forEach(function (t) {\n      var f = read_(t);\n      r[t] = f && f.data.signedAt ? { name: f.data.name, at: f.data.signedAt, sig: f.data.sig, text: f.data.text } : f ? { sent: true } : { missing: true };\n    });\n    return out_({ ok: true, status: r });\n  }\n  if (b.action === 'cancel') {\n    var c = read_(b.token);\n    if (c && !c.data.signedAt) c.file.setTrashed(true);\n    return out_({ ok: true });\n  }\n  return out_({ error: 'unknown action' });\n}\n\n/* The page the client opens from the email */\nfunction doGet(e) {\n  var t = (e.parameter || {}).t, f = read_(t);\n  return HtmlService.createHtmlOutput(page_(f, t)).setTitle('Inspection agreement').addMetaTag('viewport', 'width=device-width, initial-scale=1');\n}\nfunction page_(f, t) {\n  var css = '<style>body{font:16px/1.5 Arial,sans-serif;color:#1b2530;background:#eef1f4;margin:0}main{max-width:680px;margin:0 auto;padding:16px}' +\n    '.card{background:#fff;border:1px solid #d5dbe2;border-radius:12px;padding:16px;margin-bottom:14px}h1{font-size:20px;margin:0 0 4px}.muted{color:#55626f;font-size:14px}' +\n    'input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:10px;border:1px solid #d5dbe2;border-radius:9px}canvas{width:100%;height:170px;border:2px dashed #b8c2cc;border-radius:10px;background:#fff;touch-action:none;display:block}' +\n    'button{font:inherit;font-weight:bold;border-radius:10px;padding:12px 16px;border:1px solid #d5dbe2;background:#f6f8fa;cursor:pointer;min-height:46px}.primary{background:#1f5fa8;border-color:#1f5fa8;color:#fff}' +\n    '.row{display:flex;gap:8px}.row button{flex:1}label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color:#b3261e;font-weight:bold}<\/style>';\n  if (!f) return css + '<main><div class=\"card\"><h1>Link not found<\/h1><p>This signing link is not valid any more. Please contact your inspector.<\/p><\/div><\/main>';\n  var d = f.data;\n  if (d.signedAt) return css + '<main><div class=\"card\"><h1>Signed. Thank you!<\/h1><p>' + esc_(d.name) + ' signed the agreement for ' + esc_(d.address) + ' on ' + esc_(when_(d.signedAt)) + '. A copy was emailed to ' + esc_(d.to) + '.<\/p><\/div><\/main>';\n  return css + '<main><div class=\"card\"><h1>' + esc_(d.company || 'Inspection agreement') + '<\/h1><div class=\"muted\">' + esc_(d.address) + ' &middot; ' + esc_(d.date) + '<\/div><\/div>' +\n    '<div class=\"card\">' + paras_(d.text) + '<\/div>' +\n    '<div class=\"card\"><label for=\"nm\">Your full name<\/label><input type=\"text\" id=\"nm\" value=\"' + esc_(d.client) + '\" autocomplete=\"name\">' +\n    '<label>Sign with your finger or mouse<\/label><canvas id=\"pad\"><\/canvas>' +\n    '<p><label style=\"display:flex;gap:8px;font-weight:normal\"><input type=\"checkbox\" id=\"ok\" style=\"width:22px;height:22px;flex:none\"> I have read this agreement and agree to sign it electronically.<\/label><\/p>' +\n    '<div class=\"err\" id=\"err\"><\/div><div class=\"row\"><button type=\"button\" id=\"clr\">Clear<\/button><button type=\"button\" class=\"primary\" id=\"go\">Sign agreement<\/button><\/div><\/div><\/main>' +\n    '<script>var cv=document.getElementById(\"pad\"),x,ink=false,last=null;' +\n    'function fit(){var r=cv.getBoundingClientRect(),p=window.devicePixelRatio||1;cv.width=r.width*p;cv.height=r.height*p;x=cv.getContext(\"2d\");x.scale(p,p);x.lineWidth=2.4;x.lineCap=\"round\";x.lineJoin=\"round\";x.strokeStyle=\"#0b1d30\";ink=false}fit();' +\n    'function pt(e){var b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]}' +\n    'cv.addEventListener(\"pointerdown\",function(e){e.preventDefault();cv.setPointerCapture(e.pointerId);last=pt(e);x.beginPath();x.arc(last[0],last[1],1.1,0,7);x.fillStyle=\"#0b1d30\";x.fill();ink=true});' +\n    'cv.addEventListener(\"pointermove\",function(e){if(!last)return;var q=pt(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(q[0],q[1]);x.stroke();last=q});' +\n    'cv.addEventListener(\"pointerup\",function(){last=null});cv.addEventListener(\"pointercancel\",function(){last=null});' +\n    'document.getElementById(\"clr\").onclick=fit;' +\n    'document.getElementById(\"go\").onclick=function(){var n=document.getElementById(\"nm\").value.trim(),er=document.getElementById(\"err\");' +\n    'if(!n){er.textContent=\"Please type your name.\";return}if(!ink){er.textContent=\"Please sign in the box.\";return}if(!document.getElementById(\"ok\").checked){er.textContent=\"Please tick the box to agree.\";return}' +\n    'var o=document.createElement(\"canvas\");o.width=cv.width;o.height=cv.height;var ox=o.getContext(\"2d\");ox.fillStyle=\"#fff\";ox.fillRect(0,0,o.width,o.height);ox.drawImage(cv,0,0);' +\n    'var b=this;b.disabled=true;b.textContent=\"Saving...\";er.textContent=\"\";' +\n    'google.script.run.withSuccessHandler(function(){document.querySelector(\"main\").innerHTML=\"<div class=card><h1>Signed. Thank you!<\/h1><p>A copy of the signed agreement is on its way to your email.<\/p><\/div>\"})' +\n    '.withFailureHandler(function(e){b.disabled=false;b.textContent=\"Sign agreement\";er.textContent=e.message||\"Something went wrong. Please try again.\"}).sign(' + JSON.stringify(t) + ',n,o.toDataURL(\"image/png\"))};<\/script>';\n}\n\n/* Called from the signing page */\nfunction sign(t, name, sig) {\n  var lock = LockService.getScriptLock(); lock.waitLock(20000);\n  try {\n    var f = read_(t);\n    if (!f) throw new Error('This signing link is not valid any more.');\n    if (f.data.signedAt) return 'already';\n    name = String(name || '').trim().slice(0, 120);\n    if (!name || !/^data:image\\/png;base64,/.test(sig || '') || sig.length > 600000) throw new Error('Please type your name and sign.');\n    f.data.name = name; f.data.sig = sig; f.data.signedAt = new Date().toISOString(); f.data.consent = 'Ticked \"I have read this agreement and agree to sign it electronically.\"';\n    save_(t, f.data, f);\n  } finally { lock.releaseLock(); }\n  var d = f.data, img = Utilities.newBlob(Utilities.base64Decode(sig.split(',')[1]), 'image/png', 'signature.png');\n  var html = '<div style=\"font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1b2530\"><p>Thank you. Here is your signed copy of the agreement.<\/p><hr>' + paras_(d.text) +\n    '<p><img src=\"cid:sig\" alt=\"Signature\" style=\"height:80px\"><br><b>' + esc_(d.name) + '<\/b>, Client<br>Signed electronically ' + esc_(when_(d.signedAt)) + '<\/p><\/div>';\n  mail_({ to: d.to, bcc: Session.getEffectiveUser().getEmail(), subject: 'Signed: inspection agreement for ' + d.address, htmlBody: html, inlineImages: { sig: img } }, d.company);\n  return 'ok';\n}\n";
+const ESIGN={busy:false,last:0,
+  on:()=>!!(OFF.signUrl&&OFF.signSecret),
+  async call(body){if(!OFF.signUrl)throw new Error('Paste the Web app URL in Office settings first.');if(!OFF.signSecret)throw new Error('Tap Copy setup script first, then deploy it.');
+    if(!navigator.onLine)throw new Error('No signal. Try again when you have signal.');let r,j;
+    try{r=await fetch(OFF.signUrl.trim(),{method:'POST',body:JSON.stringify({...body,secret:OFF.signSecret})})}catch(e){throw new Error('Could not reach the signing script. Check the Web app URL, and that access is set to Anyone.')}
+    try{j=await r.json()}catch(e){throw new Error('The signing script did not answer. Check it is deployed as a Web app with access for Anyone.')}
+    if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
+  pending:async()=>(await DB.all('jobs')).filter(j=>j.esign&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'),
+  async send(j){const ins=inspById(j.insp),c=j.client||{};
+    const text=agreeFill(REP.agreement,{info:{client:c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
+    const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
+    const r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',text});
+    j.esign={token,to:c.email.trim(),sentAt:Date.now(),url:r.url||''};j.calDirty=true},
+  /* Returns how many jobs came back signed */
+  async poll(force){if(!this.on()||!navigator.onLine||this.busy)return 0;if(!force&&Date.now()-this.last<60000)return 0;
+    const list=await this.pending();if(!list.length)return 0;this.busy=true;this.last=Date.now();let n=0;
+    try{const r=await this.call({action:'status',tokens:list.map(j=>j.esign.token)});
+      for(const j0 of list){const st=r.status&&r.status[j0.esign.token];if(!st||!st.at)continue;const j=await DB.get('jobs',j0.id);if(!j||(j.agree&&j.agree.at))continue;
+        j.agree={name:st.name,at:Date.parse(st.at)||Date.now(),remote:true};j.agreeDoc={text:st.text,sig:st.sig};j.calDirty=true;await putO('jobs',j);n++;
+        if(S.job&&S.job.id===j.id){S.job.agree=j.agree;S.job.agreeDoc=j.agreeDoc}
+        await linkAgree(j);toast(`${st.name} signed the agreement for ${j.address||'the inspection'}`)}}
+    finally{this.busy=false}
+    return n}
+};
+/* Put a signature that came back by email into the job's inspection (same photo id on every device) */
+async function linkAgree(j){if(!j.agreeDoc||!j.agreeDoc.sig||!j.inspectionId||!j.esign)return;const insp=await DB.get('inspections',j.inspectionId);if(!insp||(insp.agreement&&insp.agreement.signedAt))return;
+  const id='sig-'+j.esign.token;if(!(await DB.get('photos',id)))await DB.put('photos',{id,blob:await dataURLToBlob(j.agreeDoc.sig),inspectionId:insp.id});
+  insp.agreement={text:j.agreeDoc.text,name:j.agree.name,fee:money(jobTotal(j)),sig:id,signedAt:j.agree.at,attach:true,remote:true};insp.updatedAt=Date.now();await DB.put('inspections',insp);
+  if(S.insp&&S.insp.id===insp.id)S.insp=insp}
 /* Deletes that happened offline reach Google Calendar at the next sync */
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
@@ -2717,7 +2775,7 @@ async function seedExample(tpl){
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('offline',()=>Sync.show());
   if(!EMBEDDED){setTimeout(bkTick,4000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})
-    if(OG.on()){Sync.loadGIS().catch(()=>{});OS.run()}setInterval(()=>OS.run(),120000);addEventListener('online',()=>OS.soon(1500));addEventListener('offline',()=>OS.show());
+    if(OG.on()){Sync.loadGIS().catch(()=>{});OS.run()}setInterval(()=>OS.run(),120000);setInterval(()=>{if(!OG.on())ESIGN.poll().then(n=>{if(n&&['sched','home'].includes(S.view))rerender()}).catch(()=>{})},120000);addEventListener('online',()=>OS.soon(1500));addEventListener('offline',()=>OS.show());
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')OS.soon(1500)})}
 })();
 })();
