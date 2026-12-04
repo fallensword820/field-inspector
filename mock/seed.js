@@ -1,0 +1,68 @@
+/* Mock view: fills a separate test database with fake people, jobs and prices.
+   Runs before the app starts. Add #reset to the page address to start over with fresh fake data. */
+(async () => {
+  const DBN = 'field-inspector-mock', VER = 3, STORES = ['templates', 'inspections', 'photos', 'settings', 'clients', 'realtors', 'jobs'];
+  const reset = location.hash === '#reset';
+  let mark = null; try { mark = localStorage.getItem('fim_mockseed'); } catch (e) {}
+  if (reset) {
+    await new Promise(r => { const q = indexedDB.deleteDatabase(DBN); q.onsuccess = q.onerror = q.onblocked = r; });
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith('fim_')) localStorage.removeItem(k); } catch (e) {}
+    mark = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  if (!mark) {
+    const db = await new Promise((res, rej) => {
+      const q = indexedDB.open(DBN, VER);
+      q.onupgradeneeded = () => { for (const s of STORES) if (!q.result.objectStoreNames.contains(s)) q.result.createObjectStore(s, { keyPath: 'id' }); };
+      q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+    });
+    const tx = db.transaction(['settings', 'clients', 'realtors', 'jobs'], 'readwrite');
+    const put = (s, v) => tx.objectStore(s).put(v);
+    const pad = n => String(n).padStart(2, '0');
+    const day = k => { const d = new Date(); d.setDate(d.getDate() + k); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    const now = Date.now();
+    const SV = { home: { id: 'svc-home', name: 'Home inspection', price: 400 }, radon: { id: 'svc-radon', name: 'Radon test', price: 150 },
+      sewer: { id: 'svc-sewer', name: 'Sewer scope', price: 200 }, pd: { id: 'svc-pd', name: 'Pre-drywall inspection', price: 300 }, wdi: { id: 'svc-wdi', name: 'Termite (WDI)', price: 75 } };
+    put('settings', { id: 'office', address: '100 Main St, Goshen, IN 46526', mapsKey: '', dur: 180, start: '09:00',
+      inspectors: [{ id: 'ins-a', name: 'Mike Daniels', color: '#1f5fa8' }, { id: 'ins-b', name: 'Sam Ortiz', color: '#2e7d4f' }],
+      services: [SV.home, { ...SV.radon, mods: false }, { ...SV.sewer, mods: false }, SV.pd, { ...SV.wdi, mods: false }],
+      tiers: [{ miles: 25, fee: 0 }, { miles: 40, fee: 35 }, { miles: 60, fee: 75 }], stepMiles: 10, stepFee: 25,
+      ageTiers: [{ age: 30, fee: 25 }, { age: 50, fee: 50 }, { age: 80, fee: 75 }],
+      sqftTiers: [{ sqft: 2000, fee: 0 }, { sqft: 3000, fee: 50 }, { sqft: 4000, fee: 100 }], sqftStepSize: 500, sqftStepFee: 25 });
+    put('settings', { id: 'report', company: 'Sample Home Inspections (fake)', inspectorName: 'Mike Daniels', license: 'HI-000000', phone: '(555) 010-2000', email: 'office@example.com', website: 'example.com' });
+    const C = [['cl-1', 'Sarah Buyer', '(555) 010-0101'], ['cl-2', 'Tom Client', '(555) 010-0102'], ['cl-3', 'Maria Lopez', '(555) 010-0103'], ['cl-4', 'Ben Carter', '(555) 010-0104'],
+      ['cl-5', 'Amy Chen', '(555) 010-0105'], ['cl-6', 'Chris Hall', '(555) 010-0106'], ['cl-7', 'Pat Green', '(555) 010-0107'], ['cl-8', 'Kim Ortiz', '(555) 010-0108'],
+      ['cl-9', 'Lee Ward', '(555) 010-0109'], ['cl-10', 'Joe Smith', '(555) 010-0110']];
+    for (const [id, name, phone] of C) put('clients', { id, name, phone, email: name.split(' ')[0].toLowerCase() + '@example.com', createdAt: now });
+    const R = [['ag-1', 'Lisa Agent', 'Example Realty'], ['ag-2', 'Dan Realtor', 'Sample Homes Group'], ['ag-3', 'Rita Brooks', 'Demo Real Estate']];
+    for (const [id, name, company] of R) put('realtors', { id, name, company, email: name.split(' ')[0].toLowerCase() + '@example.com', phone: '(555) 010-03' + id.slice(3).padStart(2, '0'), createdAt: now });
+    const cl = id => { const c = C.find(x => x[0] === id); return { name: c[1], phone: c[2], email: c[1].split(' ')[0].toLowerCase() + '@example.com' }; };
+    const ag = id => { const r = R.find(x => x[0] === id); return { name: r[1], email: r[1].split(' ')[0].toLowerCase() + '@example.com', phone: '', company: r[2] }; };
+    let n = 0;
+    const J = (d, start, insp, address, city, c, a, svcs, miles, yb, sq, o = {}) => put('jobs', { id: 'job-m' + (++n), date: day(d), start, dur: o.dur || 180, insp, address, city,
+      clientId: c, client: cl(c), ...(a ? { realtorId: a, realtor: ag(a) } : { realtor: { name: '', email: '', phone: '', company: '' } }),
+      services: svcs.map(x => ({ id: x.id, name: x.name, price: x.price })), miles, yearBuilt: yb, sqft: sq, travelManual: '', priceManual: o.price || '',
+      pay: o.pay || { status: 'unpaid', method: '', amount: '', date: '', note: '' }, notes: o.notes || '', status: o.status || 'booked',
+      ...(o.signed ? { agree: { name: cl(c).name, at: new Date(now - 86400000).toISOString() } } : {}), createdAt: now });
+    const paid = (m, d) => ({ status: 'paid', method: m, amount: '', date: day(d), note: '' });
+    J(-6, '09:00', 'ins-a', '55 Oak Lane', 'Elkhart, IN 46514', 'cl-1', 'ag-1', [SV.home, SV.radon], 18, '1962', '1650', { pay: paid('Square', -6), signed: true });
+    J(-5, '13:00', 'ins-b', '9 Pine Ct', 'Goshen, IN 46526', 'cl-2', null, [SV.pd], 6, '2026', '2400', { pay: paid('PayPal', -5), signed: true });
+    J(-3, '10:00', 'ins-a', '210 Cedar St', 'Middlebury, IN 46540', 'cl-6', 'ag-2', [SV.home], 12, '1998', '2100', { pay: { status: 'partial', method: 'Check', amount: 200, date: day(-3), note: 'Rest due at closing' }, signed: true });
+    J(-1, '09:00', 'ins-b', '18 Willow Rd', 'Bristol, IN 46507', 'cl-7', null, [SV.home, SV.sewer], 21, '1975', '1800', { status: 'cancelled', notes: 'Buyer backed out' });
+    J(0, '09:00', 'ins-a', '1450 County Road 12', 'Millersburg, IN 46543', 'cl-3', 'ag-1', [SV.home, SV.sewer], 32, '1950', '2600', { signed: true, notes: 'Lockbox 4417. Dog in the back yard.' });
+    J(0, '13:30', 'ins-b', '77 Elm St', 'Nappanee, IN 46550', 'cl-4', 'ag-2', [SV.home, SV.wdi], 44, '1988', '3400');
+    J(1, '09:00', 'ins-a', '12 Birch Way', 'Goshen, IN 46526', 'cl-10', null, [SV.home], 8, '2005', '1900', { signed: true });
+    J(1, '10:30', 'ins-b', '4 Ash St', 'Goshen, IN 46526', 'cl-9', 'ag-3', [SV.radon], 3, '', '', { dur: 60 });
+    J(2, '09:00', 'ins-b', '42 Maple Ave', 'Middlebury, IN 46540', 'cl-6', 'ag-1', [SV.home, SV.radon], 12, '1940', '4600');
+    J(3, '10:00', 'ins-a', '310 Lake Dr', 'Syracuse, IN 46567', 'cl-5', 'ag-3', [SV.home, SV.radon], 29, '1972', '2250');
+    J(4, '14:00', 'ins-a', '8 River Rd', 'Bristol, IN 46507', 'cl-7', null, [SV.sewer], 21, '', '', { dur: 90 });
+    J(6, '09:00', 'ins-b', '600 Wood St', 'Warsaw, IN 46580', 'cl-8', 'ag-2', [SV.home, SV.radon, SV.sewer], 52, '1925', '3100', { notes: 'Old house, allow extra time' });
+    J(8, '09:00', 'ins-a', '23 Hill St', 'Goshen, IN 46526', 'cl-9', null, [SV.home], 5, '2015', '1500', { price: 350, notes: 'Repeat client discount' });
+    J(10, '13:00', 'ins-b', '91 Orchard Ln', 'Ligonier, IN 46767', 'cl-1', 'ag-1', [SV.pd], 38, '2026', '2800');
+    J(14, '09:00', 'ins-a', '5 Prairie Ct', 'Elkhart, IN 46516', 'cl-2', 'ag-3', [SV.home, SV.wdi], 16, '1958', '1400');
+    await new Promise((r, j) => { tx.oncomplete = r; tx.onerror = () => j(tx.error); });
+    db.close();
+    try { localStorage.setItem('fim_mockseed', String(now)); localStorage.setItem('fim_myinsp', 'ins-a'); } catch (e) {}
+  }
+})().catch(e => console.error('Mock data failed', e)).finally(() => {
+  const s = document.createElement('script'); s.textContent = document.getElementById('appsrc').textContent; document.body.appendChild(s);
+});
