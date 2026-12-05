@@ -199,6 +199,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .pcover{text-align:center;padding-top:.2in}.pco{font-weight:700;color:#5f6b77;letter-spacing:.15em;font-size:1em}.ptitle{font-weight:800;font-size:2.3em;letter-spacing:.06em;margin:.1in 0 .25in}
 .pcimg{max-width:100%;max-height:4.6in;object-fit:contain;margin:0 auto .3in;display:block}.paddr{font-weight:700;font-size:1.8em}.pcity{font-size:1.25em;margin-bottom:.25in}
 .pmeta{font-size:1.15em;margin:.04in 0}.pmeta span{color:#5f6b77}.pcontact{border-top:1.5px solid;margin-top:.35in;padding-top:.1in;color:#5f6b77;font-size:.9em}
+.ptbl{width:100%;border-collapse:collapse;margin:4px 0 10px}.ptbl th,.ptbl td{border:1.5px solid #000;padding:3px 7px;text-align:left;vertical-align:middle}.ptbl th{font-weight:400;width:27%}.ptbl td div+div{margin-top:3px}
 .pkv{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:.92em}.pkv th,.pkv td{border-top:1px solid #d5dbe2;border-bottom:1px solid #d5dbe2;padding:4px 7px;text-align:left;vertical-align:top}.pkv th{background:#eef1f4;font-weight:700;width:22%}.pkv4 th{width:16%}
 .ph2{font-size:1.15em;margin:14px 0 6px}.pwalk{margin:16px 0;padding:8px 10px;border:1.5px solid #A86A00;background:#FFF4D6}.prich>div{margin:0 0 4px}.pmuted{color:#5f6b77;margin:4px 0 8px}
 .psum{margin:4px 0 8px;padding-left:20px}.psum li{margin:3px 0}.pfig{margin:8px auto;text-align:center}.pfig img{max-width:70%;max-height:3.2in}.pfig figcaption{color:#5f6b77;font-style:italic;font-size:.85em}
@@ -241,7 +242,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .mday.out{background:var(--surface-2);color:var(--ink-2)}.mday.sel{box-shadow:inset 0 0 0 2px var(--accent)}
 .mday .dn{font-size:12px;font-weight:700;align-self:flex-start;padding:0 5px;border-radius:999px}.mday.today .dn{background:var(--accent);color:var(--accent-ink)}
 .evb{font-size:10.5px;line-height:1.3;border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.evb.cx{text-decoration:line-through}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
+.evb.cx{text-decoration:line-through}.evb.hold,.tg .tev.hold{background:var(--surface)!important;color:var(--ink)!important;border:2px dashed var(--ic);text-shadow:none}.evb.hold{padding:0 2px}.jobli.hold{border-style:dashed}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
 .banner.tight{background:var(--warn-bg);color:var(--ink)}
 .jobli.cx{background:color-mix(in srgb,#a7b0ba 28%,var(--surface))}.jobli.cx .t{text-decoration:line-through}
 .wday{display:flex;flex-direction:column;gap:6px}.wdh{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;padding:6px 2px 0}.wday.today .wdh{color:var(--accent)}
@@ -259,6 +260,17 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 
 <script>
 /* App display size (per device): scales icons, menus, buttons and boxes. Reports are not affected. */
+/* App colors (per device): light/dark mode and a color theme for buttons and the top bar. Reports are not affected. */
+const THEMES=[['blue','Blue','#1f5fa8','#16324f'],['green','Green','#2e7d4f','#1b3d2a'],['teal','Teal','#00796b','#103d38'],['red','Red','#b3261e','#4a1512'],['orange','Orange','#c25e00','#4a2a0c'],['purple','Purple','#6a3fa0','#2e1f47'],['brown','Brown','#6d4c41','#3a2a24'],['slate','Gray','#4f5d6b','#263038']];
+const hx=h=>{h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16))},xh=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join(''),mixC=(c,t,k)=>{const a=hx(c),b=hx(t);return xh(a.map((v,i)=>v+(b[i]-v)*k))};
+const uiMode=()=>{try{return localStorage.getItem('fi_'+'uimode')||'auto'}catch(e){return 'auto'}},uiTheme=()=>{try{return localStorage.getItem('fi_'+'uitheme')||'blue'}catch(e){return 'blue'}};
+const themeCols=()=>{const t=uiTheme(),p=THEMES.find(x=>x[0]===t);if(p)return {a:p[2],b:p[3]};if(/^#[0-9a-f]{6}$/i.test(t))return {a:t,b:mixC(t,'#000000',.6)};return {a:THEMES[0][2],b:THEMES[0][3]}};
+const applyTheme=()=>{const r=document.documentElement,m=uiMode();if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m);
+  const {a,b}=themeCols(),da=mixC(a,'#ffffff',.38),db=mixC(a,'#000000',.78),dk=`--accent:${da};--accent-ink:#0b1622;--bar:${db}`;
+  let el=document.getElementById('uitheme');if(!el){el=document.createElement('style');el.id='uitheme';document.head.appendChild(el)}
+  el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}`;
+  let mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=b};
+applyTheme();
 const UIZ=[80,90,100,110,120,135,150];const uiZoom=()=>{let z=100;try{z=+localStorage.getItem('fi_uizoom')||100}catch(e){}return z};const applyZoom=()=>{document.documentElement.style.zoom=uiZoom()/100};applyZoom();
 (()=>{
 'use strict';
@@ -270,7 +282,9 @@ const RATINGS=[
   {k:'NP',short:'NP',label:'Not present',cls:'na'}];
 const RMAP=Object.fromEntries(RATINGS.map(r=>[r.k,r]));
 /* Buttons on each item: only Not inspected and Not present. Satisfactory, Maintenance and Defect come from comment colors. */
+/* Not inspected / Not present buttons were removed (Jacob writes it as comment text). An older item that has one still shows it, so it can be tapped off. */
 const RBTN=RATINGS.filter(r=>r.k==='NI'||r.k==='NP');
+const RSHOW=st=>RATINGS.filter(r=>!(r.k==='NI'||r.k==='NP')||st.c[r.k]);
 const KCOL={red:'D',darkred:'D',orange:'M',gold:'M',green:'S'},KRANK={D:3,M:2,S:1};
 /* What an item counts as: NI/NP button, an older S/M/D rating, else the most serious comment color (red = defect, orange or gold = maintenance, green = satisfactory). */
 function kindOf(it){if(it.rating)return it.rating;let k='';for(const p of it.picked||[]){const x=KCOL[p.color||''];if(x&&(!k||KRANK[x]>KRANK[k]))k=x}return k}
@@ -623,6 +637,32 @@ const PD=[
   'Construction debris in wall or floor cavities. Recommend removal before drywall is installed.',
   'Items shown on the approved plans could not be verified. Recommend the builder confirm before drywall is installed.']]]]
 ];
+/* Septic inspection, laid out like the company's modified hydraulic load septic test report: one table of questions and answers.
+   Answers are comments (tap to pick). Highlighted ones are the things to note. */
+function makeSepticTemplate(){const C=(t,o={})=>({t,...o}),Y={hl:'yellow'},R={color:'red',hl:'yellow'},it=(name,c)=>({id:uid(),name,comments:c});
+  return {id:'tpl-septic',name:'Septic Inspection',updatedAt:Date.now(),
+    design:{coverOn:false,ovOn:true,ovTitle:'Septic Inspection: Modified Hydraulic Load Septic Test and Visual Examination Report',ovIntro:false,ovProp:true,ovRate:false,summary:false,newPage:false,cmtColor:'#0000FF',unrated:true,flow:['overview','sec:Septic System','docs','agree','summary']},
+    sections:[{id:uid(),name:'Septic System',table:true,items:[
+      it('Type of System',['Conventional','Mound','Aerobic','Sand filter','Chamber system','Holding tank'].map(t=>C(t))),
+      it('House',['Single Family','Duplex','Manufactured home','Multi-family'].map(t=>C(t))),
+      it('Bedrooms',['One','Two','Three','Four','Five','Six'].map(t=>C(t))),
+      it('Ground Cover',['Dry','Damp','Wet','Saturated','Snow covered','Frozen'].map(t=>C(t))),
+      it('Visible riser',[C('The tank had risers over the inlet and outlet.'),C('The tank did not have a riser. The inlet side was dug up. We recommend having risers over the inlet, outlet, and over the D-box.',Y),C('The tank did not have a riser. The tank was dug up to gain access. We recommend having risers over the inlet, outlet, and over the D-box.',Y)]),
+      it('Time Water was Ran',['Water was ran for 30 Minutes','Water was ran for 45 Minutes','Water was ran for 60 Minutes'].map(t=>C(t))),
+      it('Septic Tank Location',['East Side Of Home','West Side Of Home','North Side Of Home','South Side Of Home','Front Yard','Back Yard'].map(t=>C(t))),
+      it('Location Ran',['Bathroom Sink, Bathtub, and Kitchen Sink','Bathroom Sink, Shower, and Kitchen Sink','Bathtub and Kitchen Sink','Laundry and Kitchen Sink','Outside hose bib'].map(t=>C(t))),
+      it('Rain',['In the last 72 hours: Yes. In the next 72 hours: Yes','In the last 72 hours: Yes. In the next 72 hours: No','In the last 72 hours: No. In the next 72 hours: Yes','In the last 72 hours: No. In the next 72 hours: No'].map(t=>C(t))),
+      it('Leach Field',[C('No evidence of any water leaching to the ground or evidence of malfunction.'),C('Water was found leaching to the ground surface over the leach field. Recommend evaluation by a licensed septic contractor.',R),C('Soft or saturated soil was noted over the leach field. Recommend monitoring and evaluation by a licensed septic contractor.',Y)]),
+      it('Septic Alarm',[C('N/A'),C('Alarm present and functional.'),C('Alarm present but did not function. Recommend repair.',R)]),
+      it('Electrical',[C('N/A'),C('Electrical to the system appeared functional.'),C('Electrical issues were noted. Recommend evaluation by a licensed electrician.',R)]),
+      it('Pump',[C('N/A'),C('The pump operated during the test.'),C('The pump did not operate during the test. Recommend evaluation by a licensed septic contractor.',R)]),
+      it('Well',['The well was located in the Front yard - Greater than 50 feet away','The well was located in the Back yard - Greater than 50 feet away','The well was located in the Side yard - Greater than 50 feet away','No well. The home is on city water.'].map(t=>C(t)).concat([C('The well was located less than 50 feet from the septic system.',R)])),
+      it('Items to Note',[C('The septic tank needs to be pumped. Very stuck scum/sludge layer. This could cause the system to backup.',Y),C('County has record of a repair being made. That record will be attached to the email.'),C('No county records were found for this system.'),C('Roots were noted in the tank. Recommend removal by a licensed septic contractor.',Y)]),
+      it('System Condition',[C('Based on all the factors that we used, including but not limited to; tracer dye, visual examination of various components and field observations of conditions before and after the test and due to water not backing up from septic tank into the inlet pipe, we determined the system to:',{color:'#000000',sz:'S'}),
+        C('The tank should be pumped as part of any transaction to ensure the tank is empty and free from any damage.',{b:true,sz:'L'}),
+        C('Operated normally on the day of the inspection - Maintenance is needed.',{b:true,hl:'yellow'}),
+        C('Operated normally on the day of the inspection.',{b:true}),
+        C('Did not operate normally on the day of the inspection. Recommend evaluation and repair by a licensed septic contractor.',{b:true,color:'red',hl:'yellow'})])]}]}}
 function makePreDrywallTemplate(){
   return {id:'tpl-predrywall',name:'Pre-Drywall Inspection',updatedAt:Date.now(),
     sections:PD.map(([n,items])=>({id:uid(),name:n,links:pdLinks(n),items:items.map(([i,c])=>({id:uid(),name:i,comments:[...c,...PD_GEN],mats:MATS[i]?[...MATS[i]]:undefined}))}))};
@@ -764,7 +804,9 @@ const idxDrop=(key,fid)=>idxEdit(key,st=>{delete st.map[fid]});
 const idxStale=key=>idxEdit(key,st=>{st.stale=true});
 /* Inspections that were edited on two devices before syncing: both versions are kept */
 const inspPhotoIds=i=>{const a=new Set();if(!i)return a;if(i.cover)a.add(i.cover);if(i.agreement&&i.agreement.sig)a.add(i.agreement.sig);
-  for(const s of i.sections||[]){if(s.hphoto)a.add(s.hphoto);for(const it of s.items||[])for(const p of it.photos||[])a.add(p)}return a};
+  for(const s of i.sections||[]){if(s.hphoto)a.add(s.hphoto);for(const it of s.items||[])for(const p of it.photos||[])a.add(p)}
+  for(const p of docPids(i))a.add(p);return a};
+const docPids=i=>(i.docs||[]).flatMap(d=>(d.files||[]).flatMap(f=>[f.pid,...(f.pages||[])])).filter(Boolean);
 const SYNC_MENU=true; /* inspection sync; with the company Google account connected it uses that sign-in */
 /* Whose inspection is it? Each device has an id; "This is me" in Office settings adds the inspector id, so the same person on phone and PC match.
    Phones download only their own inspections; other inspectors' stay in Google Drive and download when tapped (unless "all" is on, e.g. the office PC). */
@@ -852,7 +894,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async pull(s,id,rf){const b=await this.down(rf.fid);const cur=await DB.get(s,id);
     if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u){await this.conflict(id,rf);return}
     if(cur&&this.stamp(cur)>=rf.u)return;
-    let rec;if(s==='photos'){rec={id,blob:b.type&&b.type.startsWith('image/')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
+    let rec;if(s==='photos'){rec={id,blob:b.type&&(b.type.startsWith('image/')||b.type==='application/pdf')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
     else{rec=JSON.parse(await b.text());rec._u=rf.u}
     rec._base=rf.u;await DB.put(s,rec,true);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
@@ -1046,7 +1088,7 @@ const GUARD={
   tpl:{obj:()=>S.tpl,str:o=>jstr(o,['design','updatedAt','_u','_base']),save:'tplsave',what:'this template'},
   design:{obj:()=>S.tpl,str:o=>JSON.stringify(o.design||null),save:'dzsave',what:'the report design',undo:o=>{const v=LSNAP.design.json;if(v==='null')delete o.design;else o.design=JSON.parse(v)}},
   contact:{obj:()=>S.contact&&S.contact.r,str:o=>JSON.stringify(o),save:'o-csave',what:'this contact'},
-  job:{dirty:()=>!!S.jobDirty,save:'o-jsave',what:'this job',undo:()=>{S.jobDirty=false}},
+  job:{dirty:()=>!!S.jobDirty,save:()=>S.job&&S.job.hold?'o-jhold':'o-jsave',what:'this job',undo:()=>{S.jobDirty=false}},
   agree:{dirty:()=>{const c=document.getElementById('agsig');return !!(c&&c._ink)},save:'agsign',what:'the agreement (the signature is not saved yet)'}};
 function takeSnap(){const g=GUARD[S.view];if(!g||!g.obj)return;const o=g.obj();if(o&&(!LSNAP[S.view]||LSNAP[S.view].obj!==o))LSNAP[S.view]={obj:o,json:g.str(o)}}
 function isDirty(){const g=GUARD[S.view];if(!g)return false;if(g.dirty)return g.dirty();const o=g.obj(),sn=LSNAP[S.view];return !!(o&&sn&&sn.obj===o&&g.str(o)!==sn.json)}
@@ -1056,7 +1098,7 @@ function ask3(msg){return new Promise(res=>{const o=document.createElement('div'
 /* true = go ahead and leave. Save presses the screen's own Save button, which leaves by itself when the save works. */
 async function leaveOK(){if(!isDirty())return true;const g=GUARD[S.view];document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
   const c=await ask3(`You have changes to ${g.what} that are not saved. Save them before leaving?`);
-  if(c==='save'){const b=document.querySelector(`[data-a="${g.save}"]`);if(b)b.click();return false}
+  if(c==='save'){const b=document.querySelector(`[data-a="${typeof g.save==='function'?g.save():g.save}"]`);if(b)b.click();return false}
   if(c==='discard'){if(g.undo)g.undo(g.obj&&g.obj());delete LSNAP[S.view];return true}
   return false}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="back"]');if(!b||!isDirty())return;e.preventDefault();e.stopImmediatePropagation();if(await leaveOK())back()},true);
@@ -1172,7 +1214,9 @@ const FIELDS=[
 for(const f of FIELDS)if(!f.mode)f.mode=f.fixed?'one':'multi';  /* every field allows several picks */
 const FMAP=Object.fromEntries(FIELDS.map(f=>[f.k,f]));
 let FOPTS={};   /* user-edited options, loaded from settings */
-const optsFor=k=>FOPTS[k]||FMAP[k].opts;
+const optsFor=k=>{const o=FOPTS[k]||FMAP[k].opts;if(k!=='inspector'||typeof OFF==='undefined')return o;
+  /* Inspectors set up in Office settings always show as quick picks */
+  const office=(OFF.inspectors||[]).map(x=>(x.name||'').trim()).filter(Boolean);return [...office,...o.filter(x=>!office.some(y=>y.toLowerCase()===x.toLowerCase()))]};
 const multiList=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
 function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
   const on=o=>f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
@@ -1181,7 +1225,16 @@ function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
 function infoFields(v){
   return `<div class="grid2">${FIELDS.map(f=>`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
    <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} class="${S.view==='info'&&!String(v[f.k]||'').trim()?'blank':''}" id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
-   <div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`).join('')}</div>`}
+   ${f.k==='client'?'<div id="clsugg"></div>':''}<div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`).join('')}</div>`}
+/* Saved clients as you type a client name: the client list plus clients from past inspections on this device */
+async function clientMatches(q){q=(q||'').trim().toLowerCase();if(q.length<2)return [];const dq=q.replace(/\D/g,''),seen=new Set(),out=[];
+  const add=x=>{const n=(x.name||'').trim();if(!n)return;const key=n.toLowerCase()+'|'+(x.phone||'').replace(/\D/g,'');if(seen.has(key))return;
+    if(!(n.toLowerCase().includes(q)||(x.email||'').toLowerCase().includes(q)||(dq.length>=3&&(x.phone||'').replace(/\D/g,'').includes(dq))))return;seen.add(key);out.push({name:n,phone:x.phone||'',email:x.email||'',id:x.id||''})};
+  try{for(const c of await DB.all('clients'))add(c)}catch(e){}
+  try{for(const i of (await DB.all('inspections')).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)))if(!S.insp||i.id!==S.insp.id)add({name:i.info.client,phone:i.info.phone,email:i.info.email})}catch(e){}
+  return out.sort((a,b)=>(b.name.toLowerCase().startsWith(q))-(a.name.toLowerCase().startsWith(q))).slice(0,6)}
+async function clientSugg(q){const el=document.getElementById('clsugg');if(!el)return;const m=await clientMatches(q);S.clm=m;
+  el.innerHTML=m.length?`<div class="sugglist" role="listbox" aria-label="Saved clients">${m.map((x,k)=>`<button type="button" class="li" role="option" data-a="iclsel" data-ix="${k}"><div class="grow"><div class="t">${esc(x.name)}</div><div class="muted">${[x.phone,x.email].filter(Boolean).map(esc).join(' · ')||'No phone or email saved'}</div></div><span class="pill ok">Use</span></button>`).join('')}</div>`:''}
 const infoKV=inf=>[['Address',[inf.address,inf.city].filter(Boolean).join(', ')],['Inspection date',fmtDate(inf.date)],
   ...FIELDS.filter(f=>!['address','city','date'].includes(f.k)).map(f=>[f.l.replace('Client name','Client'),inf[f.k]])].filter(x=>x[1]);
 /* Home details shown on the report's overview page (contact details stay on the cover) */
@@ -1209,7 +1262,7 @@ async function vInspection(){
    <button class="btn small primary" data-a="cfkeep">Keep this version, delete the other</button></div>`:''}
   <div class="card"><div class="row"><div class="grow"><b>${st.pct}% complete</b> <span class="muted">${st.done} of ${st.total} items done</span></div></div>
   <div class="prog"><i style="width:${st.pct}%"></i></div>
-  <div class="row">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.short} ${st.c[r.k]}</span>`).join('')}</div></div>
+  <div class="row">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.short} ${st.c[r.k]}</span>`).join('')}</div></div>
   ${(()=>{const blank=FIELDS.filter(f=>!String(i.info[f.k]||'').trim());const ok=i.cover&&!blank.length;
     return `<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div>
       <div class="muted">${ok?'Cover photo and all fields filled in':[!i.cover&&'No cover photo',blank.length&&`${blank.length} blank field${blank.length>1?'s':''}`].filter(Boolean).join(' · ')}</div></div>
@@ -1217,6 +1270,8 @@ async function vInspection(){
   ${(()=>{const g=i.agreement;return `<button class="li" data-a="agree"><div class="grow"><div class="t">Pre-inspection agreement</div>
       <div class="muted">${g&&g.signedAt?`Signed by ${esc(g.name)} on ${esc(new Date(g.signedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}`:'Not signed yet. Tap to have your client sign.'}</div></div>
       ${g&&g.signedAt?'<span class="pill ok">Signed</span>':'<span class="pill warn">Not signed</span>'}</button>`})()}
+  ${(()=>{const L=i.docs||[];return `<button class="li" data-a="docs"><div class="grow"><div class="t">Additional information &amp; documents</div>
+      <div class="muted">${L.length?esc(L.map(d=>d.title||'Untitled').join(', ')):'Lab results, county records and other documents for the report'}</div></div>${L.length?`<span class="pill na">${L.length}</span>`:''}</button>`})()}
   <button class="btn block" data-a="report">View report</button>
   <div class="row" style="justify-content:space-between"><h2>Sections</h2><button class="btn small${S.secEdit?' primary':''}" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
   ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
@@ -1309,7 +1364,7 @@ async function vSection(){
      <div class="row"><h3 class="grow">${esc(it.name)}${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
-     <div class="rates" role="group" aria-label="Condition">${RBTN.map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
+     <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
      ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div></details>`:''}
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
@@ -1376,7 +1431,7 @@ const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v)});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
-const DESIGN0={cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
+const DESIGN0={coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
@@ -1437,9 +1492,9 @@ function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="di
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
   return {intro,walkthrough,introR:o.intro!=null&&o.introR?o.introR:plainRuns(intro),walkR:o.walkthrough!=null&&o.walkthroughR?o.walkthroughR:plainRuns(walkthrough),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
 async function overviewOf(insp){return ovFrom(insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName))}
-async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});
+async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(t)d._tn=(t.sections||[]).map(x=>x.name);
   return withSecOpts(d,t)}
-const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};for(const x of (t&&t.sections)||[]){if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
+const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
 const refsTop=(s,D)=>((D.rp&&D.rp[baseName(s)])||D.refsPos)==='top';
 /* Section header photo: this inspection's own, else the one saved in the template */
@@ -1458,7 +1513,12 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per;
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
     return `<div class="ritem">${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
   return `<div class="ritem">${D.order.map(k=>B[k]).join('')}</div>`}
+const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s,D){
+  if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
+      rows+=`<tr><th>${esc(it.name)}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(it.mat||[]).length?`<div>${esc(it.mat.join(', '))}</div>`:''}${(it.picked||[]).map(p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`).join('')}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
+    return bandHTML(s.name,D,secHS(s,D))+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
   const on=(s.refs||[]).filter(x=>!x.off);let refs='';
   if(on.length){refs=`<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div>${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}</div>`}
@@ -1477,6 +1537,19 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
   return topbar('Report design & layout',t.name)+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Applies to every report made from this template, including inspections already started. Changes show in the preview right away.</div>
   <div class="card"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button></div></div>
+  <div class="card"><b>Pages in this report</b><div class="muted">Turn whole pages or parts on or off for reports made from this template (for example, a septic report without the home inspection overview).</div>
+   <div class="muted">Cover page</div>${seg('coverOn',[['true','Include cover'],['false','Leave it out']])}
+   <div class="muted">Overview page</div>${seg('ovOn',[['true','Include overview'],['false','Leave it out']])}
+   ${D.ovOn?`<label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(D.ovTitle||'')}" placeholder="Inspection Overview"></label>
+   <div class="muted">Opening text (edit the words in Edit templates, Inspection overview page)</div>${seg('ovIntro',[['true','Show it'],['false','Leave it out']])}
+   <div class="muted">Property information table</div>${seg('ovProp',[['true','Show it'],['false','Leave it out']])}
+   <div class="muted">"How items are rated" table</div>${seg('ovRate',[['true','Show it'],['false','Leave it out']])}`:''}
+   <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
+  </div>
+  <details class="card" data-det="dzflow"${OPEN.has('dzflow')?' open':''}><summary><b>Order of the report</b></summary><div class="muted">Move any page or section up, down, or between others with &#8593; &#8595; and &#8645;. Moving a section here also moves it in the template.</div>
+   <div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">Cover page ${D.coverOn?'(always first)':'(turned off)'}</span></div>
+   ${flowOf(D,(t.sections||[]).map(x=>x.name)).map((k,ix)=>{const off=(k==='overview'&&!D.ovOn)||(k==='summary'&&!D.summary);return `<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:${k.startsWith('sec:')?'var(--surface)':'var(--surface-2)'};${k.startsWith('sec:')?'':'font-weight:700;'}${off?'opacity:.55;':''}">${ix+1}. ${esc(FLOWB[k]||k.slice(4))}${off?' (turned off)':''}</span><button class="mini" data-a="flup" data-ix="${ix}" aria-label="Move up">&#8593;</button></div>${k.startsWith('sec:')?(()=>{const n=k.slice(4),np=secNP({name:n},D);return `<div class="seg" style="display:flex;flex-direction:row;margin:-2px 0 8px 18px"><button type="button" class="${np?'on':''}" data-a="secnp" data-n="${esc(n)}" data-v="1" style="flex:1">New page</button><button type="button" class="${np?'':'on'}" data-a="secnp" data-n="${esc(n)}" data-v="0" style="flex:1">Runs on</button></div>`})():''}`}).join('')}
+   <div class="muted">"Sections" under Layout sets the default for every section; the choice here overrides it for one section. The receipt's place is set under Layout. Sections added during an inspection (like Kitchen 2) print next to the first one.</div></details>
   <div class="card"><b>Cover page (page 1)</b><div class="muted">Only these parts print on the cover. Tick to show, ↑ to move up, and set each one's alignment, size and space above it.</div>
    ${cvOf(D).map((x,ix)=>{const sel=(f,opts)=>`<select data-cv="${ix}:${f}" aria-label="${CVK[x.k]} ${f}" style="width:auto;padding:5px 6px;font-size:13px">${opts.map(([v,l])=>`<option value="${v}" ${String(x[f])===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
      return `<div class="cvrow"><div class="row" style="gap:8px;align-items:center"><label class="row grow" style="gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-cvon="${ix}" ${x.on?'checked':''}> ${ix+1}. ${CVK[x.k]}</label><button class="mini" data-a="cvup" data-ix="${ix}" aria-label="Move ${CVK[x.k]} up" ${ix?'':'disabled'}>&#8593;</button></div>
@@ -1507,7 +1580,6 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
    <div class="muted">Section header photo size</div>${seg('hph',Object.entries(HPH).map(([k,v])=>[k,v.l]))}
    <div class="muted">Final walk-through note on page 2</div>${seg('walk',[['true','Show it'],['false','Leave it out']])}
-   <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
    <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}
    <div class="muted">Receipt (from the scheduled job)</div><select data-dzsel="rcptPos" aria-label="Where the receipt goes in the report">${RCPOS(t).map(([v,l])=>`<option value="${esc(v)}" ${D.rcptPos===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
    <div class="muted">Prints the job's receipt on its own page at that spot. On each job, under Payment, you choose which receipts go in. <button class="linkbtn" data-a="o-rcset">Receipt design</button></div></div>
@@ -1525,11 +1597,11 @@ async function vReport(){
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
-  <div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>
-  <h4>Inspection overview</h4><div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>${ovr}
-  ${D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
+  ${D.coverOn?`<div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>`:'<div class="muted">No cover page (turned off in this template\'s Report design).</div>'}
+  ${D.ovOn?`<h4>${esc(D.ovTitle||'Inspection overview')}</h4>${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
+  ${D.ovOn&&D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
-  ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
+  ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
   ${flagged.length?`<div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
   ${i.notes?`<h4>General notes</h4><div style="white-space:pre-wrap">${esc(i.notes)}</div>`:''}
   </div><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${body}</div>
@@ -1583,6 +1655,7 @@ function vTplEditSync(){
    <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
   ${t.sections.map((s,si)=>`<div class="tplsec">
     <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
+    <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin:-2px 0 4px 4px"><input type="checkbox" data-ttable="${si}" ${s.table?'checked':''}> Print as a table (item on the left, answer on the right)</label>
     ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
     ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">Material / type options (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>
       <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b>
@@ -1622,7 +1695,13 @@ function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${
   <div class="card"><b>Overview page</b><label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
   <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label></div>
   <div class="card"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
-  <label class="f">Agreement text<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea></label>
+  <label class="f">Standard agreement${(REP.agreements||[]).length?' (used for any service not tied to another agreement below)':''}<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea></label>
+  ${(REP.agreements||[]).map((a,k)=>`<div class="card" style="background:var(--surface-2)"><label class="f">Agreement name<input type="text" data-agx="${k}" data-agf="name" value="${esc(a.name||'')}" placeholder="Septic inspection agreement"></label>
+   <div class="f fld"><span>Use it for these services</span><div class="qchips">${OFF.services.map(x=>`<button type="button" class="qchip${(a.svcs||[]).includes(x.id)?' on':''}" data-a="agxsvc" data-ix="${k}" data-sid="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+   <div class="muted">A job with only these services uses just this agreement. A job that also has other services gets this one and the standard one, signed together.</div></div>
+   <label class="f">Agreement text<textarea data-agx="${k}" data-agf="text" rows="12">${esc(a.text||'')}</textarea></label>
+   <button type="button" class="btn danger" data-a="agxdel" data-ix="${k}">Delete this agreement</button></div>`).join('')}
+  <button type="button" class="btn" data-a="agxadd">+ Add another agreement</button>
   <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
   <div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   <button class="btn primary block" data-a="back">Done</button></main>`}
@@ -1667,6 +1746,11 @@ async function vMenu(){return topbar('More')+`<main>
    <button class="btn grow ${cmtOrder()==='mine'?'primary':''}" data-a="corder" data-v="mine">My order</button></div>
    <div class="muted">"My order" follows the order you set in Edit templates.</div></div>
   ${SYNC_MENU||Sync.on()?`<button class="btn block" data-a="sync">Sync phone and PC (Google Drive)${Sync.on()?' · On':''}</button>`:''}
+  <div class="card"><b>App colors</b><div class="muted">Changes the app's colors on this device. Reports are not affected.</div>
+   <div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button type="button" class="${uiMode()===k?'on':''}" data-a="uimode" data-v="${k}">${l}</button>`).join('')}</div>
+   <div class="muted">Auto follows your phone or PC's dark mode setting.</div>
+   <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">${THEMES.map(([k,l,col])=>`<button type="button" class="btn ${uiTheme()===k?'primary':''}" data-a="uitheme" data-v="${k}" style="gap:6px"><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${col};border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)"></span>${l}</button>`).join('')}
+    <label class="btn ${uiTheme().startsWith('#')?'primary':''}" style="gap:6px">Custom <input type="color" data-uicolor value="${themeCols().a}" style="width:30px;height:24px;border:0;padding:0;background:none"></label></div></div>
   <div class="card"><b>App display size</b><div class="muted">Makes icons, menus, buttons and info boxes bigger or smaller on this device. Reports are not affected.</div>
    <div class="row" style="align-items:center;gap:8px"><button class="btn" data-a="uiz" data-v="-1" aria-label="Smaller" style="font-size:20px;min-width:52px">A&minus;</button><div class="grow" style="text-align:center;font-weight:700">${uiZoom()}%</div><button class="btn" data-a="uiz" data-v="1" aria-label="Bigger" style="font-size:20px;min-width:52px">A+</button></div>
    <div class="seg">${UIZ.map(z=>`<button type="button" class="${uiZoom()===z?'on':''}" data-a="uiz" data-z="${z}">${z}%</button>`).join('')}</div></div>
@@ -1724,7 +1808,7 @@ const ACC=[['supra','Supra'],['showing','Showing time'],['code','Code']];
 const accOK=j=>!!(j.access&&j.access.how);
 const accLbl=j=>accOK(j)?(ACC.find(x=>x[0]===j.access.how)||['',''])[1]:'';
 const ACC_RED='#c62828';
-const accWarn=j=>!isOff(j)&&!accOK(j)&&j.status!=='cancelled'&&j.date>=today();
+const accWarn=j=>!isOff(j)&&!j.hold&&!accOK(j)&&j.status!=='cancelled'&&j.date>=today();
 /* Calendar color: inspectors side by side (lead on the left). Upcoming jobs without confirmed access: inspector colors on the top half, red on the bottom half.
    Cancelled jobs: gray. */
 const CX_GRAY='#a7b0ba';
@@ -1740,8 +1824,21 @@ const isOff=j=>j&&j.kind==='off';
 const isPick=j=>!!j&&j.kind==='pickup';
 const isJob=j=>!!j&&!isOff(j)&&!isPick(j);
 const svcPick=s=>!s?0:(s.pickup!==undefined&&s.pickup!=='')?(+s.pickup||0):(/radon/i.test(s.name||'')?48:0);
-const pkHours=j=>Math.max(0,...(j.services||[]).map(x=>svcPick(OFF.services.find(y=>y.id===x.id)||{name:x.name})));const offDays=j=>{const out=[],e=parseYmd(j.endDate&&j.endDate>=j.date?j.endDate:j.date);for(let x=parseYmd(j.date);x<=e&&out.length<62;x.setDate(x.getDate()+1))out.push(ymd(x));return out};
-const offWhen=j=>(j.allDay?'All day':`${t12(j.start)}–${endT(j)}`)+(j.endDate&&j.endDate>j.date?` · ${shortDay(j.date)} to ${shortDay(j.endDate)}`:'');
+const pkHours=j=>Math.max(0,...(j.services||[]).map(x=>svcPick(OFF.services.find(y=>y.id===x.id)||{name:x.name})));const offSpan=j=>{const out=[],e=parseYmd(j.endDate&&j.endDate>=j.date?j.endDate:j.date);for(let x=parseYmd(j.date);x<=e&&out.length<62;x.setDate(x.getDate()+1))out.push(ymd(x));return out};
+/* Repeating time off: j.rep is '' (once), 'weekly', 'monthly' (same date each month) or 'monthlyNth' (e.g. 2nd Tuesday; 5th means last).
+   Repeats until j.repUntil, or for 2 years if no end is set. Months without that date are skipped, like Google Calendar. */
+const WDN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],ORD=['','1st','2nd','3rd','4th','last'];
+const nthOf=d=>{const n=Math.ceil(d.getDate()/7),ml=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()+7>ml?5:n};
+const offStarts=j=>{if(!j.rep)return [j.date];const s=parseYmd(j.date),lim=parseYmd(j.repUntil&&j.repUntil>=j.date?j.repUntil:ymd(new Date(s.getFullYear()+2,s.getMonth(),s.getDate()))),out=[];
+  if(j.rep==='weekly'){for(let x=new Date(s);x<=lim&&out.length<120;x.setDate(x.getDate()+7))out.push(ymd(x));return out}
+  for(let k=0;k<30;k++){let d;if(j.rep==='monthly'){d=new Date(s.getFullYear(),s.getMonth()+k,s.getDate());if(d.getDate()!==s.getDate())continue}
+    else{const n=nthOf(s),wd=s.getDay(),f=new Date(s.getFullYear(),s.getMonth()+k,1);d=new Date(f);d.setDate(1+((wd-f.getDay()+7)%7));if(n===5){while(new Date(d.getFullYear(),d.getMonth(),d.getDate()+7).getMonth()===d.getMonth())d.setDate(d.getDate()+7)}else d.setDate(d.getDate()+7*(n-1));if(d.getMonth()!==f.getMonth())continue}
+    if(d>lim)break;out.push(ymd(d))}return out};
+const OFFC=new Map();const offDays=j=>{const key=[j.date,j.endDate,j.rep,j.repUntil].join('|');let h=OFFC.get(j.id);if(h&&h.key===key)return h.days;
+  const len=offSpan(j).length,days=[];for(const st of offStarts(j)){const x=parseYmd(st);for(let i=0;i<len;i++){days.push(ymd(x));x.setDate(x.getDate()+1)}}OFFC.set(j.id,{key,days});return days};
+const repText=j=>{if(!j.rep)return '';const d=parseYmd(j.date),u=j.repUntil?` until ${shortDay(j.repUntil)}`:'';
+  return (j.rep==='weekly'?`Every ${WDN[d.getDay()]}`:j.rep==='monthly'?`Monthly on day ${d.getDate()}`:`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()]}`)+u};
+const offWhen=j=>(j.rep?repText(j)+' · ':'')+(j.allDay?'All day':`${t12(j.start)}–${endT(j)}`)+(j.endDate&&j.endDate>j.date?(j.rep?` · ${offSpan(j).length} days each time`:` · ${shortDay(j.date)} to ${shortDay(j.endDate)}`):'');
 const localISO=d=>`${ymd(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`;
 const longDay=s=>parseYmd(s).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
 const shortDay=s=>parseYmd(s).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
@@ -1898,9 +1995,11 @@ const CAL={
         await OG.api(this.base+'calendars/'+encodeURIComponent(ins.calId)+'/acl?sendNotifications=true',{method:'POST',body:JSON.stringify({role:'reader',scope:{type:'user',value:em}})});
         ins.shared=em;ch=true}}
     if(ch){await DB.put('settings',OFF);OS.changed=true}},
-  body(j){if(isOff(j)){const ins=inspById(j.insp),days=offDays(j),last=days[days.length-1],b={summary:`Time off: ${ins?ins.name:'Inspector'}${j.note?' – '+j.note:''}`,description:(j.note?j.note+'\n':'')+'Marked in Field Inspector',transparency:'opaque',extendedProperties:{private:{fiJob:j.id}}};
-      if(j.allDay){const e=parseYmd(last);e.setDate(e.getDate()+1);return {...b,start:{date:j.date},end:{date:ymd(e)}}}
-      return {...b,start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},...(days.length>1?{recurrence:[`RRULE:FREQ=DAILY;COUNT=${days.length}`]}:{})}}
+  body(j){if(isOff(j)){const ins=inspById(j.insp),days=offSpan(j),last=days[days.length-1],b={summary:`Time off: ${ins?ins.name:'Inspector'}${j.note?' – '+j.note:''}`,description:(j.note?j.note+'\n':'')+'Marked in Field Inspector',transparency:'opaque',extendedProperties:{private:{fiJob:j.id}}};
+      const rr=j.rep?(()=>{const d=parseYmd(j.date),n=nthOf(d),bd=['SU','MO','TU','WE','TH','FR','SA'][d.getDay()],u=j.repUntil?`;UNTIL=${j.repUntil.replace(/-/g,'')}${j.allDay?'':'T235959Z'}`:'';
+        return [j.rep==='weekly'?`RRULE:FREQ=WEEKLY${u}`:j.rep==='monthly'?`RRULE:FREQ=MONTHLY;BYMONTHDAY=${d.getDate()}${u}`:`RRULE:FREQ=MONTHLY;BYDAY=${n===5?-1:n}${bd}${u}`]})():null;
+      if(j.allDay){const e=parseYmd(last);e.setDate(e.getDate()+1);return {...b,start:{date:j.date},end:{date:ymd(e)},...(rr?{recurrence:rr}:{})}}
+      return {...b,start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},...(rr?{recurrence:rr}:days.length>1?{recurrence:[`RRULE:FREQ=DAILY;COUNT=${days.length}`]}:{})}}
     if(isPick(j)){const ins=insOf(j),c=j.client||{};
       const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
       return {summary:`${accWarn(j)?'⚠ Access? · ':''}Radon pickup: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,
@@ -1912,7 +2011,7 @@ const CAL={
       svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
       j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
     const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
-    return {summary:`${accWarn(j)?'⚠ Access? · ':''}Inspection: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
+    return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}Inspection: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}},
   /* Extra inspectors on a job each get a copy of the event on their own calendar */
   async pushX(j){const want=j.status!=='cancelled'&&j.date&&!isOff(j)?jIns(j).slice(1).filter(id=>inspById(id)&&inspById(id).calId):[],X=j.evx||{};
@@ -1996,6 +2095,9 @@ function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · Radon pickup · ${esc(j.address||'(no address)')}</div>
    <div class="muted">${[c.name,ins?ins.name:'No inspector',accOK(j)?accLbl(j)+(j.access.note?': '+j.access.note:''):''].filter(Boolean).map(esc).join(' · ')}</div></div>
    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${cx?'<span class="pill na">Cancelled</span>':'<span class="pill na">Pickup</span>'}${accWarn(j)?'<span class="pill bad">Access?</span>':''}</div></button>`;
+  if(j.hold&&!cx)return `<button class="li jobli hold" data-a="o-job" data-id="${j.id}" style="border-left:6px dashed ${col}">
+   <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(j.address||'(no address yet)')}</div>
+   <div class="muted">${[(j.realtor||{}).name?'Held for '+j.realtor.name:'',c.name,ins?ins.name:'No inspector'].filter(Boolean).map(esc).join(' · ')}</div></div><span class="pill warn">Hold</span></button>`;
   return `<button class="li jobli${cx?' cx':''}" data-a="o-job" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(j.address||'(no address)')}</div>
    <div class="muted">${[c.name,ins?ins.name:'No inspector',(j.services||[]).map(x=>x.name).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div></div>
@@ -2028,7 +2130,8 @@ async function todayCard(){const t=today(),all=await DB.all('jobs'),list=all.fil
   const offs=all.filter(j=>isOff(j)&&offDays(j).includes(t));
   return `<div class="row"><button class="btn grow primary" data-a="o-sched">&#128197; Schedule</button><button class="btn grow" data-a="o-crm">&#128101; Clients &amp; agents</button></div>
    <button class="btn block" data-a="o-route">&#128506; Today's route${list.length?` (${list.length} stop${list.length===1?'':'s'})`:''}</button>
-   ${list.length||offs.length?`<h2>Today</h2><div class="list">${offs.map(j=>jobLi(j)).join('')}${list.map(j=>jobLi(j)).join('')}</div>`:''}`}
+   ${list.length||offs.length?`<h2>Today</h2><div class="list">${offs.map(j=>jobLi(j)).join('')}${list.map(j=>jobLi(j)).join('')}</div>`:''}
+   ${(()=>{const h=all.filter(j=>isJob(j)&&j.hold&&j.status!=='cancelled'&&j.date>=t).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));return h.length?`<h2>On hold, waiting for details (${h.length})</h2><div class="list">${h.map(j=>jobLi(j,true)).join('')}</div>`:''})()}`}
 
 async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],cx:true});
   const all=await DB.all('jobs'),shown=id=>!C.hide.includes(id),vis=j=>(isOff(j)?shown(j.insp||'none'):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
@@ -2038,7 +2141,7 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
   if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});
     let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
       cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===C.day?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
-       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}">Off ${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}" style="background:${jobBg(j)};color:${jobInk(j)}">${esc(tShort(j.start))} ${isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
+       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}">Off ${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
      <h2 id="daylist">${esc(longDay(C.day))}</h2>${tightBanner(dl)}<div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`}
@@ -2057,7 +2160,7 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
         const txt=wk?`<b>${esc(tShort(j.start))}</b>${isPick(j)?'Pickup':esc(who.split(' ').slice(-1)[0]||j.address||'')}`:`<b>${esc(tShort(j.start))} ${isPick(j)?'Radon pickup · ':''}${esc(j.address||'')}</b>${esc(who)}${ins?' · '+esc(ins.name):''}${accWarn(j)?'<i>Access not confirmed</i>':j.access&&j.access.how?`<i>${esc(accLbl(j))}${j.access.note?': '+esc(j.access.note):''}</i>`:''}`;
         const short=(+j.dur||180)<=45,line=short?`<b>${esc(tShort(j.start))} ${isPick(j)?'Pickup':''}${!wk?' · '+esc(j.address||''):''}</b>`:txt;
         const top=(a-h0*60)/60*PX+1,over=a+(+j.dur||180)>24*60,ht=Math.max(22,Math.min((+j.dur||180)/60*PX-2,H-top-1));
-        return `<button data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.status==='cancelled'?' cx':''}">${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}</div>`}
+        return `<button data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}</div>`}
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
     body=`<div class="tg${wk?' w7':''}" style="grid-template-columns:${wk?'32px':'38px'} repeat(${days.length},minmax(0,1fr))"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}">${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
      <div>${hrs}</div>${cols}</div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap a job to open it. Tap a day to see its list. Slide left or right for the next or previous ${wk?'week':'3 days'}.</div>`}
@@ -2124,7 +2227,9 @@ function accCard(j){return `<div class="card" id="jaccess"><div class="row" styl
 async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.all('jobs');if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
+  const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
   return topbar(S.jobNew?(j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<main>
+  ${j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
   <div class="card"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
@@ -2170,19 +2275,22 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <button class="btn" data-a="o-billadd" style="margin-top:6px">+ Separate invoice for someone else</button>
    <div class="muted">For example a termite inspection the seller pays for. Pick what goes on it; it comes off the client's invoice and gets its own receipt.</div></div>
   <div class="card"><b>Inspection and agreement</b>
+   ${(REP.agreements||[]).length&&!(j.agree&&j.agree.at)?`<div class="f fld"><span>Agreement to sign</span>${agChips(agIdsForJob(j),'o-jag')}<div class="muted">${j.agreeIds&&j.agreeIds.length?'Picked by hand. <button type="button" class="linkbtn" data-a="o-jagauto">Pick by service again</button>':'Picked from the services on this job.'}</div></div>`:''}
    <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
    ${!(j.agree&&j.agree.at)&&j.esign?`<div class="muted">Signing link emailed to ${esc(j.esign.to)} ${esc(new Date(j.esign.sentAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}. Waiting for the client to sign.</div>`:''}
    ${j.agree&&j.agree.remote?'<div class="muted">Signed by email link. The signed copy is in the inspection and was emailed to the client and to the company account.</div>':''}
    ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?(ESIGN.on()?`<div class="row"><button class="btn grow${j.esign?'':' primary'}" data-a="o-esend">${j.esign?'Email the link again':'Email agreement to sign'}</button>${j.esign?'<button class="btn grow" data-a="o-echeck">Check now</button>':''}</div>`
      :'<div class="muted">To have clients sign by email before the inspection, set up Email signing in Office settings.</div>'):''}
-   ${S.jobNew?'<div class="muted">Save the job first.</div>':insp?`<div class="row"><button class="btn grow" data-a="o-openinsp">Open inspection</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>`
+   ${S.jobNew?'<div class="muted">Save the job first.</div>':insp||more.length?`<div class="row"><button class="btn grow" data-a="o-openinsp" data-id="${insp?insp.id:''}">Open ${esc(insp?insp.templateName:'inspection')}</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>
+     ${more.map(m=>m.name?`<button class="btn" data-a="o-openinsp" data-id="${m.id}">Open ${esc(m.name)}</button>`:'<div class="muted">Another inspection for this job was started on another device.</div>').join('')}
+     <button class="btn" data-a="o-startmore">+ Start another inspection (for example, septic)</button>`
      :j.inspectionId?'<div class="muted">The inspection for this job was started on another device.</div>':`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button>${j.agree&&j.agree.at?'':'<button class="btn grow" data-a="o-signnow">Have client sign now</button>'}</div>
      <div class="muted">Fills in the address, client, date, inspector and fee for you.</div>`}</div>
   ${await visitsCard(j,all)}
   <div class="card"><label class="f">Notes (lockbox, access, pets…)<textarea data-j="notes" rows="3">${esc(j.notes||'')}</textarea></label></div>
   ${S.jobNew?'':`<div class="row"><button class="btn grow" data-a="o-jcancel">${j.status==='cancelled'?'Restore job':'Cancel job'}</button><button class="btn danger" data-a="o-jdel">Delete</button></div>`}
   ${j.ev&&!S.jobNew?`<div class="muted">On Google Calendar${ins?' in '+esc(ins.name)+"'s calendar":''}.${j.calDirty?' Changes are waiting to sync.':''}</div>`:''}
-  </main><nav class="stickybar"><button class="btn" data-a="back">Close</button><button class="btn primary" data-a="o-jsave">${S.jobNew?'Book it':'Save'}</button></nav>`}
+  </main><nav class="stickybar"><button class="btn" data-a="back">Close</button>${(S.jobNew||j.hold)&&j.status!=='cancelled'?`<button class="btn" data-a="o-jhold">${j.hold?'Save hold':'Save as hold'}</button>`:''}<button class="btn primary" data-a="o-jsave">${S.jobNew||j.hold?(j.hold?'Confirm booking':'Book it'):'Save'}</button></nav>`}
 /* Booking warnings: the inspector is busy or off at that time (clash), or there is not enough time to drive between visits (tight) */
 /* Radon pickup, re-inspections, and the first inspection (for a re-inspection) */
 async function visitsCard(j,all){all=all||await DB.all('jobs');const h=pkHours(j),pk=all.find(x=>isPick(x)&&x.parentId===j.id),re=all.filter(x=>isJob(x)&&x.reOf===j.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),orig=j.reOf&&all.find(x=>x.id===j.reOf);
@@ -2248,7 +2356,7 @@ async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='te
    <div class="row"><button class="btn primary grow" data-a="o-csave">Save</button>${S.contactNew?'':'<button class="btn danger" data-a="o-cdel">Delete</button>'}</div></main>`}
 
 /* Office settings */
-function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
+async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
   const ex=[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');
   return oTop('Office settings')+`<main>
   <div class="card"><b>Company Google account</b>
@@ -2279,6 +2387,7 @@ function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}
   <div class="card"><b>Services and prices</b><div class="muted">Tap these when booking. You can still change a price on any job.</div>
    ${OFF.services.map((x,ix)=>`<div class="svc"><input type="text" class="grow" data-off="services.${ix}.name" value="${esc(x.name)}" placeholder="Service" aria-label="Service name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-off="services.${ix}.price" data-num value="${esc(x.price)}" style="width:100px" aria-label="Price"><button class="mini" data-a="o-sup" data-ix="${ix}" aria-label="Move up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="o-sdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>
     <label class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px"><input type="checkbox" data-smods="${ix}" ${x.mods!==false?'checked':''}> Add the home age and size add-ons when booked</label>
+    <label class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px;align-items:center">Inspection template<select data-off="services.${ix}.tpl" style="width:auto;padding:4px 6px;font-size:13px" aria-label="Template for ${esc(x.name)}"><option value="">Ask when starting</option>${TPLS.map(t=>`<option value="${t.id}" ${x.tpl===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
     <div class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px;flex-wrap:wrap"><label class="row" style="gap:6px"><input type="checkbox" data-spick="${ix}" ${svcPick(x)?'checked':''}> Needs a pickup visit</label>${svcPick(x)?`<input type="number" inputmode="numeric" data-off="services.${ix}.pickup" data-num value="${esc(svcPick(x))}" style="width:70px" aria-label="Hours until pickup"> hours after the start`:''}</div>`).join('')}
    <button class="btn block" data-a="o-sadd">+ Add service</button></div>
   <div class="card"><b>Travel fee by distance</b>${o('address','Office address (miles are measured from here)','text','123 Main St, Town, IN 46000')}
@@ -2412,7 +2521,46 @@ async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobI
   const ids=[...(j.rcptOff?[]:['main']),...billsOf(j).filter(b=>b.inReport).map(b=>b.id)].filter(id=>billTotal(j,id)>0);
   if(!ids.length)return null;let pos=D.rcptPos;if(pos.startsWith('sec:')&&!insp.sections.some(s=>s.name===pos.slice(4)||baseName(s)===pos.slice(4)))pos='end';if(pos==='summary'&&!D.summary)pos='overview';
   return {j,ids,pos,at:s=>pos==='sec:'+s.name||pos==='sec:'+baseName(s)}}
-const RCPOS=t=>[['none','Leave it out'],['overview','After the overview page'],['summary','After the summary'],...((t&&t.sections)||[]).map(s=>['sec:'+s.name,'After '+s.name]),['end','At the end (before the agreement)'],['last','Last page (after the agreement)']];
+/* ---------- Moving things: every list with a ↑ button also gets ↓ and "Move to…" (top, or after any other entry) ---------- */
+function moveDlg(title,names,from){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog"><b>Move “${esc(title)}”</b><div class="muted">Pick where it goes.</div><div style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto">${[from?'<button type="button" class="btn" data-to="0">To the top</button>':'',...names.map((n,i)=>i===from||i===from-1?'':`<button type="button" class="btn" data-to="${i+1}" style="text-align:left">After ${esc(n)}</button>`)].join('')}</div><button type="button" class="btn" data-mvx>Cancel</button></div>`;
+  document.body.appendChild(o);o.addEventListener('click',e=>{const t=e.target.closest('[data-to],[data-mvx]');if(!t&&e.target!==o)return;o.remove();res(t&&t.dataset.to!=null?+t.dataset.to:null)})})}
+const moveIn=(a,from,to)=>{const x=a.splice(from,1)[0];if(to>from)to--;a.splice(to,0,x);return a};
+/* Each kind of list: the array, a name for each entry, which entry the button is on, and how to save */
+function mvList(k,ds){const T=S.tpl;
+  if(k==='secup')return {a:S.insp.sections,ix:+ds.ix,nm:x=>x.name,save:async()=>{await saveInsp();await rerender()}};
+  if(k==='tsup')return {a:T.sections,ix:+ds.si,nm:x=>x.name,save:async()=>render()};
+  if(k==='tiup')return {a:T.sections[+ds.si].items,ix:+ds.ii,nm:x=>x.name,save:async()=>render()};
+  if(k==='tcup'){const [si,ii,ci]=ds.k.split(':').map(Number);return {a:T.sections[si].items[ii].comments,ix:ci,nm:x=>(typeof x==='string'?x:x.t||'').slice(0,70),save:async()=>rerender()}}
+  if(k==='tlup'){const L=T.labels=labelsOf(T).map(x=>({...x}));OPEN.add('tlbl');return {a:L,ix:+ds.li,nm:x=>x.name,save:async()=>rerender()}}
+  if(k==='cvup'){const D=designFrom(T),a=cvOf(D);return {a,ix:+ds.ix,nm:x=>CVK[x.k],save:async()=>{D.cv=a;T.design=D;await rerender()}}}
+  if(k==='dzup'){const D=designFrom(T);return {a:D.order,ix:+ds.ix,nm:x=>BLOCKS[x],save:async()=>{T.design=D;await rerender()}}}
+  if(k==='flup'){const D=designFrom(T),f=flowOf(D,T.sections.map(x=>x.name));return {a:f,ix:+ds.ix,nm:x=>FLOWB[x]||x.slice(4),save:async()=>{
+    const order=f.filter(x=>x.startsWith('sec:')).map(x=>x.slice(4)),rank=n=>order.indexOf(n);T.sections=[...T.sections].sort((p,q)=>rank(p.name)-rank(q.name));D.flow=f;T.design=D;OPEN.add('dzflow');await rerender()}}}
+  return null}
+function addMoveBtns(){for(const b of $app.querySelectorAll('[data-a="secup"],[data-a="tsup"],[data-a="tiup"],[data-a="tcup"],[data-a="tlup"],[data-a="cvup"],[data-a="dzup"],[data-a="flup"]')){if(b.dataset.mvd)continue;b.dataset.mvd=1;
+  const mk=(lbl,dir,aria)=>{const n=document.createElement('button');n.type='button';n.className=b.className||'mini';n.innerHTML=lbl;n.setAttribute('aria-label',aria);for(const [k,v] of Object.entries(b.dataset))if(k!=='a'&&k!=='mvd')n.dataset[k]=v;n.dataset.a='mv';n.dataset.mvk=b.dataset.a;n.dataset.dir=dir;return n};
+  b.after(mk('&#8595;','1','Move down'),mk('&#8645;','to','Move to…'))}}
+/* Order of the report (per template): D.flow lists 'overview','summary','docs','agree' and 'sec:<name>' slots.
+   The slots are filled with the template's sections in the template's order, so moving a section here also moves it in the template.
+   Without a saved order it starts from the older summary position setting (sumPos). The cover always comes first. */
+/* Each section can start a new page or run on after the one before (D.np[name]); otherwise the template's default (D.newPage) */
+const secNP=(s,D)=>{const m=D.np||{},k=[s.name,baseName(s)].find(x=>m[x]!=null);return k!=null?!!m[k]:!!D.newPage};
+const FLOWB={overview:'Overview page',summary:'Summary',docs:'Additional information & documents',agree:'Signed agreement'};
+function flowOf(D,names){names=[...new Set(names||[])];let f=Array.isArray(D.flow)?D.flow.filter(k=>FLOWB[k]||k.startsWith('sec:')):null;
+  if(!f){f=['overview',...names.map(n=>'sec:'+n),'docs','agree'];const sp=D.sumPos||'overview';const at=sp==='top'?0:sp==='end'?1+names.length:sp.startsWith('sec:')&&names.includes(sp.slice(4))?f.indexOf(sp)+1:1;f.splice(at,0,'summary')}
+  for(const k of Object.keys(FLOWB))if(!f.includes(k))f.push(k);
+  const out=[];let i=0,lastSlot=-1;for(const k of f){if(k.startsWith('sec:')){if(i<names.length){out.push('sec:'+names[i++]);lastSlot=out.length-1}}else out.push(k)}
+  if(i<names.length)out.splice(lastSlot<0?out.indexOf('overview')+1:lastSlot+1,0,...names.slice(i).map(n=>'sec:'+n));return out}
+function flowPlan(insp,D){const f=flowOf(D,D._tn||insp.sections.map(baseName)),last=new Map();insp.sections.forEach((s,i)=>{last.set(baseName(s),i);last.set(s.name,i)});
+  const start=[],after=new Map();let anchor=-1;
+  for(const k of f){if(k.startsWith('sec:')){const n=k.slice(4);if(last.has(n))anchor=last.get(n);continue}
+    if(anchor<0)start.push(k);else{if(!after.has(anchor))after.set(anchor,[]);after.get(anchor).push(k)}}
+  if(!D.summary)for(const l of [start,...after.values()]){const x=l.indexOf('summary');if(x>=0){l.splice(x,1);if(insp.notes)l.splice(x,0,'summary')}}
+  return {start,after}}
+/* Where the summary goes: 'top' (before the overview), 'overview' (after it), 'sec:<name>' (after the last section with that name), 'end' (after the sections) */
+const sumAt=(insp,D)=>{const p=D.sumPos||'overview';if(!p.startsWith('sec:'))return {pos:p,ix:-1};const n=p.slice(4);let ix=-1;insp.sections.forEach((s,k)=>{if(s.name===n||baseName(s)===n)ix=k});return ix<0?{pos:'end',ix:-1}:{pos:'sec',ix}};
+const RCPOS=t=>[['none','Leave it out'],['overview','After the overview page'],['summary','Right after the summary'],...((t&&t.sections)||[]).map(s=>['sec:'+s.name,'After '+s.name]),['end','At the end (before the agreement)'],['last','Last page (after the agreement)']];
 /* Receipt design page: your logo, color, titles and text, with a live preview */
 const RC_SAMPLE=()=>({id:'sample-ab12',date:today(),start:'09:00',dur:180,address:'1450 County Road 12',city:'Millbrook, OH 44000',client:{name:'Sample Client',phone:'(555) 555-0100',email:'client@example.com'},
   realtor:{name:'Pat Agent',company:'Sample Realty'},services:[{id:'a',name:'Home inspection',price:400},{id:'b',name:'Radon test',price:150}],miles:'',travelManual:'',priceManual:'',pay:{status:'unpaid'}});
@@ -2514,7 +2662,7 @@ async function fillMiles(quiet){const j=S.job,dest=addrOf(j);if(!j.address){if(!
     const el=document.querySelector('[data-j="miles"]');if(el)el.value=r.miles;
     const n=document.getElementById('jmilesnote');if(n)n.textContent=`About ${durText(r.mins)} drive from the office (${r.miles} miles).`;
     const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j)}catch(e){if(!quiet)toast(e.message)}}
-async function saveJob(){const j=S.job,pk=isPick(j);
+async function saveJob(hold){const j=S.job,pk=isPick(j);
   if(!j.date){toast('Pick a date');return false}
   if(OFF.inspectors.length&&!jIns(j).length&&j.status!=='cancelled'&&!(await ask(`No inspector is picked, so this ${pk?'pickup':'job'} will not go on Google Calendar. Save anyway?`,'Save',false)))return false;
   const all=await DB.all('jobs');
@@ -2529,7 +2677,7 @@ async function saveJob(){const j=S.job,pk=isPick(j);
   if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed'}
   OS.soon(800);return true}
 /* Keep the job's radon pickup in step: add it, move it with the job (until it is moved by hand), cancel or restore it with the job, remove it when no service needs it */
-async function syncPickup(j){const no={what:''};if(!isJob(j))return no;const h=pkHours(j),pk=(await DB.all('jobs')).find(x=>isPick(x)&&x.parentId===j.id);
+async function syncPickup(j){const no={what:''};if(!isJob(j)||j.hold)return no;const h=pkHours(j),pk=(await DB.all('jobs')).find(x=>isPick(x)&&x.parentId===j.id);
   if(!h||j.noPick){if(pk&&!j.noPick){await delO('jobs',pk.id);dropEvents(pk);return {what:'removed'}}return no}
   if(!pk&&j.status==='cancelled')return no;
   const at=new Date(jobStart(j).getTime()+h*36e5),when={date:ymd(at),start:`${pad2(at.getHours())}:${pad2(at.getMinutes())}`};
@@ -2562,6 +2710,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-newjob':S.accNote=false;S.job=newJob(C.day&&C.day>=today()?C.day:today());S.jobNew=true;S.jobDirty=false;go('job');break;
   case 'o-job':{if(S.view==='job'&&j){if(j.id===b.dataset.id)break;if(S.jobNew){toast(isPick(j)?'Save this pickup first':'Book this job or close it first');break}if(S.jobDirty&&!(await saveJob()))break}
     const prev=S.view==='job'&&j?j:null;S.accNote=false;S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');if(prev)S.stack[S.stack.length-1].job=prev;if(S.job.esign&&!(S.job.agree&&S.job.agree.at))ESIGN.poll(true).then(n=>{if(n&&S.view==='job')rerender()}).catch(()=>{});break}
+  case 'o-jag':{const cur=[...agIdsForJob(j)],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);j.agreeIds=AGS().map(a=>a.id).filter(x=>cur.includes(x));S.jobDirty=true;await rerender();break}
+  case 'o-jagauto':delete j.agreeIds;S.jobDirty=true;await rerender();break;
   case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
   case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.at=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-accnote':S.accNote=true;await rerender();document.getElementById('jaccnote')?.focus();break;
@@ -2578,7 +2728,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     if(isC){j.clientId=r.id;j.client={name:r.name||'',phone:r.phone||'',email:r.email||''}}else{j.realtorId=r.id;j.realtor={name:r.name||'',email:r.email||'',phone:r.phone||'',company:r.company||''}}S.jobDirty=true;await rerender();break}
   case 'o-cunlink':delete j.clientId;S.jobDirty=true;await rerender();break;
   case 'o-runlink':delete j.realtorId;S.jobDirty=true;await rerender();break;
-  case 'o-jsave':if(S.saving)break;S.saving=true;try{S.pkMsg='';if(await saveJob()){toast((OG.on()?'Saved. Going on Google Calendar…':'Saved')+(S.pkMsg?' '+S.pkMsg+'.':''));S.pkMsg='';back()}}finally{S.saving=false}break;
+  case 'o-jhold':if(S.saving)break;S.saving=true;try{S.job.hold=true;if(await saveJob(true)){toast('Time slot held'+(OG.on()?'. Going on Google Calendar as HOLD…':''));back()}}finally{S.saving=false}break;
+  case 'o-jsave':if(S.saving)break;S.saving=true;{const wasHold=S.job&&S.job.hold;if(wasHold)delete S.job.hold;try{S.pkMsg='';if(!(await saveJob())){if(wasHold)S.job.hold=true}else{toast((OG.on()?'Saved. Going on Google Calendar…':'Saved')+(S.pkMsg?' '+S.pkMsg+'.':''));S.pkMsg='';back()}}finally{S.saving=false}}break;
   case 'o-jcancel':{const cx=j.status!=='cancelled',pk=isPick(j),pkn=pk?'pickup':'job';if(cx&&!(await ask(`Cancel this ${pkn}? It comes off Google Calendar. You can restore it later.${!pk&&pkHours(j)?' Its radon pickup is cancelled too.':''}`,'Cancel '+pkn)))break;
     j.status=cx?'cancelled':'booked';if(pk){if(cx)j.cxSelf=true;else delete j.cxSelf}j.calDirty=true;await putO('jobs',j);if(!pk)await syncPickup(j);OS.soon(800);S.jobDirty=false;toast(pk?(cx?'Pickup cancelled':'Pickup restored'):(cx?'Job cancelled':'Job restored'));await rerender();break}
   case 'o-jdel':{const pk=isPick(j);if(await ask(pk?'Delete this radon pickup? It also comes off Google Calendar. The inspection job will not add it again unless you tap Add pickup visit.':'Delete this job for good? It also comes off Google Calendar.'+(pkHours(j)?' Its radon pickup is deleted too.':''))){await delO('jobs',j.id);dropEvents(j);
@@ -2617,20 +2768,21 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-confirm':{const c=j.client||{},ins=insOf(j),r=j.realtor||{};
     const body=`Hi ${c.name?c.name.split(' ')[0]:''},\n\nYour home inspection is booked:\n\n  ${longDay(j.date)} at ${t12(j.start)}\n  ${addrOf(j)}${ins?'\n  Inspector: '+ins.name:''}\n\n${jobLines(j).map(x=>`  ${x.n}: ${money(x.v)}`).join('\n')}\n  Total: ${money(jobTotal(j))}\n\nPlease plan to sign the pre-inspection agreement before we start. Reply to this email with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
     location.href=`mailto:${encodeURIComponent(c.email||'')}?${r.email?'cc='+encodeURIComponent(r.email)+'&':''}subject=${encodeURIComponent('Inspection confirmed: '+(j.address||'')+', '+shortDay(j.date))}&body=${encodeURIComponent(body)}`;break}
-  case 'o-startinsp':case 'o-signnow':{if(S.jobDirty&&!(await saveJob()))break;
-    let insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);
+  case 'o-startinsp':case 'o-signnow':case 'o-startmore':{if(S.jobDirty&&!(await saveJob()))break;
+    let insp=a==='o-startmore'?null:j.inspectionId&&await DB.get('inspections',j.inspectionId);
     if(!insp){const tpls=(await DB.all('templates')).sort((x,y)=>x.name.localeCompare(y.name));let t=tpls[0];
-      if(tpls.length>1){const guess=(j.services||[]).some(x=>/drywall/i.test(x.name))?tpls.find(x=>/drywall/i.test(x.name)):tpls.find(x=>x.id==='tpl-standard');
-        t=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>Start the inspection</b><label class="f">Template<select id="si_t">${tpls.map(x=>`<option value="${x.id}" ${guess&&guess.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+      if(tpls.length>1){const used=[];for(const id of [j.inspectionId,...(j.moreInsp||[])].filter(Boolean)){const x=await DB.get('inspections',id);if(x)used.push(x.templateName)}
+        const byS=(j.services||[]).map(x=>{const id=(OFF.services.find(y=>y.id===x.id)||{}).tpl;return id?tpls.find(t=>t.id===id):/drywall/i.test(x.name)?tpls.find(t=>/drywall/i.test(t.name)):/home inspection/i.test(x.name)?tpls.find(t=>t.id==='tpl-standard'):null}).filter(Boolean).filter(x=>!used.includes(x.name)),guess=byS[0]||(a==='o-startmore'?tpls.find(x=>!used.includes(x.name)):null)||((j.services||[]).some(x=>/drywall/i.test(x.name))?tpls.find(x=>/drywall/i.test(x.name)):tpls.find(x=>x.id==='tpl-standard'));
+        t=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>${a==='o-startmore'?'Start another inspection for this job':'Start the inspection'}</b><label class="f">Template<select id="si_t">${tpls.map(x=>`<option value="${x.id}" ${guess&&guess.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
           <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Start</button></div></form>`;document.body.appendChild(o);
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
       if(!t)break;const ins=insOf(j),c=j.client||{};
       insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:c.name||'',phone:c.phone||'',email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||'')},
         notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:t.sections.map(s=>newSection(s)),agreement:{fee:money(jobTotal(j))}};
-      await DB.put('inspections',insp);j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j);insp=await DB.get('inspections',insp.id)}
+      await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
-  case 'o-openinsp':S.insp=await DB.get('inspections',j.inspectionId);go('insp');break;
+  case 'o-openinsp':{const x=await DB.get('inspections',b.dataset.id||j.inspectionId);if(!x){toast('That inspection is not on this device');break}S.insp=x;go('insp');break}
   case 'o-crmtab':S.crmTab=b.dataset.v;S.crmQ='';render();break;
   case 'o-cadd':S.contact={k:S.crmTab||'clients',r:{id:((S.crmTab||'clients')==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()}};S.contactNew=true;go('contact');break;
   case 'o-copen':S.contact={k:b.dataset.k,r:{...(await DB.get(b.dataset.k,b.dataset.id))}};S.contactNew=false;go('contact');break;
@@ -2690,6 +2842,8 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}
 });
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+  if(d.ttable!==undefined){S.tpl.sections[+d.ttable].table=t.checked;toast(t.checked?'This section prints as a table':'This section prints as normal items');return}
+  if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
   if(d.icolor!==undefined){await saveOff();await rerender();return}
   if(d.ocx!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[],cx:true}).cx=t.checked;await rerender();return}
   if(d.rc!==undefined){REP.rcpt={...rcOf(),[d.rc]:t.type==='checkbox'?t.checked:t.value};saveRepSoon();if(t.type==='checkbox'&&d.rc==='logo')await rerender();else rcPrevSoon();return}
@@ -2702,7 +2856,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
 });
 /* Mark the job when its client signs the agreement in the inspection (or the signature is removed) */
 async function jobAgreeSync(insp){if(!insp||!insp.jobId)return;const j=await DB.get('jobs',insp.jobId);if(!j)return;const g=insp.agreement||{};
-  j.agree=g.signedAt?{name:g.name,at:g.signedAt}:null;j.calDirty=true;await putO('jobs',j);if(S.job&&S.job.id===j.id){S.job.agree=j.agree;S.job.inspectionId=insp.id}}
+  j.agree=g.signedAt?{name:g.name,at:g.signedAt}:null;j.calDirty=true;await putO('jobs',j);if(S.job&&S.job.id===j.id){S.job.agree=j.agree;if(!S.job.inspectionId)S.job.inspectionId=insp.id}}
 /* ---------- Email signing through the company's own Google Apps Script web app (src/signing.gs) ---------- */
 const SIGN_GS="/* Field Inspector: email signing for the pre-inspection agreement.\n   Paste this into a new Apps Script project (script.google.com) while signed in to the company Google account.\n   Then Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the Web app URL into the app.\n   Agreements are kept as files in the \"Field Inspector Agreements\" folder in this account's Google Drive. */\nvar SECRET = '__SECRET__';\nvar FOLDER = 'Field Inspector Agreements';\n\nfunction folder_() {\n  var it = DriveApp.getFoldersByName(FOLDER);\n  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);\n}\nfunction read_(t) {\n  if (!/^[A-Za-z0-9]{20,64}$/.test(t || '')) return null;\n  var it = folder_().getFilesByName(t + '.json');\n  if (!it.hasNext()) return null;\n  var file = it.next();\n  return { file: file, data: JSON.parse(file.getBlob().getDataAsString()) };\n}\nfunction save_(t, data, f) {\n  var s = JSON.stringify(data);\n  if (f && f.file) f.file.setContent(s); else folder_().createFile(t + '.json', s, 'application/json');\n}\nfunction out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\nfunction esc_(s) { return String(s == null ? '' : s).replace(/[&<>\"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]; }); }\nfunction paras_(text) { return String(text || '').split('\\n').filter(function (l) { return l.trim(); }).map(function (l) { return '<p>' + esc_(l) + '<\/p>'; }).join(''); }\nfunction when_(iso) { return Utilities.formatDate(new Date(iso), Session.getScriptTimeZone(), \"MMMM d, yyyy 'at' h:mm a\"); }\nfunction mail_(o, company) { if (company) o.name = company; for (var k in o) if (o[k] === undefined || o[k] === '') delete o[k]; MailApp.sendEmail(o); }\n\n/* Calls from the Field Inspector app */\nfunction doPost(e) {\n  var b;\n  try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ error: 'bad request' }); }\n  if (b.secret !== SECRET) return out_({ error: 'wrong key' });\n  if (b.action === 'ping') return out_({ ok: true, account: Session.getEffectiveUser().getEmail() });\n  if (b.action === 'send') {\n    var f = read_(b.token);\n    if (!f && !/^[A-Za-z0-9]{20,64}$/.test(b.token || '')) return out_({ error: 'bad token' });\n    if (f && f.data.signedAt) return out_({ error: 'This agreement is already signed.' });\n    var d = { job: b.job, to: b.to, client: b.client, address: b.address, date: b.date, company: b.company, phone: b.phone || '', email: b.email || '', text: b.text, sentAt: new Date().toISOString() };\n    save_(b.token, d, f);\n    var url = ScriptApp.getService().getUrl() + '?t=' + b.token;\n    var first = String(b.client || '').split(' ')[0];\n    var html = '<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b2530\">' +\n      '<p>Hi ' + esc_(first) + ',<\/p><p>Please review and sign the pre-inspection agreement for <b>' + esc_(b.address) + '<\/b> before your inspection on ' + esc_(b.date) + '. It takes about a minute on your phone.<\/p>' +\n      '<p><a href=\"' + url + '\" style=\"display:inline-block;background:#1f5fa8;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px\">Review and sign<\/a><\/p>' +\n      '<p>Thank you,<br>' + esc_(b.company) + (b.phone ? '<br>' + esc_(b.phone) : '') + '<\/p><\/div>';\n    mail_({ to: b.to, replyTo: b.email || undefined, subject: 'Please sign: inspection agreement for ' + b.address, htmlBody: html, body: 'Please review and sign your inspection agreement: ' + url }, b.company);\n    return out_({ ok: true, url: url });\n  }\n  if (b.action === 'status') {\n    var r = {};\n    (b.tokens || []).slice(0, 200).forEach(function (t) {\n      var f = read_(t);\n      r[t] = f && f.data.signedAt ? { name: f.data.name, at: f.data.signedAt, sig: f.data.sig, text: f.data.text } : f ? { sent: true } : { missing: true };\n    });\n    return out_({ ok: true, status: r });\n  }\n  if (b.action === 'cancel') {\n    var c = read_(b.token);\n    if (c && !c.data.signedAt) c.file.setTrashed(true);\n    return out_({ ok: true });\n  }\n  return out_({ error: 'unknown action' });\n}\n\n/* The page the client opens from the email */\nfunction doGet(e) {\n  var t = (e.parameter || {}).t, f = read_(t);\n  return HtmlService.createHtmlOutput(page_(f, t)).setTitle('Inspection agreement').addMetaTag('viewport', 'width=device-width, initial-scale=1');\n}\nfunction page_(f, t) {\n  var css = '<style>body{font:16px/1.5 Arial,sans-serif;color:#1b2530;background:#eef1f4;margin:0}main{max-width:680px;margin:0 auto;padding:16px}' +\n    '.card{background:#fff;border:1px solid #d5dbe2;border-radius:12px;padding:16px;margin-bottom:14px}h1{font-size:20px;margin:0 0 4px}.muted{color:#55626f;font-size:14px}' +\n    'input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:10px;border:1px solid #d5dbe2;border-radius:9px}canvas{width:100%;height:170px;border:2px dashed #b8c2cc;border-radius:10px;background:#fff;touch-action:none;display:block}' +\n    'button{font:inherit;font-weight:bold;border-radius:10px;padding:12px 16px;border:1px solid #d5dbe2;background:#f6f8fa;cursor:pointer;min-height:46px}.primary{background:#1f5fa8;border-color:#1f5fa8;color:#fff}' +\n    '.row{display:flex;gap:8px}.row button{flex:1}label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color:#b3261e;font-weight:bold}<\/style>';\n  if (!f) return css + '<main><div class=\"card\"><h1>Link not found<\/h1><p>This signing link is not valid any more. Please contact your inspector.<\/p><\/div><\/main>';\n  var d = f.data;\n  if (d.signedAt) return css + '<main><div class=\"card\"><h1>Signed. Thank you!<\/h1><p>' + esc_(d.name) + ' signed the agreement for ' + esc_(d.address) + ' on ' + esc_(when_(d.signedAt)) + '. A copy was emailed to ' + esc_(d.to) + '.<\/p><\/div><\/main>';\n  return css + '<main><div class=\"card\"><h1>' + esc_(d.company || 'Inspection agreement') + '<\/h1><div class=\"muted\">' + esc_(d.address) + ' &middot; ' + esc_(d.date) + '<\/div><\/div>' +\n    '<div class=\"card\">' + paras_(d.text) + '<\/div>' +\n    '<div class=\"card\"><label for=\"nm\">Your full name<\/label><input type=\"text\" id=\"nm\" value=\"' + esc_(d.client) + '\" autocomplete=\"name\">' +\n    '<label>Sign with your finger or mouse<\/label><canvas id=\"pad\"><\/canvas>' +\n    '<p><label style=\"display:flex;gap:8px;font-weight:normal\"><input type=\"checkbox\" id=\"ok\" style=\"width:22px;height:22px;flex:none\"> I have read this agreement and agree to sign it electronically.<\/label><\/p>' +\n    '<div class=\"err\" id=\"err\"><\/div><div class=\"row\"><button type=\"button\" id=\"clr\">Clear<\/button><button type=\"button\" class=\"primary\" id=\"go\">Sign agreement<\/button><\/div><\/div><\/main>' +\n    '<script>var cv=document.getElementById(\"pad\"),x,ink=false,last=null;' +\n    'function fit(){var r=cv.getBoundingClientRect(),p=window.devicePixelRatio||1;cv.width=r.width*p;cv.height=r.height*p;x=cv.getContext(\"2d\");x.scale(p,p);x.lineWidth=2.4;x.lineCap=\"round\";x.lineJoin=\"round\";x.strokeStyle=\"#0b1d30\";ink=false}fit();' +\n    'function pt(e){var b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]}' +\n    'cv.addEventListener(\"pointerdown\",function(e){e.preventDefault();cv.setPointerCapture(e.pointerId);last=pt(e);x.beginPath();x.arc(last[0],last[1],1.1,0,7);x.fillStyle=\"#0b1d30\";x.fill();ink=true});' +\n    'cv.addEventListener(\"pointermove\",function(e){if(!last)return;var q=pt(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(q[0],q[1]);x.stroke();last=q});' +\n    'cv.addEventListener(\"pointerup\",function(){last=null});cv.addEventListener(\"pointercancel\",function(){last=null});' +\n    'document.getElementById(\"clr\").onclick=fit;' +\n    'document.getElementById(\"go\").onclick=function(){var n=document.getElementById(\"nm\").value.trim(),er=document.getElementById(\"err\");' +\n    'if(!n){er.textContent=\"Please type your name.\";return}if(!ink){er.textContent=\"Please sign in the box.\";return}if(!document.getElementById(\"ok\").checked){er.textContent=\"Please tick the box to agree.\";return}' +\n    'var o=document.createElement(\"canvas\");o.width=cv.width;o.height=cv.height;var ox=o.getContext(\"2d\");ox.fillStyle=\"#fff\";ox.fillRect(0,0,o.width,o.height);ox.drawImage(cv,0,0);' +\n    'var b=this;b.disabled=true;b.textContent=\"Saving...\";er.textContent=\"\";' +\n    'google.script.run.withSuccessHandler(function(){document.querySelector(\"main\").innerHTML=\"<div class=card><h1>Signed. Thank you!<\/h1><p>A copy of the signed agreement is on its way to your email.<\/p><\/div>\"})' +\n    '.withFailureHandler(function(e){b.disabled=false;b.textContent=\"Sign agreement\";er.textContent=e.message||\"Something went wrong. Please try again.\"}).sign(' + JSON.stringify(t) + ',n,o.toDataURL(\"image/png\"))};<\/script>';\n}\n\n/* Called from the signing page */\nfunction sign(t, name, sig) {\n  var lock = LockService.getScriptLock(); lock.waitLock(20000);\n  try {\n    var f = read_(t);\n    if (!f) throw new Error('This signing link is not valid any more.');\n    if (f.data.signedAt) return 'already';\n    name = String(name || '').trim().slice(0, 120);\n    if (!name || !/^data:image\\/png;base64,/.test(sig || '') || sig.length > 600000) throw new Error('Please type your name and sign.');\n    f.data.name = name; f.data.sig = sig; f.data.signedAt = new Date().toISOString(); f.data.consent = 'Ticked \"I have read this agreement and agree to sign it electronically.\"';\n    save_(t, f.data, f);\n  } finally { lock.releaseLock(); }\n  var d = f.data, img = Utilities.newBlob(Utilities.base64Decode(sig.split(',')[1]), 'image/png', 'signature.png');\n  var html = '<div style=\"font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1b2530\"><p>Thank you. Here is your signed copy of the agreement.<\/p><hr>' + paras_(d.text) +\n    '<p><img src=\"cid:sig\" alt=\"Signature\" style=\"height:80px\"><br><b>' + esc_(d.name) + '<\/b>, Client<br>Signed electronically ' + esc_(when_(d.signedAt)) + '<\/p><\/div>';\n  mail_({ to: d.to, bcc: Session.getEffectiveUser().getEmail(), subject: 'Signed: inspection agreement for ' + d.address, htmlBody: html, inlineImages: { sig: img } }, d.company);\n  return 'ok';\n}\n";
 const ESIGN={busy:false,last:0,
@@ -2714,7 +2868,7 @@ const ESIGN={busy:false,last:0,
     if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
   pending:async()=>(await DB.all('jobs')).filter(j=>j.esign&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'),
   async send(j){const ins=insOf(j),c=j.client||{};
-    const text=agreeFill(REP.agreement,{info:{client:c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
+    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
     const r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',text});
     j.esign={token,to:c.email.trim(),sentAt:Date.now(),url:r.url||''};j.calDirty=true},
@@ -2749,23 +2903,26 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
      <div class="f fld"><span>Who is unavailable</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>
      <div class="grid2"><label class="f">From<input type="date" id="of_d" value="${esc(r.date)}" required></label><label class="f">Through (optional)<input type="date" id="of_e" value="${esc(r.endDate||'')}"></label></div>
      <label class="row" style="gap:8px"><input type="checkbox" id="of_all" ${r.allDay?'checked':''}> All day</label>
+     <div class="f fld"><span>Repeats</span><div class="qchips">${(()=>{const d=parseYmd(r.date);return [['','Does not repeat'],['weekly',`Weekly on ${WDN[d.getDay()]}`],['monthly',`Monthly on day ${d.getDate()}`],['monthlyNth',`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()].slice(0,3)}`]]})().map(([k,l])=>`<button type="button" class="qchip${(r.rep||'')===k?' on':''}" data-rep="${k}">${l}</button>`).join('')}</div></div>
+     ${r.rep?`<label class="f">Repeat until (optional)<input type="date" id="of_u" value="${esc(r.repUntil||'')}"></label><div class="muted">With no end date it repeats for 2 years.</div>`:''}
      ${r.allDay?'':`<div class="grid2"><label class="f">Start<input type="time" id="of_s" value="${esc(r.start)}"></label><label class="f">End<input type="time" id="of_t" value="${esc(end)}"></label></div>`}
      <label class="f">Note (optional)<input type="text" id="of_n" value="${esc(r.note||'')}" placeholder="Vacation, doctor, training…"></label>
      <div class="muted">Shows on the calendar and on their Google Calendar. Booking them during this time gives a warning.</div>
      <div class="row">${isNew?'':'<button type="button" class="btn danger" data-del>Delete</button>'}<button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save</button></div></form>`};
-  const read=()=>{const q=id=>o.querySelector(id);r.date=q('#of_d').value||r.date;r.endDate=q('#of_e').value&&q('#of_e').value>r.date?q('#of_e').value:'';r.note=q('#of_n').value.trim();
+  const read=()=>{const q=id=>o.querySelector(id);r.date=q('#of_d').value||r.date;if(q('#of_u'))r.repUntil=q('#of_u').value&&q('#of_u').value>=r.date?q('#of_u').value:'';r.endDate=q('#of_e').value&&q('#of_e').value>r.date?q('#of_e').value:'';r.note=q('#of_n').value.trim();
     if(q('#of_s')){r.start=q('#of_s').value||r.start;const [h,m]=(q('#of_t').value||'').split(':').map(Number),[sh,sm]=r.start.split(':').map(Number);if(!isNaN(h))r.dur=Math.max(15,(h*60+m)-(sh*60+sm))}};
   draw();document.body.appendChild(o);
   o.addEventListener('click',async e=>{const ib=e.target.closest('[data-ins]');if(ib){read();r.insp=ib.dataset.ins;draw();return}
+    const rb=e.target.closest('[data-rep]');if(rb){read();r.rep=rb.dataset.rep;if(!r.rep)r.repUntil='';draw();return}
     if(e.target.closest('[data-x]')){o.remove();res(false);return}
-    if(e.target.closest('[data-del]')){if(!(await ask('Delete this time off? It also comes off Google Calendar.','Delete')))return;o.remove();await delO('jobs',r.id);dropEvents(rec);OS.soon(800);toast('Time off deleted');res(true)}});
-  o.addEventListener('change',e=>{if(e.target.id==='of_all'){read();r.allDay=e.target.checked;draw()}});
+    if(e.target.closest('[data-del]')){if(!(await ask(r.rep?'Delete this repeating time off? Every repeat is removed, and it also comes off Google Calendar.':'Delete this time off? It also comes off Google Calendar.','Delete')))return;o.remove();await delO('jobs',r.id);dropEvents(rec);OS.soon(800);toast('Time off deleted');res(true)}});
+  o.addEventListener('change',e=>{if(e.target.id==='of_all'){read();r.allDay=e.target.checked;draw()}if(e.target.id==='of_d'&&r.rep){read();draw()}});
   o.addEventListener('submit',async e=>{e.preventDefault();read();if(!r.insp){toast('Pick who is unavailable');return}if(!r.allDay&&!(r.dur>0)){toast('The end time must be after the start');return}
     r.calDirty=true;o.remove();await putO('jobs',r);OS.soon(800);toast('Time off saved');res(true)})})}
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
-const VIEWS={agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};Object.assign(VIEWS,OVIEWS);
+const VIEWS={docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};Object.assign(VIEWS,OVIEWS);
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
 /* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
@@ -2773,7 +2930,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -2834,7 +2991,7 @@ function addCopy(base){
   const at=same.length?same[same.length-1][1]+1:secs.length;secs.splice(at,0,ns);return at;
 }
 async function exportInspection(insp){
-  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])])].filter(Boolean);
+  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])]),...docPids(insp)].filter(Boolean);
   const photos={};for(const p of ids){const r=await DB.get('photos',p);if(r)photos[p]=await photoOut(r)}
   const name=`${insp.info.date||today()} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()}.inspection.json`;
   await saveFile(name,{format:'field-inspector/inspection',version:1,exportedAt:new Date().toISOString(),inspection:insp,photos});
@@ -2992,24 +3149,9 @@ async function exportWord(insp){
 
   /* ---- Receipt pages (Report design says where) ---- */
   const RC=await reportRcpts(insp,D);const rcW=async()=>{const out=[];if(!RC)return out;for(const id of RC.ids)out.push(new Paragraph({pageBreakBefore:true,spacing:{after:0},children:[]}),...await rcptDocx(RC.j,id));return out};
-  /* ---- Page 2: overview ---- */
-  const OV=await overviewOf(insp);
-  const body=[band('Inspection Overview'),...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}))];
-  for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
-    if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
-  body.push(
-    new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'Property information',color:NAVY})]}),
-    kvTable([['Address',addr],['Client',inf.client]].filter(x=>x[1])),new Paragraph({spacing:{after:0},children:[]}),
-    kv4([['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1])),
-    new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'How items are rated',color:NAVY})]}),
-    kv4([['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.'],['Not inspected','Not inspected due to access, conditions or scope. Reason given in the comments.'],['Not present','Not present at this property.']]));
-  if(D.walk&&OV.walkthrough.trim())body.push(new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
-    border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
-    children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]}));
-
-  if(RC&&RC.pos==='overview')body.push(...await rcW());
-  /* ---- Summary (can be turned off in Report design) ---- */
-  if(D.summary){body.push(band('Summary',{pageBreakBefore:true}),P(RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
+  /* ---- Summary block: placed where Report design says (sumPos) ---- */
+  const SA=sumAt(insp,D),sumBlock=async()=>{
+  if(D.summary){body.push(band('Summary',{pageBreakBefore:body.length>0}),P(RSHOW(st).map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
   for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){
     const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);
     if(!list.length)continue;
@@ -3020,13 +3162,56 @@ async function exportWord(insp){
   if(insp.notes){body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:'General notes',color:NAVY})]}),...lines(insp.notes))}
 
   if(RC&&RC.pos==='summary')body.push(...await rcW());
+  };
+  /* ---- Page 2: overview ---- */
+  const OV=await overviewOf(insp);
+  const body=[];const ovBlock=async()=>{if(D.ovOn){body.push(band(D.ovTitle||'Inspection Overview'));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
+  for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
+    if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
+  if(D.ovProp)body.push(
+    new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'Property information',color:NAVY})]}),
+    kvTable([['Address',addr],['Client',inf.client]].filter(x=>x[1])),new Paragraph({spacing:{after:0},children:[]}),
+    kv4([['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1])));
+  if(D.ovRate)body.push(
+    new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'How items are rated',color:NAVY})]}),
+    kv4([['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.']]));
+  if(D.walk&&OV.walkthrough.trim())body.push(new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
+    border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
+    children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]}));}
+
+  if(RC&&RC.pos==='overview')body.push(...await rcW())};
+  const docsBlock=async()=>{
+  {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:body.length>0}));
+    for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
+      for(const f of d.files||[]){const im=docImgs(f);if(!im.length){body.push(P('Attached separately: '+(f.name||'file'),{run:{italics:true,color:MUTED}}));continue}
+        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,820)]}))}}}}}
+  };
+  const agreeBlock=async()=>{
+  {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:body.length>0}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
+    const ph=await DB.get('photos',g.sig);if(ph)body.push(new Paragraph({spacing:{before:240},children:[new ImageRun({type:'png',data:await ph.blob.arrayBuffer(),transformation:{width:260,height:90}})]}));
+    body.push(P(`${g.name}, Client`,{run:{bold:true}}),P('Signed '+new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}),{run:{color:MUTED}}))}}
+  };
+  /* ---- Report order (Report design > Order of the report): blocks before the first section, or after a section ---- */
+  const runB=async k=>{if(k==='overview')await ovBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
+  const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
   /* ---- Sections ---- */
-  for(const s of insp.sections){
-    body.push(band(s.name,{pageBreakBefore:D.newPage},secHS(s,D)));const IH=itemHS(s,D);
+  for(const [six,s] of insp.sections.entries()){
+    body.push(band(s.name,{pageBreakBefore:secNP(s,D)&&body.length>0},secHS(s,D)));const IH=itemHS(s,D);
     {const hp=headPid(s,D);const ph=hp&&await DB.get('photos',hp);const z=HPH[D.hph||'M'];if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:200},children:[await fit(ph.blob,z.w,z.h)]}))}
     const on=(s.refs||[]).filter(x=>!x.off),rph=on.filter(x=>x.pid),rtx=on.filter(x=>!x.pid&&(x.caption||'').trim());
     const refBlock=async()=>{if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:Z(24)})]})];
       for(const x of rtx)out.push(...richParas(x.capR||plainRuns(x.caption)));out.push(...await photoGrid(rph.map(x=>x.pid),rph.map(x=>x.caption)));return out};
+    if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
+      for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
+        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));if((it.mat||[]).length)right.push(P(it.mat.join(', '),{spacing:{after:40}}));
+        for(const p of it.picked||[])right.push(new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}));
+        if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
+        rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:[P(it.name,{spacing:{after:0}})]}),
+          new TableCell({width:{size:73,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:right.length?right:[new Paragraph('')]})]}));
+        phs.push(...(it.photos||[]))}
+      if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}),new Paragraph({spacing:{after:120},children:[]}));
+      if(phs.length)body.push(...await photoGrid(phs));
+    }else{
     if(refsTop(s,D))body.push(...await refBlock());
     for(const it of s.items){
       if(!D.unrated&&!hasContent(it))continue;
@@ -3048,12 +3233,12 @@ async function exportWord(insp){
       }else for(const k of D.order)body.push(...await B[k]());
     }
     if(!refsTop(s,D))body.push(...await refBlock());
+    }
     if(RC&&RC.at(s))body.push(...await rcW());
+    if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
+    for(const k of FP.after.get(six)||[])await runB(k);
   }
-  if(RC&&RC.pos==='end')body.push(...await rcW());
-  {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:true}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
-    const ph=await DB.get('photos',g.sig);if(ph)body.push(new Paragraph({spacing:{before:240},children:[new ImageRun({type:'png',data:await ph.blob.arrayBuffer(),transformation:{width:260,height:90}})]}));
-    body.push(P(`${g.name}, Client`,{run:{bold:true}}),P('Signed '+new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}),{run:{color:MUTED}}))}}
+  if(!insp.sections.length&&RC&&RC.pos==='end')body.push(...await rcW());
   if(RC&&RC.pos==='last')body.push(...await rcW());
   const HF=hfResolved(D,inf),hsz=Z(2*(+HF.sz||8));
   const hfRuns=t=>t.split(/(\{pages?\})/).filter(Boolean).map(x=>x==='{page}'?PageNumber.CURRENT:x==='{pages}'?PageNumber.TOTAL_PAGES:x);
@@ -3068,7 +3253,7 @@ async function exportWord(insp){
   const page={margin:{top:1080,bottom:1080,left:1080,right:1080}};
   const doc=new Document({creator:inspectorName||'Field Inspector',title:'Home Inspection Report',
     styles:{default:{document:{run:{font:'Calibri',size:Z(22),color:INK}}}},
-    sections:[{properties:{page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover},{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});
+    sections:[...(D.coverOn?[{properties:{page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});
   WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
   const blob=await Packer.toBlob(doc);WP.set(100,'Done');WP.close();
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
@@ -3089,32 +3274,38 @@ async function coverHTML(inf,coverPid,D,{sample}={}){let h='';
       const lab=x.k==='client'?'Prepared for ':x.k==='date'?'Inspection date ':'';
       if(v)h+=`<div style="${st};font-size:${pt.toFixed(1)}pt;line-height:1.25">${lab?`<span style="color:#5f6b77">${lab}</span>`:''}<b>${x.k==='address'?v.split('<br>').map(esc).join('<br>'):esc(v)}</b></div>`}}
   return `<section class="pcover">${h}</section>`}
-const RATE_DEF=[['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.'],['Not inspected','Not inspected due to access, conditions or scope. Reason given in the comments.'],['Not present','Not present at this property.']];
+const RATE_DEF=[['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.']];
 async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
   const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
   const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;
   const contact=[insp_&&`Inspector: ${insp_}`,licOf(insp_)&&`License #${licOf(insp_)}`,REP.phone,REP.email,REP.website].filter(Boolean);
-  let h=await coverHTML(inf,insp.cover,D);const RC=await reportRcpts(insp,D);
-  const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
-  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  h+=`<section class="pbreak">${bandHTML('Inspection Overview',D)}<div class="prich">${runsHTML(OV.introR)}</div>${ovr}
-    ${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}
-    ${h2('How items are rated')}${kv4(RATE_DEF)}
-    ${D.walk&&OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
-  if(RC&&RC.pos==='overview')h+=await rcH();
+  let h=D.coverOn?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
+  const sumH=async()=>{let h='';
   if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);if(!list.length)continue;
       sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name)}.</b> ${(it.picked||[]).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>`).join(' ')} ${esc((it.notes||'').replace(/\n/g,' '))}</li>`).join('')}</ul>`}
-    h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
+    h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RSHOW(st).map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
       ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
   else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;
   if(RC&&RC.pos==='summary')h+=await rcH();
-  for(const s of insp.sections){h+=`<section class="${D.newPage?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH()}
-  if(RC&&RC.pos==='end')h+=await rcH();
-  if(insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach)h+=`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`;
+  return h};
+  const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
+  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
+  const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak">${bandHTML(D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
+    ${D.ovProp?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
+    ${D.ovRate?`${h2('How items are rated')}${kv4(RATE_DEF)}`:''}
+    ${D.walk&&OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
+  if(RC&&RC.pos==='overview')h+=await rcH();return h};
+  const docsH=async()=>{const dh=await docsHTML(insp);return dh?`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`:''};
+  const agreeH=async()=>insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach?`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`:'';
+  const runH=async k=>k==='overview'?await ovH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
+  const FP=flowPlan(insp,D);for(const k of FP.start)h+=await runH(k);
+  for(const [six,s] of insp.sections.entries()){h+=`<section class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH();
+    if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
+  if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
-  return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||'',hf:hfResolved(D,inf)}}
+  return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||'',hf:D.coverOn?hfResolved(D,inf):{...hfResolved(D,inf),cover:true}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
@@ -3142,7 +3333,52 @@ async function printDoc({html,addr,company,title,firstHeader,hf}){if(EMBEDDED){t
   const done=()=>{document.title=oldTitle;root.remove();st.remove();document.body.classList.remove('printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);
   document.body.classList.add('printing');setTimeout(()=>window.print(),60)}
 const inf_date=i=>i.info.date||today();
+/* ---------- Additional information and documents (lab results, county records…) ----------
+   insp.docs=[{id,title,note,inReport,files:[{pid,name,type,pages:[pids]}]}]. Files live in the photos store so they back up and sync with the inspection.
+   A PDF's pages are turned into pictures (pdf.js 3.11.174, kept in vendor/ so it works offline) so they print in the Word and PDF reports. */
+const DOCKINDS=['County records request','Mold lab results','Water sample results','Radon results','Septic records','Other'];
+let PDFJS=null;
+async function loadPdfJs(){if(PDFJS)return PDFJS;const B='vendor/';
+  await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=B+'pdf.min.js';sc.onload=res;sc.onerror=()=>{sc.remove();rej(new Error('offline'))};document.head.appendChild(sc)});
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc=B+'pdf.worker.min.js';return PDFJS=window.pdfjsLib}
+async function pdfPages(blob,max=40){const L=await loadPdfJs(),pdf=await L.getDocument({data:await blob.arrayBuffer()}).promise,n=Math.min(pdf.numPages,max),out=[];
+  for(let k=1;k<=n;k++){toast(`Adding PDF page ${k} of ${n}…`);const pg=await pdf.getPage(k),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(3,1600/v0.width)});
+    const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:v}).promise;out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.82)))}return out}
+async function docMakePages(f){const ph=await DB.get('photos',f.pid);if(!ph)return false;try{const pgs=await pdfPages(ph.blob),ids=[];
+    for(const b of pgs){const id=uid();await DB.put('photos',{id,blob:b,inspectionId:S.insp.id,docPage:1});ids.push(id)}f.pages=ids;return true}catch(e){return false}}
+const docImgs=f=>f.pages&&f.pages.length?f.pages:(/^image\//.test(f.type||'')?[f.pid]:[]);
+async function docsHTML(insp){const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));let h='';
+  for(const d of L){h+=`<h3 class="ph2">${esc(d.title||'Document')}</h3>${(d.note||'').trim()?`<div style="white-space:pre-wrap;margin-bottom:8px">${esc(d.note)}</div>`:''}`;
+    for(const f of d.files||[]){const im=docImgs(f);if(!im.length){h+=`<div class="pmuted">Attached separately: ${esc(f.name||'file')}</div>`;continue}
+      for(const pid of im)h+=`<div style="break-inside:avoid;page-break-inside:avoid;margin:0 0 10px"><img src="${await photoURL(pid)}" alt="${esc(f.name||'')}" style="display:block;max-width:100%;max-height:8.4in;margin:0 auto;border:1px solid #d5dbe2"></div>`}}
+  return h}
+async function vDocs(){const i=S.insp,L=i.docs||[];
+  return topbar('Additional information',i.info.address||'')+`<main>
+  <div class="muted">Add lab results, county records or anything else that came in after the inspection. Notes, photos and PDF pages go at the end of the Word and PDF reports.</div>
+  ${L.map((d,k)=>`<div class="card">
+   <label class="f">Title<input type="text" data-docf="title" data-ix="${k}" value="${esc(d.title||'')}" placeholder="Water sample results"></label>
+   <div class="qchips">${DOCKINDS.map(t=>`<button type="button" class="qchip${d.title===t?' on':''}" data-a="doctitle" data-ix="${k}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+   <label class="f">Notes or summary (optional)<textarea data-docf="note" data-ix="${k}" rows="4" placeholder="For example: Coliform bacteria absent. Nitrate 2.1 mg/L (limit 10 mg/L).">${esc(d.note||'')}</textarea></label>
+   ${(d.files||[]).map((f,fi)=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow" style="min-width:0;overflow-wrap:anywhere">${/pdf/.test(f.type||'')?'&#128196;':'&#128247;'} ${esc(f.name||'File')}<br><span class="muted">${f.pages&&f.pages.length?`${f.pages.length} page${f.pages.length>1?'s':''} in the report`:/^image\//.test(f.type||'')?'Photo in the report':'Listed in the report, pages not added yet'}</span></span>
+     <button type="button" class="btn small" data-a="docopen" data-ix="${k}" data-fi="${fi}">Open</button><button type="button" class="btn small danger" data-a="docfdel" data-ix="${k}" data-fi="${fi}">Remove</button></div>`).join('')}
+   ${(d.files||[]).some(f=>/pdf/.test(f.type||'')&&!(f.pages&&f.pages.length))?`<div class="banner">This PDF's pages could not be added to the report. <button type="button" class="linkbtn" data-a="docpages" data-ix="${k}">Try again now</button></div>`:''}
+   <label class="btn" style="text-align:center">+ Add PDF or photo<input type="file" accept="image/*,application/pdf" multiple data-docfile="${k}" style="display:none"></label>
+   <label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-docrep="${k}" ${d.inReport!==false?'checked':''}> Put this in the report</label>
+   <button type="button" class="btn danger small" data-a="docdel" data-ix="${k}" style="align-self:flex-start">Delete</button></div>`).join('')}
+  <button class="btn block${L.length?'':' primary'}" data-a="docadd">+ Add information or document</button>
+  <button class="btn block${L.length?' primary':''}" data-a="back">Done</button></main>`}
 /* ---------- Pre-inspection agreement with signature ---------- */
+/* Several agreements: the standard one (REP.agreement) plus extra ones in REP.agreements [{id,name,text,svcs:[service ids]}].
+   A job uses the agreement tied to each of its services, and the standard one for any other service. If a job needs more than one,
+   the client signs them together as one document. A job (agreeIds) or an inspection (agreement.aids) can pick by hand instead. */
+const AGS=()=>[{id:'std',name:'Standard agreement',text:REP.agreement},...(REP.agreements||[])];
+const agById=id=>AGS().find(a=>a.id===id);
+const agIdsForJob=j=>{let ids=((j&&j.agreeIds)||[]).filter(agById);if(ids.length)return ids;ids=[];
+  for(const x of (j&&j.services)||[]){const a=(REP.agreements||[]).find(a=>(a.svcs||[]).includes(x.id)),id=a?a.id:'std';if(!ids.includes(id))ids.push(id)}return ids.length?ids:['std']};
+const agText=ids=>ids.map(agById).filter(Boolean).map(a=>a.text).join('\n\n');
+async function agIdsForInsp(i){const a=((i.agreement||{}).aids||[]).filter(agById);if(a.length)return a;const j=i.jobId?await DB.get('jobs',i.jobId):null;return j?agIdsForJob(j):['std']}
+const agChips=(ids,act)=>(REP.agreements||[]).length?`<div class="qchips">${AGS().map(a=>`<button type="button" class="qchip${ids.includes(a.id)?' on':''}" data-a="${act}" data-id="${a.id}">${esc(a.name||'(no name)')}</button>`).join('')}</div>`:'';
 const agreeFill=(txt,i,fee)=>String(txt||'').replace(/\{(client|address|date|fee|company|inspector)\}/g,(m,k)=>({client:i.info.client||'the Client',address:[i.info.address,i.info.city].filter(Boolean).join(', ')||'the property',
   date:fmtDate(i.info.date)||'the inspection date',fee:fee||REP.fee||'as agreed',company:REP.company||REP.inspectorName||'the Inspector',inspector:i.info.inspector||REP.inspectorName||'the Inspector'})[k]);
 async function agreeHTML(i){const g=i.agreement;if(!g||!g.signedAt)return '';
@@ -3152,10 +3388,11 @@ async function vAgree(){const i=S.insp,g=i.agreement||{};
   if(g.signedAt)return topbar('Agreement',i.info.address||'')+`<main><div class="card"><span class="pill ok" style="align-self:flex-start">Signed</span>${await agreeHTML(i)}</div>
     <label class="row card" style="gap:8px;flex-direction:row;align-items:center"><input type="checkbox" data-agattach ${g.attach?'checked':''}> Add the signed agreement to the end of the Word and PDF reports</label>
     <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="agpdf">Save agreement as PDF</button>'}<button class="btn grow danger" data-a="agreset">Remove signature</button></div></main>`;
-  const fee=g.fee!=null?g.fee:(REP.fee||'');
+  const fee=g.fee!=null?g.fee:(REP.fee||''),aids=await agIdsForInsp(i);S.agIds=aids;
   return topbar('Agreement',i.info.address||'')+`<main>
+   ${(REP.agreements||[]).length?`<div class="card"><b>Which agreement</b>${agChips(aids,'agpick')}<div class="muted">Pick more than one and the client signs them together.</div></div>`:''}
    <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label></div>
-   <div class="card agtext" id="agtext">${agreeFill(REP.agreement,i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
+   <div class="card agtext" id="agtext">${agreeFill(agText(aids),i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
    <div class="card"><label class="f">Client name (printed)<input type="text" id="ag_name" value="${esc(g.name||i.info.client||'')}" autocomplete="off"></label>
     <div class="muted">Client signs with a finger in the box below</div><canvas id="agsig" class="sigpad" aria-label="Signature pad"></canvas>
     <div class="row"><button class="btn grow" data-a="agclear">Clear</button><button class="btn primary grow" data-a="agsign">Sign agreement</button></div></div>
@@ -3337,6 +3574,9 @@ $app.addEventListener('click',async e=>{
   case 'mfdone':delete S.insp.mergeFlags;await saveInsp();await rerender();toast('Marked as checked');break;
   case 'info':go('info');break;
   case 'report':go('report');break;
+  case 'iclsel':{const x=(S.clm||[])[+b.dataset.ix];if(!x)break;
+    for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
+    if(S.view==='info')saveInspSoon();const el=document.getElementById('clsugg');if(el)el.innerHTML='';toast('Filled in '+x.name);break}
   case 'mic':{if(!SRec){toast('Voice typing is not available in this browser');break}const id=b.dataset.t;if(VOICE.t===id&&VOICE.rec){VOICE.stop();break}VOICE.start(id);break}
   case 'nextun':await saveInsp();await nextUnrated(b.dataset.item);break;
   case 'prevadd':{const it=findItem(b.dataset.item),p=(it.prev||[])[+b.dataset.pi];if(!p)break;it.picked=it.picked||[];const ix=it.picked.findIndex(x=>x.text===p.text);
@@ -3452,8 +3692,10 @@ $app.addEventListener('click',async e=>{
     if(r){Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz});S.tpl.design=D;await rerender()}break}
   case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
   case 'dzreset':S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
-  case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
+  case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;const ord=S.tpl.sections.map(x=>x.id);if(cur.sections.every(x=>ord.includes(x.id)))cur.sections.sort((p,q)=>ord.indexOf(p.id)-ord.indexOf(q.id));await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
   case 'sync':Sync.loadGIS().catch(()=>{});go('sync');break;
+  case 'uimode':{localSet('uimode',b.dataset.v);applyTheme();await rerender();break}
+  case 'uitheme':{localSet('uitheme',b.dataset.v);applyTheme();await rerender();break}
   case 'uiz':{let z=b.dataset.z?+b.dataset.z:UIZ[Math.max(0,Math.min(UIZ.length-1,UIZ.indexOf(uiZoom())+ +b.dataset.v))];localSet('uizoom',String(z));applyZoom();await rerender();toast('Display size '+z+'%');break}
   case 'photoq':localSet('photoq',b.dataset.v);render();toast(`New photos: ${pq().l}`);break;
   case 'syncon':{const el=document.getElementById('gcid');if(el){const v=el.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');return}localSet('gcid',v)}
@@ -3484,12 +3726,29 @@ $app.addEventListener('click',async e=>{
   case 'bkpick':try{const h=await BK.choose();toast('Backups will be saved to “'+h.name+'”');render()}catch(e){if(e.name!=='AbortError')toast('Could not use that folder: '+e.message)}break;
   case 'bkresume':try{await BK.resume();render()}catch(e){toast('Backup failed: '+e.message)}break;
   case 'agree':go('agree');break;
+  case 'secnp':{const D=designFrom(S.tpl);D.np={...(D.np||{}),[b.dataset.n]:b.dataset.v==='1'};S.tpl.design=D;OPEN.add('dzflow');await rerender();break}
+  case 'flup':case 'mv':{const k=a==='mv'?b.dataset.mvk:'flup',L=mvList(k,b.dataset);if(!L)break;const n=L.a.length,ix=L.ix;let to;
+    if(a==='flup')to=ix-1;else if(b.dataset.dir==='1')to=ix+2;else{to=await moveDlg(L.nm(L.a[ix]),L.a.map(L.nm),ix);if(to==null)break}
+    if(a==='flup'){if(ix<=0)break;moveIn(L.a,ix,ix-1)}else{if(to<0||to>n||(b.dataset.dir==='1'&&ix>=n-1))break;moveIn(L.a,ix,to)}
+    await L.save();break}
+  case 'docs':go('docs');break;
+  case 'docadd':{S.insp.docs=S.insp.docs||[];S.insp.docs.push({id:uid(),title:'',note:'',inReport:true,files:[],at:Date.now()});await saveInsp();await rerender();break}
+  case 'doctitle':{S.insp.docs[+b.dataset.ix].title=b.dataset.v;await saveInsp();await rerender();break}
+  case 'docopen':{const f=S.insp.docs[+b.dataset.ix].files[+b.dataset.fi],ph=await DB.get('photos',f.pid);if(!ph){toast('This file is not on this device');break}window.open(URL.createObjectURL(new Blob([ph.blob],{type:f.type||ph.blob.type})),'_blank');break}
+  case 'docfdel':{const d=S.insp.docs[+b.dataset.ix],f=d.files[+b.dataset.fi];if(!(await ask(`Remove ${f.name||'this file'}?`,'Remove')))break;for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);d.files.splice(+b.dataset.fi,1);await saveInsp();await rerender();break}
+  case 'docdel':{const d=S.insp.docs[+b.dataset.ix];if(!(await ask(`Delete "${d.title||'this item'}" and its files?`,'Delete')))break;for(const f of d.files||[])for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);S.insp.docs.splice(+b.dataset.ix,1);await saveInsp();await rerender();break}
+  case 'docpages':{const d=S.insp.docs[+b.dataset.ix];let ok=0,bad=0;for(const f of d.files||[])if(/pdf/.test(f.type||'')&&!(f.pages&&f.pages.length)){if(await docMakePages(f))ok++;else bad++}await saveInsp();await rerender();toast(bad?'Could not read this PDF. It may be damaged or password protected.':'PDF pages added to the report');break}
+  case 'agxadd':{REP.agreements=REP.agreements||[];REP.agreements.push({id:'ag-'+uid(),name:'',text:REP.agreement,svcs:[]});saveRepSoon();await rerender();toast('Added. It starts as a copy of the standard agreement.');break}
+  case 'agxsvc':{const a=REP.agreements[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.agreements)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
+  case 'agxdel':{const a=REP.agreements[+b.dataset.ix];if(!(await ask(`Delete "${a.name||'this agreement'}"? Agreements clients already signed keep their wording.`,'Delete')))break;REP.agreements.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
+  case 'agpick':{const cur=[...(S.agIds||['std'])],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);
+    S.insp.agreement={...(S.insp.agreement||{}),aids:AGS().map(a=>a.id).filter(x=>cur.includes(x))};const fe=document.getElementById('ag_fee');if(fe)S.insp.agreement.fee=fe.value.trim();await saveInsp();render();break}
   case 'agclear':{const cv=document.getElementById('agsig');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false;break}
   case 'agsign':{const cv=document.getElementById('agsig'),name=document.getElementById('ag_name').value.trim(),fee=document.getElementById('ag_fee').value.trim();
     if(!name){toast('Type the client\'s name first');return}if(!cv._ink){toast('Have the client sign in the box first');return}
     const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const ox=out.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0);
     const blob=await new Promise(r=>out.toBlob(r,'image/png'));const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
-    S.insp.agreement={text:agreeFill(REP.agreement,S.insp,fee),name,fee,sig:id,signedAt:Date.now(),attach:true};if(!S.insp.info.client){S.insp.info.client=name}
+    S.insp.agreement={text:agreeFill(agText(await agIdsForInsp(S.insp)),S.insp,fee),aids:(S.insp.agreement||{}).aids,name,fee,sig:id,signedAt:Date.now(),attach:true};if(!S.insp.info.client){S.insp.info.client=name}
     await saveInsp();jobAgreeSync(S.insp);render();toast('Agreement signed and saved with this inspection');break}
   case 'agreset':if(await ask('Remove the signature? The client will need to sign again.','Remove')){const g=S.insp.agreement;if(g&&g.sig)await DB.del('photos',g.sig);S.insp.agreement={fee:g&&g.fee};await saveInsp();jobAgreeSync(S.insp);render()}break;
   case 'agpdf':{const i=S.insp;await printDoc({html:`<div class="paper pdfdoc" style="font-size:11pt"><div class="pco" style="text-align:center;margin-bottom:10px">${esc((REP.company||'').toUpperCase())}</div>${await agreeHTML(i)}</div>`,
@@ -3584,16 +3843,20 @@ $app.addEventListener('change',e=>{const t=e.target;if(t.dataset.rtefont===undef
   if(!ed||!f){if(f)toast('Select some words first');return}try{document.execCommand('styleWithCSS',false,true)}catch(x){}document.execCommand('fontName',false,f);rteSave(ed)},true);
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.rteed){rteSave(t);return}
-  if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(REP.agreement,S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
+  if(d.docf!==undefined){const x=(S.insp.docs||[])[+d.ix];if(x){x[d.docf]=t.value;saveInspSoon()}return}
+  if(d.dzt!==undefined){const D=designFrom(S.tpl);D[d.dzt]=t.value;S.tpl.design=D;return}
+  if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(agText(S.agIds||['std']),S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
   if(d.csearch!==undefined){S.csq={id:S.insp.sections[S.sec].id,q:t.value};filterCmts(t.value);return}
   if(d.tsearch!==undefined){tplSearch(+d.tsearch,t.value);return}
   if(S.view==='tpl')tplPreviewSoon();
   if(d.info&&S.view==='info')t.classList.toggle('blank',!t.value.trim());
   if(d.info&&e.isTrusted){const r=document.getElementById('fo_'+d.info);if(r)r.innerHTML=chipRow(d.info,t.value)}
+  if(d.info==='client'&&e.isTrusted){clearTimeout(S.clT);S.clT=setTimeout(()=>clientSugg(t.value),150)}
   if(d.note){findItem(d.note).notes=t.value;saveInspSoon()}
   else if(d.pk){const [iid,pid]=d.pk.split(':');const p=(findItem(iid).picked||[]).find(x=>x.id===pid);if(p){p.text=t.value;saveInspSoon()}}
   else if(d.gnotes!==undefined){S.insp.notes=t.value;saveInspSoon()}
   else if(d.info&&S.view==='info'){S.insp.info[d.info]=t.value;saveInspSoon()}
+  else if(d.agx!==undefined){const a=(REP.agreements||[])[+d.agx];if(a){a[d.agf]=t.value;saveRepSoon()}}
   else if(d.rs){REP[d.rs]=t.value;saveRepSoon()}
   else if(d.tlk){const [si,li,k]=d.tlk.split(':');S.tpl.sections[+si].links[+li][k]=t.value}
   else if(d.tov){const o=S.tpl.overview=S.tpl.overview||{};o[d.tov]=t.value}
@@ -3620,6 +3883,12 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.allinsp!==undefined){localSet('allinsp',t.checked?'1':'');if(t.checked){const m=await ARCH.map();for(const k of Object.keys(m))if(m[k].o)delete m[k];await ARCH.save(m);toast('Other inspectors\' inspections will download at the next sync')}else toast('Other inspectors\' inspections will be removed from this device at the next sync');Sync.soon(1000);return}
   if(t.dataset.keepdays!==undefined){localSet('keepdays',t.value);toast(+t.value?'Saved. Older inspections are removed after the next sync.':'Saved. Everything stays on this device.');if(+t.value)Sync.soon(1000);return}
   if(t.dataset.walk!==undefined){const D=designFrom(S.tpl);D.walk=t.checked;S.tpl.design=D;OPEN.add('tov');await rerender();return}
+  if(t.dataset.docrep!==undefined){S.insp.docs[+t.dataset.docrep].inReport=t.checked;await saveInsp();toast(t.checked?'Will be in the report':'Left out of the report');return}
+  if(t.dataset.docfile!==undefined){const d=S.insp.docs[+t.dataset.docfile],fl=[...t.files];t.value='';let off=0;
+    for(const file of fl){const id=uid(),pdf=/pdf/i.test(file.type)||/\.pdf$/i.test(file.name);const blob=pdf?file:await shrinkImage(file,2000,.85);
+      await DB.put('photos',{id,blob,inspectionId:S.insp.id,doc:1});const f={pid:id,name:file.name,type:pdf?'application/pdf':(blob.type||'image/jpeg')};d.files=d.files||[];d.files.push(f);
+      if(pdf&&!(await docMakePages(f)))off++}
+    await saveInsp();await rerender();toast(off?'Saved, but the PDF pages could not be added to the report. The file may be damaged or password protected.':fl.length>1?`${fl.length} files added`:'File added');return}
   if(t.dataset.agattach!==undefined){S.insp.agreement.attach=t.checked;await saveInsp();toast(t.checked?'Agreement will be added to reports':'Agreement left out of reports');return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
@@ -3695,6 +3964,7 @@ async function seedExample(tpl){
   let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
   let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
   if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',{...makePreDrywallTemplate(),_u:1},true)}catch(e){}localSet('pd-added','1')}
+  if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
