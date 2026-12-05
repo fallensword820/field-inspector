@@ -1,0 +1,36 @@
+// Builds the TEST (beta) copy of the app into ./docs/beta from src/app.html.
+// It is a separate app at /field-inspector/beta/: its own data (database, settings), its own offline cache and its own home-screen icon,
+// so testing it never touches the live app or its data. The live app (./docs) is only rebuilt by build.mjs, after approval.
+import fs from 'fs';
+let app=fs.readFileSync('src/app.html','utf8').replace("/*SIGN_GS*/''",()=>JSON.stringify(fs.readFileSync('src/signing.gs','utf8')).replace(/<\//g,'<\\/'));
+const sub=(a,b)=>{if(!app.includes(a))throw new Error('beta build: not found: '+a);app=app.split(a).join(b)};
+sub("indexedDB.open('field-inspector',","indexedDB.open('field-inspector-beta',");
+sub("localStorage.getItem('fi_'","localStorage.getItem('fib_'");sub("localStorage.setItem('fi_'","localStorage.setItem('fib_'");
+sub("<title>Field Inspector</title>","<title>Field Inspector TEST</title>");
+const V=Date.now().toString(36),stamp=new Date().toLocaleString('en-US',{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short'});
+const banner=`<div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built ${stamp}) · separate data · not the live app · don't connect it to the company Google account</div>`;
+const D='docs/beta';fs.mkdirSync(D+'/vendor',{recursive:true});fs.mkdirSync(D+'/refs',{recursive:true});
+const head=`<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b3261e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+</head><body>${banner}`;
+const tail=`<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}));</script></body></html>`;
+fs.writeFileSync(D+'/index.html',head+app+tail);
+fs.copyFileSync('vendor/docx.js',D+'/vendor/docx.js');
+for(const f of fs.readdirSync('src/refs'))fs.copyFileSync('src/refs/'+f,D+'/refs/'+f);
+for(const f of ['icon-192.png','icon-512.png'])fs.copyFileSync('assets/'+f,D+'/'+f);
+fs.writeFileSync(D+'/manifest.webmanifest',JSON.stringify({id:'./',name:'Field Inspector TEST',short_name:'Inspector TEST',start_url:'./',scope:'./',display:'standalone',background_color:'#eef1f4',theme_color:'#b3261e',
+ icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]},null,1));
+// Own cache prefix, and it only ever deletes its own old caches (never the live app's)
+fs.writeFileSync(D+'/sw.js',`const C='fib-${V}';const FILES=${JSON.stringify(['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','vendor/docx.js',...fs.readdirSync('src/refs').map(f=>'refs/'+f)])};
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('fib-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
+ e.respondWith(caches.match(e.request,{ignoreSearch:true,cacheName:C}).then(r=>{
+  const net=fetch(e.request).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp))}return res}).catch(()=>r);
+  return r||net;}))});
+`);
+console.log('beta built',V);
