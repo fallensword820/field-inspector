@@ -681,7 +681,10 @@ const pdLinks=name=>(PD_LINKS[name]||[]).map(chLink);
 const secLinks=s=>s.links||((S.insp&&S.insp.library||[]).find(x=>x.name===baseName(s))||{}).links||(S.insp&&/pre-?drywall/i.test(S.insp.templateName||'')?pdLinks(baseName(s)):[]);
 const linkA=(l,txt)=>`<a class="codelink" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(txt||l.t||l.u)} &#8599;</a>`;
 /* New inspection item from a template item */
-const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:[],photos:[],mat:[],mats:ti.mats?[...ti.mats]:undefined,comments:[...(ti.comments||[])]});
+/* Default comment (c.def, one per item, set in the template): pre-selected on new inspections and removed (auto) when another comment is picked */
+const defPick=ti=>(ti.comments||[]).map(cm).filter(c=>c.def&&c.t).slice(0,1).map(c=>({id:uid(),text:c.t,...sty(c),auto:true}));
+const dropAuto=it=>{it.picked=(it.picked||[]).filter(p=>!p.auto)};
+const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:[],mats:ti.mats?[...ti.mats]:undefined,comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>({id:uid(),name:name||ts.name,base:ts.name,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))});
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
 const MATS={
@@ -1375,7 +1378,8 @@ async function vSection(){
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
-     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div></details>`:''}
+     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div>
+      <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default comment<select data-defc="${it.id}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label></details>`:''}
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
        ${S.lbls.length?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
@@ -1725,9 +1729,9 @@ function vTplEditSync(){
     <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin:-2px 0 4px 4px"><input type="checkbox" data-ttable="${si}" ${s.table?'checked':''}> Print as a table (item on the left, answer on the right)</label>
     ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
     ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">Material / type options (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>
-      <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b>
+      <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment.</div>
       ${(it.comments||[]).map((c,ci)=>`<div class="tcrow" style="padding-left:0"><textarea id="tc_${it.id}_${ci}" rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-tc="${si}:${ii}:${ci}" style="${styleCSS(c)}">${esc(c.t)}</textarea>
-        <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button></div></div>`).join('')}
+        <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" data-a="tcdef" data-k="${si}:${ii}:${ci}" aria-label="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}" aria-pressed="${!!c.def}" title="Default comment: pre-selected on new reports" style="${c.def?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">${c.def?'&#9733;':'&#9734;'}</button><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button></div></div>`).join('')}
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
       <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}`).join('')}
     <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
@@ -3033,6 +3037,11 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}
   if(d.libfill!==undefined&&t.value&&S.lib){const tp=await DB.get('templates',t.value);let n=0;for(const sc of tp.sections)for(const it of sc.items)if((it.comments||[]).length)n+=libAdd(S.lib,`${sc.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(S.lib);await rerender();toast(`${n} comment${n===1?'':'s'} added to the library from ${tp.name}`);return}
+  if(d.defc!==undefined&&S.insp){const it=findItem(d.defc);if(!it)return;const L=(it.comments||[]).map(cm),pick=t.value===''?null:L[+t.value];
+    for(const c of L)if(c.def&&c!==pick)await libApply(it,c.t,x=>{delete x.def});if(pick)await libApply(it,pick.t,x=>{x.def=true});
+    if(pick&&!(it.picked||[]).length)it.picked=[{id:uid(),text:pick.t,...sty(pick),auto:true}];
+    const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);await saveInsp();await rerender();
+    toast(pick?(tp&&tp.locked?'Default set for this report. The template is a locked master, so it was not changed.':'Default comment set. New reports start with it selected.'):'No default comment for this item');return}
   if(d.dauto!==undefined){const x=OFF.discounts[+d.dauto];if(x){if(t.checked)x.auto='return';else delete x.auto;await saveOff()}return}
   if(d.smods!==undefined){const x=OFF.services[+d.smods];if(x){if(t.checked)delete x.mods;else x.mods=false;await saveOff()}return}
   if(d.myinsp!==undefined){localSet('myinsp',d.myinsp);localSet('mestaff','');toast('New jobs on this device start with this inspector');return}
@@ -3828,7 +3837,7 @@ $app.addEventListener('click',async e=>{
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;s.name=n;await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
     const ix=it.picked.findIndex(p=>p.text===c.t);
-    if(ix>=0)it.picked.splice(ix,1);else{it.picked.push({id:uid(),text:c.t,...sty(c)});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);it.picked.push({id:uid(),text:c.t,...sty(c)});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
     await saveInsp();await rerender();break}
   case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -3844,7 +3853,7 @@ $app.addEventListener('click',async e=>{
     document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;o.remove();if(!t)return;
       const r=await styleDialog({},{text:t,title:'Pick a style (optional)'})||{};
-      (it.picked=it.picked||[]).push({id:uid(),text:t,...sty(r)});
+      dropAuto(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...sty(r)});
       if(lib)await libApply(it,t,x=>{Object.assign(x,sty(r));x.uses=(x.uses||0)+1},true);
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
   case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
@@ -3890,6 +3899,7 @@ $app.addEventListener('click',async e=>{
   case 'syncnow':if(!Sync.token()){try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
   case 'corder':localSet('cmtorder',b.dataset.v);render();toast(b.dataset.v==='used'?'Most used comments will show first':'Comments will follow your template order');break;
+  case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;const was=!!cm(L[ci]).def;L.forEach((x,k)=>{L[k]=cm(x);delete L[k].def});if(!was)L[ci].def=true;render();toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
   case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',uses:0});render();
     const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);el&&el.focus();break}
   case 'tcdel':case 'tcup':case 'tcstyle':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;
