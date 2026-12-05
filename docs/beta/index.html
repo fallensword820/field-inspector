@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 9:29 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 9:44 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1401,7 +1401,7 @@ const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v)});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
-const DESIGN0={cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
+const DESIGN0={coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
@@ -1502,6 +1502,14 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
   return topbar('Report design & layout',t.name)+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Applies to every report made from this template, including inspections already started. Changes show in the preview right away.</div>
   <div class="card"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button></div></div>
+  <div class="card"><b>Pages in this report</b><div class="muted">Turn whole pages or parts on or off for reports made from this template (for example, a septic report without the home inspection overview).</div>
+   <div class="muted">Cover page</div>${seg('coverOn',[['true','Include cover'],['false','Leave it out']])}
+   <div class="muted">Overview page</div>${seg('ovOn',[['true','Include overview'],['false','Leave it out']])}
+   ${D.ovOn?`<label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(D.ovTitle||'')}" placeholder="Inspection Overview"></label>
+   <div class="muted">Opening text (edit the words in Edit templates, Inspection overview page)</div>${seg('ovIntro',[['true','Show it'],['false','Leave it out']])}
+   <div class="muted">Property information table</div>${seg('ovProp',[['true','Show it'],['false','Leave it out']])}
+   <div class="muted">"How items are rated" table</div>${seg('ovRate',[['true','Show it'],['false','Leave it out']])}`:''}
+   <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}</div>
   <div class="card"><b>Cover page (page 1)</b><div class="muted">Only these parts print on the cover. Tick to show, ↑ to move up, and set each one's alignment, size and space above it.</div>
    ${cvOf(D).map((x,ix)=>{const sel=(f,opts)=>`<select data-cv="${ix}:${f}" aria-label="${CVK[x.k]} ${f}" style="width:auto;padding:5px 6px;font-size:13px">${opts.map(([v,l])=>`<option value="${v}" ${String(x[f])===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
      return `<div class="cvrow"><div class="row" style="gap:8px;align-items:center"><label class="row grow" style="gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-cvon="${ix}" ${x.on?'checked':''}> ${ix+1}. ${CVK[x.k]}</label><button class="mini" data-a="cvup" data-ix="${ix}" aria-label="Move ${CVK[x.k]} up" ${ix?'':'disabled'}>&#8593;</button></div>
@@ -1532,7 +1540,6 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
    <div class="muted">Section header photo size</div>${seg('hph',Object.entries(HPH).map(([k,v])=>[k,v.l]))}
    <div class="muted">Final walk-through note on page 2</div>${seg('walk',[['true','Show it'],['false','Leave it out']])}
-   <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
    <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}
    <div class="muted">Receipt (from the scheduled job)</div><select data-dzsel="rcptPos" aria-label="Where the receipt goes in the report">${RCPOS(t).map(([v,l])=>`<option value="${esc(v)}" ${D.rcptPos===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
    <div class="muted">Prints the job's receipt on its own page at that spot. On each job, under Payment, you choose which receipts go in. <button class="linkbtn" data-a="o-rcset">Receipt design</button></div></div>
@@ -1550,9 +1557,9 @@ async function vReport(){
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
-  <div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>
-  <h4>Inspection overview</h4><div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>${ovr}
-  ${D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
+  ${D.coverOn?`<div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>`:'<div class="muted">No cover page (turned off in this template\'s Report design).</div>'}
+  ${D.ovOn?`<h4>${esc(D.ovTitle||'Inspection overview')}</h4>${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
+  ${D.ovOn&&D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RATINGS.map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
   ${flagged.length?`<div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
@@ -2305,7 +2312,7 @@ async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='te
    <div class="row"><button class="btn primary grow" data-a="o-csave">Save</button>${S.contactNew?'':'<button class="btn danger" data-a="o-cdel">Delete</button>'}</div></main>`}
 
 /* Office settings */
-function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
+async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
   const ex=[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');
   return oTop('Office settings')+`<main>
   <div class="card"><b>Company Google account</b>
@@ -2336,6 +2343,7 @@ function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}
   <div class="card"><b>Services and prices</b><div class="muted">Tap these when booking. You can still change a price on any job.</div>
    ${OFF.services.map((x,ix)=>`<div class="svc"><input type="text" class="grow" data-off="services.${ix}.name" value="${esc(x.name)}" placeholder="Service" aria-label="Service name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-off="services.${ix}.price" data-num value="${esc(x.price)}" style="width:100px" aria-label="Price"><button class="mini" data-a="o-sup" data-ix="${ix}" aria-label="Move up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="o-sdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>
     <label class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px"><input type="checkbox" data-smods="${ix}" ${x.mods!==false?'checked':''}> Add the home age and size add-ons when booked</label>
+    <label class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px;align-items:center">Inspection template<select data-off="services.${ix}.tpl" style="width:auto;padding:4px 6px;font-size:13px" aria-label="Template for ${esc(x.name)}"><option value="">Ask when starting</option>${TPLS.map(t=>`<option value="${t.id}" ${x.tpl===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
     <div class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px;flex-wrap:wrap"><label class="row" style="gap:6px"><input type="checkbox" data-spick="${ix}" ${svcPick(x)?'checked':''}> Needs a pickup visit</label>${svcPick(x)?`<input type="number" inputmode="numeric" data-off="services.${ix}.pickup" data-num value="${esc(svcPick(x))}" style="width:70px" aria-label="Hours until pickup"> hours after the start`:''}</div>`).join('')}
    <button class="btn block" data-a="o-sadd">+ Add service</button></div>
   <div class="card"><b>Travel fee by distance</b>${o('address','Office address (miles are measured from here)','text','123 Main St, Town, IN 46000')}
@@ -2680,7 +2688,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-startinsp':case 'o-signnow':{if(S.jobDirty&&!(await saveJob()))break;
     let insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);
     if(!insp){const tpls=(await DB.all('templates')).sort((x,y)=>x.name.localeCompare(y.name));let t=tpls[0];
-      if(tpls.length>1){const guess=(j.services||[]).some(x=>/drywall/i.test(x.name))?tpls.find(x=>/drywall/i.test(x.name)):tpls.find(x=>x.id==='tpl-standard');
+      if(tpls.length>1){const byS=(j.services||[]).map(x=>(OFF.services.find(y=>y.id===x.id)||{}).tpl).map(id=>id&&tpls.find(x=>x.id===id)).filter(Boolean),guess=byS[0]||((j.services||[]).some(x=>/drywall/i.test(x.name))?tpls.find(x=>/drywall/i.test(x.name)):tpls.find(x=>x.id==='tpl-standard'));
         t=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>Start the inspection</b><label class="f">Template<select id="si_t">${tpls.map(x=>`<option value="${x.id}" ${guess&&guess.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
           <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Start</button></div></form>`;document.body.appendChild(o);
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
@@ -3058,22 +3066,23 @@ async function exportWord(insp){
   const RC=await reportRcpts(insp,D);const rcW=async()=>{const out=[];if(!RC)return out;for(const id of RC.ids)out.push(new Paragraph({pageBreakBefore:true,spacing:{after:0},children:[]}),...await rcptDocx(RC.j,id));return out};
   /* ---- Page 2: overview ---- */
   const OV=await overviewOf(insp);
-  const body=[band('Inspection Overview'),...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}))];
+  const body=[];if(D.ovOn){body.push(band(D.ovTitle||'Inspection Overview'));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
     if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
-  body.push(
+  if(D.ovProp)body.push(
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'Property information',color:NAVY})]}),
     kvTable([['Address',addr],['Client',inf.client]].filter(x=>x[1])),new Paragraph({spacing:{after:0},children:[]}),
-    kv4([['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1])),
+    kv4([['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1])));
+  if(D.ovRate)body.push(
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'How items are rated',color:NAVY})]}),
     kv4([['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.'],['Not inspected','Not inspected due to access, conditions or scope. Reason given in the comments.'],['Not present','Not present at this property.']]));
   if(D.walk&&OV.walkthrough.trim())body.push(new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
     border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
-    children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]}));
+    children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]}));}
 
   if(RC&&RC.pos==='overview')body.push(...await rcW());
   /* ---- Summary (can be turned off in Report design) ---- */
-  if(D.summary){body.push(band('Summary',{pageBreakBefore:true}),P(RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
+  if(D.summary){body.push(band('Summary',{pageBreakBefore:body.length>0}),P(RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
   for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){
     const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);
     if(!list.length)continue;
@@ -3086,7 +3095,7 @@ async function exportWord(insp){
   if(RC&&RC.pos==='summary')body.push(...await rcW());
   /* ---- Sections ---- */
   for(const s of insp.sections){
-    body.push(band(s.name,{pageBreakBefore:D.newPage},secHS(s,D)));const IH=itemHS(s,D);
+    body.push(band(s.name,{pageBreakBefore:D.newPage&&body.length>0},secHS(s,D)));const IH=itemHS(s,D);
     {const hp=headPid(s,D);const ph=hp&&await DB.get('photos',hp);const z=HPH[D.hph||'M'];if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:200},children:[await fit(ph.blob,z.w,z.h)]}))}
     const on=(s.refs||[]).filter(x=>!x.off),rph=on.filter(x=>x.pid),rtx=on.filter(x=>!x.pid&&(x.caption||'').trim());
     const refBlock=async()=>{if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:Z(24)})]})];
@@ -3136,7 +3145,7 @@ async function exportWord(insp){
   const page={margin:{top:1080,bottom:1080,left:1080,right:1080}};
   const doc=new Document({creator:inspectorName||'Field Inspector',title:'Home Inspection Report',
     styles:{default:{document:{run:{font:'Calibri',size:Z(22),color:INK}}}},
-    sections:[{properties:{page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover},{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});
+    sections:[...(D.coverOn?[{properties:{page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});
   WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
   const blob=await Packer.toBlob(doc);WP.set(100,'Done');WP.close();
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
@@ -3164,12 +3173,12 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
   const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;
   const contact=[insp_&&`Inspector: ${insp_}`,licOf(insp_)&&`License #${licOf(insp_)}`,REP.phone,REP.email,REP.website].filter(Boolean);
-  let h=await coverHTML(inf,insp.cover,D);const RC=await reportRcpts(insp,D);
+  let h=D.coverOn?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D);
   const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  h+=`<section class="pbreak">${bandHTML('Inspection Overview',D)}<div class="prich">${runsHTML(OV.introR)}</div>${ovr}
-    ${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}
-    ${h2('How items are rated')}${kv4(RATE_DEF)}
+  if(D.ovOn)h+=`<section class="pbreak">${bandHTML(D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
+    ${D.ovProp?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
+    ${D.ovRate?`${h2('How items are rated')}${kv4(RATE_DEF)}`:''}
     ${D.walk&&OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
   if(RC&&RC.pos==='overview')h+=await rcH();
   if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);if(!list.length)continue;
@@ -3183,7 +3192,7 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   {const dh=await docsHTML(insp);if(dh)h+=`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`}
   if(insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach)h+=`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`;
   if(RC&&RC.pos==='last')h+=await rcH();
-  return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||'',hf:hfResolved(D,inf)}}
+  return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||'',hf:D.coverOn?hfResolved(D,inf):{...hfResolved(D,inf),cover:true}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
@@ -3717,6 +3726,7 @@ $app.addEventListener('change',e=>{const t=e.target;if(t.dataset.rtefont===undef
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.rteed){rteSave(t);return}
   if(d.docf!==undefined){const x=(S.insp.docs||[])[+d.ix];if(x){x[d.docf]=t.value;saveInspSoon()}return}
+  if(d.dzt!==undefined){const D=designFrom(S.tpl);D[d.dzt]=t.value;S.tpl.design=D;return}
   if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(agText(S.agIds||['std']),S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
   if(d.csearch!==undefined){S.csq={id:S.insp.sections[S.sec].id,q:t.value};filterCmts(t.value);return}
   if(d.tsearch!==undefined){tplSearch(+d.tsearch,t.value);return}
@@ -3837,7 +3847,13 @@ async function betaSeed(force){
   const put=async(s,r)=>{if(force||!(await DB.get(s,r.id)))await DB.put(s,r,true)};
   /* inspectors (added to office settings, never replacing ones you made) */
   let ch=false;for(const x of DEMO.ins){const i=OFF.inspectors.findIndex(y=>y.id===x.id);if(i<0){OFF.inspectors.push({...x});ch=true}else if(force){OFF.inspectors[i]={...x};ch=true}}
-  if(!OFF.services.some(x=>x.id==='demo-svc-septic')){OFF.services.push({id:'demo-svc-septic',name:'Septic inspection',price:350});ch=true}
+  if(!OFF.services.some(x=>x.id==='demo-svc-septic')){OFF.services.push({id:'demo-svc-septic',name:'Septic inspection',price:350,tpl:'demo-tpl-septic',mods:false});ch=true}
+  if(force||!(await DB.get('templates','demo-tpl-septic'))){const it=(n,c)=>({id:uid(),name:n,comments:c});
+    await DB.put('templates',{id:'demo-tpl-septic',name:'Septic Inspection (sample)',demo:1,design:{ovOn:true,ovTitle:'Septic System Inspection',ovProp:true,ovRate:false,summary:true},
+      overview:{intro:'This is a visual and operational inspection of the septic system on the day of the inspection. It is not a guarantee of future performance.',walkthrough:''},
+      sections:[{id:uid(),name:'Septic tank',items:[it('Tank lids and risers',['Lids and risers appeared serviceable.','Lid cracked. Recommend replacement for safety.']),it('Baffles',['Inlet and outlet baffles appeared functional.','Outlet baffle missing or deteriorated. Recommend repair by a septic contractor.']),it('Liquid level',['Liquid level appeared normal.','Liquid level high, which may mean a blocked outlet or saturated drain field.']),it('Sludge and scum',['Pumping not needed at this time.','Recommend pumping.'])]},
+        {id:uid(),name:'Distribution box',items:[it('Condition',['Distribution box appeared serviceable.','Distribution box not level. Recommend adjustment.'])]},
+        {id:uid(),name:'Drain field',items:[it('Surface',['No surfacing effluent or saturated soil noted.','Wet or soggy soil over the drain field. Recommend evaluation by a septic contractor.'])]}]},true)}
   if(!OFF.address){OFF.address='100 N Meridian St, Indianapolis, IN 46204';ch=true}if(ch)await DB.put('settings',OFF,true);
   if(force||!REP.company){Object.assign(REP,{company:'Demo Home Inspections',phone:'317-555-0100',email:'office@example.com',website:'example.com'});await DB.put('settings',{...REP,id:'report'},true)}
   REP.agreements=REP.agreements||[];const sag={id:'demo-agr-septic',name:'Septic inspection agreement',svcs:['demo-svc-septic'],

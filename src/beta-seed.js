@@ -22,7 +22,13 @@ async function betaSeed(force){
   const put=async(s,r)=>{if(force||!(await DB.get(s,r.id)))await DB.put(s,r,true)};
   /* inspectors (added to office settings, never replacing ones you made) */
   let ch=false;for(const x of DEMO.ins){const i=OFF.inspectors.findIndex(y=>y.id===x.id);if(i<0){OFF.inspectors.push({...x});ch=true}else if(force){OFF.inspectors[i]={...x};ch=true}}
-  if(!OFF.services.some(x=>x.id==='demo-svc-septic')){OFF.services.push({id:'demo-svc-septic',name:'Septic inspection',price:350});ch=true}
+  if(!OFF.services.some(x=>x.id==='demo-svc-septic')){OFF.services.push({id:'demo-svc-septic',name:'Septic inspection',price:350,tpl:'demo-tpl-septic',mods:false});ch=true}
+  if(force||!(await DB.get('templates','demo-tpl-septic'))){const it=(n,c)=>({id:uid(),name:n,comments:c});
+    await DB.put('templates',{id:'demo-tpl-septic',name:'Septic Inspection (sample)',demo:1,design:{ovOn:true,ovTitle:'Septic System Inspection',ovProp:true,ovRate:false,summary:true},
+      overview:{intro:'This is a visual and operational inspection of the septic system on the day of the inspection. It is not a guarantee of future performance.',walkthrough:''},
+      sections:[{id:uid(),name:'Septic tank',items:[it('Tank lids and risers',['Lids and risers appeared serviceable.','Lid cracked. Recommend replacement for safety.']),it('Baffles',['Inlet and outlet baffles appeared functional.','Outlet baffle missing or deteriorated. Recommend repair by a septic contractor.']),it('Liquid level',['Liquid level appeared normal.','Liquid level high, which may mean a blocked outlet or saturated drain field.']),it('Sludge and scum',['Pumping not needed at this time.','Recommend pumping.'])]},
+        {id:uid(),name:'Distribution box',items:[it('Condition',['Distribution box appeared serviceable.','Distribution box not level. Recommend adjustment.'])]},
+        {id:uid(),name:'Drain field',items:[it('Surface',['No surfacing effluent or saturated soil noted.','Wet or soggy soil over the drain field. Recommend evaluation by a septic contractor.'])]}]},true)}
   if(!OFF.address){OFF.address='100 N Meridian St, Indianapolis, IN 46204';ch=true}if(ch)await DB.put('settings',OFF,true);
   if(force||!REP.company){Object.assign(REP,{company:'Demo Home Inspections',phone:'317-555-0100',email:'office@example.com',website:'example.com'});await DB.put('settings',{...REP,id:'report'},true)}
   REP.agreements=REP.agreements||[];const sag={id:'demo-agr-septic',name:'Septic inspection agreement',svcs:['demo-svc-septic'],
