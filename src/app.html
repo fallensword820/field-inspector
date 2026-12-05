@@ -2004,7 +2004,7 @@ const CAL={
       svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
       j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
     const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
-    return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}Inspection: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
+    return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}${j.visit?'Property visit':'Inspection'}: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}},
   /* Extra inspectors on a job each get a copy of the event on their own calendar */
   async pushX(j){const want=j.status!=='cancelled'&&j.date&&!isOff(j)?jIns(j).slice(1).filter(id=>inspById(id)&&inspById(id).calId):[],X=j.evx||{};
@@ -2094,7 +2094,7 @@ function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor
   return `<button class="li jobli${cx?' cx':''}" data-a="o-job" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(j.address||'(no address)')}</div>
    <div class="muted">${[c.name,ins?ins.name:'No inspector',(j.services||[]).map(x=>x.name).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div></div>
-   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${cx?'<span class="pill na">Cancelled</span>':`<span class="count">${money(jobTotal(j))}</span>${payPill(j)}`}${!cx&&j.agree&&j.agree.at?'<span class="pill ok">Signed</span>':''}${accWarn(j)?'<span class="pill bad">Access?</span>':''}</div></button>`}
+   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${cx?'<span class="pill na">Cancelled</span>':j.visit&&!(j.services||[]).length?'<span class="pill na">Property visit</span>':`<span class="count">${money(jobTotal(j))}</span>${payPill(j)}`}${!cx&&j.agree&&j.agree.at?'<span class="pill ok">Signed</span>':''}${accWarn(j)?'<span class="pill bad">Access?</span>':''}</div></button>`}
 /* 6 + 8. Directions and the day's route */
 const navURL=a=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(a);
 const radonCount=j=>(j.services||[]).reduce((n,x)=>n+(/radon/i.test(x.name||'')?Math.max(1,+x.qty||1):0),0);
@@ -2134,7 +2134,7 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
   if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});
     let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
       cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===C.day?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
-       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}">Off ${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
+       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}">Off ${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
      <h2 id="daylist">${esc(longDay(C.day))}</h2>${tightBanner(dl)}<div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`}
@@ -2153,7 +2153,7 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
         const txt=wk?`<b>${esc(tShort(j.start))}</b>${isPick(j)?'Pickup':esc(who.split(' ').slice(-1)[0]||j.address||'')}`:`<b>${esc(tShort(j.start))} ${isPick(j)?'Radon pickup · ':''}${esc(j.address||'')}</b>${esc(who)}${ins?' · '+esc(ins.name):''}${accWarn(j)?'<i>Access not confirmed</i>':j.access&&j.access.how?`<i>${esc(accLbl(j))}${j.access.note?': '+esc(j.access.note):''}</i>`:''}`;
         const short=(+j.dur||180)<=45,line=short?`<b>${esc(tShort(j.start))} ${isPick(j)?'Pickup':''}${!wk?' · '+esc(j.address||''):''}</b>`:txt;
         const top=(a-h0*60)/60*PX+1,over=a+(+j.dur||180)>24*60,ht=Math.max(22,Math.min((+j.dur||180)/60*PX-2,H-top-1));
-        return `<button data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}</div>`}
+        return `<button data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${j.visit?'<b>VISIT</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}</div>`}
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
     body=`<div class="tg${wk?' w7':''}" style="grid-template-columns:${wk?'32px':'38px'} repeat(${days.length},minmax(0,1fr))"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}">${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
      <div>${hrs}</div>${cols}</div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap a job to open it. Tap a day to see its list. Slide left or right for the next or previous ${wk?'week':'3 days'}.</div>`}
@@ -2166,7 +2166,7 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
    <input type="search" data-calq value="${esc(C.q||'')}" placeholder="Search past and upcoming jobs: client, address, agent, phone…" aria-label="Search jobs">
    ${await calSearch(all)}
    <div id="calbody" class="calbody"${(C.q||'').trim()?' hidden':''}>${body}</div></main>
-   <nav class="stickybar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
+   <nav class="stickybar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn" data-a="o-newjob" data-visit="1" style="flex:0 0 auto">+ Visit</button><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
 /* Calendar search: every job, past and upcoming, newest first (ignores the inspector and cancelled filters so nothing is missed) */
 async function calSearch(all){const q=((S.cal&&S.cal.q)||'').trim().toLowerCase();if(!q)return '<div id="calres"></div>';
   const ws=q.split(/\s+/),t=today(),hit=all.filter(j=>isJob(j)&&ws.every(w=>(jobText(j)+' '+(j.date||'')+' '+fmtDate(j.date||'')).toLowerCase().includes(w)));
@@ -2221,9 +2221,10 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
-  return topbar(S.jobNew?(j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<main>
+  return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<main>
   ${j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
+  <label class="card row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-jvisit ${j.visit?'checked':''}> <span><b>Property visit</b><br><span class="muted">For when the client decides what they want on site. Add the services later, then untick this.</span></span></label>
   <div class="card"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}
@@ -2700,7 +2701,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-nav':calNav(+b.dataset.v);render();break;
   case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='month'}await rerender();break;
   case 'o-ifilt':{const id=b.dataset.id,i=C.hide.indexOf(id);if(i<0)C.hide.push(id);else C.hide.splice(i,1);await rerender();break}
-  case 'o-newjob':S.accNote=false;S.job=newJob(C.day&&C.day>=today()?C.day:today());S.jobNew=true;S.jobDirty=false;go('job');break;
+  case 'o-newjob':S.accNote=false;S.job=newJob(C.day&&C.day>=today()?C.day:today());if(b.dataset.visit){S.job.visit=true;S.job.services=[];S.job.dur=60}S.jobNew=true;S.jobDirty=false;go('job');break;
   case 'o-job':{if(S.view==='job'&&j){if(j.id===b.dataset.id)break;if(S.jobNew){toast(isPick(j)?'Save this pickup first':'Book this job or close it first');break}if(S.jobDirty&&!(await saveJob()))break}
     const prev=S.view==='job'&&j?j:null;S.accNote=false;S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');if(prev)S.stack[S.stack.length-1].job=prev;if(S.job.esign&&!(S.job.agree&&S.job.agree.at))ESIGN.poll(true).then(n=>{if(n&&S.view==='job')rerender()}).catch(()=>{});break}
   case 'o-jag':{const cur=[...agIdsForJob(j)],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);j.agreeIds=AGS().map(a=>a.id).filter(x=>cur.includes(x));S.jobDirty=true;await rerender();break}
@@ -2835,6 +2836,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}
 });
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+  if(d.jvisit!==undefined&&S.job){S.job.visit=t.checked;S.jobDirty=true;await rerender();return}
   if(d.ttable!==undefined){S.tpl.sections[+d.ttable].table=t.checked;toast(t.checked?'This section prints as a table':'This section prints as normal items');return}
   if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
   if(d.icolor!==undefined){await saveOff();await rerender();return}
