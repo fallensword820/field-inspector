@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 11:06 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 11:13 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1179,7 +1179,7 @@ async function vHome(){
 }
 
 async function vNew(){
-  const tpls=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));
+  const tpls=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
   return topbar('New inspection')+`<main><div class="card">
   <label class="f">Template<select id="n_tpl">${tpls.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
   ${infoFields({date:today(),time:'',inspector:localGet('inspector')||''})}
@@ -1360,9 +1360,15 @@ function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.inf
    Each item shows the original finding and has status comments to pick (green repaired, orange partly, red not repaired, gray not verified),
    so the report's summary lists what is still open. Client and property stay; the date is today. */
 const RE_STATUS=[{t:'Repaired. The repair appeared to be completed at the time of the re-inspection.',color:'green'},{t:'Partially repaired. See notes.',color:'orange'},{t:'Not repaired.',color:'red'},{t:'Could not be verified at the time of the re-inspection.',color:'gray'},{t:'Recommend receipts and any warranty information for this repair be obtained from the seller.'}];
-function reinspFrom(old,jobId){const r=reInspFrom(old);
-  const sections=r.sections.map(s=>({...s,refs:[],items:s.items.filter(it=>(it.prev||[]).length).map(it=>({...it,mat:[],comments:RE_STATUS.map(c=>({...c}))}))})).filter(s=>s.items.length);
-  return {...r,kind:'reinsp',origId:old.id,jobId:jobId||'',info:{...old.info,date:today(),time:'',inspector:localGet('inspector')||old.info.inspector||''},sections,reOf:old.info.date||'',agreement:{}}}
+const RE_INTRO='This re-inspection was limited to the items listed below from the inspection on {date}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.';
+/* Re-inspection settings live in a built-in template "Re-Inspection" (tpl-reinsp): its Report design (colors, layout, pages, order, header and footer),
+   its overview text ({date} = the original inspection date) and its status choices (the comments on its one item). It is not offered for new inspections. */
+const RE_TPL='tpl-reinsp';
+function makeReinspTemplate(){return {id:RE_TPL,name:'Re-Inspection',updatedAt:Date.now(),design:{coverOn:true,ovOn:true,ovTitle:'Re-Inspection Report',ovIntro:true,ovProp:true,ovRate:false,summary:true,newPage:false},
+  overview:{intro:RE_INTRO,walkthrough:''},sections:[{id:uid(),name:'Status choices',items:[{id:uid(),name:'Each re-inspected item',comments:RE_STATUS.map(c=>({...c}))}]}]}}
+function reinspFrom(old,jobId,rt){const r=reInspFrom(old),st=rt&&rt.sections[0]&&rt.sections[0].items[0]&&(rt.sections[0].items[0].comments||[]).length?rt.sections[0].items[0].comments:RE_STATUS;
+  const sections=r.sections.map(s=>({...s,refs:[],items:s.items.filter(it=>(it.prev||[]).length).map(it=>({...it,mat:[],comments:st.map(c=>typeof c==='string'?{t:c}:{...c})}))})).filter(s=>s.items.length);
+  return {...r,kind:'reinsp',...(rt?{templateName:rt.name}:{}),origId:old.id,jobId:jobId||'',info:{...old.info,date:today(),time:'',inspector:localGet('inspector')||old.info.inspector||''},sections,reOf:old.info.date||'',agreement:{}}}
 async function vSection(){
   const i=S.insp,s=i.sections[S.sec];S.lbls=labelsOf(i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName));
   const parts=[];
@@ -1500,10 +1506,12 @@ function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="di
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
   return {intro,walkthrough,introR:o.intro!=null&&o.introR?o.introR:plainRuns(intro),walkR:o.walkthrough!=null&&o.walkthroughR?o.walkthroughR:plainRuns(walkthrough),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
 async function overviewOf(insp){const o=ovFrom(insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName));
+  if(insp.kind==='reinsp'&&insp.templateName===((await DB.get('templates',RE_TPL))||{}).name){const dt=fmtDate(insp.reOf)||'an earlier date',sub=x=>String(x||'').replace(/\{date\}/g,dt);
+    return {...o,intro:sub(o.intro),introR:o.introR.map(p=>p.map(r=>({...r,t:sub(r.t)})))}}
   if(insp.kind==='reinsp'){const t=`This re-inspection was limited to the items listed below from the inspection on ${fmtDate(insp.reOf)||'an earlier date'}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.`;
     return {...o,intro:t,introR:plainRuns(t),refs:[],walkthrough:''}}
   return o}
-async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true}if(t)d._tn=(t.sections||[]).map(x=>x.name);
+async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
@@ -1644,6 +1652,7 @@ async function vTplEdit(){S.tplPrev=await tplPreviewHTML(S.tpl);for(const s of S
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px"><div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
+  ${t.id===RE_TPL?`<div class="banner"><b>Re-inspection settings.</b> Everything here applies to re-inspection reports: tap Report design &amp; layout for colors, layout, pages and order. The overview text is in "Inspection overview page" ({date} becomes the original inspection date). The comments on "Each re-inspected item" are the status choices offered on every item.</div>`:''}
   <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label>
    <button class="btn" data-a="design">Report design &amp; layout (colors, text size, summary, preview)</button>
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button></div>
@@ -1752,6 +1761,7 @@ async function vMenu(){return topbar('More')+`<main><div class="card" style="bor
   <button class="btn block" data-a="o-offset">Office settings (inspectors, services, prices, Google Calendar)</button>
   <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
   <button class="btn block" data-a="templates">Edit templates</button>
+  <button class="btn block" data-a="resettings">Re-inspection report settings (colors, layout, wording)</button>
   <div class="card"><b>Pre-typed comment order</b><div class="row">
    <button class="btn grow ${cmtOrder()==='used'?'primary':''}" data-a="corder" data-v="used">Most used first</button>
    <button class="btn grow ${cmtOrder()==='mine'?'primary':''}" data-a="corder" data-v="mine">My order</button></div>
@@ -2783,9 +2793,9 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-startinsp':case 'o-signnow':case 'o-startmore':{if(S.jobDirty&&!(await saveJob()))break;
     let insp=a==='o-startmore'?null:j.inspectionId&&await DB.get('inspections',j.inspectionId);
     if(!insp&&j.reOf&&a!=='o-startmore'){const oj=await DB.get('jobs',j.reOf),oi=oj&&oj.inspectionId&&await DB.get('inspections',oj.inspectionId);
-      if(oi){const n=reinspFrom(oi,j.id);n.info={...n.info,date:j.date,time:t12(j.start),client:(j.client||{}).name||n.info.client,phone:(j.client||{}).phone||n.info.phone,email:(j.client||{}).email||n.info.email,inspector:(insOf(j)||{}).name||n.info.inspector};
+      if(oi){const n=reinspFrom(oi,j.id,await DB.get('templates',RE_TPL));n.info={...n.info,date:j.date,time:t12(j.start),client:(j.client||{}).name||n.info.client,phone:(j.client||{}).phone||n.info.phone,email:(j.client||{}).email||n.info.email,inspector:(insOf(j)||{}).name||n.info.inspector};
         if(n.sections.length&&await ask(`Start a re-inspection of the ${fmtDate(oi.info.date)} report? It lists its ${n.sections.reduce((k,s)=>k+s.items.length,0)} Defect and Maintenance items.`,'Re-inspection',false)){await DB.put('inspections',n);j.inspectionId=n.id;await putO('jobs',j);insp=await DB.get('inspections',n.id)}}}
-    if(!insp){const tpls=(await DB.all('templates')).sort((x,y)=>x.name.localeCompare(y.name));let t=tpls[0];
+    if(!insp){const tpls=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((x,y)=>x.name.localeCompare(y.name));let t=tpls[0];
       if(tpls.length>1){const used=[];for(const id of [j.inspectionId,...(j.moreInsp||[])].filter(Boolean)){const x=await DB.get('inspections',id);if(x)used.push(x.templateName)}
         const byS=(j.services||[]).map(x=>{const id=(OFF.services.find(y=>y.id===x.id)||{}).tpl;return id?tpls.find(t=>t.id===id):/drywall/i.test(x.name)?tpls.find(t=>/drywall/i.test(t.name)):/home inspection/i.test(x.name)?tpls.find(t=>t.id==='tpl-standard'):null}).filter(Boolean).filter(x=>!used.includes(x.name)),guess=byS[0]||(a==='o-startmore'?tpls.find(x=>!used.includes(x.name)):null)||((j.services||[]).some(x=>/drywall/i.test(x.name))?tpls.find(x=>/drywall/i.test(x.name)):tpls.find(x=>x.id==='tpl-standard'));
         t=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>${a==='o-startmore'?'Start another inspection for this job':'Start the inspection'}</b><label class="f">Template<select id="si_t">${tpls.map(x=>`<option value="${x.id}" ${guess&&guess.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
@@ -3744,7 +3754,8 @@ $app.addEventListener('click',async e=>{
   case 'bkpick':try{const h=await BK.choose();toast('Backups will be saved to “'+h.name+'”');render()}catch(e){if(e.name!=='AbortError')toast('Could not use that folder: '+e.message)}break;
   case 'bkresume':try{await BK.resume();render()}catch(e){toast('Backup failed: '+e.message)}break;
   case 'agree':go('agree');break;
-  case 'reinspnew':{const old=S.insp;await saveInsp();const n=reinspFrom(old,'');if(!n.sections.length){toast('This report has no Defect or Maintenance items to re-inspect');break}
+  case 'resettings':{S.openCmt=null;let t=await DB.get('templates',RE_TPL);if(!t){t={...makeReinspTemplate(),_u:1};await DB.put('templates',t)}S.tpl=t;go('tpl');break}
+  case 'reinspnew':{const old=S.insp;await saveInsp();const n=reinspFrom(old,'',await DB.get('templates',RE_TPL));if(!n.sections.length){toast('This report has no Defect or Maintenance items to re-inspect');break}
     if(!(await ask(`Start a re-inspection of ${old.info.address||'this property'}? It lists the ${n.sections.reduce((k,s)=>k+s.items.length,0)} Defect and Maintenance items from this report, with the same client.`,'Start',false)))break;
     await DB.put('inspections',n);S.insp=await DB.get('inspections',n.id);S.stack=[{view:'home'}];S.view='insp';S.sec=0;render();toast('Re-inspection started');break}
   case 'secnp':{const D=designFrom(S.tpl);D.np={...(D.np||{}),[b.dataset.n]:b.dataset.v==='1'};S.tpl.design=D;OPEN.add('dzflow');await rerender();break}
@@ -4066,6 +4077,7 @@ async function seedExample(tpl){
   let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
   let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
   if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',{...makePreDrywallTemplate(),_u:1},true)}catch(e){}localSet('pd-added','1')}
+  if(!localGet('re-added')){try{if(!(await DB.get('templates',RE_TPL)))await DB.put('templates',{...makeReinspTemplate(),_u:1},true)}catch(e){}localSet('re-added','1')}
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
