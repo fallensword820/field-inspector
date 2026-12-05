@@ -1832,9 +1832,9 @@ const CAL={
         description:[acc,'','Pick up the radon monitor.',c.name&&`Client: ${[c.name,c.phone].filter(Boolean).join(' · ')}`,j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean).join('\n'),location:addrOf(j),
         start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}}
     const ins=insOf(j),c=j.client||{},r=j.realtor||{},p=j.pay||{};
-    const svc=(j.services||[]).map(x=>`${x.name||'Item'} ${money(x.price)}`).join(', ');
+    const svc=jobLines(j).map(x=>`${x.n} ${money(x.v)}`).join(', ');
     const desc=[c.name&&`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`,r.name&&`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`,
-      svc&&`Services: ${svc}`,has(j.miles)&&`Travel: ${j.miles} mi · ${money(jobTravel(j))}`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
+      svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
       j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
     const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
     return {summary:`${accWarn(j)?'⚠ Access? · ':''}Inspection: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
@@ -2192,7 +2192,11 @@ function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}
 /* Receipt / invoice */
 /* ---------- Invoices and receipts ---------- */
 /* Every price line of a job. A line can go on its own invoice to someone else (a termite inspection billed to the seller); the rest stay on the client's invoice ('main'). */
+/* Client-facing lines (receipts, invoices, confirmation email): travel, home age, size and any price adjustment are added into the
+   home inspection's own price, so it reads "Home inspection $525" rather than "$400 + square footage fee". */
 function jobLines(j){const L=(j.services||[]).map((x,i)=>({k:'s:'+(x.id||i),n:x.name||'Service',v:+x.price||0}));
+  if(L.length){const sv=j.services||[],modOn=x=>{const o=OFF.services.find(y=>y.id===x.id);return o&&o.mods!==false};let m=sv.findIndex(x=>modOn(x)&&/inspection/i.test(x.name||''));if(m<0)m=sv.findIndex(modOn);if(m<0)m=sv.findIndex(x=>/inspection/i.test(x.name||''));if(m<0)m=0;
+    const mods=jobTravel(j)+jobAgeFee(j)+jobSizeFee(j)+(has(j.priceManual)?+j.priceManual-jobCalc(j):0);L[m].v=Math.round((L[m].v+mods)*100)/100;return L}
   if(jobTravel(j))L.push({k:'t',n:`Travel${has(j.miles)?` (${j.miles} miles)`:''}`,v:jobTravel(j)});
   if(jobAgeFee(j))L.push({k:'a',n:ageLbl(j),v:jobAgeFee(j)});if(jobSizeFee(j))L.push({k:'z',n:sizeLbl(j),v:jobSizeFee(j)});
   if(has(j.priceManual)&&Math.abs(+j.priceManual-jobCalc(j))>.004)L.push({k:'adj',n:'Price adjustment',v:+j.priceManual-jobCalc(j)});return L}
@@ -2497,7 +2501,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-remail':{const bid=S.rcptBill||'main',to=billTo(j,bid);location.href=`mailto:${encodeURIComponent(to.email||'')}?subject=${encodeURIComponent(`${billIsReceipt(j,bid)?'Receipt':'Invoice'} ${billNo(j,bid)}: inspection at ${j.address||''}`)}&body=${encodeURIComponent(receiptText(j,bid))}`;break}
   case 'o-rshare':{const bid=S.rcptBill||'main';try{await navigator.share({title:(billIsReceipt(j,bid)?'Receipt ':'Invoice ')+billNo(j,bid),text:receiptText(j,bid)})}catch(err){}break}
   case 'o-confirm':{const c=j.client||{},ins=insOf(j),r=j.realtor||{};
-    const body=`Hi ${c.name?c.name.split(' ')[0]:''},\n\nYour home inspection is booked:\n\n  ${longDay(j.date)} at ${t12(j.start)}\n  ${addrOf(j)}${ins?'\n  Inspector: '+ins.name:''}\n\n${(j.services||[]).map(x=>`  ${x.name}: ${money(x.price)}`).join('\n')}${jobTravel(j)?`\n  Travel: ${money(jobTravel(j))}`:''}${jobAgeFee(j)?`\n  ${ageLbl(j)}: ${money(jobAgeFee(j))}`:''}${jobSizeFee(j)?`\n  ${sizeLbl(j)}: ${money(jobSizeFee(j))}`:''}\n  Total: ${money(jobTotal(j))}\n\nPlease plan to sign the pre-inspection agreement before we start. Reply to this email with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
+    const body=`Hi ${c.name?c.name.split(' ')[0]:''},\n\nYour home inspection is booked:\n\n  ${longDay(j.date)} at ${t12(j.start)}\n  ${addrOf(j)}${ins?'\n  Inspector: '+ins.name:''}\n\n${jobLines(j).map(x=>`  ${x.n}: ${money(x.v)}`).join('\n')}\n  Total: ${money(jobTotal(j))}\n\nPlease plan to sign the pre-inspection agreement before we start. Reply to this email with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
     location.href=`mailto:${encodeURIComponent(c.email||'')}?${r.email?'cc='+encodeURIComponent(r.email)+'&':''}subject=${encodeURIComponent('Inspection confirmed: '+(j.address||'')+', '+shortDay(j.date))}&body=${encodeURIComponent(body)}`;break}
   case 'o-startinsp':case 'o-signnow':{if(S.jobDirty&&!(await saveJob()))break;
     let insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);
