@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 10:25 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 10:40 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -198,6 +198,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .pcover{text-align:center;padding-top:.2in}.pco{font-weight:700;color:#5f6b77;letter-spacing:.15em;font-size:1em}.ptitle{font-weight:800;font-size:2.3em;letter-spacing:.06em;margin:.1in 0 .25in}
 .pcimg{max-width:100%;max-height:4.6in;object-fit:contain;margin:0 auto .3in;display:block}.paddr{font-weight:700;font-size:1.8em}.pcity{font-size:1.25em;margin-bottom:.25in}
 .pmeta{font-size:1.15em;margin:.04in 0}.pmeta span{color:#5f6b77}.pcontact{border-top:1.5px solid;margin-top:.35in;padding-top:.1in;color:#5f6b77;font-size:.9em}
+.ptbl{width:100%;border-collapse:collapse;margin:4px 0 10px}.ptbl th,.ptbl td{border:1.5px solid #000;padding:3px 7px;text-align:left;vertical-align:middle}.ptbl th{font-weight:400;width:27%}.ptbl td div+div{margin-top:3px}
 .pkv{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:.92em}.pkv th,.pkv td{border-top:1px solid #d5dbe2;border-bottom:1px solid #d5dbe2;padding:4px 7px;text-align:left;vertical-align:top}.pkv th{background:#eef1f4;font-weight:700;width:22%}.pkv4 th{width:16%}
 .ph2{font-size:1.15em;margin:14px 0 6px}.pwalk{margin:16px 0;padding:8px 10px;border:1.5px solid #A86A00;background:#FFF4D6}.prich>div{margin:0 0 4px}.pmuted{color:#5f6b77;margin:4px 0 8px}
 .psum{margin:4px 0 8px;padding-left:20px}.psum li{margin:3px 0}.pfig{margin:8px auto;text-align:center}.pfig img{max-width:70%;max-height:3.2in}.pfig figcaption{color:#5f6b77;font-style:italic;font-size:.85em}
@@ -633,6 +634,32 @@ const PD=[
   'Construction debris in wall or floor cavities. Recommend removal before drywall is installed.',
   'Items shown on the approved plans could not be verified. Recommend the builder confirm before drywall is installed.']]]]
 ];
+/* Septic inspection, laid out like the company's modified hydraulic load septic test report: one table of questions and answers.
+   Answers are comments (tap to pick). Highlighted ones are the things to note. */
+function makeSepticTemplate(){const C=(t,o={})=>({t,...o}),Y={hl:'yellow'},R={color:'red',hl:'yellow'},it=(name,c)=>({id:uid(),name,comments:c});
+  return {id:'tpl-septic',name:'Septic Inspection',updatedAt:Date.now(),
+    design:{coverOn:false,ovOn:true,ovTitle:'Septic Inspection: Modified Hydraulic Load Septic Test and Visual Examination Report',ovIntro:false,ovProp:true,ovRate:false,summary:false,newPage:false,cmtColor:'#0000FF',unrated:true,flow:['overview','sec:Septic System','docs','agree','summary']},
+    sections:[{id:uid(),name:'Septic System',table:true,items:[
+      it('Type of System',['Conventional','Mound','Aerobic','Sand filter','Chamber system','Holding tank'].map(t=>C(t))),
+      it('House',['Single Family','Duplex','Manufactured home','Multi-family'].map(t=>C(t))),
+      it('Bedrooms',['One','Two','Three','Four','Five','Six'].map(t=>C(t))),
+      it('Ground Cover',['Dry','Damp','Wet','Saturated','Snow covered','Frozen'].map(t=>C(t))),
+      it('Visible riser',[C('The tank had risers over the inlet and outlet.'),C('The tank did not have a riser. The inlet side was dug up. We recommend having risers over the inlet, outlet, and over the D-box.',Y),C('The tank did not have a riser. The tank was dug up to gain access. We recommend having risers over the inlet, outlet, and over the D-box.',Y)]),
+      it('Time Water was Ran',['Water was ran for 30 Minutes','Water was ran for 45 Minutes','Water was ran for 60 Minutes'].map(t=>C(t))),
+      it('Septic Tank Location',['East Side Of Home','West Side Of Home','North Side Of Home','South Side Of Home','Front Yard','Back Yard'].map(t=>C(t))),
+      it('Location Ran',['Bathroom Sink, Bathtub, and Kitchen Sink','Bathroom Sink, Shower, and Kitchen Sink','Bathtub and Kitchen Sink','Laundry and Kitchen Sink','Outside hose bib'].map(t=>C(t))),
+      it('Rain',['In the last 72 hours: Yes. In the next 72 hours: Yes','In the last 72 hours: Yes. In the next 72 hours: No','In the last 72 hours: No. In the next 72 hours: Yes','In the last 72 hours: No. In the next 72 hours: No'].map(t=>C(t))),
+      it('Leach Field',[C('No evidence of any water leaching to the ground or evidence of malfunction.'),C('Water was found leaching to the ground surface over the leach field. Recommend evaluation by a licensed septic contractor.',R),C('Soft or saturated soil was noted over the leach field. Recommend monitoring and evaluation by a licensed septic contractor.',Y)]),
+      it('Septic Alarm',[C('N/A'),C('Alarm present and functional.'),C('Alarm present but did not function. Recommend repair.',R)]),
+      it('Electrical',[C('N/A'),C('Electrical to the system appeared functional.'),C('Electrical issues were noted. Recommend evaluation by a licensed electrician.',R)]),
+      it('Pump',[C('N/A'),C('The pump operated during the test.'),C('The pump did not operate during the test. Recommend evaluation by a licensed septic contractor.',R)]),
+      it('Well',['The well was located in the Front yard - Greater than 50 feet away','The well was located in the Back yard - Greater than 50 feet away','The well was located in the Side yard - Greater than 50 feet away','No well. The home is on city water.'].map(t=>C(t)).concat([C('The well was located less than 50 feet from the septic system.',R)])),
+      it('Items to Note',[C('The septic tank needs to be pumped. Very stuck scum/sludge layer. This could cause the system to backup.',Y),C('County has record of a repair being made. That record will be attached to the email.'),C('No county records were found for this system.'),C('Roots were noted in the tank. Recommend removal by a licensed septic contractor.',Y)]),
+      it('System Condition',[C('Based on all the factors that we used, including but not limited to; tracer dye, visual examination of various components and field observations of conditions before and after the test and due to water not backing up from septic tank into the inlet pipe, we determined the system to:',{color:'#000000',sz:'S'}),
+        C('The tank should be pumped as part of any transaction to ensure the tank is empty and free from any damage.',{b:true,sz:'L'}),
+        C('Operated normally on the day of the inspection - Maintenance is needed.',{b:true,hl:'yellow'}),
+        C('Operated normally on the day of the inspection.',{b:true}),
+        C('Did not operate normally on the day of the inspection. Recommend evaluation and repair by a licensed septic contractor.',{b:true,color:'red',hl:'yellow'})])]}]}}
 function makePreDrywallTemplate(){
   return {id:'tpl-predrywall',name:'Pre-Drywall Inspection',updatedAt:Date.now(),
     sections:PD.map(([n,items])=>({id:uid(),name:n,links:pdLinks(n),items:items.map(([i,c])=>({id:uid(),name:i,comments:[...c,...PD_GEN],mats:MATS[i]?[...MATS[i]]:undefined}))}))};
@@ -1464,7 +1491,7 @@ const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:R
 async function overviewOf(insp){return ovFrom(insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName))}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(t)d._tn=(t.sections||[]).map(x=>x.name);
   return withSecOpts(d,t)}
-const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};for(const x of (t&&t.sections)||[]){if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
+const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
 const refsTop=(s,D)=>((D.rp&&D.rp[baseName(s)])||D.refsPos)==='top';
 /* Section header photo: this inspection's own, else the one saved in the template */
@@ -1483,7 +1510,12 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per;
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
     return `<div class="ritem">${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
   return `<div class="ritem">${D.order.map(k=>B[k]).join('')}</div>`}
+const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s,D){
+  if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
+      rows+=`<tr><th>${esc(it.name)}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(it.mat||[]).length?`<div>${esc(it.mat.join(', '))}</div>`:''}${(it.picked||[]).map(p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`).join('')}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
+    return bandHTML(s.name,D,secHS(s,D))+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
   const on=(s.refs||[]).filter(x=>!x.off);let refs='';
   if(on.length){refs=`<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div>${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}</div>`}
@@ -1620,6 +1652,7 @@ function vTplEditSync(){
    <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
   ${t.sections.map((s,si)=>`<div class="tplsec">
     <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
+    <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin:-2px 0 4px 4px"><input type="checkbox" data-ttable="${si}" ${s.table?'checked':''}> Print as a table (item on the left, answer on the right)</label>
     ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
     ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">Material / type options (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>
       <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b>
@@ -2802,6 +2835,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}
 });
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+  if(d.ttable!==undefined){S.tpl.sections[+d.ttable].table=t.checked;toast(t.checked?'This section prints as a table':'This section prints as normal items');return}
   if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
   if(d.icolor!==undefined){await saveOff();await rerender();return}
   if(d.ocx!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[],cx:true}).cx=t.checked;await rerender();return}
@@ -3160,6 +3194,17 @@ async function exportWord(insp){
     const on=(s.refs||[]).filter(x=>!x.off),rph=on.filter(x=>x.pid),rtx=on.filter(x=>!x.pid&&(x.caption||'').trim());
     const refBlock=async()=>{if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:Z(24)})]})];
       for(const x of rtx)out.push(...richParas(x.capR||plainRuns(x.caption)));out.push(...await photoGrid(rph.map(x=>x.pid),rph.map(x=>x.caption)));return out};
+    if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
+      for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
+        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));if((it.mat||[]).length)right.push(P(it.mat.join(', '),{spacing:{after:40}}));
+        for(const p of it.picked||[])right.push(new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}));
+        if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
+        rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:[P(it.name,{spacing:{after:0}})]}),
+          new TableCell({width:{size:73,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:right.length?right:[new Paragraph('')]})]}));
+        phs.push(...(it.photos||[]))}
+      if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}),new Paragraph({spacing:{after:120},children:[]}));
+      if(phs.length)body.push(...await photoGrid(phs));
+    }else{
     if(refsTop(s,D))body.push(...await refBlock());
     for(const it of s.items){
       if(!D.unrated&&!hasContent(it))continue;
@@ -3181,6 +3226,7 @@ async function exportWord(insp){
       }else for(const k of D.order)body.push(...await B[k]());
     }
     if(!refsTop(s,D))body.push(...await refBlock());
+    }
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
@@ -3912,13 +3958,9 @@ async function betaSeed(force){
   const put=async(s,r)=>{if(force||!(await DB.get(s,r.id)))await DB.put(s,r,true)};
   /* inspectors (added to office settings, never replacing ones you made) */
   let ch=false;for(const x of DEMO.ins){const i=OFF.inspectors.findIndex(y=>y.id===x.id);if(i<0){OFF.inspectors.push({...x});ch=true}else if(force){OFF.inspectors[i]={...x};ch=true}}
-  if(!OFF.services.some(x=>x.id==='demo-svc-septic')){OFF.services.push({id:'demo-svc-septic',name:'Septic inspection',price:350,tpl:'demo-tpl-septic',mods:false});ch=true}
-  if(force||!(await DB.get('templates','demo-tpl-septic'))){const it=(n,c)=>({id:uid(),name:n,comments:c});
-    await DB.put('templates',{id:'demo-tpl-septic',name:'Septic Inspection (sample)',demo:1,design:{ovOn:true,ovTitle:'Septic System Inspection',ovProp:true,ovRate:false,summary:true},
-      overview:{intro:'This is a visual and operational inspection of the septic system on the day of the inspection. It is not a guarantee of future performance.',walkthrough:''},
-      sections:[{id:uid(),name:'Septic tank',items:[it('Tank lids and risers',['Lids and risers appeared serviceable.','Lid cracked. Recommend replacement for safety.']),it('Baffles',['Inlet and outlet baffles appeared functional.','Outlet baffle missing or deteriorated. Recommend repair by a septic contractor.']),it('Liquid level',['Liquid level appeared normal.','Liquid level high, which may mean a blocked outlet or saturated drain field.']),it('Sludge and scum',['Pumping not needed at this time.','Recommend pumping.'])]},
-        {id:uid(),name:'Distribution box',items:[it('Condition',['Distribution box appeared serviceable.','Distribution box not level. Recommend adjustment.'])]},
-        {id:uid(),name:'Drain field',items:[it('Surface',['No surfacing effluent or saturated soil noted.','Wet or soggy soil over the drain field. Recommend evaluation by a septic contractor.'])]}]},true)}
+  if(!OFF.services.some(x=>x.id==='demo-svc-septic')){OFF.services.push({id:'demo-svc-septic',name:'Septic inspection',price:350,tpl:'tpl-septic',mods:false});ch=true}
+  try{if(await DB.get('templates','demo-tpl-septic'))await DB.del('templates','demo-tpl-septic',true)}catch(e){}
+  {const sv=OFF.services.find(x=>x.id==='demo-svc-septic');if(sv&&sv.tpl!=='tpl-septic'){sv.tpl='tpl-septic';await DB.put('settings',OFF,true)}}
   if(!OFF.address){OFF.address='100 N Meridian St, Indianapolis, IN 46204';ch=true}if(ch)await DB.put('settings',OFF,true);
   if(force||!REP.company){Object.assign(REP,{company:'Demo Home Inspections',phone:'317-555-0100',email:'office@example.com',website:'example.com'});await DB.put('settings',{...REP,id:'report'},true)}
   REP.agreements=REP.agreements||[];const sag={id:'demo-agr-septic',name:'Septic inspection agreement',svcs:['demo-svc-septic'],
@@ -3945,6 +3987,12 @@ async function betaSeed(force){
   for(const j of jobs)await put('jobs',j);
   await put('jobs',{id:'demo-hold-1',hold:true,date:dDay(10),start:'13:00',dur:180,insp:'demo-ins-1',address:'2209 Hazel Dell Pkwy',city:'Noblesville, IN 46062',client:{name:'',phone:'',email:''},realtor:{name:R[0].name,company:R[0].company,phone:R[0].phone,email:R[0].email},realtorId:R[0].id,services:[],miles:'',travelManual:'',priceManual:'',pay:{status:'unpaid',method:'',amount:'',date:'',note:''},access:{},notes:'Agent texted: hold this, details later (fake hold).',status:'booked',createdAt:Date.now(),demo:1});
   await put('jobs',{id:'demo-off-weekly',kind:'off',insp:'demo-ins-2',date:dDay(((2-new Date().getDay())+7)%7||7),endDate:'',allDay:true,start:'08:00',dur:240,note:'Kids\' soccer (fake repeating time off)',rep:'weekly',repUntil:'',status:'booked',createdAt:Date.now(),demo:1});
+  /* a filled-in septic inspection, to see the septic report */
+  if(force||!(await DB.get('inspections','demo-insp-septic'))){const st=await DB.get('templates','tpl-septic');if(st){const secs=st.sections.map(x=>newSection(x));
+    const pick={'Type of System':[0],'House':[0],'Bedrooms':[2],'Ground Cover':[0],'Visible riser':[1],'Time Water was Ran':[0],'Septic Tank Location':[0],'Location Ran':[0],'Rain':[0],'Leach Field':[0],'Septic Alarm':[0],'Electrical':[0],'Pump':[0],'Well':[0],'Items to Note':[0,1],'System Condition':[0,1,2]};
+    for(const x of secs)for(const it of x.items){const cm=(it.comments||[]).map(c=>typeof c==='string'?{t:c}:c);it.picked=(pick[it.name]||[]).filter(k=>cm[k]).map(k=>({id:uid(),text:cm[k].t,color:cm[k].color||'',hl:cm[k].hl||'',b:!!cm[k].b,sz:cm[k].sz||''}))}
+    await DB.put('inspections',{id:'demo-insp-septic',dev:devId(),owner:'demo-ins-1',templateName:st.name,info:{address:'2301 Prairie View Ln',city:'Zionsville, IN 46077',client:'Aisha Grant',date:dDay(-2),time:'9:00 AM',inspector:'Alex Carter',yearBuilt:'1975',weather:'Sunny',type:'Single family'},
+      library:JSON.parse(JSON.stringify(st.sections)),sections:secs,notes:'',createdAt:Date.now(),updatedAt:Date.now(),demo:1},true)}}
   /* inspections for 6 of the past jobs, filled in the way a real one would be */
   const ph=[];for(const [l,bg] of [['Roof shingles','#7a8a99'],['Gutter','#8d6e63'],['Electrical panel','#607d8b'],['Water heater','#90a4ae'],['Foundation crack','#a1887f'],['Front of house','#6d9bc3']]){
     const id='demo-ph-'+ph.length;if(force||!(await DB.get('photos',id))){const b=await demoPhoto(l,bg);if(b)await DB.put('photos',{id,blob:b,ref:false},true)}ph.push(id)}
@@ -3990,6 +4038,7 @@ async function seedExample(tpl){
   let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
   let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
   if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',{...makePreDrywallTemplate(),_u:1},true)}catch(e){}localSet('pd-added','1')}
+  if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
   try{await betaSeed(false)}catch(e){console.warn('test data',e)}

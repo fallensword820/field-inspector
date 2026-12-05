@@ -22,13 +22,9 @@ async function betaSeed(force){
   const put=async(s,r)=>{if(force||!(await DB.get(s,r.id)))await DB.put(s,r,true)};
   /* inspectors (added to office settings, never replacing ones you made) */
   let ch=false;for(const x of DEMO.ins){const i=OFF.inspectors.findIndex(y=>y.id===x.id);if(i<0){OFF.inspectors.push({...x});ch=true}else if(force){OFF.inspectors[i]={...x};ch=true}}
-  if(!OFF.services.some(x=>x.id==='demo-svc-septic')){OFF.services.push({id:'demo-svc-septic',name:'Septic inspection',price:350,tpl:'demo-tpl-septic',mods:false});ch=true}
-  if(force||!(await DB.get('templates','demo-tpl-septic'))){const it=(n,c)=>({id:uid(),name:n,comments:c});
-    await DB.put('templates',{id:'demo-tpl-septic',name:'Septic Inspection (sample)',demo:1,design:{ovOn:true,ovTitle:'Septic System Inspection',ovProp:true,ovRate:false,summary:true},
-      overview:{intro:'This is a visual and operational inspection of the septic system on the day of the inspection. It is not a guarantee of future performance.',walkthrough:''},
-      sections:[{id:uid(),name:'Septic tank',items:[it('Tank lids and risers',['Lids and risers appeared serviceable.','Lid cracked. Recommend replacement for safety.']),it('Baffles',['Inlet and outlet baffles appeared functional.','Outlet baffle missing or deteriorated. Recommend repair by a septic contractor.']),it('Liquid level',['Liquid level appeared normal.','Liquid level high, which may mean a blocked outlet or saturated drain field.']),it('Sludge and scum',['Pumping not needed at this time.','Recommend pumping.'])]},
-        {id:uid(),name:'Distribution box',items:[it('Condition',['Distribution box appeared serviceable.','Distribution box not level. Recommend adjustment.'])]},
-        {id:uid(),name:'Drain field',items:[it('Surface',['No surfacing effluent or saturated soil noted.','Wet or soggy soil over the drain field. Recommend evaluation by a septic contractor.'])]}]},true)}
+  if(!OFF.services.some(x=>x.id==='demo-svc-septic')){OFF.services.push({id:'demo-svc-septic',name:'Septic inspection',price:350,tpl:'tpl-septic',mods:false});ch=true}
+  try{if(await DB.get('templates','demo-tpl-septic'))await DB.del('templates','demo-tpl-septic',true)}catch(e){}
+  {const sv=OFF.services.find(x=>x.id==='demo-svc-septic');if(sv&&sv.tpl!=='tpl-septic'){sv.tpl='tpl-septic';await DB.put('settings',OFF,true)}}
   if(!OFF.address){OFF.address='100 N Meridian St, Indianapolis, IN 46204';ch=true}if(ch)await DB.put('settings',OFF,true);
   if(force||!REP.company){Object.assign(REP,{company:'Demo Home Inspections',phone:'317-555-0100',email:'office@example.com',website:'example.com'});await DB.put('settings',{...REP,id:'report'},true)}
   REP.agreements=REP.agreements||[];const sag={id:'demo-agr-septic',name:'Septic inspection agreement',svcs:['demo-svc-septic'],
@@ -55,6 +51,12 @@ async function betaSeed(force){
   for(const j of jobs)await put('jobs',j);
   await put('jobs',{id:'demo-hold-1',hold:true,date:dDay(10),start:'13:00',dur:180,insp:'demo-ins-1',address:'2209 Hazel Dell Pkwy',city:'Noblesville, IN 46062',client:{name:'',phone:'',email:''},realtor:{name:R[0].name,company:R[0].company,phone:R[0].phone,email:R[0].email},realtorId:R[0].id,services:[],miles:'',travelManual:'',priceManual:'',pay:{status:'unpaid',method:'',amount:'',date:'',note:''},access:{},notes:'Agent texted: hold this, details later (fake hold).',status:'booked',createdAt:Date.now(),demo:1});
   await put('jobs',{id:'demo-off-weekly',kind:'off',insp:'demo-ins-2',date:dDay(((2-new Date().getDay())+7)%7||7),endDate:'',allDay:true,start:'08:00',dur:240,note:'Kids\' soccer (fake repeating time off)',rep:'weekly',repUntil:'',status:'booked',createdAt:Date.now(),demo:1});
+  /* a filled-in septic inspection, to see the septic report */
+  if(force||!(await DB.get('inspections','demo-insp-septic'))){const st=await DB.get('templates','tpl-septic');if(st){const secs=st.sections.map(x=>newSection(x));
+    const pick={'Type of System':[0],'House':[0],'Bedrooms':[2],'Ground Cover':[0],'Visible riser':[1],'Time Water was Ran':[0],'Septic Tank Location':[0],'Location Ran':[0],'Rain':[0],'Leach Field':[0],'Septic Alarm':[0],'Electrical':[0],'Pump':[0],'Well':[0],'Items to Note':[0,1],'System Condition':[0,1,2]};
+    for(const x of secs)for(const it of x.items){const cm=(it.comments||[]).map(c=>typeof c==='string'?{t:c}:c);it.picked=(pick[it.name]||[]).filter(k=>cm[k]).map(k=>({id:uid(),text:cm[k].t,color:cm[k].color||'',hl:cm[k].hl||'',b:!!cm[k].b,sz:cm[k].sz||''}))}
+    await DB.put('inspections',{id:'demo-insp-septic',dev:devId(),owner:'demo-ins-1',templateName:st.name,info:{address:'2301 Prairie View Ln',city:'Zionsville, IN 46077',client:'Aisha Grant',date:dDay(-2),time:'9:00 AM',inspector:'Alex Carter',yearBuilt:'1975',weather:'Sunny',type:'Single family'},
+      library:JSON.parse(JSON.stringify(st.sections)),sections:secs,notes:'',createdAt:Date.now(),updatedAt:Date.now(),demo:1},true)}}
   /* inspections for 6 of the past jobs, filled in the way a real one would be */
   const ph=[];for(const [l,bg] of [['Roof shingles','#7a8a99'],['Gutter','#8d6e63'],['Electrical panel','#607d8b'],['Water heater','#90a4ae'],['Foundation crack','#a1887f'],['Front of house','#6d9bc3']]){
     const id='demo-ph-'+ph.length;if(force||!(await DB.get('photos',id))){const b=await demoPhoto(l,bg);if(b)await DB.put('photos',{id,blob:b,ref:false},true)}ph.push(id)}
