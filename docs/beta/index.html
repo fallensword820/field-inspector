@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 1:42 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 1:50 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1818,6 +1818,7 @@ async function vMenu(){return topbar('More')+`<main><div class="card" style="bor
   <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
   <button class="btn block" data-a="templates">Edit templates</button>
   <button class="btn block" data-a="cmtlib">Comment library</button>
+  <div class="card"><b>&#128274; App PIN</b><div class="muted">This device is unlocked. The PIN is asked only once on each phone or computer, and again only if the app's data is cleared or it is reinstalled. Your inspections and jobs stay on your own devices and Google account, not on the website.</div><button class="btn" data-a="pinlock">Lock this device now</button></div>
   <button class="btn block" data-a="resettings">Re-inspection report settings (colors, layout, wording)</button>
   <div class="card"><b>Pre-typed comment order</b><div class="row">
    <button class="btn grow ${cmtOrder()==='used'?'primary':''}" data-a="corder" data-v="used">Most used first</button>
@@ -4014,6 +4015,7 @@ $app.addEventListener('click',async e=>{
     await saveInsp();await rerender();break}
   case 'tplsave':if(S.tpl.locked){toast('This master is locked');break}S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Template saved');back();break;
   case 'cmtlib':S.libq='';go('cmtlib');break;
+  case 'pinlock':if(await ask('Lock this device? The PIN is needed to open the app again here. Nothing is deleted.','Lock',false)){localSet('pinok','');location.reload()}break;
   case 'liblock':case 'libunlock':{if(a==='libunlock'&&!(await ask('Unlock the comment library so it can be changed?','Unlock',false)))break;S.lib.locked=a==='liblock';await libPut(S.lib);await rerender();toast(S.lib.locked?'Library locked':'Library unlocked');break}
   case 'libgadd':S.lib.groups.push({id:uid(),name:'New group',comments:[{t:'',color:'',hl:'',uses:0}]});await libPut(S.lib);OPEN.add('lg_'+S.lib.groups[S.lib.groups.length-1].id);await rerender();break;
   case 'libgdel':{const g=S.lib.groups[+b.dataset.gi];if(!(await ask(`Delete the group "${g.name}" and its ${g.comments.length} comments from the library? Templates keep their own copies.`,'Delete')))break;S.lib.groups.splice(+b.dataset.gi,1);await libPut(S.lib);await rerender();break}
@@ -4251,7 +4253,20 @@ async function seedExample(tpl){
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, OH 44000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
     sections:sec,createdAt:Date.now(),updatedAt:Date.now()});
 }
+/* App PIN: asked once on each phone or computer, the first time the app opens there (or after its data is cleared / the app is reinstalled).
+   Only a hash of the PIN is in the code. To change the PIN, change PIN_HASH (sha256 of "field-inspector:" + PIN); every device asks once again. */
+const PIN_HASH='72f00fc45a558eb516abf0b10776799b81c0cdb2fc1aa44aa207d947680e02f4';
+async function pinHash(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('field-inspector:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subtle))return Promise.resolve();
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.style.background='var(--bg,#eef1f4)';
+    o.innerHTML=`<form class="dialog" style="max-width:320px;text-align:center" autocomplete="off"><div style="font-size:34px">&#128274;</div><b style="font-size:18px">Field Inspector</b>
+     <div class="muted">Enter the PIN to use the app on this device. You only need it once here.</div>
+     <input id="pin_in" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" aria-label="PIN" style="text-align:center;font-size:26px;letter-spacing:8px">
+     <div id="pin_err" class="muted" style="color:var(--bad);min-height:1.2em" role="alert"></div><button class="btn primary block">Unlock</button></form>`;
+    document.body.appendChild(o);const i=o.querySelector('#pin_in');setTimeout(()=>i.focus(),50);
+    o.querySelector('form').onsubmit=async e=>{e.preventDefault();if(await pinHash(i.value.trim())===PIN_HASH){localSet('pinok',PIN_HASH);o.remove();res()}else{i.value='';o.querySelector('#pin_err').textContent='Wrong PIN. Try again.';i.focus()}}})}
 (async()=>{
+  await pinGate();
   await DB.open();
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
   try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}
