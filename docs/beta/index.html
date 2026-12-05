@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 8:37 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 8:49 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1171,7 +1171,9 @@ const FIELDS=[
 for(const f of FIELDS)if(!f.mode)f.mode=f.fixed?'one':'multi';  /* every field allows several picks */
 const FMAP=Object.fromEntries(FIELDS.map(f=>[f.k,f]));
 let FOPTS={};   /* user-edited options, loaded from settings */
-const optsFor=k=>FOPTS[k]||FMAP[k].opts;
+const optsFor=k=>{const o=FOPTS[k]||FMAP[k].opts;if(k!=='inspector'||typeof OFF==='undefined')return o;
+  /* Inspectors set up in Office settings always show as quick picks */
+  const office=(OFF.inspectors||[]).map(x=>(x.name||'').trim()).filter(Boolean);return [...office,...o.filter(x=>!office.some(y=>y.toLowerCase()===x.toLowerCase()))]};
 const multiList=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
 function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
   const on=o=>f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
@@ -1180,7 +1182,16 @@ function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
 function infoFields(v){
   return `<div class="grid2">${FIELDS.map(f=>`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
    <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} class="${S.view==='info'&&!String(v[f.k]||'').trim()?'blank':''}" id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
-   <div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`).join('')}</div>`}
+   ${f.k==='client'?'<div id="clsugg"></div>':''}<div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`).join('')}</div>`}
+/* Saved clients as you type a client name: the client list plus clients from past inspections on this device */
+async function clientMatches(q){q=(q||'').trim().toLowerCase();if(q.length<2)return [];const dq=q.replace(/\D/g,''),seen=new Set(),out=[];
+  const add=x=>{const n=(x.name||'').trim();if(!n)return;const key=n.toLowerCase()+'|'+(x.phone||'').replace(/\D/g,'');if(seen.has(key))return;
+    if(!(n.toLowerCase().includes(q)||(x.email||'').toLowerCase().includes(q)||(dq.length>=3&&(x.phone||'').replace(/\D/g,'').includes(dq))))return;seen.add(key);out.push({name:n,phone:x.phone||'',email:x.email||'',id:x.id||''})};
+  try{for(const c of await DB.all('clients'))add(c)}catch(e){}
+  try{for(const i of (await DB.all('inspections')).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)))if(!S.insp||i.id!==S.insp.id)add({name:i.info.client,phone:i.info.phone,email:i.info.email})}catch(e){}
+  return out.sort((a,b)=>(b.name.toLowerCase().startsWith(q))-(a.name.toLowerCase().startsWith(q))).slice(0,6)}
+async function clientSugg(q){const el=document.getElementById('clsugg');if(!el)return;const m=await clientMatches(q);S.clm=m;
+  el.innerHTML=m.length?`<div class="sugglist" role="listbox" aria-label="Saved clients">${m.map((x,k)=>`<button type="button" class="li" role="option" data-a="iclsel" data-ix="${k}"><div class="grow"><div class="t">${esc(x.name)}</div><div class="muted">${[x.phone,x.email].filter(Boolean).map(esc).join(' · ')||'No phone or email saved'}</div></div><span class="pill ok">Use</span></button>`).join('')}</div>`:''}
 const infoKV=inf=>[['Address',[inf.address,inf.city].filter(Boolean).join(', ')],['Inspection date',fmtDate(inf.date)],
   ...FIELDS.filter(f=>!['address','city','date'].includes(f.k)).map(f=>[f.l.replace('Client name','Client'),inf[f.k]])].filter(x=>x[1]);
 /* Home details shown on the report's overview page (contact details stay on the cover) */
@@ -3336,6 +3347,9 @@ $app.addEventListener('click',async e=>{
   case 'mfdone':delete S.insp.mergeFlags;await saveInsp();await rerender();toast('Marked as checked');break;
   case 'info':go('info');break;
   case 'report':go('report');break;
+  case 'iclsel':{const x=(S.clm||[])[+b.dataset.ix];if(!x)break;
+    for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
+    if(S.view==='info')saveInspSoon();const el=document.getElementById('clsugg');if(el)el.innerHTML='';toast('Filled in '+x.name);break}
   case 'mic':{if(!SRec){toast('Voice typing is not available in this browser');break}const id=b.dataset.t;if(VOICE.t===id&&VOICE.rec){VOICE.stop();break}VOICE.start(id);break}
   case 'nextun':await saveInsp();await nextUnrated(b.dataset.item);break;
   case 'prevadd':{const it=findItem(b.dataset.item),p=(it.prev||[])[+b.dataset.pi];if(!p)break;it.picked=it.picked||[];const ix=it.picked.findIndex(x=>x.text===p.text);
@@ -3589,6 +3603,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(S.view==='tpl')tplPreviewSoon();
   if(d.info&&S.view==='info')t.classList.toggle('blank',!t.value.trim());
   if(d.info&&e.isTrusted){const r=document.getElementById('fo_'+d.info);if(r)r.innerHTML=chipRow(d.info,t.value)}
+  if(d.info==='client'&&e.isTrusted){clearTimeout(S.clT);S.clT=setTimeout(()=>clientSugg(t.value),150)}
   if(d.note){findItem(d.note).notes=t.value;saveInspSoon()}
   else if(d.pk){const [iid,pid]=d.pk.split(':');const p=(findItem(iid).picked||[]).find(x=>x.id===pid);if(p){p.text=t.value;saveInspSoon()}}
   else if(d.gnotes!==undefined){S.insp.notes=t.value;saveInspSoon()}
