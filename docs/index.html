@@ -1180,7 +1180,7 @@ async function vHome(){
 }
 
 async function vNew(){
-  const tpls=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));
+  const tpls=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
   return topbar('New inspection')+`<main><div class="card">
   <label class="f">Template<select id="n_tpl">${tpls.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
   ${infoFields({date:today(),time:'',inspector:localGet('inspector')||''})}
@@ -1272,7 +1272,9 @@ async function vInspection(){
       ${g&&g.signedAt?'<span class="pill ok">Signed</span>':'<span class="pill warn">Not signed</span>'}</button>`})()}
   ${(()=>{const L=i.docs||[];return `<button class="li" data-a="docs"><div class="grow"><div class="t">Additional information &amp; documents</div>
       <div class="muted">${L.length?esc(L.map(d=>d.title||'Untitled').join(', ')):'Lab results, county records and other documents for the report'}</div></div>${L.length?`<span class="pill na">${L.length}</span>`:''}</button>`})()}
+  ${i.kind==='reinsp'?`<div class="banner">Re-inspection of the ${esc(fmtDate(i.reOf))} inspection: ${i.sections.reduce((n,s)=>n+s.items.length,0)} items to check. On each item, pick Repaired, Partially repaired, Not repaired or Could not be verified, and add photos.</div>`:''}
   <button class="btn block" data-a="report">View report</button>
+  ${i.kind==='reinsp'?'':'<button class="btn block" data-a="reinspnew">&#8635; Start a re-inspection of this report (repairs check)</button>'}
   <div class="row" style="justify-content:space-between"><h2>Sections</h2><button class="btn small${S.secEdit?' primary':''}" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
   ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
   <button class="btn block" data-a="addsec">+ Add a room or area (Kitchen 2, Bathroom 3…)</button>
@@ -1355,6 +1357,19 @@ function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.inf
     items:s.items.map(it=>{const prev=(it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
       return {id:uid(),name:it.name,rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
   return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||''}}
+/* Re-inspection (repairs check): the client's original inspection, cut down to the items that had a Defect or Maintenance comment.
+   Each item shows the original finding and has status comments to pick (green repaired, orange partly, red not repaired, gray not verified),
+   so the report's summary lists what is still open. Client and property stay; the date is today. */
+const RE_STATUS=[{t:'Repaired. The repair appeared to be completed at the time of the re-inspection.',color:'green'},{t:'Partially repaired. See notes.',color:'orange'},{t:'Not repaired.',color:'red'},{t:'Could not be verified at the time of the re-inspection.',color:'gray'},{t:'Recommend receipts and any warranty information for this repair be obtained from the seller.'}];
+const RE_INTRO='This re-inspection was limited to the items listed below from the inspection on {date}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.';
+/* Re-inspection settings live in a built-in template "Re-Inspection" (tpl-reinsp): its Report design (colors, layout, pages, order, header and footer),
+   its overview text ({date} = the original inspection date) and its status choices (the comments on its one item). It is not offered for new inspections. */
+const RE_TPL='tpl-reinsp';
+function makeReinspTemplate(){return {id:RE_TPL,name:'Re-Inspection',updatedAt:Date.now(),design:{coverOn:true,ovOn:true,ovTitle:'Re-Inspection Report',ovIntro:true,ovProp:true,ovRate:false,summary:true,newPage:false},
+  overview:{intro:RE_INTRO,walkthrough:''},sections:[{id:uid(),name:'Status choices',items:[{id:uid(),name:'Each re-inspected item',comments:RE_STATUS.map(c=>({...c}))}]}]}}
+function reinspFrom(old,jobId,rt){const r=reInspFrom(old),st=rt&&rt.sections[0]&&rt.sections[0].items[0]&&(rt.sections[0].items[0].comments||[]).length?rt.sections[0].items[0].comments:RE_STATUS;
+  const sections=r.sections.map(s=>({...s,refs:[],items:s.items.filter(it=>(it.prev||[]).length).map(it=>({...it,mat:[],comments:st.map(c=>typeof c==='string'?{t:c}:{...c})}))})).filter(s=>s.items.length);
+  return {...r,kind:'reinsp',...(rt?{templateName:rt.name}:{}),origId:old.id,jobId:jobId||'',info:{...old.info,date:today(),time:'',inspector:localGet('inspector')||old.info.inspector||''},sections,reOf:old.info.date||'',agreement:{}}}
 async function vSection(){
   const i=S.insp,s=i.sections[S.sec];S.lbls=labelsOf(i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName));
   const parts=[];
@@ -1491,8 +1506,13 @@ function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="di
    <div class="paper rte" contenteditable="true" data-rteed="${key}" spellcheck="true">${runsHTML(R)}</div>`}
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
   return {intro,walkthrough,introR:o.intro!=null&&o.introR?o.introR:plainRuns(intro),walkR:o.walkthrough!=null&&o.walkthroughR?o.walkthroughR:plainRuns(walkthrough),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
-async function overviewOf(insp){return ovFrom(insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName))}
-async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(t)d._tn=(t.sections||[]).map(x=>x.name);
+async function overviewOf(insp){const o=ovFrom(insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName));
+  if(insp.kind==='reinsp'&&insp.templateName===((await DB.get('templates',RE_TPL))||{}).name){const dt=fmtDate(insp.reOf)||'an earlier date',sub=x=>String(x||'').replace(/\{date\}/g,dt);
+    return {...o,intro:sub(o.intro),introR:o.introR.map(p=>p.map(r=>({...r,t:sub(r.t)})))}}
+  if(insp.kind==='reinsp'){const t=`This re-inspection was limited to the items listed below from the inspection on ${fmtDate(insp.reOf)||'an earlier date'}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.`;
+    return {...o,intro:t,introR:plainRuns(t),refs:[],walkthrough:''}}
+  return o}
+async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
@@ -1506,7 +1526,7 @@ function bandHTML(text,D,h){h=h||D.secHead||H0;const a='#'+D.accent,bg=barOf(h,D
   const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per;
   const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
-  const B={head:`<div class="rhead"><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name)}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}</div>`,
+  const B={head:`<div class="rhead"><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name)}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
     mat:(it.mat||[]).length?`<div class="rmat"><b>Material / type:</b> ${esc(it.mat.join(', '))}</div>`:'',
     cmt:(it.picked||[]).map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join(''),
     notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
@@ -1633,6 +1653,7 @@ async function vTplEdit(){S.tplPrev=await tplPreviewHTML(S.tpl);for(const s of S
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px"><div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
+  ${t.id===RE_TPL?`<div class="banner"><b>Re-inspection settings.</b> Everything here applies to re-inspection reports: tap Report design &amp; layout for colors, layout, pages and order. The overview text is in "Inspection overview page" ({date} becomes the original inspection date). The comments on "Each re-inspected item" are the status choices offered on every item.</div>`:''}
   <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label>
    <button class="btn" data-a="design">Report design &amp; layout (colors, text size, summary, preview)</button>
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button></div>
@@ -1741,6 +1762,7 @@ async function vMenu(){return topbar('More')+`<main>
   <button class="btn block" data-a="o-offset">Office settings (inspectors, services, prices, Google Calendar)</button>
   <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
   <button class="btn block" data-a="templates">Edit templates</button>
+  <button class="btn block" data-a="resettings">Re-inspection report settings (colors, layout, wording)</button>
   <div class="card"><b>Pre-typed comment order</b><div class="row">
    <button class="btn grow ${cmtOrder()==='used'?'primary':''}" data-a="corder" data-v="used">Most used first</button>
    <button class="btn grow ${cmtOrder()==='mine'?'primary':''}" data-a="corder" data-v="mine">My order</button></div>
@@ -2011,7 +2033,7 @@ const CAL={
       svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
       j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
     const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
-    return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}Inspection: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
+    return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}${j.visit?'Property visit':'Inspection'}: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}},
   /* Extra inspectors on a job each get a copy of the event on their own calendar */
   async pushX(j){const want=j.status!=='cancelled'&&j.date&&!isOff(j)?jIns(j).slice(1).filter(id=>inspById(id)&&inspById(id).calId):[],X=j.evx||{};
@@ -2101,7 +2123,7 @@ function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor
   return `<button class="li jobli${cx?' cx':''}" data-a="o-job" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(j.address||'(no address)')}</div>
    <div class="muted">${[c.name,ins?ins.name:'No inspector',(j.services||[]).map(x=>x.name).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div></div>
-   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${cx?'<span class="pill na">Cancelled</span>':`<span class="count">${money(jobTotal(j))}</span>${payPill(j)}`}${!cx&&j.agree&&j.agree.at?'<span class="pill ok">Signed</span>':''}${accWarn(j)?'<span class="pill bad">Access?</span>':''}</div></button>`}
+   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${cx?'<span class="pill na">Cancelled</span>':j.visit&&!(j.services||[]).length?'<span class="pill na">Property visit</span>':`<span class="count">${money(jobTotal(j))}</span>${payPill(j)}`}${!cx&&j.agree&&j.agree.at?'<span class="pill ok">Signed</span>':''}${accWarn(j)?'<span class="pill bad">Access?</span>':''}</div></button>`}
 /* 6 + 8. Directions and the day's route */
 const navURL=a=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(a);
 const radonCount=j=>(j.services||[]).reduce((n,x)=>n+(/radon/i.test(x.name||'')?Math.max(1,+x.qty||1):0),0);
@@ -2141,7 +2163,7 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
   if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});
     let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
       cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===C.day?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
-       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}">Off ${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
+       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}">Off ${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
      <h2 id="daylist">${esc(longDay(C.day))}</h2>${tightBanner(dl)}<div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`}
@@ -2160,7 +2182,7 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
         const txt=wk?`<b>${esc(tShort(j.start))}</b>${isPick(j)?'Pickup':esc(who.split(' ').slice(-1)[0]||j.address||'')}`:`<b>${esc(tShort(j.start))} ${isPick(j)?'Radon pickup · ':''}${esc(j.address||'')}</b>${esc(who)}${ins?' · '+esc(ins.name):''}${accWarn(j)?'<i>Access not confirmed</i>':j.access&&j.access.how?`<i>${esc(accLbl(j))}${j.access.note?': '+esc(j.access.note):''}</i>`:''}`;
         const short=(+j.dur||180)<=45,line=short?`<b>${esc(tShort(j.start))} ${isPick(j)?'Pickup':''}${!wk?' · '+esc(j.address||''):''}</b>`:txt;
         const top=(a-h0*60)/60*PX+1,over=a+(+j.dur||180)>24*60,ht=Math.max(22,Math.min((+j.dur||180)/60*PX-2,H-top-1));
-        return `<button data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}</div>`}
+        return `<button data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${j.visit?'<b>VISIT</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}</div>`}
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
     body=`<div class="tg${wk?' w7':''}" style="grid-template-columns:${wk?'32px':'38px'} repeat(${days.length},minmax(0,1fr))"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}">${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
      <div>${hrs}</div>${cols}</div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap a job to open it. Tap a day to see its list. Slide left or right for the next or previous ${wk?'week':'3 days'}.</div>`}
@@ -2173,7 +2195,7 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
    <input type="search" data-calq value="${esc(C.q||'')}" placeholder="Search past and upcoming jobs: client, address, agent, phone…" aria-label="Search jobs">
    ${await calSearch(all)}
    <div id="calbody" class="calbody"${(C.q||'').trim()?' hidden':''}>${body}</div></main>
-   <nav class="stickybar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
+   <nav class="stickybar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn" data-a="o-newjob" data-visit="1" style="flex:0 0 auto">+ Visit</button><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
 /* Calendar search: every job, past and upcoming, newest first (ignores the inspector and cancelled filters so nothing is missed) */
 async function calSearch(all){const q=((S.cal&&S.cal.q)||'').trim().toLowerCase();if(!q)return '<div id="calres"></div>';
   const ws=q.split(/\s+/),t=today(),hit=all.filter(j=>isJob(j)&&ws.every(w=>(jobText(j)+' '+(j.date||'')+' '+fmtDate(j.date||'')).toLowerCase().includes(w)));
@@ -2228,9 +2250,10 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
-  return topbar(S.jobNew?(j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<main>
+  return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<main>
   ${j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
+  <label class="card row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-jvisit ${j.visit?'checked':''}> <span><b>Property visit</b><br><span class="muted">For when the client decides what they want on site. Add the services later, then untick this.</span></span></label>
   <div class="card"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}
@@ -2707,7 +2730,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-nav':calNav(+b.dataset.v);render();break;
   case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='month'}await rerender();break;
   case 'o-ifilt':{const id=b.dataset.id,i=C.hide.indexOf(id);if(i<0)C.hide.push(id);else C.hide.splice(i,1);await rerender();break}
-  case 'o-newjob':S.accNote=false;S.job=newJob(C.day&&C.day>=today()?C.day:today());S.jobNew=true;S.jobDirty=false;go('job');break;
+  case 'o-newjob':S.accNote=false;S.job=newJob(C.day&&C.day>=today()?C.day:today());if(b.dataset.visit){S.job.visit=true;S.job.services=[];S.job.dur=60}S.jobNew=true;S.jobDirty=false;go('job');break;
   case 'o-job':{if(S.view==='job'&&j){if(j.id===b.dataset.id)break;if(S.jobNew){toast(isPick(j)?'Save this pickup first':'Book this job or close it first');break}if(S.jobDirty&&!(await saveJob()))break}
     const prev=S.view==='job'&&j?j:null;S.accNote=false;S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');if(prev)S.stack[S.stack.length-1].job=prev;if(S.job.esign&&!(S.job.agree&&S.job.agree.at))ESIGN.poll(true).then(n=>{if(n&&S.view==='job')rerender()}).catch(()=>{});break}
   case 'o-jag':{const cur=[...agIdsForJob(j)],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);j.agreeIds=AGS().map(a=>a.id).filter(x=>cur.includes(x));S.jobDirty=true;await rerender();break}
@@ -2770,7 +2793,10 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     location.href=`mailto:${encodeURIComponent(c.email||'')}?${r.email?'cc='+encodeURIComponent(r.email)+'&':''}subject=${encodeURIComponent('Inspection confirmed: '+(j.address||'')+', '+shortDay(j.date))}&body=${encodeURIComponent(body)}`;break}
   case 'o-startinsp':case 'o-signnow':case 'o-startmore':{if(S.jobDirty&&!(await saveJob()))break;
     let insp=a==='o-startmore'?null:j.inspectionId&&await DB.get('inspections',j.inspectionId);
-    if(!insp){const tpls=(await DB.all('templates')).sort((x,y)=>x.name.localeCompare(y.name));let t=tpls[0];
+    if(!insp&&j.reOf&&a!=='o-startmore'){const oj=await DB.get('jobs',j.reOf),oi=oj&&oj.inspectionId&&await DB.get('inspections',oj.inspectionId);
+      if(oi){const n=reinspFrom(oi,j.id,await DB.get('templates',RE_TPL));n.info={...n.info,date:j.date,time:t12(j.start),client:(j.client||{}).name||n.info.client,phone:(j.client||{}).phone||n.info.phone,email:(j.client||{}).email||n.info.email,inspector:(insOf(j)||{}).name||n.info.inspector};
+        if(n.sections.length&&await ask(`Start a re-inspection of the ${fmtDate(oi.info.date)} report? It lists its ${n.sections.reduce((k,s)=>k+s.items.length,0)} Defect and Maintenance items.`,'Re-inspection',false)){await DB.put('inspections',n);j.inspectionId=n.id;await putO('jobs',j);insp=await DB.get('inspections',n.id)}}}
+    if(!insp){const tpls=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((x,y)=>x.name.localeCompare(y.name));let t=tpls[0];
       if(tpls.length>1){const used=[];for(const id of [j.inspectionId,...(j.moreInsp||[])].filter(Boolean)){const x=await DB.get('inspections',id);if(x)used.push(x.templateName)}
         const byS=(j.services||[]).map(x=>{const id=(OFF.services.find(y=>y.id===x.id)||{}).tpl;return id?tpls.find(t=>t.id===id):/drywall/i.test(x.name)?tpls.find(t=>/drywall/i.test(t.name)):/home inspection/i.test(x.name)?tpls.find(t=>t.id==='tpl-standard'):null}).filter(Boolean).filter(x=>!used.includes(x.name)),guess=byS[0]||(a==='o-startmore'?tpls.find(x=>!used.includes(x.name)):null)||((j.services||[]).some(x=>/drywall/i.test(x.name))?tpls.find(x=>/drywall/i.test(x.name)):tpls.find(x=>x.id==='tpl-standard'));
         t=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>${a==='o-startmore'?'Start another inspection for this job':'Start the inspection'}</b><label class="f">Template<select id="si_t">${tpls.map(x=>`<option value="${x.id}" ${guess&&guess.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
@@ -2842,6 +2868,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}
 });
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+  if(d.jvisit!==undefined&&S.job){S.job.visit=t.checked;S.jobDirty=true;await rerender();return}
   if(d.ttable!==undefined){S.tpl.sections[+d.ttable].table=t.checked;toast(t.checked?'This section prints as a table':'This section prints as normal items');return}
   if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
   if(d.icolor!==undefined){await saveOff();await rerender();return}
@@ -3218,7 +3245,9 @@ async function exportWord(insp){
       const r=RMAP[it.rating];
       const B={
         head:()=>[new Paragraph({spacing:{before:200,after:80},keepNext:true,border:{bottom:HAIR},children:[new TextRun(hsRun(it.name,IH,INK,Z(24))),
-          ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[])]})],
+          ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[])]}),
+          ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:60},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
+            new Paragraph({spacing:{after:40},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
         mat:()=>(it.mat||[]).length?[new Paragraph({spacing:{after:80},children:[new TextRun({text:'Material / type: ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.mat.join(', '),size:Z(20)})]})]:[],
         cmt:()=>(it.picked||[]).map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]})),
         notes:()=>lines(it.notes),
@@ -3726,6 +3755,10 @@ $app.addEventListener('click',async e=>{
   case 'bkpick':try{const h=await BK.choose();toast('Backups will be saved to “'+h.name+'”');render()}catch(e){if(e.name!=='AbortError')toast('Could not use that folder: '+e.message)}break;
   case 'bkresume':try{await BK.resume();render()}catch(e){toast('Backup failed: '+e.message)}break;
   case 'agree':go('agree');break;
+  case 'resettings':{S.openCmt=null;let t=await DB.get('templates',RE_TPL);if(!t){t={...makeReinspTemplate(),_u:1};await DB.put('templates',t)}S.tpl=t;go('tpl');break}
+  case 'reinspnew':{const old=S.insp;await saveInsp();const n=reinspFrom(old,'',await DB.get('templates',RE_TPL));if(!n.sections.length){toast('This report has no Defect or Maintenance items to re-inspect');break}
+    if(!(await ask(`Start a re-inspection of ${old.info.address||'this property'}? It lists the ${n.sections.reduce((k,s)=>k+s.items.length,0)} Defect and Maintenance items from this report, with the same client.`,'Start',false)))break;
+    await DB.put('inspections',n);S.insp=await DB.get('inspections',n.id);S.stack=[{view:'home'}];S.view='insp';S.sec=0;render();toast('Re-inspection started');break}
   case 'secnp':{const D=designFrom(S.tpl);D.np={...(D.np||{}),[b.dataset.n]:b.dataset.v==='1'};S.tpl.design=D;OPEN.add('dzflow');await rerender();break}
   case 'flup':case 'mv':{const k=a==='mv'?b.dataset.mvk:'flup',L=mvList(k,b.dataset);if(!L)break;const n=L.a.length,ix=L.ix;let to;
     if(a==='flup')to=ix-1;else if(b.dataset.dir==='1')to=ix+2;else{to=await moveDlg(L.nm(L.a[ix]),L.a.map(L.nm),ix);if(to==null)break}
@@ -3964,6 +3997,7 @@ async function seedExample(tpl){
   let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
   let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
   if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',{...makePreDrywallTemplate(),_u:1},true)}catch(e){}localSet('pd-added','1')}
+  if(!localGet('re-added')){try{if(!(await DB.get('templates',RE_TPL)))await DB.put('templates',{...makeReinspTemplate(),_u:1},true)}catch(e){}localSet('re-added','1')}
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
