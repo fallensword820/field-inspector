@@ -1298,9 +1298,11 @@ const CVPHOTO={S:3,M:4.5,L:6,XL:7};   /* photo width in inches */
 const CVLOGO={S:.7,M:1,L:1.4,XL:1.9}; /* logo height in inches */
 const CVPT={address:22,client:14,date:13}; /* text size in pt at Medium */
 const HF0={head:{l:'{address}',c:'',r:'Page {page} of {pages}'},foot:{l:'',c:'This confidential report is prepared exclusively for {client}\n{company}   |   {phone}',r:''},line:true,cover:false,sz:'8'};
+/* License number of the inspector named on an inspection (set per inspector in Office settings); older single license as fallback */
+const licOf=name=>{const n=String(name||'').trim().toLowerCase();const x=n&&typeof OFF!=='undefined'&&(OFF.inspectors||[]).find(y=>(y.name||'').trim().toLowerCase()===n);return (x&&x.license)||REP.license||''};
 const HFKEYS=['address','client','date','company','phone','email','website','inspector','license','page','pages'];
 const hfOf=D=>{const h=D.hf||{};return {...HF0,...h,head:{...HF0.head,...(h.head||{})},foot:{...HF0.foot,...(h.foot||{})}}};
-const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i.client||'the client',date:fmtDate(i.date)||'',company:REP.company||'',phone:REP.phone||'',email:REP.email||'',website:REP.website||'',inspector:i.inspector||REP.inspectorName||'',license:REP.license||''});
+const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i.client||'the client',date:fmtDate(i.date)||'',company:REP.company||'',phone:REP.phone||'',email:REP.email||'',website:REP.website||'',inspector:i.inspector||REP.inspectorName||'',license:licOf(i.inspector)});
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v)});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
@@ -1545,7 +1547,7 @@ function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${
   <div class="card"><b>Company logo</b><div class="muted">Prints above the cover photo. Choose its size and the cover layout in Edit templates, then Report design &amp; layout.</div>
    <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:60px;max-width:180px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label>${REP.logo?'<button class="btn small" data-a="logodel">Remove</button>':''}</div>
    <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
-  <div class="card"><b>Your business</b>${f('company','Company name')}<div class="grid2">${f('inspectorName','Inspector name')}${f('license','License number')}</div>
+  <div class="card"><b>Your business</b>${f('company','Company name')}<div class="muted">Each inspector's name and license number are set under Inspectors in Office settings.</div>
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
   <div class="card"><b>Overview page</b><label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
   <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label></div>
@@ -1585,6 +1587,7 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
     ${snaps.length?snaps.map(r=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow">${whenText(r.t)}<span class="muted" style="display:block">${(r.inspections||[]).length} inspections, ${(r.templates||[]).length} templates${r.why?' · '+esc(r.why):''}</span></span><button class="btn small" data-a="snaprestore" data-id="${r.id}">Restore</button></div>`).join(''):'<div class="muted">None yet. The first one is made after your next change.</div>'}
    </details></div>`}
 async function vMenu(){return topbar('More')+`<main>
+  <button class="btn block" data-a="o-admin">&#128200; Analytics</button>
   <button class="btn block" data-a="o-offset">Office settings (inspectors, services, prices, Google Calendar)</button>
   <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
   <button class="btn block" data-a="templates">Edit templates</button>
@@ -1643,6 +1646,7 @@ const jobEnd=j=>new Date(jobStart(j).getTime()+(+j.dur||180)*6e4);
 const endT=j=>t12(localISO(jobEnd(j)).slice(11,16));
 /* A job can have several inspectors: insps lists them, the first is the lead (also kept in insp for older copies) */
 const jIns=j=>{const l=Array.isArray(j.insps)&&j.insps.length?j.insps:(j.insp?[j.insp]:[]);return l.filter((x,i)=>x&&l.indexOf(x)===i)};
+const jLic=j=>{const l=jIns(j).map(inspById).filter(x=>x&&x.license);return l.length?l.map(x=>x.license).join(', '):(REP.license||'')};
 const insOf=j=>{const l=jIns(j).map(inspById).filter(Boolean);return l.length?{...l[0],name:l.map(x=>x.name||'(no name)').join(' & ')}:null};
 /* Access to the house: how it was confirmed with the seller or listing agent, plus a note (lockbox code etc.) */
 const ACC=[['supra','Supra'],['showing','Showing time'],['code','Code']];
@@ -1928,7 +1932,6 @@ function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor
 async function todayCard(){const t=today(),all=await DB.all('jobs'),list=all.filter(j=>!isOff(j)&&j.date===t&&j.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
   const offs=all.filter(j=>isOff(j)&&offDays(j).includes(t));
   return `<div class="row"><button class="btn grow primary" data-a="o-sched">&#128197; Schedule</button><button class="btn grow" data-a="o-crm">&#128101; Clients &amp; agents</button></div>
-   <button class="btn block" data-a="o-admin">&#128200; Analytics</button>
    ${list.length||offs.length?`<h2>Today</h2><div class="list">${offs.map(j=>jobLi(j)).join('')}${list.map(j=>jobLi(j)).join('')}</div>`:''}`}
 
 async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],cx:true});
@@ -2157,6 +2160,7 @@ function vOffSet(){const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}
    <button class="btn" data-a="o-gstest">Test</button></div>
   <div class="card"><b>Inspectors</b><div class="muted">Each inspector gets their own Google Calendar in this color. Add an inspector's own Gmail to have their calendar show on their phone too.</div>
    ${OFF.inspectors.map((x,ix)=>`<div class="tplsec"><div class="row"><span class="dot" style="background:${x.color};width:22px;height:22px"></span><input type="text" class="grow" data-off="inspectors.${ix}.name" data-insp value="${esc(x.name)}" placeholder="Inspector name" aria-label="Inspector name"><button class="mini" data-a="o-idel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>
+     <input type="text" data-off="inspectors.${ix}.license" value="${esc(x.license||'')}" placeholder="License number" aria-label="${esc(x.name||'Inspector')} license number" style="margin-top:6px">
      <div class="swrow">${ICOL.map(c=>`<button class="sw${x.color===c?' on':''}" style="background:${c}" data-a="o-icol" data-ix="${ix}" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-icolor="${ix}" value="${esc(x.color)}"></label></div>
      <input type="email" data-off="inspectors.${ix}.share" value="${esc(x.share||'')}" placeholder="Their own Gmail (optional)" aria-label="Inspector's own email">
      <div class="muted">${x.calId?'Google Calendar made'+(x.shared?', shared with '+esc(x.shared):''):'Calendar is made at the next sync'}</div>
@@ -2222,7 +2226,7 @@ async function receiptHTML(j,bid='main',o={}){const R=rcOf(),b=billsOf(j).find(x
   const logo=R.logo&&REP.logo?await photoURL(REP.logo):'',lines=billLines(j,bid),tot=billTotal(j,bid),paid=billPaid(j,bid),due=billDue(j,bid),to=billTo(j,bid);
   const contact=[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ');
   const inner=`<div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em">${esc(REP.company||REP.inspectorName||'')}</div>
-     <div class="pmuted" style="margin:0">${[R.addr&&ml(R.addr),R.showContact&&contact,R.showLicense&&REP.license&&'License '+esc(REP.license),R.extra&&ml(R.extra)].filter(Boolean).join('<br>')}</div></div>
+     <div class="pmuted" style="margin:0">${[R.addr&&ml(R.addr),R.showContact&&contact,R.showLicense&&jLic(j)&&'License '+esc(jLic(j)),R.extra&&ml(R.extra)].filter(Boolean).join('<br>')}</div></div>
     <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)}">${esc(billIsReceipt(j,bid)?R.titlePaid:R.title)}</div><div style="white-space:nowrap">No. ${esc(billNo(j,bid))}</div><div>${esc(new Date().toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
    <table class="pkv" style="margin-top:14px"><tr><th>Bill to</th><td>${b?`<span class="pmuted" style="margin:0">${esc(billToLbl(b))}</span><br>`:''}${esc(to.name||'')}${to.addr?'<br>'+ml(to.addr):''}${to.phone?'<br>'+esc(to.phone):''}${to.email?'<br>'+esc(to.email):''}</td></tr>
     ${R.showProp?`<tr><th>Property</th><td>${esc(addrOf(j))}</td></tr>`:''}${R.showInsp?`<tr><th>Inspection</th><td>${esc(longDay(j.date))}, ${esc(t12(j.start))}${ins?' · '+esc(ins.name):''}</td></tr>`:''}
@@ -2265,7 +2269,7 @@ async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell
   left.push(P([T(REP.company||REP.inspectorName||'',{bold:true,size:28})]));
   if(R.addr)left.push(...multi(R.addr,{size:18,color:MUTED}));
   const ct=[REP.phone,REP.email,REP.website].filter(Boolean).join(' · ');if(R.showContact&&ct)left.push(P([T(ct,{size:18,color:MUTED})]));
-  if(R.showLicense&&REP.license)left.push(P([T('License '+REP.license,{size:18,color:MUTED})]));
+  if(R.showLicense&&jLic(j))left.push(P([T('License '+jLic(j),{size:18,color:MUTED})]));
   if(R.extra)left.push(...multi(R.extra,{size:18,color:MUTED}));
   const RA={alignment:AlignmentType.RIGHT};
   const right=[P([T(billIsReceipt(j,bid)?R.titlePaid:R.title,{bold:true,size:36,color:A})],RA),P('No. '+billNo(j,bid),RA),P(new Date().toLocaleDateString([],{dateStyle:'long'}),RA)];
@@ -2315,7 +2319,7 @@ async function vRcptSet(){const R=rcOf(),j=S.rcJob||RC_SAMPLE(),bid=S.rcJob&&rcp
   <div class="card"><b>Color</b><div class="muted">Title and the line under the top</div>
    <div class="swrow">${cols.map(c=>`<button class="sw${R.accent===c?' on':''}" style="background:${c}" data-a="o-rcv" data-k="accent" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-rc="accent" value="${esc(R.accent)}"></label></div></div>
   <div class="card"><b>Titles</b><div class="grid2">${tx('title','When money is owed','INVOICE')}${tx('titlePaid','When paid in full','RECEIPT')}</div></div>
-  <div class="card"><b>Your business</b><div class="muted">Company name, phone, email, website and license come from Report settings.</div>
+  <div class="card"><b>Your business</b><div class="muted">Company name, phone, email and website come from Report settings. License numbers come from each inspector in Office settings.</div>
    ${tx('addr','Mailing address','123 Main St\nAnytown, IN 46000',2)}${ck('showContact','Show phone, email and website')}${ck('showLicense','Show license number')}
    ${tx('extra','Other lines under your name','Tax ID, office hours, anything else',3)}</div>
   <div class="card"><b>What shows about the job</b>${ck('showProp','Property address')}${ck('showInsp','Inspection date and inspector')}${ck('showAgent',"Buyer's agent (client's invoice only)")}${ck('stamp','PAID / UNPAID stamp')}</div>
@@ -2980,7 +2984,7 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
   const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;
-  const contact=[insp_&&`Inspector: ${insp_}`,REP.license&&`License #${REP.license}`,REP.phone,REP.email,REP.website].filter(Boolean);
+  const contact=[insp_&&`Inspector: ${insp_}`,licOf(insp_)&&`License #${licOf(insp_)}`,REP.phone,REP.email,REP.website].filter(Boolean);
   let h=await coverHTML(inf,insp.cover,D);const RC=await reportRcpts(insp,D);
   const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
