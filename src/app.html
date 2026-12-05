@@ -111,6 +111,7 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .mkstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .mkstage canvas{touch-action:none;display:block;background:#222}
 .qchips{display:flex;flex-wrap:wrap;gap:6px}
+.sugglist{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px;max-height:300px;overflow:auto}.sugglist .li{padding:8px 10px}
 .qchip{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;min-height:32px;cursor:pointer}
 .qchip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .qchip.add{color:var(--accent);border-style:dashed}
@@ -2005,6 +2006,19 @@ function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.mi
    ${jobPaid(j)-jobTotal(j)>.004?`<div class="banner">Paid ${money(jobPaid(j)-jobTotal(j))} more than the total. Check the amount paid.</div>`:''}`}
 const sugg=(list,q,a)=>{q=(q||'').trim().toLowerCase();if(q.length<2)return '';const m=list.filter(x=>(x.name||'').toLowerCase().includes(q)||(x.email||'').toLowerCase().includes(q)||(x.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'~')).slice(0,5);
   return m.length?`<span class="muted" style="align-self:center">Saved:</span>`+m.map(x=>`<button type="button" class="qchip" data-a="${a}" data-id="${x.id}">${esc(x.name)}${x.company?' · '+esc(x.company):''}${x.phone?' · '+esc(x.phone):''}</button>`).join(''):''};
+/* Saved-agent picker under the agent name: shows matches as you type, tap one to fill email, phone and brokerage */
+const agentList=(list,q)=>{q=(q||'').trim().toLowerCase();if(q.length<1)return '';const dq=q.replace(/\D/g,'');
+  const m=list.filter(x=>[x.name,x.email,x.company].some(v=>(v||'').toLowerCase().includes(q))||(dq.length>=3&&(x.phone||'').replace(/\D/g,'').includes(dq)))
+    .sort((a,b)=>((b.name||'').toLowerCase().startsWith(q))-((a.name||'').toLowerCase().startsWith(q))||(a.name||'').localeCompare(b.name||'')).slice(0,6);
+  return m.length?`<div class="sugglist" role="listbox" aria-label="Saved agents">${m.map(x=>`<button type="button" class="li" role="option" data-a="o-rsel" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div><div class="muted">${[x.company,x.phone,x.email].filter(Boolean).map(esc).join(' · ')}</div></div><span class="pill ok">Use</span></button>`).join('')}</div>`
+    :(q.length>=2?'<div class="muted">New agent. Saved to your agent list when you save this job.</div>':'')};
+/* Return client check: when the client typed matches a saved client, ask once whether it's a return client */
+async function returnCheck(){const j=S.job;if(!j||j.clientId)return;const c=j.client||{},nm=(c.name||'').trim().toLowerCase(),ph=(c.phone||'').replace(/\D/g,''),em=(c.email||'').trim().toLowerCase();if(!nm&&!ph&&!em)return;
+  const all=await DB.all('clients');const hit=all.find(x=>(em&&(x.email||'').trim().toLowerCase()===em)||(ph.length>=7&&(x.phone||'').replace(/\D/g,'').slice(-10)===ph.slice(-10))||(nm.includes(' ')&&(x.name||'').trim().toLowerCase()===nm));
+  if(!hit)return;S.retAsked=S.retAsked||{};const key=j.id+'|'+hit.id;if(S.retAsked[key])return;S.retAsked[key]=1;
+  const past=(await DB.all('jobs')).filter(x=>x.clientId===hit.id&&x.id!==j.id&&!isOff(x)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+  const ok=await ask(`Return client? ${hit.name||''}${hit.phone?' · '+hit.phone:''}${hit.email?' · '+hit.email:''} is already saved${past?`, last inspection ${fmtDate(past.date)} at ${past.address||'(no address)'}`:''}. Use their saved info?`,'Yes, return client',false);
+  if(!ok||S.job!==j)return;j.clientId=hit.id;j.client={name:hit.name||c.name||'',phone:hit.phone||c.phone||'',email:hit.email||c.email||''};S.jobDirty=true;await rerender();toast('Linked to return client '+(hit.name||''))}
 function insChips(j){return `<div class="f fld"><span>Inspectors <span class="muted" style="font-weight:400">(tap more than one if needed${jIns(j).length>1?'; the first is the lead':''})</span></span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>{const on=jIns(j).includes(x.id),lead=on&&jIns(j).length>1&&jIns(j)[0]===x.id;return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jins" data-id="${x.id}" aria-pressed="${on}" style="${on?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${lead?' · lead':''}</button>`}).join('')}</div>`
      :'<div class="muted">Add your inspectors in Office settings so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset">Office settings</button></div>'}</div>`}
 function accCard(j){return `<div class="card" id="jaccess"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
@@ -2031,7 +2045,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   <div class="card"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>
    ${j.clientId?`<div class="muted">Saved client. Changes here also update the client's card. <button class="linkbtn" data-a="o-cunlink">Make this a new client instead</button></div>`:''}</div>
-  <div class="card"><b>Real estate agent</b>${f('realtor.name','Name','text','Agent name')}<div class="qchips" id="rsugg"></div>
+  <div class="card"><b>Real estate agent</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${f('realtor.company','Brokerage','text','optional')}
    ${j.realtorId?`<div class="muted">Saved agent. <button class="linkbtn" data-a="o-runlink">Make this a new agent instead</button></div>`:''}</div>
   <div class="card"><b>Services and price</b>
@@ -2562,7 +2576,8 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
     if(d.j.endsWith('.price'))v=v===''?'':+v;setPath(j,d.j,v);S.jobDirty=true;
     if(['address','city'].includes(d.j)&&j.milesFor&&j.milesFor!==addrOf(j)){j.miles='';j.mins=0;j.milesFor='';const m=document.querySelector('[data-j="miles"]');if(m)m.value=''}
     if(d.j==='client.name'){if(j.clientId)delete j.clientId;DB.all('clients').then(l=>{const el=document.getElementById('csugg');if(el)el.innerHTML=sugg(l,t.value,'o-csel')})}
-    if(d.j==='realtor.name'){if(j.realtorId)delete j.realtorId;DB.all('realtors').then(l=>{const el=document.getElementById('rsugg');if(el)el.innerHTML=sugg(l,t.value,'o-rsel')})}
+    if(d.j==='realtor.name'){if(j.realtorId)delete j.realtorId;DB.all('realtors').then(l=>{const el=document.getElementById('rsugg');if(el)el.innerHTML=agentList(l,t.value)})}
+    if(/^client\.(phone|email)$/.test(d.j)){clearTimeout(S.retT);S.retT=setTimeout(returnCheck,1200)}
     if(isPick(j)&&['date','start'].includes(d.j))j.auto=false;
     if(['date','start','dur'].includes(d.j)||d.j==='insp')clashHTML(j).then(h=>{const el=document.getElementById('jclash');if(el)el.innerHTML=h});
     const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j);return}
@@ -3488,6 +3503,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.cvon!==undefined||t.dataset.cv!==undefined){const D=designFrom(S.tpl),a=cvOf(D);if(t.dataset.cvon!==undefined)a[+t.dataset.cvon].on=t.checked;else{const [ix,f]=t.dataset.cv.split(':');a[+ix][f]=t.value}D.cv=a;S.tpl.design=D;await rerender();return}
   if(t.dataset.hf!==undefined||t.dataset.hfo!==undefined){const D=designFrom(S.tpl),H=hfOf(D);if(t.dataset.hf!==undefined){const [p,k]=t.dataset.hf.split(':');H[p][k]=t.value}else{const k=t.dataset.hfo;H[k]=t.type==='checkbox'?t.checked:t.value}D.hf=H;S.tpl.design=D;await rerender();return}
   if(t.dataset.bkset!==undefined){localSet(t.dataset.bkset,t.value);toast('Saved');return}
+  if(t.dataset.j==='client.name'&&S.job){clearTimeout(S.retT);await returnCheck();return}
   if(t.dataset.allinsp!==undefined){localSet('allinsp',t.checked?'1':'');if(t.checked){const m=await ARCH.map();for(const k of Object.keys(m))if(m[k].o)delete m[k];await ARCH.save(m);toast('Other inspectors\' inspections will download at the next sync')}else toast('Other inspectors\' inspections will be removed from this device at the next sync');Sync.soon(1000);return}
   if(t.dataset.keepdays!==undefined){localSet('keepdays',t.value);toast(+t.value?'Saved. Older inspections are removed after the next sync.':'Saved. Everything stays on this device.');if(+t.value)Sync.soon(1000);return}
   if(t.dataset.walk!==undefined){const D=designFrom(S.tpl);D.walk=t.checked;S.tpl.design=D;OPEN.add('tov');await rerender();return}
