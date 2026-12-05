@@ -170,7 +170,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
 .bkst{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.bkst button{flex:1;min-width:150px;display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;line-height:1.25}
-.bkst b{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--na)}.bkdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--na)}.bkdot.ok{background:var(--ok)}.bkdot.warn{background:var(--warn)}.bkdot.bad{background:var(--bad)}
+.bkst b{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--na)}.bkdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--na)}.bkdot.ok{background:var(--ok)}.bkdot.warn{background:var(--warn)}.bkdot.bad{background:var(--bad)}.bkdot.busy{background:#1f6fd1;animation:bkpulse 1s ease-in-out infinite}@keyframes bkpulse{50%{opacity:.3;transform:scale(.7)}}
 .banner{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:13px}
 .empty{text-align:center;padding:24px 10px;color:var(--ink-2)}
 /* Report */
@@ -822,6 +822,19 @@ const OWN={
   async pin(id,on){const p=await this.pinMap();if(on)p[id]=Date.now();else delete p[id];await DB.put('settings',{id:'_pinned',map:p},true)},
   meta(i){const c=v=>String(v||'').slice(0,80);return {a:c(i.info&&i.info.address),cy:c(i.info&&i.info.city),c:c(i.info&&i.info.client),d:c(i.info&&i.info.date),i:c(i.info&&i.info.inspector),n:String(inspPhotoIds(i).size)}}
 };
+/* Wi-Fi vs mobile data: per device, per kind of sync ('insp' = inspections and photos, 'office' = schedule, jobs, clients).
+   fi_net_insp / fi_net_office: 'any' (default) or 'wifi'. Android Chrome reports the connection type; where the browser can't tell, sync goes ahead.
+   Tapping sync by hand overrides it for a minute. */
+const NET={
+  type(){const c=navigator.connection;return c&&c.type||''},
+  cell(){return ['cellular','wimax'].includes(this.type())},
+  known(){const t=this.type();return !!t&&t!=='unknown'},
+  mode(k){return localGet('net_'+k)==='wifi'?'wifi':'any'},
+  ok(k){return this.mode(k)!=='wifi'||!this.cell()||Date.now()-(this.force||0)<60e3},
+  forceNow(){this.force=Date.now()}
+};
+try{navigator.connection&&navigator.connection.addEventListener('change',()=>{if(typeof Sync!=='undefined'){Sync.soon(3000);OS.soon(3000)}bkStatusSoon()})}catch(e){}
+let bkStT=null;const bkStatusSoon=()=>{clearTimeout(bkStT);bkStT=setTimeout(()=>{try{bkStatusRefresh()}catch(e){}},300)};
 const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total:0,pending:null,
   cid(){return localGet('gcid')||GCID_DEFAULT},
   on(){return (localGet('gsync')==='1'||(OG.on()&&localGet('isync')!=='0'))&&!!this.cid()},
@@ -832,6 +845,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   label(){const w=this.waiting?` · ${this.waiting} waiting to send`:'';if(!this.on())return navigator.onLine?'All data saved on this device':'Offline · all data saved on this device';
     if(this.state!=='busy'&&w&&(!navigator.onLine||this.state!=='idle'))return (!navigator.onLine?'Offline':'Not synced')+w;
     if(this.state==='busy')return this.total?`Syncing ${this.done} of ${this.total}…`:'Checking Google Drive…';
+    if(this.state==='wifi'&&!NET.ok('insp'))return 'Waiting for Wi-Fi'+w;
     if(!navigator.onLine)return 'Offline · will sync when signal returns';
     if(this.state==='auth'||!this.token())return 'Sync paused · tap ⟳ to reconnect Google';
     if(this.state==='error')return 'Sync failed · tap ⟳ to retry';
@@ -839,7 +853,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   show(st,msg){if(st)this.state=st;if(msg!==undefined)this.msg=msg;
     for(const el of document.querySelectorAll('[data-syncst]'))el.textContent=this.label();
     for(const el of document.querySelectorAll('[data-syncerr]'))el.textContent=this.state==='error'?this.msg:'';
-    for(const b of document.querySelectorAll('.iconbtn[data-a="syncnow"]'))b.classList.toggle('spin',this.state==='busy')},
+    for(const b of document.querySelectorAll('.iconbtn[data-a="syncnow"]'))b.classList.toggle('spin',this.state==='busy');bkStatusSoon()},
   loadGIS(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
     return this._gis||(this._gis=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
       sc.onload=()=>res();sc.onerror=()=>{this._gis=null;rej(new Error('Could not reach Google. Check your signal and try again.'))};document.head.appendChild(sc)}))},
@@ -897,7 +911,8 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     else{rec=JSON.parse(await b.text());rec._u=rf.u}
     rec._base=rf.u;await DB.put(s,rec,true);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
-    if(!navigator.onLine){await this.countWaiting();return}
+    if(!navigator.onLine){await this.countWaiting();this.show();return}
+    if(!NET.ok('insp')){await this.countWaiting();this.show('wifi');return}
     if(!this.token()){await this.countWaiting();this.show('auth');return}
     this.running=true;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.show('busy','');
     try{await saveInsp();await this.pass();localSet('glast',String(Date.now()));this.show('idle','')}
@@ -1816,6 +1831,8 @@ async function vMenu(){return topbar('More')+`<main>
   <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
   <button class="btn block" data-a="templates">Edit templates</button>
   <button class="btn block" data-a="cmtlib">Comment library</button>
+  <div class="card"><b>Sync over mobile data</b><div class="muted">Choose what may sync on mobile data on this device. Anything set to Wi-Fi only waits for Wi-Fi. Tap the Sync box on the home screen to sync right away anyway.${NET.known()?` Right now: <b>${NET.cell()?'mobile data':esc(NET.type()==='wifi'?'Wi-Fi':NET.type())}</b>.`:' This browser does not say whether it is on Wi-Fi or mobile data, so it always syncs.'}</div>
+   ${[['insp','Inspections and photos'],['office','Schedule, jobs and clients']].map(([k,l])=>`<label class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="grow">${l}</span><select data-netmode="${k}" style="width:auto" aria-label="${l}"><option value="any" ${NET.mode(k)==='any'?'selected':''}>Wi-Fi and mobile data</option><option value="wifi" ${NET.mode(k)==='wifi'?'selected':''}>Wi-Fi only</option></select></label>`).join('')}</div>
   <div class="card"><b>&#128274; App PIN</b><div class="muted">This device is unlocked. The PIN is asked only once on each phone or computer, and again only if the app's data is cleared or it is reinstalled. Your inspections and jobs stay on your own devices and Google account, not on the website.</div><button class="btn" data-a="pinlock">Lock this device now</button></div>
   <button class="btn block" data-a="resettings">Re-inspection report settings (colors, layout, wording)</button>
   <div class="card"><b>Pre-typed comment order</b><div class="row">
@@ -2045,7 +2062,7 @@ const OG={
     if(o.soft&&(r.status===404||r.status===410))return r;
     if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`Google error ${r.status}${m?': '+m:''}`)}
     return r},
-  label(){if(EMBEDDED)return 'Preview · saved in this preview only';if(!this.on())return 'Not connected to Google · saved on this device';if(OS.busy)return 'Syncing with Google…';
+  label(){if(EMBEDDED)return 'Preview · saved in this preview only';if(!this.on())return 'Not connected to Google · saved on this device';if(OS.busy)return 'Syncing with Google…';if(OS.wifi&&!NET.ok('office'))return 'Waiting for Wi-Fi to sync';
     if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return 'Google sign-in needed · tap ⟳';if(OS.err)return 'Sync problem · tap ⟳ to retry';
     const l=OS.last();return l?'Synced with Google '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'}
 };
@@ -2070,7 +2087,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
   last:()=>+localGet('olast')||0,
   soon(ms=6000){if(EMBEDDED||!OG.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
   async tomb(s,id){const t=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
-  show(){for(const el of document.querySelectorAll('[data-ost]'))el.textContent=OG.label();for(const b of document.querySelectorAll('[data-a="o-sync"]'))b.classList.toggle('spin',this.busy)},
+  show(){for(const el of document.querySelectorAll('[data-ost]'))el.textContent=OG.label();for(const b of document.querySelectorAll('[data-a="o-sync"]'))b.classList.toggle('spin',this.busy);bkStatusSoon()},
   list(){return driveIdx(p=>OG.api('https://www.googleapis.com/'+p),'_oidx',n=>n.startsWith('o/'))},
   async up(name,obj,u,fid){const B='fo'+uid();const meta=fid?{appProperties:{u}}:{name,parents:['appDataFolder'],appProperties:{u}};
     const body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(obj)}\r\n--${B}--`;
@@ -2095,7 +2112,8 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     if(dirty||(!tf&&Object.keys(T).length))await this.up('o/deleted.json',T,String(Date.now()),tf&&tf.fid);
     await DB.put('settings',{id:'_otomb',map:T},true)},
   async run(){if(EMBEDDED||!OG.on())return;if(this.busy){this.again=true;return}
-    if(!navigator.onLine||!OG.token()){this.show();return}
+    this.wifi=false;if(!navigator.onLine||!OG.token()){this.show();return}
+    if(!NET.ok('office')){this.wifi=true;this.show();return}
     this.busy=true;this.changed=false;this.show();
     try{await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err=''}
     catch(e){this.err=e.message||String(e);if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
@@ -2863,7 +2881,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-crm':S.crmQ='';go('crm');break;
   case 'o-admin':go('admin');break;
   case 'o-offset':go('offset');break;
-  case 'o-sync':if(!OG.token()){try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
+  case 'o-sync':NET.forceNow();if(!OG.token()){try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
   case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();Sync.show('idle','');Sync.soon(500);await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
   case 'o-gdisc':if(await ask('Disconnect this device from the company Google account? Jobs stay on this device but stop syncing and stop going to Google Calendar.','Disconnect')){OG.off();await rerender()}break;
   case 'o-mode':C.mode=b.dataset.v;render();break;
@@ -3692,7 +3710,20 @@ async function bkStatus(){if(EMBEDDED)return '';const chg=await BK.lastChange(),
   let ll=dir&&localGet('bkpaused')==='1'?'warn':lvl(lt);
   let cw,cl;if(!Sync.cid()){cw='Not set up yet';cl='na'}else if(!DBK.on()){cw='Off, tap to connect';cl='na'}else if(!DBK.token()){cw='Sign-in needed'+(DBK.last()?' · last '+agoText(DBK.last()):'');cl='warn'}else{cw=DBK.last()?'Drive '+agoText(DBK.last()):'Not saved yet';cl=lvl(DBK.last())}
   const it=(lab,w,l)=>`<button type="button" data-a="menu"><span class="bkdot ${l==='na'?'':l}"></span><span><b>${lab}</b>${esc(w)}</span></button>`;
-  return it('Local backup',lw,ll)+it('Cloud backup',cw,cl)}
+  return syncTile()+it('Local backup',lw,ll)+it('Cloud backup',cw,cl)}
+/* Sync indicator: green synced, blue pulsing syncing, red failed, amber waiting (offline, Wi-Fi only, sign-in). Tap to sync now. */
+function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<button type="button" data-a="menu"><span class="bkdot"></span><span><b>Sync</b>Off · saved on this device</span></button>`;
+  let l,w;const busy=(on1&&Sync.state==='busy')||(on2&&OS.busy),err=(on1&&Sync.state==='error')||(on2&&OS.err),wifi=(on1&&!NET.ok('insp'))||(on2&&!NET.ok('office'));
+  const auth=(on1&&(Sync.state==='auth'||!Sync.token()))||(on2&&!OG.token()),wt=on1&&Sync.waiting?` · ${Sync.waiting} waiting`:'';
+  const last=Math.max(on1?Sync.last():0,on2?OS.last():0);
+  if(busy){l='busy';w=on1&&Sync.state==='busy'&&Sync.total?`Syncing ${Sync.done} of ${Sync.total}…`:'Syncing now…'}
+  else if(err){l='bad';w='Sync failed · tap to retry'}
+  else if(!navigator.onLine){l='warn';w='Offline · syncs when signal returns'+wt}
+  else if(wifi){l='warn';w='Waiting for Wi-Fi · tap to sync now'+wt}
+  else if(auth){l='warn';w='Sign-in needed · tap to reconnect'}
+  else if(!last){l='warn';w='Not synced yet · tap to sync'}
+  else{l=Date.now()-last<3600e3&&!wt?'ok':'warn';w='Synced '+agoText(last)+wt}
+  return `<button type="button" data-a="${on2?'o-sync':'syncnow'}" aria-label="Sync status: ${esc(w)}"><span class="bkdot ${l}"></span><span><b>Sync</b>${esc(w)}</span></button>`}
 async function bkStatusRefresh(){const els=document.querySelectorAll('[data-bkst]');if(!els.length)return;const h=await bkStatus();for(const el of els)el.innerHTML=h}
 const bkTick=async()=>{await Promise.all([BK.auto(),SNAP.auto(),DBK.auto()]);bkStatusRefresh()};
 const agoText=t=>{if(!t)return 'never';const m=Math.floor((Date.now()-t)/60e3);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d===1?'yesterday':d+' days ago'};
@@ -3896,7 +3927,7 @@ $app.addEventListener('click',async e=>{
   case 'photoq':localSet('photoq',b.dataset.v);render();toast(`New photos: ${pq().l}`);break;
   case 'syncon':{const el=document.getElementById('gcid');if(el){const v=el.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');return}localSet('gcid',v)}
     try{await Sync.connect();toast('Google Drive connected');render();Sync.run()}catch(e){toast(e.message)}break}
-  case 'syncnow':if(!Sync.token()){try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
+  case 'syncnow':NET.forceNow();if(!Sync.token()){try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
   case 'corder':localSet('cmtorder',b.dataset.v);render();toast(b.dataset.v==='used'?'Most used comments will show first':'Comments will follow your template order');break;
   case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;const was=!!cm(L[ci]).def;L.forEach((x,k)=>{L[k]=cm(x);delete L[k].def});if(!was)L[ci].def=true;render();toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
@@ -4100,6 +4131,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.hf!==undefined||t.dataset.hfo!==undefined){const D=designFrom(S.tpl),H=hfOf(D);if(t.dataset.hf!==undefined){const [p,k]=t.dataset.hf.split(':');H[p][k]=t.value}else{const k=t.dataset.hfo;H[k]=t.type==='checkbox'?t.checked:t.value}D.hf=H;S.tpl.design=D;await rerender();return}
   if(t.dataset.bkset!==undefined){localSet(t.dataset.bkset,t.value);toast('Saved');return}
   if(t.dataset.j==='client.name'&&S.job){clearTimeout(S.retT);await returnCheck();return}
+  if(t.dataset.netmode!==undefined){localSet('net_'+t.dataset.netmode,t.value);toast(t.value==='wifi'?'Waits for Wi-Fi on this device':'Syncs on Wi-Fi and mobile data');Sync.soon(1500);OS.soon(1500);return}
   if(t.dataset.wake!==undefined){localSet('wake',t.checked?'1':'0');WAKE.sync();toast(t.checked?'Screen stays on during inspections':'Screen locks normally');return}
   if(t.dataset.allinsp!==undefined){localSet('allinsp',t.checked?'1':'');if(t.checked){const m=await ARCH.map();for(const k of Object.keys(m))if(m[k].o)delete m[k];await ARCH.save(m);toast('Other inspectors\' inspections will download at the next sync')}else toast('Other inspectors\' inspections will be removed from this device at the next sync');Sync.soon(1000);return}
   if(t.dataset.keepdays!==undefined){localSet('keepdays',t.value);toast(+t.value?'Saved. Older inspections are removed after the next sync.':'Saved. Everything stays on this device.');if(+t.value)Sync.soon(1000);return}
