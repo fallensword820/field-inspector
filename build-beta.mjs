@@ -3,10 +3,14 @@
 // so testing it never touches the live app or its data. The live app (./docs) is only rebuilt by build.mjs, after approval.
 import fs from 'fs';
 let app=fs.readFileSync('src/app.html','utf8').replace("/*SIGN_GS*/''",()=>JSON.stringify(fs.readFileSync('src/signing.gs','utf8')).replace(/<\//g,'<\\/'));
-const sub=(a,b)=>{if(!app.includes(a))throw new Error('beta build: not found: '+a);app=app.split(a).join(b)};
+const sub=(a,b)=>{if(!app.includes(a))throw new Error('beta build: not found: '+a);app=app.split(a).join(typeof b==='function'?b():b)};
 sub("indexedDB.open('field-inspector',","indexedDB.open('field-inspector-beta',");
 sub("localStorage.getItem('fi_'","localStorage.getItem('fib_'");sub("localStorage.setItem('fi_'","localStorage.setItem('fib_'");
 sub("<title>Field Inspector</title>","<title>Field Inspector TEST</title>");
+// Fake data that always stays in the test version, plus a Reset test data button in More
+sub("/* ---------- Boot ---------- */",()=>fs.readFileSync('src/beta-seed.js','utf8')+"\n/* ---------- Boot ---------- */");
+sub("  await addBuiltinRefs();\n","  await addBuiltinRefs();\n  try{await betaSeed(false)}catch(e){console.warn('test data',e)}\n");
+sub("async function vMenu(){return topbar('More')+`<main>","async function vMenu(){return topbar('More')+`<main><div class=\"card\" style=\"border-color:#b3261e\"><b>Test version</b><div class=\"muted\">Fake inspections, clients, agents and jobs are always kept here for trying things out.</div><button class=\"btn\" data-demoreset>Reset test data</button></div>");
 const V=Date.now().toString(36),stamp=new Date().toLocaleString('en-US',{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short'});
 const banner=`<div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built ${stamp}) · separate data · not the live app · don't connect it to the company Google account</div>`;
 const D='docs/beta';fs.mkdirSync(D+'/vendor',{recursive:true});fs.mkdirSync(D+'/refs',{recursive:true});
