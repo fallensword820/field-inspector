@@ -2220,6 +2220,7 @@ function accCard(j){return `<div class="card" id="jaccess"><div class="row" styl
 async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.all('jobs');if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
+  const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
   return topbar(S.jobNew?(j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<main>
   ${j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
@@ -2273,7 +2274,9 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${j.agree&&j.agree.remote?'<div class="muted">Signed by email link. The signed copy is in the inspection and was emailed to the client and to the company account.</div>':''}
    ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?(ESIGN.on()?`<div class="row"><button class="btn grow${j.esign?'':' primary'}" data-a="o-esend">${j.esign?'Email the link again':'Email agreement to sign'}</button>${j.esign?'<button class="btn grow" data-a="o-echeck">Check now</button>':''}</div>`
      :'<div class="muted">To have clients sign by email before the inspection, set up Email signing in Office settings.</div>'):''}
-   ${S.jobNew?'<div class="muted">Save the job first.</div>':insp?`<div class="row"><button class="btn grow" data-a="o-openinsp">Open inspection</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>`
+   ${S.jobNew?'<div class="muted">Save the job first.</div>':insp||more.length?`<div class="row"><button class="btn grow" data-a="o-openinsp" data-id="${insp?insp.id:''}">Open ${esc(insp?insp.templateName:'inspection')}</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>
+     ${more.map(m=>m.name?`<button class="btn" data-a="o-openinsp" data-id="${m.id}">Open ${esc(m.name)}</button>`:'<div class="muted">Another inspection for this job was started on another device.</div>').join('')}
+     <button class="btn" data-a="o-startmore">+ Start another inspection (for example, septic)</button>`
      :j.inspectionId?'<div class="muted">The inspection for this job was started on another device.</div>':`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button>${j.agree&&j.agree.at?'':'<button class="btn grow" data-a="o-signnow">Have client sign now</button>'}</div>
      <div class="muted">Fills in the address, client, date, inspector and fee for you.</div>`}</div>
   ${await visitsCard(j,all)}
@@ -2758,20 +2761,21 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-confirm':{const c=j.client||{},ins=insOf(j),r=j.realtor||{};
     const body=`Hi ${c.name?c.name.split(' ')[0]:''},\n\nYour home inspection is booked:\n\n  ${longDay(j.date)} at ${t12(j.start)}\n  ${addrOf(j)}${ins?'\n  Inspector: '+ins.name:''}\n\n${jobLines(j).map(x=>`  ${x.n}: ${money(x.v)}`).join('\n')}\n  Total: ${money(jobTotal(j))}\n\nPlease plan to sign the pre-inspection agreement before we start. Reply to this email with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
     location.href=`mailto:${encodeURIComponent(c.email||'')}?${r.email?'cc='+encodeURIComponent(r.email)+'&':''}subject=${encodeURIComponent('Inspection confirmed: '+(j.address||'')+', '+shortDay(j.date))}&body=${encodeURIComponent(body)}`;break}
-  case 'o-startinsp':case 'o-signnow':{if(S.jobDirty&&!(await saveJob()))break;
-    let insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);
+  case 'o-startinsp':case 'o-signnow':case 'o-startmore':{if(S.jobDirty&&!(await saveJob()))break;
+    let insp=a==='o-startmore'?null:j.inspectionId&&await DB.get('inspections',j.inspectionId);
     if(!insp){const tpls=(await DB.all('templates')).sort((x,y)=>x.name.localeCompare(y.name));let t=tpls[0];
-      if(tpls.length>1){const byS=(j.services||[]).map(x=>(OFF.services.find(y=>y.id===x.id)||{}).tpl).map(id=>id&&tpls.find(x=>x.id===id)).filter(Boolean),guess=byS[0]||((j.services||[]).some(x=>/drywall/i.test(x.name))?tpls.find(x=>/drywall/i.test(x.name)):tpls.find(x=>x.id==='tpl-standard'));
-        t=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>Start the inspection</b><label class="f">Template<select id="si_t">${tpls.map(x=>`<option value="${x.id}" ${guess&&guess.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+      if(tpls.length>1){const used=[];for(const id of [j.inspectionId,...(j.moreInsp||[])].filter(Boolean)){const x=await DB.get('inspections',id);if(x)used.push(x.templateName)}
+        const byS=(j.services||[]).map(x=>{const id=(OFF.services.find(y=>y.id===x.id)||{}).tpl;return id?tpls.find(t=>t.id===id):/drywall/i.test(x.name)?tpls.find(t=>/drywall/i.test(t.name)):/home inspection/i.test(x.name)?tpls.find(t=>t.id==='tpl-standard'):null}).filter(Boolean).filter(x=>!used.includes(x.name)),guess=byS[0]||(a==='o-startmore'?tpls.find(x=>!used.includes(x.name)):null)||((j.services||[]).some(x=>/drywall/i.test(x.name))?tpls.find(x=>/drywall/i.test(x.name)):tpls.find(x=>x.id==='tpl-standard'));
+        t=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>${a==='o-startmore'?'Start another inspection for this job':'Start the inspection'}</b><label class="f">Template<select id="si_t">${tpls.map(x=>`<option value="${x.id}" ${guess&&guess.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
           <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Start</button></div></form>`;document.body.appendChild(o);
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
       if(!t)break;const ins=insOf(j),c=j.client||{};
       insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:c.name||'',phone:c.phone||'',email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||'')},
         notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:t.sections.map(s=>newSection(s)),agreement:{fee:money(jobTotal(j))}};
-      await DB.put('inspections',insp);j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j);insp=await DB.get('inspections',insp.id)}
+      await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
-  case 'o-openinsp':S.insp=await DB.get('inspections',j.inspectionId);go('insp');break;
+  case 'o-openinsp':{const x=await DB.get('inspections',b.dataset.id||j.inspectionId);if(!x){toast('That inspection is not on this device');break}S.insp=x;go('insp');break}
   case 'o-crmtab':S.crmTab=b.dataset.v;S.crmQ='';render();break;
   case 'o-cadd':S.contact={k:S.crmTab||'clients',r:{id:((S.crmTab||'clients')==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()}};S.contactNew=true;go('contact');break;
   case 'o-copen':S.contact={k:b.dataset.k,r:{...(await DB.get(b.dataset.k,b.dataset.id))}};S.contactNew=false;go('contact');break;
@@ -2845,7 +2849,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
 });
 /* Mark the job when its client signs the agreement in the inspection (or the signature is removed) */
 async function jobAgreeSync(insp){if(!insp||!insp.jobId)return;const j=await DB.get('jobs',insp.jobId);if(!j)return;const g=insp.agreement||{};
-  j.agree=g.signedAt?{name:g.name,at:g.signedAt}:null;j.calDirty=true;await putO('jobs',j);if(S.job&&S.job.id===j.id){S.job.agree=j.agree;S.job.inspectionId=insp.id}}
+  j.agree=g.signedAt?{name:g.name,at:g.signedAt}:null;j.calDirty=true;await putO('jobs',j);if(S.job&&S.job.id===j.id){S.job.agree=j.agree;if(!S.job.inspectionId)S.job.inspectionId=insp.id}}
 /* ---------- Email signing through the company's own Google Apps Script web app (src/signing.gs) ---------- */
 const SIGN_GS=/*SIGN_GS*/'';
 const ESIGN={busy:false,last:0,
