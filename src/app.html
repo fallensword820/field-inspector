@@ -119,6 +119,7 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .mkstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .mkstage canvas{touch-action:none;display:block;background:#222}
 .qchips{display:flex;flex-wrap:wrap;gap:6px}
+fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,fieldset:disabled input,fieldset:disabled textarea,fieldset:disabled select,fieldset:disabled label.btn{opacity:.5;pointer-events:none}
 .lgi{padding:8px 0;border-top:1px solid var(--line)}.lglist>.lgi:first-child{border-top:0}.lgi ul{margin:4px 0 0;padding-left:20px}.lgi li{margin:2px 0}
 .sugglist{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px;max-height:300px;overflow:auto}.sugglist .li{padding:8px 10px}
 .qchip{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;min-height:32px;cursor:pointer}
@@ -1176,7 +1177,7 @@ async function vHome(){
 async function vNew(){
   const tpls=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
   return topbar('New inspection')+`<main><div class="card">
-  <label class="f">Template<select id="n_tpl">${tpls.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
+  <label class="f">Template<select id="n_tpl">${[...tpls.filter(t=>!t.locked),...tpls.filter(t=>t.locked)].map(t=>`<option value="${t.id}">${esc(t.name)}${t.locked?' (locked master)':''}</option>`).join('')}</select></label>
   ${infoFields({date:today(),time:'',inspector:localGet('inspector')||''})}
   </div><button class="btn primary block" data-a="create">Start inspection</button></main>`;
 }
@@ -1289,7 +1290,7 @@ function matChips(it){const list=matsOf(it),sel=it.mat||[],edit=S.matEdit===it.i
 async function matApply(it,fn){it.mats=fn([...matsOf(it)]);
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
-  inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&inSecs(t.sections))await DB.put('templates',t)}
+  inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
 async function refsCard(s){if(!(s.refs||[]).length)return '';const a=[];
   for(const [ri,r] of s.refs.entries())a.push(`<label class="refrow"><input type="checkbox" data-refon="${ri}" ${r.off?'':'checked'}>${r.pid?`<img alt="" src="${await photoURL(r.pid)}">`:''}<span>${esc(r.caption||'Photo')}</span></label>`);
   return `<details class="card cmts" data-det="refs_${s.id}"${OPEN.has('refs_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${s.refs.filter(r=>!r.off).length} of ${s.refs.length} on)</summary>${a.join('')}</details>`}
@@ -1624,11 +1625,56 @@ async function vReport(){
 
 async function vTemplates(){
   const tpls=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));
+  const li=t=>`<button class="li" data-a="edittpl" data-id="${t.id}"><div class="grow"><div class="t">${t.locked?'&#128274; ':''}${esc(t.name)}</div><div class="muted">${t.sections.length} sections · ${t.sections.reduce((n,s)=>n+s.items.length,0)} items${t.masterId?' · copy of '+esc((tpls.find(x=>x.id===t.masterId)||{name:'a deleted master'}).name):''}</div></div><span class="count">${t.locked?'View':'Edit'}</span></button>`;
+  const M=tpls.filter(t=>t.locked),U=tpls.filter(t=>!t.locked),L=await libGet();
   return topbar('Templates')+`<main><div class="muted">Changes to a template apply to new inspections. Inspections you already started keep their own copy.</div>
-  <div class="list">${tpls.map(t=>`<button class="li" data-a="edittpl" data-id="${t.id}"><div class="grow"><div class="t">${esc(t.name)}</div><div class="muted">${t.sections.length} sections · ${t.sections.reduce((n,s)=>n+s.items.length,0)} items</div></div><span class="count">Edit</span></button>`).join('')}</div>
-  <button class="btn primary block" data-a="newtpl">+ New blank template</button></main>`;
+  <button class="btn block" data-a="cmtlib">&#128218; Comment library (${L.groups.reduce((n,g)=>n+g.comments.length,0)} comments${L.locked?', locked':''})</button>
+  ${M.length?`<h2>&#128274; Master templates (locked)</h2><div class="muted">Locked so they stay as they are. Open one and tap "Make a working copy" to get a copy you can change and use.</div><div class="list">${M.map(li).join('')}</div><h2>Templates in use</h2>`:''}
+  <div class="list">${U.map(li).join('')}</div>
+  <button class="btn primary block" data-a="newtpl">+ New blank template</button>
+  ${M.length?'':'<div class="muted">Tip: open a template and tap "Lock as a master" to keep a clean master copy, then make working copies of it to change.</div>'}</main>`;
 }
 const REFURL={};
+/* Comment library: one shared library of pre-written comments in groups (settings record 'cmtlib'). It can be locked so it stays as it is.
+   Comments are copied into a template item from the template editor ("+ From library"), and the copy in the template can always be changed. */
+async function libGet(){const r=await DB.get('settings','cmtlib');const L=r||{id:'cmtlib',locked:false,groups:[]};if(!Array.isArray(L.groups))L.groups=[];for(const g of L.groups)g.comments=(g.comments||[]).map(cm);return L}
+async function libPut(L){L.updatedAt=Date.now();await DB.put('settings',L)}
+let libTimer=null;const libSaveSoon=()=>{clearTimeout(libTimer);libTimer=setTimeout(()=>S.lib&&libPut(S.lib),500)};
+function libAdd(L,gname,comments){let g=L.groups.find(x=>x.name.trim().toLowerCase()===gname.trim().toLowerCase());if(!g){g={id:uid(),name:gname,comments:[]};L.groups.push(g)}
+  let n=0;for(const c of comments){const t=(c.t||'').trim();if(t&&!g.comments.some(x=>x.t.trim()===t)){g.comments.push({...cm(c),t,uses:0});n++}}return n}
+async function vCmtLib(){const L=S.lib=await libGet(),lk=L.locked,q=(S.libq||'').trim().toLowerCase(),tpls=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));
+  const gs=L.groups.map((g,gi)=>({g,gi,cs:g.comments.map((c,ci)=>({c,ci})).filter(x=>!q||g.name.toLowerCase().includes(q)||x.c.t.toLowerCase().includes(q))})).filter(x=>!q||x.cs.length);
+  return topbar('Comment library')+`<main>
+  <div class="card">${lk?`<div class="banner"><b>&#128274; Locked.</b> The library stays as it is. You can still copy its comments into any template and change them there.</div><button class="btn block" data-a="libunlock">Unlock to change the library</button>`
+    :`<div class="muted">Your master list of pre-written comments, in groups (for example "Roof: Shingles"). In Edit templates, open an item's comments and tap "+ From library" to copy comments into it. Changes in a template don't change the library.</div><button class="btn block" data-a="liblock">&#128274; Lock the library</button>`}
+   ${lk?'':`<label class="f" style="margin-top:6px">Fill the library from a template<select data-libfill><option value="">Pick a template…</option>${tpls.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label><div class="muted">Adds every comment in that template, grouped by section and item. Comments already in the library are skipped.</div>`}</div>
+  <input type="search" data-libq value="${esc(S.libq||'')}" placeholder="Search the library" aria-label="Search the comment library">
+  <div id="libres">${gs.length?gs.map(({g,gi,cs})=>`<details class="card cmts" data-det="lg_${g.id}"${OPEN.has('lg_'+g.id)||q?' open':''}><summary>${esc(g.name||'(no name)')} (${g.comments.length})</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+    ${lk?cs.map(({c})=>`<div class="chip" style="${styleCSS(c)};cursor:default">${esc(c.t)}</div>`).join(''):`<div class="tplitem"><input type="text" data-lgn="${gi}" value="${esc(g.name)}" aria-label="Group name" style="font-weight:700"><button class="mini" data-a="libgdel" data-gi="${gi}" aria-label="Delete group" style="color:var(--bad)">&times;</button></div>
+     ${cs.map(({c,ci})=>`<div class="tcrow" style="padding-left:0"><textarea rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-lc="${gi}:${ci}" style="${styleCSS(c)}" aria-label="Comment">${esc(c.t)}</textarea><div style="display:flex;flex-direction:column;gap:4px"><button class="mini" data-a="libcup" data-k="${gi}:${ci}" aria-label="Move up">&#8593;</button><button class="mini" data-a="libcdel" data-k="${gi}:${ci}" aria-label="Delete comment">&times;</button></div></div>`).join('')}
+     <button class="btn small" data-a="libcadd" data-gi="${gi}">+ Add comment</button>`}</div></details>`).join(''):`<div class="empty">${q?'Nothing matches.':'The library is empty. Fill it from a template above, or add a group.'}</div>`}</div>
+  ${lk?'':'<button class="btn block" data-a="libgadd">+ Add group</button>'}</main>`}
+/* Pick comments from the library into a template item */
+async function libPick(it){const L=await libGet();if(!L.groups.length){toast('The comment library is empty. Fill it in More > Comment library.');return}
+  const o=document.createElement('div');o.className='overlay';const nm=(it.name||'').trim().toLowerCase();
+  const draw=q=>{q=(q||'').trim().toLowerCase();return L.groups.map((g,gi)=>{const cs=g.comments.map((c,ci)=>({c,ci})).filter(x=>!q||g.name.toLowerCase().includes(q)||x.c.t.toLowerCase().includes(q));if(q&&!cs.length)return '';
+    const op=q||(nm&&g.name.toLowerCase().includes(nm));return `<details${op?' open':''} style="border-top:1px solid var(--line);padding:4px 0"><summary style="font-weight:600;cursor:pointer">${esc(g.name)} (${g.comments.length})</summary>
+    ${cs.map(({c,ci})=>{const have=(it.comments||[]).some(x=>cm(x).t.trim()===c.t.trim());return `<label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;align-items:flex-start;margin:6px 0;font-weight:400"><input type="checkbox" data-pk="${gi}:${ci}" ${have?'disabled checked':''} style="margin-top:3px"><span style="${styleCSS(c)}">${esc(c.t)}${have?' <i class="muted">(already here)</i>':''}</span></label>`}).join('')}</details>`}).join('')||'<div class="muted">Nothing matches.</div>'};
+  o.innerHTML=`<form class="dialog" style="max-height:85vh;display:flex;flex-direction:column"><b>Add comments to ${esc(it.name||'this item')}</b><input type="search" id="lp_q" placeholder="Search the library" style="margin:6px 0"><div id="lp_l" style="overflow:auto;flex:1">${draw('')}</div>
+   <div class="muted">They are copied into this template, so you can change them here without changing the library.</div><div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add</button></div></form>`;
+  document.body.appendChild(o);const sel=new Set();o.addEventListener('change',e=>{const k=e.target.dataset.pk;if(k)e.target.checked?sel.add(k):sel.delete(k)});
+  o.querySelector('#lp_q').oninput=e=>{o.querySelector('#lp_l').innerHTML=draw(e.target.value);o.querySelectorAll('[data-pk]').forEach(x=>{if(sel.has(x.dataset.pk))x.checked=true})};
+  return new Promise(res=>{o.querySelector('[data-x]').onclick=()=>{o.remove();res(0)};o.querySelector('form').onsubmit=e=>{e.preventDefault();o.remove();let n=0;it.comments=it.comments||[];
+    for(const k of sel){const [gi,ci]=k.split(':').map(Number),c=L.groups[gi].comments[ci];if(!it.comments.some(x=>cm(x).t.trim()===c.t.trim())){it.comments.push({...c,uses:0});n++}}res(n)}})}
+/* Master templates: a locked template can't be changed; "Make a working copy" gives an editable copy that remembers its master (masterId) */
+function tplMerge(dst,src){let n=0;const cl=x=>JSON.parse(JSON.stringify(x));
+  for(const ms of src.sections){const ds=dst.sections.find(x=>x.name.trim().toLowerCase()===ms.name.trim().toLowerCase());
+    if(!ds){const c=cl(ms);c.id=uid();for(const i of c.items)i.id=uid();dst.sections.push(c);n+=1;continue}
+    for(const mi of ms.items){const di=ds.items.find(x=>x.name.trim().toLowerCase()===mi.name.trim().toLowerCase());
+      if(!di){const c=cl(mi);c.id=uid();ds.items.push(c);n++;continue}
+      di.comments=di.comments||[];for(const c of (mi.comments||[]).map(cm))if(!di.comments.some(x=>cm(x).t.trim()===c.t.trim())){di.comments.push({...cl(c),uses:0});n++}
+      if(mi.mats){di.mats=[...new Set([...(di.mats||MATS[di.name]||[]),...mi.mats])]}}}
+  return n}
 /* Live report preview for the template being edited: overview page, then each section with the first comment of each item as a sample */
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
   let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
@@ -1643,10 +1689,16 @@ function tplPreviewSoon(){clearTimeout(tplPrevTimer);tplPrevTimer=setTimeout(asy
 function tplSearch(si,raw){const q=(raw||'').trim().toLowerCase(),box=document.getElementById('tsr_'+si);if(!box)return;if(!q){box.innerHTML='';return}
   const sec=S.tpl.sections[si],hits=[];sec.items.forEach((it,ii)=>(it.comments||[]).map(cm).forEach((c,ci)=>{if(c.t.toLowerCase().includes(q)||it.name.toLowerCase().includes(q))hits.push([it,ii,c,ci])}));
   box.innerHTML=hits.length?`<div class="muted">${hits.length} match${hits.length===1?'':'es'}. Tap one to edit it.</div>`+hits.slice(0,40).map(([it,ii,c,ci])=>`<button class="chip" data-a="tsgo" data-k="${si}:${ii}" data-ci="${ci}" style="${styleCSS(c)}"><b style="color:var(--ink-2);font-size:12px">${esc(it.name)}:</b> ${esc(c.t)}</button>`).join(''):'<div class="muted">No matching comments in this section.</div>'}
-async function vTplEdit(){S.tplPrev=await tplPreviewHTML(S.tpl);for(const s of S.tpl.sections)if(s.hphoto)REFURL[s.hphoto]=await photoURL(s.hphoto);for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
+async function vTplEdit(){S.tplMasterName=S.tpl.masterId?((await DB.get('templates',S.tpl.masterId))||{name:'(deleted)'}).name:'';S.tplPrev=await tplPreviewHTML(S.tpl);for(const s of S.tpl.sections)if(s.hphoto)REFURL[s.hphoto]=await photoURL(s.hphoto);for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px"><div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
+  ${t.locked?`<div class="card"><div class="banner" style="margin:0"><b>&#128274; Locked master template.</b> It can't be changed, so it stays a clean master. Make a working copy to change and use, or unlock it to change the master.</div>
+   <div class="row" style="margin-top:8px"><button class="btn primary grow" data-a="tplcopy">Make a working copy</button><button class="btn grow" data-a="tplunlock">Unlock</button></div>
+   <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="exword">Example Word</button><button class="btn small grow" data-a="expdf">Example PDF</button></div></div>`
+   :t.masterId?`<div class="card"><div class="muted">Working copy of the master <b>${esc(S.tplMasterName||'template')}</b>. Change it freely. The master stays as it is.</div>
+   <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="tplpull">Add what's new in the master</button><button class="btn small grow" data-a="tplreset">Reset to the master</button></div></div>`:''}
+  <fieldset ${t.locked?'disabled':''} style="border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:12px">
   ${t.id===RE_TPL?`<div class="banner"><b>Re-inspection settings.</b> Everything here applies to re-inspection reports: tap Report design &amp; layout for colors, layout, pages and order. The overview text is in "Inspection overview page" ({date} becomes the original inspection date). The comments on "Each re-inspected item" are the status choices offered on every item.</div>`:''}
   <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label>
    <button class="btn" data-a="design">Report design &amp; layout (colors, text size, summary, preview)</button>
@@ -1676,7 +1728,8 @@ function vTplEditSync(){
       <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b>
       ${(it.comments||[]).map((c,ci)=>`<div class="tcrow" style="padding-left:0"><textarea id="tc_${it.id}_${ci}" rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-tc="${si}:${ii}:${ci}" style="${styleCSS(c)}">${esc(c.t)}</textarea>
         <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button></div></div>`).join('')}
-      <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div></div>`:''}`).join('')}
+      <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
+      <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}`).join('')}
     <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
     ${s.items.some(it=>(it.comments||[]).length)?`<input type="search" id="tsq_${s.id}" data-tsearch="${si}" placeholder="Search comments in ${esc(s.name)}" style="font-size:14px;padding:8px;margin-top:4px" aria-label="Search comments in this section"><div id="tsr_${si}" style="display:flex;flex-direction:column;gap:4px"></div>`:''}
     <div class="row" style="gap:8px;align-items:center;margin:4px 0">${s.hphoto?`<img alt="" src="${REFURL[s.hphoto]||''}" style="width:64px;height:44px;object-fit:cover;border-radius:6px">`:''}
@@ -1697,7 +1750,8 @@ function vTplEditSync(){
      <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="trefaddtxt" data-si="${si}">+ Comment</button><label class="btn small grow" for="tref_${s.id}">+ Photos</label></div>
      <input type="file" id="tref_${s.id}" data-tref="${si}" accept="image/*" multiple hidden></details></div>`).join('')}
   <button class="btn block" data-a="tsadd">+ Add section</button>
-  <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div></div>
+  <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div>
+  ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</fieldset></div>
   <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100vh - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main>`;
 }
 function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
@@ -1757,6 +1811,7 @@ async function vMenu(){return topbar('More')+`<main>
   <button class="btn block" data-a="o-chlog">Change log (who booked or changed what)</button>
   <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
   <button class="btn block" data-a="templates">Edit templates</button>
+  <button class="btn block" data-a="cmtlib">Comment library</button>
   <button class="btn block" data-a="resettings">Re-inspection report settings (colors, layout, wording)</button>
   <div class="card"><b>Pre-typed comment order</b><div class="row">
    <button class="btn grow ${cmtOrder()==='used'?'primary':''}" data-a="corder" data-v="used">Most used first</button>
@@ -2958,6 +3013,9 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.ct!==undefined){S.contact.r[d.ct]=t.value;return}
   if(d.rc!==undefined&&t.type!=='checkbox'){REP.rcpt={...rcOf(),[d.rc]:t.value};saveRepSoon();rcPrevSoon();return}
   if(d.anq!==undefined){(S.an=S.an||{range:'year',q:'',insp:''}).q=t.value;clearTimeout(S.anT);S.anT=setTimeout(()=>swapParts(['ancount','anres']),250);return}
+  if(d.libq!==undefined){S.libq=t.value;clearTimeout(S.libT);S.libT=setTimeout(()=>swapParts(['libres']),250);return}
+  if(d.lgn!==undefined&&S.lib){S.lib.groups[+d.lgn].name=t.value;libSaveSoon();return}
+  if(d.lc!==undefined&&S.lib){const [gi,ci]=d.lc.split(':').map(Number);S.lib.groups[gi].comments[ci].t=t.value;libSaveSoon();return}
   if(d.lgq!==undefined){S.chlog.q=t.value;clearTimeout(S.lgT);S.lgT=setTimeout(()=>swapParts(['lgres']),200);return}
   if(d.calq!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[],cx:true}).q=t.value;clearTimeout(S.calT);S.calT=setTimeout(async()=>{await swapParts(['calres']);const cb=document.getElementById('calbody');if(cb)cb.hidden=!!t.value.trim()},200);return}
   if(d.homeq!==undefined){S.homeQ=t.value;clearTimeout(S.homeT);S.homeT=setTimeout(async()=>{await swapParts(['homeres']);const hb=document.getElementById('homebody');if(hb)hb.hidden=!!t.value.trim()},200);return}
@@ -2973,6 +3031,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.rin!==undefined&&S.job){const j=S.job;if(d.rin==='main'){if(t.checked)delete j.rcptOff;else j.rcptOff=true}else{const x=billsOf(j).find(y=>y.id===d.rin);if(x)x.inReport=t.checked}S.jobDirty=true;return}
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}
+  if(d.libfill!==undefined&&t.value&&S.lib){const tp=await DB.get('templates',t.value);let n=0;for(const sc of tp.sections)for(const it of sc.items)if((it.comments||[]).length)n+=libAdd(S.lib,`${sc.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(S.lib);await rerender();toast(`${n} comment${n===1?'':'s'} added to the library from ${tp.name}`);return}
   if(d.dauto!==undefined){const x=OFF.discounts[+d.dauto];if(x){if(t.checked)x.auto='return';else delete x.auto;await saveOff()}return}
   if(d.smods!==undefined){const x=OFF.services[+d.smods];if(x){if(t.checked)delete x.mods;else x.mods=false;await saveOff()}return}
   if(d.myinsp!==undefined){localSet('myinsp',d.myinsp);localSet('mestaff','');toast('New jobs on this device start with this inspector');return}
@@ -3047,7 +3106,7 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
-const VIEWS={docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};Object.assign(VIEWS,OVIEWS);
+const VIEWS={docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu};Object.assign(VIEWS,OVIEWS);
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
 /* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
@@ -3076,7 +3135,7 @@ async function libApply(it,text,fn,add=false){
   it.comments=it.comments||[];touch(it.comments);
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.comments=ti.comments||[];return touch(ti.comments)}};
   inSecs(S.insp.library);
-  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&inSecs(t.sections))await DB.put('templates',t);
+  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t);
 }
 /* Color & highlight picker. Resolves {color,hl,save} or null. */
 function styleDialog(cur,{title='Style: size, bold, underline, color & highlight',saveLabel='',text='',fonts=false,bg=false}={}){return new Promise(res=>{let font=cur.font||'',bgc=cur.bg||'';
@@ -3389,7 +3448,7 @@ async function exportWord(insp){
 async function backupBlob(){
   const ins=await DB.all('inspections'),tpls=await DB.all('templates'),photos={};
   for(const p of await DB.all('photos'))photos[p.id]=await photoOut(p);
-  const settings=[];for(const id of ['report','fieldopts','palette','office']){const r=await DB.get('settings',id);if(r)settings.push(r)}
+  const settings=[];for(const id of ['report','fieldopts','palette','office','cmtlib']){const r=await DB.get('settings',id);if(r)settings.push(r)}
   const office={clients:await DB.all('clients'),realtors:await DB.all('realtors'),jobs:await DB.all('jobs')};
   return new Blob([JSON.stringify({format:'field-inspector/backup',version:1,exportedAt:new Date().toISOString(),templates:tpls,inspections:ins,settings,office,photos})],{type:'application/json'})}
 /* ---------- PDF report: a print layout that mirrors the Word report; the phone/PC print screen saves it as PDF (works offline) ---------- */
@@ -3656,7 +3715,7 @@ async function importFile(f){
   }else if(d.format==='field-inspector/backup'){
     await putPhotos(d.photos);let n=0;
     for(const t of d.templates||[])await DB.put('templates',t);
-    for(const st of d.settings||[])if(['report','fieldopts','palette','office'].includes(st.id)){await DB.put('settings',st);if(st.id==='office')loadOff(st)}
+    for(const st of d.settings||[])if(['report','fieldopts','palette','office','cmtlib'].includes(st.id)){await DB.put('settings',st);if(st.id==='office')loadOff(st)}
     for(const k of ['clients','realtors','jobs'])for(const r of (d.office&&d.office[k])||[]){const ex=await DB.get(k,r.id);if(!ex||(ex._u||0)<=(r._u||0))await DB.put(k,r)}
     for(const i of d.inspections||[]){const ex=await DB.get('inspections',i.id);if(!ex||ex.updatedAt<=i.updatedAt){await DB.put('inspections',i);n++}}
     toast(`Backup restored: ${n} inspection${n===1?'':'s'}`);
@@ -3914,7 +3973,7 @@ $app.addEventListener('click',async e=>{
   case 'trefdel':{const sec=S.tpl.sections[+b.dataset.si];if(!(await ask('Remove this from the template? Inspections already started keep it.','Remove')))break;sec.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tsadd':S.tpl.sections.push({id:uid(),name:'New section',items:[]});render();break;
   case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});render();{const s=S.tpl.sections[+b.dataset.si];document.getElementById('ti_'+s.items[s.items.length-1].id).focus()}break;
-  case 'tscopy':{const src=S.tpl.sections[+b.dataset.si];const all=(await DB.all('templates')).map(x=>x.id===S.tpl.id?S.tpl:x);
+  case 'tscopy':{const src=S.tpl.sections[+b.dataset.si];const all=(await DB.all('templates')).filter(x=>!x.locked||x.id===S.tpl.id).map(x=>x.id===S.tpl.id?S.tpl:x);
     const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Copy "${esc(src.name)}" to a template</b>
      <label class="f">Template<select id="cp_t">${all.map(x=>`<option value="${x.id}" ${x.id===S.tpl.id?'':''}>${esc(x.name)}${x.id===S.tpl.id?' (this one)':''}</option>`).join('')}</select></label>
@@ -3947,7 +4006,26 @@ $app.addEventListener('click',async e=>{
   case 'pklbl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk),l=(S.lbls||[])[+b.dataset.li];if(!p||!l)break;
     if(p.label===l.k){Object.assign(p,sty({}));delete p.label}else{Object.assign(p,sty(l));p.label=l.k}
     await saveInsp();await rerender();break}
-  case 'tplsave':S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Template saved');back();break;
+  case 'tplsave':if(S.tpl.locked){toast('This master is locked');break}S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Template saved');back();break;
+  case 'cmtlib':S.libq='';go('cmtlib');break;
+  case 'liblock':case 'libunlock':{if(a==='libunlock'&&!(await ask('Unlock the comment library so it can be changed?','Unlock',false)))break;S.lib.locked=a==='liblock';await libPut(S.lib);await rerender();toast(S.lib.locked?'Library locked':'Library unlocked');break}
+  case 'libgadd':S.lib.groups.push({id:uid(),name:'New group',comments:[{t:'',color:'',hl:'',uses:0}]});await libPut(S.lib);OPEN.add('lg_'+S.lib.groups[S.lib.groups.length-1].id);await rerender();break;
+  case 'libgdel':{const g=S.lib.groups[+b.dataset.gi];if(!(await ask(`Delete the group "${g.name}" and its ${g.comments.length} comments from the library? Templates keep their own copies.`,'Delete')))break;S.lib.groups.splice(+b.dataset.gi,1);await libPut(S.lib);await rerender();break}
+  case 'libcadd':{const g=S.lib.groups[+b.dataset.gi];g.comments.push({t:'',color:'',hl:'',uses:0});OPEN.add('lg_'+g.id);await libPut(S.lib);await rerender();break}
+  case 'libcdel':{const [gi,ci]=b.dataset.k.split(':').map(Number);S.lib.groups[gi].comments.splice(ci,1);await libPut(S.lib);await rerender();break}
+  case 'libcup':{const [gi,ci]=b.dataset.k.split(':').map(Number),x=S.lib.groups[gi].comments;if(ci>0){[x[ci-1],x[ci]]=[x[ci],x[ci-1]];await libPut(S.lib);await rerender()}break}
+  case 'tclib':{const [si,ii]=b.dataset.k.split(':').map(Number);const n=await libPick(S.tpl.sections[si].items[ii]);if(n){await rerender();toast(`${n} comment${n===1?'':'s'} added. Tap Save template to keep them.`)}break}
+  case 'tc2lib':{const L=await libGet();if(L.locked){toast('The comment library is locked. Unlock it in Comment library first.');break}const [si,ii]=b.dataset.k.split(':').map(Number),sec=S.tpl.sections[si],it=sec.items[ii];
+    const n=libAdd(L,`${sec.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(L);toast(n?`${n} comment${n===1?'':'s'} saved to the library under "${sec.name}: ${it.name}"`:'They are already in the library');break}
+  case 'tpllock':{if(!(await ask(`Lock "${S.tpl.name}" as a master template? It is saved and can't be changed until you unlock it. You can make working copies to change and use.`,'Lock',false)))break;
+    S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.locked=true;S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);await rerender();toast('Locked as a master');break}
+  case 'tplunlock':if(await ask(`Unlock the master "${S.tpl.name}" so it can be changed?`,'Unlock',false)){S.tpl.locked=false;S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);await rerender();toast('Unlocked')}break;
+  case 'tplcopy':{const m=S.tpl,c=JSON.parse(JSON.stringify(m));c.id=uid();c.locked=false;c.masterId=m.id;c.updatedAt=Date.now();delete c._u;
+    const base=m.name.replace(/\s*\(master\)\s*$/i,'');const names=(await DB.all('templates')).map(x=>x.name.toLowerCase());let n=base+' (in use)',k=2;while(names.includes(n.toLowerCase()))n=base+' (in use '+(k++)+')';c.name=n;
+    await DB.put('templates',c);S.tpl=c;await rerender();toast(`Working copy "${n}" made. Change it and tap Save template.`);break}
+  case 'tplpull':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}const n=tplMerge(S.tpl,m);await rerender();toast(n?`${n} new section${n===1?'':'s'}, item${n===1?'':'s'} or comment${n===1?'':'s'} added from the master. Tap Save template to keep them.`:'Nothing new in the master');break}
+  case 'tplreset':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}if(!(await ask(`Replace everything in this copy with the master "${m.name}"? Changes you made in this copy are lost once you save.`,'Reset',true)))break;
+    const c=JSON.parse(JSON.stringify(m));for(const k of ['sections','design','overview','labels'])if(c[k]!==undefined)S.tpl[k]=c[k];else delete S.tpl[k];await rerender();toast('Reset to the master. Tap Save template to keep it.');break}
   case 'tpldup':{const c=JSON.parse(JSON.stringify(S.tpl));c.id=uid();c.name=S.tpl.name+' (copy)';await DB.put('templates',c);S.tpl=c;render();toast('Copy created');break}
   case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected.`)){await DB.del('templates',S.tpl.id);back()}break}
   }
