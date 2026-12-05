@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 11:52 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 11:58 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1807,9 +1807,10 @@ function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
 const OFF0={id:'office',address:'',mapsKey:'',dur:180,start:'09:00',buffer:15,inspectors:[],staff:[],dellog:[],
   services:[{id:'svc-home',name:'Home inspection',price:400},{id:'svc-radon',name:'Radon test',price:150},{id:'svc-sewer',name:'Sewer scope',price:200},{id:'svc-pd',name:'Pre-drywall inspection',price:300}],
   tiers:[{miles:25,fee:0},{miles:40,fee:35},{miles:60,fee:75}],stepMiles:10,stepFee:25,
-  ageTiers:[],sqftTiers:[],sqftStepSize:'',sqftStepFee:''};
+  ageTiers:[],sqftTiers:[],sqftStepSize:'',sqftStepFee:'',
+  discounts:[{id:'dsc-vet',name:'Veteran discount',kind:'pct',value:100,on:'termite'},{id:'dsc-return',name:'Return client discount',kind:'amt',value:50,on:'job',auto:'return'}]};
 let OFF=JSON.parse(JSON.stringify(OFF0));
-const loadOff=r=>{OFF=Object.assign(JSON.parse(JSON.stringify(OFF0)),r||{});for(const k of ['inspectors','staff','dellog','services','tiers','ageTiers','sqftTiers'])if(!Array.isArray(OFF[k]))OFF[k]=[]};
+const loadOff=r=>{OFF=Object.assign(JSON.parse(JSON.stringify(OFF0)),r||{});for(const k of ['inspectors','staff','dellog','discounts','services','tiers','ageTiers','sqftTiers'])if(!Array.isArray(OFF[k]))OFF[k]=[]};
 let offTimer=null;const saveOffSoon=()=>{clearTimeout(offTimer);offTimer=setTimeout(saveOff,500)};
 async function saveOff(){clearTimeout(offTimer);await DB.put('settings',OFF);OS.soon()}
 const ICOL=['#1f5fa8','#2e7d4f','#c55a11','#6a3fa0','#00796b','#b3261e','#9c6500','#1a2f6b','#c2185b','#546e7a'];
@@ -1895,7 +1896,19 @@ function modEx(){const y=new Date().getFullYear();
     sqft:(OFF.sqftTiers||[]).length?'Examples: '+[1200,2000,3000,4500].map(q=>`${q.toLocaleString()} sq ft: ${money(sqftFee(q))}`).join(' · '):''}}
 const jobSub=j=>(j.services||[]).reduce((s,x)=>s+(+x.price||0),0);
 const jobTravel=j=>has(j.travelManual)?+j.travelManual:travelFee(j.miles);
-const jobCalc=j=>jobSub(j)+jobTravel(j)+jobAgeFee(j)+jobSizeFee(j);
+const jobGross=j=>jobSub(j)+jobTravel(j)+jobAgeFee(j)+jobSizeFee(j);
+/* Discounts: presets in Office settings (OFF.discounts), copied onto the job when tapped (j.discounts) so later changes to a preset
+   don't change old jobs. kind 'amt' ($) or 'pct' (%). on: 'job' (whole price), a service id, or 'termite' (any termite / WDI service). */
+const DSC_TERM=/termite|wdi|wdo|wood.?destroy/i;
+const dscSvcs=(j,d)=>(j.services||[]).filter(x=>d.on==='termite'?DSC_TERM.test(x.name||''):x.id===d.on);
+const dscBase=(j,d)=>d.on==='job'||!d.on?jobGross(j):dscSvcs(j,d).reduce((t,x)=>t+(+x.price||0),0);
+const dscAmt=(j,d)=>{const b=dscBase(j,d),v=+d.value||0;return Math.round(Math.max(0,Math.min(b,d.kind==='pct'?b*v/100:v))*100)/100};
+const jobDisc=j=>(j.discounts||[]).reduce((t,d)=>t+dscAmt(j,d),0);
+const dscOnLbl=on=>on==='job'||!on?'whole job':on==='termite'?'termite inspection':((OFF.services.find(x=>x.id===on)||{}).name||'a removed service');
+const dscVal=d=>d.kind==='pct'?(+d.value||0)+'%':money(d.value);
+const dscName=d=>(d.name||'Discount');
+const isReturnClient=async j=>!!j.clientId&&(await DB.all('jobs')).some(x=>x.id!==j.id&&x.clientId===j.clientId&&!isOff(x)&&x.status!=='cancelled');
+const jobCalc=j=>jobGross(j)-jobDisc(j);
 const jobTotal=j=>has(j.priceManual)?+j.priceManual:jobCalc(j);
 /* Paid so far: the client's invoice plus any separate invoices (a termite inspection billed to the seller) */
 const jobPaid=j=>['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billPaid(j,id),0);
@@ -1928,6 +1941,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   const sv=j=>(j.services||[]).map(x=>(x.name||'Service')+(t(x.price)?' $'+x.price:'')).join(', ')||'none';if(sv(o)!==sv(n))c.push(`Services ${sv(o)} to ${sv(n)}`);
   for(const [k,l] of [['yearBuilt','Year built'],['sqft','Square feet'],['miles','Miles'],['travelManual','Travel fee'],['priceManual','Price']])if(t(o[k])!==t(n[k]))c.push(`${l} ${q(o[k])} to ${q(n[k])}`);
   const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how))c.push(`Access ${ac(n).how?'confirmed: '+accLbl(n):'not confirmed'}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
+  {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
   if(t(o.notes)!==t(n.notes))c.push(`Notes changed to ${q(n.notes)}`);if(t(o.note)!==t(n.note))c.push(`Note changed to ${q(n.note)}`);
   const py=j=>j.pay||{};if(t(py(o).status)!==t(py(n).status)||t(py(o).amount)!==t(py(n).amount)||t(py(o).method)!==t(py(n).method))c.push(`Payment ${t(py(n).status)||'unpaid'}${t(py(n).amount)?' $'+py(n).amount:''}${t(py(n).method)?' by '+py(n).method:''}`);
   if(!(o.agree&&o.agree.at)&&n.agree&&n.agree.at)c.push('Agreement signed'+(n.agree.name?' by '+n.agree.name:''));
@@ -2257,11 +2271,24 @@ async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: schedu
 const newJob=date=>({id:'job-'+uid(),date:date||today(),start:OFF.start||'09:00',dur:+OFF.dur||180,insp:OFF.inspectors.length===1?OFF.inspectors[0].id:(localGet('myinsp')&&inspById(localGet('myinsp'))?localGet('myinsp'):''),
   address:'',city:'',client:{name:'',phone:'',email:''},realtor:{name:'',email:'',phone:'',company:''},services:OFF.services.length?[{...OFF.services[0]}]:[],miles:'',travelManual:'',priceManual:'',
   pay:{status:'unpaid',method:'',amount:'',date:'',note:''},notes:'',status:'booked',createdAt:Date.now()});
+async function dscJobHTML(j){const P=OFF.discounts||[],D=j.discounts||[],ret=await isReturnClient(j);
+  const sug=ret?P.filter(p=>p.auto==='return'&&!D.some(d=>d.id===p.id)):[];
+  return `<div class="f fld" style="margin-top:8px"><span>Discounts</span>
+   ${sug.map(p=>`<div class="banner" style="margin:4px 0">Return client. <button class="linkbtn" data-a="o-dsc" data-id="${p.id}">Add ${esc(dscName(p))} (${esc(dscVal(p))})</button></div>`).join('')}
+   <div class="qchips">${P.map(p=>{const on=D.some(d=>d.id===p.id);return `<button type="button" class="qchip${on?' on':''}" data-a="o-dsc" data-id="${p.id}" aria-pressed="${on}">${esc(dscName(p))} · ${esc(dscVal(p))}${p.on&&p.on!=='job'?' off '+esc(dscOnLbl(p.on)):''}</button>`}).join('')}<button type="button" class="qchip add" data-a="o-dscx">+ Other discount</button></div>
+   ${D.map((d,ix)=>{const a=dscAmt(j,d),opts=[['job','Whole job'],['termite','Termite inspection'],...(j.services||[]).filter(x=>x.id).map(x=>[x.id,x.name||'Service'])].filter((o,k,l)=>l.findIndex(y=>y[0]===o[0])===k);
+     return `<div class="svc" style="flex-wrap:wrap"><input type="text" data-j="discounts.${ix}.name" value="${esc(d.name||'')}" placeholder="Discount" class="grow" aria-label="Discount name" style="min-width:140px">
+      <select data-j="discounts.${ix}.kind" aria-label="Dollars or percent" style="width:auto"><option value="amt" ${d.kind!=='pct'?'selected':''}>$</option><option value="pct" ${d.kind==='pct'?'selected':''}>%</option></select>
+      <input type="number" inputmode="decimal" step="any" data-j="discounts.${ix}.value" data-num value="${esc(d.value)}" aria-label="Discount amount" style="width:80px">
+      <select data-j="discounts.${ix}.on" aria-label="Discount applies to" style="width:auto;max-width:170px">${opts.map(o=>`<option value="${esc(o[0])}" ${d.on===o[0]?'selected':''}>Off ${esc(o[1])}</option>`).join('')}</select>
+      <button class="mini" data-a="o-dscdel" data-ix="${ix}" aria-label="Remove ${esc(dscName(d))}" style="color:var(--bad)">&times;</button>
+      ${!a&&+d.value?`<div class="muted" style="flex-basis:100%;font-size:13px">$0 right now: ${d.on==='termite'?'no termite service is on this job':'that service is not on this job'}.</div>`:''}</div>`}).join('')}</div>`}
 function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.miles);
   return `<div class="sumrow"><span>Services</span><span class="price">${money(jobSub(j))}</span></div>
    <div class="sumrow"><span>Travel${has(j.miles)?` (${esc(j.miles)} mi)`:''}${has(j.travelManual)?' · set by hand':''}</span><span class="price">${money(tr)}</span></div>
    ${jobAgeFee(j)?`<div class="sumrow"><span>${esc(ageLbl(j))}</span><span class="price">${money(jobAgeFee(j))}</span></div>`:''}
    ${jobSizeFee(j)?`<div class="sumrow"><span>${esc(sizeLbl(j))}</span><span class="price">${money(jobSizeFee(j))}</span></div>`:''}
+   ${(j.discounts||[]).map(d=>`<div class="sumrow" style="color:var(--ok,#2e7d4f)"><span>${esc(dscName(d))}${d.kind==='pct'?' ('+esc(dscVal(d))+(d.on!=='job'?' off '+esc(dscOnLbl(d.on)):'')+')':''}</span><span class="price">${money(-dscAmt(j,d))}</span></div>`).join('')}
    ${has(j.priceManual)?`<div class="sumrow muted"><span>Calculated price</span><span class="price">${money(calc)}</span></div><div class="sumrow muted"><span>Adjustment</span><span class="price">${money(+j.priceManual-calc)}</span></div>`:''}
    <div class="sumrow tot"><span>Total</span><span class="price">${money(jobTotal(j))}</span></div>
    ${has(j.travelManual)&&has(j.miles)?`<div class="muted">The fee table says ${money(auto)} for ${esc(j.miles)} miles.</div>`:''}
@@ -2319,6 +2346,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   <div class="card"><b>Services and price</b>
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(j.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
    ${(j.services||[]).map((x,ix)=>`<div class="svc"><input type="text" data-j="services.${ix}.name" value="${esc(x.name)}" placeholder="Item" class="grow" aria-label="Item name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-j="services.${ix}.price" data-num value="${esc(x.price)}" aria-label="Price for ${esc(x.name)}" style="width:100px"><button class="mini" data-a="o-lndel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>`).join('')}
+   ${await dscJobHTML(j)}
    <div class="grid2">${f('travelManual','Travel fee by hand (blank = from the fee table)','number','auto')}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
    <div id="jsum" class="jsum">${jobSumHTML(j)}</div></div>
   <div class="card"><b>Payment</b>
@@ -2333,7 +2361,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
      ${f(`bills.${bi}.to.name`,'Name','text',(b.to||{}).kind==='seller'?'Seller name':'Name')}<div class="grid2">${f(`bills.${bi}.to.phone`,'Phone','tel')}${f(`bills.${bi}.to.email`,'Email','email')}</div>
      <label class="f">Mailing address (optional)<textarea data-j="bills.${bi}.to.addr" rows="2">${esc((b.to||{}).addr||'')}</textarea></label>
      <div class="muted">What goes on this invoice (tap to move it off the client's invoice)</div>
-     <div class="qchips">${jobLines(j).map(l=>{const o=billFor(j,l.k),on=!!o&&o.id===b.id;return `<button type="button" class="qchip${on?' on':''}" data-a="o-billitem" data-b="${b.id}" data-k="${esc(l.k)}" aria-pressed="${on}">${esc(l.n)} · ${money(l.v)}${o&&!on?` (invoice ${billsOf(j).indexOf(o)+2})`:''}</button>`}).join('')}</div>
+     <div class="qchips">${jobLines(j).filter(l=>!l.of).map(l=>{const o=billFor(j,l.k),on=!!o&&o.id===b.id;return `<button type="button" class="qchip${on?' on':''}" data-a="o-billitem" data-b="${b.id}" data-k="${esc(l.k)}" aria-pressed="${on}">${esc(l.n)} · ${money(l.v)}${o&&!on?` (invoice ${billsOf(j).indexOf(o)+2})`:''}</button>`}).join('')}</div>
      <div class="seg">${[['unpaid','Unpaid'],['partial','Part paid'],['paid','Paid']].map(([k,l])=>`<button class="${(bp.status||'unpaid')===k?'on':''}" data-a="o-bpay" data-b="${b.id}" data-v="${k}">${l}</button>`).join('')}</div>
      ${bp.status&&bp.status!=='unpaid'?`<div class="seg">${PAYM.map(m=>`<button class="${bp.method===m?'on':''}" data-a="o-bpm" data-b="${b.id}" data-v="${m}">${m}</button>`).join('')}</div>
       <div class="grid2">${f(`bills.${bi}.pay.amount`,'Amount paid','number',money(billTotal(j,b.id)))}${f(`bills.${bi}.pay.date`,'Date paid','date')}</div>`:''}
@@ -2465,6 +2493,13 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
     <label class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px;align-items:center">Inspection template<select data-off="services.${ix}.tpl" style="width:auto;padding:4px 6px;font-size:13px" aria-label="Template for ${esc(x.name)}"><option value="">Ask when starting</option>${TPLS.map(t=>`<option value="${t.id}" ${x.tpl===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
     <div class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px;flex-wrap:wrap"><label class="row" style="gap:6px"><input type="checkbox" data-spick="${ix}" ${svcPick(x)?'checked':''}> Needs a pickup visit</label>${svcPick(x)?`<input type="number" inputmode="numeric" data-off="services.${ix}.pickup" data-num value="${esc(svcPick(x))}" style="width:70px" aria-label="Hours until pickup"> hours after the start`:''}</div>`).join('')}
    <button class="btn block" data-a="o-sadd">+ Add service</button></div>
+  <div class="card"><b>Discounts</b><div class="muted">Tap one on a job to take it off the price. It shows on the receipt and invoice as its own line. Dollars or percent, off the whole job or off one service. You can still change the amount on any job.</div>
+   ${(OFF.discounts||[]).map((x,ix)=>`<div class="tplsec"><div class="row"><input type="text" class="grow" data-off="discounts.${ix}.name" value="${esc(x.name||'')}" placeholder="Discount name, e.g. Veteran discount" aria-label="Discount name"><button class="mini" data-a="o-ddel" data-ix="${ix}" aria-label="Remove ${esc(x.name||'discount')}" style="color:var(--bad)">&times;</button></div>
+     <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center"><select data-off="discounts.${ix}.kind" style="width:auto" aria-label="Dollars or percent"><option value="amt" ${x.kind!=='pct'?'selected':''}>$ off</option><option value="pct" ${x.kind==='pct'?'selected':''}>% off</option></select>
+      <input type="number" inputmode="decimal" step="any" data-off="discounts.${ix}.value" data-num value="${esc(x.value)}" style="width:90px" aria-label="Amount">
+      <select data-off="discounts.${ix}.on" style="width:auto;max-width:220px" aria-label="Applies to"><option value="job" ${x.on==='job'||!x.on?'selected':''}>the whole job</option><option value="termite" ${x.on==='termite'?'selected':''}>any termite inspection</option>${OFF.services.map(s=>`<option value="${s.id}" ${x.on===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+     <label class="row muted" style="gap:6px;margin-top:4px;font-size:13px"><input type="checkbox" data-dauto="${ix}" ${x.auto==='return'?'checked':''}> Suggest it for return clients</label></div>`).join('')}
+   <button class="btn block" data-a="o-dadd">+ Add discount</button></div>
   <div class="card"><b>Travel fee by distance</b>${o('address','Office address (miles are measured from here)','text','123 Main St, Town, IN 46000')}
    ${OFF.tiers.map((x,ix)=>`<div class="svc"><span class="muted">Up to</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.miles" data-num value="${esc(x.miles)}" style="width:80px" aria-label="Miles"><span class="muted">miles:</span><span class="muted">$</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-tdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
    <button class="btn block" data-a="o-tadd">+ Add a distance</button>
@@ -2494,13 +2529,16 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
    home inspection's own price, so it reads "Home inspection $525" rather than "$400 + square footage fee". */
 function jobLines(j){const L=(j.services||[]).map((x,i)=>({k:'s:'+(x.id||i),n:x.name||'Service',v:+x.price||0}));
   if(L.length){const sv=j.services||[],modOn=x=>{const o=OFF.services.find(y=>y.id===x.id);return o&&o.mods!==false};let m=sv.findIndex(x=>modOn(x)&&/inspection/i.test(x.name||''));if(m<0)m=sv.findIndex(modOn);if(m<0)m=sv.findIndex(x=>/inspection/i.test(x.name||''));if(m<0)m=0;
-    const mods=jobTravel(j)+jobAgeFee(j)+jobSizeFee(j)+(has(j.priceManual)?+j.priceManual-jobCalc(j):0);L[m].v=Math.round((L[m].v+mods)*100)/100;return L}
+    const mods=jobTravel(j)+jobAgeFee(j)+jobSizeFee(j)+(has(j.priceManual)?+j.priceManual-jobCalc(j):0);L[m].v=Math.round((L[m].v+mods)*100)/100;return dscLines(j,L)}
   if(jobTravel(j))L.push({k:'t',n:`Travel${has(j.miles)?` (${j.miles} miles)`:''}`,v:jobTravel(j)});
   if(jobAgeFee(j))L.push({k:'a',n:ageLbl(j),v:jobAgeFee(j)});if(jobSizeFee(j))L.push({k:'z',n:sizeLbl(j),v:jobSizeFee(j)});
-  if(has(j.priceManual)&&Math.abs(+j.priceManual-jobCalc(j))>.004)L.push({k:'adj',n:'Price adjustment',v:+j.priceManual-jobCalc(j)});return L}
+  if(has(j.priceManual)&&Math.abs(+j.priceManual-jobCalc(j))>.004)L.push({k:'adj',n:'Price adjustment',v:+j.priceManual-jobCalc(j)});return dscLines(j,L)}
+/* A discount on one service goes on the same invoice as that service (of = the service line's key) */
+function dscLines(j,L){for(const d of j.discounts||[]){const a=dscAmt(j,d);if(!a)continue;const sv=d.on!=='job'&&d.on?dscSvcs(j,d)[0]:null,ix=sv?(j.services||[]).indexOf(sv):-1;
+  L.push({k:'d:'+d.id,n:dscName(d),v:-a,of:ix>=0?'s:'+(sv.id||ix):''})}return L}
 const billsOf=j=>Array.isArray(j&&j.bills)?j.bills:[];
 const billFor=(j,k)=>billsOf(j).find(b=>(b.items||[]).includes(k));
-const billLines=(j,bid)=>jobLines(j).filter(l=>{const b=billFor(j,l.k);return bid==='main'?!b:!!b&&b.id===bid});
+const billLines=(j,bid)=>jobLines(j).filter(l=>{const b=billFor(j,l.of||l.k);return bid==='main'?!b:!!b&&b.id===bid});
 const billTotal=(j,bid)=>Math.round(billLines(j,bid).reduce((s,l)=>s+l.v,0)*100)/100;
 const billPay=(j,bid)=>bid==='main'?(j.pay||{}):((billsOf(j).find(b=>b.id===bid)||{}).pay||{});
 function billPaid(j,bid){const p=billPay(j,bid);return p.status==='paid'?(has(p.amount)?+p.amount:billTotal(j,bid)):p.status==='partial'?(+p.amount||0):0}
@@ -2681,10 +2719,10 @@ async function anList(){const A=S.an||(S.an={range:'year',q:'',insp:''});const [
 async function exportCSV(){const {from,to,list}=await anList();if(!list.length){toast('No jobs to export. Change the dates or search.');return}
   const cell=v=>{v=v==null?'':String(v);if(/^[=+\-@]/.test(v)&&!/^-?\d/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const n2=v=>(Math.round((+v||0)*100)/100).toFixed(2);
-  const H=['Invoice number','Date','Start','Status','Kind','Address','City, state, ZIP','Client','Client email','Client phone','Agent','Brokerage','Agent email','Inspectors','Services','Services $','Travel $','Home age $','Home size $','Adjustment $','Total $','Payment status','Payment method','Amount paid $','Date paid','Balance due $','Payment note','Agreement signed','Separate invoices'];
+  const H=['Invoice number','Date','Start','Status','Kind','Address','City, state, ZIP','Client','Client email','Client phone','Agent','Brokerage','Agent email','Inspectors','Services','Services $','Travel $','Home age $','Home size $','Discounts','Discounts $','Adjustment $','Total $','Payment status','Payment method','Amount paid $','Date paid','Balance due $','Payment note','Agreement signed','Separate invoices'];
   const rows=[...list].reverse().map(j=>{const c=j.client||{},r=j.realtor||{},p=j.pay||{},cx=j.status==='cancelled',calc=jobCalc(j);
     return [rcptNo(j),j.date,t12(j.start),cx?'Cancelled':j.date<today()?'Done':'Upcoming',j.reOf?'Re-inspection':'Inspection',j.address,j.city,c.name,c.email,c.phone,r.name,r.company,r.email,(insOf(j)||{}).name||'',
-      (j.services||[]).map(x=>`${x.name||'Item'} (${n2(x.price)})`).join('; '),n2(jobSub(j)),n2(jobTravel(j)),n2(jobAgeFee(j)),n2(jobSizeFee(j)),n2(has(j.priceManual)?+j.priceManual-calc:0),n2(jobTotal(j)),
+      (j.services||[]).map(x=>`${x.name||'Item'} (${n2(x.price)})`).join('; '),n2(jobSub(j)),n2(jobTravel(j)),n2(jobAgeFee(j)),n2(jobSizeFee(j)),(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)).join('; '),n2(-jobDisc(j)),n2(has(j.priceManual)?+j.priceManual-calc:0),n2(jobTotal(j)),
       cx?'':p.status==='paid'?'Paid':p.status==='partial'?'Part paid':'Unpaid',p.method||'',n2(cx?0:jobPaid(j)),p.date||'',n2(cx?0:jobDue(j)),p.note||'',j.agree&&j.agree.at?'Yes':'No',billsOf(j).map(b=>`${billToLbl(b)}${(b.to||{}).name?' '+b.to.name:''}: ${billLines(j,b.id).map(l=>l.n).join(' + ')} ${n2(billTotal(j,b.id))} ${billIsReceipt(j,b.id)?'paid':'owed '+n2(billDue(j,b.id))}`).join('; ')].map(cell).join(',')});
   const name=`jobs ${from==='0000-01-01'?'all dates':from+' to '+to}.csv`;
   await saveBlob(name,new Blob(['\ufeff'+[H.map(cell).join(','),...rows].join('\r\n')],{type:'text/csv'}),'text/csv')}
@@ -2710,7 +2748,7 @@ async function vAdmin(){const {A,from,to,q,list}=await anList(),tod=today();
     <div class="muted" id="ancount">${list.length} job${list.length===1?'':'s'}${q?` matching “${esc(A.q.trim())}”`:''} · ${from==='0000-01-01'?'all dates':`${esc(fmtDate(from))} to ${esc(fmtDate(to))}`}</div>
     <button class="btn" data-a="o-csv">&#11015; Download spreadsheet</button><div class="muted">The jobs above with prices and payments, one row each. Opens in Excel or Google Sheets, and imports into QuickBooks.</div></div>
    <div id="anres"><div class="kpis">${kpi('Revenue',money(Math.round(rev)),`${live.length} job${live.length===1?'':'s'} booked`)}${kpi('Collected',money(Math.round(paid)),rev?Math.round(paid/rev*100)+'% of revenue':'')}
-    ${kpi('Still owed',money(Math.round(due)),`${live.filter(j=>jobDue(j)>0).length} job${live.filter(j=>jobDue(j)>0).length===1?'':'s'}`)}${kpi('Average job',live.length?money(Math.round(rev/live.length)):'–','before any discounts by hand')}
+    ${kpi('Still owed',money(Math.round(due)),`${live.filter(j=>jobDue(j)>0).length} job${live.filter(j=>jobDue(j)>0).length===1?'':'s'}`)}${kpi('Average job',live.length?money(Math.round(rev/live.length)):'–','after discounts')}${(()=>{const dl=live.filter(j=>jobDisc(j)>0);return dl.length?kpi('Discounts given',money(Math.round(dl.reduce((t,j)=>t+jobDisc(j),0))),`${dl.length} job${dl.length===1?'':'s'}`):''})()}
     ${kpi('Done / upcoming',`${done.length} / ${up.length}`,'')}${kpi('Cancelled',String(cx),list.length?Math.round(cx/list.length*100)+'% of jobs':'')}
     ${kpi('Access not confirmed',String(noAcc),'upcoming jobs')}${kpi('Agreement not signed',String(noSign),'upcoming jobs')}</div>
    <div class="card"><b>Revenue by month</b>${bars(byMon.map(r=>({...r})),r=>mName(r.k),24)}</div>
@@ -2791,6 +2829,12 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.at=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-accnote':S.accNote=true;await rerender();document.getElementById('jaccnote')?.focus();break;
   case 'o-off':{const r=b.dataset.id?await DB.get('jobs',b.dataset.id):null;if(await offDialog(r))await rerender();break}
+  case 'o-dsc':{const p=(OFF.discounts||[]).find(x=>x.id===b.dataset.id);if(!p)break;const D=j.discounts||(j.discounts=[]),i=D.findIndex(x=>x.id===p.id);
+    if(i>=0)D.splice(i,1);else D.push({id:p.id,name:p.name,kind:p.kind,value:p.value,on:p.on||'job'});S.jobDirty=true;await rerender();break}
+  case 'o-dscx':(j.discounts||(j.discounts=[])).push({id:'dsc-x-'+uid(),name:'',kind:'amt',value:'',on:'job'});S.jobDirty=true;await rerender();{const l=[...document.querySelectorAll('[data-j$=".name"][data-j^="discounts."]')].pop();if(l)l.focus()}break;
+  case 'o-dscdel':j.discounts.splice(+b.dataset.ix,1);S.jobDirty=true;await rerender();break;
+  case 'o-dadd':OFF.discounts.push({id:'dsc-'+uid(),name:'',kind:'amt',value:'',on:'job'});await saveOff();await rerender();{const l=[...document.querySelectorAll('[data-off^="discounts."][data-off$=".name"]')].pop();if(l)l.focus()}break;
+  case 'o-ddel':{const x=OFF.discounts[+b.dataset.ix];if(!(await ask(`Remove ${x.name||'this discount'}? Jobs that already have it keep it.`,'Remove')))break;OFF.discounts.splice(+b.dataset.ix,1);await saveOff();await rerender();break}
   case 'o-svc':{const s=OFF.services.find(x=>x.id===b.dataset.id),i=(j.services||[]).findIndex(x=>x.id===s.id);if(i>=0)j.services.splice(i,1);else (j.services=j.services||[]).push({id:s.id,name:s.name,price:s.price});S.jobDirty=true;await rerender();break}
   case 'o-custom':(j.services=j.services||[]).push({id:'x-'+uid(),name:'',price:''});S.jobDirty=true;await rerender();{const el=document.querySelector(`[data-j="services.${j.services.length-1}.name"]`);if(el)el.focus()}break;
   case 'o-lndel':j.services.splice(+b.dataset.ix,1);S.jobDirty=true;await rerender();break;
@@ -2935,6 +2979,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.rin!==undefined&&S.job){const j=S.job;if(d.rin==='main'){if(t.checked)delete j.rcptOff;else j.rcptOff=true}else{const x=billsOf(j).find(y=>y.id===d.rin);if(x)x.inReport=t.checked}S.jobDirty=true;return}
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}
+  if(d.dauto!==undefined){const x=OFF.discounts[+d.dauto];if(x){if(t.checked)x.auto='return';else delete x.auto;await saveOff()}return}
   if(d.smods!==undefined){const x=OFF.services[+d.smods];if(x){if(t.checked)delete x.mods;else x.mods=false;await saveOff()}return}
   if(d.myinsp!==undefined){localSet('myinsp',d.myinsp);localSet('mestaff','');toast('New jobs on this device start with this inspector');return}
   if(d.mestaff!==undefined){localSet('mestaff',d.mestaff);toast('This device is now '+WHO());rerender();return}
