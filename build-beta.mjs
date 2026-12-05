@@ -23,13 +23,13 @@ const head=`<!doctype html>
 </head><body>${banner}`;
 const tail=`<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}));</script></body></html>`;
 fs.writeFileSync(D+'/index.html',head+app+tail);
-fs.copyFileSync('vendor/docx.js',D+'/vendor/docx.js');
+fs.copyFileSync('vendor/docx.js',D+'/vendor/docx.js');for(const f of ['pdf.min.js','pdf.worker.min.js'])fs.copyFileSync('vendor/'+f,D+'/vendor/'+f);
 for(const f of fs.readdirSync('src/refs'))fs.copyFileSync('src/refs/'+f,D+'/refs/'+f);
 for(const f of ['icon-192.png','icon-512.png'])fs.copyFileSync('assets/'+f,D+'/'+f);
 fs.writeFileSync(D+'/manifest.webmanifest',JSON.stringify({id:'./',name:'Field Inspector TEST',short_name:'Inspector TEST',start_url:'./',scope:'./',display:'standalone',background_color:'#eef1f4',theme_color:'#b3261e',
  icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]},null,1));
 // Own cache prefix, and it only ever deletes its own old caches (never the live app's)
-fs.writeFileSync(D+'/sw.js',`const C='fib-${V}';const FILES=${JSON.stringify(['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','vendor/docx.js',...fs.readdirSync('src/refs').map(f=>'refs/'+f)])};
+fs.writeFileSync(D+'/sw.js',`const C='fib-${V}';const FILES=${JSON.stringify(['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','vendor/docx.js','vendor/pdf.min.js','vendor/pdf.worker.min.js',...fs.readdirSync('src/refs').map(f=>'refs/'+f)])};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('fib-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;

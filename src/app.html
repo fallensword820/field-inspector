@@ -768,7 +768,9 @@ const idxDrop=(key,fid)=>idxEdit(key,st=>{delete st.map[fid]});
 const idxStale=key=>idxEdit(key,st=>{st.stale=true});
 /* Inspections that were edited on two devices before syncing: both versions are kept */
 const inspPhotoIds=i=>{const a=new Set();if(!i)return a;if(i.cover)a.add(i.cover);if(i.agreement&&i.agreement.sig)a.add(i.agreement.sig);
-  for(const s of i.sections||[]){if(s.hphoto)a.add(s.hphoto);for(const it of s.items||[])for(const p of it.photos||[])a.add(p)}return a};
+  for(const s of i.sections||[]){if(s.hphoto)a.add(s.hphoto);for(const it of s.items||[])for(const p of it.photos||[])a.add(p)}
+  for(const p of docPids(i))a.add(p);return a};
+const docPids=i=>(i.docs||[]).flatMap(d=>(d.files||[]).flatMap(f=>[f.pid,...(f.pages||[])])).filter(Boolean);
 const SYNC_MENU=true; /* inspection sync; with the company Google account connected it uses that sign-in */
 /* Whose inspection is it? Each device has an id; "This is me" in Office settings adds the inspector id, so the same person on phone and PC match.
    Phones download only their own inspections; other inspectors' stay in Google Drive and download when tapped (unless "all" is on, e.g. the office PC). */
@@ -856,7 +858,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async pull(s,id,rf){const b=await this.down(rf.fid);const cur=await DB.get(s,id);
     if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u){await this.conflict(id,rf);return}
     if(cur&&this.stamp(cur)>=rf.u)return;
-    let rec;if(s==='photos'){rec={id,blob:b.type&&b.type.startsWith('image/')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
+    let rec;if(s==='photos'){rec={id,blob:b.type&&(b.type.startsWith('image/')||b.type==='application/pdf')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
     else{rec=JSON.parse(await b.text());rec._u=rf.u}
     rec._base=rf.u;await DB.put(s,rec,true);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
@@ -1232,6 +1234,8 @@ async function vInspection(){
   ${(()=>{const g=i.agreement;return `<button class="li" data-a="agree"><div class="grow"><div class="t">Pre-inspection agreement</div>
       <div class="muted">${g&&g.signedAt?`Signed by ${esc(g.name)} on ${esc(new Date(g.signedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}`:'Not signed yet. Tap to have your client sign.'}</div></div>
       ${g&&g.signedAt?'<span class="pill ok">Signed</span>':'<span class="pill warn">Not signed</span>'}</button>`})()}
+  ${(()=>{const L=i.docs||[];return `<button class="li" data-a="docs"><div class="grow"><div class="t">Additional information &amp; documents</div>
+      <div class="muted">${L.length?esc(L.map(d=>d.title||'Untitled').join(', ')):'Lab results, county records and other documents for the report'}</div></div>${L.length?`<span class="pill na">${L.length}</span>`:''}</button>`})()}
   <button class="btn block" data-a="report">View report</button>
   <div class="row" style="justify-content:space-between"><h2>Sections</h2><button class="btn small${S.secEdit?' primary':''}" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
   ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
@@ -2819,7 +2823,7 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
-const VIEWS={agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};Object.assign(VIEWS,OVIEWS);
+const VIEWS={docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,tpl:vTplEdit,menu:vMenu};Object.assign(VIEWS,OVIEWS);
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
 /* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
@@ -2888,7 +2892,7 @@ function addCopy(base){
   const at=same.length?same[same.length-1][1]+1:secs.length;secs.splice(at,0,ns);return at;
 }
 async function exportInspection(insp){
-  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])])].filter(Boolean);
+  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])]),...docPids(insp)].filter(Boolean);
   const photos={};for(const p of ids){const r=await DB.get('photos',p);if(r)photos[p]=await photoOut(r)}
   const name=`${insp.info.date||today()} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()}.inspection.json`;
   await saveFile(name,{format:'field-inspector/inspection',version:1,exportedAt:new Date().toISOString(),inspection:insp,photos});
@@ -3105,6 +3109,10 @@ async function exportWord(insp){
     if(RC&&RC.at(s))body.push(...await rcW());
   }
   if(RC&&RC.pos==='end')body.push(...await rcW());
+  {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:true}));
+    for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
+      for(const f of d.files||[]){const im=docImgs(f);if(!im.length){body.push(P('Attached separately: '+(f.name||'file'),{run:{italics:true,color:MUTED}}));continue}
+        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,820)]}))}}}}}
   {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:true}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
     const ph=await DB.get('photos',g.sig);if(ph)body.push(new Paragraph({spacing:{before:240},children:[new ImageRun({type:'png',data:await ph.blob.arrayBuffer(),transformation:{width:260,height:90}})]}));
     body.push(P(`${g.name}, Client`,{run:{bold:true}}),P('Signed '+new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}),{run:{color:MUTED}}))}}
@@ -3166,6 +3174,7 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   if(RC&&RC.pos==='summary')h+=await rcH();
   for(const s of insp.sections){h+=`<section class="${D.newPage?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH()}
   if(RC&&RC.pos==='end')h+=await rcH();
+  {const dh=await docsHTML(insp);if(dh)h+=`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`}
   if(insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach)h+=`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`;
   if(RC&&RC.pos==='last')h+=await rcH();
   return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||'',hf:hfResolved(D,inf)}}
@@ -3196,6 +3205,41 @@ async function printDoc({html,addr,company,title,firstHeader,hf}){if(EMBEDDED){t
   const done=()=>{document.title=oldTitle;root.remove();st.remove();document.body.classList.remove('printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);
   document.body.classList.add('printing');setTimeout(()=>window.print(),60)}
 const inf_date=i=>i.info.date||today();
+/* ---------- Additional information and documents (lab results, county records…) ----------
+   insp.docs=[{id,title,note,inReport,files:[{pid,name,type,pages:[pids]}]}]. Files live in the photos store so they back up and sync with the inspection.
+   A PDF's pages are turned into pictures (pdf.js 3.11.174, kept in vendor/ so it works offline) so they print in the Word and PDF reports. */
+const DOCKINDS=['County records request','Mold lab results','Water sample results','Radon results','Septic records','Other'];
+let PDFJS=null;
+async function loadPdfJs(){if(PDFJS)return PDFJS;const B='vendor/';
+  await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=B+'pdf.min.js';sc.onload=res;sc.onerror=()=>{sc.remove();rej(new Error('offline'))};document.head.appendChild(sc)});
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc=B+'pdf.worker.min.js';return PDFJS=window.pdfjsLib}
+async function pdfPages(blob,max=40){const L=await loadPdfJs(),pdf=await L.getDocument({data:await blob.arrayBuffer()}).promise,n=Math.min(pdf.numPages,max),out=[];
+  for(let k=1;k<=n;k++){toast(`Adding PDF page ${k} of ${n}…`);const pg=await pdf.getPage(k),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(3,1600/v0.width)});
+    const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:v}).promise;out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.82)))}return out}
+async function docMakePages(f){const ph=await DB.get('photos',f.pid);if(!ph)return false;try{const pgs=await pdfPages(ph.blob),ids=[];
+    for(const b of pgs){const id=uid();await DB.put('photos',{id,blob:b,inspectionId:S.insp.id,docPage:1});ids.push(id)}f.pages=ids;return true}catch(e){return false}}
+const docImgs=f=>f.pages&&f.pages.length?f.pages:(/^image\//.test(f.type||'')?[f.pid]:[]);
+async function docsHTML(insp){const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));let h='';
+  for(const d of L){h+=`<h3 class="ph2">${esc(d.title||'Document')}</h3>${(d.note||'').trim()?`<div style="white-space:pre-wrap;margin-bottom:8px">${esc(d.note)}</div>`:''}`;
+    for(const f of d.files||[]){const im=docImgs(f);if(!im.length){h+=`<div class="pmuted">Attached separately: ${esc(f.name||'file')}</div>`;continue}
+      for(const pid of im)h+=`<div style="break-inside:avoid;page-break-inside:avoid;margin:0 0 10px"><img src="${await photoURL(pid)}" alt="${esc(f.name||'')}" style="display:block;max-width:100%;max-height:8.4in;margin:0 auto;border:1px solid #d5dbe2"></div>`}}
+  return h}
+async function vDocs(){const i=S.insp,L=i.docs||[];
+  return topbar('Additional information',i.info.address||'')+`<main>
+  <div class="muted">Add lab results, county records or anything else that came in after the inspection. Notes, photos and PDF pages go at the end of the Word and PDF reports.</div>
+  ${L.map((d,k)=>`<div class="card">
+   <label class="f">Title<input type="text" data-docf="title" data-ix="${k}" value="${esc(d.title||'')}" placeholder="Water sample results"></label>
+   <div class="qchips">${DOCKINDS.map(t=>`<button type="button" class="qchip${d.title===t?' on':''}" data-a="doctitle" data-ix="${k}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+   <label class="f">Notes or summary (optional)<textarea data-docf="note" data-ix="${k}" rows="4" placeholder="For example: Coliform bacteria absent. Nitrate 2.1 mg/L (limit 10 mg/L).">${esc(d.note||'')}</textarea></label>
+   ${(d.files||[]).map((f,fi)=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow" style="min-width:0;overflow-wrap:anywhere">${/pdf/.test(f.type||'')?'&#128196;':'&#128247;'} ${esc(f.name||'File')}<br><span class="muted">${f.pages&&f.pages.length?`${f.pages.length} page${f.pages.length>1?'s':''} in the report`:/^image\//.test(f.type||'')?'Photo in the report':'Listed in the report, pages not added yet'}</span></span>
+     <button type="button" class="btn small" data-a="docopen" data-ix="${k}" data-fi="${fi}">Open</button><button type="button" class="btn small danger" data-a="docfdel" data-ix="${k}" data-fi="${fi}">Remove</button></div>`).join('')}
+   ${(d.files||[]).some(f=>/pdf/.test(f.type||'')&&!(f.pages&&f.pages.length))?`<div class="banner">This PDF's pages could not be added to the report. <button type="button" class="linkbtn" data-a="docpages" data-ix="${k}">Try again now</button></div>`:''}
+   <label class="btn" style="text-align:center">+ Add PDF or photo<input type="file" accept="image/*,application/pdf" multiple data-docfile="${k}" style="display:none"></label>
+   <label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-docrep="${k}" ${d.inReport!==false?'checked':''}> Put this in the report</label>
+   <button type="button" class="btn danger small" data-a="docdel" data-ix="${k}" style="align-self:flex-start">Delete</button></div>`).join('')}
+  <button class="btn block${L.length?'':' primary'}" data-a="docadd">+ Add information or document</button>
+  <button class="btn block${L.length?' primary':''}" data-a="back">Done</button></main>`}
 /* ---------- Pre-inspection agreement with signature ---------- */
 /* Several agreements: the standard one (REP.agreement) plus extra ones in REP.agreements [{id,name,text,svcs:[service ids]}].
    A job uses the agreement tied to each of its services, and the standard one for any other service. If a job needs more than one,
@@ -3554,6 +3598,13 @@ $app.addEventListener('click',async e=>{
   case 'bkpick':try{const h=await BK.choose();toast('Backups will be saved to “'+h.name+'”');render()}catch(e){if(e.name!=='AbortError')toast('Could not use that folder: '+e.message)}break;
   case 'bkresume':try{await BK.resume();render()}catch(e){toast('Backup failed: '+e.message)}break;
   case 'agree':go('agree');break;
+  case 'docs':go('docs');break;
+  case 'docadd':{S.insp.docs=S.insp.docs||[];S.insp.docs.push({id:uid(),title:'',note:'',inReport:true,files:[],at:Date.now()});await saveInsp();await rerender();break}
+  case 'doctitle':{S.insp.docs[+b.dataset.ix].title=b.dataset.v;await saveInsp();await rerender();break}
+  case 'docopen':{const f=S.insp.docs[+b.dataset.ix].files[+b.dataset.fi],ph=await DB.get('photos',f.pid);if(!ph){toast('This file is not on this device');break}window.open(URL.createObjectURL(new Blob([ph.blob],{type:f.type||ph.blob.type})),'_blank');break}
+  case 'docfdel':{const d=S.insp.docs[+b.dataset.ix],f=d.files[+b.dataset.fi];if(!(await ask(`Remove ${f.name||'this file'}?`,'Remove')))break;for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);d.files.splice(+b.dataset.fi,1);await saveInsp();await rerender();break}
+  case 'docdel':{const d=S.insp.docs[+b.dataset.ix];if(!(await ask(`Delete "${d.title||'this item'}" and its files?`,'Delete')))break;for(const f of d.files||[])for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);S.insp.docs.splice(+b.dataset.ix,1);await saveInsp();await rerender();break}
+  case 'docpages':{const d=S.insp.docs[+b.dataset.ix];let ok=0,bad=0;for(const f of d.files||[])if(/pdf/.test(f.type||'')&&!(f.pages&&f.pages.length)){if(await docMakePages(f))ok++;else bad++}await saveInsp();await rerender();toast(bad?'Could not read this PDF. It may be damaged or password protected.':'PDF pages added to the report');break}
   case 'agxadd':{REP.agreements=REP.agreements||[];REP.agreements.push({id:'ag-'+uid(),name:'',text:REP.agreement,svcs:[]});saveRepSoon();await rerender();toast('Added. It starts as a copy of the standard agreement.');break}
   case 'agxsvc':{const a=REP.agreements[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.agreements)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
   case 'agxdel':{const a=REP.agreements[+b.dataset.ix];if(!(await ask(`Delete "${a.name||'this agreement'}"? Agreements clients already signed keep their wording.`,'Delete')))break;REP.agreements.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
@@ -3659,6 +3710,7 @@ $app.addEventListener('change',e=>{const t=e.target;if(t.dataset.rtefont===undef
   if(!ed||!f){if(f)toast('Select some words first');return}try{document.execCommand('styleWithCSS',false,true)}catch(x){}document.execCommand('fontName',false,f);rteSave(ed)},true);
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.rteed){rteSave(t);return}
+  if(d.docf!==undefined){const x=(S.insp.docs||[])[+d.ix];if(x){x[d.docf]=t.value;saveInspSoon()}return}
   if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(agText(S.agIds||['std']),S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
   if(d.csearch!==undefined){S.csq={id:S.insp.sections[S.sec].id,q:t.value};filterCmts(t.value);return}
   if(d.tsearch!==undefined){tplSearch(+d.tsearch,t.value);return}
@@ -3697,6 +3749,12 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.allinsp!==undefined){localSet('allinsp',t.checked?'1':'');if(t.checked){const m=await ARCH.map();for(const k of Object.keys(m))if(m[k].o)delete m[k];await ARCH.save(m);toast('Other inspectors\' inspections will download at the next sync')}else toast('Other inspectors\' inspections will be removed from this device at the next sync');Sync.soon(1000);return}
   if(t.dataset.keepdays!==undefined){localSet('keepdays',t.value);toast(+t.value?'Saved. Older inspections are removed after the next sync.':'Saved. Everything stays on this device.');if(+t.value)Sync.soon(1000);return}
   if(t.dataset.walk!==undefined){const D=designFrom(S.tpl);D.walk=t.checked;S.tpl.design=D;OPEN.add('tov');await rerender();return}
+  if(t.dataset.docrep!==undefined){S.insp.docs[+t.dataset.docrep].inReport=t.checked;await saveInsp();toast(t.checked?'Will be in the report':'Left out of the report');return}
+  if(t.dataset.docfile!==undefined){const d=S.insp.docs[+t.dataset.docfile],fl=[...t.files];t.value='';let off=0;
+    for(const file of fl){const id=uid(),pdf=/pdf/i.test(file.type)||/\.pdf$/i.test(file.name);const blob=pdf?file:await shrinkImage(file,2000,.85);
+      await DB.put('photos',{id,blob,inspectionId:S.insp.id,doc:1});const f={pid:id,name:file.name,type:pdf?'application/pdf':(blob.type||'image/jpeg')};d.files=d.files||[];d.files.push(f);
+      if(pdf&&!(await docMakePages(f)))off++}
+    await saveInsp();await rerender();toast(off?'Saved, but the PDF pages could not be added to the report. The file may be damaged or password protected.':fl.length>1?`${fl.length} files added`:'File added');return}
   if(t.dataset.agattach!==undefined){S.insp.agreement.attach=t.checked;await saveInsp();toast(t.checked?'Agreement will be added to reports':'Agreement left out of reports');return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
