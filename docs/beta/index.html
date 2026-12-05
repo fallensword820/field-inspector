@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 10:17 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 10:25 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1462,7 +1462,7 @@ function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="di
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
   return {intro,walkthrough,introR:o.intro!=null&&o.introR?o.introR:plainRuns(intro),walkR:o.walkthrough!=null&&o.walkthroughR?o.walkthroughR:plainRuns(walkthrough),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
 async function overviewOf(insp){return ovFrom(insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName))}
-async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});
+async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(t)d._tn=(t.sections||[]).map(x=>x.name);
   return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};for(const x of (t&&t.sections)||[]){if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
@@ -1510,7 +1510,11 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Property information table</div>${seg('ovProp',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">"How items are rated" table</div>${seg('ovRate',[['true','Show it'],['false','Leave it out']])}`:''}
    <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
-   ${D.summary?`<label class="f">Where the summary goes<select data-dzsel="sumPos">${[['top','Right after the cover'],['overview','After the overview page'],...[...new Set((t.sections||[]).map(x=>x.name))].map(n=>['sec:'+n,'After '+n]),['end','After the last section']].map(([v,l])=>`<option value="${esc(v)}" ${(D.sumPos||'overview')===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:''}</div>
+  </div>
+  <details class="card" data-det="dzflow"${OPEN.has('dzflow')?' open':''}><summary><b>Order of the report</b></summary><div class="muted">Move any page or section up, down, or between others with &#8593; &#8595; and &#8645;. Moving a section here also moves it in the template.</div>
+   <div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">Cover page ${D.coverOn?'(always first)':'(turned off)'}</span></div>
+   ${flowOf(D,(t.sections||[]).map(x=>x.name)).map((k,ix)=>{const off=(k==='overview'&&!D.ovOn)||(k==='summary'&&!D.summary);return `<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:${k.startsWith('sec:')?'var(--surface)':'var(--surface-2)'};${k.startsWith('sec:')?'':'font-weight:700;'}${off?'opacity:.55;':''}">${ix+1}. ${esc(FLOWB[k]||k.slice(4))}${off?' (turned off)':''}</span><button class="mini" data-a="flup" data-ix="${ix}" aria-label="Move up">&#8593;</button></div>${k.startsWith('sec:')?(()=>{const n=k.slice(4),np=secNP({name:n},D);return `<div class="seg" style="display:flex;flex-direction:row;margin:-2px 0 8px 18px"><button type="button" class="${np?'on':''}" data-a="secnp" data-n="${esc(n)}" data-v="1" style="flex:1">New page</button><button type="button" class="${np?'':'on'}" data-a="secnp" data-n="${esc(n)}" data-v="0" style="flex:1">Runs on</button></div>`})():''}`}).join('')}
+   <div class="muted">"Sections" under Layout sets the default for every section; the choice here overrides it for one section. The receipt's place is set under Layout. Sections added during an inspection (like Kitchen 2) print next to the first one.</div></details>
   <div class="card"><b>Cover page (page 1)</b><div class="muted">Only these parts print on the cover. Tick to show, ↑ to move up, and set each one's alignment, size and space above it.</div>
    ${cvOf(D).map((x,ix)=>{const sel=(f,opts)=>`<select data-cv="${ix}:${f}" aria-label="${CVK[x.k]} ${f}" style="width:auto;padding:5px 6px;font-size:13px">${opts.map(([v,l])=>`<option value="${v}" ${String(x[f])===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
      return `<div class="cvrow"><div class="row" style="gap:8px;align-items:center"><label class="row grow" style="gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-cvon="${ix}" ${x.on?'checked':''}> ${ix+1}. ${CVK[x.k]}</label><button class="mini" data-a="cvup" data-ix="${ix}" aria-label="Move ${CVK[x.k]} up" ${ix?'':'disabled'}>&#8593;</button></div>
@@ -2478,6 +2482,43 @@ async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobI
   const ids=[...(j.rcptOff?[]:['main']),...billsOf(j).filter(b=>b.inReport).map(b=>b.id)].filter(id=>billTotal(j,id)>0);
   if(!ids.length)return null;let pos=D.rcptPos;if(pos.startsWith('sec:')&&!insp.sections.some(s=>s.name===pos.slice(4)||baseName(s)===pos.slice(4)))pos='end';if(pos==='summary'&&!D.summary)pos='overview';
   return {j,ids,pos,at:s=>pos==='sec:'+s.name||pos==='sec:'+baseName(s)}}
+/* ---------- Moving things: every list with a ↑ button also gets ↓ and "Move to…" (top, or after any other entry) ---------- */
+function moveDlg(title,names,from){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog"><b>Move “${esc(title)}”</b><div class="muted">Pick where it goes.</div><div style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto">${[from?'<button type="button" class="btn" data-to="0">To the top</button>':'',...names.map((n,i)=>i===from||i===from-1?'':`<button type="button" class="btn" data-to="${i+1}" style="text-align:left">After ${esc(n)}</button>`)].join('')}</div><button type="button" class="btn" data-mvx>Cancel</button></div>`;
+  document.body.appendChild(o);o.addEventListener('click',e=>{const t=e.target.closest('[data-to],[data-mvx]');if(!t&&e.target!==o)return;o.remove();res(t&&t.dataset.to!=null?+t.dataset.to:null)})})}
+const moveIn=(a,from,to)=>{const x=a.splice(from,1)[0];if(to>from)to--;a.splice(to,0,x);return a};
+/* Each kind of list: the array, a name for each entry, which entry the button is on, and how to save */
+function mvList(k,ds){const T=S.tpl;
+  if(k==='secup')return {a:S.insp.sections,ix:+ds.ix,nm:x=>x.name,save:async()=>{await saveInsp();await rerender()}};
+  if(k==='tsup')return {a:T.sections,ix:+ds.si,nm:x=>x.name,save:async()=>render()};
+  if(k==='tiup')return {a:T.sections[+ds.si].items,ix:+ds.ii,nm:x=>x.name,save:async()=>render()};
+  if(k==='tcup'){const [si,ii,ci]=ds.k.split(':').map(Number);return {a:T.sections[si].items[ii].comments,ix:ci,nm:x=>(typeof x==='string'?x:x.t||'').slice(0,70),save:async()=>rerender()}}
+  if(k==='tlup'){const L=T.labels=labelsOf(T).map(x=>({...x}));OPEN.add('tlbl');return {a:L,ix:+ds.li,nm:x=>x.name,save:async()=>rerender()}}
+  if(k==='cvup'){const D=designFrom(T),a=cvOf(D);return {a,ix:+ds.ix,nm:x=>CVK[x.k],save:async()=>{D.cv=a;T.design=D;await rerender()}}}
+  if(k==='dzup'){const D=designFrom(T);return {a:D.order,ix:+ds.ix,nm:x=>BLOCKS[x],save:async()=>{T.design=D;await rerender()}}}
+  if(k==='flup'){const D=designFrom(T),f=flowOf(D,T.sections.map(x=>x.name));return {a:f,ix:+ds.ix,nm:x=>FLOWB[x]||x.slice(4),save:async()=>{
+    const order=f.filter(x=>x.startsWith('sec:')).map(x=>x.slice(4)),rank=n=>order.indexOf(n);T.sections=[...T.sections].sort((p,q)=>rank(p.name)-rank(q.name));D.flow=f;T.design=D;OPEN.add('dzflow');await rerender()}}}
+  return null}
+function addMoveBtns(){for(const b of $app.querySelectorAll('[data-a="secup"],[data-a="tsup"],[data-a="tiup"],[data-a="tcup"],[data-a="tlup"],[data-a="cvup"],[data-a="dzup"],[data-a="flup"]')){if(b.dataset.mvd)continue;b.dataset.mvd=1;
+  const mk=(lbl,dir,aria)=>{const n=document.createElement('button');n.type='button';n.className=b.className||'mini';n.innerHTML=lbl;n.setAttribute('aria-label',aria);for(const [k,v] of Object.entries(b.dataset))if(k!=='a'&&k!=='mvd')n.dataset[k]=v;n.dataset.a='mv';n.dataset.mvk=b.dataset.a;n.dataset.dir=dir;return n};
+  b.after(mk('&#8595;','1','Move down'),mk('&#8645;','to','Move to…'))}}
+/* Order of the report (per template): D.flow lists 'overview','summary','docs','agree' and 'sec:<name>' slots.
+   The slots are filled with the template's sections in the template's order, so moving a section here also moves it in the template.
+   Without a saved order it starts from the older summary position setting (sumPos). The cover always comes first. */
+/* Each section can start a new page or run on after the one before (D.np[name]); otherwise the template's default (D.newPage) */
+const secNP=(s,D)=>{const m=D.np||{},k=[s.name,baseName(s)].find(x=>m[x]!=null);return k!=null?!!m[k]:!!D.newPage};
+const FLOWB={overview:'Overview page',summary:'Summary',docs:'Additional information & documents',agree:'Signed agreement'};
+function flowOf(D,names){names=[...new Set(names||[])];let f=Array.isArray(D.flow)?D.flow.filter(k=>FLOWB[k]||k.startsWith('sec:')):null;
+  if(!f){f=['overview',...names.map(n=>'sec:'+n),'docs','agree'];const sp=D.sumPos||'overview';const at=sp==='top'?0:sp==='end'?1+names.length:sp.startsWith('sec:')&&names.includes(sp.slice(4))?f.indexOf(sp)+1:1;f.splice(at,0,'summary')}
+  for(const k of Object.keys(FLOWB))if(!f.includes(k))f.push(k);
+  const out=[];let i=0,lastSlot=-1;for(const k of f){if(k.startsWith('sec:')){if(i<names.length){out.push('sec:'+names[i++]);lastSlot=out.length-1}}else out.push(k)}
+  if(i<names.length)out.splice(lastSlot<0?out.indexOf('overview')+1:lastSlot+1,0,...names.slice(i).map(n=>'sec:'+n));return out}
+function flowPlan(insp,D){const f=flowOf(D,D._tn||insp.sections.map(baseName)),last=new Map();insp.sections.forEach((s,i)=>{last.set(baseName(s),i);last.set(s.name,i)});
+  const start=[],after=new Map();let anchor=-1;
+  for(const k of f){if(k.startsWith('sec:')){const n=k.slice(4);if(last.has(n))anchor=last.get(n);continue}
+    if(anchor<0)start.push(k);else{if(!after.has(anchor))after.set(anchor,[]);after.get(anchor).push(k)}}
+  if(!D.summary)for(const l of [start,...after.values()]){const x=l.indexOf('summary');if(x>=0){l.splice(x,1);if(insp.notes)l.splice(x,0,'summary')}}
+  return {start,after}}
 /* Where the summary goes: 'top' (before the overview), 'overview' (after it), 'sec:<name>' (after the last section with that name), 'end' (after the sections) */
 const sumAt=(insp,D)=>{const p=D.sumPos||'overview';if(!p.startsWith('sec:'))return {pos:p,ix:-1};const n=p.slice(4);let ix=-1;insp.sections.forEach((s,k)=>{if(s.name===n||baseName(s)===n)ix=k});return ix<0?{pos:'end',ix:-1}:{pos:'sec',ix}};
 const RCPOS=t=>[['none','Leave it out'],['overview','After the overview page'],['summary','Right after the summary'],...((t&&t.sections)||[]).map(s=>['sec:'+s.name,'After '+s.name]),['end','At the end (before the agreement)'],['last','Last page (after the agreement)']];
@@ -2848,7 +2889,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -3083,7 +3124,7 @@ async function exportWord(insp){
   };
   /* ---- Page 2: overview ---- */
   const OV=await overviewOf(insp);
-  const body=[];if(SA.pos==='top')await sumBlock();if(D.ovOn){body.push(band(D.ovTitle||'Inspection Overview'));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
+  const body=[];const ovBlock=async()=>{if(D.ovOn){body.push(band(D.ovTitle||'Inspection Overview'));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
     if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
   if(D.ovProp)body.push(
@@ -3097,11 +3138,24 @@ async function exportWord(insp){
     border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
     children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]}));}
 
-  if(RC&&RC.pos==='overview')body.push(...await rcW());
-  if(SA.pos==='overview')await sumBlock();
+  if(RC&&RC.pos==='overview')body.push(...await rcW())};
+  const docsBlock=async()=>{
+  {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:body.length>0}));
+    for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
+      for(const f of d.files||[]){const im=docImgs(f);if(!im.length){body.push(P('Attached separately: '+(f.name||'file'),{run:{italics:true,color:MUTED}}));continue}
+        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,820)]}))}}}}}
+  };
+  const agreeBlock=async()=>{
+  {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:body.length>0}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
+    const ph=await DB.get('photos',g.sig);if(ph)body.push(new Paragraph({spacing:{before:240},children:[new ImageRun({type:'png',data:await ph.blob.arrayBuffer(),transformation:{width:260,height:90}})]}));
+    body.push(P(`${g.name}, Client`,{run:{bold:true}}),P('Signed '+new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}),{run:{color:MUTED}}))}}
+  };
+  /* ---- Report order (Report design > Order of the report): blocks before the first section, or after a section ---- */
+  const runB=async k=>{if(k==='overview')await ovBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
+  const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
   /* ---- Sections ---- */
-  for(const s of insp.sections){
-    body.push(band(s.name,{pageBreakBefore:D.newPage&&body.length>0},secHS(s,D)));const IH=itemHS(s,D);
+  for(const [six,s] of insp.sections.entries()){
+    body.push(band(s.name,{pageBreakBefore:secNP(s,D)&&body.length>0},secHS(s,D)));const IH=itemHS(s,D);
     {const hp=headPid(s,D);const ph=hp&&await DB.get('photos',hp);const z=HPH[D.hph||'M'];if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:200},children:[await fit(ph.blob,z.w,z.h)]}))}
     const on=(s.refs||[]).filter(x=>!x.off),rph=on.filter(x=>x.pid),rtx=on.filter(x=>!x.pid&&(x.caption||'').trim());
     const refBlock=async()=>{if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:Z(24)})]})];
@@ -3128,17 +3182,10 @@ async function exportWord(insp){
     }
     if(!refsTop(s,D))body.push(...await refBlock());
     if(RC&&RC.at(s))body.push(...await rcW());
-    if(SA.pos==='sec'&&insp.sections[SA.ix]===s)await sumBlock();
+    if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
+    for(const k of FP.after.get(six)||[])await runB(k);
   }
-  if(RC&&RC.pos==='end')body.push(...await rcW());
-  if(SA.pos==='end')await sumBlock();
-  {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:true}));
-    for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
-      for(const f of d.files||[]){const im=docImgs(f);if(!im.length){body.push(P('Attached separately: '+(f.name||'file'),{run:{italics:true,color:MUTED}}));continue}
-        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,820)]}))}}}}}
-  {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:true}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
-    const ph=await DB.get('photos',g.sig);if(ph)body.push(new Paragraph({spacing:{before:240},children:[new ImageRun({type:'png',data:await ph.blob.arrayBuffer(),transformation:{width:260,height:90}})]}));
-    body.push(P(`${g.name}, Client`,{run:{bold:true}}),P('Signed '+new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}),{run:{color:MUTED}}))}}
+  if(!insp.sections.length&&RC&&RC.pos==='end')body.push(...await rcW());
   if(RC&&RC.pos==='last')body.push(...await rcW());
   const HF=hfResolved(D,inf),hsz=Z(2*(+HF.sz||8));
   const hfRuns=t=>t.split(/(\{pages?\})/).filter(Boolean).map(x=>x==='{page}'?PageNumber.CURRENT:x==='{pages}'?PageNumber.TOTAL_PAGES:x);
@@ -3192,18 +3239,18 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   return h};
   const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  if(SA.pos==='top')h+=await sumH();
-  if(D.ovOn)h+=`<section class="pbreak">${bandHTML(D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
+  const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak">${bandHTML(D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
     ${D.ovProp?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
     ${D.ovRate?`${h2('How items are rated')}${kv4(RATE_DEF)}`:''}
     ${D.walk&&OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
-  if(RC&&RC.pos==='overview')h+=await rcH();
-  if(SA.pos==='overview')h+=await sumH();
-  for(const s of insp.sections){h+=`<section class="${D.newPage?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH();if(SA.pos==='sec'&&insp.sections[SA.ix]===s)h+=await sumH()}
-  if(RC&&RC.pos==='end')h+=await rcH();
-  if(SA.pos==='end')h+=await sumH();
-  {const dh=await docsHTML(insp);if(dh)h+=`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`}
-  if(insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach)h+=`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`;
+  if(RC&&RC.pos==='overview')h+=await rcH();return h};
+  const docsH=async()=>{const dh=await docsHTML(insp);return dh?`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`:''};
+  const agreeH=async()=>insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach?`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`:'';
+  const runH=async k=>k==='overview'?await ovH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
+  const FP=flowPlan(insp,D);for(const k of FP.start)h+=await runH(k);
+  for(const [six,s] of insp.sections.entries()){h+=`<section class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH();
+    if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
+  if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
   return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||'',hf:D.coverOn?hfResolved(D,inf):{...hfResolved(D,inf),cover:true}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
@@ -3592,7 +3639,7 @@ $app.addEventListener('click',async e=>{
     if(r){Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz});S.tpl.design=D;await rerender()}break}
   case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
   case 'dzreset':S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
-  case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
+  case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;const ord=S.tpl.sections.map(x=>x.id);if(cur.sections.every(x=>ord.includes(x.id)))cur.sections.sort((p,q)=>ord.indexOf(p.id)-ord.indexOf(q.id));await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
   case 'sync':Sync.loadGIS().catch(()=>{});go('sync');break;
   case 'uimode':{localSet('uimode',b.dataset.v);applyTheme();await rerender();break}
   case 'uitheme':{localSet('uitheme',b.dataset.v);applyTheme();await rerender();break}
@@ -3626,6 +3673,11 @@ $app.addEventListener('click',async e=>{
   case 'bkpick':try{const h=await BK.choose();toast('Backups will be saved to “'+h.name+'”');render()}catch(e){if(e.name!=='AbortError')toast('Could not use that folder: '+e.message)}break;
   case 'bkresume':try{await BK.resume();render()}catch(e){toast('Backup failed: '+e.message)}break;
   case 'agree':go('agree');break;
+  case 'secnp':{const D=designFrom(S.tpl);D.np={...(D.np||{}),[b.dataset.n]:b.dataset.v==='1'};S.tpl.design=D;OPEN.add('dzflow');await rerender();break}
+  case 'flup':case 'mv':{const k=a==='mv'?b.dataset.mvk:'flup',L=mvList(k,b.dataset);if(!L)break;const n=L.a.length,ix=L.ix;let to;
+    if(a==='flup')to=ix-1;else if(b.dataset.dir==='1')to=ix+2;else{to=await moveDlg(L.nm(L.a[ix]),L.a.map(L.nm),ix);if(to==null)break}
+    if(a==='flup'){if(ix<=0)break;moveIn(L.a,ix,ix-1)}else{if(to<0||to>n||(b.dataset.dir==='1'&&ix>=n-1))break;moveIn(L.a,ix,to)}
+    await L.save();break}
   case 'docs':go('docs');break;
   case 'docadd':{S.insp.docs=S.insp.docs||[];S.insp.docs.push({id:uid(),title:'',note:'',inReport:true,files:[],at:Date.now()});await saveInsp();await rerender();break}
   case 'doctitle':{S.insp.docs[+b.dataset.ix].title=b.dataset.v;await saveInsp();await rerender();break}
