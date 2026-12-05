@@ -107,6 +107,14 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .tcrow{display:flex;gap:6px;align-items:flex-start;padding-left:12px}
 .tcrow textarea{flex:1;min-height:0;font-size:14px;padding:8px}
 .ph .edit{all:unset;display:block;width:100%;height:100%;cursor:pointer}
+.ph button.mv{top:auto;bottom:4px;right:4px;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}
+.mic.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.prevbox{border:1px dashed var(--warn);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--warn-bg)}.prevbox .chip{text-align:left}
+.nextun{align-self:flex-end}
+.card.flash{outline:3px solid var(--accent);outline-offset:2px}
+.rtsum{display:flex;gap:8px;text-align:center}.rtsum>div{flex:1;background:var(--surface-2);border-radius:10px;padding:8px 4px}.rtsum b{display:block;font-size:22px}.rtsum span{font-size:12px;color:var(--ink-2)}
+.rtstop{display:flex;gap:8px;align-items:flex-start}.rtn{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;margin-top:12px}
+.rtleg{font-size:12.5px;color:var(--ink-2);padding:2px 0 2px 34px}
 .ph .pen{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;pointer-events:none}
 .mk{position:fixed;inset:0;z-index:40;background:#0b0f13;color:#f2f6fa;display:flex;flex-direction:column;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -1214,9 +1222,10 @@ async function vInspection(){
   ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
   <button class="btn block" data-a="addsec">+ Add a room or area (Kitchen 2, Bathroom 3…)</button>
   <h2>General notes</h2>
-  <div class="card"><textarea id="gnotes" data-gnotes placeholder="Overall comments, limitations, areas not accessible…">${esc(i.notes||'')}</textarea></div>
+  <div class="card"><textarea id="gnotes" data-gnotes placeholder="Overall comments, limitations, areas not accessible…">${esc(i.notes||'')}</textarea>${micBtn('gnotes','Talk notes')}</div>
   <div class="row"><button class="btn primary grow" data-a="word">Word report</button>${EMBEDDED?'':'<button class="btn primary grow" data-a="pdf">PDF report</button>'}<button class="btn primary grow" data-a="export">Save file for PC</button></div>
   <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
+  <button class="btn" data-a="reinsp">New inspection of this house (new client)</button>
   ${Sync.on()&&!i.example?'<button class="btn" data-a="archone">Remove from this device (stays in Google Drive)</button>':''}
   <button class="btn danger" data-a="delinsp">Delete inspection</button>
   </main>`;
@@ -1240,11 +1249,62 @@ async function headCard(s){const D=await designOf(S.insp),pid=headPid(s,D),own=!
    <div class="row"><label class="btn small grow" for="hpc_${s.id}">Camera</label><label class="btn small grow" for="hpg_${s.id}">Gallery</label>${own?`<button class="btn small" data-a="hpdel">Remove</button>`:pid?`<button class="btn small" data-a="hpoff">Hide</button>`:''}</div>
    ${s.hphoto===false?'<button class="linkbtn" data-a="hpon">Show the template\'s photo again</button>':''}
    <input type="file" id="hpc_${s.id}" data-hphoto accept="image/*" capture="environment" hidden><input type="file" id="hpg_${s.id}" data-hphoto accept="image/*" hidden></div></details>`}
+/* ---------- Quality of life helpers ---------- */
+/* 1. Voice typing (Android/Chrome speech service; needs signal) */
+const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+const micBtn=(id,lbl='Talk')=>SRec?`<button type="button" class="btn small mic${VOICE.t===id?' on':''}" data-a="mic" data-t="${id}" aria-label="Voice typing">&#127908; ${lbl}</button>`:'';
+const VOICE={rec:null,t:'',
+  stop(){try{this.rec&&this.rec.stop()}catch(e){}},
+  start(id){this.stop();const el=document.getElementById(id);if(!el)return;const r=new SRec();r.lang='en-US';r.continuous=true;r.interimResults=false;this.rec=r;this.t=id;
+    const mark=on=>{for(const b of document.querySelectorAll(`[data-a="mic"][data-t="${id}"]`))b.classList.toggle('on',on)};mark(true);
+    r.onresult=e=>{const ta=document.getElementById(id);if(!ta)return;for(let k=e.resultIndex;k<e.results.length;k++)if(e.results[k].isFinal){let w=e.results[k][0].transcript.trim();if(!w)continue;
+      const cur=ta.value;if(!cur.trim()||/[.!?]\s*$/.test(cur))w=w.charAt(0).toUpperCase()+w.slice(1);ta.value=cur+(cur&&!/\s$/.test(cur)?' ':'')+w;ta.dispatchEvent(new Event('input',{bubbles:true}))}};
+    r.onerror=e=>{toast(e.error==='network'?'Voice typing needs signal. Type it instead, or try again with signal.':e.error==='not-allowed'||e.error==='service-not-allowed'?'Allow the microphone for this app in Chrome settings.':e.error==='no-speech'?'Did not hear anything. Tap the mic and try again.':'Voice typing stopped: '+e.error)};
+    r.onend=()=>{mark(false);if(this.rec===r){this.rec=null;this.t=''}};
+    try{r.start();toast('Listening… tap the mic again to stop')}catch(e){toast('Voice typing could not start')}}};
+/* 2. Keep the screen on while inspecting */
+const WAKE={lock:null,on:()=>localGet('wake')!=='0',
+  want(){return this.on()&&['insp','sec','info','agree','report'].includes(S.view)&&document.visibilityState==='visible'},
+  async sync(){try{if(this.want()){if(!this.lock&&navigator.wakeLock){this.lock=await navigator.wakeLock.request('screen');this.lock.addEventListener('release',()=>{this.lock=null})}}else if(this.lock){const l=this.lock;this.lock=null;await l.release()}}catch(e){}}};
+document.addEventListener('visibilitychange',()=>WAKE.sync());
+/* 5. Pre-finish check before making a report */
+function finishIssues(i){const out=[];let un=0,np=0;const where=[];
+  i.sections.forEach((s,si)=>s.items.forEach(it=>{const k=kindOf(it);if(!isDone(it)){un++}else if((k==='D'||k==='M')&&!(it.photos||[]).length){np++;if(where.length<6)where.push(`${s.name}: ${it.name}`)}}));
+  if(un)out.push(`${un} item${un===1?' has':'s have'} nothing filled in yet`);
+  if(np)out.push(`${np} Defect or Maintenance item${np===1?' has':'s have'} no photo (${where.join(', ')}${np>where.length?'…':''})`);
+  const need=[['address','property address'],['client','client name'],['date','inspection date'],['inspector','inspector']].filter(([k])=>!String(i.info[k]||'').trim()).map(x=>x[1]);
+  if(need.length)out.push('Missing '+need.join(', '));
+  if(!i.cover)out.push('No cover photo');
+  if(!(i.agreement&&i.agreement.signedAt))out.push('Pre-inspection agreement not signed');
+  return out}
+function finishCheck(i){const L=finishIssues(i);if(!L.length)return Promise.resolve(true);
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Before you make the report</b><ul style="margin:4px 0 4px 18px;padding:0;line-height:1.45">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+     <div class="row"><button class="btn grow" data-x="0">Go back and fix</button><button class="btn primary grow" data-x="1">Make it anyway</button></div></div>`;
+    o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});document.body.appendChild(o)})}
+/* 3. Next unrated item, this section first, then the following sections */
+async function nextUnrated(fromId){const i=S.insp;const s=i.sections[S.sec],ix=s.items.findIndex(x=>x.id===fromId);
+  const un=x=>!isDone(x);let hit=s.items.slice(ix+1).find(un),si=S.sec;
+  if(!hit)for(let k=S.sec+1;k<i.sections.length&&!hit;k++){hit=i.sections[k].items.find(un);if(hit)si=k}
+  if(!hit){hit=s.items.slice(0,ix).find(un);}
+  if(!hit)for(let k=0;k<S.sec&&!hit;k++){hit=i.sections[k].items.find(un);if(hit)si=k}
+  if(!hit){toast('Every item has been looked at');return}
+  if(si!==S.sec){S.sec=si;await render();scrollTo(0,0)}
+  const el=document.getElementById('it_'+hit.id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}}
+/* 9. A new inspection of the same house for a new client: property facts and room layout only. No client, agent, day details, ratings, comments or photos.
+   Last time's Defect and Maintenance comments show on each item as "Last inspection" to re-verify, each one added again with a tap. */
+const DAYKEYS=['client','phone','email','date','time','endTime','inspector','weather','recentRain','ground','temp','lowTemp','occupancy','utilities','present'];
+function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.info||{}))if(!DAYKEYS.includes(k)&&!/client|agent|realtor|buyer|seller/i.test(k))info[k]=v;
+  info.date=today();info.inspector=localGet('inspector')||'';
+  const sections=old.sections.map(s=>({id:uid(),name:s.name,base:s.base||s.name,links:(s.links||[]).map(l=>({...l})),refs:(s.refs||[]).map(r=>({...r,off:false})),
+    items:s.items.map(it=>{const prev=(it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
+      return {id:uid(),name:it.name,rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
+  return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||''}}
 async function vSection(){
   const i=S.insp,s=i.sections[S.sec];S.lbls=labelsOf(i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName));
   const parts=[];
   for(const it of s.items){
-    const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button><span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button></div>`)}
+    const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button><span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button><button class="mv" data-a="mvphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Move photo to another item">Move</button></div>`)}
     parts.push(`<div class="card item r-${kindOf(it)}" id="it_${it.id}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
      <div class="row"><h3 class="grow">${esc(it.name)}${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
@@ -1254,14 +1314,16 @@ async function vSection(){
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
        ${S.lbls.length?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
-       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button><span class="grow"></span>
+       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}<span class="grow"></span>
        <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div></div>`).join('')}</div>`:''}
-     <button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>
+     ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
+     <div class="row" style="gap:6px"><button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button><span class="grow"></span>${micBtn('nt_'+it.id,'Talk notes')}</div>
      <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
      ${photos.length?`<div class="photos">${photos.join('')}</div>`:''}
      <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
      <input type="file" id="cam_${it.id}" data-photo="${it.id}" accept="image/*" capture="environment" hidden>
      <input type="file" id="gal_${it.id}" data-photo="${it.id}" accept="image/*" multiple hidden>
+     <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button>
     </div>`);
   }
   const ss=secStats(s);
@@ -1595,6 +1657,7 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
     ${snaps.length?snaps.map(r=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow">${whenText(r.t)}<span class="muted" style="display:block">${(r.inspections||[]).length} inspections, ${(r.templates||[]).length} templates${r.why?' · '+esc(r.why):''}</span></span><button class="btn small" data-a="snaprestore" data-id="${r.id}">Restore</button></div>`).join(''):'<div class="muted">None yet. The first one is made after your next change.</div>'}
    </details></div>`}
 async function vMenu(){return topbar('More')+`<main>
+  <div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
   <button class="btn block" data-a="o-admin">&#128200; Analytics</button>
   <button class="btn block" data-a="o-offset">Office settings (inspectors, services, prices, Google Calendar)</button>
   <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
@@ -1937,9 +2000,34 @@ function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(j.address||'(no address)')}</div>
    <div class="muted">${[c.name,ins?ins.name:'No inspector',(j.services||[]).map(x=>x.name).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div></div>
    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${cx?'<span class="pill na">Cancelled</span>':`<span class="count">${money(jobTotal(j))}</span>${payPill(j)}`}${!cx&&j.agree&&j.agree.at?'<span class="pill ok">Signed</span>':''}${accWarn(j)?'<span class="pill bad">Access?</span>':''}</div></button>`}
+/* 6 + 8. Directions and the day's route */
+const navURL=a=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(a);
+const radonCount=j=>(j.services||[]).reduce((n,x)=>n+(/radon/i.test(x.name||'')?Math.max(1,+x.qty||1):0),0);
+async function vRoute(){const R=S.route||(S.route={day:today(),who:localGet('myinsp')||''});
+  const all=await DB.all('jobs'),list=all.filter(j=>!isOff(j)&&j.status!=='cancelled'&&j.date===R.day&&(!R.who||jIns(j).includes(R.who))).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  const offs=all.filter(j=>isOff(j)&&offDays(j).includes(R.day)&&(!R.who||j.insp===R.who));
+  const insp=list.filter(j=>!isPick(j)),picks=list.filter(isPick),rad=insp.reduce((n,j)=>n+radonCount(j),0);
+  const stops=[OFF.address||'',...list.map(addrOf)];let need=false;
+  for(let k=0;k<stops.length-1;k++)if(stops[k]&&stops[k+1]&&dtGet(stops[k],stops[k+1])==null)need=true;
+  if(need&&!S.rtFetching){S.rtFetching=1;(async()=>{let got=false;for(let k=0;k<stops.length-1;k++)if(stops[k]&&stops[k+1]&&dtGet(stops[k],stops[k+1])==null)got=(await dtFetch(stops[k],stops[k+1]))||got;S.rtFetching=0;if(got&&S.view==='route')rerender()})()}
+  const leg=(a,b)=>{if(!a||!b)return '';const m=dtGet(a,b);return `<div class="rtleg">&#128663; ${m==null?'Drive time unknown'+((OFF.mapsKey||'').trim()?'':' (add the Google Maps key in Office settings)'):'About '+durText(m)+' drive'}</div>`};
+  const d=parseYmd(R.day),lbl=R.day===today()?'Today':d.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});
+  const way=list.map(addrOf).filter(Boolean),full=way.length?'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(way[way.length-1])+(way.length>1?'&waypoints='+encodeURIComponent(way.slice(0,-1).slice(0,9).join('|')):''):'';
+  const chips=[{id:'',name:'Everyone',color:'#5f6b77'},...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color}))];
+  return oTop('Route')+`<main>
+   ${OFF.inspectors.length?`<div class="qchips">${chips.map(x=>`<button class="qchip ichip${R.who===x.id?' on':''}" data-a="rtwho" data-id="${x.id}" style="${R.who===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
+   <div class="calhead"><button class="iconbtn" data-a="rtday" data-v="-1" aria-label="Previous day">&#8249;</button><b class="grow" style="text-align:center">${esc(lbl)}</b><button class="iconbtn" data-a="rtday" data-v="1" aria-label="Next day">&#8250;</button></div>
+   ${R.day!==today()?'<button class="btn small" data-a="rtday" data-v="0">Back to today</button>':''}
+   <div class="card"><div class="rtsum"><div><b>${insp.length}</b><span>inspection${insp.length===1?'':'s'}</span></div><div><b>${rad}</b><span>radon monitor${rad===1?'':'s'} to bring</span></div><div><b>${picks.length}</b><span>radon pickup${picks.length===1?'':'s'}</span></div></div>
+    ${full?`<a class="btn primary" href="${full}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Open the whole route in Google Maps</a>`:''}</div>
+   ${offs.map(j=>jobLi(j)).join('')}
+   ${list.length?`${OFF.address?`<div class="muted">Start: office, ${esc(OFF.address)}</div>`:''}${list.map((j,k)=>`${leg(k?addrOf(list[k-1]):OFF.address,addrOf(j))}<div class="rtstop"><div class="rtn">${k+1}</div><div class="grow" style="min-width:0">${jobLi(j)}${radonCount(j)&&!isPick(j)?`<div class="muted" style="margin:2px 0 0 4px">&#9762; ${radonCount(j)} radon monitor${radonCount(j)===1?'':'s'}</div>`:''}${isPick(j)?'<div class="muted" style="margin:2px 0 0 4px">Pick up the radon monitor</div>':''}</div><a class="btn small" href="${navURL(addrOf(j))}" target="_blank" rel="noopener" style="text-decoration:none;align-self:center">Go</a></div>`).join('')}`
+     :'<div class="empty">Nothing booked this day.</div>'}
+  </main>`}
 async function todayCard(){const t=today(),all=await DB.all('jobs'),list=all.filter(j=>!isOff(j)&&j.date===t&&j.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
   const offs=all.filter(j=>isOff(j)&&offDays(j).includes(t));
   return `<div class="row"><button class="btn grow primary" data-a="o-sched">&#128197; Schedule</button><button class="btn grow" data-a="o-crm">&#128101; Clients &amp; agents</button></div>
+   <button class="btn block" data-a="o-route">&#128506; Today's route${list.length?` (${list.length} stop${list.length===1?'':'s'})`:''}</button>
    ${list.length||offs.length?`<h2>Today</h2><div class="list">${offs.map(j=>jobLi(j)).join('')}${list.map(j=>jobLi(j)).join('')}</div>`:''}`}
 
 async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],cx:true});
@@ -2046,6 +2134,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${j.mins?`About ${durText(j.mins)} drive from the office. `:''}${OFF.mapsKey?'Miles fill in from Google Maps when you enter the address.':'Type the miles, or add a Google Maps key in Office settings to fill them in.'}</div>
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
+   ${(S.job.address||'').trim()?`<a class="btn" href="${navURL(addrOf(S.job))}" target="_blank" rel="noopener" style="width:100%;text-decoration:none;text-align:center">&#128663; Navigate (Google Maps)</a>`:''}
    <button class="btn" data-a="o-zillow" style="width:100%">Look up on Zillow &#8599;</button>
    <div class="muted">Opens Zillow for this address in a new tab. Copy the year built and square feet into the boxes above. They go into the inspection when you tap Start inspection.</div></div>
   ${accCard(j)}
@@ -2412,7 +2501,7 @@ async function vAdmin(){const {A,from,to,q,list}=await anList(),tod=today();
 let swapSeq=0;
 async function swapParts(ids){const n=++swapSeq,v=S.view,h=await VIEWS[v]();if(n!==swapSeq||S.view!==v)return;const tmp=document.createElement('div');tmp.innerHTML=h;
   for(const id of ids){const a=document.getElementById(id),b=tmp.querySelector('#'+id);if(a&&b)a.replaceWith(b)}}
-const OVIEWS={rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,receipt:vReceipt};
+const OVIEWS={route:vRoute,rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,receipt:vReceipt};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
 async function upsertContact(store,idKey,snap){if(!snap||!snap.name||!snap.name.trim())return;const j=S.job;
   let rec=j[idKey]&&await DB.get(store,j[idKey]);
@@ -2684,7 +2773,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);takeSnap();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -3248,7 +3337,23 @@ $app.addEventListener('click',async e=>{
   case 'mfdone':delete S.insp.mergeFlags;await saveInsp();await rerender();toast('Marked as checked');break;
   case 'info':go('info');break;
   case 'report':go('report');break;
-  case 'print':case 'pdf':await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
+  case 'mic':{if(!SRec){toast('Voice typing is not available in this browser');break}const id=b.dataset.t;if(VOICE.t===id&&VOICE.rec){VOICE.stop();break}VOICE.start(id);break}
+  case 'nextun':await saveInsp();await nextUnrated(b.dataset.item);break;
+  case 'prevadd':{const it=findItem(b.dataset.item),p=(it.prev||[])[+b.dataset.pi];if(!p)break;it.picked=it.picked||[];const ix=it.picked.findIndex(x=>x.text===p.text);
+    if(ix>=0)it.picked.splice(ix,1);else{const c=(it.comments||[]).map(cm).find(c=>c.t===p.text);it.picked.push({id:uid(),text:p.text,...(p.st||(c?sty(c):{color:'',hl:''}))})}
+    await saveInsp();await rerender();break}
+  case 'mvphoto':{const from=findItem(b.dataset.item),pid=b.dataset.pid,i=S.insp;const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}">${s.items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Move</button></div></form>`;
+    document.body.appendChild(o);const sel=o.querySelector('#mv_to');const nx=from&&i.sections[S.sec].items[i.sections[S.sec].items.findIndex(x=>x.id===from.id)+1];if(nx)sel.value=nx.id;
+    o.querySelector('[data-x]').onclick=()=>o.remove();
+    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const to=findItem(sel.value);o.remove();if(!to||to===from)return;from.photos=(from.photos||[]).filter(x=>x!==pid);to.photos=[...(to.photos||[]),pid];await saveInsp();await rerender();toast('Photo moved to '+to.name)};break}
+  case 'reinsp':{const old=S.insp;if(!(await ask(`Start a new inspection of ${old.info.address||'this house'} for a new client? It copies the property details and room layout only. No client or agent info, no ratings, comments or photos. Last time's defects show on each item to re-verify.`,'Start new inspection',false)))break;
+    await saveInsp();S.insp=reInspFrom(old);await saveInsp();S.stack=[{view:'home',sec:0}];S.view='insp';await render();scrollTo(0,0);toast('New inspection started. Fill in the client and today\'s details.');break}
+  case 'o-route':S.route=S.route||{day:today(),who:localGet('myinsp')||''};go('route');break;
+  case 'rtday':{const R=S.route;if(b.dataset.v==='0')R.day=today();else{const d=parseYmd(R.day);d.setDate(d.getDate()+ +b.dataset.v);R.day=ymd(d)}await rerender();break}
+  case 'rtwho':S.route.who=b.dataset.id;await rerender();break;
+  case 'print':case 'pdf':if(S.insp&&!(await finishCheck(S.insp)))break;await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
   case 'prev':case 'next':await saveInsp();S.sec+=a==='next'?1:-1;render();scrollTo(0,0);break;
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();await rerender();break}
   case 'delphoto':{if(!(await ask('Remove this photo?','Remove')))return;const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
@@ -3367,7 +3472,7 @@ $app.addEventListener('click',async e=>{
   case 'multicam':openCamera(findItem(b.dataset.item));break;
   case 'markup':openMarkup(findItem(b.dataset.item),b.dataset.pid);break;
   case 'export':await saveInsp();await exportInspection(S.insp);break;
-  case 'word':{await saveInsp();await wordWithProgress(S.insp);break}
+  case 'word':{if(!(await finishCheck(S.insp)))break;await saveInsp();await wordWithProgress(S.insp);break}
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
   case 'backup':if(BK.can()&&await BK.dir()){try{await BK.resume()}catch(e){toast('Backup failed: '+e.message)}}else await exportAll();if(S.view==='home'||S.view==='menu')await rerender();break;
   case 'snaprestore':{const r=await DB.get('settings',b.dataset.id);if(!r)break;if(!(await ask(`Restore inspections and templates to ${whenText(r.t)}? Your current version is saved as a restore point first, so you can undo this.`,'Restore',false)))break;
@@ -3511,6 +3616,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.hf!==undefined||t.dataset.hfo!==undefined){const D=designFrom(S.tpl),H=hfOf(D);if(t.dataset.hf!==undefined){const [p,k]=t.dataset.hf.split(':');H[p][k]=t.value}else{const k=t.dataset.hfo;H[k]=t.type==='checkbox'?t.checked:t.value}D.hf=H;S.tpl.design=D;await rerender();return}
   if(t.dataset.bkset!==undefined){localSet(t.dataset.bkset,t.value);toast('Saved');return}
   if(t.dataset.j==='client.name'&&S.job){clearTimeout(S.retT);await returnCheck();return}
+  if(t.dataset.wake!==undefined){localSet('wake',t.checked?'1':'0');WAKE.sync();toast(t.checked?'Screen stays on during inspections':'Screen locks normally');return}
   if(t.dataset.allinsp!==undefined){localSet('allinsp',t.checked?'1':'');if(t.checked){const m=await ARCH.map();for(const k of Object.keys(m))if(m[k].o)delete m[k];await ARCH.save(m);toast('Other inspectors\' inspections will download at the next sync')}else toast('Other inspectors\' inspections will be removed from this device at the next sync');Sync.soon(1000);return}
   if(t.dataset.keepdays!==undefined){localSet('keepdays',t.value);toast(+t.value?'Saved. Older inspections are removed after the next sync.':'Saved. Everything stays on this device.');if(+t.value)Sync.soon(1000);return}
   if(t.dataset.walk!==undefined){const D=designFrom(S.tpl);D.walk=t.checked;S.tpl.design=D;OPEN.add('tov');await rerender();return}
