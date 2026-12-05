@@ -22,8 +22,12 @@ async function betaSeed(force){
   const put=async(s,r)=>{if(force||!(await DB.get(s,r.id)))await DB.put(s,r,true)};
   /* inspectors (added to office settings, never replacing ones you made) */
   let ch=false;for(const x of DEMO.ins){const i=OFF.inspectors.findIndex(y=>y.id===x.id);if(i<0){OFF.inspectors.push({...x});ch=true}else if(force){OFF.inspectors[i]={...x};ch=true}}
+  if(!OFF.services.some(x=>x.id==='demo-svc-septic')){OFF.services.push({id:'demo-svc-septic',name:'Septic inspection',price:350});ch=true}
   if(!OFF.address){OFF.address='100 N Meridian St, Indianapolis, IN 46204';ch=true}if(ch)await DB.put('settings',OFF,true);
   if(force||!REP.company){Object.assign(REP,{company:'Demo Home Inspections',phone:'317-555-0100',email:'office@example.com',website:'example.com'});await DB.put('settings',{...REP,id:'report'},true)}
+  REP.agreements=REP.agreements||[];const sag={id:'demo-agr-septic',name:'Septic inspection agreement',svcs:['demo-svc-septic'],
+    text:'SEPTIC INSPECTION AGREEMENT (sample)\n\nThis agreement is between {company} and {client} for a septic system inspection at {address} on {date}. The fee is {fee}.\n\nThe inspection covers the tank, baffles and distribution box that can be reached, and a visual check of the drain field. It does not include a hydraulic load test unless agreed in writing.'};
+  {const k=REP.agreements.findIndex(x=>x.id===sag.id);if(k<0||force){if(k<0)REP.agreements.push(sag);else REP.agreements[k]=sag;await DB.put('settings',{...REP,id:'report'},true)}}
   if(!localGet('myinsp'))localSet('myinsp','demo-ins-1');
   const C=DEMO.clients.map(([name,phone,email],k)=>({id:'demo-cl-'+(k+1),name,phone,email,createdAt:Date.now()}));
   const R=DEMO.realtors.map(([name,company,phone,email],k)=>({id:'demo-ag-'+(k+1),name,company,phone,email,createdAt:Date.now()}));
@@ -36,13 +40,14 @@ async function betaSeed(force){
     [-6,'10:00',8,3,1,['svc-home'],'paid','Card'],[-3,'09:00',9,0,0,['svc-home','svc-sewer'],'unpaid',''],[-1,'09:00',10,4,1,['svc-pd'],'paid','Card'],
     [0,'09:00',11,5,0,['svc-home','svc-radon'],'unpaid',''],[0,'14:00',0,1,1,['svc-home'],'unpaid',''],[1,'09:00',2,2,0,['svc-home','svc-radon'],'unpaid',''],
     [2,'10:00',3,3,1,['svc-home'],'unpaid',''],[3,'13:00',4,4,0,['svc-home','svc-sewer'],'unpaid',''],[5,'09:00',5,5,1,['svc-pd'],'unpaid',''],
-    [7,'09:00',6,0,0,['svc-home','svc-radon'],'unpaid',''],[9,'11:00',7,1,1,['svc-home'],'unpaid',''],[4,'09:00',8,2,0,['svc-home'],'unpaid','',0,1]];
+    [7,'09:00',6,0,0,['svc-home','svc-radon'],'unpaid',''],[9,'11:00',7,1,1,['svc-home'],'unpaid',''],[4,'09:00',8,2,0,['svc-home'],'unpaid','',0,1],[6,'10:00',9,6,1,['demo-svc-septic'],'unpaid',''],[8,'09:00',10,7,0,['svc-home','demo-svc-septic'],'unpaid','']];
   const jobs=plan.map(([d,start,hi,ci,ii,sv,pay,meth,same,cx],k)=>{const h=DEMO.homes[hi],c=C[ci],r=R[(ci+k)%R.length],services=sv.map(svc),tot=services.reduce((a,x)=>a+x.price,0);
     return {id:'demo-job-'+(k+1),date:dDay(d),start,dur:sv.includes('svc-pd')?120:180,insp:DEMO.ins[ii].id,address:h[0],city:h[1],yearBuilt:h[2],sqft:h[3],
       client:{name:c.name,phone:c.phone,email:c.email},clientId:c.id,realtor:{name:r.name,company:r.company,phone:r.phone,email:r.email},realtorId:r.id,services,miles:'',travelManual:'',priceManual:'',
       pay:pay==='paid'?{status:'paid',method:meth,amount:tot,date:dDay(d),note:''}:pay==='partial'?{status:'partial',method:meth,amount:100,date:dDay(d),note:''}:{status:'unpaid',method:'',amount:'',date:'',note:''},
       access:d<=0||k%3?{how:['supra','showing','code'][k%3],note:k%3===2?'Lockbox code 4821':''}:{},notes:same?'Second inspection of this house this month (different buyer).':'',status:cx?'cancelled':'booked',createdAt:Date.now(),demo:1}});
   for(const j of jobs)await put('jobs',j);
+  await put('jobs',{id:'demo-off-weekly',kind:'off',insp:'demo-ins-2',date:dDay(((2-new Date().getDay())+7)%7||7),endDate:'',allDay:true,start:'08:00',dur:240,note:'Kids\' soccer (fake repeating time off)',rep:'weekly',repUntil:'',status:'booked',createdAt:Date.now(),demo:1});
   /* inspections for 6 of the past jobs, filled in the way a real one would be */
   const ph=[];for(const [l,bg] of [['Roof shingles','#7a8a99'],['Gutter','#8d6e63'],['Electrical panel','#607d8b'],['Water heater','#90a4ae'],['Foundation crack','#a1887f'],['Front of house','#6d9bc3']]){
     const id='demo-ph-'+ph.length;if(force||!(await DB.get('photos',id))){const b=await demoPhoto(l,bg);if(b)await DB.put('photos',{id,blob:b,ref:false},true)}ph.push(id)}
