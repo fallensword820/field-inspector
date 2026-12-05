@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 9:44 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 10:17 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1401,7 +1401,7 @@ const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v)});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
-const DESIGN0={coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
+const DESIGN0={coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
@@ -1509,7 +1509,8 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Opening text (edit the words in Edit templates, Inspection overview page)</div>${seg('ovIntro',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">Property information table</div>${seg('ovProp',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">"How items are rated" table</div>${seg('ovRate',[['true','Show it'],['false','Leave it out']])}`:''}
-   <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}</div>
+   <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
+   ${D.summary?`<label class="f">Where the summary goes<select data-dzsel="sumPos">${[['top','Right after the cover'],['overview','After the overview page'],...[...new Set((t.sections||[]).map(x=>x.name))].map(n=>['sec:'+n,'After '+n]),['end','After the last section']].map(([v,l])=>`<option value="${esc(v)}" ${(D.sumPos||'overview')===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:''}</div>
   <div class="card"><b>Cover page (page 1)</b><div class="muted">Only these parts print on the cover. Tick to show, ↑ to move up, and set each one's alignment, size and space above it.</div>
    ${cvOf(D).map((x,ix)=>{const sel=(f,opts)=>`<select data-cv="${ix}:${f}" aria-label="${CVK[x.k]} ${f}" style="width:auto;padding:5px 6px;font-size:13px">${opts.map(([v,l])=>`<option value="${v}" ${String(x[f])===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
      return `<div class="cvrow"><div class="row" style="gap:8px;align-items:center"><label class="row grow" style="gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-cvon="${ix}" ${x.on?'checked':''}> ${ix+1}. ${CVK[x.k]}</label><button class="mini" data-a="cvup" data-ix="${ix}" aria-label="Move ${CVK[x.k]} up" ${ix?'':'disabled'}>&#8593;</button></div>
@@ -2477,7 +2478,9 @@ async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobI
   const ids=[...(j.rcptOff?[]:['main']),...billsOf(j).filter(b=>b.inReport).map(b=>b.id)].filter(id=>billTotal(j,id)>0);
   if(!ids.length)return null;let pos=D.rcptPos;if(pos.startsWith('sec:')&&!insp.sections.some(s=>s.name===pos.slice(4)||baseName(s)===pos.slice(4)))pos='end';if(pos==='summary'&&!D.summary)pos='overview';
   return {j,ids,pos,at:s=>pos==='sec:'+s.name||pos==='sec:'+baseName(s)}}
-const RCPOS=t=>[['none','Leave it out'],['overview','After the overview page'],['summary','After the summary'],...((t&&t.sections)||[]).map(s=>['sec:'+s.name,'After '+s.name]),['end','At the end (before the agreement)'],['last','Last page (after the agreement)']];
+/* Where the summary goes: 'top' (before the overview), 'overview' (after it), 'sec:<name>' (after the last section with that name), 'end' (after the sections) */
+const sumAt=(insp,D)=>{const p=D.sumPos||'overview';if(!p.startsWith('sec:'))return {pos:p,ix:-1};const n=p.slice(4);let ix=-1;insp.sections.forEach((s,k)=>{if(s.name===n||baseName(s)===n)ix=k});return ix<0?{pos:'end',ix:-1}:{pos:'sec',ix}};
+const RCPOS=t=>[['none','Leave it out'],['overview','After the overview page'],['summary','Right after the summary'],...((t&&t.sections)||[]).map(s=>['sec:'+s.name,'After '+s.name]),['end','At the end (before the agreement)'],['last','Last page (after the agreement)']];
 /* Receipt design page: your logo, color, titles and text, with a live preview */
 const RC_SAMPLE=()=>({id:'sample-ab12',date:today(),start:'09:00',dur:180,address:'1450 County Road 12',city:'Millbrook, OH 44000',client:{name:'Sample Client',phone:'(555) 555-0100',email:'client@example.com'},
   realtor:{name:'Pat Agent',company:'Sample Realty'},services:[{id:'a',name:'Home inspection',price:400},{id:'b',name:'Radon test',price:150}],miles:'',travelManual:'',priceManual:'',pay:{status:'unpaid'}});
@@ -3064,9 +3067,23 @@ async function exportWord(insp){
 
   /* ---- Receipt pages (Report design says where) ---- */
   const RC=await reportRcpts(insp,D);const rcW=async()=>{const out=[];if(!RC)return out;for(const id of RC.ids)out.push(new Paragraph({pageBreakBefore:true,spacing:{after:0},children:[]}),...await rcptDocx(RC.j,id));return out};
+  /* ---- Summary block: placed where Report design says (sumPos) ---- */
+  const SA=sumAt(insp,D),sumBlock=async()=>{
+  if(D.summary){body.push(band('Summary',{pageBreakBefore:body.length>0}),P(RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
+  for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){
+    const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);
+    if(!list.length)continue;
+    body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:`${title} (${list.length})`,color:COL[rk]})]}));
+    for(const [s,it] of list)body.push(new Paragraph({bullet:{level:0},spacing:{after:80},children:[new TextRun({text:`${s.name}: ${it.name}. `,bold:true}),...(it.picked||[]).map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),new TextRun((it.notes||'').replace(/\n/g,' '))]}));
+  }
+  }
+  if(insp.notes){body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:'General notes',color:NAVY})]}),...lines(insp.notes))}
+
+  if(RC&&RC.pos==='summary')body.push(...await rcW());
+  };
   /* ---- Page 2: overview ---- */
   const OV=await overviewOf(insp);
-  const body=[];if(D.ovOn){body.push(band(D.ovTitle||'Inspection Overview'));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
+  const body=[];if(SA.pos==='top')await sumBlock();if(D.ovOn){body.push(band(D.ovTitle||'Inspection Overview'));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
     if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
   if(D.ovProp)body.push(
@@ -3081,18 +3098,7 @@ async function exportWord(insp){
     children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]}));}
 
   if(RC&&RC.pos==='overview')body.push(...await rcW());
-  /* ---- Summary (can be turned off in Report design) ---- */
-  if(D.summary){body.push(band('Summary',{pageBreakBefore:body.length>0}),P(RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
-  for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){
-    const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);
-    if(!list.length)continue;
-    body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:`${title} (${list.length})`,color:COL[rk]})]}));
-    for(const [s,it] of list)body.push(new Paragraph({bullet:{level:0},spacing:{after:80},children:[new TextRun({text:`${s.name}: ${it.name}. `,bold:true}),...(it.picked||[]).map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),new TextRun((it.notes||'').replace(/\n/g,' '))]}));
-  }
-  }
-  if(insp.notes){body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:'General notes',color:NAVY})]}),...lines(insp.notes))}
-
-  if(RC&&RC.pos==='summary')body.push(...await rcW());
+  if(SA.pos==='overview')await sumBlock();
   /* ---- Sections ---- */
   for(const s of insp.sections){
     body.push(band(s.name,{pageBreakBefore:D.newPage&&body.length>0},secHS(s,D)));const IH=itemHS(s,D);
@@ -3122,8 +3128,10 @@ async function exportWord(insp){
     }
     if(!refsTop(s,D))body.push(...await refBlock());
     if(RC&&RC.at(s))body.push(...await rcW());
+    if(SA.pos==='sec'&&insp.sections[SA.ix]===s)await sumBlock();
   }
   if(RC&&RC.pos==='end')body.push(...await rcW());
+  if(SA.pos==='end')await sumBlock();
   {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:true}));
     for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
       for(const f of d.files||[]){const im=docImgs(f);if(!im.length){body.push(P('Attached separately: '+(f.name||'file'),{run:{italics:true,color:MUTED}}));continue}
@@ -3173,22 +3181,27 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
   const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;
   const contact=[insp_&&`Inspector: ${insp_}`,licOf(insp_)&&`License #${licOf(insp_)}`,REP.phone,REP.email,REP.website].filter(Boolean);
-  let h=D.coverOn?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D);
-  const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
-  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  if(D.ovOn)h+=`<section class="pbreak">${bandHTML(D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
-    ${D.ovProp?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
-    ${D.ovRate?`${h2('How items are rated')}${kv4(RATE_DEF)}`:''}
-    ${D.walk&&OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
-  if(RC&&RC.pos==='overview')h+=await rcH();
+  let h=D.coverOn?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
+  const sumH=async()=>{let h='';
   if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);if(!list.length)continue;
       sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name)}.</b> ${(it.picked||[]).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>`).join(' ')} ${esc((it.notes||'').replace(/\n/g,' '))}</li>`).join('')}</ul>`}
     h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RATINGS.map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
       ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
   else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;
   if(RC&&RC.pos==='summary')h+=await rcH();
-  for(const s of insp.sections){h+=`<section class="${D.newPage?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH()}
+  return h};
+  const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
+  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
+  if(SA.pos==='top')h+=await sumH();
+  if(D.ovOn)h+=`<section class="pbreak">${bandHTML(D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
+    ${D.ovProp?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
+    ${D.ovRate?`${h2('How items are rated')}${kv4(RATE_DEF)}`:''}
+    ${D.walk&&OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
+  if(RC&&RC.pos==='overview')h+=await rcH();
+  if(SA.pos==='overview')h+=await sumH();
+  for(const s of insp.sections){h+=`<section class="${D.newPage?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH();if(SA.pos==='sec'&&insp.sections[SA.ix]===s)h+=await sumH()}
   if(RC&&RC.pos==='end')h+=await rcH();
+  if(SA.pos==='end')h+=await sumH();
   {const dh=await docsHTML(insp);if(dh)h+=`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`}
   if(insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach)h+=`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`;
   if(RC&&RC.pos==='last')h+=await rcH();
