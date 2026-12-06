@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 5, 2026, 2:30 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 6, 2026, 10:09 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -818,10 +818,10 @@ const OWN={
   dev(){let d=localGet('devid');if(!d){d='dev-'+uid();localSet('devid',d)}return d},
   keys(){return [this.dev(),localGet('myinsp')].filter(Boolean)},
   me(){return localGet('myinsp')||this.dev()},
-  name(){return (localGet('inspector')||'').trim().toLowerCase()},
+  name(){return (meName()||'').trim().toLowerCase()},
   all:()=>localGet('allinsp')==='1',
   /* own = owner id, nm = inspector name on the inspection. Unknown owner and no name = treat as mine (older inspections) */
-  mine(own,nm){if(own&&this.keys().includes(own))return true;const n=this.name();if(nm&&n&&String(nm).trim().toLowerCase()===n)return true;return !own&&!(nm&&n)},
+  mine(own,nm){if(own&&this.keys().includes(own))return true;const n=this.name();if(nm&&n&&multiList(nm).some(x=>x.toLowerCase()===n))return true;return !own&&!(nm&&n)},
   /* Inspections downloaded on purpose (tapped in "In Google Drive"): id -> time, so they stay on the device for a while */
   async pinMap(){return ((await DB.get('settings','_pinned'))||{}).map||{}},
   async pinned(){return Object.keys(await this.pinMap())},
@@ -1202,7 +1202,7 @@ async function vNew(){
   const tpls=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
   return topbar('New inspection')+`<main><div class="card">
   <label class="f">Template<select id="n_tpl">${[...tpls.filter(t=>!t.locked),...tpls.filter(t=>t.locked)].map(t=>`<option value="${t.id}">${esc(t.name)}${t.locked?' (locked master)':''}</option>`).join('')}</select></label>
-  ${infoFields({date:today(),time:'',inspector:localGet('inspector')||''})}
+  ${infoFields({date:today(),time:'',inspector:meName()})}
   </div><button class="btn primary block" data-a="create">Start inspection</button></main>`;
 }
 /* Property & client fields. mode: 'one' = tap replaces the value, 'multi' = tap adds/removes from a list. */
@@ -1214,7 +1214,7 @@ const FIELDS=[
  {k:'phone',l:'Client phone',t:'tel',opts:[]},
  {k:'email',l:'Client email',t:'email',opts:[]},
  {k:'date',l:'Inspection date',t:'date',fixed:1,opts:['Today']},
- {k:'inspector',l:'Inspector',opts:[]},
+ {k:'inspector',l:'Inspector(s)',opts:[]},
  {k:'yearBuilt',l:'Approximate age (year built)',num:1,opts:['Unknown','New construction']},
  {k:'type',l:'Style',opts:['Single family','Ranch','Two story','Split level','Bi-level','Cape Cod','Townhouse','Condo','Duplex','Manufactured home']},
  {k:'entrance',l:'Main entrance faces',opts:['North','South','East','West','Northeast','Northwest','Southeast','Southwest']},
@@ -1237,6 +1237,8 @@ const optsFor=k=>{const o=FOPTS[k]||FMAP[k].opts;if(k!=='inspector'||typeof OFF=
   /* Inspectors set up in Office settings always show as quick picks */
   const office=(OFF.inspectors||[]).map(x=>(x.name||'').trim()).filter(Boolean);return [...office,...o.filter(x=>!office.some(y=>y.toLowerCase()===x.toLowerCase()))]};
 const multiList=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
+/* Inspector to start a new inspection with: "This is me" in Office settings, else the last one typed on this device. More can be tapped in. */
+const meName=()=>{const id=localGet('myinsp'),x=id&&typeof inspById==='function'&&inspById(id);return (x&&x.name)||multiList(localGet('inspector'))[0]||''};
 function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
   const on=o=>f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
   return optsFor(k).map(o=>`<button type="button" class="qchip${!edit&&on(o)?' on':''}" data-a="${edit?'foptdel':'fopt'}" data-k="${k}" data-v="${esc(o)}">${esc(o)}${edit?' &times;':''}</button>`).join('')+
@@ -1371,7 +1373,7 @@ async function nextUnrated(fromId){const i=S.insp;const s=i.sections[S.sec],ix=s
    Last time's Defect and Maintenance comments show on each item as "Last inspection" to re-verify, each one added again with a tap. */
 const DAYKEYS=['client','phone','email','date','time','endTime','inspector','weather','recentRain','ground','temp','lowTemp','occupancy','utilities','present'];
 function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.info||{}))if(!DAYKEYS.includes(k)&&!/client|agent|realtor|buyer|seller/i.test(k))info[k]=v;
-  info.date=today();info.inspector=localGet('inspector')||'';
+  info.date=today();info.inspector=meName();
   const sections=old.sections.map(s=>({id:uid(),name:s.name,base:s.base||s.name,links:(s.links||[]).map(l=>({...l})),refs:(s.refs||[]).map(r=>({...r,off:false})),
     items:s.items.map(it=>{const prev=(it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
       return {id:uid(),name:it.name,rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
@@ -1388,7 +1390,7 @@ function makeReinspTemplate(){return {id:RE_TPL,name:'Re-Inspection',updatedAt:D
   overview:{intro:RE_INTRO,walkthrough:''},sections:[{id:uid(),name:'Status choices',items:[{id:uid(),name:'Each re-inspected item',comments:RE_STATUS.map(c=>({...c}))}]}]}}
 function reinspFrom(old,jobId,rt){const r=reInspFrom(old),st=rt&&rt.sections[0]&&rt.sections[0].items[0]&&(rt.sections[0].items[0].comments||[]).length?rt.sections[0].items[0].comments:RE_STATUS;
   const sections=r.sections.map(s=>({...s,refs:[],items:s.items.filter(it=>(it.prev||[]).length).map(it=>({...it,mat:[],comments:st.map(c=>typeof c==='string'?{t:c}:{...c})}))})).filter(s=>s.items.length);
-  return {...r,kind:'reinsp',...(rt?{templateName:rt.name}:{}),origId:old.id,jobId:jobId||'',info:{...old.info,date:today(),time:'',inspector:localGet('inspector')||old.info.inspector||''},sections,reOf:old.info.date||'',agreement:{}}}
+  return {...r,kind:'reinsp',...(rt?{templateName:rt.name}:{}),origId:old.id,jobId:jobId||'',info:{...old.info,date:today(),time:'',inspector:meName()||old.info.inspector||''},sections,reOf:old.info.date||'',agreement:{}}}
 async function vSection(){
   const i=S.insp,s=i.sections[S.sec];S.lbls=labelsOf(i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName));
   const parts=[];
