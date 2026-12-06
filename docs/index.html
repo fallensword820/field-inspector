@@ -313,6 +313,8 @@ const hlWord=h=>{h=hlKey(h);return !h?{}:isHex(h)?{shading:{type:'clear',fill:h.
 const SZ={'':{l:'Normal',k:1},S:{l:'Small',k:.85},L:{l:'Large',k:1.2},XL:{l:'Extra large',k:1.45}};
 const szKey=v=>SZ[v]&&v?v:'';
 const styleCSS=x=>`${x.font?`font-family:'${x.font}',sans-serif;`:''}${szKey(x.sz)?`font-size:${SZ[x.sz].k}em;`:''}color:${colOf(x.color).v};${hlKey(x.hl)?`background:${hlCss(x.hl)};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
+/* Style a template gives all its ★ default comments (t.defStyle), so 'no defects' comments stand out (Jacob, 2026-12-06). */
+const defSty=x=>({color:x.color||'',hl:hlKey(x.hl)||'',b:!!x.b,u:!!x.u,...(szKey(x.sz)?{sz:x.sz}:{})});
 const sty=x=>({color:x.color||'',hl:hlKey(x.hl),b:!!x.b,u:!!x.u,sz:szKey(x.sz)});
 /* Comment labels: one tap gives any comment (typed or pre-written) a saved look. Set per template in Edit template. */
 const LBL0=()=>[{k:'maint',name:'Maintenance',color:'orange',hl:'',b:false,u:false},{k:'safety',name:'Safety',color:'red',hl:'yellow',b:true,u:false},
@@ -1568,7 +1570,10 @@ async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).fin
   return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
-const refsTop=(s,D)=>((D.rp&&D.rp[baseName(s)])||D.refsPos)==='top';
+/* Where a section's always-in-report comments print: top / bottom of the section, or above / below one item (refsPos 'before:Item' / 'after:Item', Jacob 2026-12-06). */
+const refsWhere=(s,D)=>{const v=(D.rp&&D.rp[baseName(s)])||D.refsPos||'';const m=/^(before|after):(.*)$/.exec(v);
+  if(m&&s.items.some(it=>it.name===m[2]||itemBase(it)===m[2]))return {w:m[1],item:m[2]};return {w:v==='top'?'top':'bottom'}};
+const refsTop=(s,D)=>refsWhere(s,D).w==='top';
 /* Section header photo: this inspection's own, else the one saved in the template */
 const headPid=(s,D)=>s.hphoto===false?null:s.hphoto||(D.hp&&D.hp[baseName(s)])||null;
 const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
@@ -1595,9 +1600,10 @@ async function sectionHTML(s,D){
   if(on.length){refs=`<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div>${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}</div>`}
   const DI={...D,itemHead:itemHS(s,D)};
-  let items='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));items+=itemHTML(it,DI,urls)}
+  const RW=refsWhere(s,D);let rdone=false;const rhit=(it,w)=>!rdone&&RW.w===w&&(it.name===RW.item||itemBase(it)===RW.item)&&(rdone=true);
+  let items='';for(const it of s.items){if(rhit(it,'before'))items+=refs;if(D.unrated||hasContent(it)){const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));items+=itemHTML(it,DI,urls)}if(rhit(it,'after'))items+=refs}
   const hp=headPid(s,D);const head=hp?`<div style="text-align:center;margin:0 0 10px"><img alt="" src="${await photoURL(hp)}" style="max-width:${Math.round(HPH[D.hph||'M'].w/6.4)}%;max-height:${HPH[D.hph||'M'].h}px;border-radius:4px"></div>`:'';
-  return bandHTML(s.name,D,secHS(s,D))+head+(refsTop(s,D)?refs+items:items+refs)}
+  return bandHTML(s.name,D,secHS(s,D))+head+(RW.w==='top'?refs+items:RW.item?items:items+refs)}
 /* Sample photo for the layout preview */
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
 function vDesign(){const t=S.tpl,D=designFrom(t);
@@ -1782,6 +1788,7 @@ function vTplEditSync(){
      ${r.pid?`<textarea id="orc_${ri}" data-orc="${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML('or:'+ri,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="orefaddtxt">+ Comment</button><label class="btn small grow" for="oref_in">+ Photos</label></div>
    <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
+  <div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow" style="font-size:14px">&#9733; Default comments style</b><button class="stylebtn" style="${styleCSS(t.defStyle||{})}" data-a="tdefsty">Aa ${t.defStyle?'Change':'Pick a color'}</button></div><div class="muted" style="font-size:13px">Every &#9733; default comment (no defects found) in this template uses this color and style, in the app and in the report.${t.defStyle&&KCOL[t.defStyle.color]==='S'?' Green also counts the item as Satisfactory.':''}</div></div>
   ${edColCard()}
   ${t.sections.map((s,si)=>`<div class="tplsec edsec" style="--sc:${edCol(si)}"><div class="edsecno">Section ${si+1} of ${t.sections.length}</div>
     <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
@@ -1807,6 +1814,7 @@ function vTplEditSync(){
      <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="tlkadd" data-si="${si}">+ Link</button><select class="grow" data-tlkch="${si}" aria-label="Add a code chapter"><option value="">+ Code chapter…</option>${Object.keys(CODE_CH).map(n=>`<option value="${n}">Ch. ${n} ${CODE_CH[n]}</option>`).join('')}</select></div></details>
     <details class="cmts" data-det="tref_${s.id}"${OPEN.has('tref_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${(s.refs||[]).length})</summary>
      <div class="muted" style="margin:6px 0 2px">Print these</div><div class="seg">${[['','Template default'],['top','Above the comments'],['bottom','Below the comments']].map(([v,l])=>`<button type="button" class="${(s.refsPos||'')===v?'on':''}" data-a="trpos" data-si="${si}" data-v="${v}">${l}</button>`).join('')}</div>
+     <select data-trposi="${si}" style="margin-top:6px;font-size:14px" aria-label="Print next to an item"><option value="">Or print next to an item…</option>${s.items.filter(x=>x.name.trim()).map(x=>['before','after'].map(w=>`<option value="${w}:${esc(x.name)}"${s.refsPos===w+':'+x.name?' selected':''}>${w==='before'?'Above':'Below'} ${esc(x.name)}</option>`).join('')).join('')}</select>
      <div class="muted" style="margin:4px 0">These print in this section of every report, whatever the condition. Use them for general advice, e.g. "Having exterior lights on at night helps prevent trip hazards…". Add a photo, a comment, or both.</div>
      <div class="reftpl">${(s.refs||[]).map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="trefdel" data-si="${si}" data-ri="${ri}" aria-label="Remove">&times;</button>
        ${r.pid?`<textarea id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML(`sr:${si}:${ri}`,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
@@ -3110,9 +3118,10 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}
   if(d.libfill!==undefined&&t.value&&S.lib){const tp=await DB.get('templates',t.value);let n=0;for(const sc of tp.sections)for(const it of sc.items)if((it.comments||[]).length)n+=libAdd(S.lib,`${sc.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(S.lib);await rerender();toast(`${n} comment${n===1?'':'s'} added to the library from ${tp.name}`);return}
   if(d.defc!==undefined&&S.insp){const it=findItem(d.defc);if(!it)return;const L=(it.comments||[]).map(cm),pick=t.value===''?null:L[+t.value];
-    for(const c of L)if(c.def&&c!==pick)await libApply(it,c.t,x=>{delete x.def});if(pick)await libApply(it,pick.t,x=>{x.def=true});
-    if(pick&&!(it.picked||[]).length)it.picked=[{id:uid(),text:pick.t,...sty(pick),auto:true}];
-    const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);await saveInsp();await rerender();
+    const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
+    for(const c of L)if(c.def&&c!==pick)await libApply(it,c.t,x=>{delete x.def});if(pick)await libApply(it,pick.t,x=>{x.def=true;if(ds)Object.assign(x,ds)});
+    if(pick&&!(it.picked||[]).length)it.picked=[{id:uid(),text:pick.t,...sty(ds?{...pick,...ds}:pick),auto:true}];
+await saveInsp();await rerender();
     toast(pick?(tp&&tp.locked?'Default set for this report. The template is a locked master, so it was not changed.':'Default comment set. New reports start with it selected.'):'No default comment for this item');return}
   if(d.dauto!==undefined){const x=OFF.discounts[+d.dauto];if(x){if(t.checked)x.auto='return';else delete x.auto;await saveOff()}return}
   if(d.smods!==undefined){const x=OFF.services[+d.smods];if(x){if(t.checked)delete x.mods;else x.mods=false;await saveOff()}return}
@@ -3478,9 +3487,11 @@ async function exportWord(insp){
       if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}),new Paragraph({spacing:{after:120},children:[]}));
       if(phs.length)body.push(...await photoGrid(phs));
     }else{
-    if(refsTop(s,D))body.push(...await refBlock());
+    const RW=refsWhere(s,D);let rdone=false;const rhit=(it,w)=>!rdone&&RW.w===w&&(it.name===RW.item||itemBase(it)===RW.item)&&(rdone=true);
+    if(RW.w==='top')body.push(...await refBlock());
     for(const it of s.items){
-      if(!D.unrated&&!hasContent(it))continue;
+      if(rhit(it,'before'))body.push(...await refBlock());
+      if(D.unrated||hasContent(it)){
       const r=RMAP[it.rating];
       const B={
         head:()=>[new Paragraph({spacing:{before:200,after:80},keepNext:true,border:{bottom:HAIR},children:[new TextRun(hsRun(it.name,IH,INK,Z(24))),
@@ -3499,8 +3510,10 @@ async function exportWord(insp){
           new TableCell({width:{size:58,type:WidthType.PERCENTAGE},margins:{right:160},children:left.length?left:[new Paragraph('')]}),
           new TableCell({width:{size:42,type:WidthType.PERCENTAGE},children:right})]})]}),new Paragraph({spacing:{after:80},children:[]}));
       }else for(const k of D.order)body.push(...await B[k]());
+      }
+      if(rhit(it,'after'))body.push(...await refBlock());
     }
-    if(!refsTop(s,D))body.push(...await refBlock());
+    if(RW.w==='bottom')body.push(...await refBlock());
     }
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
@@ -3997,7 +4010,10 @@ $app.addEventListener('click',async e=>{
   case 'syncnow':NET.forceNow();if(!Sync.token()){try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
   case 'corder':localSet('cmtorder',b.dataset.v);render();toast(b.dataset.v==='used'?'Most used comments will show first':'Comments will follow your template order');break;
-  case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;const was=!!cm(L[ci]).def;L.forEach((x,k)=>{L[k]=cm(x);delete L[k].def});if(!was)L[ci].def=true;render();toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
+  case 'tdefsty':{const r=await styleDialog(S.tpl.defStyle||{},{title:'Default comments style',text:'All ★ default comments in this template use this style.'});if(!r)break;S.tpl.defStyle=r;let n=0;
+    for(const sc of S.tpl.sections)for(const it of sc.items){const L=it.comments||[];L.forEach((x,k)=>{L[k]=cm(x);if(L[k].def){Object.assign(L[k],defSty(r));n++}})}
+    await rerender();toast(`${n} default comment${n===1?'':'s'} restyled. Tap Save template to keep it.`);break}
+  case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;const was=!!cm(L[ci]).def;L.forEach((x,k)=>{L[k]=cm(x);delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}render();toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
   case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',uses:0});render();
     const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);el&&el.focus();break}
   case 'tcdel':case 'tcup':case 'tcstyle':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;
@@ -4212,6 +4228,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
       if(pdf&&!(await docMakePages(f)))off++}
     await saveInsp();await rerender();toast(off?'Saved, but the PDF pages could not be added to the report. The file may be damaged or password protected.':fl.length>1?`${fl.length} files added`:'File added');return}
   if(t.dataset.agattach!==undefined){S.insp.agreement.attach=t.checked;await saveInsp();toast(t.checked?'Agreement will be added to reports':'Agreement left out of reports');return}
+  if(t.dataset.trposi!==undefined){const sec=S.tpl.sections[+t.dataset.trposi];if(t.value)sec.refsPos=t.value;else delete sec.refsPos;OPEN.add('tref_'+sec.id);await rerender();return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
   if(t.id==='importFile'&&t.files[0]){await importFile(t.files[0]);t.value='';return}
