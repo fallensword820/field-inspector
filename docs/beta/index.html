@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 6, 2026, 6:34 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 6, 2026, 6:40 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1573,6 +1573,9 @@ const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of
 const refsWhere=(s,D)=>{const v=(D.rp&&D.rp[baseName(s)])||D.refsPos||'';const m=/^(before|after):(.*)$/.exec(v);
   if(m&&s.items.some(it=>it.name===m[2]||itemBase(it)===m[2]))return {w:m[1],item:m[2]};return {w:v==='top'?'top':'bottom'}};
 const refsTop=(s,D)=>refsWhere(s,D).w==='top';
+/* Each always-in-report comment/photo can have its own spot (r.pos: top, bottom, before:Item, after:Item); '' follows the section setting. */
+const refPos=(r,s,D)=>{const v=r.pos||'',m=/^(before|after):(.*)$/.exec(v);if(m&&s.items.some(it=>it.name===m[2]||itemBase(it)===m[2]))return v;if(v==='top'||v==='bottom')return v;const W=refsWhere(s,D);return W.item?W.w+':'+W.item:W.w};
+const refGroups=(s,D)=>{const G={};for(const x of (s.refs||[]).filter(x=>!x.off)){const k=refPos(x,s,D);(G[k]=G[k]||[]).push(x)}return G};
 /* Section header photo: this inspection's own, else the one saved in the template */
 const headPid=(s,D)=>s.hphoto===false?null:s.hphoto||(D.hp&&D.hp[baseName(s)])||null;
 const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
@@ -1595,14 +1598,14 @@ async function sectionHTML(s,D){
       rows+=`<tr><th>${esc(it.name)}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(it.mat||[]).length?`<div>${esc(it.mat.join(', '))}</div>`:''}${(it.picked||[]).map(p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`).join('')}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     return bandHTML(s.name,D,secHS(s,D))+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
-  const on=(s.refs||[]).filter(x=>!x.off);let refs='';
-  if(on.length){refs=`<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div>${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
+  const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';return `<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div>${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}</div>`}
+  const take=async k=>{const l=G[k];delete G[k];return mk(l)};
   const DI={...D,itemHead:itemHS(s,D)};
-  const RW=refsWhere(s,D);let rdone=false;const rhit=(it,w)=>!rdone&&RW.w===w&&(it.name===RW.item||itemBase(it)===RW.item)&&(rdone=true);
-  let items='';for(const it of s.items){if(rhit(it,'before'))items+=refs;if(D.unrated||hasContent(it)){const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));items+=itemHTML(it,DI,urls)}if(rhit(it,'after'))items+=refs}
+  let items='';for(const it of s.items){items+=await take('before:'+it.name)+await take('before:'+itemBase(it));if(D.unrated||hasContent(it)){const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));items+=itemHTML(it,DI,urls)}items+=await take('after:'+it.name)+await take('after:'+itemBase(it))}
+  const rtop=await take('top'),rbot=await take('bottom');
   const hp=headPid(s,D);const head=hp?`<div style="text-align:center;margin:0 0 10px"><img alt="" src="${await photoURL(hp)}" style="max-width:${Math.round(HPH[D.hph||'M'].w/6.4)}%;max-height:${HPH[D.hph||'M'].h}px;border-radius:4px"></div>`:'';
-  return bandHTML(s.name,D,secHS(s,D))+head+(RW.w==='top'?refs+items:RW.item?items:items+refs)}
+  return bandHTML(s.name,D,secHS(s,D))+head+rtop+items+rbot}
 /* Sample photo for the layout preview */
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
 function vDesign(){const t=S.tpl,D=designFrom(t);
@@ -1816,6 +1819,7 @@ function vTplEditSync(){
      <select data-trposi="${si}" style="margin-top:6px;font-size:14px" aria-label="Print next to an item"><option value="">Or print next to an item…</option>${s.items.filter(x=>x.name.trim()).map(x=>['before','after'].map(w=>`<option value="${w}:${esc(x.name)}"${s.refsPos===w+':'+x.name?' selected':''}>${w==='before'?'Above':'Below'} ${esc(x.name)}</option>`).join('')).join('')}</select>
      <div class="muted" style="margin:4px 0">These print in this section of every report, whatever the condition. Use them for general advice, e.g. "Having exterior lights on at night helps prevent trip hazards…". Add a photo, a comment, or both.</div>
      <div class="reftpl">${(s.refs||[]).map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="trefdel" data-si="${si}" data-ri="${ri}" aria-label="Remove">&times;</button>
+       <select data-trefpos="${si}:${ri}" style="font-size:13px;padding:4px 6px;margin:4px 0;width:calc(100% - 44px)" aria-label="Where this prints"><option value="">Where: section setting</option><option value="top"${r.pos==='top'?' selected':''}>Top of section</option><option value="bottom"${r.pos==='bottom'?' selected':''}>Bottom of section</option>${s.items.filter(x=>x.name.trim()).map(x=>['before','after'].map(w=>`<option value="${w}:${esc(x.name)}"${r.pos===w+':'+x.name?' selected':''}>${w==='before'?'Above':'Below'} ${esc(x.name)}</option>`).join('')).join('')}</select>
        ${r.pid?`<textarea id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML(`sr:${si}:${ri}`,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
      <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="trefaddtxt" data-si="${si}">+ Comment</button><label class="btn small grow" for="tref_${s.id}">+ Photos</label></div>
      <input type="file" id="tref_${s.id}" data-tref="${si}" accept="image/*" multiple hidden></details></div>`).join('')}
@@ -3472,8 +3476,8 @@ async function exportWord(insp){
   for(const [six,s] of insp.sections.entries()){
     body.push(band(s.name,{pageBreakBefore:secNP(s,D)&&body.length>0},secHS(s,D)));const IH=itemHS(s,D);
     {const hp=headPid(s,D);const ph=hp&&await DB.get('photos',hp);const z=HPH[D.hph||'M'];if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:200},children:[await fit(ph.blob,z.w,z.h)]}))}
-    const on=(s.refs||[]).filter(x=>!x.off),rph=on.filter(x=>x.pid),rtx=on.filter(x=>!x.pid&&(x.caption||'').trim());
-    const refBlock=async()=>{if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:Z(24)})]})];
+    const G=refGroups(s,D);
+    const refBlock=async(list=[])=>{const rph=list.filter(x=>x.pid),rtx=list.filter(x=>!x.pid&&(x.caption||'').trim());if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:Z(24)})]})];
       for(const x of rtx)out.push(...richParas(x.capR||plainRuns(x.caption)));out.push(...await photoGrid(rph.map(x=>x.pid),rph.map(x=>x.caption)));return out};
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
@@ -3486,10 +3490,10 @@ async function exportWord(insp){
       if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}),new Paragraph({spacing:{after:120},children:[]}));
       if(phs.length)body.push(...await photoGrid(phs));
     }else{
-    const RW=refsWhere(s,D);let rdone=false;const rhit=(it,w)=>!rdone&&RW.w===w&&(it.name===RW.item||itemBase(it)===RW.item)&&(rdone=true);
-    if(RW.w==='top')body.push(...await refBlock());
+    const take=async k=>{const l=G[k];delete G[k];return refBlock(l||[])};
+    body.push(...await take('top'));
     for(const it of s.items){
-      if(rhit(it,'before'))body.push(...await refBlock());
+      body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
       if(D.unrated||hasContent(it)){
       const r=RMAP[it.rating];
       const B={
@@ -3510,9 +3514,9 @@ async function exportWord(insp){
           new TableCell({width:{size:42,type:WidthType.PERCENTAGE},children:right})]})]}),new Paragraph({spacing:{after:80},children:[]}));
       }else for(const k of D.order)body.push(...await B[k]());
       }
-      if(rhit(it,'after'))body.push(...await refBlock());
+      body.push(...await take('after:'+it.name),...await take('after:'+itemBase(it)));
     }
-    if(RW.w==='bottom')body.push(...await refBlock());
+    body.push(...await take('bottom'));
     }
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
@@ -4227,6 +4231,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
       if(pdf&&!(await docMakePages(f)))off++}
     await saveInsp();await rerender();toast(off?'Saved, but the PDF pages could not be added to the report. The file may be damaged or password protected.':fl.length>1?`${fl.length} files added`:'File added');return}
   if(t.dataset.agattach!==undefined){S.insp.agreement.attach=t.checked;await saveInsp();toast(t.checked?'Agreement will be added to reports':'Agreement left out of reports');return}
+  if(t.dataset.trefpos!==undefined){const [si,ri]=t.dataset.trefpos.split(':').map(Number);const sec=S.tpl.sections[si],r=sec.refs[ri];if(t.value)r.pos=t.value;else delete r.pos;OPEN.add('tref_'+sec.id);toast('Tap Save template to keep it.');return}
   if(t.dataset.trposi!==undefined){const sec=S.tpl.sections[+t.dataset.trposi];if(t.value)sec.refsPos=t.value;else delete sec.refsPos;OPEN.add('tref_'+sec.id);await rerender();return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
