@@ -1525,8 +1525,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.palpick===u
   const v=kind==='bg'?t.value.slice(1).toUpperCase():t.value.toLowerCase();
   let b=[...row.querySelectorAll('.sw')].find(n=>n.querySelector(`[data-paldel="${kind}|${v}"]`));
   if(!b){row.querySelector('.palplus').insertAdjacentHTML('beforebegin',palBtn(kind,mk,v,false));b=row.querySelector('.palplus').previousElementSibling;
-    if(!PAL[kind].includes(v)&&!row.querySelector('[data-palsave]'))row.insertAdjacentHTML('beforeend',`<button type="button" class="hlbtn" data-palsave="${kind}|${v}">+ Save to my colors</button>`)}
-  else{const old=row.querySelector('[data-palsave]');if(old)old.remove()}
+    /* Picked colors are saved to "my colors" right away (Jacob 2026-12-06), so they are there for every other comment, section and template, and sync with the palette */
+    if(!PAL[kind].includes(v)){PAL[kind].push(v);savePal();document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{if(r!==row)r.querySelector('.palplus').insertAdjacentHTML('beforebegin',palBtn(kind,r.dataset.mk,v,false))});toast('Color added to your colors')}}
   b.click()},true);
 const HLHEX={yellow:'FFF176',green:'B9F6CA',cyan:'B3ECFF',magenta:'F8BBD0',lightGray:'DFE3E8'};
 const plainRuns=txt=>String(txt||'').split('\n').map(l=>l?[{t:l}]:[]);
