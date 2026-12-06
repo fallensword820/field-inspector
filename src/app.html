@@ -163,6 +163,9 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
   padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
 .stickybar .btn{flex:1}
 .tplsec{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface-2)}
+.secli{border-left:8px solid var(--sc)!important;gap:10px}.secnum{flex:none;width:28px;height:28px;border-radius:50%;background:var(--sc);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.secband{background:var(--sc);color:#fff;font-weight:700;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;padding:8px 12px;border-radius:10px}
+.secv .item{border-top:4px solid var(--sc);margin-top:10px;box-shadow:0 3px 10px rgba(0,0,0,.10)}
 .edsec{border:2px solid var(--sc);border-left-width:8px;border-radius:12px;margin-top:18px;padding:0 10px 12px;background:var(--surface-2);background:color-mix(in srgb,var(--sc) 7%,var(--surface));box-shadow:0 3px 10px rgba(0,0,0,.10)}
 .edsecno{margin:0 -10px;padding:5px 12px;background:var(--sc);color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:3px 9px 0 0}
 .edsec>.tplitem:nth-child(2) input{font-size:17px;border-color:var(--sc);border-width:2px}
@@ -1265,7 +1268,7 @@ async function vInspection(){
   const i=S.insp,st=stats(i);
   const secs=S.secEdit?i.sections.map((s,ix)=>`<div class="li" style="cursor:default"><div class="grow t">${esc(s.name)}</div>
      <button class="mini" data-a="secup" data-ix="${ix}" aria-label="Move ${esc(s.name)} up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" style="color:var(--bad)">&times;</button></div>`).join(''):
-   i.sections.map((s,ix)=>{const ss=secStats(s);return `<button class="li" data-a="sec" data-ix="${ix}">
+   i.sections.map((s,ix)=>{const ss=secStats(s);return `<button class="li secli" data-a="sec" data-ix="${ix}" style="--sc:${edCol(ix)}"><span class="secnum">${ix+1}</span>
    <div class="grow"><div class="t">${esc(s.name)}</div><div class="prog" style="margin-top:6px"><i style="width:${ss.total?ss.done/ss.total*100:0}%"></i></div></div>
    <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.photos?'':'<span class="pill warn" title="No photos in this section">No photos</span>'}${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button>`}).join('');
   const vers=(await DB.all('inspections')).filter(x=>x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf))));
@@ -1417,7 +1420,7 @@ async function vSection(){
   }
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',`<button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
-  `<main><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${await headCard(s)}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
+  `<main class="secv" style="--sc:${edCol(S.sec)}"><div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${await headCard(s)}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button><button class="btn primary" data-a="next" ${S.sec>=i.sections.length-1?'disabled':''}>Next &#8594;</button></nav>`;
 }
@@ -1662,6 +1665,7 @@ const REFURL={};
 /* Template editor section colors (per device): rainbow (a color per section), one color, or plain */
 const EDPAL=['#1f5fa8','#2e7d4f','#c55a11','#6a3fa0','#00796b','#b3261e','#9c6500','#c2185b','#546e7a','#1a2f6b'];
 const edMode=()=>localGet('edcol')||'rainbow',edOne=()=>localGet('edcolc')||'#1f5fa8';
+const edColCard=()=>`<div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow" style="font-size:14px">Section colors</b><div class="seg">${[['rainbow','Rainbow'],['one','One color'],['plain','Plain']].map(([v,l])=>`<button type="button" class="${edMode()===v?'on':''}" data-a="edcol" data-v="${v}">${l}</button>`).join('')}</div>${edMode()==='one'?`<label class="sw palplus" aria-label="Pick the section color" style="background:${edOne()}"><input type="color" data-edcolc value="${edOne()}"></label>`:''}</div><div class="muted" style="font-size:12.5px">How sections look in the inspection screens and template editor on this device. The report is not changed.</div></div>`;
 const edCol=si=>edMode()==='plain'?'#8a96a3':edMode()==='one'?edOne():EDPAL[si%EDPAL.length];
 /* Comment library: one shared library of pre-written comments in groups (settings record 'cmtlib'). It can be locked so it stays as it is.
    Comments are copied into a template item from the template editor ("+ From library"), and the copy in the template can always be changed. */
@@ -1748,7 +1752,7 @@ function vTplEditSync(){
      ${r.pid?`<textarea id="orc_${ri}" data-orc="${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML('or:'+ri,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="orefaddtxt">+ Comment</button><label class="btn small grow" for="oref_in">+ Photos</label></div>
    <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
-  <div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow" style="font-size:14px">Editor colors</b><div class="seg">${[['rainbow','Rainbow'],['one','One color'],['plain','Plain']].map(([v,l])=>`<button type="button" class="${edMode()===v?'on':''}" data-a="edcol" data-v="${v}">${l}</button>`).join('')}</div>${edMode()==='one'?`<label class="sw palplus" aria-label="Pick the section color" style="background:${edOne()}"><input type="color" data-edcolc value="${edOne()}"></label>`:''}</div><div class="muted" style="font-size:12.5px">Only changes how sections look in this editor on this device, not the report.</div></div>
+  ${edColCard()}
   ${t.sections.map((s,si)=>`<div class="tplsec edsec" style="--sc:${edCol(si)}"><div class="edsecno">Section ${si+1} of ${t.sections.length}</div>
     <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
     <label class="muted" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;align-items:center;font-size:13px;margin:-2px 0 4px 4px"><input type="checkbox" data-ttable="${si}" ${s.table?'checked':''}> Print as a table (item on the left, answer on the right)</label>
@@ -1841,6 +1845,7 @@ async function vMenu(){return topbar('More')+`<main>
   <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
   <button class="btn block" data-a="templates">Edit templates</button>
   <button class="btn block" data-a="cmtlib">Comment library</button>
+  ${edColCard()}
   <div class="card"><b>Sync over mobile data</b><div class="muted">Choose what may sync on mobile data on this device. Anything set to Wi-Fi only waits for Wi-Fi. Tap the Sync box on the home screen to sync right away anyway.${NET.known()?` Right now: <b>${NET.cell()?'mobile data':esc(NET.type()==='wifi'?'Wi-Fi':NET.type())}</b>.`:' This browser does not say whether it is on Wi-Fi or mobile data, so it always syncs.'}</div>
    ${[['insp','Inspections and photos'],['office','Schedule, jobs and clients']].map(([k,l])=>`<label class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="grow">${l}</span><select data-netmode="${k}" style="width:auto" aria-label="${l}"><option value="any" ${NET.mode(k)==='any'?'selected':''}>Wi-Fi and mobile data</option><option value="wifi" ${NET.mode(k)==='wifi'?'selected':''}>Wi-Fi only</option></select></label>`).join('')}</div>
   <div class="card"><b>&#128274; App PIN</b><div class="muted">This device is unlocked. The PIN is asked only once on each phone or computer, and again only if the app's data is cleared or it is reinstalled. Your inspections and jobs stay on your own devices and Google account, not on the website.</div><button class="btn" data-a="pinlock">Lock this device now</button></div>
