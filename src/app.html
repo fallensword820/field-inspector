@@ -4011,12 +4011,12 @@ $app.addEventListener('click',async e=>{
     for(const sc of S.tpl.sections)for(const it of sc.items){const L=it.comments||[];L.forEach((x,k)=>{L[k]=cm(x);if(L[k].def){Object.assign(L[k],defSty(r));n++}})}
     await rerender();toast(`${n} default comment${n===1?'':'s'} restyled. Tap Save template to keep it.`);break}
   case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;const was=!!cm(L[ci]).def;L.forEach((x,k)=>{L[k]=cm(x);delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}render();toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
-  case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',uses:0});render();
+  case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',...(S.lastCSt||{}),uses:0});render();
     const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);el&&el.focus();break}
   case 'tcdel':case 'tcup':case 'tcstyle':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;
     if(a==='tcdel'){list.splice(ci,1)}
     else if(a==='tcup'){if(ci>0)[list[ci-1],list[ci]]=[list[ci],list[ci-1]]}
-    else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r))}
+    else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r));S.lastCSt=sty(r)}
     await rerender();break}
   case 'tcsort':{const [si,ii]=b.dataset.k.split(':').map(Number);S.tpl.sections[si].items[ii].comments.sort((x,y)=>(y.uses||0)-(x.uses||0));await rerender();toast('Sorted by most used');break}
   case 'multicam':openCamera(findItem(b.dataset.item));break;
@@ -4156,12 +4156,23 @@ $app.addEventListener('click',async e=>{
 });
 $app.addEventListener('mousedown',e=>{if(e.target.closest('[data-rte]'))e.preventDefault()});
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-rte]');if(!b)return;e.stopPropagation();
-  const key=b.closest('[data-rtewrap]').dataset.rtewrap,ed=rteRestore(key);
-  if(!ed){toast('Select some words first');return}
+  const key=b.closest('[data-rtewrap]').dataset.rtewrap,a=b.dataset.rte;
+  if(a==='fore')penSet('fore',b.dataset.v);else if(a==='hili')penSet('hili',b.dataset.v);else if(a==='clear'){penSet('fore');penSet('hili')}
+  const ed=rteRestore(key);
+  if(!ed){if(a==='fore'||a==='hili'||a==='clear'){const e2=document.querySelector(`[data-rteed="${key}"]`);if(e2)e2.focus();toast(a==='clear'?'Plain text from here on':'New typing uses this color until you change it');return}toast('Select some words first');return}
   try{document.execCommand('styleWithCSS',false,true)}catch(x){}
-  const a=b.dataset.rte;if(a==='bold'||a==='underline')document.execCommand(a);else if(a==='fore')document.execCommand('foreColor',false,b.dataset.v);
+if(a==='bold'||a==='underline')document.execCommand(a);else if(a==='fore')document.execCommand('foreColor',false,b.dataset.v);
   else if(a==='hili')document.execCommand('hiliteColor',false,b.dataset.v);else if(a==='clear')document.execCommand('removeFormat');
   rteSave(ed)},true);
+/* Sticky color (Jacob 2026-12-06): the last text color / highlight picked in an editor stays on for new typing, in every editor on this device, until changed (Default color / None / Clear style turn it off). */
+let RTE_PEN=(()=>{try{return JSON.parse(localGet('rtepen')||'{}')||{}}catch(e){return {}}})();
+function penSet(k,v){const n=(v||'').replace('#','').toUpperCase();if(!v||n==='1B2530'||v==='transparent')delete RTE_PEN[k];else RTE_PEN[k]=v;localSet('rtepen',JSON.stringify(RTE_PEN))}
+function penApply(){const s=getSelection();if(!s.rangeCount||!s.isCollapsed||(!RTE_PEN.fore&&!RTE_PEN.hili))return;const n=s.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement);if(!el||!el.closest('[data-rteed]'))return;
+  try{document.execCommand('styleWithCSS',false,true)}catch(x){}const cs=getComputedStyle(el);
+  if(RTE_PEN.fore&&rgbHex(cs.color)!==RTE_PEN.fore.replace('#','').toUpperCase())document.execCommand('foreColor',false,RTE_PEN.fore);
+  if(RTE_PEN.hili&&rgbHex(cs.backgroundColor)!==RTE_PEN.hili.replace('#','').toUpperCase())document.execCommand('hiliteColor',false,RTE_PEN.hili)}
+document.addEventListener('beforeinput',e=>{if(e.inputType==='insertText'||e.inputType==='insertReplacementText')penApply()},true);
+document.addEventListener('compositionstart',()=>penApply(),true);
 function rteSave(ed){const k=ed.dataset.rteed,R=rteParse(ed),txt=runsText(R);const o=S.tpl.overview=S.tpl.overview||{};
   if(k.startsWith('sr:')){const [,si,ri]=k.split(':').map(Number);const r=S.tpl.sections[si].refs[ri];r.caption=txt;r.capR=R}
   else if(k.startsWith('or:')){const r=o.refs[+k.split(':')[1]];r.caption=txt;r.capR=R}
