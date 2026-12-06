@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 6, 2026, 6:42 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 6, 2026, 6:45 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1598,7 +1598,7 @@ async function sectionHTML(s,D){
       rows+=`<tr><th>${esc(it.name)}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(it.mat||[]).length?`<div>${esc(it.mat.join(', '))}</div>`:''}${(it.picked||[]).map(p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`).join('')}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     return bandHTML(s.name,D,secHS(s,D))+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
-  const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';return `<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div>${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
+  const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}</div>`}
   const take=async k=>{const l=G[k];delete G[k];return mk(l)};
   const DI={...D,itemHead:itemHS(s,D)};
@@ -1612,7 +1612,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
   const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" class="${String(D[k])===String(v)?'on':''}" data-a="dz" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const sample={name:'Roof covering',rating:'',mat:['Architectural shingle'],picked:[{text:'Lifted, creased or missing shingles noted. Recommend repair by a licensed roofer.',color:'red',hl:''},{text:'Recommend further evaluation by a qualified roofing contractor.',color:'red',hl:'yellow',b:true}],notes:'South slope, above the garage.',photos:[]};
   const sample2={name:'Gutters & downspouts',rating:'',mat:['Aluminum'],picked:[{text:'Functional at the time of inspection.',color:'green',hl:''}],notes:'',photos:[]};
-  const refs=`<div class="ritem"><div class="rhead"><b style="color:#${D.accent}">General information</b></div><p style="margin:4px 0">Having exterior lights on at night helps to prevent trip hazards, improves security, and helps to brighten up the home.</p></div>`;
+  const refs=`<div class="ritem"><p style="margin:4px 0">Having exterior lights on at night helps to prevent trip hazards, improves security, and helps to brighten up the home.</p></div>`;
   const items=itemHTML(sample,D,[SAMPLE_PH,SAMPLE_PH,SAMPLE_PH])+itemHTML(sample2,D,[SAMPLE_PH]);
   return topbar('Report design & layout',t.name)+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Applies to every report made from this template, including inspections already started. Changes show in the preview right away.</div>
@@ -3477,7 +3477,7 @@ async function exportWord(insp){
     body.push(band(s.name,{pageBreakBefore:secNP(s,D)&&body.length>0},secHS(s,D)));const IH=itemHS(s,D);
     {const hp=headPid(s,D);const ph=hp&&await DB.get('photos',hp);const z=HPH[D.hph||'M'];if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:200},children:[await fit(ph.blob,z.w,z.h)]}))}
     const G=refGroups(s,D);
-    const refBlock=async(list=[])=>{const rph=list.filter(x=>x.pid),rtx=list.filter(x=>!x.pid&&(x.caption||'').trim());if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:240,after:100},keepNext:true,border:{bottom:HAIR},children:[new TextRun({text:'General information',bold:true,color:NAVY,size:Z(24)})]})];
+    const refBlock=async(list=[])=>{const rph=list.filter(x=>x.pid),rtx=list.filter(x=>!x.pid&&(x.caption||'').trim());if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:120,after:0},children:[]})];
       for(const x of rtx)out.push(...richParas(x.capR||plainRuns(x.caption)));out.push(...await photoGrid(rph.map(x=>x.pid),rph.map(x=>x.caption)));return out};
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
