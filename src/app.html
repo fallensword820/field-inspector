@@ -1798,12 +1798,14 @@ function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${
   <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label></div>
   <div class="card"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
   <label class="f">Standard agreement${(REP.agreements||[]).length?' (used for any service not tied to another agreement below)':''}<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea></label>
+  <label class="btn small" for="agimp_std" style="align-self:flex-start">Replace with a Word file (.docx)…</label><input type="file" id="agimp_std" data-agimp="std" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
   ${(REP.agreements||[]).map((a,k)=>`<div class="card" style="background:var(--surface-2)"><label class="f">Agreement name<input type="text" data-agx="${k}" data-agf="name" value="${esc(a.name||'')}" placeholder="Septic inspection agreement"></label>
    <div class="f fld"><span>Use it for these services</span><div class="qchips">${OFF.services.map(x=>`<button type="button" class="qchip${(a.svcs||[]).includes(x.id)?' on':''}" data-a="agxsvc" data-ix="${k}" data-sid="${x.id}">${esc(x.name)}</button>`).join('')}</div>
    <div class="muted">A job with only these services uses just this agreement. A job that also has other services gets this one and the standard one, signed together.</div></div>
    <label class="f">Agreement text<textarea data-agx="${k}" data-agf="text" rows="12">${esc(a.text||'')}</textarea></label>
+   <label class="btn small" for="agimp_${k}" style="align-self:flex-start">Replace with a Word file (.docx)…</label><input type="file" id="agimp_${k}" data-agimp="${k}" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
    <button type="button" class="btn danger" data-a="agxdel" data-ix="${k}">Delete this agreement</button></div>`).join('')}
-  <button type="button" class="btn" data-a="agxadd">+ Add another agreement</button>
+  <div class="row"><button type="button" class="btn grow" data-a="agxadd">+ Add another agreement</button><label class="btn grow" for="agimp_new">+ Add from a Word file…</label></div><input type="file" id="agimp_new" data-agimp="new" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
   <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
   <div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   <button class="btn primary block" data-a="back">Done</button></main>`}
@@ -3060,6 +3062,13 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}
 });
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+  if(d.agimp!==undefined&&t.files&&t.files[0]){const f=t.files[0];t.value='';let txt;try{txt=await docxText(f)}catch(err){toast(err.message||'Could not read that file');return}
+    if(!txt){toast('No text found in that Word file');return}
+    const head=/\{client\}/.test(txt)?'':(await ask('Add a heading with the client, property, date, fee and inspector filled in automatically? (Your Word file has no blanks for them.)','Add heading',false))?AG_HEAD:'';txt=head+txt;
+    if(d.agimp==='std'){if(REP.agreement&&REP.agreement.trim()&&!(await ask('Replace the standard agreement text with "'+f.name+'"?','Replace',false)))return;REP.agreement=txt}
+    else if(d.agimp==='new'){REP.agreements=REP.agreements||[];REP.agreements.push({id:'ag-'+uid(),name:f.name.replace(/\.docx$/i,''),text:txt,svcs:[]})}
+    else{const a=(REP.agreements||[])[+d.agimp];if(!a)return;if(!(await ask('Replace this agreement\'s text with "'+f.name+'"?','Replace',false)))return;a.text=txt}
+    clearTimeout(repTimer);await DB.put('settings',{...REP});await rerender();toast('Agreement loaded from '+f.name+'. Check it over below.');return}
   if(d.jvisit!==undefined&&S.job){S.job.visit=t.checked;S.jobDirty=true;await rerender();return}
   if(d.ttable!==undefined){S.tpl.sections[+d.ttable].table=t.checked;toast(t.checked?'This section prints as a table':'This section prints as normal items');return}
   if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
@@ -3605,6 +3614,18 @@ const AGS=()=>[{id:'std',name:'Standard agreement',text:REP.agreement},...(REP.a
 const agById=id=>AGS().find(a=>a.id===id);
 const agIdsForJob=j=>{let ids=((j&&j.agreeIds)||[]).filter(agById);if(ids.length)return ids;ids=[];
   for(const x of (j&&j.services)||[]){const a=(REP.agreements||[]).find(a=>(a.svcs||[]).includes(x.id)),id=a?a.id:'std';if(!ids.includes(id))ids.push(id)}return ids.length?ids:['std']};
+/* Read the text of a Word (.docx) file on the device: a .docx is a zip; take word/document.xml and keep one line per paragraph */
+async function docxText(file){const buf=new Uint8Array(await file.arrayBuffer()),dv=new DataView(buf.buffer);
+  let e=buf.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('That file is not a Word .docx file');
+  let p=dv.getUint32(e+16,true);const n=dv.getUint16(e+10,true);let ent=null;
+  for(let k=0;k<n;k++){const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),name=new TextDecoder().decode(buf.subarray(p+46,p+46+nl));
+    if(name==='word/document.xml')ent={m:dv.getUint16(p+10,true),cs:dv.getUint32(p+20,true),off:dv.getUint32(p+42,true)};p+=46+nl+xl+cl}
+  if(!ent)throw new Error('No text found in that Word file');
+  const lo=ent.off,ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=buf.subarray(ds,ds+ent.cs);
+  let xml;if(ent.m===0)xml=new TextDecoder().decode(raw);else{const st=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));xml=await new Response(st).text()}
+  const doc=new DOMParser().parseFromString(xml,'application/xml'),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  return [...doc.getElementsByTagNameNS(W,'p')].map(pp=>[...pp.getElementsByTagNameNS('*','*')].map(x=>x.localName==='t'?x.textContent:x.localName==='tab'?'\t':x.localName==='br'?'\n':'').join('').replace(/[  ]+$/,'')).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+const AG_HEAD='Client: {client}\nProperty: {address}\nInspection date: {date}\nInspection fee: {fee}\nInspector: {inspector}, {company}\n\n';
 const agText=ids=>ids.map(agById).filter(Boolean).map(a=>a.text).join('\n\n');
 async function agIdsForInsp(i){const a=((i.agreement||{}).aids||[]).filter(agById);if(a.length)return a;const j=i.jobId?await DB.get('jobs',i.jobId):null;return j?agIdsForJob(j):['std']}
 const agChips=(ids,act)=>(REP.agreements||[]).length?`<div class="qchips">${AGS().map(a=>`<button type="button" class="qchip${ids.includes(a.id)?' on':''}" data-a="${act}" data-id="${a.id}">${esc(a.name||'(no name)')}</button>`).join('')}</div>`:'';
