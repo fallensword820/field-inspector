@@ -48,6 +48,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .iconbtn{background:transparent;border:0;color:inherit;font-size:22px;width:44px;height:44px;border-radius:10px;cursor:pointer;flex:none}
 .iconbtn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.hgrp{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--cc,var(--line));border-radius:14px;padding:0 12px 12px;margin:14px 0;overflow:hidden}.hgrp>h2{margin:0 -12px 12px -12px;padding:10px 12px;background:var(--cc,var(--line));color:#fff;font-size:15px;text-transform:none;letter-spacing:0;font-weight:700}.hgrp>details.card{margin-top:10px}
+.card.cbar{padding-top:0;overflow:hidden}.cbar>.cbarh{margin:0 -14px;padding:10px 14px;background:var(--cc);color:#fff;font-size:16px;font-weight:700}.cbar>.row.cbarh b{color:#fff}.cbar>.row.cbarh .pill{border:1px solid #fff8}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grow{flex:1;min-width:0}
@@ -1208,19 +1210,19 @@ async function vHome(){
   ${await todayCard()}
   <button class="btn primary block" data-a="new">+ New inspection</button>
   ${Sync.on()&&Sync.waiting&&(!navigator.onLine||Sync.state!=='idle')?`<div class="banner"><b>${Sync.waiting} change${Sync.waiting===1?'':'s'}${Sync.waitingPh?` (${Sync.waitingPh} photo${Sync.waitingPh===1?'':'s'})`:''} only on this device.</b> Keep the app open with signal until the top says Synced, so the office can see them.</div>`:''}
-  <h2>Inspections</h2>
+  <section class="hgrp"><h2>Inspections</h2>
   <div class="list">${items||'<div class="empty">No inspections yet. Tap <b>New inspection</b> to start one.</div>'}</div>
   ${arch.length?(()=>{const row=([id,a])=>`<button class="li" data-a="unarch" data-id="${esc(id)}"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}${a.o&&a.who?' · '+esc(a.who):''}${a.n?' · '+a.n+' photos':''}</div></div><span class="pill na">&#8681; Download</span></button>`;
     const mine=arch.filter(([,a])=>!a.o),oth=arch.filter(([,a])=>a.o);
     const grp=(k,t,l,note)=>l.length?`<details class="card cmts" data-det="${k}"${OPEN.has(k)?' open':''}><summary>${t} (${l.length})</summary><div class="muted">${note} Tap one to download it (needs signal). Use the search at the top to find one by address, client or date.</div>
      <div class="list">${l.slice(0,OPEN.has(k+'all')?99999:30).map(row).join('')}</div>${l.length>30&&!OPEN.has(k+'all')?`<button class="btn block" data-a="archmore" data-k="${k}">Show all ${l.length}</button>`:''}</details>`:'';
-    return grp('arch','My older inspections, in Google Drive',mine,'Removed from this device to save space.')+grp('archo','Other inspectors\' inspections, in Google Drive',oth,'Kept in Google Drive, not on this device.')})():''}
-  <h2>Move data to your PC</h2>
-  <div class="card"><div class="muted">Open an inspection and tap <b>Save file for PC</b>, then copy the file over USB, email or Google Drive. On the PC, open this same app in Chrome or Edge and tap <b>Open a file</b>.</div>
+    return grp('arch','My older inspections, in Google Drive',mine,'Removed from this device to save space.')+grp('archo','Other inspectors\' inspections, in Google Drive',oth,'Kept in Google Drive, not on this device.')})():''}</section>
+  <section class="hgrp"><h2>Move data to your PC</h2>
+  <div><div class="muted">Open an inspection and tap <b>Save file for PC</b>, then copy the file over USB, email or Google Drive. On the PC, open this same app in Chrome or Edge and tap <b>Open a file</b>.</div>
   <div class="row"><label class="btn grow" for="importFile">Open a file</label><button class="btn grow" data-a="backup">Back up everything</button></div>
-  <input type="file" id="importFile" accept=".json,application/json" hidden></div>
-  <h2>Templates</h2>
-  <button class="btn block" data-a="templates">Edit templates</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden></div></section>
+  <section class="hgrp"><h2>Templates</h2>
+  <button class="btn block" data-a="templates">Edit templates</button></section>
   </div></main>`;
 }
 
@@ -1731,6 +1733,13 @@ const REFURL={};
 const EDPAL=['#1f5fa8','#2e7d4f','#c55a11','#6a3fa0','#00796b','#b3261e','#9c6500','#c2185b','#546e7a','#1a2f6b'];
 const edMode=()=>localGet('edcol')||'rainbow',edOne=()=>localGet('edcolc')||'#1f5fa8';
 const edColCard=()=>`<div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow" style="font-size:14px">Section colors</b><div class="seg">${[['rainbow','Rainbow'],['one','One color'],['plain','Plain']].map(([v,l])=>`<button type="button" class="${edMode()===v?'on':''}" data-a="edcol" data-v="${v}">${l}</button>`).join('')}</div>${edMode()==='one'?`<label class="sw palplus" aria-label="Pick the section color" style="background:${edOne()}"><input type="color" data-edcolc value="${edOne()}"></label>`:''}</div><div class="muted" style="font-size:12.5px">How sections look in the inspection screens and template editor on this device. The report is not changed.</div></div>`;
+/* Colored card headings (Jacob 2026-12-08, option A): on the job screen each card's title sits on a color bar, colors follow Section colors (rainbow / one / plain). */
+const CBAR_VIEWS=new Set(['job','home']);
+function colorCards(root){if(!CBAR_VIEWS.has(S.view))return;const m=(root||$app).querySelector('main')||root;if(!m)return;let i=0;
+  if(S.view==='home'){for(const g of m.querySelectorAll('section.hgrp'))g.style.setProperty('--cc',edCol(i++));return}
+  for(const c of m.querySelectorAll(':scope > .card, :scope > details.card')){const f=c.firstElementChild;if(!f)continue;
+    const h=f.tagName==='B'||f.tagName==='SUMMARY'?f:(f.classList.contains('row')&&f.firstElementChild&&f.firstElementChild.tagName==='B'?f:null);
+    if(!h)continue;c.classList.add('cbar');h.classList.add('cbarh');c.style.setProperty('--cc',edCol(i++))}}
 const edCol=si=>edMode()==='plain'?'#8a96a3':edMode()==='one'?edOne():EDPAL[si%EDPAL.length];
 /* Comment library: one shared library of pre-written comments in groups (settings record 'cmtlib'). It can be locked so it stays as it is.
    Comments are copied into a template item from the template editor ("+ From library"), and the copy in the template can always be changed. */
@@ -2369,8 +2378,8 @@ async function todayCard(){const t=today(),all=await DB.all('jobs'),list=all.fil
   const offs=all.filter(j=>isOff(j)&&offDays(j).includes(t));
   return `<div class="row"><button class="btn grow primary" data-a="o-sched">&#128197; Schedule</button><button class="btn grow" data-a="o-crm">&#128101; Clients &amp; agents</button></div>
    <button class="btn block" data-a="o-route">&#128506; Today's route${list.length?` (${list.length} stop${list.length===1?'':'s'})`:''}</button>
-   ${list.length||offs.length?`<h2>Today</h2><div class="list">${offs.map(j=>jobLi(j)).join('')}${list.map(j=>jobLi(j)).join('')}</div>`:''}
-   ${(()=>{const h=all.filter(j=>isJob(j)&&j.hold&&j.status!=='cancelled'&&j.date>=t).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));return h.length?`<h2>On hold, waiting for details (${h.length})</h2><div class="list">${h.map(j=>jobLi(j,true)).join('')}</div>`:''})()}`}
+   ${list.length||offs.length?`<section class="hgrp"><h2>Today</h2><div class="list">${offs.map(j=>jobLi(j)).join('')}${list.map(j=>jobLi(j)).join('')}</div></section>`:''}
+   ${(()=>{const h=all.filter(j=>isJob(j)&&j.hold&&j.status!=='cancelled'&&j.date>=t).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));return h.length?`<section class="hgrp"><h2>On hold, waiting for details (${h.length})</h2><div class="list">${h.map(j=>jobLi(j,true)).join('')}</div></section>`:''})()}`}
 
 async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],cx:true});
   const all=await DB.all('jobs'),shown=id=>!C.hide.includes(id),vis=j=>(isOff(j)?shown(j.insp||'none'):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
@@ -2920,7 +2929,7 @@ async function vAdmin(){const {A,from,to,q,list}=await anList(),tod=today();
 /* Redraw only parts of the screen (search results), so the search box is never replaced while someone types in it */
 let swapSeq=0;
 async function swapParts(ids){const n=++swapSeq,v=S.view,h=await VIEWS[v]();if(n!==swapSeq||S.view!==v)return;const tmp=document.createElement('div');tmp.innerHTML=h;
-  for(const id of ids){const a=document.getElementById(id),b=tmp.querySelector('#'+id);if(a&&b)a.replaceWith(b)}}
+  for(const id of ids){const a=document.getElementById(id),b=tmp.querySelector('#'+id);if(a&&b)a.replaceWith(b)}colorCards()}
 const OVIEWS={chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,receipt:vReceipt};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
 async function upsertContact(store,idKey,snap){if(!snap||!snap.name||!snap.name.trim())return;const j=S.job;
@@ -3237,7 +3246,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
