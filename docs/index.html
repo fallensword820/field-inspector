@@ -1151,6 +1151,23 @@ function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});
   document.body.appendChild(o);o.querySelector('[data-x="1"]').focus();})}
 
+/* PIN entry box. Returns the typed PIN, or null on Cancel. */
+function pinAsk(title,msg='',ok='OK'){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:320px;text-align:center" autocomplete="off"><b>${esc(title)}</b>${msg?`<div class="muted">${esc(msg)}</div>`:''}
+   <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" aria-label="PIN" style="text-align:center;font-size:24px;letter-spacing:8px">
+   <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn grow primary">${esc(ok)}</button></div></form>`;
+  document.body.appendChild(o);const i=o.querySelector('input');setTimeout(()=>i.focus(),50);
+  o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!/^\d{4,12}$/.test(v)){i.value='';i.placeholder='4 to 12 digits';return}o.remove();res(v)}})}
+/* Delete PIN (Jacob 2026-12-08): deleting an inspection needs it. Its hash is kept in Report settings (REP.delPin), which syncs to every device. */
+const delHash=async p=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fi-delete:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+async function saveRepNow(){clearTimeout(repTimer);await DB.put('settings',{...REP})}
+async function delPinNew(title='Create a delete PIN'){const a=await pinAsk(title,'4 to 12 digits. You will need it to delete an inspection, on every device.','Next');if(!a)return false;
+  const b=await pinAsk('Type the new PIN again','','Save');if(!b)return false;if(a!==b){toast('The PINs did not match. Nothing changed.');return false}
+  REP.delPin=await delHash(a);await saveRepNow();toast('Delete PIN saved');return true}
+async function delPinCheck(){if(!REP.delPin){if(!(await ask('Deleting an inspection needs a delete PIN. Create one now?','Create PIN',false)))return false;return delPinNew()}
+  for(let n=0;n<3;n++){const v=await pinAsk('Enter the delete PIN',n?'Wrong PIN. Try again.':'This inspection and its photos will be deleted.','Delete');if(v===null)return false;if(await delHash(v)===REP.delPin)return true}
+  toast('Wrong PIN. Nothing was deleted.');return false}
+
 /* ---------- Stats ---------- */
 function stats(insp){let total=0,done=0,c={S:0,M:0,D:0,NI:0,NP:0};
   for(const s of insp.sections)for(const i of s.items){total++;if(isDone(i))done++;const k=kindOf(i);if(k)c[k]++}
@@ -1500,7 +1517,7 @@ const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v)});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
-const DESIGN0={coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
+const DESIGN0={runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
@@ -1568,7 +1585,7 @@ async function overviewOf(insp){const o=ovFrom(insp._tpl||(await DB.all('templat
   return o}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   return withSecOpts(d,t)}
-const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
+const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
 /* Where a section's always-in-report comments print: top / bottom of the section, or above / below one item (refsPos 'before:Item' / 'after:Item', Jacob 2026-12-06). */
 const refsWhere=(s,D)=>{const v=(D.rp&&D.rp[baseName(s)])||D.refsPos||'';const m=/^(before|after):(.*)$/.exec(v);
@@ -1579,33 +1596,41 @@ const refPos=(r,s,D)=>{const v=r.pos||'',m=/^(before|after):(.*)$/.exec(v);if(m&
 const refGroups=(s,D)=>{const G={};for(const x of (s.refs||[]).filter(x=>!x.off)){const k=refPos(x,s,D);(G[k]=G[k]||[]).push(x)}return G};
 /* Section header photo: this inspection's own, else the one saved in the template */
 const headPid=(s,D)=>s.hphoto===false?null:s.hphoto||(D.hp&&D.hp[baseName(s)])||null;
+/* Section header photos: left, center (the original header photo) and right slots (Jacob 2026-12-07). Left/right come from the template. */
+const headPids=(s,D)=>{const off=s.hphoto===false,b=baseName(s);return {l:off?null:(D.hpl&&D.hpl[b])||null,c:headPid(s,D),r:off?null:(D.hpr&&D.hpr[b])||null}};
+const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
 const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
 const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||(it.mat||[]).length;
 function bandHTML(text,D,h){h=h||D.secHead||H0;const a='#'+D.accent,bg=barOf(h,D);
   if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
   const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
-function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per;
+/* D.runin (Jacob 2026-12-08): the first comment starts on the heading line, right after the item name, and wraps under it. */
+const runIn=(it,D)=>D.runin&&!D._re&&(it.picked||[]).length?it.picked[0]:null;
+function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D);
   const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
-  const B={head:`<div class="rhead"><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name)}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
+  const B={head:`<div class="rhead"${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name)}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
     mat:(it.mat||[]).length?`<div class="rmat"><b>Material / type:</b> ${esc(it.mat.join(', '))}</div>`:'',
-    cmt:(it.picked||[]).map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join(''),
+    cmt:(it.picked||[]).filter(p=>p!==ri).map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join(''),
     notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
-    return `<div class="ritem">${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
-  return `<div class="ritem">${D.order.map(k=>B[k]).join('')}</div>`}
+    return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:4px"':''}>${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
+  return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:4px"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s,D){
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
       rows+=`<tr><th>${esc(it.name)}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(it.mat||[]).length?`<div>${esc(it.mat.join(', '))}</div>`:''}${(it.picked||[]).map(p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`).join('')}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     return bandHTML(s.name,D,secHS(s,D))+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
-  const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
-    ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}</div>`}
+  const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
+    ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}${(await Promise.all(alp.map(async x=>`<div style="text-align:${x.align};margin:6px 0"><figure style="display:inline-block;margin:0;max-width:${Math.round(100/PHOTO[D.photo].per)}%;text-align:center"><img src="${await photoURL(x.pid)}" alt="" style="max-width:100%"><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure></div>`))).join('')}</div>`}
   const take=async k=>{const l=G[k];delete G[k];return mk(l)};
   const DI={...D,itemHead:itemHS(s,D)};
   let items='';for(const it of s.items){items+=await take('before:'+it.name)+await take('before:'+itemBase(it));if(D.unrated||hasContent(it)){const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));items+=itemHTML(it,DI,urls)}items+=await take('after:'+it.name)+await take('after:'+itemBase(it))}
   const rtop=await take('top'),rbot=await take('bottom');
-  const hp=headPid(s,D);const head=hp?`<div style="text-align:center;margin:0 0 10px"><img alt="" src="${await photoURL(hp)}" style="max-width:${Math.round(HPH[D.hph||'M'].w/6.4)}%;max-height:${HPH[D.hph||'M'].h}px;border-radius:4px"></div>`:'';
+  const HP=headPids(s,D),hz=HPH[D.hph||'M'];let head='';
+  if(HP.l||HP.r){const im=async(pid,al)=>`<div style="flex:1;min-width:0;text-align:${al}">${pid?`<img alt="" src="${await photoURL(pid)}" style="max-width:100%;max-height:${hz.h}px;border-radius:4px">`:''}</div>`;
+    head=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">${await im(HP.l,'left')}${await im(HP.c,'center')}${await im(HP.r,'right')}</div>`}
+  else if(HP.c)head=`<div style="text-align:center;margin:0 0 10px"><img alt="" src="${await photoURL(HP.c)}" style="max-width:${Math.round(hz.w/6.4)}%;max-height:${hz.h}px;border-radius:4px"></div>`;
   return bandHTML(s.name,D,secHS(s,D))+head+rtop+items+rbot}
 /* Sample photo for the layout preview */
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
@@ -1655,6 +1680,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <button class="stylebtn" style="${styleCSS({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU})};align-self:flex-start" data-a="dzstyle">Aa Default comment style</button></div>
   <div class="card"><b>Photos</b><div class="muted">Photo size in the report</div>${seg('photo',Object.entries(PHOTO).map(([k,v])=>[k,`${v.label}<small>${v.sub}</small>`]))}
    ${seg('beside',[['false','Photos below text'],['true','Photos beside text']])}</div>
+  <div class="card"><b>Comments and the item heading</b><div class="muted">Beside saves space: the first comment starts on the heading line and wraps under it.</div>${seg('runin',[['false','Comment under the heading'],['true','Comment beside the heading']])}</div>
   <div class="card"><b>Layout of each item</b><div class="muted">Order things print in. Use ↑ to move a part up.</div>
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
    <div class="muted">Always-in-report comments &amp; photos (default; each section can change it in Edit templates)</div>${seg('refsPos',[['top','Above the comments'],['bottom','Below the comments']])}
@@ -1760,7 +1786,7 @@ function tplPreviewSoon(){clearTimeout(tplPrevTimer);tplPrevTimer=setTimeout(asy
 function tplSearch(si,raw){const q=(raw||'').trim().toLowerCase(),box=document.getElementById('tsr_'+si);if(!box)return;if(!q){box.innerHTML='';return}
   const sec=S.tpl.sections[si],hits=[];sec.items.forEach((it,ii)=>(it.comments||[]).map(cm).forEach((c,ci)=>{if(c.t.toLowerCase().includes(q)||it.name.toLowerCase().includes(q))hits.push([it,ii,c,ci])}));
   box.innerHTML=hits.length?`<div class="muted">${hits.length} match${hits.length===1?'':'es'}. Tap one to edit it.</div>`+hits.slice(0,40).map(([it,ii,c,ci])=>`<button class="chip" data-a="tsgo" data-k="${si}:${ii}" data-ci="${ci}" style="${styleCSS(c)}"><b style="color:var(--ink-2);font-size:12px">${esc(it.name)}:</b> ${esc(c.t)}</button>`).join(''):'<div class="muted">No matching comments in this section.</div>'}
-async function vTplEdit(){S.tplMasterName=S.tpl.masterId?((await DB.get('templates',S.tpl.masterId))||{name:'(deleted)'}).name:'';S.tplPrev=await tplPreviewHTML(S.tpl);for(const s of S.tpl.sections)if(s.hphoto)REFURL[s.hphoto]=await photoURL(s.hphoto);for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
+async function vTplEdit(){S.tplMasterName=S.tpl.masterId?((await DB.get('templates',S.tpl.masterId))||{name:'(deleted)'}).name:'';S.tplPrev=await tplPreviewHTML(S.tpl);for(const s of S.tpl.sections)for(const k of ['hphoto','hpL','hpR'])if(s[k])REFURL[s[k]]=await photoURL(s[k]);for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px"><div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
@@ -1805,9 +1831,8 @@ function vTplEditSync(){
       <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}`).join('')}
     <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
     ${s.items.some(it=>(it.comments||[]).length)?`<input type="search" id="tsq_${s.id}" data-tsearch="${si}" placeholder="Search comments in ${esc(s.name)}" style="font-size:14px;padding:8px;margin-top:4px" aria-label="Search comments in this section"><div id="tsr_${si}" style="display:flex;flex-direction:column;gap:4px"></div>`:''}
-    <div class="row" style="gap:8px;align-items:center;margin:4px 0">${s.hphoto?`<img alt="" src="${REFURL[s.hphoto]||''}" style="width:64px;height:44px;object-fit:cover;border-radius:6px">`:''}
-     <label class="btn small" for="thp_${s.id}">${s.hphoto?'Change header photo':'+ Header photo'}</label>${s.hphoto?`<button class="mini" data-a="thpdel" data-si="${si}" aria-label="Remove header photo">&times;</button>`:''}
-     <input type="file" id="thp_${s.id}" data-thphoto="${si}" accept="image/*" hidden></div>
+    <div class="muted" style="font-size:13px;margin-top:4px">Header photos (print under the section heading: left, center, right)</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0">${[['hpL','Left'],['hphoto','Center'],['hpR','Right']].map(([k,l])=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:88px">${s[k]?`<div style="position:relative"><img alt="" src="${REFURL[s[k]]||''}" style="width:72px;height:48px;object-fit:cover;border-radius:6px"><button class="mini" data-a="thpdel" data-si="${si}" data-k="${k}" aria-label="Remove ${l.toLowerCase()} header photo" style="position:absolute;top:-8px;right:-14px">&times;</button></div>`:''}<label class="btn small" for="thp_${k}_${s.id}" style="width:100%">${s[k]?'Change '+l.toLowerCase():'+ '+l}</label><input type="file" id="thp_${k}_${s.id}" data-thphoto="${si}" data-k="${k}" accept="image/*" hidden></div>`).join('')}</div>
     <div class="row" style="gap:6px;margin:2px 0 4px"><button class="stylebtn" data-a="shsedit" data-si="${si}" data-k="hs" style="${s.hs?hsCSS(s.hs,''):''}">Aa Section heading${s.hs?'':' (default)'}</button>${s.hs?`<button class="mini" data-a="shsreset" data-si="${si}" data-k="hs" aria-label="Use template heading style">&times;</button>`:''}
      <button class="stylebtn" data-a="shsedit" data-si="${si}" data-k="ihs" style="${s.ihs?hsCSS(s.ihs,''):''}">Aa Item headings${s.ihs?'':' (default)'}</button>${s.ihs?`<button class="mini" data-a="shsreset" data-si="${si}" data-k="ihs" aria-label="Use template item heading style">&times;</button>`:''}</div>
     <details class="cmts" data-det="tlk_${s.id}"${OPEN.has('tlk_'+s.id)?' open':''}><summary>Code links (${(s.links||[]).length})</summary>
@@ -1820,6 +1845,7 @@ function vTplEditSync(){
      <select data-trposi="${si}" style="margin-top:6px;font-size:14px" aria-label="Print next to an item"><option value="">Or print next to an item…</option>${s.items.filter(x=>x.name.trim()).map(x=>['before','after'].map(w=>`<option value="${w}:${esc(x.name)}"${s.refsPos===w+':'+x.name?' selected':''}>${w==='before'?'Above':'Below'} ${esc(x.name)}</option>`).join('')).join('')}</select>
      <div class="muted" style="margin:4px 0">These print in this section of every report, whatever the condition. Use them for general advice, e.g. "Having exterior lights on at night helps prevent trip hazards…". Add a photo, a comment, or both.</div>
      <div class="reftpl">${(s.refs||[]).map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="trefdel" data-si="${si}" data-ri="${ri}" aria-label="Remove">&times;</button>
+       <div class="seg" style="margin:4px 0;width:calc(100% - 44px)">${(r.pid?[['','Grid'],...ALIGNS]:ALIGNS).map(([v,l])=>`<button type="button" class="${(r.align||(r.pid?'':'left'))===v?'on':''}" data-a="trefal" data-si="${si}" data-ri="${ri}" data-v="${v}">${l}</button>`).join('')}</div>
        <select data-trefpos="${si}:${ri}" style="font-size:13px;padding:4px 6px;margin:4px 0;width:calc(100% - 44px)" aria-label="Where this prints"><option value="">Where: section setting</option><option value="top"${r.pos==='top'?' selected':''}>Top of section</option><option value="bottom"${r.pos==='bottom'?' selected':''}>Bottom of section</option>${s.items.filter(x=>x.name.trim()).map(x=>['before','after'].map(w=>`<option value="${w}:${esc(x.name)}"${r.pos===w+':'+x.name?' selected':''}>${w==='before'?'Above':'Below'} ${esc(x.name)}</option>`).join('')).join('')}</select>
        ${r.pid?`<textarea id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML(`sr:${si}:${ri}`,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
      <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="trefaddtxt" data-si="${si}">+ Comment</button><label class="btn small grow" for="tref_${s.id}">+ Photos</label></div>
@@ -1836,6 +1862,8 @@ function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${
    <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
   <div class="card"><b>Your business</b>${f('company','Company name')}<div class="muted">Each inspector's name and license number are set under Inspectors in Office settings.</div>
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
+  <div class="card"><b>Delete PIN</b><div class="muted">Deleting an inspection asks for this PIN, on every device.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
+   <div class="row">${REP.delPin?'<span class="muted" style="align-self:center">&#10003; PIN is set</span><button class="btn grow" data-a="delpinchg">Change PIN</button>':'<button class="btn grow primary" data-a="delpinnew">Create PIN</button>'}</div></div>
   <div class="card"><b>Overview page</b><label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
   <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label></div>
   <div class="card"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
@@ -3385,7 +3413,7 @@ async function exportWord(insp){
   const NB={style:BorderStyle.NONE,size:0,color:'FFFFFF'},NOB={top:NB,bottom:NB,left:NB,right:NB,insideHorizontal:NB,insideVertical:NB};
   const HAIR={style:BorderStyle.SINGLE,size:4,color:'D5DBE2'};
   const P=(text,o={})=>new Paragraph({spacing:{after:100},...o,children:[new TextRun({text:String(text),...(o.run||{})})]});
-  const richParas=R=>R.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}));
+  const richParas=(R,al)=>R.map(p=>new Paragraph({...(al?{alignment:al}:{}),spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}));
   const lines=(t,o)=>String(t||'').split('\n').filter(x=>x.trim()).map(x=>P(x,o));
   const fit=async(blob,maxW,maxH)=>{WP.step(`Adding photos… ${WP.n+1} of ${WP.total}`);let w=maxW,h=Math.round(maxW*.75),out=blob;try{const bm=await createImageBitmap(blob);const k=Math.min(maxW/bm.width,maxH/bm.height);w=Math.round(bm.width*k);h=Math.round(bm.height*k);
       /* Keep about twice the printed size: sharp on paper, much smaller file */
@@ -3476,10 +3504,17 @@ async function exportWord(insp){
   /* ---- Sections ---- */
   for(const [six,s] of insp.sections.entries()){
     body.push(band(s.name,{pageBreakBefore:secNP(s,D)&&body.length>0},secHS(s,D)));const IH=itemHS(s,D);
-    {const hp=headPid(s,D);const ph=hp&&await DB.get('photos',hp);const z=HPH[D.hph||'M'];if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:200},children:[await fit(ph.blob,z.w,z.h)]}))}
+    {const HP=headPids(s,D),z=HPH[D.hph||'M'];
+     if(HP.l||HP.r){const cell=async(pid,al)=>{const ph=pid&&await DB.get('photos',pid);return new TableCell({width:{size:33,type:WidthType.PERCENTAGE},verticalAlign:VerticalAlign.CENTER,children:[new Paragraph({alignment:al,children:ph?[await fit(ph.blob,Math.min(z.w,200),z.h)]:[]})]})};
+       body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[await cell(HP.l,AlignmentType.LEFT),await cell(HP.c,AlignmentType.CENTER),await cell(HP.r,AlignmentType.RIGHT)]})]}),new Paragraph({spacing:{after:120},children:[]}))}
+     else{const ph=HP.c&&await DB.get('photos',HP.c);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:200},children:[await fit(ph.blob,z.w,z.h)]}))}}
     const G=refGroups(s,D);
     const refBlock=async(list=[])=>{const rph=list.filter(x=>x.pid),rtx=list.filter(x=>!x.pid&&(x.caption||'').trim());if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:120,after:0},children:[]})];
-      for(const x of rtx)out.push(...richParas(x.capR||plainRuns(x.caption)));out.push(...await photoGrid(rph.map(x=>x.pid),rph.map(x=>x.caption)));return out};
+      const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT},grid=rph.filter(x=>!x.align);
+      for(const x of rtx)out.push(...richParas(x.capR||plainRuns(x.caption),AL[x.align]));out.push(...await photoGrid(grid.map(x=>x.pid),grid.map(x=>x.caption)));
+      for(const x of rph.filter(x=>x.align)){const ph=await DB.get('photos',x.pid);if(!ph)continue;out.push(new Paragraph({alignment:AL[x.align],spacing:{before:80,after:40},children:[await fit(ph.blob,PH.w,PH.h)]}));
+        if((x.caption||'').trim())out.push(new Paragraph({alignment:AL[x.align],spacing:{after:100},children:[new TextRun({text:x.caption,size:Z(18),color:MUTED})]}))}
+      return out};
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
         if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));if((it.mat||[]).length)right.push(P(it.mat.join(', '),{spacing:{after:40}}));
@@ -3496,14 +3531,15 @@ async function exportWord(insp){
     for(const it of s.items){
       body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
       if(D.unrated||hasContent(it)){
-      const r=RMAP[it.rating];
+      const r=RMAP[it.rating],RI=runIn(it,D);
       const B={
-        head:()=>[new Paragraph({spacing:{before:200,after:80},keepNext:true,border:{bottom:HAIR},children:[new TextRun(hsRun(it.name,IH,INK,Z(24))),
-          ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[])]}),
+        head:()=>[new Paragraph({spacing:{before:200,after:80},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),children:[new TextRun(hsRun(it.name,IH,INK,Z(24))),
+          ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
+          ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:60},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:40},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
         mat:()=>(it.mat||[]).length?[new Paragraph({spacing:{after:80},children:[new TextRun({text:'Material / type: ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.mat.join(', '),size:Z(20)})]})]:[],
-        cmt:()=>(it.picked||[]).map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]})),
+        cmt:()=>(it.picked||[]).filter(p=>p!==RI).map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]})),
         notes:()=>lines(it.notes),
         photos:async()=>await photoGrid(it.photos||[])};
       if(D.beside&&(it.photos||[]).length){
@@ -4073,7 +4109,9 @@ $app.addEventListener('click',async e=>{
   case 'agpdf':{const i=S.insp;await printDoc({html:`<div class="paper pdfdoc" style="font-size:11pt"><div class="pco" style="text-align:center;margin-bottom:10px">${esc((REP.company||'').toUpperCase())}</div>${await agreeHTML(i)}</div>`,
     addr:[i.info.address,i.info.city].filter(Boolean).join(', '),company:REP.company||'',title:`${i.info.date||today()} ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} agreement`,firstHeader:true});break}
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
-  case 'delinsp':if(await ask(Sync.on()?'Delete this inspection and its photos from every device and Google Drive? This cannot be undone.':'Delete this inspection and its photos from this device? This cannot be undone.')){const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==S.insp.id)for(const p of inspPhotoIds(x))used.add(p);
+  case 'delpinnew':await delPinNew();render();break;
+  case 'delpinchg':{const v=await pinAsk('Enter the current delete PIN','','Next');if(v===null)break;if(await delHash(v)!==REP.delPin){toast('Wrong PIN. Nothing changed.');break}await delPinNew('Choose the new delete PIN');render();break}
+  case 'delinsp':if(await ask(Sync.on()?'Delete this inspection and its photos from every device and Google Drive? This cannot be undone.':'Delete this inspection and its photos from this device? This cannot be undone.')&&await delPinCheck()){const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==S.insp.id)for(const p of inspPhotoIds(x))used.add(p);
     for(const p of inspPhotoIds(S.insp))if(!used.has(p))await DB.del('photos',p);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);S.openCmt=null;go('tpl');break;
@@ -4087,7 +4125,8 @@ $app.addEventListener('click',async e=>{
   case 'hpdel':{const s=S.insp.sections[S.sec];if(!(await ask('Remove the header photo for this section?','Remove')))break;await DB.del('photos',s.hphoto);delete s.hphoto;await saveInsp();await rerender();break}
   case 'hpoff':{S.insp.sections[S.sec].hphoto=false;await saveInsp();await rerender();break}
   case 'hpon':{delete S.insp.sections[S.sec].hphoto;await saveInsp();await rerender();break}
-  case 'thpdel':{const sec=S.tpl.sections[+b.dataset.si];delete sec.hphoto;await rerender();break}
+  case 'trefal':{const sec=S.tpl.sections[+b.dataset.si],r=sec.refs[+b.dataset.ri],v=b.dataset.v;if(!v||(v==='left'&&!r.pid))delete r.align;else r.align=v;OPEN.add('tref_'+sec.id);await rerender();break}
+  case 'thpdel':{const sec=S.tpl.sections[+b.dataset.si];delete sec[b.dataset.k||'hphoto'];await rerender();break}
   case 'hsedit':{const D=designFrom(S.tpl),k=b.dataset.k;const r=await styleDialog(D[k]||H0,{fonts:true,bg:k==='secHead'?D.accent:false,title:k==='secHead'?'Section headings':'Item headings',text:k==='secHead'?'Grounds & Site':'Driveway'});
     if(r){const {save,...h}=r;D[k]=h;S.tpl.design=D;await rerender();toast('Heading style changed. Tap Save template to keep it.')}break}
   case 'shsedit':{const sec=S.tpl.sections[+b.dataset.si],k=b.dataset.k,D=designFrom(S.tpl);const r=await styleDialog(sec[k]||(k==='hs'?D.secHead:D.itemHead)||H0,{fonts:true,bg:k==='hs'?D.accent:false,title:(k==='hs'?'Section heading: ':'Item headings: ')+sec.name,text:k==='hs'?sec.name:(sec.items[0]||{}).name||'Item'});
@@ -4118,7 +4157,7 @@ $app.addEventListener('click',async e=>{
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=all.find(x=>x.id===ts.value),pos=at.value,name=nm.value.trim()||src.name;o.remove();
       const c=JSON.parse(JSON.stringify(src));c.id=uid();c.name=name;for(const it of c.items||[])it.id=uid();
       const dup=async pid=>{const ph=pid&&await DB.get('photos',pid);if(!ph)return null;const id='ref-'+uid();await DB.put('photos',{id,blob:ph.blob,ref:true});return id};
-      if(c.hphoto)c.hphoto=await dup(c.hphoto)||c.hphoto;for(const r of c.refs||[])if(r.pid)r.pid=await dup(r.pid)||r.pid;
+      for(const k of ['hphoto','hpL','hpR'])if(c[k])c[k]=await dup(c[k])||c[k];for(const r of c.refs||[])if(r.pid)r.pid=await dup(r.pid)||r.pid;
       const k=pos==='end'?t.sections.length:+pos;t.sections.splice(k,0,c);
       if(t===S.tpl){await rerender();toast(`Copied as "${name}". Tap Save template to keep it.`)}else{t.updatedAt=Date.now();await DB.put('templates',t);toast(`"${name}" copied to ${t.name}`)}};break}
   case 'tsup':{const i=+b.dataset.si;if(i>0){const x=S.tpl.sections;[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
@@ -4258,7 +4297,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.hphoto!==undefined&&t.files.length){const s=S.insp.sections[S.sec];const blob=await shrinkImage(t.files[0],1600,0.8);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
     if(s.hphoto)await DB.del('photos',s.hphoto);s.hphoto=id;await saveInsp();await rerender();t.value='';toast('Header photo set');return}
   if(t.dataset.thphoto!==undefined&&t.files.length){const sec=S.tpl.sections[+t.dataset.thphoto];const blob=await shrinkImage(t.files[0],1600,0.8);const id='ref-'+uid();await DB.put('photos',{id,blob,ref:true});
-    sec.hphoto=id;await rerender();t.value='';toast('Header photo added. Tap Save template to keep it.');return}
+    sec[t.dataset.k||'hphoto']=id;await rerender();t.value='';toast('Header photo added. Tap Save template to keep it.');return}
   if(t.dataset.cover!==undefined&&t.files.length){const blob=await shrinkImage(t.files[0],1600,0.8);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();await rerender();toast('Cover photo set');return}
   if(t.dataset.photo&&t.files.length){const it=findItem(t.dataset.photo);if(t.files.length>1)toast(`Adding ${t.files.length} photos…`);
@@ -4293,7 +4332,7 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
     sections,createdAt:Date.now(),updatedAt:Date.now()};
   return {insp,done:()=>{if(pid)setTimeout(()=>DB.del('photos',pid).catch(()=>{}),15000)}}}
-async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){if(headPid(s,DD))n++;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
+async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){const hq=headPids(s,DD);n+=[hq.l,hq.c,hq.r].filter(Boolean).length;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
   n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;WP.open(n);
   try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}}
 /* ---------- Boot ---------- */
