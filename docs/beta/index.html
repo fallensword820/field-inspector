@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 8, 2026, 11:52 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 8, 2026, 11:54 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1607,13 +1607,13 @@ function bandHTML(text,D,h){h=h||D.secHead||H0;const a='#'+D.accent,bg=barOf(h,D
 const runIn=(it,D)=>D.runin&&!D._re&&(it.picked||[]).length?it.picked[0]:null;
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D);
   const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
-  const B={head:`<div class="rhead"><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name)}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
+  const B={head:`<div class="rhead"${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name)}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
     mat:(it.mat||[]).length?`<div class="rmat"><b>Material / type:</b> ${esc(it.mat.join(', '))}</div>`:'',
     cmt:(it.picked||[]).filter(p=>p!==ri).map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join(''),
     notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
-    return `<div class="ritem">${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
-  return `<div class="ritem">${D.order.map(k=>B[k]).join('')}</div>`}
+    return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:4px"':''}>${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
+  return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:4px"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s,D){
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
@@ -3532,7 +3532,7 @@ async function exportWord(insp){
       if(D.unrated||hasContent(it)){
       const r=RMAP[it.rating],RI=runIn(it,D);
       const B={
-        head:()=>[new Paragraph({spacing:{before:200,after:80},keepNext:true,border:{bottom:HAIR},children:[new TextRun(hsRun(it.name,IH,INK,Z(24))),
+        head:()=>[new Paragraph({spacing:{before:200,after:80},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),children:[new TextRun(hsRun(it.name,IH,INK,Z(24))),
           ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
           ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:60},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
