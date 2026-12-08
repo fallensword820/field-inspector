@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 8, 2026, 11:43 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 8, 2026, 11:52 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1516,7 +1516,7 @@ const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v)});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
-const DESIGN0={coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
+const DESIGN0={runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
@@ -1603,11 +1603,13 @@ const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]
 function bandHTML(text,D,h){h=h||D.secHead||H0;const a='#'+D.accent,bg=barOf(h,D);
   if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
   const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
-function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per;
+/* D.runin (Jacob 2026-12-08): the first comment starts on the heading line, right after the item name, and wraps under it. */
+const runIn=(it,D)=>D.runin&&!D._re&&(it.picked||[]).length?it.picked[0]:null;
+function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D);
   const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
-  const B={head:`<div class="rhead"><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name)}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
+  const B={head:`<div class="rhead"><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name)}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
     mat:(it.mat||[]).length?`<div class="rmat"><b>Material / type:</b> ${esc(it.mat.join(', '))}</div>`:'',
-    cmt:(it.picked||[]).map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join(''),
+    cmt:(it.picked||[]).filter(p=>p!==ri).map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join(''),
     notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
     return `<div class="ritem">${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
@@ -1677,6 +1679,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <button class="stylebtn" style="${styleCSS({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU})};align-self:flex-start" data-a="dzstyle">Aa Default comment style</button></div>
   <div class="card"><b>Photos</b><div class="muted">Photo size in the report</div>${seg('photo',Object.entries(PHOTO).map(([k,v])=>[k,`${v.label}<small>${v.sub}</small>`]))}
    ${seg('beside',[['false','Photos below text'],['true','Photos beside text']])}</div>
+  <div class="card"><b>Comments and the item heading</b><div class="muted">Beside saves space: the first comment starts on the heading line and wraps under it.</div>${seg('runin',[['false','Comment under the heading'],['true','Comment beside the heading']])}</div>
   <div class="card"><b>Layout of each item</b><div class="muted">Order things print in. Use ↑ to move a part up.</div>
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
    <div class="muted">Always-in-report comments &amp; photos (default; each section can change it in Edit templates)</div>${seg('refsPos',[['top','Above the comments'],['bottom','Below the comments']])}
@@ -3527,14 +3530,15 @@ async function exportWord(insp){
     for(const it of s.items){
       body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
       if(D.unrated||hasContent(it)){
-      const r=RMAP[it.rating];
+      const r=RMAP[it.rating],RI=runIn(it,D);
       const B={
         head:()=>[new Paragraph({spacing:{before:200,after:80},keepNext:true,border:{bottom:HAIR},children:[new TextRun(hsRun(it.name,IH,INK,Z(24))),
-          ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[])]}),
+          ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
+          ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:60},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:40},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
         mat:()=>(it.mat||[]).length?[new Paragraph({spacing:{after:80},children:[new TextRun({text:'Material / type: ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.mat.join(', '),size:Z(20)})]})]:[],
-        cmt:()=>(it.picked||[]).map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]})),
+        cmt:()=>(it.picked||[]).filter(p=>p!==RI).map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]})),
         notes:()=>lines(it.notes),
         photos:async()=>await photoGrid(it.photos||[])};
       if(D.beside&&(it.photos||[]).length){
