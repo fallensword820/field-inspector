@@ -2,7 +2,8 @@
 // It is a separate app at /field-inspector/beta/: its own data (database, settings), its own offline cache and its own home-screen icon,
 // so testing it never touches the live app or its data. The live app (./docs) is only rebuilt by build.mjs, after approval.
 import fs from 'fs';
-let app=fs.readFileSync('src/app.html','utf8').replace("/*SIGN_GS*/''",()=>JSON.stringify(fs.readFileSync('src/signing.gs','utf8')).replace(/<\//g,'<\\/'));
+import {execSync} from 'child_process';
+let app=fs.readFileSync('src/app.html','utf8').replace("/*SIGN_GS*/''",()=>JSON.stringify(fs.readFileSync('src/signing.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*APP_BUILD*/{v:'dev',t:0}",()=>JSON.stringify({v:'1.'+execSync('git rev-list --count HEAD').toString().trim()+' test',t:Date.now()}));
 const sub=(a,b)=>{if(!app.includes(a))throw new Error('beta build: not found: '+a);app=app.split(a).join(typeof b==='function'?b():b)};
 sub("indexedDB.open('field-inspector',","indexedDB.open('field-inspector-beta',");
 sub("localStorage.getItem('fi_'","localStorage.getItem('fib_'");sub("localStorage.setItem('fi_'","localStorage.setItem('fib_'");
