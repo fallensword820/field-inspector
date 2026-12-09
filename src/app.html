@@ -100,8 +100,13 @@ textarea{min-height:70px;resize:vertical}
 @media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
 .chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
 .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
-.picked{display:flex;flex-direction:column;gap:8px}
-.pk{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface-2)}
+.picked{display:flex;flex-direction:column;gap:18px;margin-top:14px}
+.pk{display:flex;flex-direction:column;gap:6px;border:4px solid #000;border-radius:12px;padding:12px 8px 8px;background:var(--surface);position:relative;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pk{border-color:var(--ink)}}
+:root[data-theme="dark"] .pk{border-color:var(--ink)}
+.pknum{position:absolute;top:-13px;left:10px;background:#000;color:#fff;border-radius:11px;font-size:12px;font-weight:700;padding:2px 9px;line-height:1.4}
+.pklblcur{font:inherit;font-size:13px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.pkplus{font:inherit;font-weight:700;font-size:16px;min-width:40px;min-height:36px;border:1px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:8px;cursor:pointer}
 .pk textarea{min-height:0;background:var(--surface);font-weight:500}
 div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .pkbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -716,8 +721,8 @@ const linkA=(l,txt)=>`<a class="codelink" href="${esc(l.u)}" target="_blank" rel
 /* Default comment (c.def, one per item, set in the template): pre-selected on new inspections and removed (auto) when another comment is picked */
 const defPick=ti=>(ti.comments||[]).map(cm).filter(c=>c.def&&c.t).slice(0,1).map(c=>({id:uid(),text:c.t,...sty(c),...(c.label?{label:c.label}:{}),auto:true}));
 const dropAuto=it=>{it.picked=(it.picked||[]).filter(p=>!p.auto)};
-const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:[],mats:ti.mats?[...ti.mats]:undefined,comments:[...(ti.comments||[])]});
-const newSection=(ts,name)=>({id:uid(),name:name||ts.name,base:ts.name,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))});
+const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:[],mats:ti.mats?[...ti.mats]:undefined,locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
+const newSection=(ts,name)=>({id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))});
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
 const MATS={
  'Driveway':['Concrete','Asphalt','Gravel','Pavers','Dirt'],
@@ -790,6 +795,11 @@ const MATS={
  'Panel location & clearance':['100 amp','150 amp','200 amp']
 };
 const matsOf=it=>it.mats||MATS[itemBase(it)]||MATS[it.name]||[];
+/* Location tags (Jacob 2026-12-09): optional, per item; the list comes from the item, else its section, else the standard list */
+const LOC0=['North','South','East','West','1st Floor','2nd Floor','Basement'];
+const secOfItem=it=>(S.insp&&S.insp.sections.find(s=>s.items.includes(it)))||{};
+const locsOf=it=>it.locs||secOfItem(it).locs||LOC0;
+const locTxt=it=>(it.loc||[]).length?' ('+it.loc.join(', ')+')':'';
 const itemBase=it=>it.base||it.name.replace(/\s+\d+$/,'');
 const baseName=s=>s.base||s.name.replace(/\s+\d+$/,'');
 
@@ -1355,10 +1365,21 @@ async function vInspection(){
   </main>`;
 }
 
+function locChips(it){const list=locsOf(it),sel=it.loc||[],edit=S.locEdit===it.id;
+  return `<span class="muted" style="align-self:center;font-weight:600">&#128205; Location:</span>`+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'locdel':'loc'}" data-item="${it.id}" data-v="${esc(o)}">${esc(o)}${edit?' &times;':''}</button>`).join('')+
+   `<button type="button" class="qchip add" data-a="locadd" data-item="${it.id}" aria-label="Add a location tag">+</button>${list.length?`<button type="button" class="qchip add" data-a="locedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}`}
+/* Save an item's location tag list to the item, the inspection's template copy and the saved template */
+async function locApply(it,fn){it.locs=fn([...locsOf(it)]);
+  const base=baseName(secOfItem(it).name?secOfItem(it):{name:''});
+  const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.locs=[...it.locs];return true}};
+  inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
 function matChips(it){const list=matsOf(it),sel=it.mat||[],edit=S.matEdit===it.id;
   return `<span class="muted" style="align-self:center;font-weight:600">Material / type:</span>`+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'matdel':'mat'}" data-item="${it.id}" data-v="${esc(o)}">${esc(o)}${edit?' &times;':''}</button>`).join('')+
    `<button type="button" class="qchip add" data-a="matadd" data-item="${it.id}" aria-label="Add a material option">+</button>${list.length?`<button type="button" class="qchip add" data-a="matedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}`}
 /* Update an item's material options here, in the inspection's template copy, and in the saved template */
+function promptText(label,ph='',note=''){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<form class="dialog"><label class="f">${esc(label)}<input type="text" placeholder="${esc(ph)}"></label>${note?`<div class="muted">${esc(note)}</div>`:''}<div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add</button></div></form>`;
+  document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();o.remove();res(ip.value)}})}
 async function matApply(it,fn){it.mats=fn([...matsOf(it)]);
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
@@ -1470,14 +1491,15 @@ async function vSection(){
     parts.push(`<div class="card item r-${kindOf(it)}" id="it_${it.id}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
      <div class="row"><h3 class="grow">${esc(it.name)}${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
+     <div class="qchips" id="lc_${it.id}">${locChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
      ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div>${S.lbls.length?`<div class="lblside" role="group" aria-label="Label for the next comment"><div class="h">Label for the next comment</div>${S.lbls.map((l,li)=>`<button type="button" class="lbl${(S.arm||{})[it.id]===l.k?' on':''}" style="${styleCSS(l)}" data-a="armlbl" data-item="${it.id}" data-k="${esc(l.k)}" aria-pressed="${(S.arm||{})[it.id]===l.k}">${esc(l.name)}</button>`).join('')}<button type="button" class="lbl nol${(S.arm||{})[it.id]?'':' on'}" data-a="armlbl" data-item="${it.id}" data-k="">No label</button></div>`:''}</div>
       <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default comment<select data-defc="${it.id}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label></details>`:''}
-     ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
+     ${(it.picked||[]).length?`<div class="picked">${it.picked.map((p,pn)=>`<div class="pk"><span class="pknum">${pn+1}</span>
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
-       ${S.lbls.length?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
-       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}<span class="grow"></span>
+       ${S.lbls.length&&(S.pkOpen||{})[p.id]?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
+       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}${S.lbls.length?(()=>{const cl=S.lbls.find(l=>l.k===p.label),op=(S.pkOpen||{})[p.id];return `${cl?`<button type="button" class="pklblcur" style="${styleCSS(cl)}" data-a="pklblx" data-pk="${p.id}" title="Change label">${esc(cl.name)}</button>`:''}<button type="button" class="pkplus" data-a="pklblx" data-pk="${p.id}" aria-expanded="${!!op}" aria-label="${op?'Hide labels':'Show labels'}" title="${op?'Hide labels':cl?'Change label':'Add a label'}">${op?'&minus;':'+'}</button>`})():''}<span class="grow"></span>
        <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div></div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
      <div class="row" style="gap:6px"><button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button><span class="grow"></span>${micBtn('nt_'+it.id,'Talk notes')}</div>
@@ -1632,7 +1654,7 @@ function bandHTML(text,D,h,sec){h=h||D.secHead||H0;if(sec&&isBlankH(h))return ''
 const runIn=(it,D)=>D.runin&&!D._re&&(it.picked||[]).length?it.picked[0]:null;
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D);
   const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
-  const B={head:`<div class="rhead"${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name)}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
+  const B={head:`<div class="rhead"${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
     mat:(it.mat||[]).length?`<div class="rmat"><b>Material / type:</b> ${esc(it.mat.join(', '))}</div>`:'',
     cmt:(it.picked||[]).filter(p=>p!==ri).map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join(''),
     notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
@@ -1642,7 +1664,7 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=r
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s,D){
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
-      rows+=`<tr><th>${esc(it.name)}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(it.mat||[]).length?`<div>${esc(it.mat.join(', '))}</div>`:''}${(it.picked||[]).map(p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`).join('')}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(it.mat||[]).length?`<div>${esc(it.mat.join(', '))}</div>`:''}${(it.picked||[]).map(p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`).join('')}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     return bandHTML(s.name,D,secHS(s,D),1)+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
   const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
@@ -1842,7 +1864,7 @@ function vTplEditSync(){
   <details class="card cmts" data-det="tlbl"${OPEN.has('tlbl')?' open':''}><summary>Comment labels (${labelsOf(t).length})</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
    ${labelsOf(t).map((l,li)=>`<div class="tplitem" style="gap:6px"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS(l)};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" aria-label="Remove label">&times;</button></div>`).join('')}
-   <div class="row"><button class="btn small grow" data-a="tladd">+ Add a label</button>${Array.isArray(t.labels)?'<button class="btn small grow" data-a="tlreset">Use the standard labels</button>':''}</div></div></details>
+   <div class="row"><button class="btn small grow" data-a="tladd">+ Add a label</button><button class="btn small grow" data-a="tlfrom">&#8646; Copy labels from another template</button>${Array.isArray(t.labels)?'<button class="btn small grow" data-a="tlreset">Use the standard labels</button>':''}</div></div></details>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">Select words, then pick a font, a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
    <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
@@ -1859,8 +1881,10 @@ function vTplEditSync(){
   ${t.sections.map((s,si)=>`<div class="tplsec edsec" style="--sc:${edCol(si)}"><div class="edsecno">Section ${si+1} of ${t.sections.length}</div>
     <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
     <label class="muted" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;align-items:center;font-size:13px;margin:-2px 0 4px 4px"><input type="checkbox" data-ttable="${si}" ${s.table?'checked':''}> Print as a table (item on the left, answer on the right)</label>
+    <label class="f" style="font-size:13px;margin:0 0 4px 4px">&#128205; Location tags for this section (separate with commas, blank = ${LOC0.join(', ')})<input type="text" id="tsl_${s.id}" data-tsloc="${si}" value="${esc((s.locs||[]).join(', '))}" placeholder="${esc(LOC0.join(', '))}" style="font-size:14px"></label>
     ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
     ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">Material / type options (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>
+      <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
       <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment.</div>
       ${(it.comments||[]).map((c,ci)=>`<div class="tcbox"><div class="tcbar"><button class="mini" data-a="tcdef" data-k="${si}:${ii}:${ci}" aria-label="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}" aria-pressed="${!!c.def}" title="Default comment: pre-selected on new reports" style="${c.def?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">${c.def?'&#9733;':'&#9734;'}</button><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button><span class="tclbls" role="group" aria-label="Label">${labelsOf(S.tpl).map(l=>`<button type="button" class="lbl tclbl${c.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="tclbl" data-k="${si}:${ii}:${ci}" data-l="${esc(l.k)}" aria-pressed="${c.label===l.k}">${esc(l.name)}</button>`).join('')}</span></div>
         <textarea id="tc_${it.id}_${ci}" rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-tc="${si}:${ii}:${ci}" style="${styleCSS(c)}">${esc(c.t)}</textarea></div>`).join('')}
@@ -3355,7 +3379,7 @@ function findItem(id){for(const s of S.insp.sections)for(const it of s.items)if(
 function addCopy(base){
   const secs=S.insp.sections;const same=secs.map((s,i)=>[s,i]).filter(([s])=>baseName(s)===base);
   const lib=(S.insp.library||[]).find(s=>s.name===base);
-  const src=lib||(same.length?{name:base,items:same[0][0].items.map(i=>({name:i.name,comments:i.comments}))}:{name:base,items:[]});
+  const src=lib||(same.length?{name:base,items:same[0][0].items.map(i=>({name:i.name,comments:i.comments,mats:i.mats,locs:i.locs})),locs:same[0][0].locs}:{name:base,items:[]});
   if(same.length===1&&same[0][0].name===base)same[0][0].name=base+' 1';
   let n=same.length+1;while(secs.some(s=>s.name===`${base} ${n}`))n++;
   const ns=newSection(src,`${base} ${n}`);ns.base=base;
@@ -3597,7 +3621,7 @@ async function exportWord(insp){
       if(D.unrated||hasContent(it)){
       const r=RMAP[it.rating],RI=runIn(it,D);
       const B={
-        head:()=>[new Paragraph({spacing:{before:200,after:80},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),children:[new TextRun(hsRun(it.name,IH,INK,Z(24))),
+        head:()=>[new Paragraph({spacing:{before:200,after:80},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,Z(24))),
           ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
           ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:60},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
@@ -4019,6 +4043,11 @@ $app.addEventListener('click',async e=>{
     document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=ip.value.trim();o.remove();if(!v)return;
       await matApply(it,l=>l.includes(v)?l:[...l,v]);it.mat=[...new Set([...(it.mat||[]),v])];await saveInsp();document.getElementById('mt_'+it.id).innerHTML=matChips(it);toast(`"${v}" added`)};break}
+  case 'loc':{const it=findItem(b.dataset.item),v=b.dataset.v;it.loc=it.loc||[];it.loc=it.loc.includes(v)?it.loc.filter(x=>x!==v):[...it.loc,v];await saveInsp();document.getElementById('lc_'+it.id).innerHTML=locChips(it);break}
+  case 'locedit':{const prev=S.locEdit;S.locEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('lc_'+id))document.getElementById('lc_'+id).innerHTML=locChips(findItem(id));break}
+  case 'locdel':{const it=findItem(b.dataset.item),v=b.dataset.v;await locApply(it,l=>l.filter(x=>x!==v));it.loc=(it.loc||[]).filter(x=>x!==v);await saveInsp();document.getElementById('lc_'+it.id).innerHTML=locChips(it);break}
+  case 'locadd':{const it=findItem(b.dataset.item);const v=((await promptText(`New location tag for ${itemBase(it)}`,'e.g. Northeast corner','Saved to your template for this item, so it shows on every future inspection.'))||'').trim();if(!v)break;
+    await locApply(it,l=>l.includes(v)?l:[...l,v]);it.loc=[...new Set([...(it.loc||[]),v])];await saveInsp();document.getElementById('lc_'+it.id).innerHTML=locChips(it);toast(`"${v}" added`);break}
   case 'secedit':S.secEdit=!S.secEdit;render();break;
   case 'secup':{const x=S.insp.sections,k=+b.dataset.ix;if(k>0){[x[k-1],x[k]]=[x[k],x[k-1]];await saveInsp();await rerender()}break}
   case 'seccopy':{const k=+b.dataset.ix,s=S.insp.sections[k];if(!s)break;const ix=addCopy(baseName(s));await saveInsp();await rerender();toast(`Added ${S.insp.sections[ix].name}`);break}
@@ -4028,7 +4057,7 @@ $app.addEventListener('click',async e=>{
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){same[0].name=base+' 1';same[0].base=base}
     let n=same.length+1;while(s.items.some(x=>x.name===`${base} ${n}`))n++;
-    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[]))}),name:`${base} ${n}`,base};
+    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,locs:it.locs}),name:`${base} ${n}`,base};
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
   case 'delitem':{if(!(await ask(`Remove "${findItem(b.dataset.item).name}" and its rating, comments and photos from this inspection?`,'Remove')))return;const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
@@ -4235,6 +4264,17 @@ $app.addEventListener('click',async e=>{
   case 'tiup':{const x=S.tpl.sections[+b.dataset.si].items,i=+b.dataset.ii;if(i>0){[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
   case 'tsdel':if(await ask(`Delete the section "${S.tpl.sections[+b.dataset.si].name}" and its items?`)){S.tpl.sections.splice(+b.dataset.si,1);render()}break;
   case 'tidel':S.tpl.sections[+b.dataset.si].items.splice(+b.dataset.ii,1);render();break;
+  case 'tlfrom':{const others=(await DB.all('templates')).filter(x=>x.id!==S.tpl.id&&x.id!==RE_TPL).sort((x,y)=>x.name.localeCompare(y.name));if(!others.length){toast('No other templates');break}
+    const pick=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+      o.innerHTML=`<div class="dialog"><b>Copy labels from another template</b><div class="muted">Pick a template. Add puts its labels after yours (labels with the same name are skipped). Replace swaps all of yours for its labels.</div>
+       <div style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto">${others.map((x,xi)=>`<div class="tplsec" style="gap:6px"><b>${esc(x.name)}</b><div class="row" style="gap:4px;flex-wrap:wrap">${labelsOf(x).map(l=>`<span class="lbl" style="${styleCSS(l)};min-height:30px;display:inline-flex;align-items:center;padding:2px 8px">${esc(l.name)}</span>`).join('')}</div>
+        <div class="row"><button type="button" class="btn small grow" data-tf="${xi}" data-m="add">+ Add to mine</button><button type="button" class="btn small grow" data-tf="${xi}" data-m="rep">Replace mine</button></div></div>`).join('')}</div>
+       <button type="button" class="btn" data-x>Cancel</button></div>`;
+      document.body.appendChild(o);o.addEventListener('click',e=>{const t=e.target.closest('[data-tf],[data-x]');if(!t&&e.target!==o)return;o.remove();res(t&&t.dataset.tf!=null?{t:others[+t.dataset.tf],m:t.dataset.m}:null)})});
+    if(!pick)break;const src=labelsOf(pick.t).map(x=>({...x}));OPEN.add('tlbl');
+    if(pick.m==='rep'){if(!(await ask(`Replace all your labels with the ${src.length} labels from "${pick.t.name}"? Comments already labeled keep their look.`,'Replace')))break;S.tpl.labels=src}
+    else{const L=labelsOf(S.tpl).map(x=>({...x})),have=new Set(L.map(x=>x.name.trim().toLowerCase())),ks=new Set(L.map(x=>x.k));let n=0;for(const x of src){if(have.has(x.name.trim().toLowerCase()))continue;if(ks.has(x.k))x.k='l'+uid();L.push(x);n++}S.tpl.labels=L;toast(n?`Added ${n} label${n===1?'':'s'}. Tap Save template to keep them.`:'You already have all of those labels')}
+    await rerender();break}
   case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':case 'tlreset':{const L=S.tpl.labels=labelsOf(S.tpl).map(x=>({...x})),li=+b.dataset.li;OPEN.add('tlbl');
     if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;L.push({k:'l'+uid(),name:'New label',...sty(r)})}
     else if(a==='tldel'){if(!(await ask(`Remove the "${L[li].name}" label? Comments already labeled keep their look.`,'Remove')))break;L.splice(li,1)}
@@ -4246,7 +4286,8 @@ $app.addEventListener('click',async e=>{
     const box=b.closest('.lblside');if(box)box.querySelectorAll('[data-a="armlbl"]').forEach(x=>{const on=(x.dataset.k||'')===(S.arm[b.dataset.item]||'');x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});break}
   case 'pklbl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk),l=(S.lbls||[])[+b.dataset.li];if(!p||!l)break;
     if(p.label===l.k){Object.assign(p,sty({}));delete p.label}else{Object.assign(p,sty(l));p.label=l.k}
-    await saveInsp();await rerender();break}
+    if(S.pkOpen)delete S.pkOpen[p.id];await saveInsp();await rerender();break}
+  case 'pklblx':{S.pkOpen=S.pkOpen||{};S.pkOpen[b.dataset.pk]=!S.pkOpen[b.dataset.pk];await rerender();break}
   case 'tplsave':if(S.tpl.locked){toast('This master is locked');break}S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Template saved');back();break;
   case 'cmtlib':S.libq='';go('cmtlib');break;
   case 'pinlock':if(await ask('Lock this device? The PIN is needed to open the app again here. Nothing is deleted.','Lock',false)){localSet('pinok','');location.reload()}break;
@@ -4330,6 +4371,8 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.tplname!==undefined)S.tpl.name=t.value;
   else if(d.tlbl!==undefined){S.tpl.labels=labelsOf(S.tpl).map(x=>({...x}));S.tpl.labels[+d.tlbl].name=t.value}
   else if(d.tsec)S.tpl.sections[+d.tsec].name=t.value;
+  else if(d.tsloc!==undefined){const v=t.value.split(',').map(x=>x.trim()).filter(Boolean);if(v.length)S.tpl.sections[+d.tsloc].locs=v;else delete S.tpl.sections[+d.tsloc].locs}
+  else if(d.tiloc){const [si,ii]=d.tiloc.split(':').map(Number),v=t.value.split(',').map(x=>x.trim()).filter(Boolean),ti=S.tpl.sections[si].items[ii];if(v.length)ti.locs=v;else delete ti.locs}
   else if(d.tmat){const [si,ii]=d.tmat.split(':').map(Number);S.tpl.sections[si].items[ii].mats=t.value.split(',').map(x=>x.trim()).filter(Boolean)}
   else if(d.tc){const [si,ii,ci]=d.tc.split(':').map(Number);S.tpl.sections[si].items[ii].comments[ci].t=t.value}
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}

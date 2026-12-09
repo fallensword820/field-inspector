@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 2:22 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 2:27 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -106,8 +106,13 @@ textarea{min-height:70px;resize:vertical}
 @media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
 .chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
 .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
-.picked{display:flex;flex-direction:column;gap:8px}
-.pk{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface-2)}
+.picked{display:flex;flex-direction:column;gap:18px;margin-top:14px}
+.pk{display:flex;flex-direction:column;gap:6px;border:4px solid #000;border-radius:12px;padding:12px 8px 8px;background:var(--surface);position:relative;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pk{border-color:var(--ink)}}
+:root[data-theme="dark"] .pk{border-color:var(--ink)}
+.pknum{position:absolute;top:-13px;left:10px;background:#000;color:#fff;border-radius:11px;font-size:12px;font-weight:700;padding:2px 9px;line-height:1.4}
+.pklblcur{font:inherit;font-size:13px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.pkplus{font:inherit;font-weight:700;font-size:16px;min-width:40px;min-height:36px;border:1px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:8px;cursor:pointer}
 .pk textarea{min-height:0;background:var(--surface);font-weight:500}
 div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .pkbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -1205,7 +1210,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.205 test","t":1796844159121};
+const APP_BUILD={"v":"1.206 test","t":1796844437365};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1497,10 +1502,10 @@ async function vSection(){
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
      ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div>${S.lbls.length?`<div class="lblside" role="group" aria-label="Label for the next comment"><div class="h">Label for the next comment</div>${S.lbls.map((l,li)=>`<button type="button" class="lbl${(S.arm||{})[it.id]===l.k?' on':''}" style="${styleCSS(l)}" data-a="armlbl" data-item="${it.id}" data-k="${esc(l.k)}" aria-pressed="${(S.arm||{})[it.id]===l.k}">${esc(l.name)}</button>`).join('')}<button type="button" class="lbl nol${(S.arm||{})[it.id]?'':' on'}" data-a="armlbl" data-item="${it.id}" data-k="">No label</button></div>`:''}</div>
       <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default comment<select data-defc="${it.id}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label></details>`:''}
-     ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
+     ${(it.picked||[]).length?`<div class="picked">${it.picked.map((p,pn)=>`<div class="pk"><span class="pknum">${pn+1}</span>
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
-       ${S.lbls.length?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
-       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}<span class="grow"></span>
+       ${S.lbls.length&&(S.pkOpen||{})[p.id]?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
+       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}${S.lbls.length?(()=>{const cl=S.lbls.find(l=>l.k===p.label),op=(S.pkOpen||{})[p.id];return `${cl?`<button type="button" class="pklblcur" style="${styleCSS(cl)}" data-a="pklblx" data-pk="${p.id}" title="Change label">${esc(cl.name)}</button>`:''}<button type="button" class="pkplus" data-a="pklblx" data-pk="${p.id}" aria-expanded="${!!op}" aria-label="${op?'Hide labels':'Show labels'}" title="${op?'Hide labels':cl?'Change label':'Add a label'}">${op?'&minus;':'+'}</button>`})():''}<span class="grow"></span>
        <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div></div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
      <div class="row" style="gap:6px"><button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button><span class="grow"></span>${micBtn('nt_'+it.id,'Talk notes')}</div>
@@ -4287,7 +4292,8 @@ $app.addEventListener('click',async e=>{
     const box=b.closest('.lblside');if(box)box.querySelectorAll('[data-a="armlbl"]').forEach(x=>{const on=(x.dataset.k||'')===(S.arm[b.dataset.item]||'');x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});break}
   case 'pklbl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk),l=(S.lbls||[])[+b.dataset.li];if(!p||!l)break;
     if(p.label===l.k){Object.assign(p,sty({}));delete p.label}else{Object.assign(p,sty(l));p.label=l.k}
-    await saveInsp();await rerender();break}
+    if(S.pkOpen)delete S.pkOpen[p.id];await saveInsp();await rerender();break}
+  case 'pklblx':{S.pkOpen=S.pkOpen||{};S.pkOpen[b.dataset.pk]=!S.pkOpen[b.dataset.pk];await rerender();break}
   case 'tplsave':if(S.tpl.locked){toast('This master is locked');break}S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Template saved');back();break;
   case 'cmtlib':S.libq='';go('cmtlib');break;
   case 'pinlock':if(await ask('Lock this device? The PIN is needed to open the app again here. Nothing is deleted.','Lock',false)){localSet('pinok','');location.reload()}break;
