@@ -62,6 +62,7 @@ async function betaSeed(force){
       mk(10,30,9,0,2,['svc-home','demo-svc-septic'],'lost',{lostWhy:'Deal fell through',lostAt:H-25*D}),mk(11,21,0,1,3,['svc-home'],'booked',{bookedAt:H-20*D}),mk(12,12,1,2,0,['svc-home','svc-sewer'],'open',{follows:[H-8*D]}),
       mk(13,6,2,4,-1,['svc-home','svc-radon'],'open'),mk(14,4,3,5,4,['svc-home'],'open'),mk(15,1,4,6,1,['svc-home','svc-radon'],'open'),mk(16,9,5,7,2,['svc-pd'],'lost',{lostWhy:'Price',lostAt:H-2*D})];
     qs.push({...mk(17,0,6,8,5,['svc-home'],'open'),sentAt:0,createdAt:H-2*36e5,updatedAt:H-2*36e5});
+    qs.forEach((q,k)=>{q.loan=['Conventional','FHA','VA','Cash','Conventional','USDA'][k%6]});
     for(const q of qs){q.total=q.services.reduce((a,x)=>a+x.price,0);if(q.status==='booked')q.bookedTotal=q.total;await put('quotes',q)}}
   /* a filled-in septic inspection, to see the septic report */
   if(force||!(await DB.get('inspections','demo-insp-septic'))){const st=await DB.get('templates','tpl-septic');if(st){const secs=st.sections.map(x=>newSection(x));
