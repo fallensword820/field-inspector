@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 2:13 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 2:18 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1200,7 +1200,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.203 test","t":1796843605009};
+const APP_BUILD={"v":"1.204 test","t":1796843885019};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1848,7 +1848,7 @@ function vTplEditSync(){
   <details class="card cmts" data-det="tlbl"${OPEN.has('tlbl')?' open':''}><summary>Comment labels (${labelsOf(t).length})</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
    ${labelsOf(t).map((l,li)=>`<div class="tplitem" style="gap:6px"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS(l)};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" aria-label="Remove label">&times;</button></div>`).join('')}
-   <div class="row"><button class="btn small grow" data-a="tladd">+ Add a label</button>${Array.isArray(t.labels)?'<button class="btn small grow" data-a="tlreset">Use the standard labels</button>':''}</div></div></details>
+   <div class="row"><button class="btn small grow" data-a="tladd">+ Add a label</button><button class="btn small grow" data-a="tlfrom">&#8646; Copy labels from another template</button>${Array.isArray(t.labels)?'<button class="btn small grow" data-a="tlreset">Use the standard labels</button>':''}</div></div></details>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">Select words, then pick a font, a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
    <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
@@ -4241,6 +4241,17 @@ $app.addEventListener('click',async e=>{
   case 'tiup':{const x=S.tpl.sections[+b.dataset.si].items,i=+b.dataset.ii;if(i>0){[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
   case 'tsdel':if(await ask(`Delete the section "${S.tpl.sections[+b.dataset.si].name}" and its items?`)){S.tpl.sections.splice(+b.dataset.si,1);render()}break;
   case 'tidel':S.tpl.sections[+b.dataset.si].items.splice(+b.dataset.ii,1);render();break;
+  case 'tlfrom':{const others=(await DB.all('templates')).filter(x=>x.id!==S.tpl.id&&x.id!==RE_TPL).sort((x,y)=>x.name.localeCompare(y.name));if(!others.length){toast('No other templates');break}
+    const pick=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+      o.innerHTML=`<div class="dialog"><b>Copy labels from another template</b><div class="muted">Pick a template. Add puts its labels after yours (labels with the same name are skipped). Replace swaps all of yours for its labels.</div>
+       <div style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto">${others.map((x,xi)=>`<div class="tplsec" style="gap:6px"><b>${esc(x.name)}</b><div class="row" style="gap:4px;flex-wrap:wrap">${labelsOf(x).map(l=>`<span class="lbl" style="${styleCSS(l)};min-height:30px;display:inline-flex;align-items:center;padding:2px 8px">${esc(l.name)}</span>`).join('')}</div>
+        <div class="row"><button type="button" class="btn small grow" data-tf="${xi}" data-m="add">+ Add to mine</button><button type="button" class="btn small grow" data-tf="${xi}" data-m="rep">Replace mine</button></div></div>`).join('')}</div>
+       <button type="button" class="btn" data-x>Cancel</button></div>`;
+      document.body.appendChild(o);o.addEventListener('click',e=>{const t=e.target.closest('[data-tf],[data-x]');if(!t&&e.target!==o)return;o.remove();res(t&&t.dataset.tf!=null?{t:others[+t.dataset.tf],m:t.dataset.m}:null)})});
+    if(!pick)break;const src=labelsOf(pick.t).map(x=>({...x}));OPEN.add('tlbl');
+    if(pick.m==='rep'){if(!(await ask(`Replace all your labels with the ${src.length} labels from "${pick.t.name}"? Comments already labeled keep their look.`,'Replace')))break;S.tpl.labels=src}
+    else{const L=labelsOf(S.tpl).map(x=>({...x})),have=new Set(L.map(x=>x.name.trim().toLowerCase())),ks=new Set(L.map(x=>x.k));let n=0;for(const x of src){if(have.has(x.name.trim().toLowerCase()))continue;if(ks.has(x.k))x.k='l'+uid();L.push(x);n++}S.tpl.labels=L;toast(n?`Added ${n} label${n===1?'':'s'}. Tap Save template to keep them.`:'You already have all of those labels')}
+    await rerender();break}
   case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':case 'tlreset':{const L=S.tpl.labels=labelsOf(S.tpl).map(x=>({...x})),li=+b.dataset.li;OPEN.add('tlbl');
     if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;L.push({k:'l'+uid(),name:'New label',...sty(r)})}
     else if(a==='tldel'){if(!(await ask(`Remove the "${L[li].name}" label? Comments already labeled keep their look.`,'Remove')))break;L.splice(li,1)}
