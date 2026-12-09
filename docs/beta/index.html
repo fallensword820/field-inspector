@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 5:33 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 5:46 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -226,6 +226,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .sumpick{display:flex;gap:10px;align-items:flex-start;margin:6px 0;min-height:44px;cursor:pointer;font-weight:400}
 .sumpick input{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--accent)}
 .sumpick.off>div{opacity:.45;text-decoration:line-through}
+.sumpick.std{cursor:default}.sumpick.std>div{text-decoration:none}.stdmark{width:22px;flex:none;text-align:center;color:var(--ink-2)}
 .report tr.sumout>td:first-child{opacity:.45}
 #pdfroot{display:none}
 .cvrow{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:6px}
@@ -329,7 +330,11 @@ const KCOL={red:'D',darkred:'D',orange:'M',gold:'M',green:'S'},KRANK={D:3,M:2,S:
 /* What an item counts as: NI/NP button, an older S/M/D rating, else the most serious comment color (red = defect, orange or gold = maintenance, green = satisfactory). */
 /* Summary choices (per inspection): a picked comment with nosum, or an item with nosumN (its notes), is left out of the
    summary only; it still prints in its own section. An item whose comments and notes are all unchecked drops out of the summary. */
-const sumPicked=it=>(it.picked||[]).filter(p=>!p.nosum);
+/* Standard (default, ★) comments never go in the summary (Jacob 2026-12-09). Every other comment starts checked or unchecked by its
+   label, set in Report settings (REP.sumLbl[labelKey or 'none']===false means unchecked); p.nosum true/false is a choice made in the preview. */
+const isStdPick=(it,p)=>!!p.auto||(it.comments||[]).some(c=>{c=cm(c);return c.def&&c.t===p.text});
+const sumOn=(it,p)=>isStdPick(it,p)?false:p.nosum!==undefined?!p.nosum:(REP.sumLbl||{})[p.label||'none']!==false;
+const sumPicked=it=>(it.picked||[]).filter(p=>sumOn(it,p));
 const sumNotes=it=>it.notes&&!it.nosumN?it.notes:'';
 const inSum=it=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it).length>0||!!sumNotes(it).trim();
 function kindOf(it){if(it.rating)return it.rating;let k='';for(const p of it.picked||[]){const x=KCOL[p.color||''];if(x&&(!k||KRANK[x]>KRANK[k]))k=x}return k}
@@ -1219,7 +1224,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.77 test","t":1796855619258};
+const APP_BUILD={"v":"1.79 test","t":1796856369327};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1769,7 +1774,7 @@ async function vReport(){
   const addr=(s,it)=>i.sections.indexOf(s)+':'+s.items.indexOf(it);let nOn=0,nAll=0;
   const sumRow=(key,on,inner)=>{nAll++;if(on)nOn++;return `<label class="sumpick${on?'':' off'}"><input type="checkbox" data-sumon="${key}" ${on?'checked':''} aria-label="Put this in the summary">${inner}</label>`};
   let sum='';for(const [s,it] of flagged){const a=addr(s,it),out=!inSum(it);
-    const rows=(it.picked||[]).map((p,pi)=>sumRow(a+':'+pi,!p.nosum,`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
+    const rows=(it.picked||[]).map((p,pi)=>isStdPick(it,p)?`<div class="sumpick off std"><span class="stdmark" title="Standard comment">&#9733;</span><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div></div>`:sumRow(a+':'+pi,sumOn(it,p),`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
     sum+=`<tr class="${out?'sumout':''}"><td><span class="pill ${RMAP[kindOf(it)].cls}">${RMAP[kindOf(it)].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name)}</b>${out?' <span class="muted">(not in the summary)</span>':''}${rows}</td></tr>`}
   const D=await designOf(i),OV=await overviewOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
@@ -1780,7 +1785,7 @@ async function vReport(){
   ${D.ovOn&&D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
-  ${flagged.length?`<div class="banner" style="margin:0 0 8px">Uncheck a comment to leave it out of the summary. It still prints in its own section of the report. <b>${nOn} of ${nAll}</b> in the summary.</div><div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
+  ${flagged.length?`<div class="banner" style="margin:0 0 8px">Uncheck a comment to leave it out of the summary. It still prints in its own section of the report. <b>${nOn} of ${nAll}</b> in the summary. &#9733; Standard comments never go in the summary. <button class="linkbtn" data-a="repset">Which labels start checked</button></div><div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
   ${i.notes?`<h4>General notes</h4><div style="white-space:pre-wrap">${esc(i.notes)}</div>`:''}
   </div><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${body}</div>
   ${await (async()=>{const RC=await reportRcpts(i,D);if(!RC)return '';let x=`<h4>Receipt in the report (${esc((RCPOS({sections:i.sections}).find(o=>o[0]===RC.pos)||['','At the end'])[1].toLowerCase())})</h4>`;for(const id of RC.ids)x+=await receiptHTML(RC.j,id);return x})()}</main>`;
@@ -1938,7 +1943,9 @@ function vTplEditSync(){
   ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</fieldset></div>
   <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100vh - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main>`;
 }
-function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
+async function vRepSet(){const LB=new Map();for(const l of LBL0())LB.set(l.k,l);for(const t of await DB.all('templates'))for(const l of labelsOf(t))if(!LB.has(l.k))LB.set(l.k,l);
+  const SL=REP.sumLbl||{},sumRow=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600">${esc(name)}</span><div class="seg" style="display:flex;flex-direction:row;min-width:220px"><button type="button" class="${SL[k]!==false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="1" style="flex:1">Checked</button><button type="button" class="${SL[k]===false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="0" style="flex:1">Unchecked</button></div></div>`;
+  const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
   return topbar('Report settings')+`<main><div class="muted">These appear on the cover and overview page of every Word report.</div>
   <div class="card"><b>Company logo</b><div class="muted">Prints above the cover photo. Choose its size and the cover layout in Edit templates, then Report design &amp; layout.</div>
    <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:60px;max-width:180px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label>${REP.logo?'<button class="btn small" data-a="logodel">Remove</button>':''}</div>
@@ -1947,6 +1954,9 @@ function vRepSet(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
   <div class="card"><b>Delete PIN</b><div class="muted">Deleting an inspection asks for this PIN, on every device.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
    <div class="row">${REP.delPin?'<span class="muted" style="align-self:center">&#10003; PIN is set</span><button class="btn grow" data-a="delpinchg">Change PIN</button>':'<button class="btn grow primary" data-a="delpinnew">Create PIN</button>'}</div></div>
+  <div class="card"><b>Summary: which comments start checked</b><div class="muted">On each report preview (View report), every comment in the summary has a checkbox. Here you choose how each label starts. You can still check or uncheck any comment on any inspection. Unchecked comments still print in their own section.</div>
+   ${[...LB.values()].map(l=>sumRow(l.k,l.name,styleCSS(l))).join('')}${sumRow('none','Comments with no label','')}
+   <div class="row" style="align-items:center;gap:8px"><span class="grow" style="padding:6px 8px;font-weight:600">&#9733; Standard (default) comments</span><span class="muted">Never in the summary</span></div></div>
   <div class="card"><b>Overview page</b><label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
   <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label></div>
   <div class="card"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
@@ -4402,6 +4412,7 @@ $app.addEventListener('click',async e=>{
   case 'docfdel':{const d=S.insp.docs[+b.dataset.ix],f=d.files[+b.dataset.fi];if(!(await ask(`Remove ${f.name||'this file'}?`,'Remove')))break;for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);d.files.splice(+b.dataset.fi,1);await saveInsp();await rerender();break}
   case 'docdel':{const d=S.insp.docs[+b.dataset.ix];if(!(await ask(`Delete "${d.title||'this item'}" and its files?`,'Delete')))break;for(const f of d.files||[])for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);S.insp.docs.splice(+b.dataset.ix,1);await saveInsp();await rerender();break}
   case 'docpages':{const d=S.insp.docs[+b.dataset.ix];let ok=0,bad=0;for(const f of d.files||[])if(/pdf/.test(f.type||'')&&!(f.pages&&f.pages.length)){if(await docMakePages(f))ok++;else bad++}await saveInsp();await rerender();toast(bad?'Could not read this PDF. It may be damaged or password protected.':'PDF pages added to the report');break}
+  case 'sumlbl':{REP.sumLbl={...(REP.sumLbl||{})};if(b.dataset.v==='1')delete REP.sumLbl[b.dataset.k];else REP.sumLbl[b.dataset.k]=false;await saveRepNow();await rerender();toast('Saved. New choices apply to comments you haven\'t checked or unchecked by hand.');break}
   case 'agxadd':{REP.agreements=REP.agreements||[];REP.agreements.push({id:'ag-'+uid(),name:'',text:REP.agreement,svcs:[]});saveRepSoon();await rerender();toast('Added. It starts as a copy of the standard agreement.');break}
   case 'agxsvc':{const a=REP.agreements[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.agreements)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
   case 'agxdel':{const a=REP.agreements[+b.dataset.ix];if(!(await ask(`Delete "${a.name||'this agreement'}"? Agreements clients already signed keep their wording.`,'Delete')))break;REP.agreements.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
@@ -4615,7 +4626,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
   if(t.id==='importFile'&&t.files[0]){await importFile(t.files[0]);t.value='';return}
   if(t.dataset.sumon!==undefined){const [si,ii,pi]=t.dataset.sumon.split(':'),it=S.insp.sections[+si].items[+ii];
-    if(pi==='n'){if(t.checked)delete it.nosumN;else it.nosumN=true}else{const p=it.picked[+pi];if(t.checked)delete p.nosum;else p.nosum=true}
+    if(pi==='n'){if(t.checked)delete it.nosumN;else it.nosumN=true}else{const p=it.picked[+pi];p.nosum=!t.checked}
     await saveInsp();await rerender();toast(t.checked?'Back in the summary':'Left out of the summary (still in its section)');return}
   if(t.dataset.refon!==undefined){const s=S.insp.sections[S.sec];s.refs[+t.dataset.refon].off=!t.checked;await saveInsp();await rerender();return}
   if(t.dataset.oref!==undefined&&t.files.length){const o=S.tpl.overview=S.tpl.overview||{};o.refs=o.refs||[];
