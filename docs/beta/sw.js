@@ -1,4 +1,4 @@
-const C='fib-mxghqhh8';const FILES=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","vendor/docx.js","vendor/pdf.min.js","vendor/pdf.worker.min.js","refs/grading.jpg","refs/master-cmts.json","refs/vegetation.jpg"];
+const C='fib-mxghs794';const FILES=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","vendor/docx.js","vendor/pdf.min.js","vendor/pdf.worker.min.js","refs/grading.jpg","refs/master-cmts.json","refs/vegetation.jpg"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('fib-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
