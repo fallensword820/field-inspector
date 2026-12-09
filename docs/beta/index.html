@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 5:24 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 5:31 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -223,6 +223,10 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .report .rp{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:6px}
 .report .rp img{width:100%;border-radius:4px}
 .tblwrap{overflow-x:auto}
+.sumpick{display:flex;gap:10px;align-items:flex-start;margin:6px 0;min-height:44px;cursor:pointer;font-weight:400}
+.sumpick input{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--accent)}
+.sumpick.off>div{opacity:.45;text-decoration:line-through}
+.report tr.sumout>td:first-child{opacity:.45}
 #pdfroot{display:none}
 .cvrow{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:6px}
 .plogo{display:block;margin:0 auto 10px;max-width:60%;object-fit:contain}.pcimg.big{max-height:5.6in}
@@ -323,6 +327,11 @@ const RBTN=RATINGS.filter(r=>r.k==='NI'||r.k==='NP');
 const RSHOW=st=>RATINGS.filter(r=>!(r.k==='NI'||r.k==='NP')||st.c[r.k]);
 const KCOL={red:'D',darkred:'D',orange:'M',gold:'M',green:'S'},KRANK={D:3,M:2,S:1};
 /* What an item counts as: NI/NP button, an older S/M/D rating, else the most serious comment color (red = defect, orange or gold = maintenance, green = satisfactory). */
+/* Summary choices (per inspection): a picked comment with nosum, or an item with nosumN (its notes), is left out of the
+   summary only; it still prints in its own section. An item whose comments and notes are all unchecked drops out of the summary. */
+const sumPicked=it=>(it.picked||[]).filter(p=>!p.nosum);
+const sumNotes=it=>it.notes&&!it.nosumN?it.notes:'';
+const inSum=it=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it).length>0||!!sumNotes(it).trim();
 function kindOf(it){if(it.rating)return it.rating;let k='';for(const p of it.picked||[]){const x=KCOL[p.color||''];if(x&&(!k||KRANK[x]>KRANK[k]))k=x}return k}
 const isDone=it=>!!(it.rating||(it.picked||[]).length||(it.notes||'').trim()||(it.photos||[]).length||(it.mat||[]).length);
 /* Comment text colors (v = on-screen token, hex = Word) and highlight colors (k = Word highlight name) */
@@ -1210,7 +1219,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.212 test","t":1796855057772};
+const APP_BUILD={"v":"1.76 test","t":1796855479670};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1757,7 +1766,11 @@ async function vReport(){
   const imgs=async ids=>{if(!ids||!ids.length)return '';const a=[];for(const p of ids)a.push(`<img alt="" src="${await photoURL(p)}">`);return `<div class="rp">${a.join('')}</div>`};
   const flagged=[];for(const s of i.sections)for(const it of s.items){const k=kindOf(it);if(k==='D'||k==='M')flagged.push([s,it])}
   flagged.sort((a,b)=>(kindOf(a[1])==='D'?0:1)-(kindOf(b[1])==='D'?0:1));
-  let sum='';for(const [s,it] of flagged)sum+=`<tr><td><span class="pill ${RMAP[kindOf(it)].cls}">${RMAP[kindOf(it)].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name)}</b><br>${styledHTML(it)}</td></tr>`;
+  const addr=(s,it)=>i.sections.indexOf(s)+':'+s.items.indexOf(it);let nOn=0,nAll=0;
+  const sumRow=(key,on,inner)=>{nAll++;if(on)nOn++;return `<label class="sumpick${on?'':' off'}"><input type="checkbox" data-sumon="${key}" ${on?'checked':''} aria-label="Put this in the summary">${inner}</label>`};
+  let sum='';for(const [s,it] of flagged){const a=addr(s,it),out=!inSum(it);
+    const rows=(it.picked||[]).map((p,pi)=>sumRow(a+':'+pi,!p.nosum,`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
+    sum+=`<tr class="${out?'sumout':''}"><td><span class="pill ${RMAP[kindOf(it)].cls}">${RMAP[kindOf(it)].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name)}</b>${out?' <span class="muted">(not in the summary)</span>':''}${rows}</td></tr>`}
   const D=await designOf(i),OV=await overviewOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
@@ -1767,7 +1780,7 @@ async function vReport(){
   ${D.ovOn&&D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
-  ${flagged.length?`<div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
+  ${flagged.length?`<div class="banner" style="margin:0 0 8px">Uncheck a comment to leave it out of the summary. It still prints in its own section of the report. <b>${nOn} of ${nAll}</b> in the summary.</div><div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
   ${i.notes?`<h4>General notes</h4><div style="white-space:pre-wrap">${esc(i.notes)}</div>`:''}
   </div><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${body}</div>
   ${await (async()=>{const RC=await reportRcpts(i,D);if(!RC)return '';let x=`<h4>Receipt in the report (${esc((RCPOS({sections:i.sections}).find(o=>o[0]===RC.pos)||['','At the end'])[1].toLowerCase())})</h4>`;for(const id of RC.ids)x+=await receiptHTML(RC.j,id);return x})()}</main>`;
@@ -3733,10 +3746,10 @@ async function exportWord(insp){
   const SA=sumAt(insp,D),sumBlock=async()=>{
   if(D.summary){body.push(band('Summary',{pageBreakBefore:body.length>0}),P(RSHOW(st).map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
   for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){
-    const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);
+    const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);
     if(!list.length)continue;
     body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:`${title} (${list.length})`,color:COL[rk]})]}));
-    for(const [s,it] of list)body.push(new Paragraph({bullet:{level:0},spacing:{after:80},children:[new TextRun({text:`${s.name}: ${it.name}. `,bold:true}),...(it.picked||[]).map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),new TextRun((it.notes||'').replace(/\n/g,' '))]}));
+    for(const [s,it] of list)body.push(new Paragraph({bullet:{level:0},spacing:{after:80},children:[new TextRun({text:`${s.name}: ${it.name}. `,bold:true}),...sumPicked(it).map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),new TextRun(sumNotes(it).replace(/\n/g,' '))]}));
   }
   }
   if(insp.notes){body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:'General notes',color:NAVY})]}),...lines(insp.notes))}
@@ -3877,8 +3890,8 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   const contact=[insp_&&`Inspector: ${insp_}`,licOf(insp_)&&`License #${licOf(insp_)}`,REP.phone,REP.email,REP.website].filter(Boolean);
   let h=D.coverOn?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
   const sumH=async()=>{let h='';
-  if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk)list.push([s,it]);if(!list.length)continue;
-      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name)}.</b> ${(it.picked||[]).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>`).join(' ')} ${esc((it.notes||'').replace(/\n/g,' '))}</li>`).join('')}</ul>`}
+  if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);if(!list.length)continue;
+      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name)}.</b> ${sumPicked(it).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
     h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RSHOW(st).map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
       ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
   else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;
@@ -4590,6 +4603,9 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
   if(t.id==='importFile'&&t.files[0]){await importFile(t.files[0]);t.value='';return}
+  if(t.dataset.sumon!==undefined){const [si,ii,pi]=t.dataset.sumon.split(':'),it=S.insp.sections[+si].items[+ii];
+    if(pi==='n'){if(t.checked)delete it.nosumN;else it.nosumN=true}else{const p=it.picked[+pi];if(t.checked)delete p.nosum;else p.nosum=true}
+    await saveInsp();await rerender();toast(t.checked?'Back in the summary':'Left out of the summary (still in its section)');return}
   if(t.dataset.refon!==undefined){const s=S.insp.sections[S.sec];s.refs[+t.dataset.refon].off=!t.checked;await saveInsp();await rerender();return}
   if(t.dataset.oref!==undefined&&t.files.length){const o=S.tpl.overview=S.tpl.overview||{};o.refs=o.refs||[];
     for(const f of t.files){const blob=await shrinkImage(f,1600,0.8);const id='ref-'+uid();await DB.put('photos',{id,blob,ref:true});o.refs.push({pid:id,caption:''})}
