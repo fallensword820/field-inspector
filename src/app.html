@@ -1482,7 +1482,9 @@ async function vInfo(){return topbar('Property & client')+`<main>${await coverCa
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
 const isLight=h=>{const n=parseInt(h,16),r=n>>16,g=(n>>8)&255,b=n&255;return (r*299+g*587+b*114)/1000>160};
-const barOf=(h,D)=>h&&h.bg==='none'?null:((h&&h.bg)||D.accent);
+const barOf=(h,D)=>h&&h.bg==='none'?null:((h&&h.bg&&h.bg!=='blank'&&h.bg)||D.accent);
+/* Blank (Jacob 2026-12-09): a section heading set to Blank prints nothing and takes no space; his own header photos carry the section name. */
+const isBlankH=h=>!!(h&&h.bg==='blank');
 const DCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['6D4C41','Brown'],['C55A11','Orange']];
 const BLOCKS={head:'Item name',mat:'Material / type',cmt:'Comments',notes:'Extra notes',photos:'Photos'};
 const PHOTO={S:{per:3,w:200,h:160,label:'Small',sub:'3 per row'},M:{per:2,w:300,h:240,label:'Medium',sub:'2 per row'},L:{per:1,w:560,h:420,label:'Large',sub:'1 per row'}};
@@ -1599,7 +1601,7 @@ const headPids=(s,D)=>{const off=s.hphoto===false,b=baseName(s);return {l:off?nu
 const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
 const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
 const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||(it.mat||[]).length;
-function bandHTML(text,D,h){h=h||D.secHead||H0;const a='#'+D.accent,bg=barOf(h,D);
+function bandHTML(text,D,h,sec){h=h||D.secHead||H0;if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
   if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
   const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
 /* D.runin (Jacob 2026-12-08): the first comment starts on the heading line, right after the item name, and wraps under it. */
@@ -1618,7 +1620,7 @@ async function sectionHTML(s,D){
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
       rows+=`<tr><th>${esc(it.name)}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(it.mat||[]).length?`<div>${esc(it.mat.join(', '))}</div>`:''}${(it.picked||[]).map(p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`).join('')}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
-    return bandHTML(s.name,D,secHS(s,D))+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
+    return bandHTML(s.name,D,secHS(s,D),1)+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
   const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}${(await Promise.all(alp.map(async x=>`<div style="text-align:${x.align};margin:6px 0"><figure style="display:inline-block;margin:0;max-width:${Math.round(100/PHOTO[D.photo].per)}%;text-align:center"><img src="${await photoURL(x.pid)}" alt="" style="max-width:100%"><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure></div>`))).join('')}</div>`}
   const take=async k=>{const l=G[k];delete G[k];return mk(l)};
@@ -1629,7 +1631,7 @@ async function sectionHTML(s,D){
   if(HP.l||HP.r){const im=async(pid,al)=>`<div style="flex:1;min-width:0;text-align:${al}">${pid?`<img alt="" src="${await photoURL(pid)}" style="max-width:100%;max-height:${hz.h}px;border-radius:4px">`:''}</div>`;
     head=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">${await im(HP.l,'left')}${await im(HP.c,'center')}${await im(HP.r,'right')}</div>`}
   else if(HP.c)head=`<div style="text-align:center;margin:0 0 10px"><img alt="" src="${await photoURL(HP.c)}" style="max-width:${Math.round(hz.w/6.4)}%;max-height:${hz.h}px;border-radius:4px"></div>`;
-  return bandHTML(s.name,D,secHS(s,D))+head+rtop+items+rbot}
+  return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot}
 /* Sample photo for the layout preview */
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
 function vDesign(){const t=S.tpl,D=designFrom(t);
@@ -1806,7 +1808,7 @@ function vTplEditSync(){
    <button class="btn" data-a="design">Report design &amp; layout (colors, text size, summary, preview)</button>
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button></div>
    <div class="muted" style="margin-top:4px">Heading styles for the whole template (each section can have its own below)</div>
-   <div class="row"><button class="stylebtn grow" data-a="hsedit" data-k="secHead" style="${(()=>{const D=designFrom(t),bg=barOf(D.secHead,D);return hsCSS(D.secHead,bg&&!isLight(bg)?'#fff':'')+(bg?`background:#${bg};`:'')})()}">Aa Section headings &amp; background</button><button class="stylebtn grow" data-a="hsedit" data-k="itemHead" style="${hsCSS(designFrom(t).itemHead,'')}">Aa Item headings</button></div></div>
+   <div class="row"><button class="stylebtn grow" data-a="hsedit" data-k="secHead" style="${(()=>{const D=designFrom(t),bg=barOf(D.secHead,D);return hsCSS(D.secHead,bg&&!isLight(bg)?'#fff':'')+(bg?`background:#${bg};`:'')})()}">Aa Section headings &amp; background${isBlankH(designFrom(t).secHead)?' (Blank)':''}</button><button class="stylebtn grow" data-a="hsedit" data-k="itemHead" style="${hsCSS(designFrom(t).itemHead,'')}">Aa Item headings</button></div></div>
   <details class="card cmts" data-det="tlbl"${OPEN.has('tlbl')?' open':''}><summary>Comment labels (${labelsOf(t).length})</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
    ${labelsOf(t).map((l,li)=>`<div class="tplitem" style="gap:6px"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS(l)};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" aria-label="Remove label">&times;</button></div>`).join('')}
@@ -3271,7 +3273,7 @@ function styleDialog(cur,{title='Style: size, bold, underline, color & highlight
   o.innerHTML=`<form class="dialog"><b>${esc(title)}</b>
    <div class="ctext" data-prev style="padding:8px;border-radius:8px;border:1px solid var(--line)">${esc(text||'Sample comment text')}</div>
    <div class="swrow"><button type="button" class="hlbtn" data-bold style="font-weight:800;min-width:64px">B Bold</button><button type="button" class="hlbtn" data-under style="text-decoration:underline;min-width:64px">U Underline</button></div>
-   ${bg?`<div class="muted">Heading background (the bar behind the heading)</div>${palRow('bg','bg','',`<button type="button" class="hlbtn" data-bg="">Template color</button><button type="button" class="hlbtn" data-bg="none">None</button>`)}`:''}
+   ${bg?`<div class="muted">Heading background (the bar behind the heading)</div>${palRow('bg','bg','',`<button type="button" class="hlbtn" data-bg="">Template color</button><button type="button" class="hlbtn" data-bg="none">None</button><button type="button" class="hlbtn" data-bg="blank" title="No heading at all: the section name is not printed and takes no space">Blank</button>`)}<div class="muted" data-blanknote style="font-size:12.5px" hidden>Blank: the section name is not printed and takes no space in the report. Use it when your own header photo shows the section.</div>`:''}
    ${fonts?`<div class="muted">Font</div><div class="swrow">${FONTS.map(f=>`<button type="button" class="hlbtn" data-font="${esc(f)}" style="${f?`font-family:'${f}'`:''}">${f||'Report default'}</button>`).join('')}</div>`:''}
    <div class="muted">Text size</div><div class="swrow">${Object.entries(SZ).map(([k,v])=>`<button type="button" class="hlbtn" data-sz="${k}" style="font-size:${Math.round(13*v.k)}px">${v.l}</button>`).join('')}</div>
    <div class="muted">Text color</div>${palRow('text','col','',`<button type="button" class="sw" style="background:var(--ink)" data-col="" aria-label="Default (black)" title="Default (black)"></button>`)}
@@ -3282,7 +3284,7 @@ function styleDialog(cur,{title='Style: size, bold, underline, color & highlight
   const paint=()=>{o.querySelector('[data-prev]').setAttribute('style','padding:8px;border-radius:8px;border:1px solid var(--line);'+styleCSS({color,hl,b:bo,u:un,sz}));
     o.querySelectorAll('[data-sz]').forEach(x=>x.classList.toggle('on',x.dataset.sz===sz));o.querySelectorAll('[data-font]').forEach(x=>x.classList.toggle('on',x.dataset.font===font));
     if(fonts)o.querySelector('[data-prev]').style.fontFamily=font?`'${font}',sans-serif`:'';
-    if(bg){o.querySelectorAll('[data-bg]').forEach(x=>x.classList.toggle('on',x.dataset.bg===bgc));const pv=o.querySelector('[data-prev]');const c=bgc==='none'?null:(bgc||bg);
+    if(bg){o.querySelectorAll('[data-bg]').forEach(x=>x.classList.toggle('on',x.dataset.bg===bgc));const pv=o.querySelector('[data-prev]');const c=bgc==='none'?null:bgc==='blank'?bg:(bgc||bg);o.querySelector('[data-blanknote]').hidden=bgc!=='blank';pv.style.opacity=bgc==='blank'?'.35':'';pv.style.textDecoration=bgc==='blank'?'line-through':'';
       pv.style.background=c?'#'+c:'';if(!color)pv.style.color=c&&!isLight(c)?'#fff':'';}
     o.querySelector('[data-bold]').classList.toggle('on',bo);o.querySelector('[data-under]').classList.toggle('on',un);
     o.querySelectorAll('[data-col]').forEach(x=>x.classList.toggle('on',x.dataset.col===color));o.querySelectorAll('[data-hl]').forEach(x=>x.classList.toggle('on',x.dataset.hl===hl))};paint();
@@ -3508,7 +3510,7 @@ async function exportWord(insp){
   const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
   /* ---- Sections ---- */
   for(const [six,s] of insp.sections.entries()){
-    body.push(band(s.name,{pageBreakBefore:secNP(s,D)&&body.length>0},secHS(s,D)));const IH=itemHS(s,D);
+    {const o={pageBreakBefore:secNP(s,D)&&body.length>0};body.push(isBlankH(secHS(s,D))?new Paragraph({...o,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}):band(s.name,o,secHS(s,D)))}const IH=itemHS(s,D);
     {const HP=headPids(s,D),z=HPH[D.hph||'M'];
      if(HP.l||HP.r){const cell=async(pid,al)=>{const ph=pid&&await DB.get('photos',pid);return new TableCell({width:{size:33,type:WidthType.PERCENTAGE},verticalAlign:VerticalAlign.CENTER,children:[new Paragraph({alignment:al,children:ph?[await fit(ph.blob,Math.min(z.w,200),z.h)]:[]})]})};
        body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[await cell(HP.l,AlignmentType.LEFT),await cell(HP.c,AlignmentType.CENTER),await cell(HP.r,AlignmentType.RIGHT)]})]}),new Paragraph({spacing:{after:120},children:[]}))}
