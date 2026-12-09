@@ -90,6 +90,13 @@ textarea{min-height:70px;resize:vertical}
 .rate.on.na{background:var(--na);border-color:var(--na);color:var(--surface)}
 .cmts summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);padding:4px 0;min-height:32px;display:flex;align-items:center}
 .chips{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.cmts>summary.cmtsum{list-style:none;display:flex;gap:10px;align-items:stretch;padding:0;margin:4px 0 6px;color:inherit;font-size:inherit}.cmtsum::-webkit-details-marker{display:none}
+.cmtbtn{flex:none;display:flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:10px;padding:12px 16px;font-weight:700;font-size:17px}.cmts[open] .car{display:inline-block;transform:rotate(180deg)}
+.isrch{flex:1;min-width:0;font-size:15px;margin:0}
+.cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0;max-height:min(460px,55vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);margin-top:0}
+.lblside{width:180px;flex:none;display:flex;flex-direction:column;gap:7px}.lblside .h{font-size:12.5px;color:var(--ink-2);font-weight:600}
+.lblside .lbl{padding:9px 8px;border-radius:9px}.lblside .lbl.on{outline:3px solid var(--accent);outline-offset:1px}.lblside .nol{color:var(--ink-2)}
+@media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
 .chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
 .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
 .picked{display:flex;flex-direction:column;gap:8px}
@@ -1179,7 +1186,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.171","t":1796781892360};
+const APP_BUILD={"v":"1.179","t":1796826129372};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1455,7 +1462,7 @@ async function vSection(){
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
-     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div>
+     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div>${S.lbls.length?`<div class="lblside" role="group" aria-label="Label for the next comment"><div class="h">Label for the next comment</div>${S.lbls.map((l,li)=>`<button type="button" class="lbl${(S.arm||{})[it.id]===l.k?' on':''}" style="${styleCSS(l)}" data-a="armlbl" data-item="${it.id}" data-k="${esc(l.k)}" aria-pressed="${(S.arm||{})[it.id]===l.k}">${esc(l.name)}</button>`).join('')}<button type="button" class="lbl nol${(S.arm||{})[it.id]?'':' on'}" data-a="armlbl" data-item="${it.id}" data-k="">No label</button></div>`:''}</div>
       <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default comment<select data-defc="${it.id}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label></details>`:''}
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
@@ -2725,26 +2732,30 @@ const billFile=(j,bid)=>`${j.date||today()} ${(j.address||'job').replace(/[^\w\-
 /* Receipt design (Settings): logo, color, titles and your own text. Same for every receipt and invoice. */
 const RCPT0={logo:true,logoSize:'M',accent:'#16324f',title:'INVOICE',titlePaid:'RECEIPT',addr:'',showContact:true,showLicense:true,extra:'',showProp:true,showInsp:true,showAgent:true,notes:'',payTo:'',thanks:'Thank you for your business.',terms:'',stamp:true};
 const rcOf=()=>({...RCPT0,...(REP.rcpt||{})});
+/* Text colors on invoices/receipts (Jacob 2026-12-09). '' = the normal color. */
+const RCTC=[['cName','Company name'],['cInfo','Address, phone and other lines under your name'],['cBody','Bill to, job details and amounts'],['cPay','How to pay'],['cNotes','Note under the amounts'],['cThanks','Thank-you line'],['cTerms','Small print']];
+const RCTPAL=['#000000','#5f6b77','#16324f','#0000ff','#1f5fa8','#2e7d4f','#b3261e','#c55a11','#6a3fa0','#9c6500'];
+const rcC=(R,k)=>/^#[0-9a-f]{6}$/i.test(R[k]||'')?R[k]:'';const rcS=(R,k)=>rcC(R,k)?`color:${rcC(R,k)};`:'';const rcW=(R,k,d)=>rcC(R,k)?rcC(R,k).slice(1).toUpperCase():d;
 const RCLOGO={S:45,M:70,L:100};
 const ml=t=>esc(t||'').replace(/\n/g,'<br>');
 async function receiptHTML(j,bid='main',o={}){const R=rcOf(),b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j),A=R.accent||'#16324f';
   const logo=R.logo&&REP.logo?await photoURL(REP.logo):'',lines=billLines(j,bid),tot=billTotal(j,bid),paid=billPaid(j,bid),due=billDue(j,bid),to=billTo(j,bid);
   const contact=[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ');
-  const inner=`<div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em">${esc(REP.company||REP.inspectorName||'')}</div>
-     <div class="pmuted" style="margin:0">${[R.addr&&ml(R.addr),R.showContact&&contact,R.showLicense&&jLic(j)&&'License '+esc(jLic(j)),R.extra&&ml(R.extra)].filter(Boolean).join('<br>')}</div></div>
+  const inner=`<div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
+     <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&ml(R.addr),R.showContact&&contact,R.showLicense&&jLic(j)&&'License '+esc(jLic(j)),R.extra&&ml(R.extra)].filter(Boolean).join('<br>')}</div></div>
     <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)}">${esc(billIsReceipt(j,bid)?R.titlePaid:R.title)}</div><div style="white-space:nowrap">No. ${esc(billNo(j,bid))}</div><div>${esc(new Date().toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
-   <table class="pkv" style="margin-top:14px"><tr><th>Bill to</th><td>${b?`<span class="pmuted" style="margin:0">${esc(billToLbl(b))}</span><br>`:''}${esc(to.name||'')}${to.addr?'<br>'+ml(to.addr):''}${to.phone?'<br>'+esc(to.phone):''}${to.email?'<br>'+esc(to.email):''}</td></tr>
+   <div style="${rcS(R,'cBody')}"><table class="pkv" style="margin-top:14px;${rcS(R,'cBody')}"><tr><th>Bill to</th><td>${b?`<span class="pmuted" style="margin:0">${esc(billToLbl(b))}</span><br>`:''}${esc(to.name||'')}${to.addr?'<br>'+ml(to.addr):''}${to.phone?'<br>'+esc(to.phone):''}${to.email?'<br>'+esc(to.email):''}</td></tr>
     ${R.showProp?`<tr><th>Property</th><td>${esc(addrOf(j))}</td></tr>`:''}${R.showInsp?`<tr><th>Inspection</th><td>${esc(longDay(j.date))}, ${esc(t12(j.start))}${ins?' · '+esc(ins.name):''}</td></tr>`:''}
     ${R.showAgent&&!b&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}</table>
-   <table class="rct"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${lines.map(l=>`<tr><td>${esc(l.n)}</td><td style="text-align:right">${money(l.v)}</td></tr>`).join('')||'<tr><td colspan="2" class="pmuted">Nothing on this invoice yet.</td></tr>'}</tbody>
+   <table class="rct" style="${rcS(R,'cBody')}"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead><tbody>${lines.map(l=>`<tr><td>${esc(l.n)}</td><td style="text-align:right">${money(l.v)}</td></tr>`).join('')||'<tr><td colspan="2" class="pmuted">Nothing on this invoice yet.</td></tr>'}</tbody>
     <tfoot><tr class="rtot"><td>Total</td><td style="text-align:right">${money(tot)}</td></tr>
      ${paid?`<tr><td>Paid${p.method?' by '+esc(p.method):''}${p.date?' on '+esc(fmtDate(p.date)):''}${p.note?' · '+esc(p.note):''}</td><td style="text-align:right">${money(-paid)}</td></tr>`:''}
-     <tr class="rtot"><td>Balance due</td><td style="text-align:right">${money(due)}</td></tr></tfoot></table>
+     <tr class="rtot"><td>Balance due</td><td style="text-align:right">${money(due)}</td></tr></tfoot></table></div>
    ${R.stamp&&tot?`<div class="rstamp ${due?'due':'ok'}">${due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL'}</div>`:''}
-   ${due&&R.payTo?`<div style="margin-top:16px"><b>How to pay</b><br>${ml(R.payTo)}</div>`:''}
-   ${R.notes?`<div style="margin-top:12px">${ml(R.notes)}</div>`:''}
-   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px">${ml(R.thanks)}</div>`:''}
-   ${R.terms?`<div class="pmuted" style="font-size:.8em;margin-top:12px">${ml(R.terms)}</div>`:''}`;
+   ${due&&R.payTo?`<div style="margin-top:16px;${rcS(R,'cPay')}"><b>How to pay</b><br>${ml(R.payTo)}</div>`:''}
+   ${R.notes?`<div style="margin-top:12px;${rcS(R,'cNotes')}">${ml(R.notes)}</div>`:''}
+   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px;${rcS(R,'cThanks')}">${ml(R.thanks)}</div>`:''}
+   ${R.terms?`<div class="pmuted" style="font-size:.8em;margin-top:12px;${rcS(R,'cTerms')}">${ml(R.terms)}</div>`:''}`;
   return o.inner?inner:`<div class="paper pdfdoc rcpt" style="font-size:11pt">${inner}</div>`}
 const rcptIds=j=>['main',...billsOf(j).map(b=>b.id)];
 async function vReceipt(){const j=S.job,ids=rcptIds(j),bid=ids.includes(S.rcptBill)?S.rcptBill:'main';
@@ -2764,20 +2775,21 @@ async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell
   const R=rcOf(),A=String(R.accent||'#16324f').replace('#','').toUpperCase(),MUTED='5F6B77',b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j);
   const tot=billTotal(j,bid),paid=billPaid(j,bid),due=billDue(j,bid),to=billTo(j,bid);
   const NB={style:BorderStyle.NONE,size:0,color:'FFFFFF'},NOB={top:NB,bottom:NB,left:NB,right:NB,insideHorizontal:NB,insideVertical:NB},HAIR={style:BorderStyle.SINGLE,size:4,color:'D5DBE2'};
-  const T=(t,o={})=>new TextRun({text:String(t),...o});
+  const BC=rcC(R,'cBody')?{color:rcW(R,'cBody')}:{};
+  const T=(t,o={})=>new TextRun({text:String(t),...BC,...o});
   const P=(runs,o={})=>new Paragraph({spacing:{after:40},...o,children:Array.isArray(runs)?runs:[T(runs)]});
   const multi=(t,o={},po={})=>String(t||'').split('\n').map(l=>P([T(l,o)],po));
   const cell=(children,w,o={})=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},margins:{top:70,bottom:70,left:110,right:110},children:children.length?children:[P('')],...o});
-  const left=[];
+  const left=[],IC=rcW(R,'cInfo',MUTED);
   if(R.logo&&REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let h=Math.round((RCLOGO[R.logoSize]||70)*.95),w=h*2;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>260){h=Math.round(h*260/w);w=260}}catch(e){}
     left.push(new Paragraph({spacing:{after:60},children:[new ImageRun({type:/png/.test(lg.blob.type)?'png':'jpg',data:await lg.blob.arrayBuffer(),transformation:{width:w,height:h}})]}))}}
-  left.push(P([T(REP.company||REP.inspectorName||'',{bold:true,size:28})]));
-  if(R.addr)left.push(...multi(R.addr,{size:18,color:MUTED}));
-  const ct=[REP.phone,REP.email,REP.website].filter(Boolean).join(' · ');if(R.showContact&&ct)left.push(P([T(ct,{size:18,color:MUTED})]));
-  if(R.showLicense&&jLic(j))left.push(P([T('License '+jLic(j),{size:18,color:MUTED})]));
-  if(R.extra)left.push(...multi(R.extra,{size:18,color:MUTED}));
+  left.push(P([T(REP.company||REP.inspectorName||'',{bold:true,size:28,color:rcW(R,'cName','1B2530')})]));
+  if(R.addr)left.push(...multi(R.addr,{size:18,color:IC}));
+  const ct=[REP.phone,REP.email,REP.website].filter(Boolean).join(' · ');if(R.showContact&&ct)left.push(P([T(ct,{size:18,color:IC})]));
+  if(R.showLicense&&jLic(j))left.push(P([T('License '+jLic(j),{size:18,color:IC})]));
+  if(R.extra)left.push(...multi(R.extra,{size:18,color:IC}));
   const RA={alignment:AlignmentType.RIGHT};
-  const right=[P([T(billIsReceipt(j,bid)?R.titlePaid:R.title,{bold:true,size:36,color:A})],RA),P('No. '+billNo(j,bid),RA),P(new Date().toLocaleDateString([],{dateStyle:'long'}),RA)];
+  const right=[P([T(billIsReceipt(j,bid)?R.titlePaid:R.title,{bold:true,size:36,color:A})],RA),P([T('No. '+billNo(j,bid),{color:'1B2530'})],RA),P([T(new Date().toLocaleDateString([],{dateStyle:'long'}),{color:'1B2530'})],RA)];
   const out=[new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,bottom:{style:BorderStyle.SINGLE,size:14,color:A}},rows:[new TableRow({children:[cell(left,62),cell(right,38)]})]}),P('',{spacing:{after:160}})];
   const th=t=>cell([P([T(t,{bold:true})])],24,{shading:{type:ShadingType.CLEAR,fill:'EEF1F4',color:'auto'}});
   const kv=[[ 'Bill to',[...(b?[P([T(billToLbl(b),{color:MUTED,size:18})])]:[]),P([T(to.name||'',{bold:true})]),...(to.addr?multi(to.addr):[]),...[to.phone,to.email].filter(Boolean).map(x=>P(x))]]];
@@ -2792,10 +2804,11 @@ async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell
   out.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{top:HAIR,bottom:HAIR,left:NB,right:NB,insideHorizontal:HAIR,insideVertical:NB},rows}));
   if(R.stamp&&tot){const col=due?'B3261E':'2E7D4F',bd={style:BorderStyle.SINGLE,size:18,color:col,space:4};
     out.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:320,after:200},children:[T(' '+(due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL')+' ',{bold:true,size:32,color:col,border:bd})]}))}
-  if(due&&R.payTo)out.push(P([T('How to pay',{bold:true})],{spacing:{before:200,after:40}}),...multi(R.payTo));
-  if(R.notes)out.push(P('',{spacing:{after:80}}),...multi(R.notes));
-  if(R.thanks)out.push(...multi(R.thanks,{color:MUTED},{alignment:AlignmentType.CENTER,spacing:{before:240,after:40}}));
-  if(R.terms)out.push(P('',{spacing:{after:80}}),...multi(R.terms,{size:16,color:MUTED}));
+  const PC=rcW(R,'cPay','1B2530'),NC=rcW(R,'cNotes','1B2530');
+  if(due&&R.payTo)out.push(P([T('How to pay',{bold:true,color:PC})],{spacing:{before:200,after:40}}),...multi(R.payTo,{color:PC}));
+  if(R.notes)out.push(P('',{spacing:{after:80}}),...multi(R.notes,{color:NC}));
+  if(R.thanks)out.push(...multi(R.thanks,{color:rcW(R,'cThanks',MUTED)},{alignment:AlignmentType.CENTER,spacing:{before:240,after:40}}));
+  if(R.terms)out.push(P('',{spacing:{after:80}}),...multi(R.terms,{size:16,color:rcW(R,'cTerms',MUTED)}));
   return out}
 async function exportRcptWord(j,bid){try{await loadDocx()}catch(e){toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer}=window.docx;
@@ -2862,6 +2875,8 @@ async function vRcptSet(){const R=rcOf(),j=S.rcJob||RC_SAMPLE(),bid=S.rcJob&&rcp
    ${R.logo?`<div class="seg">${[['S','Small'],['M','Medium'],['L','Large']].map(([k,l])=>`<button class="${R.logoSize===k?'on':''}" data-a="o-rcv" data-k="logoSize" data-v="${k}">${l}</button>`).join('')}</div>`:''}</div>
   <div class="card"><b>Color</b><div class="muted">Title and the line under the top</div>
    <div class="swrow">${cols.map(c=>`<button class="sw${R.accent===c?' on':''}" style="background:${c}" data-a="o-rcv" data-k="accent" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-rc="accent" value="${esc(R.accent)}"></label></div></div>
+  <div class="card"><b>Text colors</b><div class="muted">Pick a color for each part of the invoice. The first circle is the normal color.</div>
+   ${RCTC.map(([k,l])=>`<div style="margin-top:8px"><div style="font-size:14px;font-weight:600;${rcS(R,k)}">${l}</div><div class="swrow"><button class="sw${rcC(R,k)?'':' on'}" style="background:var(--surface);border:2px dashed var(--line)" data-a="o-rcv" data-k="${k}" data-v="" aria-label="Normal color" title="Normal color"></button>${RCTPAL.map(c=>`<button class="sw${rcC(R,k).toLowerCase()===c?' on':''}" style="background:${c}" data-a="o-rcv" data-k="${k}" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-rc="${k}" value="${esc(rcC(R,k)||'#000000')}"></label></div></div>`).join('')}</div>
   <div class="card"><b>Titles</b><div class="grid2">${tx('title','When money is owed','INVOICE')}${tx('titlePaid','When paid in full','RECEIPT')}</div></div>
   <div class="card"><b>Your business</b><div class="muted">Company name, phone, email and website come from Report settings. License numbers come from each inspector in Office settings.</div>
    ${tx('addr','Mailing address','123 Main St\nAnytown, IN 46000',2)}${ck('showContact','Show phone, email and website')}${ck('showLicense','Show license number')}
@@ -3158,7 +3173,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
   if(d.icolor!==undefined){await saveOff();await rerender();return}
   if(d.ocx!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[],cx:true}).cx=t.checked;await rerender();return}
-  if(d.rc!==undefined){REP.rcpt={...rcOf(),[d.rc]:t.type==='checkbox'?t.checked:t.value};saveRepSoon();if(t.type==='checkbox'&&d.rc==='logo')await rerender();else rcPrevSoon();return}
+  if(d.rc!==undefined){REP.rcpt={...rcOf(),[d.rc]:t.type==='checkbox'?t.checked:t.value};saveRepSoon();if((t.type==='checkbox'&&d.rc==='logo')||(t.type==='color'&&d.rc!=='accent'))await rerender();else rcPrevSoon();return}
   if(d.rin!==undefined&&S.job){const j=S.job;if(d.rin==='main'){if(t.checked)delete j.rcptOff;else j.rcptOff=true}else{const x=billsOf(j).find(y=>y.id===d.rin);if(x)x.inReport=t.checked}S.jobDirty=true;return}
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}
@@ -4002,7 +4017,8 @@ $app.addEventListener('click',async e=>{
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;s.name=n;await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
     const ix=it.picked.findIndex(p=>p.text===c.t);
-    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);it.picked.push({id:uid(),text:c.t,...sty(c)});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
+    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);it.picked.push({id:uid(),text:c.t,...sty(c),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
     await saveInsp();await rerender();break}
   case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -4185,6 +4201,8 @@ $app.addEventListener('click',async e=>{
     else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name});if(!r)break;Object.assign(L[li],sty(r))}
     else delete S.tpl.labels;
     await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
+  case 'armlbl':{S.arm=S.arm||{};const k=b.dataset.k;if(!k||S.arm[b.dataset.item]===k)delete S.arm[b.dataset.item];else S.arm[b.dataset.item]=k;
+    const box=b.closest('.lblside');if(box)box.querySelectorAll('[data-a="armlbl"]').forEach(x=>{const on=(x.dataset.k||'')===(S.arm[b.dataset.item]||'');x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});break}
   case 'pklbl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk),l=(S.lbls||[])[+b.dataset.li];if(!p||!l)break;
     if(p.label===l.k){Object.assign(p,sty({}));delete p.label}else{Object.assign(p,sty(l));p.label=l.k}
     await saveInsp();await rerender();break}
@@ -4250,6 +4268,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.docf!==undefined){const x=(S.insp.docs||[])[+d.ix];if(x){x[d.docf]=t.value;saveInspSoon()}return}
   if(d.dzt!==undefined){const D=designFrom(S.tpl);D[d.dzt]=t.value;S.tpl.design=D;return}
   if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(agText(S.agIds||['std']),S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
+  if(d.isearch!==undefined){const q=t.value.trim().toLowerCase(),det=t.closest('details');if(q&&det)det.open=true;if(det)for(const ch of det.querySelectorAll('.chips .chip'))ch.style.display=!q||ch.textContent.toLowerCase().includes(q)?'':'none';return}
   if(d.csearch!==undefined){S.csq={id:S.insp.sections[S.sec].id,q:t.value};filterCmts(t.value);return}
   if(d.tsearch!==undefined){tplSearch(+d.tsearch,t.value);return}
   if(S.view==='tpl')tplPreviewSoon();
@@ -4318,6 +4337,8 @@ $app.addEventListener('change',async e=>{const t=e.target;
     for(const f of t.files){const blob=await shrinkImage(f);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});it.photos.push(id)}
     await saveInsp();const y=scrollY;await render();scrollTo(0,y);}
 });
+$app.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.isrch'))e.preventDefault()},true);
+$app.addEventListener('keyup',e=>{if(e.target.classList&&e.target.classList.contains('isrch')&&(e.key===' '||e.key==='Enter'))e.preventDefault()},true);
 $app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det)}},true);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden){await saveInsp();if(Sync.on()&&Sync.waiting)Sync.run()}});
 
