@@ -83,6 +83,13 @@ textarea{min-height:70px;resize:vertical}
 .rate.on.na{background:var(--na);border-color:var(--na);color:var(--surface)}
 .cmts summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);padding:4px 0;min-height:32px;display:flex;align-items:center}
 .chips{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.cmts>summary.cmtsum{list-style:none;display:flex;gap:10px;align-items:stretch;padding:0;margin:4px 0 6px;color:inherit;font-size:inherit}.cmtsum::-webkit-details-marker{display:none}
+.cmtbtn{flex:none;display:flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:10px;padding:12px 16px;font-weight:700;font-size:17px}.cmts[open] .car{display:inline-block;transform:rotate(180deg)}
+.isrch{flex:1;min-width:0;font-size:15px;margin:0}
+.cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0}
+.lblside{width:180px;flex:none;display:flex;flex-direction:column;gap:7px;position:sticky;top:70px;margin-top:4px}.lblside .h{font-size:12.5px;color:var(--ink-2);font-weight:600}
+.lblside .lbl{padding:9px 8px;border-radius:9px}.lblside .lbl.on{outline:3px solid var(--accent);outline-offset:1px}.lblside .nol{color:var(--ink-2)}
+@media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
 .chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
 .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
 .picked{display:flex;flex-direction:column;gap:8px}
@@ -1448,7 +1455,7 @@ async function vSection(){
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
-     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary>Comments (${it.comments.length})</summary><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div>
+     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${orderComments(it.comments).map(([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`}).join('')}</div>${S.lbls.length?`<div class="lblside" role="group" aria-label="Label for the next comment"><div class="h">Label for the next comment</div>${S.lbls.map((l,li)=>`<button type="button" class="lbl${(S.arm||{})[it.id]===l.k?' on':''}" style="${styleCSS(l)}" data-a="armlbl" data-item="${it.id}" data-k="${esc(l.k)}" aria-pressed="${(S.arm||{})[it.id]===l.k}">${esc(l.name)}</button>`).join('')}<button type="button" class="lbl nol${(S.arm||{})[it.id]?'':' on'}" data-a="armlbl" data-item="${it.id}" data-k="">No label</button></div>`:''}</div>
       <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default comment<select data-defc="${it.id}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label></details>`:''}
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map(p=>`<div class="pk">
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
@@ -4003,7 +4010,8 @@ $app.addEventListener('click',async e=>{
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;s.name=n;await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
     const ix=it.picked.findIndex(p=>p.text===c.t);
-    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);it.picked.push({id:uid(),text:c.t,...sty(c)});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
+    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);it.picked.push({id:uid(),text:c.t,...sty(c),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
     await saveInsp();await rerender();break}
   case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -4186,6 +4194,8 @@ $app.addEventListener('click',async e=>{
     else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name});if(!r)break;Object.assign(L[li],sty(r))}
     else delete S.tpl.labels;
     await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
+  case 'armlbl':{S.arm=S.arm||{};const k=b.dataset.k;if(!k||S.arm[b.dataset.item]===k)delete S.arm[b.dataset.item];else S.arm[b.dataset.item]=k;
+    const box=b.closest('.lblside');if(box)box.querySelectorAll('[data-a="armlbl"]').forEach(x=>{const on=(x.dataset.k||'')===(S.arm[b.dataset.item]||'');x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});break}
   case 'pklbl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk),l=(S.lbls||[])[+b.dataset.li];if(!p||!l)break;
     if(p.label===l.k){Object.assign(p,sty({}));delete p.label}else{Object.assign(p,sty(l));p.label=l.k}
     await saveInsp();await rerender();break}
@@ -4251,6 +4261,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.docf!==undefined){const x=(S.insp.docs||[])[+d.ix];if(x){x[d.docf]=t.value;saveInspSoon()}return}
   if(d.dzt!==undefined){const D=designFrom(S.tpl);D[d.dzt]=t.value;S.tpl.design=D;return}
   if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(agText(S.agIds||['std']),S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
+  if(d.isearch!==undefined){const q=t.value.trim().toLowerCase(),det=t.closest('details');if(q&&det)det.open=true;if(det)for(const ch of det.querySelectorAll('.chips .chip'))ch.style.display=!q||ch.textContent.toLowerCase().includes(q)?'':'none';return}
   if(d.csearch!==undefined){S.csq={id:S.insp.sections[S.sec].id,q:t.value};filterCmts(t.value);return}
   if(d.tsearch!==undefined){tplSearch(+d.tsearch,t.value);return}
   if(S.view==='tpl')tplPreviewSoon();
@@ -4319,6 +4330,8 @@ $app.addEventListener('change',async e=>{const t=e.target;
     for(const f of t.files){const blob=await shrinkImage(f);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});it.photos.push(id)}
     await saveInsp();const y=scrollY;await render();scrollTo(0,y);}
 });
+$app.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.isrch'))e.preventDefault()},true);
+$app.addEventListener('keyup',e=>{if(e.target.classList&&e.target.classList.contains('isrch')&&(e.key===' '||e.key==='Enter'))e.preventDefault()},true);
 $app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det)}},true);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden){await saveInsp();if(Sync.on()&&Sync.waiting)Sync.run()}});
 
