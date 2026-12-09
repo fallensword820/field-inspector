@@ -1644,7 +1644,13 @@ async function sectionHTML(s,D){
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}${(await Promise.all(alp.map(async x=>`<div style="text-align:${x.align};margin:6px 0"><figure style="display:inline-block;margin:0;max-width:${Math.round(100/PHOTO[D.photo].per)}%;text-align:center"><img src="${await photoURL(x.pid)}" alt="" style="max-width:100%"><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure></div>`))).join('')}</div>`}
   const take=async k=>{const l=G[k];delete G[k];return mk(l)};
   const DI={...D,itemHead:itemHS(s,D)};
-  let items='';for(const it of s.items){items+=await take('before:'+it.name)+await take('before:'+itemBase(it));if(D.unrated||hasContent(it)){const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));items+=itemHTML(it,DI,urls)}items+=await take('after:'+it.name)+await take('after:'+itemBase(it))}
+  let items='';for(const it of s.items){items+=await take('before:'+it.name)+await take('before:'+itemBase(it));const shown=D.unrated||hasContent(it);let ih='';if(shown){const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));ih=itemHTML(it,DI,urls)}
+    /* Always-in-report comments right after an item sit tight under it; the item's divider moves below them (Jacob 2026-12-09, option A) */
+    let aft=await take('after:'+it.name)+await take('after:'+itemBase(it));
+    if(aft&&ih){const LN='border-bottom:1px solid #d5dbe2;padding-bottom:4px',had=ih.startsWith(`<div class="ritem" style="${LN}">`);
+      if(had)ih=ih.replace(`<div class="ritem" style="${LN}">`,'<div class="ritem" style="margin-bottom:0">');else ih=ih.replace('<div class="ritem">','<div class="ritem" style="margin-bottom:0">');
+      aft=aft.replace('<div class="ritem">',`<div class="ritem" style="margin-top:2px;${had?LN:''}">`).replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;')}
+    items+=ih+aft}
   const rtop=await take('top'),rbot=await take('bottom');
   const HP=headPids(s,D),hz=HPH[D.hph||'M'];let head='';
   if(HP.l||HP.r){const im=async(pid,al)=>`<div style="flex:1;min-width:0;text-align:${al}">${pid?`<img alt="" src="${await photoURL(pid)}" style="max-width:100%;max-height:${hz.h}px;border-radius:4px">`:''}</div>`;
@@ -3568,7 +3574,7 @@ async function exportWord(insp){
       if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}),new Paragraph({spacing:{after:120},children:[]}));
       if(phs.length)body.push(...await photoGrid(phs));
     }else{
-    const take=async k=>{const l=G[k];delete G[k];return refBlock(l||[])};
+    const take=async (k,tight)=>{const l=G[k];delete G[k];const o=await refBlock(l||[]);if(tight&&o.length)o.shift();return o};
     body.push(...await take('top'));
     for(const it of s.items){
       body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
@@ -3593,7 +3599,7 @@ async function exportWord(insp){
           new TableCell({width:{size:42,type:WidthType.PERCENTAGE},children:right})]})]}),new Paragraph({spacing:{after:80},children:[]}));
       }else for(const k of D.order)body.push(...await B[k]());
       }
-      body.push(...await take('after:'+it.name),...await take('after:'+itemBase(it)));
+      {const sh=D.unrated||hasContent(it);body.push(...await take('after:'+it.name,sh),...await take('after:'+itemBase(it),sh))}
     }
     body.push(...await take('bottom'));
     }
