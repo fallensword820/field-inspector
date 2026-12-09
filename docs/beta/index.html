@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 5:31 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 5:33 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1219,7 +1219,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.76 test","t":1796855479670};
+const APP_BUILD={"v":"1.77 test","t":1796855619258};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -3036,6 +3036,12 @@ const Q0={validDays:30,followDays:3,maxFollow:2,homeNudge:true,
   closing:'Reply to this email or call {phone} to book. I can usually get you on the schedule within a few days.',
   follow:'Hi {first},\n\nJust checking in on the inspection quote I sent for {address} ({total}). I still have openings this week. Reply or call {phone} and I will get you on the schedule.\n\nThe quote is good until {expires}.'};
 const qsOf=()=>({...Q0,...(OFF.quote||{})});
+const QLOAN=['Cash','Conventional','FHA','USDA','VA'];
+/* VA buyers get a free termite (WDI) inspection: the termite service from Pricing goes on with a 100% discount, so the client sees what it's worth */
+function qLoanSet(q,v){q.loan=q.loan===v?'':v;q.services=(q.services||[]).filter(x=>!x.va);q.discounts=(q.discounts||[]).filter(d=>d.id!=='dsc-va');
+  if(q.loan!=='VA')return;const has=(q.services||[]).some(x=>DSC_TERM.test(x.name||''));
+  if(!has){const t=OFF.services.find(x=>DSC_TERM.test(x.name||''));q.services.push(t?{id:t.id,name:t.name,price:t.price,va:1}:{id:'va-wdi',name:'Termite inspection (WDI)',price:0,va:1})}
+  if((q.services||[]).some(x=>DSC_TERM.test(x.name||'')&&+x.price>0))q.discounts.push({id:'dsc-va',name:'Free termite inspection (VA loan)',kind:'pct',value:100,on:'termite'})}
 const QLOST=['Price','Went with another inspector','Deal fell through','No reply','Other'];
 const qClone=x=>JSON.parse(JSON.stringify(x));
 const qDay=t=>t?ymd(new Date(t)):'';
@@ -3063,7 +3069,7 @@ async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return fa
 async function quoteBooked(j){const q=await DB.get('quotes',j.fromQuote);if(!q)return;const was=q.status;
   q.status='booked';q.jobId=j.id;q.bookedAt=q.bookedAt||Date.now();q.bookedTotal=jobTotal(j);q.updatedAt=Date.now();if(was!=='booked'||q.bookedTotal!==jobTotal(j))await putO('quotes',q)}
 function quoteText(q){const Qs=qsOf();
-  return `Hi ${qFill('{first}',q)},\n\n${qFill(Qs.intro,q)}\n\n${jobLines(q).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(jobTotal(q))}\n\n${q.note?q.note.trim()+'\n\n':''}This quote is good until ${qFill('{expires}',q)}.\n\n${qFill(Qs.closing,q)}\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`}
+  return `Hi ${qFill('{first}',q)},\n\n${qFill(Qs.intro,q)}\n\n${jobLines(q).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(jobTotal(q))}\n\n${q.loan?`Buying with: ${q.loan}${q.loan==='VA'?'. The termite inspection is free with a VA loan.':''}\n\n`:''}${q.note?q.note.trim()+'\n\n':''}This quote is good until ${qFill('{expires}',q)}.\n\n${qFill(Qs.closing,q)}\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`}
 async function quoteHTML(q){const R=rcOf(),A=R.accent||'#16324f',logo=R.logo&&REP.logo?await photoURL(REP.logo):'',c=q.client||{},r=q.realtor||{};
   const contact=[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ');
   return `<div class="paper pdfdoc rcpt" style="font-size:11pt"><div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
@@ -3071,7 +3077,7 @@ async function quoteHTML(q){const R=rcOf(),A=R.accent||'#16324f',logo=R.logo&&RE
    <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)}">QUOTE</div><div style="white-space:nowrap">No. ${esc(q.no||'')}</div><div>${esc(new Date(q.sentAt||Date.now()).toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
    <div style="${rcS(R,'cBody')}"><table class="pkv" style="margin-top:14px"><tr><th>Prepared for</th><td>${esc(c.name||'')}${c.phone?'<br>'+esc(c.phone):''}${c.email?'<br>'+esc(c.email):''}</td></tr>
     <tr><th>Property</th><td>${esc(addrOf(q))}${q.yearBuilt||q.sqft?`<br><span class="pmuted" style="margin:0">${[q.yearBuilt&&'Built '+q.yearBuilt,q.sqft&&Number(q.sqft).toLocaleString()+' sq ft'].filter(Boolean).join(' · ')}</span>`:''}</td></tr>
-    ${R.showAgent&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}</table>
+    ${R.showAgent&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}${q.loan?`<tr><th>Buying with</th><td>${esc(q.loan)}${q.loan==='VA'?' (termite inspection free)':''}</td></tr>`:''}</table>
    <table class="rct"><thead><tr><th>Service</th><th style="text-align:right">Price</th></tr></thead><tbody>${jobLines(q).map(l=>`<tr><td>${esc(l.n)}</td><td style="text-align:right">${money(l.v)}</td></tr>`).join('')||'<tr><td colspan="2" class="pmuted">No services picked yet.</td></tr>'}</tbody>
     <tfoot><tr class="rtot"><td>Total</td><td style="text-align:right">${money(jobTotal(q))}</td></tr></tfoot></table></div>
    ${q.note?`<div style="margin-top:14px;${rcS(R,'cNotes')}">${ml(q.note)}</div>`:''}
@@ -3096,6 +3102,9 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':'Type the miles. The travel fee comes from your Pricing page.'}</div></div>
   <div class="card"><b>Agent (optional, gets a copy of the email)</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div></div>
+  <div class="card"><b>How are they buying the home?</b>
+   <div class="seg" role="group" aria-label="How are they buying">${QLOAN.map(v=>`<button type="button" class="${q.loan===v?'on':''}" data-a="q-loan" data-v="${v}" aria-pressed="${q.loan===v}">${v}</button>`).join('')}</div>
+   ${q.loan==='VA'?'<div class="muted">VA loan: a termite inspection is added free. It shows on the quote at its normal price with the same amount taken off.</div>':''}</div>
   <div class="card"><b>Services and price</b>
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(q.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
    ${(q.services||[]).map((x,ix)=>`<div class="svc"><input type="text" data-j="services.${ix}.name" value="${esc(x.name)}" placeholder="Item" class="grow" aria-label="Item name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-j="services.${ix}.price" data-num value="${esc(x.price)}" aria-label="Price for ${esc(x.name)}" style="width:100px"><button class="mini" data-a="o-lndel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>`).join('')}
@@ -3156,6 +3165,7 @@ async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk)
   ${cxl?`<div class="muted">${cxl} booked quote${cxl===1?' was':'s were'} cancelled later.</div>`:''}
   <div class="card"><b>Sent and booked by month</b>${mon}</div>
   <div class="card"><b>Booking rate by service</b><div class="muted">Out of the quotes that had that service.</div>${rate(grp(q=>(q.services||[]).map(x=>[(x.name||'Other').trim().toLowerCase(),x.name||'Other'])))}</div>
+  <div class="card"><b>Booking rate by how they're buying</b>${rate(grp(q=>[[q.loan||'none',q.loan||'Not picked']]))}</div>
   <div class="card"><b>Booking rate by agent</b>${rate(grp(q=>[[(q.realtor||{}).name?(q.realtor.name||'').trim().toLowerCase():'none',(q.realtor||{}).name||'No agent']]))}</div>
   <div class="card"><b>Why quotes were not booked</b>${why}</div>
   <div class="card"><b>Automatic follow-ups</b><div class="muted">The app reminds you to follow up on quotes with no answer: on the home screen and in Quotes. Tapping Follow up opens an email already written for you.</div>
@@ -3168,7 +3178,7 @@ async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk)
 
 async function qOpenId(id){const q=await DB.get('quotes',id);if(!q){toast('That quote is gone');return}S.job=qClone(q);S.jobNew=false;S.jobDirty=false;S.qLostPick=false;go('quote')}
 async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{address:q.address||'',city:q.city||'',yearBuilt:q.yearBuilt||'',sqft:q.sqft||'',miles:q.miles||'',mins:q.mins||0,milesFor:q.milesFor||'',
-  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:q.note||'',fromQuote:q.id});
+  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+q.loan,q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});
   if(q.clientId)n.clientId=q.clientId;if(q.realtorId)n.realtorId=q.realtorId;
   S.accNote=false;S.job=n;S.jobNew=true;S.jobDirty=true;go('job');if(S.view==='job')S.stack[S.stack.length-1].job=q;toast('Quote filled in. Pick the date and time, then tap Book it.')}
 function qMail(q,subject,body){const c=q.client||{},r=q.realtor||{};location.href=`mailto:${encodeURIComponent(c.email||'')}?${r.email?'cc='+encodeURIComponent(r.email)+'&':''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
@@ -3195,6 +3205,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="q-"]
   case 'q-sent':if(!q)break;if(!qWorth(q)){toast('Add the client first');break}q.sentAt=Date.now();q.sentVia='phone';await qSave(q);toast('Marked as sent');await rerender();break;
   case 'q-pdf':if(!q)break;await qSave(q);await printDoc({html:await quoteHTML(q),addr:addrOf(q),company:REP.company||'',title:`${q.no||'Quote'} ${(q.address||'').replace(/[^\w\- ]+/g,'').trim()} quote`,firstHeader:false});break;
   case 'q-follow':{const x=q&&q.id===b.dataset.id?q:await DB.get('quotes',b.dataset.id);await qFollow(x);if(q&&x===q)S.jobDirty=false;await rerender();break}
+  case 'q-loan':if(!q)break;qLoanSet(q,b.dataset.v);S.jobDirty=true;await rerender();break;
   case 'q-lost':S.qLostPick=!S.qLostPick;await rerender();break;
   case 'q-lostwhy':if(!q)break;q.status='lost';q.lostWhy=b.dataset.v;q.lostAt=Date.now();S.qLostPick=false;await qSave(q);toast('Marked not booked');await rerender();break;
   case 'q-reopen':if(!q)break;q.status='open';delete q.lostWhy;delete q.lostAt;if(q.sentAt&&qExp(q)<today())q.sentAt=Date.now();await qSave(q);await rerender();break;
@@ -4726,6 +4737,7 @@ async function betaSeed(force){
       mk(10,30,9,0,2,['svc-home','demo-svc-septic'],'lost',{lostWhy:'Deal fell through',lostAt:H-25*D}),mk(11,21,0,1,3,['svc-home'],'booked',{bookedAt:H-20*D}),mk(12,12,1,2,0,['svc-home','svc-sewer'],'open',{follows:[H-8*D]}),
       mk(13,6,2,4,-1,['svc-home','svc-radon'],'open'),mk(14,4,3,5,4,['svc-home'],'open'),mk(15,1,4,6,1,['svc-home','svc-radon'],'open'),mk(16,9,5,7,2,['svc-pd'],'lost',{lostWhy:'Price',lostAt:H-2*D})];
     qs.push({...mk(17,0,6,8,5,['svc-home'],'open'),sentAt:0,createdAt:H-2*36e5,updatedAt:H-2*36e5});
+    qs.forEach((q,k)=>{q.loan=['Conventional','FHA','VA','Cash','Conventional','USDA'][k%6]});
     for(const q of qs){q.total=q.services.reduce((a,x)=>a+x.price,0);if(q.status==='booked')q.bookedTotal=q.total;await put('quotes',q)}}
   /* a filled-in septic inspection, to see the septic report */
   if(force||!(await DB.get('inspections','demo-insp-septic'))){const st=await DB.get('templates','tpl-septic');if(st){const secs=st.sections.map(x=>newSection(x));
