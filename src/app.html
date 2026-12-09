@@ -23,6 +23,14 @@
   --ink:#e6edf3; --ink-2:#9aa8b5; --accent:#6aa7ec; --accent-ink:#0b1622;
   --ok:#6cc893; --ok-bg:#16301f; --warn:#f0b54a; --warn-bg:#33270e; --bad:#f28b82; --bad-bg:#3a1a18; --na:#a3afba; --na-bg:#25303a;
   --bar:#0b1d30; --bar-ink:#e6edf3; --c-red:#ff8a80; --c-darkred:#e57373; --c-orange:#ffb066; --c-gold:#e8c35a; --c-green:#7fd3a0; --c-teal:#5fd3c3; --c-blue:#82b4f0; --c-navy:#9fb4f5; --c-purple:#c3a3f0; --c-brown:#c9a594; --c-gray:#aab3bd; --hl-yellow:#5c4b00; --hl-green:#1f4d2e; --hl-cyan:#13465a; --hl-magenta:#5a2240; --hl-lightGray:#3a444e; color-scheme:dark}
+/* Comment colors exactly as printed, even in dark mode (Jacob 2026-12-09): comments and label buttons sit on a light background with the report's colors. */
+:root[data-cmtc="true"] :is(.chip,.ctext,.lbl,textarea[data-tc],.stylebtn){
+  --c-red:#c00000; --c-darkred:#7b1a12; --c-orange:#c55a11; --c-gold:#9c6500; --c-green:#2e7d4f; --c-teal:#00796b; --c-blue:#1f5fa8; --c-navy:#1a2f6b; --c-purple:#6a3fa0; --c-brown:#6d4c41; --c-gray:#666666;
+  --hl-yellow:#fff176; --hl-green:#b9f6ca; --hl-cyan:#b3ecff; --hl-magenta:#f8bbd0; --hl-lightGray:#dfe3e8; --ink:#1b2530; --ink-2:#55626f; color-scheme:light}
+@media (prefers-color-scheme: dark){:root[data-cmtc="true"]:not([data-theme="light"]) :is(.chip,.ctext,.lbl,textarea[data-tc],.stylebtn){background-color:#f6f8fa;color:#1b2530;border-color:#c5ccd4}}
+:root[data-cmtc="true"][data-theme="dark"] :is(.chip,.ctext,.lbl,textarea[data-tc],.stylebtn){background-color:#f6f8fa;color:#1b2530;border-color:#c5ccd4}
+@media (prefers-color-scheme: dark){:root[data-cmtc="true"]:not([data-theme="light"]) .chip.on{background-color:#dbe7f7;border-color:#6aa7ec}}
+:root[data-cmtc="true"][data-theme="dark"] .chip.on{background-color:#dbe7f7;border-color:#6aa7ec}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);margin:0}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bar)}
@@ -279,7 +287,8 @@ const THEMES=[['blue','Blue','#1f5fa8','#16324f'],['green','Green','#2e7d4f','#1
 const hx=h=>{h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16))},xh=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join(''),mixC=(c,t,k)=>{const a=hx(c),b=hx(t);return xh(a.map((v,i)=>v+(b[i]-v)*k))};
 const uiMode=()=>{try{return localStorage.getItem('fi_'+'uimode')||'auto'}catch(e){return 'auto'}},uiTheme=()=>{try{return localStorage.getItem('fi_'+'uitheme')||'blue'}catch(e){return 'blue'}};
 const themeCols=()=>{const t=uiTheme(),p=THEMES.find(x=>x[0]===t);if(p)return {a:p[2],b:p[3]};if(/^#[0-9a-f]{6}$/i.test(t))return {a:t,b:mixC(t,'#000000',.6)};return {a:THEMES[0][2],b:THEMES[0][3]}};
-const applyTheme=()=>{const r=document.documentElement,m=uiMode();if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m);
+const cmtTrue=()=>{try{return localStorage.getItem('fi_'+'cmttrue')!=='0'}catch(e){return true}};
+const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute('data-cmtc',cmtTrue()?'true':'soft');if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m);
   const {a,b}=themeCols(),da=mixC(a,'#ffffff',.38),db=mixC(a,'#000000',.78),dk=`--accent:${da};--accent-ink:#0b1622;--bar:${db}`;
   let el=document.getElementById('uitheme');if(!el){el=document.createElement('style');el.id='uitheme';document.head.appendChild(el)}
   el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}`;
@@ -1951,6 +1960,9 @@ async function vMenu(){return topbar('More')+`<main>
   <div class="card"><b>App colors</b><div class="muted">Changes the app's colors on this device. Reports are not affected.</div>
    <div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button type="button" class="${uiMode()===k?'on':''}" data-a="uimode" data-v="${k}">${l}</button>`).join('')}</div>
    <div class="muted">Auto follows your phone or PC's dark mode setting.</div>
+   <b style="margin-top:8px;font-size:14px">Comment and label colors in dark mode</b>
+   <div class="seg"><button type="button" class="${cmtTrue()?'on':''}" data-a="cmtc" data-v="1">Same as the report</button><button type="button" class="${cmtTrue()?'':'on'}" data-a="cmtc" data-v="0">Softened for dark</button></div>
+   <div class="muted">"Same as the report" shows comments and labels on a light background in the exact colors that print.</div>
    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">${THEMES.map(([k,l,col])=>`<button type="button" class="btn ${uiTheme()===k?'primary':''}" data-a="uitheme" data-v="${k}" style="gap:6px"><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${col};border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)"></span>${l}</button>`).join('')}
     <label class="btn ${uiTheme().startsWith('#')?'primary':''}" style="gap:6px">Custom <input type="color" data-uicolor value="${themeCols().a}" style="width:30px;height:24px;border:0;padding:0;background:none"></label></div></div>
   <div class="card"><b>App display size</b><div class="muted">Makes icons, menus, buttons and info boxes bigger or smaller on this device. Reports are not affected.</div>
@@ -4072,6 +4084,7 @@ $app.addEventListener('click',async e=>{
   case 'dzreset':S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
   case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;const ord=S.tpl.sections.map(x=>x.id);if(cur.sections.every(x=>ord.includes(x.id)))cur.sections.sort((p,q)=>ord.indexOf(p.id)-ord.indexOf(q.id));await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
   case 'sync':Sync.loadGIS().catch(()=>{});go('sync');break;
+  case 'cmtc':{localSet('cmttrue',b.dataset.v);applyTheme();await rerender();break}
   case 'uimode':{localSet('uimode',b.dataset.v);applyTheme();await rerender();break}
   case 'uitheme':{localSet('uitheme',b.dataset.v);applyTheme();await rerender();break}
   case 'uiz':{let z=b.dataset.z?+b.dataset.z:UIZ[Math.max(0,Math.min(UIZ.length-1,UIZ.indexOf(uiZoom())+ +b.dataset.v))];localSet('uizoom',String(z));applyZoom();await rerender();toast('Display size '+z+'%');break}
