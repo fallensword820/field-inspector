@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 2:00 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 9, 2026, 2:09 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -814,7 +814,8 @@ const DB={db:null,mem:{templates:new Map(),inspections:new Map(),photos:new Map(
   async all(s){if(!this.db)return [...this.mem[s].values()];return this.run(s,'readonly',o=>o.getAll())},
   async get(s,id){if(!this.db)return this.mem[s].get(id);return this.run(s,'readonly',o=>o.get(id))},
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
-  async put(s,v,keep){if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();Sync.soon();Sync.countSoon()}
+  async put(s,v,keep){if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
+    if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}return this.run(s,'readwrite',o=>o.put(v))},
   /* Deletes leave a tombstone so the delete reaches your other devices */
   async del(s,id,keep){if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
@@ -1165,7 +1166,7 @@ let saveTimer=null;
 function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived)return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();await DB.put('inspections',S.insp)}
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test)return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();await DB.put('inspections',S.insp)}
 
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
@@ -1199,7 +1200,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.198 test","t":1796842855600};
+const APP_BUILD={"v":"1.199 test","t":1796843366891};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1324,7 +1325,7 @@ async function vInspection(){
    <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.photos?'':'<span class="pill warn" title="No photos in this section">No photos</span>'}${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button><div class="secact"><button class="mini" data-a="seccopy" data-ix="${ix}" aria-label="Add another ${esc(baseName(s))}" title="Add another ${esc(baseName(s))}">&#10697; Copy</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" title="Delete ${esc(s.name)}" style="color:var(--bad)">&#128465; Delete</button></div></div>`}).join('');
   const vers=(await DB.all('inspections')).filter(x=>x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf))));
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
-  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main><div class="bkst" data-bkst>${await bkStatus()}</div>
+  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>
   ${(i.mergeFlags||[]).length?`<div class="banner" style="display:flex;flex-direction:column;gap:6px"><b>Work from two devices was combined.</b><div>These spots were changed on both devices, and the later change was kept. Check each one:</div>
    ${i.mergeFlags.map(f=>{const si=i.sections.findIndex(x=>x.id===f.s);return si>=0?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="mfgo" data-ix="${si}" data-item="${esc(f.i)}">${esc(f.label)}</button>`:f.label.startsWith('Property')?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="info">${esc(f.label)}</button>`:`<div>${esc(f.label)}</div>`}).join('')}
    <button class="btn small" data-a="mfdone">All checked</button></div>`:''}
@@ -1346,7 +1347,7 @@ async function vInspection(){
       <div class="muted">${L.length?esc(L.map(d=>d.title||'Untitled').join(', ')):'Lab results, county records and other documents for the report'}</div></div>${L.length?`<span class="pill na">${L.length}</span>`:''}</button>`})()}
   ${i.kind==='reinsp'?`<div class="banner">Re-inspection of the ${esc(fmtDate(i.reOf))} inspection: ${i.sections.reduce((n,s)=>n+s.items.length,0)} items to check. On each item, pick Repaired, Partially repaired, Not repaired or Could not be verified, and add photos.</div>`:''}
   <button class="btn block" data-a="report">View report</button>
-  ${i.kind==='reinsp'?'':'<button class="btn block" data-a="reinspnew">&#8635; Start a re-inspection of this report (repairs check)</button>'}
+  ${i.kind==='reinsp'||i.test?'':'<button class="btn block" data-a="reinspnew">&#8635; Start a re-inspection of this report (repairs check)</button>'}
   <div class="row" style="justify-content:space-between"><h2>Sections</h2><button class="btn small${S.secEdit?' primary':''}" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
   ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
   <button class="btn block" data-a="addsec">+ Add a room or area (Kitchen 2, Bathroom 3…)</button>
@@ -1496,7 +1497,7 @@ async function vSection(){
   }
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',`<button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
-  `<main class="secv" style="--sc:${edCol(S.sec)}"><div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${await headCard(s)}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div style="white-space:pre-wrap;margin-top:4px">${esc(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
+  `<main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${await headCard(s)}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div style="white-space:pre-wrap;margin-top:4px">${esc(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button>${S.sec>=i.sections.length-1?'<button class="btn primary" data-a="secdone">Done &#10003;</button>':'<button class="btn primary" data-a="next">Next &#8594;</button>'}</nav>`;
 }
@@ -1752,7 +1753,7 @@ async function vReport(){
 
 async function vTemplates(){
   const tpls=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));
-  const li=t=>`<button class="li" data-a="edittpl" data-id="${t.id}"><div class="grow"><div class="t">${t.locked?'&#128274; ':''}${esc(t.name)}</div><div class="muted">${t.sections.length} sections · ${t.sections.reduce((n,s)=>n+s.items.length,0)} items${t.masterId?' · copy of '+esc((tpls.find(x=>x.id===t.masterId)||{name:'a deleted master'}).name):''}</div></div><span class="count">${t.locked?'View':'Edit'}</span></button>`;
+  const li=t=>`<div class="secrow"><button class="li" data-a="edittpl" data-id="${t.id}" style="flex:1;min-width:0"><div class="grow"><div class="t">${t.locked?'&#128274; ':''}${esc(t.name)}</div><div class="muted">${t.sections.length} sections · ${t.sections.reduce((n,s)=>n+s.items.length,0)} items${t.masterId?' · copy of '+esc((tpls.find(x=>x.id===t.masterId)||{name:'a deleted master'}).name):''}</div></div><span class="count">${t.locked?'View':'Edit'}</span></button><button class="btn" data-a="tsttpl" data-id="${t.id}" style="flex:none;white-space:nowrap;font-size:14px" title="Open a test inspection with sample data from this template">&#9654; Test inspection</button></div>`;
   const M=tpls.filter(t=>t.locked),U=tpls.filter(t=>!t.locked),L=await libGet();
   return topbar('Templates')+`<main><div class="muted">Changes to a template apply to new inspections. Inspections you already started keep their own copy.</div>
   <button class="btn block" data-a="cmtlib">&#128218; Comment library (${L.groups.reduce((n,g)=>n+g.comments.length,0)} comments${L.locked?', locked':''})</button>
@@ -1834,14 +1835,14 @@ function vTplEditSync(){
   return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px"><div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
   ${t.locked?`<div class="card"><div class="banner" style="margin:0"><b>&#128274; Locked master template.</b> It can't be changed, so it stays a clean master. Make a working copy to change and use, or unlock it to change the master.</div>
    <div class="row" style="margin-top:8px"><button class="btn primary grow" data-a="tplcopy">Make a working copy</button><button class="btn grow" data-a="tplunlock">Unlock</button></div>
-   <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="exword">Example Word</button><button class="btn small grow" data-a="expdf">Example PDF</button></div></div>`
+   <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="exword">Example Word</button><button class="btn small grow" data-a="expdf">Example PDF</button><button class="btn small grow" data-a="tsttpl">&#9654; Test inspection</button></div></div>`
    :t.masterId?`<div class="card"><div class="muted">Working copy of the master <b>${esc(S.tplMasterName||'template')}</b>. Change it freely. The master stays as it is.</div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="tplpull">Add what's new in the master</button><button class="btn small grow" data-a="tplreset">Reset to the master</button></div></div>`:''}
   <fieldset ${t.locked?'disabled':''} style="border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:12px">
   ${t.id===RE_TPL?`<div class="banner"><b>Re-inspection settings.</b> Everything here applies to re-inspection reports: tap Report design &amp; layout for colors, layout, pages and order. The overview text is in "Inspection overview page" ({date} becomes the original inspection date). The comments on "Each re-inspected item" are the status choices offered on every item.</div>`:''}
   <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label>
    <button class="btn" data-a="design">Report design &amp; layout (colors, text size, summary, preview)</button>
-   <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button></div>
+   <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button><button class="btn small" data-a="tsttpl">&#9654; Test inspection</button></div>
    <div class="muted" style="margin-top:4px">Heading styles for the whole template (each section can have its own below)</div>
    <div class="row"><button class="stylebtn grow" data-a="hsedit" data-k="secHead" style="${(()=>{const D=designFrom(t),bg=barOf(D.secHead,D);return hsCSS(D.secHead,bg&&!isLight(bg)?'#fff':'')+(bg?`background:#${bg};`:'')})()}">Aa Section headings &amp; background${isBlankH(designFrom(t).secHead)?' (Blank)':''}</button><button class="stylebtn grow" data-a="hsedit" data-k="itemHead" style="${hsCSS(designFrom(t).itemHead,'')}">Aa Item headings</button></div></div>
   <details class="card cmts" data-det="tlbl"${OPEN.has('tlbl')?' open':''}><summary>Comment labels (${labelsOf(t).length})</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
@@ -4141,6 +4142,7 @@ $app.addEventListener('click',async e=>{
   case 'markup':openMarkup(findItem(b.dataset.item),b.dataset.pid);break;
   case 'export':await saveInsp();await exportInspection(S.insp);break;
   case 'word':{if(!(await finishCheck(S.insp)))break;await saveInsp();await wordWithProgress(S.insp);break}
+  case 'tsttpl':{const t=b.dataset.id?await DB.get('templates',b.dataset.id):S.tpl;if(t)await openTestInsp(t);break}
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
   case 'backup':if(BK.can()&&await BK.dir()){try{await BK.resume()}catch(e){toast('Backup failed: '+e.message)}}else await exportAll();if(S.view==='home'||S.view==='menu')await rerender();break;
   case 'snaprestore':{const r=await DB.get('settings',b.dataset.id);if(!r)break;if(!(await ask(`Restore inspections and templates to ${whenText(r.t)}? Your current version is saved as a restore point first, so you can undo this.`,'Restore',false)))break;
@@ -4403,6 +4405,12 @@ async function addBuiltinRefs(){
       if(!g.refs.some(r=>r.caption===txt)){g.refs.push({pid:null,caption:txt});await DB.put('templates',t,true)}}localSet('refs-lights','1')}catch(e){}}
 }
 /* ---------- Example report from a template (kept in memory, not saved as an inspection) ---------- */
+/* Test inspection (Jacob 2026-12-09): a throwaway inspection built from the template as it is right now, filled with sample data.
+   Never saved: saveInsp skips it, its photos are tracked and deleted when the next one opens or the app starts. */
+function tstTrack(id){try{const L=JSON.parse(localGet('tstph')||'[]');L.push(id);localSet('tstph',JSON.stringify(L))}catch(e){}}
+async function tstClean(){let L=[];try{L=JSON.parse(localGet('tstph')||'[]')}catch(e){}for(const id of L)await DB.del('photos',id).catch(()=>{});localSet('tstph','[]')}
+async function openTestInsp(tpl){await tstClean();const {insp}=await exampleInsp(tpl);if(insp.cover)tstTrack(insp.cover);insp.id='tst-'+uid();insp.test=true;delete insp.example;
+  insp.info.address='Test inspection';insp.info.city='Sample data, not saved';S.insp=insp;S.sec=0;go('insp')}
 async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   let blob=null;try{const im=new Image();im.src=SAMPLE_PH;await im.decode();const c=document.createElement('canvas');c.width=1200;c.height=900;c.getContext('2d').drawImage(im,0,0,1200,900);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){}
   const pid=blob?'tmpex-'+uid():null;if(pid)await DB.put('photos',{id:pid,blob,ref:true},true);
@@ -4541,6 +4549,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
   try{await betaSeed(false)}catch(e){console.warn('test data',e)}
+  tstClean().catch(()=>{});
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
   render();
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
