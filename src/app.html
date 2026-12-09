@@ -1651,11 +1651,11 @@ async function sectionHTML(s,D){
       if(had)ih=ih.replace(`<div class="ritem" style="${LN}">`,'<div class="ritem" style="margin-bottom:0">');else ih=ih.replace('<div class="ritem">','<div class="ritem" style="margin-bottom:0">');
       aft=aft.replace('<div class="ritem">',`<div class="ritem" style="margin-top:2px;${had?LN:''}">`).replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;')}
     items+=ih+aft}
-  const rtop=await take('top'),rbot=await take('bottom');
+  const rtop=(await take('top')).replace('<div class="ritem">','<div class="ritem" style="margin-top:0">').replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;'),rbot=await take('bottom');
   const HP=headPids(s,D),hz=HPH[D.hph||'M'];let head='';
   if(HP.l||HP.r){const im=async(pid,al)=>`<div style="flex:1;min-width:0;text-align:${al}">${pid?`<img alt="" src="${await photoURL(pid)}" style="max-width:100%;max-height:${hz.h}px;border-radius:4px">`:''}</div>`;
-    head=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">${await im(HP.l,'left')}${await im(HP.c,'center')}${await im(HP.r,'right')}</div>`}
-  else if(HP.c)head=`<div style="text-align:center;margin:0 0 10px"><img alt="" src="${await photoURL(HP.c)}" style="max-width:${Math.round(hz.w/6.4)}%;max-height:${hz.h}px;border-radius:4px"></div>`;
+    head=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 6px">${await im(HP.l,'left')}${await im(HP.c,'center')}${await im(HP.r,'right')}</div>`}
+  else if(HP.c)head=`<div style="text-align:center;margin:0 0 6px"><img alt="" src="${await photoURL(HP.c)}" style="max-width:${Math.round(hz.w/6.4)}%;max-height:${hz.h}px;border-radius:4px"></div>`;
   return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot}
 /* Sample photo for the layout preview */
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
@@ -3554,8 +3554,8 @@ async function exportWord(insp){
     {const o={pageBreakBefore:secNP(s,D)&&body.length>0};body.push(isBlankH(secHS(s,D))?new Paragraph({...o,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}):band(s.name,o,secHS(s,D)))}const IH=itemHS(s,D);
     {const HP=headPids(s,D),z=HPH[D.hph||'M'];
      if(HP.l||HP.r){const cell=async(pid,al)=>{const ph=pid&&await DB.get('photos',pid);return new TableCell({width:{size:33,type:WidthType.PERCENTAGE},verticalAlign:VerticalAlign.CENTER,children:[new Paragraph({alignment:al,children:ph?[await fit(ph.blob,Math.min(z.w,200),z.h)]:[]})]})};
-       body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[await cell(HP.l,AlignmentType.LEFT),await cell(HP.c,AlignmentType.CENTER),await cell(HP.r,AlignmentType.RIGHT)]})]}),new Paragraph({spacing:{after:120},children:[]}))}
-     else{const ph=HP.c&&await DB.get('photos',HP.c);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:200},children:[await fit(ph.blob,z.w,z.h)]}))}}
+       body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[await cell(HP.l,AlignmentType.LEFT),await cell(HP.c,AlignmentType.CENTER),await cell(HP.r,AlignmentType.RIGHT)]})]}),new Paragraph({spacing:{before:0,after:60,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
+     else{const ph=HP.c&&await DB.get('photos',HP.c);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:60},children:[await fit(ph.blob,z.w,z.h)]}))}}
     const G=refGroups(s,D);
     const refBlock=async(list=[])=>{const rph=list.filter(x=>x.pid),rtx=list.filter(x=>!x.pid&&(x.caption||'').trim());if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:120,after:0},children:[]})];
       const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT},grid=rph.filter(x=>!x.align);
@@ -3575,7 +3575,7 @@ async function exportWord(insp){
       if(phs.length)body.push(...await photoGrid(phs));
     }else{
     const take=async (k,tight)=>{const l=G[k];delete G[k];const o=await refBlock(l||[]);if(tight&&o.length)o.shift();return o};
-    body.push(...await take('top'));
+    body.push(...await take('top',true));
     for(const it of s.items){
       body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
       if(D.unrated||hasContent(it)){
