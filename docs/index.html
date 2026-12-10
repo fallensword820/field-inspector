@@ -203,6 +203,12 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .secv .item{border-top:4px solid var(--sc);margin-top:10px;box-shadow:0 3px 10px rgba(0,0,0,.10)}
 .edsec{border:2px solid var(--sc);border-left-width:8px;border-radius:12px;margin-top:18px;padding:0 10px 12px;background:var(--surface-2);background:color-mix(in srgb,var(--sc) 7%,var(--surface));box-shadow:0 3px 10px rgba(0,0,0,.10)}
 .edsecno{margin:0 -10px;padding:5px 12px;background:var(--sc);color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:3px 9px 0 0}
+button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;border:0;font-family:inherit;text-align:left;cursor:pointer}
+.edcar{text-transform:none;letter-spacing:0;font-size:12.5px;background:rgba(255,255,255,.22);border-radius:7px;padding:2px 9px;white-space:nowrap}
+.edsum{display:none}.edsec.shut .edsum{display:inline;text-transform:none;letter-spacing:0;font-weight:600}
+.edsec.shut{padding-bottom:0}.edsec.shut>.edsecno{border-radius:3px 9px 9px 3px}
+.edsec.shut>*:not(.edsecno){display:none!important}
+.edshutbar{gap:6px;align-items:center;margin-top:14px;flex-wrap:wrap}
 .edsec>.tplitem:nth-child(2) input{font-size:17px;border-color:var(--sc);border-width:2px}
 .tplitem{display:flex;gap:6px;align-items:center}
 .tplitem input{flex:1}
@@ -362,6 +368,8 @@ const sty=x=>({color:x.color||'',hl:hlKey(x.hl),b:!!x.b,u:!!x.u,sz:szKey(x.sz)})
 /* Comment labels: one tap gives any comment (typed or pre-written) a saved look. Set per template in Edit template. */
 const LBL0=()=>[{k:'maint',name:'Maintenance',color:'orange',hl:'',b:false,u:false},{k:'safety',name:'Safety',color:'red',hl:'yellow',b:true,u:false},
   {k:'aoc',name:'Area of concern',color:'blue',hl:'',b:false,u:false},{k:'major',name:'Major concern',color:'darkred',hl:'yellow',b:true,u:true}];
+const edShut=t=>new Set(JSON.parse(localGet('edshut_'+(t&&t.id))||'[]'));
+const edShutSave=(t,set)=>localSet('edshut_'+t.id,JSON.stringify([...set]));
 const labelsOf=t=>(t&&Array.isArray(t.labels)?t.labels:LBL0());
 const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,...hlWord(x.hl),bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
 /* Library comments may be plain strings (older) or {t,color,hl,uses} */
@@ -1225,7 +1233,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.229","t":1796945021590};
+const APP_BUILD={"v":"1.233","t":1796945831628};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1903,8 +1911,9 @@ function vTplEditSync(){
    <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
   <div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow" style="font-size:14px">&#9733; Default comments style</b><button class="stylebtn" style="${styleCSS(t.defStyle||{})}" data-a="tdefsty">Aa ${t.defStyle?'Change':'Pick a color'}</button></div><div class="muted" style="font-size:13px">Every &#9733; default comment (no defects found) in this template uses this color and style, in the app and in the report.${t.defStyle&&KCOL[t.defStyle.color]==='S'?' Green also counts the item as Satisfactory.':''}</div></div>
   ${edColCard()}
-  ${t.sections.map((s,si)=>`<div class="tplsec edsec" style="--sc:${edCol(si)}"><div class="edsecno">Section ${si+1} of ${t.sections.length}</div>
-    <div class="tplitem"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
+  <div class="row edshutbar"><span class="muted grow">Tap a section's bar to minimize or open it.</span><button class="btn small" data-a="edshutall" data-v="1">&#9652; Minimize all</button><button class="btn small" data-a="edshutall" data-v="0">&#9662; Expand all</button></div>
+  ${t.sections.map((s,si)=>{const shut=edShut(t).has(s.id),nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);return `<div class="tplsec edsec${shut?' shut':''}" data-sid="${s.id}" style="--sc:${edCol(si)}"><button type="button" class="edsecno" data-a="edshut" data-sid="${s.id}" aria-expanded="${!shut}"><span class="grow">Section ${si+1} of ${t.sections.length}<span class="edsum"> &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}</span></span><span class="edcar">${shut?'&#9656; Open':'&#9662; Minimize'}</span></button>
+    <div class="tplitem edhead"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
     <label class="muted" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;align-items:center;font-size:13px;margin:-2px 0 4px 4px"><input type="checkbox" data-ttable="${si}" ${s.table?'checked':''}> Print as a table (item on the left, answer on the right)</label>
     <label class="f" style="font-size:13px;margin:0 0 4px 4px">&#128205; Location tags for this section (separate with commas, blank = ${LOC0.join(', ')})<input type="text" id="tsl_${s.id}" data-tsloc="${si}" value="${esc((s.locs||[]).join(', '))}" placeholder="${esc(LOC0.join(', '))}" style="font-size:14px"></label>
     ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
@@ -1938,7 +1947,7 @@ function vTplEditSync(){
        <select data-trefpos="${si}:${ri}" style="font-size:13px;padding:4px 6px;margin:4px 0;width:calc(100% - 44px)" aria-label="Where this prints"><option value="">Where: section setting</option><option value="top"${r.pos==='top'?' selected':''}>Top of section</option><option value="bottom"${r.pos==='bottom'?' selected':''}>Bottom of section</option>${s.items.filter(x=>x.name.trim()).map(x=>['before','after'].map(w=>`<option value="${w}:${esc(x.name)}"${r.pos===w+':'+x.name?' selected':''}>${w==='before'?'Above':'Below'} ${esc(x.name)}</option>`).join('')).join('')}</select>
        ${r.pid?`<textarea id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML(`sr:${si}:${ri}`,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
      <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="trefaddtxt" data-si="${si}">+ Comment</button><label class="btn small grow" for="tref_${s.id}">+ Photos</label></div>
-     <input type="file" id="tref_${s.id}" data-tref="${si}" accept="image/*" multiple hidden></details></div>`).join('')}
+     <input type="file" id="tref_${s.id}" data-tref="${si}" accept="image/*" multiple hidden></details></div>`}).join('')}
   <button class="btn block" data-a="tsadd">+ Add section</button>
   <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div>
   ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</fieldset></div>
@@ -4509,6 +4518,8 @@ $app.addEventListener('click',async e=>{
     if(p.label===l.k){Object.assign(p,sty({}));delete p.label}else{Object.assign(p,sty(l));p.label=l.k}
     if(S.pkOpen)delete S.pkOpen[p.id];await saveInsp();await rerender();break}
   case 'pklblx':{S.pkOpen=S.pkOpen||{};S.pkOpen[b.dataset.pk]=!S.pkOpen[b.dataset.pk];await rerender();break}
+  case 'edshut':{const set=edShut(S.tpl),id=b.dataset.sid;set.has(id)?set.delete(id):set.add(id);edShutSave(S.tpl,set);const box=b.closest('.edsec'),sh=set.has(id);box.classList.toggle('shut',sh);b.setAttribute('aria-expanded',!sh);b.querySelector('.edcar').innerHTML=sh?'&#9656; Open':'&#9662; Minimize';break}
+  case 'edshutall':{const on=b.dataset.v==='1',set=new Set(on?S.tpl.sections.map(x=>x.id):[]);edShutSave(S.tpl,set);document.querySelectorAll('.edsec[data-sid]').forEach(box=>{box.classList.toggle('shut',on);const h=box.querySelector('.edsecno');h.setAttribute('aria-expanded',!on);h.querySelector('.edcar').innerHTML=on?'&#9656; Open':'&#9662; Minimize'});break}
   case 'tplsave':if(S.tpl.locked){toast('This master is locked');break}S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Template saved');back();break;
   case 'cmtlib':S.libq='';go('cmtlib');break;
   case 'pinlock':if(await ask('Lock this device? The PIN is needed to open the app again here. Nothing is deleted.','Lock',false)){localSet('pinok','');location.reload()}break;
