@@ -51,6 +51,19 @@ async function betaSeed(force){
   for(const j of jobs)await put('jobs',j);
   await put('jobs',{id:'demo-hold-1',hold:true,date:dDay(10),start:'13:00',dur:180,insp:'demo-ins-1',address:'2209 Hazel Dell Pkwy',city:'Noblesville, IN 46062',client:{name:'',phone:'',email:''},realtor:{name:R[0].name,company:R[0].company,phone:R[0].phone,email:R[0].email},realtorId:R[0].id,services:[],miles:'',travelManual:'',priceManual:'',pay:{status:'unpaid',method:'',amount:'',date:'',note:''},access:{},notes:'Agent texted: hold this, details later (fake hold).',status:'booked',createdAt:Date.now(),demo:1});
   await put('jobs',{id:'demo-off-weekly',kind:'off',insp:'demo-ins-2',date:dDay(((2-new Date().getDay())+7)%7||7),endDate:'',allDay:true,start:'08:00',dur:240,note:'Kids\' soccer (fake repeating time off)',rep:'weekly',repUntil:'',status:'booked',createdAt:Date.now(),demo:1});
+  /* quotes: a mix of booked, waiting, follow-up due, lost and expired, so Quote tracking has something to show */
+  {const H=Date.now(),D=864e5,mk=(k,ago,ci,hi,ri,sv,st,o={})=>{const h=DEMO.homes[hi],c=C[ci],r=ri<0?null:R[ri];
+      return {id:'demo-q-'+k,kind:'quote',no:'Q-'+(1000+k),address:h[0],city:h[1],yearBuilt:h[2],sqft:h[3],miles:'',travelManual:'',priceManual:'',client:{name:c.name,phone:c.phone,email:c.email},clientId:c.id,
+        realtor:r?{name:r.name,company:r.company,phone:r.phone,email:r.email}:{name:'',email:'',phone:'',company:''},...(r?{realtorId:r.id}:{}),services:sv.map(svc),discounts:[],note:'',validDays:30,
+        status:st,follows:[],sentAt:H-ago*D,createdAt:H-ago*D-36e5,updatedAt:H-ago*D,demo:1,...o}};
+    const qs=[mk(1,150,0,2,0,['svc-home'],'booked',{bookedAt:H-148*D}),mk(2,120,1,3,1,['svc-home','svc-radon'],'booked',{bookedAt:H-117*D,follows:[H-116*D]}),mk(3,110,2,5,-1,['svc-home'],'lost',{lostWhy:'Price',lostAt:H-100*D}),
+      mk(4,95,3,6,2,['svc-home','svc-sewer'],'booked',{bookedAt:H-94*D}),mk(5,80,4,7,3,['svc-home'],'open',{follows:[H-77*D,H-74*D]}),mk(6,70,5,8,0,['svc-pd'],'booked',{bookedAt:H-66*D,follows:[H-67*D]}),
+      mk(7,60,6,9,4,['svc-home','svc-radon'],'lost',{lostWhy:'Went with another inspector',lostAt:H-55*D}),mk(8,45,7,10,1,['svc-home'],'booked',{bookedAt:H-44*D}),mk(9,38,8,11,5,['svc-home','svc-radon'],'booked',{bookedAt:H-33*D,follows:[H-35*D]}),
+      mk(10,30,9,0,2,['svc-home','demo-svc-septic'],'lost',{lostWhy:'Deal fell through',lostAt:H-25*D}),mk(11,21,0,1,3,['svc-home'],'booked',{bookedAt:H-20*D}),mk(12,12,1,2,0,['svc-home','svc-sewer'],'open',{follows:[H-8*D]}),
+      mk(13,6,2,4,-1,['svc-home','svc-radon'],'open'),mk(14,4,3,5,4,['svc-home'],'open'),mk(15,1,4,6,1,['svc-home','svc-radon'],'open'),mk(16,9,5,7,2,['svc-pd'],'lost',{lostWhy:'Price',lostAt:H-2*D})];
+    qs.push({...mk(17,0,6,8,5,['svc-home'],'open'),sentAt:0,createdAt:H-2*36e5,updatedAt:H-2*36e5});
+    qs.forEach((q,k)=>{q.loan=['Conventional','FHA','VA','Cash','Conventional','USDA'][k%6]});
+    for(const q of qs){q.total=q.services.reduce((a,x)=>a+x.price,0);if(q.status==='booked')q.bookedTotal=q.total;await put('quotes',q)}}
   /* a filled-in septic inspection, to see the septic report */
   if(force||!(await DB.get('inspections','demo-insp-septic'))){const st=await DB.get('templates','tpl-septic');if(st){const secs=st.sections.map(x=>newSection(x));
     const pick={'Type of System':[0],'House':[0],'Bedrooms':[2],'Ground Cover':[0],'Visible riser':[1],'Time Water was Ran':[0],'Septic Tank Location':[0],'Location Ran':[0],'Rain':[0],'Leach Field':[0],'Septic Alarm':[0],'Electrical':[0],'Pump':[0],'Well':[0],'Items to Note':[0,1],'System Condition':[0,1,2]};
