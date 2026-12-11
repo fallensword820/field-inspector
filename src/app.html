@@ -2726,6 +2726,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
    ${!(j.agree&&j.agree.at)&&j.esign?`<div class="muted">Signing link emailed to ${esc(j.esign.to)} ${esc(new Date(j.esign.sentAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}. Waiting for the client to sign.</div>`:''}
    ${j.agree&&j.agree.remote?'<div class="muted">Signed by email link. The signed copy is in the inspection and was emailed to the client and to the company account.</div>':''}
+   ${j.agree&&j.agree.at?`<div class="row" style="flex-wrap:wrap">${j.agreeDoc&&j.agreeDoc.pdf?`<a class="btn grow" style="text-decoration:none;text-align:center" href="${esc(j.agreeDoc.pdf)}" target="_blank" rel="noopener">&#128196; Open signed PDF (Google Drive)</a>`:''}${EMBEDDED?'':'<button class="btn grow" data-a="o-agpdf">&#11015; Save signed PDF</button>'}</div>`:''}
    ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?(ESIGN.on()?`<div class="row"><button class="btn grow${j.esign?'':' primary'}" data-a="o-esend">${j.esign?'Email the link again':'Email agreement to sign'}</button>${j.esign?'<button class="btn grow" data-a="o-echeck">Check now</button>':''}</div>`
      :'<div class="muted">To have clients sign by email before the inspection, set up Email signing in Office settings.</div>'):''}
    ${S.jobNew?'<div class="muted">Save the job first.</div>':insp||more.length?`<div class="row"><button class="btn grow" data-a="o-openinsp" data-id="${insp?insp.id:''}">Open ${esc(insp?insp.templateName:'inspection')}</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>
@@ -3657,6 +3658,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-expadd':case 'o-expmi':if(await expDlg(null,b.dataset.a==='o-expmi'?'mile':''))await rerender();break;
   case 'o-expe':{const x=await DB.get('expenses',b.dataset.id);if(!x){toast('That expense is gone');await rerender();break}if(await expDlg(x,'',b.dataset.occ||''))await rerender();break}
   case 'o-reimb':await oopPayBack(b.dataset.p);await rerender();break;
+  case 'o-agpdf':{if(!j)break;const d=await agreeDocOf(j);if(!d){toast('The signed agreement is not on this device yet. Open the inspection on the device it was signed on.');break}
+    await printDoc({html:signedPdfHTML(d),addr:addrOf(j),company:REP.company||'',title:`${j.date} ${(j.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} signed agreement`,firstHeader:true});break}
   case 'o-augs':case 'o-augsdl':{OFF.auto=OFF.auto||{};if(!OFF.auto.key){OFF.auto.key=wrKey();await saveOff()}const gs=AUTO_GS.replace('__KEY__',OFF.auto.key);
     if(a==='o-augs')await wrCopy(gs,'field-inspector-automations.gs.txt','Script copied. Paste it at script.google.com');else await saveBlob('field-inspector-automations.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain');break}
   case 'o-autest':try{await saveOff();const r=await AUTO.call({action:'ping'});await AUTO.sendCfg();await AUTO.all();AUTO.err='';toast('Automations work. Emails go out from '+(r.account||'the company account'));await rerender()}catch(err){AUTO.err=err.message;toast(err.message);await rerender()}break;
@@ -3838,7 +3841,7 @@ const ESIGN={busy:false,last:0,
     const list=await this.pending();if(!list.length)return 0;this.busy=true;this.last=Date.now();let n=0;
     try{const r=await this.call({action:'status',tokens:list.map(j=>j.esign.token)});
       for(const j0 of list){const st=r.status&&r.status[j0.esign.token];if(!st||!st.at)continue;const j=await DB.get('jobs',j0.id);if(!j||(j.agree&&j.agree.at))continue;
-        j.agree={name:st.name,at:Date.parse(st.at)||Date.now(),remote:true};j.agreeDoc={text:st.text,sig:st.sig};j.calDirty=true;await putO('jobs',j);n++;
+        j.agree={name:st.name,at:Date.parse(st.at)||Date.now(),remote:true};j.agreeDoc={text:st.text,sig:st.sig,pdf:st.pdf||''};j.calDirty=true;await putO('jobs',j);n++;
         if(S.job&&S.job.id===j.id){S.job.agree=j.agree;S.job.agreeDoc=j.agreeDoc}
         await linkAgree(j);toast(`${st.name} signed the agreement for ${j.address||'the inspection'}`)}}
     finally{this.busy=false}
@@ -4533,6 +4536,16 @@ async function agIdsForInsp(i){const a=((i.agreement||{}).aids||[]).filter(agByI
 const agChips=(ids,act)=>(REP.agreements||[]).length?`<div class="qchips">${AGS().map(a=>`<button type="button" class="qchip${ids.includes(a.id)?' on':''}" data-a="${act}" data-id="${a.id}">${esc(a.name||'(no name)')}</button>`).join('')}</div>`:'';
 const agreeFill=(txt,i,fee)=>String(txt||'').replace(/\{(client|address|date|fee|company|inspector)\}/g,(m,k)=>({client:i.info.client||'the Client',address:[i.info.address,i.info.city].filter(Boolean).join(', ')||'the property',
   date:fmtDate(i.info.date)||'the inspection date',fee:fee||REP.fee||'as agreed',company:REP.company||REP.inspectorName||'the Inspector',inspector:i.info.inspector||REP.inspectorName||'the Inspector'})[k]);
+/* The signed agreement laid out like the PDF the signing script makes: header, agreement, signature, signature record */
+function signedPdfHTML(d){const when=t=>new Date(t).toLocaleString([],{dateStyle:'long',timeStyle:'short'});
+  return `<div class="paper pdfdoc sgpdf" style="font-size:10.5pt"><div class="pco" style="text-align:center;font-weight:700;letter-spacing:1px;margin-bottom:10px">${esc((REP.company||'').toUpperCase())}</div>
+   <h1 style="font-size:15pt;margin:0 0 2px">Pre-Inspection Agreement</h1><div class="pmuted" style="border-bottom:1px solid #c9d1d9;padding-bottom:8px;margin-bottom:12px">Property: <b>${esc(d.address||'')}</b>${d.date?`<br>Inspection: ${esc(d.date)}`:''}<br>Client: ${esc(d.name)}</div>
+   ${String(d.text||'').split('\n').map(l=>l.trim()?`<p>${esc(l)}</p>`:'').join('')}
+   <div class="psig" style="margin-top:18px;page-break-inside:avoid"><img src="${d.sig}" alt="Client signature" style="height:70px;display:block;border-bottom:1px solid #1b2530"><div><b>${esc(d.name)}</b>, Client</div><div class="pmuted">Signed electronically ${esc(when(d.at))}</div></div>
+   <div style="margin-top:16px;border:1px solid #c9d1d9;border-radius:6px;padding:8px 10px;font-size:8.5pt;page-break-inside:avoid"><b>Electronic signature record</b><br>${d.remote?`Signing link emailed to ${esc(d.to||'the client')}${d.sentAt?' on '+esc(when(d.sentAt)):''}.`:'Signed in person on the inspector\'s device.'}<br>Signed by ${esc(d.name)} on ${esc(when(d.at))}${d.remote?', who ticked: "I have read this agreement and agree to sign it electronically."':'.'}${d.token?`<br>Record ID: ${esc(d.token)}`:''}</div></div>`}
+async function agreeDocOf(j){if(j.agreeDoc&&j.agreeDoc.sig)return {text:j.agreeDoc.text,sig:j.agreeDoc.sig,name:j.agree.name,at:j.agree.at,remote:true,to:(j.esign||{}).to,sentAt:(j.esign||{}).sentAt,token:(j.esign||{}).token,address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`};
+  for(const id of [j.inspectionId,...(j.moreInsp||[])].filter(Boolean)){const i=await DB.get('inspections',id),g=i&&i.agreement;if(g&&g.signedAt)return {text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,remote:!!g.remote,to:(j.esign||{}).to,sentAt:(j.esign||{}).sentAt,address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`}}
+  return null}
 async function agreeHTML(i){const g=i.agreement;if(!g||!g.signedAt)return '';
   return `<div class="pagree">${g.text.split('\n').map(l=>l.trim()?`<p>${esc(l)}</p>`:'').join('')}
     <div class="psig"><img src="${await photoURL(g.sig)}" alt="Client signature"><div><b>${esc(g.name)}</b>, Client</div><div class="pmuted">Signed ${esc(new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}))}</div></div></div>`}
@@ -4945,7 +4958,7 @@ $app.addEventListener('click',async e=>{
     S.insp.agreement={text:agreeFill(agText(await agIdsForInsp(S.insp)),S.insp,fee),aids:(S.insp.agreement||{}).aids,name,fee,sig:id,signedAt:Date.now(),attach:true};if(!S.insp.info.client){S.insp.info.client=name}
     await saveInsp();jobAgreeSync(S.insp);render();toast('Agreement signed and saved with this inspection');break}
   case 'agreset':if(await ask('Remove the signature? The client will need to sign again.','Remove')){const g=S.insp.agreement;if(g&&g.sig)await DB.del('photos',g.sig);S.insp.agreement={fee:g&&g.fee};await saveInsp();jobAgreeSync(S.insp);render()}break;
-  case 'agpdf':{const i=S.insp;await printDoc({html:`<div class="paper pdfdoc" style="font-size:11pt"><div class="pco" style="text-align:center;margin-bottom:10px">${esc((REP.company||'').toUpperCase())}</div>${await agreeHTML(i)}</div>`,
+  case 'agpdf':{const i=S.insp,g=i.agreement;await printDoc({html:signedPdfHTML({text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,remote:!!g.remote,address:[i.info.address,i.info.city].filter(Boolean).join(', '),date:i.info.date?fmtDate(i.info.date):''}),
     addr:[i.info.address,i.info.city].filter(Boolean).join(', '),company:REP.company||'',title:`${i.info.date||today()} ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} agreement`,firstHeader:true});break}
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
   case 'delpinnew':await delPinNew();render();break;

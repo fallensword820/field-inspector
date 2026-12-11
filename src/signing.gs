@@ -51,7 +51,7 @@ function doPost(e) {
     var r = {};
     (b.tokens || []).slice(0, 200).forEach(function (t) {
       var f = read_(t);
-      r[t] = f && f.data.signedAt ? { name: f.data.name, at: f.data.signedAt, sig: f.data.sig, text: f.data.text } : f ? { sent: true } : { missing: true };
+      r[t] = f && f.data.signedAt ? { name: f.data.name, at: f.data.signedAt, sig: f.data.sig, text: f.data.text, pdf: f.data.pdfId ? 'https://drive.google.com/file/d/' + f.data.pdfId + '/view' : '' } : f ? { sent: true } : { missing: true };
     });
     return out_({ ok: true, status: r });
   }
@@ -98,6 +98,20 @@ function page_(f, t) {
     '.withFailureHandler(function(e){b.disabled=false;b.textContent="Sign agreement";er.textContent=e.message||"Something went wrong. Please try again."}).sign(' + JSON.stringify(t) + ',n,o.toDataURL("image/png"))};</script>';
 }
 
+/* The signed agreement as a printable page, turned into a PDF by Google */
+function pdfHtml_(d) {
+  return '<html><head><meta charset="utf-8"><style>@page{size:letter;margin:0.7in}body{font-family:Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#1b2530}' +
+    'h1{font-size:15pt;margin:0 0 2px}.co{text-align:center;font-weight:bold;font-size:12pt;letter-spacing:1px;margin-bottom:10px}.meta{color:#55626f;font-size:9.5pt;margin-bottom:12px;border-bottom:1px solid #c9d1d9;padding-bottom:8px}' +
+    'p{margin:0 0 7px}.sig{margin-top:18px;page-break-inside:avoid}.sig img{height:70px;display:block;border-bottom:1px solid #1b2530;margin-bottom:4px}' +
+    '.rec{margin-top:16px;border:1px solid #c9d1d9;border-radius:6px;padding:8px 10px;font-size:8.5pt;color:#3d4a57;page-break-inside:avoid}.rec b{color:#1b2530}</style></head><body>' +
+    '<div class="co">' + esc_(String(d.company || '').toUpperCase()) + '</div><h1>Pre-Inspection Agreement</h1>' +
+    '<div class="meta">Property: <b>' + esc_(d.address) + '</b><br>Inspection: ' + esc_(d.date) + '<br>Client: ' + esc_(d.name) + '</div>' + paras_(d.text) +
+    '<div class="sig"><img src="' + d.sig + '" alt="Signature"><b>' + esc_(d.name) + '</b>, Client<br>Signed electronically ' + esc_(when_(d.signedAt)) + '</div>' +
+    '<div class="rec"><b>Electronic signature record</b><br>Signing link emailed to ' + esc_(d.to) + ' on ' + esc_(when_(d.sentAt)) + '.<br>Signed by ' + esc_(d.name) + ' on ' + esc_(when_(d.signedAt)) +
+    ', who ticked: "I have read this agreement and agree to sign it electronically."<br>Record ID: ' + esc_(d.token || '') + '</div></body></html>';
+}
+function pdfName_(d) { return ('Signed agreement ' + String(d.address || '') + ' ' + String(d.signedAt || '').slice(0, 10)).replace(/[^\w ,.#-]+/g, '').trim() + '.pdf'; }
+
 /* Called from the signing page */
 function sign(t, name, sig) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -110,9 +124,16 @@ function sign(t, name, sig) {
     f.data.name = name; f.data.sig = sig; f.data.signedAt = new Date().toISOString(); f.data.consent = 'Ticked "I have read this agreement and agree to sign it electronically."';
     save_(t, f.data, f);
   } finally { lock.releaseLock(); }
-  var d = f.data, img = Utilities.newBlob(Utilities.base64Decode(sig.split(',')[1]), 'image/png', 'signature.png');
-  var html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1b2530"><p>Thank you. Here is your signed copy of the agreement.</p><hr>' + paras_(d.text) +
+  var d = f.data, img = Utilities.newBlob(Utilities.base64Decode(sig.split(',')[1]), 'image/png', 'signature.png'), pdf = null;
+  /* Signed PDF: kept next to the record in the Drive folder and attached to both emails. Signing still counts if this fails. */
+  try {
+    d.token = t;
+    pdf = Utilities.newBlob(pdfHtml_(d), 'text/html', 'agreement.html').getAs('application/pdf').setName(pdfName_(d));
+    var pf = folder_().createFile(pdf);
+    d.pdfId = pf.getId(); save_(t, d, f);
+  } catch (err) { pdf = null; }
+  var html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1b2530"><p>Thank you. Here is your signed copy of the agreement.' + (pdf ? ' The signed PDF is attached.' : '') + '</p><hr>' + paras_(d.text) +
     '<p><img src="cid:sig" alt="Signature" style="height:80px"><br><b>' + esc_(d.name) + '</b>, Client<br>Signed electronically ' + esc_(when_(d.signedAt)) + '</p></div>';
-  mail_({ to: d.to, bcc: Session.getEffectiveUser().getEmail(), subject: 'Signed: inspection agreement for ' + d.address, htmlBody: html, inlineImages: { sig: img } }, d.company);
+  mail_({ to: d.to, bcc: Session.getEffectiveUser().getEmail(), subject: 'Signed: inspection agreement for ' + d.address, htmlBody: html, inlineImages: { sig: img }, attachments: pdf ? [pdf] : undefined }, d.company);
   return 'ok';
 }
