@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 11, 2026, 11:39 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 11, 2026, 3:19 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -285,6 +285,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tg .tev i{display:block;font-style:normal;font-weight:700;font-size:10px;margin-top:2px}
 .tg .toff{all:unset;box-sizing:border-box;position:absolute;left:0;right:0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border-left:3px solid var(--ic);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ic) 10%,var(--surface-2)) 0 6px,color-mix(in srgb,var(--ic) 28%,var(--surface-2)) 6px 12px);font-size:10px;font-weight:700;color:var(--ink-2);padding:3px;overflow:hidden}
 .tg .toff span{background:var(--surface);border-radius:4px;padding:1px 3px}
+.rolegrid td{text-align:center!important}.rolegrid td:first-child{text-align:left!important;white-space:normal}.rolegrid th{font-size:12px}
+.whocard{border:2px solid var(--accent,#2563eb)}.whocard .li{text-align:left}
 .pltab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0}.pltab th,.pltab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.pltab th:first-child,.pltab td:first-child{text-align:left}
 .pltab th{font-size:12px;color:var(--ink-2)}.pltab tr.qt td{font-weight:700;background:var(--surface-2)}.pltab tr.tot td,.pltab tfoot td{font-weight:800;border-top:2px solid var(--ink)}.pltab .neg,.kpi.neg .v{color:var(--bad)}.kpi.good .v{color:var(--ok,#2e7d4f)}
 .pltab.sc td:nth-child(2){text-align:left;white-space:normal;width:100%}.pltab.sc td:first-child{color:var(--ink-2);width:3em}
@@ -1271,7 +1273,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.260 test","t":1797007177545};
+const APP_BUILD={"v":"1.261 test","t":1797020389515};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1302,22 +1304,23 @@ async function vHome(){
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
   <div class="bkst" data-bkst>${await bkStatus()}</div>
   ${await backupBanner()}
-  ${await todayCard()}
-  <button class="btn primary block" data-a="new">+ New inspection</button>
+  ${whoCard()}
+  ${can('schedule')||can('clients')||can('quotes')?await todayCard():''}
+  ${can('inspect')?'<button class="btn primary block" data-a="new">+ New inspection</button>':''}
   ${Sync.on()&&Sync.waiting&&(!navigator.onLine||Sync.state!=='idle')?`<div class="banner"><b>${Sync.waiting} change${Sync.waiting===1?'':'s'}${Sync.waitingPh?` (${Sync.waitingPh} photo${Sync.waitingPh===1?'':'s'})`:''} only on this device.</b> Keep the app open with signal until the top says Synced, so the office can see them.</div>`:''}
-  <section class="hgrp"><h2>Inspections</h2>
+  ${can('inspect')?`<section class="hgrp"><h2>Inspections</h2>
   <div class="list">${items||'<div class="empty">No inspections yet. Tap <b>New inspection</b> to start one.</div>'}</div>
   ${arch.length?(()=>{const row=([id,a])=>`<button class="li" data-a="unarch" data-id="${esc(id)}"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}${a.o&&a.who?' · '+esc(a.who):''}${a.n?' · '+a.n+' photos':''}</div></div><span class="pill na">&#8681; Download</span></button>`;
     const mine=arch.filter(([,a])=>!a.o),oth=arch.filter(([,a])=>a.o);
     const grp=(k,t,l,note)=>l.length?`<details class="card cmts" data-det="${k}"${OPEN.has(k)?' open':''}><summary>${t} (${l.length})</summary><div class="muted">${note} Tap one to download it (needs signal). Use the search at the top to find one by address, client or date.</div>
      <div class="list">${l.slice(0,OPEN.has(k+'all')?99999:30).map(row).join('')}</div>${l.length>30&&!OPEN.has(k+'all')?`<button class="btn block" data-a="archmore" data-k="${k}">Show all ${l.length}</button>`:''}</details>`:'';
     return grp('arch','My older inspections, in Google Drive',mine,'Removed from this device to save space.')+grp('archo','Other inspectors\' inspections, in Google Drive',oth,'Kept in Google Drive, not on this device.')})():''}</section>
-  <section class="hgrp"><h2>Move data to your PC</h2>
+  </section>`:''}${can('office')?`<section class="hgrp"><h2>Move data to your PC</h2>
   <div><div class="muted">Open an inspection and tap <b>Save file for PC</b>, then copy the file over USB, email or Google Drive. On the PC, open this same app in Chrome or Edge and tap <b>Open a file</b>.</div>
   <div class="row"><label class="btn grow" for="importFile">Open a file</label><button class="btn grow" data-a="backup">Back up everything</button></div>
   <input type="file" id="importFile" accept=".json,application/json" hidden></div></section>
-  <section class="hgrp"><h2>Templates</h2>
-  <button class="btn block" data-a="templates">Edit templates</button></section>
+  </section>`:''}${can('templates')?`<section class="hgrp"><h2>Templates</h2>
+  <button class="btn block" data-a="templates">Edit templates</button></section>`:''}
   </div></main>`;
 }
 
@@ -2272,6 +2275,54 @@ const payPill=j=>{const p=(j.pay||{}).status;return p==='paid'?'<span class="pil
 const addrOf=j=>[j.address,j.city].filter(Boolean).join(', ');
 const rcptNo=j=>'R-'+String(j.date||'').replace(/-/g,'').slice(2)+'-'+String(j.id).slice(-4).toUpperCase();
 
+/* ---------- Roles and access (Jacob 2026-12-11) ----------
+   Each person (inspector or office staff) has a role. A device acts as the person picked with "This is me". With roles on,
+   each screen and button checks can(perm). Manager always has everything. Roles live in office settings (synced).
+   A person can have a PIN, needed to switch a device to them, so Mary's phone can't just pick "Jacob".
+   This is local access control on a shared app, not a login system. */
+const PERMS=[['inspect','Do inspections (start, edit, reports)'],['templates','Edit templates, comments and report design'],['schedule','Book and change jobs'],['clients','Clients and agents'],
+  ['quotes','Quotes and website requests'],['pay','Record payments, invoices and receipts'],['analytics','Analytics and quote tracking'],['expenses','Expenses and mileage'],['office','Office settings, pricing, automations, backups'],['roles','Change roles and access']];
+const ROLES=[['manager','Manager'],['owner','Owner'],['inspector','Inspector'],['receptionist','Receptionist']];
+const ALLP=Object.fromEntries(PERMS.map(p=>[p[0],true]));
+const ROLE0={manager:ALLP,owner:ALLP,inspector:{inspect:true,templates:true,schedule:true,clients:true,quotes:true,pay:true,expenses:true},receptionist:{schedule:true,clients:true,quotes:true}};
+function people2(){return [...OFF.inspectors.map(x=>({...x,kind:'insp'})),...(OFF.staff||[]).map(x=>({...x,kind:'staff'}))]}
+function personRole(x){return x?(x.access||(x.kind==='insp'||OFF.inspectors.some(i=>i.id===x.id)?'inspector':'receptionist')):''}
+function mePerson(){const id=localGet('mestaff')||localGet('myinsp');return people2().find(x=>x.id===id)||null}
+function rolePerms(r){if(r==='manager')return ALLP;return {...(ROLE0[r]||{}),...((OFF.roles||{})[r]||{})}}
+function can(p){if(!OFF.rolesOn)return true;const me=mePerson();if(!me)return false;return !!rolePerms(personRole(me))[p]}
+const roleLbl=r=>(ROLES.find(x=>x[0]===r)||['',r||''])[1];
+const VIEW_PERM={admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',repset:'office',aulog:'office',chlog:'office',sync:'office',
+  templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',
+  sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
+const ACT_PERM={'o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office',
+  'sync':'office','resettings':'office','backup':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
+  'o-openinsp':'inspect','o-signnow':'inspect','o-startinsp':'inspect','o-receipt':'pay','o-billadd':'pay','o-csv':'analytics','o-sched':'schedule','o-newjob':'schedule','o-crm':'clients','q-new':'quotes','q-list':'quotes','o-wreq':'quotes','o-wrbook':'schedule','o-wrquote':'quotes'};
+const viewOK=v=>!VIEW_PERM[v]||can(VIEW_PERM[v]);
+/* Hide what this device's role can't use (after each render) */
+function roleHide(){if(!OFF.rolesOn)return;for(const el of $app.querySelectorAll('[data-a]')){const p=ACT_PERM[el.dataset.a];if(p&&!can(p))el.style.display='none'}}
+document.addEventListener('click',e=>{if(!OFF.rolesOn)return;const b=e.target.closest('[data-a]');if(!b)return;const p=ACT_PERM[b.dataset.a];
+  if(p&&!can(p)){e.stopPropagation();e.preventDefault();toast(`Your role (${roleLbl(personRole(mePerson()))||'none'}) can't do that. Ask a manager.`)}},true);
+function blockedHTML(){const me=mePerson();return topbar('Not available')+`<main><div class="card"><b>${me?`${esc(me.name||'This person')} (${esc(roleLbl(personRole(me)))}) can't open this screen.`:'Pick who you are first.'}</b>
+  <div class="muted">${me?'Ask a manager to change your role in Office settings > Roles and access.':'Each phone or computer acts as one person. Pick your name on the home screen.'}</div><button class="btn" data-a="back">Back</button></div></main>`}
+const personPinHash=async(id,p)=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fi-person:'+id+':'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+/* Switch this device to a person; their PIN is needed when they have one and roles are on */
+async function becomePerson(id){const x=people2().find(p=>p.id===id);if(!x)return false;const cur=mePerson();
+  if(OFF.rolesOn&&x.pinH&&(!cur||cur.id!==id)){let ok=false;for(let n=0;n<3&&!ok;n++){const v=await pinAsk(`${x.name||'This person'}'s PIN`,n?'Wrong PIN. Try again.':'Needed to use this device as them.','OK');if(v===null)return false;ok=await personPinHash(id,v)===x.pinH}if(!ok){toast('Wrong PIN');return false}}
+  if(x.kind==='insp'){localSet('myinsp',id);localSet('mestaff','')}else{localSet('mestaff',id)}return true}
+function whoCard(){if(!OFF.rolesOn||mePerson())return '';
+  return `<div class="card whocard"><b>Who is using this ${/Android|iPhone/i.test(navigator.userAgent)?'phone':'device'}?</b><div class="muted">Pick your name. What you can see and do depends on your role.</div>
+   <div class="list">${people2().map(x=>`<button class="li" data-a="o-iam" data-id="${esc(x.id)}"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))}</span></span>${x.pinH?'<span class="muted">&#128274; PIN</span>':''}</button>`).join('')}</div></div>`}
+function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
+  const rs=x=>`<select data-prole="${esc(x.id)}" ${edit?'':'disabled'} style="width:auto;padding:6px 8px" aria-label="Role for ${esc(x.name||'')}">${ROLES.map(([k,l])=>`<option value="${k}" ${personRole(x)===k?'selected':''}>${l}</option>`).join('')}</select>`;
+  return `<div class="card" id="rolecard"><b>Roles and access</b>
+   <label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600"><input type="checkbox" data-roleson ${on?'checked':''} ${edit?'':'disabled'} style="width:auto;flex:none"><span>Use roles (each person sees only what their role allows)</span></label>
+   <div class="muted">${on?`This device is <b>${esc(me?me.name:'nobody yet')}</b>${me?` (${esc(roleLbl(personRole(me)))})`:''}.`:'Off: everyone can do everything. Set each person\'s role below, then turn it on from a manager\'s device.'}</div>
+   <div class="list" style="margin-top:6px">${people2().map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${x.kind==='insp'?'Inspector':'Office staff'}${x.pinH?' · &#128274; has a PIN':''}</span></span>${rs(x)}${edit?`<button class="btn" data-a="o-ppin" data-id="${esc(x.id)}">${x.pinH?'Change PIN':'Set PIN'}</button>${x.pinH?`<button class="btn" data-a="o-ppin" data-rm data-id="${esc(x.id)}">Remove PIN</button>`:''}`:''}</div>`).join('')}</div>
+   <div class="muted">Add people under Inspectors and Office staff below. A PIN stops someone else's phone from switching to that person.</div>
+   <details data-det="rolegrid" ${OPEN.has('rolegrid')?'open':''}><summary style="font-weight:600;cursor:pointer;margin-top:8px">What each role can do</summary>
+    <div style="overflow-x:auto"><table class="pltab rolegrid"><thead><tr><th></th>${ROLES.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
+    ${PERMS.map(([p,l])=>`<tr><td>${esc(l)}</td>${ROLES.map(([r])=>`<td><input type="checkbox" data-rperm="${r}.${p}" ${rolePerms(r)[p]?'checked':''} ${r==='manager'||!edit?'disabled':''} aria-label="${esc(roleLbl(r)+': '+l)}" style="width:auto"></td>`).join('')}</tr>`).join('')}
+    </tbody></table></div><div class="muted">Manager always has everything, so nobody gets locked out.</div>${edit?'<button class="btn" data-a="o-roledef">Back to the suggested roles</button>':''}</details></div>`}
 /* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
 async function putO(s,r){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(s==='jobs')try{jLog(await DB.get('jobs',r.id),r,WHO())}catch(e){}await DB.put(s,r);OS.soon()}
 async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
@@ -2707,7 +2758,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${await dscJobHTML(j)}
    <div class="grid2">${f('travelManual','Travel fee by hand (blank = from the fee table)','number','auto')}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
    <div id="jsum" class="jsum">${jobSumHTML(j)}</div></div>
-  <div class="card"><b>Payment</b>
+  ${can('pay')?`  <div class="card"><b>Payment</b>
    ${billsOf(j).length?`<div class="row" style="gap:8px"><b class="grow">Client's invoice</b><span class="price">${money(billTotal(j,'main'))}</span></div>`:''}
    <div class="seg">${[['unpaid','Unpaid'],['partial','Part paid'],['paid','Paid']].map(([k,l])=>`<button class="${p.status===k?'on':''}" data-a="o-pay" data-v="${k}">${l}</button>`).join('')}</div>
    ${p.status!=='unpaid'?`<div class="seg">${PAYM.map(m=>`<button class="${p.method===m?'on':''}" data-a="o-pm" data-v="${m}">${m}</button>`).join('')}</div>
@@ -2726,7 +2777,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
      <label class="row muted" style="gap:8px;align-items:center"><input type="checkbox" data-rin="${b.id}" ${b.inReport?'checked':''}> Put this receipt in the inspection report</label>
      <button class="btn" data-a="o-receipt" data-b="${b.id}">${billIsReceipt(j,b.id)?'Receipt':'Invoice / receipt'}</button></div>`}).join('')}
    <button class="btn" data-a="o-billadd" style="margin-top:6px">+ Separate invoice for someone else</button>
-   <div class="muted">For example a termite inspection the seller pays for. Pick what goes on it; it comes off the client's invoice and gets its own receipt.</div></div>
+   <div class="muted">For example a termite inspection the seller pays for. Pick what goes on it; it comes off the client's invoice and gets its own receipt.</div></div>`:`<div class="card"><div class="row" style="gap:8px"><b class="grow">Payment</b>${payPill(j)}</div><div class="muted">Your role can't record payments or open invoices.</div></div>`}
   <div class="card"><b>Inspection and agreement</b>
    ${(REP.agreements||[]).length&&!(j.agree&&j.agree.at)?`<div class="f fld"><span>Agreement to sign</span>${agChips(agIdsForJob(j),'o-jag')}<div class="muted">${j.agreeIds&&j.agreeIds.length?'Picked by hand. <button type="button" class="linkbtn" data-a="o-jagauto">Pick by service again</button>':'Picked from the services on this job.'}</div></div>`:''}
    <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
@@ -2880,6 +2931,7 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
    <div class="row"><button class="btn grow" data-a="o-wrform">Copy website form</button><button class="btn" data-a="o-wrformdl">Save as file</button></div>
    <button class="btn block" data-a="o-wreq">&#128229; Open website requests</button>`:'<div class="muted">Off. Turn it on to put a request form on your website that feeds new requests into the app.</div>'}</div>
   ${autoCard(o)}
+  ${rolesCard()}
   <div class="card"><b>Inspectors</b><div class="muted">Each inspector gets their own Google Calendar in this color. Add an inspector's own Gmail to have their calendar show on their phone too.</div>
    ${OFF.inspectors.map((x,ix)=>`<div class="tplsec"><div class="row"><span class="dot" style="background:${x.color};width:22px;height:22px"></span><input type="text" class="grow" data-off="inspectors.${ix}.name" data-insp value="${esc(x.name)}" placeholder="Inspector name" aria-label="Inspector name"><button class="mini" data-a="o-idel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>
      <input type="text" data-off="inspectors.${ix}.license" value="${esc(x.license||'')}" placeholder="License number" aria-label="${esc(x.name||'Inspector')} license number" style="margin-top:6px">
@@ -3348,7 +3400,7 @@ async function vExpenses(){const {A,from,to,list,q,all}=await anList(),ex0=await
 /* Redraw only parts of the screen (search results), so the search box is never replaced while someone types in it */
 let swapSeq=0;
 async function swapParts(ids){const n=++swapSeq,v=S.view,h=await VIEWS[v]();if(n!==swapSeq||S.view!==v)return;const tmp=document.createElement('div');tmp.innerHTML=h;
-  for(const id of ids){const a=document.getElementById(id),b=tmp.querySelector('#'+id);if(a&&b)a.replaceWith(b)}colorCards()}
+  for(const id of ids){const a=document.getElementById(id),b=tmp.querySelector('#'+id);if(a&&b)a.replaceWith(b)}colorCards();roleHide()}
 /* ---------- Quotes (Jacob 2026-12-09): price a job, email it, track which quotes turn into jobs ----------
    A quote has the same shape as a job (client, agent, property, services, discounts, travel), so the job's pricing
    and the job editor's fields work on it unchanged. Quotes live in their own 'quotes' store and sync with the office data. */
@@ -3739,6 +3791,13 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-lgwho':S.chlog.who=b.dataset.v;S.chlog.n=0;render();break;
   case 'o-lgmore':S.chlog.n=(S.chlog.n||100)+100;render();break;
   case 'o-stadd':{if(!Array.isArray(OFF.staff))OFF.staff=[];OFF.staff.push({id:'stf-'+uid(),name:'',role:''});await saveOff();await rerender();const l=[...document.querySelectorAll('[data-off$=".name"][data-off^="staff."]')].pop();if(l)l.focus();break}
+  case 'o-iam':{if(await becomePerson(b.dataset.id)){toast('Hi '+(mePerson()||{}).name);await rerender()}break}
+  case 'o-ppin':{const x=OFF.inspectors.find(i=>i.id===b.dataset.id)||(OFF.staff||[]).find(i=>i.id===b.dataset.id);if(!x)break;
+    if(b.dataset.rm!==undefined){if(await ask(`Remove ${x.name||'this person'}'s PIN?`,'Remove')){delete x.pinH;await saveOff();toast('PIN removed');await rerender()}break}
+    const a=await pinAsk(`PIN for ${x.name||'this person'}`,'4 to 12 digits. Needed to switch a phone or computer to them.','Next');if(a===null)break;
+    const b2=await pinAsk('Type it again','','Save');if(b2===null)break;if(b2!==a){toast("PINs didn't match");break}
+    x.pinH=await personPinHash(x.id,a.trim());await saveOff();toast('PIN saved');await rerender();break}
+  case 'o-roledef':{if(!(await ask('Put every role back to the suggested access?','Reset')))break;delete OFF.roles;await saveOff();await rerender();break}
   case 'o-stdel':{const x=OFF.staff[+b.dataset.ix];if(!(await ask(`Remove ${x.name||'this person'}? The Change log keeps their name on past changes.`,'Remove')))break;OFF.staff.splice(+b.dataset.ix,1);if(localGet('mestaff')===x.id)localSet('mestaff','');await saveOff();await rerender();break}
   case 'o-iadd':{const used=OFF.inspectors.map(x=>x.color);OFF.inspectors.push({id:'ins-'+uid(),name:'',color:ICOL.find(c=>!used.includes(c))||ICOL[0]});await saveOff();await rerender();
     const els=document.querySelectorAll('[data-insp]');els[els.length-1]?.focus();break}
@@ -3820,8 +3879,15 @@ await saveInsp();await rerender();
     toast(pick?(tp&&tp.locked?'Default set for this report. The template is a locked master, so it was not changed.':'Default comment set. New reports start with it selected.'):'No default comment for this item');return}
   if(d.dauto!==undefined){const x=OFF.discounts[+d.dauto];if(x){if(t.checked)x.auto='return';else delete x.auto;await saveOff()}return}
   if(d.smods!==undefined){const x=OFF.services[+d.smods];if(x){if(t.checked)delete x.mods;else x.mods=false;await saveOff()}return}
-  if(d.myinsp!==undefined){localSet('myinsp',d.myinsp);localSet('mestaff','');toast('New jobs on this device start with this inspector');return}
-  if(d.mestaff!==undefined){localSet('mestaff',d.mestaff);toast('This device is now '+WHO());rerender();return}
+  if(d.myinsp!==undefined||d.mestaff!==undefined){const ok=await becomePerson(d.myinsp??d.mestaff);if(ok)toast('This device is now '+WHO());await rerender();return}
+  if(d.roleson!==undefined){if(t.checked){const me=mePerson();if(!me||personRole(me)!=='manager'){t.checked=false;toast('First set your own role to Manager and tap "This is me" on your name, so you keep full access.');return}
+      if(!people2().some(x=>x.pinH&&personRole(x)==='manager')&&!(await ask('No manager has a PIN yet. Anyone could switch a phone to a manager. Turn roles on anyway? (You can set PINs below.)','Turn on'))){t.checked=false;return}}
+    OFF.rolesOn=t.checked;await saveOff();toast(t.checked?'Roles are on':'Roles are off: everyone can do everything');await rerender();return}
+  if(d.prole!==undefined){const x=OFF.inspectors.find(i=>i.id===d.prole)||(OFF.staff||[]).find(i=>i.id===d.prole);if(!x)return;const was=personRole({...x,kind:OFF.inspectors.includes(x)?'insp':'staff'});
+    if(was==='manager'&&t.value!=='manager'&&!people2().some(p=>p.id!==x.id&&personRole(p)==='manager')){t.value='manager';toast('Keep at least one manager');return}
+    const me=mePerson();if(OFF.rolesOn&&me&&me.id===x.id&&t.value!=='manager'&&!(await ask('This takes away your own access to Roles and access. Continue?','Continue'))){t.value=was;return}
+    x.access=t.value;await saveOff();await rerender();return}
+  if(d.rperm!==undefined){const [r,p]=d.rperm.split('.');OFF.roles=OFF.roles||{};OFF.roles[r]={...rolePerms(r),[p]:t.checked};await saveOff();roleHide();return}
   if(d.j&&['address','city'].includes(d.j)&&S.job&&S.job.address&&OFF.mapsKey&&!has(S.job.travelManual)&&(!has(S.job.miles)||S.job.milesFor&&S.job.milesFor!==addrOf(S.job)))fillMiles(true);
 });
 /* Mark the job when its client signs the agreement in the inspection (or the signature is removed) */
@@ -4063,7 +4129,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq,h=await VIEWS[S.view]();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+async function render(){const n=++renderSeq,h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
