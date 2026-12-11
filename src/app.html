@@ -935,7 +935,9 @@ const NET={
   type(){const c=navigator.connection;return c&&c.type||''},
   cell(){return ['cellular','wimax'].includes(this.type())},
   known(){const t=this.type();return !!t&&t!=='unknown'},
-  mode(k){return localGet('net_'+k)==='wifi'?'wifi':'any'},
+  mode(k){const v=localGet('net_'+k);return k==='photo'?(v==='any'?'any':'wifi'):(v==='wifi'?'wifi':'any')},
+  /* Photos wait for Wi-Fi on mobile data (default on, Jacob 2026-12-11); text still syncs */
+  photoWait(){return !this.ok('photo')},
   ok(k){return this.mode(k)!=='wifi'||!this.cell()||Date.now()-(this.force||0)<60e3},
   forceNow(){this.force=Date.now()}
 };
@@ -955,7 +957,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(!navigator.onLine)return 'Offline · will sync when signal returns';
     if(this.state==='auth'||!this.token())return 'Sync paused · tap ⟳ to reconnect Google';
     if(this.state==='error')return 'Sync failed · tap ⟳ to retry';
-    const l=this.last();return l?'Synced '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'},
+    const l=this.last(),ph=this.phHeld&&NET.photoWait()?` · ${this.phHeld} photo${this.phHeld===1?'':'s'} wait for Wi-Fi`:'';if(ph&&l&&this.state==='idle')return 'Synced '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+ph;return l?'Synced '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'},
   show(st,msg){if(st)this.state=st;if(msg!==undefined)this.msg=msg;
     for(const el of document.querySelectorAll('[data-syncst]'))el.textContent=this.label();
     for(const el of document.querySelectorAll('[data-syncerr]'))el.textContent=this.state==='error'?this.msg:'';
@@ -1045,13 +1047,14 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
         const own=rec?rec.owner:p.own,nm=rec?(rec.info||{}).inspector:p.i;if(OWN.mine(own,nm))continue;
         const m=rec?OWN.meta(rec):p;arch[id]={address:m.a||'',city:m.cy||'',client:m.c||'',date:m.d||'',who:m.i||'',n:+m.n||0,o:1};ch=true}
       if(ch)await ARCH.save(arch)}
-    const plan=[],base=new Map();
+    const plan=[],base=new Map(),phWait=NET.photoWait();this.phHeld=0;
     for(const s of ['settings','templates','photos','inspections']){const jobs=[];
       const loc=new Map();for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts','palette'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
       const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
       for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=T[key];
         if(dt&&dt>=Math.max(lu||0,ru||0)){if(s==='inspections'&&arch[id]){const am=await ARCH.map();delete am[id];await ARCH.save(am);delete arch[id];this.changed.add(s)}if(lu!==undefined){await DB.del(s,id,true);if(s==='inspections')await DB.del('settings','_ib-'+id,true);this.changed.add(s);if(S.insp&&S.insp.id===id&&s==='inspections')this.gone=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu===undefined&&((s==='inspections'&&arch[id])||(s==='photos'&&rf&&arch[rf.p.insp])))continue;
+        if(s==='photos'&&phWait&&lu!==ru){this.phHeld++;continue}
         const bs=base.get(key);
         if(lu!==undefined&&lu===ru){if(bs!==lu)jobs.push(()=>this.setBase(s,id,lu));continue}
         if(s==='inspections'&&lu!==undefined&&ru!==undefined&&bs!==undefined&&lu!==bs&&ru!==bs){jobs.push(()=>this.conflict(id,rf));continue}
@@ -1233,12 +1236,12 @@ let saveTimer=null;
 function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test)return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();await DB.put('inspections',S.insp)}
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp))return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();await DB.put('inspections',S.insp)}
 
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
   const o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><div>${esc(msg)}</div><div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow ${danger?'danger':'primary'}" data-x="1">${esc(ok)}</button></div></div>`;
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><div style="white-space:pre-line">${esc(msg)}</div><div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow ${danger?'danger':'primary'}" data-x="1">${esc(ok)}</button></div></div>`;
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});
   document.body.appendChild(o);o.querySelector('[data-x="1"]').focus();})}
 
@@ -1288,7 +1291,7 @@ async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();
 async function vHome(){
   const list=(await DB.all('inspections')).sort((a,b)=>b.updatedAt-a.updatedAt),arch=Object.entries(await ARCH.map()).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
   const items=list.map(i=>{const st=stats(i);return `<button class="li" data-a="open" data-id="${i.id}">
-    <div class="grow"><div class="t">${esc(i.info.address||'(no address)')}${i.example?' <span class="pill na">Example</span>':''}${i.conflictOf?' <span class="pill warn">Other device\'s version</span>':list.some(x=>x.conflictOf===i.id)?' <span class="pill warn">2 versions</span>':''}</div>
+    <div class="grow"><div class="t">${esc(i.info.address||'(no address)')}${i.example?' <span class="pill na">Example</span>':''}${i.conflictOf?' <span class="pill warn">Other device\'s version</span>':list.some(x=>x.conflictOf===i.id)?' <span class="pill warn">2 versions</span>':''}${hoOut(i)?' <span class="pill na">&#128274; On other device</span>':''}</div>
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.c.D?`<span class="pill bad">${st.c.D} D</span>`:''}</div></button>`}).join('');
@@ -1393,7 +1396,7 @@ async function vInspection(){
    <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.photos?'':'<span class="pill warn" title="No photos in this section">No photos</span>'}${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button><div class="secact"><button class="mini" data-a="seccopy" data-ix="${ix}" aria-label="Add another ${esc(baseName(s))}" title="Add another ${esc(baseName(s))}">&#10697; Copy</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" title="Delete ${esc(s.name)}" style="color:var(--bad)">&#128465; Delete</button></div></div>`}).join('');
   const vers=(await DB.all('inspections')).filter(x=>x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf))));
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
-  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>
+  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>${hoBanner(i)}
   ${(i.mergeFlags||[]).length?`<div class="banner" style="display:flex;flex-direction:column;gap:6px"><b>Work from two devices was combined.</b><div>These spots were changed on both devices, and the later change was kept. Check each one:</div>
    ${i.mergeFlags.map(f=>{const si=i.sections.findIndex(x=>x.id===f.s);return si>=0?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="mfgo" data-ix="${si}" data-item="${esc(f.i)}">${esc(f.label)}</button>`:f.label.startsWith('Property')?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="info">${esc(f.label)}</button>`:`<div>${esc(f.label)}</div>`}).join('')}
    <button class="btn small" data-a="mfdone">All checked</button></div>`:''}
@@ -1422,6 +1425,7 @@ async function vInspection(){
   <h2>General notes</h2>
   <div class="card"><textarea id="gnotes" data-gnotes placeholder="Overall comments, limitations, areas not accessible…">${esc(i.notes||'')}</textarea>${micBtn('gnotes','Talk notes')}</div>
   <div class="row"><button class="btn primary grow" data-a="word">Word report</button>${EMBEDDED?'':'<button class="btn primary grow" data-a="pdf">PDF report</button>'}<button class="btn primary grow" data-a="export">Save file for PC</button></div>
+  ${i.test||i.example||EMBEDDED||hoOut(i)?'':`<button class="btn block" data-a="ho-out">&#8644; ${i.handoff&&i.handoff.state==='in'?'Hand back to '+esc(i.handoff.fromName||'the other device'):'Hand off to my other device (USB-C cable)'}</button>`}
   <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
   <button class="btn" data-a="reinsp">New inspection of this house (new client)</button>
   ${Sync.on()&&!i.example?'<button class="btn" data-a="archone">Remove from this device (stays in Google Drive)</button>':''}
@@ -2105,7 +2109,7 @@ async function vMenu(){return topbar('More')+`<main>
   <button class="btn block" data-a="cmtlib">Comment library</button>
   ${edColCard()}
   <div class="card"><b>Sync over mobile data</b><div class="muted">Choose what may sync on mobile data on this device. Anything set to Wi-Fi only waits for Wi-Fi. Tap the Sync box on the home screen to sync right away anyway.${NET.known()?` Right now: <b>${NET.cell()?'mobile data':esc(NET.type()==='wifi'?'Wi-Fi':NET.type())}</b>.`:' This browser does not say whether it is on Wi-Fi or mobile data, so it always syncs.'}</div>
-   ${[['insp','Inspections and photos'],['office','Schedule, jobs and clients']].map(([k,l])=>`<label class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="grow">${l}</span><select data-netmode="${k}" style="width:auto" aria-label="${l}"><option value="any" ${NET.mode(k)==='any'?'selected':''}>Wi-Fi and mobile data</option><option value="wifi" ${NET.mode(k)==='wifi'?'selected':''}>Wi-Fi only</option></select></label>`).join('')}</div>
+   ${[['insp','Inspection text, ratings and comments'],['photo','Photos'],['office','Schedule, jobs and clients']].map(([k,l])=>`<label class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="grow">${l}</span><select data-netmode="${k}" style="width:auto" aria-label="${l}"><option value="any" ${NET.mode(k)==='any'?'selected':''}>Wi-Fi and mobile data</option><option value="wifi" ${NET.mode(k)==='wifi'?'selected':''}>Wi-Fi only</option></select></label>`).join('')}<div class="muted" style="margin-top:4px">Photos are Wi-Fi only unless you change it: inspection text syncs on mobile data, and photos follow as soon as you're on Wi-Fi. Until then, another device shows that inspection without those photos.</div></div>
   <div class="card"><b>&#128274; App PIN</b><div class="muted">This device is unlocked. The PIN is asked only once on each phone or computer, and again only if the app's data is cleared or it is reinstalled. Your inspections and jobs stay on your own devices and Google account, not on the website.</div><button class="btn" data-a="pinlock">Lock this device now</button></div>
   <button class="btn block" data-a="resettings">Re-inspection report settings (colors, layout, wording)</button>
   <div class="card"><b>Pre-typed comment order</b><div class="row">
@@ -3394,7 +3398,7 @@ async function vExpenses(){const {A,from,to,list,q,all}=await anList(),ex0=await
 /* Redraw only parts of the screen (search results), so the search box is never replaced while someone types in it */
 let swapSeq=0;
 async function swapParts(ids){const n=++swapSeq,v=S.view,h=await VIEWS[v]();if(n!==swapSeq||S.view!==v)return;const tmp=document.createElement('div');tmp.innerHTML=h;
-  for(const id of ids){const a=document.getElementById(id),b=tmp.querySelector('#'+id);if(a&&b)a.replaceWith(b)}colorCards();roleHide()}
+  for(const id of ids){const a=document.getElementById(id),b=tmp.querySelector('#'+id);if(a&&b)a.replaceWith(b)}colorCards();roleHide();hoLock()}
 /* ---------- Quotes (Jacob 2026-12-09): price a job, email it, track which quotes turn into jobs ----------
    A quote has the same shape as a job (client, agent, property, services, discounts, travel), so the job's pricing
    and the job editor's fields work on it unchanged. Quotes live in their own 'quotes' store and sync with the office data. */
@@ -4123,7 +4127,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq,h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+async function render(){const n=++renderSeq,h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -4190,6 +4194,67 @@ async function exportInspection(insp){
   const name=`${insp.info.date||today()} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()}.inspection.json`;
   await saveFile(name,{format:'field-inspector/inspection',version:1,exportedAt:new Date().toISOString(),inspection:insp,photos});
 }
+
+/* ---------- Hand off an inspection to another device over a cable (Jacob 2026-12-11) ----------
+   Exterior on the phone, interior on the Surface: "Hand off" saves one file with the inspection, its photos and its job.
+   The file is copied over the USB-C cable (the phone shows up as a drive in Windows) and opened on the other device.
+   The device that handed it off keeps a read-only copy (insp.handoff.state 'out'), so the two copies can't drift apart.
+   "Hand back" does the same in the other direction. Each hand-off has a number (n); an older file never overwrites newer work,
+   and if both copies were changed anyway, both are kept and the inspection asks which one to keep. */
+const HO_VIEWS=['insp','sec','info','agree','docs'];
+const HO_OK=new Set(['back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','syncnow','photo','viewphoto','zoom']);
+const hoOut=i=>!!(i&&i.handoff&&i.handoff.state==='out');
+const hoWhen=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
+const hoDevName=()=>{const m=WHO(),ua=navigator.userAgent;return (m&&m!=='Unnamed device'?m+"'s ":'')+(/Android|iPhone/i.test(ua)?'phone':/Windows/i.test(ua)?'Windows tablet or PC':'computer')};
+async function hoFile(insp,h){
+  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,s.hpL,s.hpR,...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])]),...docPids(insp)].filter(x=>typeof x==='string');
+  const photos={};for(const p of ids){const r=await DB.get('photos',p);if(r)photos[p]=await photoOut(r)}
+  const job=insp.jobId?await DB.get('jobs',insp.jobId):null;
+  const name=`${insp.info.date||today()} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} hand-off ${h.n}.inspection.json`;
+  /* Straight to the Download folder (not the share sheet), where Windows finds it over the cable */
+  await saveBlob(name,new Blob([JSON.stringify({format:'field-inspector/inspection',version:1,exportedAt:new Date().toISOString(),handoff:h,inspection:{...insp,handoff:{...h,state:'in'}},photos,job})],{type:'application/json'}),'application/json',true);
+  return Object.keys(photos).length}
+/* Hand off (or hand back): save the file, then lock this copy */
+async function hoSend(){const i=S.insp;if(!i)return;await saveInsp();const back=i.handoff&&i.handoff.state==='in';
+  if(!(await ask(`${back?'Hand this inspection back':'Hand this inspection off'} to your other device?\n\n1. This saves one file with the inspection and all its photos${i.jobId?' and the job':''}.\n2. Plug the phone into the Surface with the USB-C cable. On the phone, allow "File transfer". In Windows File Explorer, open the phone, then Download (or Internal storage > Download), and copy the file to the Surface.\n3. On the other device, open Field Inspector and tap "Open a file" on the home screen.\n\nThis copy becomes read-only so the two copies can't drift apart.`,back?'Save hand-back file':'Save hand-off file',false)))return;
+  const h={hid:(i.handoff&&i.handoff.hid)||uid(),n:((i.handoff&&i.handoff.n)||0)+1,at:Date.now(),from:devId(),fromName:hoDevName()};
+  toast('Making the file…');const np=await hoFile(i,h);
+  i.handoff={...h,state:'out',u:i.updatedAt};await DB.put('inspections',i);
+  toast(`File saved with ${np} photo${np===1?'':'s'}. Copy it to the other device and open it there.`);await rerender()}
+/* Open a hand-off file (from the home screen's Open a file, or the button on a locked inspection) */
+async function hoImport(d){const inc=d.inspection,h=d.handoff,ex=await DB.get('inspections',inc.id);
+  const putJob=async()=>{const j=d.job;if(!j)return;const ej=await DB.get('jobs',j.id);if(!ej||(ej._u||0)<(j._u||0))await DB.put('jobs',j)};
+  const fin=async(rec,msg)=>{await d.putPhotos(d.photos);await putJob();await DB.put('inspections',rec);toast(msg)};
+  if(!ex){await fin(inc,`Inspection received from ${h.fromName||'your other device'}. When you're done here, tap Hand back.`);return}
+  const eh=ex.handoff||{};
+  if(eh.hid===h.hid&&(eh.n||0)>=h.n){
+    if(eh.state==='out'&&eh.n===h.n){toast('That is the file this device sent. Open it on the other device.');return}
+    if(sameRec({...ex,handoff:0},{...inc,handoff:0})){toast('This device already has that hand-off. Nothing changed.');return}
+    toast(`That file is an older hand-off (number ${h.n}). This device already has number ${eh.n}. Nothing changed.`);return}
+  /* Normal hand back: this copy was locked and nothing changed since */
+  if(eh.state==='out'&&ex.updatedAt<=(eh.u||ex.updatedAt)){await fin(inc,`Inspection is back from ${h.fromName||'your other device'} and unlocked here.`);return}
+  /* An older copy that never took part in a hand-off (from a backup or an earlier PC file): the newer one wins, as with Save file for PC */
+  if(!ex.handoff&&ex.updatedAt<=inc.updatedAt){await fin(inc,`Inspection received from ${h.fromName||'your other device'}. When you're done here, tap Hand back.`);return}
+  /* Both copies were changed: never overwrite, keep both */
+  if(sameRec({...ex,handoff:0},{...inc,handoff:0})){await fin(inc,'Inspection received.');return}
+  await d.putPhotos(d.photos);await putJob();
+  await DB.put('inspections',{...inc,id:inc.id+'-ho'+h.n,conflictOf:inc.id,conflictAt:h.at,handoff:undefined,updatedAt:Date.now()});
+  if(hoOut(ex)){ex.handoff={...eh,state:'active'};await DB.put('inspections',ex)}
+  toast('This inspection was changed on both devices. Both copies are kept; open it to compare and keep one.')}
+/* Banner on a locked or received inspection */
+function hoBanner(i){const h=i.handoff;if(!h||h.state==='active')return '';
+  if(h.state==='out')return `<div class="banner hoban" style="display:flex;flex-direction:column;gap:8px;border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>&#128274; Handed off ${esc(hoWhen(h.at))}. Read-only on this device.</b>
+   <div>The other device has the working copy, so the two can't drift apart. When it taps <b>Hand back</b>, copy that file here and open it.</div>
+   <label class="btn small primary" style="text-align:center">Open the hand-back file<input type="file" id="hoFile" accept=".json,application/json" hidden></label>
+   <div class="row" style="flex-wrap:wrap"><button class="btn small grow" data-a="ho-again">Save the hand-off file again</button><button class="btn small grow" data-a="ho-unlock">Unlock here anyway</button></div></div>`;
+  return `<div class="banner hoban" style="display:flex;flex-direction:column;gap:6px"><b>Received from ${esc(h.fromName||'your other device')} ${esc(hoWhen(h.at))}.</b><div>Work here. When you're done, tap <b>Hand back</b> to send it back with all photos.</div><button class="btn small primary" data-a="ho-out">Hand back</button></div>`}
+/* Read-only: after each render, turn off every field on a locked inspection's screens */
+function hoLock(){if(!HO_VIEWS.includes(S.view)||!hoOut(S.insp))return;
+  for(const el of $app.querySelectorAll('main input,main textarea,main select,main button,main [contenteditable]')){if(el.closest('.hoban'))continue;
+    if(el.tagName==='BUTTON'){if(!HO_OK.has(el.dataset.a))el.disabled=true}else if(el.isContentEditable)el.contentEditable='false';else el.disabled=true}
+  if(S.view!=='insp'&&!$app.querySelector('.hoban'))($app.querySelector('main')||$app).insertAdjacentHTML('afterbegin',`<div class="banner hoban"><b>&#128274; Read-only.</b> This inspection was handed off to another device ${esc(hoWhen(S.insp.handoff.at))}.</div>`)}
+document.addEventListener('click',e=>{if(!HO_VIEWS.includes(S.view)||!hoOut(S.insp))return;const b=e.target.closest('[data-a]');if(!b||b.closest('.hoban'))return;
+  if(!HO_OK.has(b.dataset.a)){e.stopPropagation();e.preventDefault();toast('Read-only: this inspection is on your other device. Hand it back first.')}},true);
 
 /* ---------- In-app camera: take several photos in a row ---------- */
 async function openCamera(it){
@@ -4752,9 +4817,9 @@ async function backupBanner(){if(EMBEDDED)return '';
   if(!(await BK.due()))return '';
   return `<div class="banner row" style="gap:8px"><span class="grow"><b>Back up your work.</b> Last backup: ${agoText(BK.last())}. A backup file keeps your inspections safe if this browser's data is ever cleared.</span><button class="btn small primary" data-a="backup">Back up now</button></div>`}
 const saveFile=(name,obj)=>saveBlob(name,new Blob([JSON.stringify(obj)],{type:'application/json'}),'application/json');
-async function saveBlob(name,blob,type){
+async function saveBlob(name,blob,type,direct){
   const file=new File([blob],name,{type});
-  if(!EMBEDDED&&navigator.canShare&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
+  if(!direct&&!EMBEDDED&&navigator.canShare&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
     try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});toast('File ready to send');return}}catch(e){if(e.name==='AbortError')return}
   }
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
@@ -4766,6 +4831,7 @@ async function importFile(f){
   const putPhotos=async ph=>{for(const [id,v] of Object.entries(ph||{})){
     const rec=typeof v==='string'?{id,blob:await dataURLToBlob(v)}:{id,blob:await dataURLToBlob(v.d),orig:v.o?await dataURLToBlob(v.o):undefined,marks:v.m};
     await DB.put('photos',rec);const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}}};
+  if(d.format==='field-inspector/inspection'&&d.handoff&&d.inspection){await hoImport({...d,putPhotos});S.stack=[];S.view='home';render();return}
   if(d.format==='field-inspector/inspection'){
     const ex=await DB.get('inspections',d.inspection.id);
     if(ex&&ex.updatedAt>d.inspection.updatedAt&&!(await ask('This device has a newer copy of this inspection. Replace it with the file?','Replace')))return;
@@ -4981,6 +5047,10 @@ $app.addEventListener('click',async e=>{
   case 'multicam':openCamera(findItem(b.dataset.item));break;
   case 'markup':openMarkup(findItem(b.dataset.item),b.dataset.pid);break;
   case 'export':await saveInsp();await exportInspection(S.insp);break;
+  case 'ho-out':await hoSend();break;
+  case 'ho-again':{const i=S.insp,h=i.handoff;if(!h)break;const np=await hoFile(i,{hid:h.hid,n:h.n,at:h.at,from:h.from,fromName:h.fromName});toast(`File saved again with ${np} photo${np===1?'':'s'}.`);break}
+  case 'ho-unlock':{if(!(await ask('Unlock this copy? Only do this if the other device\'s copy is lost or was never opened. If both copies get changed, the app keeps both when you bring them together, and you pick one.','Unlock')))break;
+    S.insp.handoff={...S.insp.handoff,state:'active'};await DB.put('inspections',S.insp);toast('Unlocked on this device');await rerender();break}
   case 'word':{if(!(await finishCheck(S.insp)))break;await saveInsp();await wordWithProgress(S.insp);break}
   case 'tsttpl':{const t=b.dataset.id?await DB.get('templates',b.dataset.id):S.tpl;if(t)await openTestInsp(t);break}
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
@@ -5231,7 +5301,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.trposi!==undefined){const sec=S.tpl.sections[+t.dataset.trposi];if(t.value)sec.refsPos=t.value;else delete sec.refsPos;OPEN.add('tref_'+sec.id);await rerender();return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
-  if(t.id==='importFile'&&t.files[0]){await importFile(t.files[0]);t.value='';return}
+  if((t.id==='importFile'||t.id==='hoFile')&&t.files[0]){await importFile(t.files[0]);t.value='';return}
   if(t.dataset.sumon!==undefined){const [si,ii,pi]=t.dataset.sumon.split(':'),it=S.insp.sections[+si].items[+ii];
     if(pi==='n'){if(t.checked)delete it.nosumN;else it.nosumN=true}else{const p=it.picked[+pi];p.nosum=!t.checked}
     await saveInsp();await rerender();toast(t.checked?'Back in the summary':'Left out of the summary (still in its section)');return}
