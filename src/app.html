@@ -838,6 +838,12 @@ const mgOn=(it,k)=>{const [r,...v]=String(k).split('|'),val=v.join('|');if(val==
 /* Picked comments in report order: one group per material (heading = the material), then the general ones */
 function pkGroups(it,list){const keys=mgKeys(it),g=new Map();for(const p of list){const k=p.mg&&keys.includes(p.mg)?p.mg:'';if(!g.has(k))g.set(k,[]);g.get(k).push(p)}
   const out=[...g.keys()].filter(k=>k).sort((a,b)=>keys.indexOf(a)-keys.indexOf(b)).map(k=>({h:mgVal0(k)==='*'?((mgRow(it,k)||{}).name||'Type'):mgVal0(k),list:g.get(k)}));if(g.has(''))out.push({h:null,list:g.get('')});return out}
+/* Report blocks (Jacob 2026-12-11): each material/type row line, with the picked comments for that row right under it (no repeated heading).
+   A row with no line (nothing picked, e.g. Condition) gets its name as a heading. rest = comments not under any row. */
+function matBlocks(it,list){const keys=mgKeys(it),rows=[{id:'m',n:matName(it),v:it.mat||[]},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',v:(it.msel||{})[r.id]||[]}))],used=new Set(),out=[];
+  for(const R of rows){const L=list.filter(p=>p.mg&&keys.includes(p.mg)&&p.mg.split('|')[0]===R.id).sort((a,b)=>keys.indexOf(a.mg)-keys.indexOf(b.mg));L.forEach(p=>used.add(p));
+    if(R.v.length)out.push({line:{n:R.n,v:R.v},list:L});else if(L.length)out.push({head:R.id==='m'||!L.every(p=>p.mg.endsWith('|*'))?L.map(p=>mgVal0(p.mg)).filter(v=>v!=='*')[0]||R.n:R.n,list:L})}
+  return {blocks:out,rest:list.filter(p=>!used.has(p))}}
 const pkGrouped=it=>(it.picked||[]).some(p=>p.mg&&mgKeys(it).includes(p.mg));
 /* Location tags (Jacob 2026-12-09): optional, per item; the list comes from the item, else its section, else the standard list */
 const LOC0=['North','South','East','West','1st Floor','2nd Floor','Basement'];
@@ -1737,8 +1743,8 @@ const runIn=(it,D)=>D.runin&&!D._re&&(it.picked||[]).length&&!pkGrouped(it)?it.p
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D);
   const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
   const B={head:`<div class="rhead"${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
-    mat:matLines(it).map(l=>`<div class="rmat"><b>${esc(l.n)}:</b> ${esc(l.v.join(', '))}</div>`).join(''),
-    cmt:pkGroups(it,(it.picked||[]).filter(p=>p!==ri)).map(g=>(g.h?`<div class="rmgh">${esc(g.h)}</div>`:'')+g.list.map(p=>`<div class="ctext"${g.h?' data-ind':''} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join('')).join(''),
+    mat:matBlocks(it,(it.picked||[]).filter(p=>p!==ri)).blocks.map(b=>(b.line?`<div class="rmat"><b>${esc(b.line.n)}:</b> ${esc(b.line.v.join(', '))}</div>`:`<div class="rmgh">${esc(b.head)}</div>`)+b.list.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join('')).join(''),
+    cmt:matBlocks(it,(it.picked||[]).filter(p=>p!==ri)).rest.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join(''),
     notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
     return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:4px"':''}>${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
@@ -1746,7 +1752,7 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=r
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s,D){
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
-      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${matLines(it).map(l=>`<div>${matLines(it).length>1||l.n!=='Material / type'?`<b>${esc(l.n)}:</b> `:''}${esc(l.v.join(', '))}</div>`).join('')}${pkGroups(it,it.picked||[]).map(g=>(g.h?`<div><b>${esc(g.h)}</b></div>`:'')+g.list.map(p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`).join('')).join('')}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,it.picked||[]),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`;return M.blocks.map(b=>(b.line?`<div>${one?'':`<b>${esc(b.line.n)}:</b> `}${esc(b.line.v.join(', '))}</div>`:`<div><b>${esc(b.head)}</b></div>`)+b.list.map(pc).join('')).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     return bandHTML(s.name,D,secHS(s,D),1)+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
   const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
@@ -3889,8 +3895,9 @@ async function exportWord(insp){
       return out};
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
-        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));for(const l of matLines(it))right.push(new Paragraph({spacing:{after:40},children:[...(matLines(it).length>1||l.n!=='Material / type'?[new TextRun({text:l.n+': ',bold:true})]:[]),new TextRun({text:l.v.join(', ')})]}));
-        for(const g of pkGroups(it,it.picked||[])){if(g.h)right.push(new Paragraph({spacing:{after:20},children:[new TextRun({text:g.h,bold:true})]}));for(const p of g.list)right.push(new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}))}
+        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));{const M=matBlocks(it,it.picked||[]),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pw=p=>new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]});
+        for(const b of M.blocks){right.push(b.line?new Paragraph({spacing:{after:40},children:[...(one?[]:[new TextRun({text:b.line.n+': ',bold:true})]),new TextRun({text:b.line.v.join(', ')})]}):new Paragraph({spacing:{after:20},children:[new TextRun({text:b.head,bold:true})]}));right.push(...b.list.map(pw))}
+        right.push(...M.rest.map(pw))}
         if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
         rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:[P(it.name,{spacing:{after:0}})]}),
           new TableCell({width:{size:73,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:right.length?right:[new Paragraph('')]})]}));
@@ -3910,8 +3917,8 @@ async function exportWord(insp){
           ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:60},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:40},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
-        mat:()=>matLines(it).map(l=>new Paragraph({spacing:{after:80},children:[new TextRun({text:l.n+': ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:l.v.join(', '),size:Z(20)})]})),
-        cmt:()=>pkGroups(it,(it.picked||[]).filter(p=>p!==RI)).flatMap(g=>[...(g.h?[new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:g.h,bold:true,size:Z(21)})]})]:[]),...g.list.map(p=>new Paragraph({spacing:{after:80},...(g.h?{indent:{left:280}}:{}),children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}))]),
+        mat:()=>matBlocks(it,(it.picked||[]).filter(p=>p!==RI)).blocks.flatMap(b=>[b.line?new Paragraph({spacing:{after:b.list.length?40:80},keepNext:!!b.list.length,children:[new TextRun({text:b.line.n+': ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:b.line.v.join(', '),size:Z(20)})]}):new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:b.head,bold:true,size:Z(21)})]}),...b.list.map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}))]),
+        cmt:()=>matBlocks(it,(it.picked||[]).filter(p=>p!==RI)).rest.map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]})),
         notes:()=>lines(it.notes),
         photos:async()=>await photoGrid(it.photos||[])};
       if(D.beside&&(it.photos||[]).length){
