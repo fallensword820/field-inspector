@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 11, 2026, 8:11 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 11, 2026, 11:20 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -291,6 +291,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .exjobs>summary{list-style:none;cursor:pointer}.exjobs>summary::-webkit-details-marker{display:none}.exjobs>.list{margin:6px 0 0 14px}
 .rcthumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.rcth{position:relative}.rcth img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;display:block}.rcth .mini{position:absolute;top:-8px;right:-8px;background:var(--surface);color:var(--bad)}
 .oopbox{background:var(--surface-2);border-radius:10px;padding:8px 10px;margin:4px 0}.oopcard{border-left:4px solid #c55a11}
+.wrcard{display:grid;gap:6px;border-left:4px solid #1f5fa8}.wrcard .btn{text-decoration:none}.wrbtn{margin-bottom:8px;background:#e8f0fb;border-color:#1f5fa8;color:#1a2f6b;font-weight:700}
 .anwarn{background:#fff4d6;color:#6b4e00;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}.exli .price{text-align:right;font-weight:700}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:700px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kpi .v{font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap}.kpi .l{font-size:12px;color:var(--ink-2);font-weight:600}.kpi .s{font-size:12px;color:var(--ink-2)}
@@ -1269,7 +1270,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.257 test","t":1796994684224};
+const APP_BUILD={"v":"1.258 test","t":1797006036580};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2564,6 +2565,7 @@ async function todayCard(){const t=today(),all=await DB.all('jobs'),list=all.fil
   const offs=all.filter(j=>isOff(j)&&offDays(j).includes(t));
   return `<div class="row"><button class="btn grow primary" data-a="o-sched">&#128197; Schedule</button><button class="btn grow" data-a="o-crm">&#128101; Clients &amp; agents</button></div>
    ${await quoteHome()}
+   ${await wrHome()}
    <button class="btn block" data-a="o-route">&#128506; Today's route${list.length?` (${list.length} stop${list.length===1?'':'s'})`:''}</button>
    ${list.length||offs.length?`<section class="hgrp"><h2>Today</h2><div class="list">${offs.map(j=>jobLi(j)).join('')}${list.map(j=>jobLi(j)).join('')}</div></section>`:''}
    ${(()=>{const h=all.filter(j=>isJob(j)&&j.hold&&j.status!=='cancelled'&&j.date>=t).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));return h.length?`<section class="hgrp"><h2>On hold, waiting for details (${h.length})</h2><div class="list">${h.map(j=>jobLi(j,true)).join('')}</div></section>`:''})()}`}
@@ -2600,7 +2602,7 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
     body=`<div class="tg${wk?' w7':''}" style="grid-template-columns:${wk?'32px':'38px'} repeat(${days.length},minmax(0,1fr))"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}">${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
      <div>${hrs}</div>${cols}</div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap an empty hour to book it. Tap a job to open it. Tap a day to see its list. Slide left or right for the next or previous ${wk?'week':'3 days'}.</div>`}
   const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(all.some(j=>!isOff(j)&&!jIns(j).some(inspById))?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
-  return oTop('Schedule')+`<main>${await oBanner()}
+  return oTop('Schedule')+`<main>${await oBanner()}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
    ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.hide.includes(x.id)?'':' on'}" data-a="o-ifilt" data-id="${x.id}" style="${C.hide.includes(x.id)?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
    <div class="calhead"><button class="iconbtn" data-a="o-nav" data-v="-1" aria-label="Previous">&#8249;</button><b class="grow" style="text-align:center">${esc(label)}</b><button class="iconbtn" data-a="o-nav" data-v="1" aria-label="Next">&#8250;</button></div>
    <div class="row"><div class="seg grow"><button class="${C.mode==='month'?'on':''}" data-a="o-mode" data-v="month">Month</button><button class="${C.mode==='week'?'on':''}" data-a="o-mode" data-v="week">Week</button><button class="${C.mode==='3day'?'on':''}" data-a="o-mode" data-v="3day">3 days</button><button data-a="o-today">Today</button></div></div>
@@ -2860,6 +2862,21 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
    <div class="row"><button class="btn grow" data-a="o-gscopy">Copy setup script</button><button class="btn" data-a="o-gsdl">Save as file</button></div>
    ${o('signUrl','Web app URL','url','https://script.google.com/macros/s/…/exec','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <button class="btn" data-a="o-gstest">Test</button></div>
+  <div class="card"><b>Website inspection requests</b>
+   <label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600"><input type="checkbox" data-wron ${WREQ.on()?'checked':''} style="width:auto;flex:none"><span>Enable "Request an inspection" from our website</span></label>
+   ${WREQ.on()?`<div class="muted">People fill in a form on your website. Their request shows up here under Website requests, and one tap books it or turns it into a quote. No Google sign-in is needed in the app.</div>
+   <details ${WREQ.url()?'':'open'}><summary style="font-weight:600;cursor:pointer">${WREQ.url()?'Setup steps':'How to set it up (10 minutes, on a computer)'}</summary><ol class="muted" style="margin:6px 0;padding-left:20px;line-height:1.6">
+    <li>Tap <b>Copy setup script</b>.</li><li>Signed in to the <b>company</b> Google account, go to <b>script.google.com</b> and click <b>New project</b>. Delete what is in the editor, paste, and click the save icon.</li>
+    <li>Optional: to get an email for each request, put your address between the quotes on the line that starts with <b>const NOTIFY</b>.</li>
+    <li>Click <b>Deploy</b>, <b>New deployment</b>, the gear, <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Click <b>Deploy</b> and allow access (if Google warns, click <b>Advanced</b>, then <b>Go to … (unsafe)</b>; it is your own script).</li>
+    <li>Copy the <b>Web app URL</b>, paste it below and tap <b>Test</b>. The requests are saved in a Google Sheet named "Field Inspector website requests" in the company Drive.</li>
+    <li>Tap <b>Copy website form</b> and paste it into your website where the form should go (in Wix, Squarespace or WordPress, use an "Embed HTML" or "Custom code" block).</li></ol></details>
+   <div class="row"><button class="btn grow" data-a="o-wrgs">Copy setup script</button><button class="btn" data-a="o-wrgsdl">Save as file</button></div>
+   ${o('webReq.url','Web app URL','url','https://script.google.com/macros/s/…/exec','autocapitalize="off" spellcheck="false" autocomplete="off"')}
+   ${o('webReq.key','Key (the script has it too; type the same key on your other devices until Google sync is on)','text','','autocapitalize="off" spellcheck="false" autocomplete="off"')}
+   <button class="btn" data-a="o-wrtest">Test</button>
+   <div class="row"><button class="btn grow" data-a="o-wrform">Copy website form</button><button class="btn" data-a="o-wrformdl">Save as file</button></div>
+   <button class="btn block" data-a="o-wreq">&#128229; Open website requests</button>`:'<div class="muted">Off. Turn it on to put a request form on your website that feeds new requests into the app.</div>'}</div>
   <div class="card"><b>Inspectors</b><div class="muted">Each inspector gets their own Google Calendar in this color. Add an inspector's own Gmail to have their calendar show on their phone too.</div>
    ${OFF.inspectors.map((x,ix)=>`<div class="tplsec"><div class="row"><span class="dot" style="background:${x.color};width:22px;height:22px"></span><input type="text" class="grow" data-off="inspectors.${ix}.name" data-insp value="${esc(x.name)}" placeholder="Inspector name" aria-label="Inspector name"><button class="mini" data-a="o-idel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>
      <input type="text" data-off="inspectors.${ix}.license" value="${esc(x.license||'')}" placeholder="License number" aria-label="${esc(x.name||'Inspector')} license number" style="margin-top:6px">
@@ -3365,7 +3382,7 @@ async function newQuote(){return {id:'q-'+uid(),kind:'quote',no:await qNextNo(),
 const qWorth=q=>!!(((q.client||{}).name||'').trim()||((q.client||{}).email||'').trim()||((q.client||{}).phone||'').trim()||(q.address||'').trim());
 let qTimer=null;
 function qSaveSoon(){const q=S.job;if(!q||q.kind!=='quote')return;clearTimeout(qTimer);qTimer=setTimeout(()=>qSave(q),500)}
-async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;clearTimeout(qTimer);q.total=jobTotal(q);q.updatedAt=Date.now();await putO('quotes',qClone(q));if(S.job===q)S.jobDirty=false;return true}
+async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;if(q.fromReq&&!q.reqMarked){q.reqMarked=true;WREQ.mark(q.fromReq,'quoted',q.id).catch(()=>{})}clearTimeout(qTimer);q.total=jobTotal(q);q.updatedAt=Date.now();await putO('quotes',qClone(q));if(S.job===q)S.jobDirty=false;return true}
 /* Called after a job made from a quote is saved: the quote counts as booked */
 async function quoteBooked(j){const q=await DB.get('quotes',j.fromQuote);if(!q)return;const was=q.status;
   q.status='booked';q.jobId=j.id;q.bookedAt=q.bookedAt||Date.now();q.bookedTotal=jobTotal(j);q.updatedAt=Date.now();if(was!=='booked'||q.bookedTotal!==jobTotal(j))await putO('quotes',q)}
@@ -3516,9 +3533,10 @@ $app.addEventListener('input',e=>{const t=e.target;if(t.dataset.qq!==undefined){
   if(t.dataset.j!==undefined&&S.view==='quote')qSaveSoon()});
 $app.addEventListener('change',async e=>{const t=e.target;if(t.dataset.qr!==undefined){S.qRange=t.value;await rerender()}
   if(t.dataset.qhome!==undefined){OFF.quote={...(OFF.quote||{}),homeNudge:t.checked};saveOffSoon();toast('Saved')}
+  if(t.dataset.wron!==undefined){OFF.webReq={...(OFF.webReq||{}),on:t.checked};if(t.checked&&!OFF.webReq.key)OFF.webReq.key=wrKey();await saveOff();await rerender();if(t.checked)WREQ.poll(true).then(ch=>{if(ch)rerender()});return}
   if(t.dataset.mjobs!==undefined){OFF.mileJobs=t.checked;await saveOff();await rerender()}
   if(t.dataset.mrate!==undefined){(OFF.mileRates=OFF.mileRates||{})[t.dataset.mrate]=t.value===''?'':+t.value;await saveOff();toast('Rate saved')}});
-const OVIEWS={expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
+const OVIEWS={wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
 async function upsertContact(store,idKey,snap){if(!snap||!snap.name||!snap.name.trim())return;const j=S.job;
   let rec=j[idKey]&&await DB.get(store,j[idKey]);
@@ -3544,6 +3562,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);
   j.calDirty=true;j.updatedAt=Date.now();
   await putO('jobs',j);if(j.insp)localSet('lastinsp',j.insp);S.jobDirty=false;S.jobNew=false;
   if(j.fromQuote)try{await quoteBooked(j)}catch(e){console.warn('quote',e)}
+  if(j.fromReq&&!j.reqMarked){j.reqMarked=true;await putO('jobs',j);WREQ.mark(j.fromReq,'booked',j.id).catch(()=>{})}
   if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed'}
   OS.soon(800);return true}
 /* Keep the job's radon pickup in step: add it, move it with the job (until it is moved by hand), cancel or restore it with the job, remove it when no service needs it */
@@ -3636,6 +3655,18 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-expadd':case 'o-expmi':if(await expDlg(null,b.dataset.a==='o-expmi'?'mile':''))await rerender();break;
   case 'o-expe':{const x=await DB.get('expenses',b.dataset.id);if(!x){toast('That expense is gone');await rerender();break}if(await expDlg(x,'',b.dataset.occ||''))await rerender();break}
   case 'o-reimb':await oopPayBack(b.dataset.p);await rerender();break;
+  case 'o-wreq':go('wreq');WREQ.poll(true).then(()=>{if(S.view==='wreq')rerender()});break;
+  case 'o-wrcheck':{const p=WREQ.poll(true);await rerender();await p;await rerender();if(!WREQ.err)toast(WREQ.fresh().length?`${WREQ.fresh().length} new request${WREQ.fresh().length===1?'':'s'}`:'No new requests');break}
+  case 'o-wrbook':case 'o-wrquote':{const r=WREQ.rows().find(x=>x.id===b.dataset.id);if(!r)break;
+    if(a==='o-wrbook'){S.accNote=false;S.job=wrFill(newJob(today()),r);S.jobNew=true;S.jobDirty=true;go('job')}else{S.job=wrFill(await newQuote(),r);S.jobNew=true;S.jobDirty=true;S.qLostPick=false;go('quote')}break}
+  case 'o-wrclose':if(!(await ask('Close this request without booking it? You can reopen it later.','Close',false)))break;await WREQ.mark(b.dataset.id,'closed');await rerender();break;
+  case 'o-wropen':await WREQ.mark(b.dataset.id,'new');await rerender();break;
+  case 'o-wrgs':case 'o-wrgsdl':{OFF.webReq=OFF.webReq||{};if(!OFF.webReq.key){OFF.webReq.key=wrKey();await saveOff()}const gs=REQ_GS.replace('__KEY__',OFF.webReq.key);
+    if(a==='o-wrgs')await wrCopy(gs,'field-inspector-requests.gs.txt','Script copied. Paste it at script.google.com');else await saveBlob('field-inspector-requests.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain');break}
+  case 'o-wrform':if(!WREQ.url()){toast('Paste the Web app URL first');break}await wrCopy(wrFormHTML(),'request-inspection-form.html.txt','Form copied. Paste it into your website');break;
+  case 'o-wrformdl':await saveBlob('request-inspection-form.html',new Blob([wrFormHTML()],{type:'text/html'}),'text/html');break;
+  case 'o-wrtest':{if(!WREQ.url()){toast('Paste the Web app URL first');break}if(!OFF.webReq.key){toast('Tap Copy setup script first, then deploy it');break}
+    try{const j=await WREQ.api({action:'list'});toast(`Working. ${(j.rows||[]).filter(r=>r.status==='new').length} new request${(j.rows||[]).filter(r=>r.status==='new').length===1?'':'s'}.`);await WREQ.poll(true)}catch(err){toast(err.message)}break}
   case 'o-mryear':{const R=OFF.mileRates||(OFF.mileRates={}),ys=Object.keys(R).map(Number).filter(Boolean),y=String(ys.length?Math.min(...ys,+today().slice(0,4))-1:+today().slice(0,4));if(!has(R[y]))R[y]='';await saveOff();await rerender();break}
   case 'o-receipt':S.rcptBill=b.dataset.b||'main';go('receipt');break;
   case 'o-rbill':S.rcptBill=b.dataset.v;await rerender();break;
@@ -3804,6 +3835,94 @@ const ESIGN={busy:false,last:0,
     finally{this.busy=false}
     return n}
 };
+/* ---------- Website inspection requests (Jacob 2026-12-11) ----------
+   The company website's "Request an inspection" form posts to a Google Apps Script web app (src/requests.gs) that the
+   company account deploys once; it saves each request as a row in a Google Sheet. The app reads new requests from that
+   script with a secret key (OFF.webReq.key, never in the public code), lists them in an inbox, and books or quotes them in
+   one tap. Booking marks the row booked. Works with no Google sign-in in the app. Off until "Enable" is on in Office settings. */
+const REQ_GS="/* Field Inspector: website inspection requests.\n   Your website's \"Request an inspection\" form sends here. Each request is saved as a row in the\n   \"Requests\" sheet of this spreadsheet. The Field Inspector app reads new requests with the key\n   below, and marks them booked, quoted or closed. Only someone with the key can read them. */\nconst KEY = '__KEY__';\n/* Optional: put your email between the quotes to get an email for each new request, e.g. 'you@gmail.com' */\nconst NOTIFY = '';\n\nconst HEAD = ['id','received','status','name','phone','email','address','city','zip','date','time','services','role','agent','agent_phone','notes','job','handled'];\n\nfunction sheet_() {\n  let ss = SpreadsheetApp.getActiveSpreadsheet();\n  if (!ss) {\n    const p = PropertiesService.getScriptProperties();\n    const id = p.getProperty('SHEET_ID');\n    if (id) ss = SpreadsheetApp.openById(id);\n    else { ss = SpreadsheetApp.create('Field Inspector website requests'); p.setProperty('SHEET_ID', ss.getId()); }\n  }\n  let sh = ss.getSheetByName('Requests');\n  if (!sh) {\n    sh = ss.insertSheet('Requests');\n    sh.getRange(1, 1, 1000, HEAD.length).setNumberFormat('@');\n    sh.appendRow(HEAD);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction json_(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction thanks_(ok) {\n  return HtmlService.createHtmlOutput('<p style=\"font-family:sans-serif;font-size:18px;padding:24px\">' +\n    (ok ? 'Thank you. We got your request and will contact you soon to confirm a time.' : 'Please fill in your name, phone or email, and the property address.') + '<\/p>');\n}\n\n/* The website form posts here */\nfunction doPost(e) {\n  const p = (e && e.parameter) || {};\n  if (p.website) return thanks_(true);                    /* spam trap: real people never fill this hidden box */\n  if (!(p.name && (p.phone || p.email) && p.address)) return thanks_(false);\n  const id = 'wr-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);\n  const row = HEAD.map(function (h) {\n    if (h === 'id') return id;\n    if (h === 'received') return new Date().toISOString();\n    if (h === 'status') return 'new';\n    return String(p[h] || '').slice(0, 2000);\n  });\n  const lock = LockService.getScriptLock();\n  lock.waitLock(10000);\n  try { sheet_().appendRow(row); } finally { lock.releaseLock(); }\n  if (NOTIFY) {\n    try {\n      MailApp.sendEmail(NOTIFY, 'New inspection request: ' + (p.address || ''),\n        ['Name: ' + p.name, 'Phone: ' + (p.phone || ''), 'Email: ' + (p.email || ''), 'Property: ' + p.address + ' ' + (p.city || '') + ' ' + (p.zip || ''),\n         'Preferred: ' + (p.date || 'any day') + ' ' + (p.time || ''), 'Services: ' + (p.services || ''), 'Agent: ' + (p.agent || '') + ' ' + (p.agent_phone || ''),\n         'Notes: ' + (p.notes || ''), '', 'Open Field Inspector to book it.'].join('\\n'));\n    } catch (err) {}\n  }\n  return thanks_(true);\n}\n\n/* The app reads and updates requests here (needs the key) */\nfunction doGet(e) {\n  const p = (e && e.parameter) || {};\n  if (p.key !== KEY) return json_({ error: 'wrong key' });\n  const sh = sheet_();\n  const v = sh.getDataRange().getValues();\n  const head = v.shift();\n  const col = function (name) { return head.indexOf(name); };\n  if (p.action === 'mark') {\n    for (let i = 0; i < v.length; i++) {\n      if (String(v[i][col('id')]) === p.id) {\n        sh.getRange(i + 2, col('status') + 1).setValue(p.status || 'closed');\n        sh.getRange(i + 2, col('job') + 1).setValue(p.job || '');\n        sh.getRange(i + 2, col('handled') + 1).setValue(new Date().toISOString());\n        return json_({ ok: true });\n      }\n    }\n    return json_({ error: 'not found' });\n  }\n  const since = Date.now() - 60 * 864e5;\n  const tz = Session.getScriptTimeZone();\n  const rows = v.map(function (r) {\n    const o = {};\n    head.forEach(function (k, i) { o[k] = r[i] instanceof Date ? (k === 'date' ? Utilities.formatDate(r[i], tz, 'yyyy-MM-dd') : r[i].toISOString()) : String(r[i]); });\n    return o;\n  }).filter(function (o) { return o.id && (o.status === 'new' || Date.parse(o.received) > since); });\n  return json_({ ok: true, rows: rows });\n}\n";
+const WREQ={busy:false,last:0,err:'',
+  cfg:()=>OFF.webReq||{},on(){return !!this.cfg().on},url(){return (this.cfg().url||'').trim()},ready(){return this.on()&&!!this.url()&&!!this.cfg().key},
+  cache(){try{return JSON.parse(localGet('wreq')||'')||{rows:[]}}catch(e){return {rows:[]}}},
+  rows(){return this.cache().rows||[]},fresh(){return this.on()?this.rows().filter(r=>r.status==='new'):[]},
+  async api(params){const u=new URL(this.url());u.searchParams.set('key',this.cfg().key);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);let r,j;
+    try{r=await fetch(u.toString(),{redirect:'follow'})}catch(e){throw new Error('Could not reach the request script. Check the Web app URL, and that access is set to Anyone.')}
+    try{j=await r.json()}catch(e){throw new Error('The request script did not answer. Check it is deployed as a Web app with access for Anyone.')}
+    if(j.error)throw new Error(j.error==='wrong key'?'The request script has a different key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
+  q(){try{return JSON.parse(localGet('wreqq')||'[]')}catch(e){return []}},
+  async flush(){let q=this.q();while(q.length){await this.api({action:'mark',...q[0]});q=this.q().slice(1);localSet('wreqq',JSON.stringify(q))}},
+  /* Returns true when the list changed */
+  async poll(force){if(!this.ready()||EMBEDDED||!navigator.onLine||this.busy)return false;if(!force&&Date.now()-this.last<120000)return false;
+    this.busy=true;this.last=Date.now();const before=JSON.stringify(this.rows());
+    try{await this.flush();const j=await this.api({action:'list'});const pend=new Map(this.q().map(x=>[x.id,x]));
+      const rows=(j.rows||[]).map(r=>pend.has(r.id)?{...r,status:pend.get(r.id).status,job:pend.get(r.id).job}:r).sort((a,b)=>String(b.received).localeCompare(String(a.received)));
+      localSet('wreq',JSON.stringify({at:Date.now(),rows}));this.err=''}
+    catch(e){this.err=e.message||String(e)}finally{this.busy=false}
+    return JSON.stringify(this.rows())!==before},
+  async mark(id,status,job=''){const c=this.cache();const r=(c.rows||[]).find(x=>x.id===id);if(r){r.status=status;r.job=job;r.handled=new Date().toISOString();localSet('wreq',JSON.stringify(c))}
+    const q=this.q().filter(x=>x.id!==id);q.push({id,status,job});localSet('wreqq',JSON.stringify(q));
+    if(navigator.onLine&&this.ready())try{await this.flush()}catch(e){this.err=e.message}}
+};
+/* Check for new requests every minute while the app is open */
+setTimeout(function wrTick(){if(!document.hidden)WREQ.poll().then(ch=>{if(ch&&['home','sched','wreq'].includes(S.view)&&!document.querySelector('.overlay')&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))rerender()});setTimeout(wrTick,60000)},4000);
+const wrWhen=r=>{const tl={morning:'morning',afternoon:'afternoon',evening:'evening'}[String(r.time||'').toLowerCase()]||r.time||'';return [r.date&&/^\d{4}-\d\d-\d\d$/.test(r.date)?longDay(r.date):r.date,tl].filter(Boolean).join(', ')||'Any day'};
+const wrAgo=t=>{const m=Math.round((Date.now()-Date.parse(t))/6e4);return isNaN(m)?'':m<60?`${Math.max(1,m)} min ago`:m<1440?`${Math.round(m/60)} hr ago`:`${Math.round(m/1440)} day${Math.round(m/1440)===1?'':'s'} ago`};
+/* Fill a new job or quote from a request */
+function wrFill(x,r){x.client={...(x.client||{}),name:r.name||'',phone:r.phone||'',email:r.email||''};x.address=r.address||'';x.city=[r.city,r.zip].filter(Boolean).join(' ');
+  if(r.agent||r.agent_phone)x.realtor={...(x.realtor||{}),name:r.agent||'',phone:r.agent_phone||''};
+  const want=String(r.services||'').split(/[,;\n]/).map(s=>s.trim().toLowerCase()).filter(Boolean),svc=OFF.services.filter(s=>want.includes((s.name||'').trim().toLowerCase()));
+  if(svc.length)x.services=svc.map(s=>({...s}));
+  if(/^\d{4}-\d\d-\d\d$/.test(r.date||'')&&r.date>=today())x.date=r.date;
+  const t=String(r.time||'').toLowerCase();if(/^\d\d:\d\d$/.test(t))x.start=t;else if(t==='morning')x.start='09:00';else if(t==='afternoon')x.start='13:00';else if(t==='evening')x.start='16:00';
+  x.notes=[x.notes,'Website request'+(r.role?' from the '+String(r.role).toLowerCase():'')+(r.notes?': '+r.notes:'')].filter(Boolean).join('\n');x.fromReq=r.id;return x}
+const wrCard=r=>{const st=r.status;return `<div class="card wrcard"><div class="row" style="align-items:baseline"><b class="grow" style="font-size:17px">${esc(r.name||'(no name)')}</b><span class="muted">${esc(wrAgo(r.received))}</span></div>
+   <div><b>${esc(r.address||'')}</b>${r.city||r.zip?`, ${esc([r.city,r.zip].filter(Boolean).join(' '))}`:''}</div>
+   <div class="muted">Wants: ${esc(wrWhen(r))}${r.services?` · ${esc(r.services)}`:''}${r.role?` · ${esc(r.role)}`:''}</div>
+   ${r.agent||r.agent_phone?`<div class="muted">Agent: ${esc([r.agent,r.agent_phone].filter(Boolean).join(', '))}</div>`:''}${r.notes?`<div style="white-space:pre-wrap">“${esc(r.notes)}”</div>`:''}
+   <div class="row" style="flex-wrap:wrap;gap:6px">${r.phone?`<a class="btn" href="tel:${esc(r.phone)}">&#128222; ${esc(r.phone)}</a>`:''}${r.email?`<a class="btn" href="mailto:${esc(r.email)}">&#9993; Email</a>`:''}</div>
+   ${st==='new'?`<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn primary grow" data-a="o-wrbook" data-id="${esc(r.id)}">Book inspection</button><button class="btn grow" data-a="o-wrquote" data-id="${esc(r.id)}">Make a quote</button><button class="btn" data-a="o-wrclose" data-id="${esc(r.id)}">Close</button></div>`
+     :`<div class="row" style="align-items:center"><span class="pill ${st==='booked'?'ok':st==='quoted'?'':'warn'} grow" style="flex:none">${st==='booked'?'Booked':st==='quoted'?'Quoted':'Closed'}${r.handled?' '+esc(fmtDate(String(r.handled).slice(0,10))):''}</span><span class="grow"></span>${st==='booked'&&r.job?`<button class="btn" data-a="o-job" data-id="${esc(r.job)}">Open job</button>`:''}<button class="btn" data-a="o-wropen" data-id="${esc(r.id)}">Reopen</button></div>`}</div>`};
+async function vWReq(){const all=WREQ.rows(),nw=all.filter(r=>r.status==='new'),old=all.filter(r=>r.status!=='new'),c=WREQ.cache();
+  return oTop('Website requests')+`<main>
+   ${!WREQ.on()?`<div class="card"><b>Website requests are off.</b><div class="muted">Turn them on in Office settings.</div><button class="btn" data-a="o-offset">Office settings</button></div>`:!WREQ.ready()?`<div class="card"><b>Almost set up.</b><div class="muted">Finish the setup in Office settings: deploy the script and paste its Web app URL.</div><button class="btn" data-a="o-offset">Office settings</button></div>`:''}
+   <div class="row" style="align-items:center"><span class="muted grow">${WREQ.busy?'Checking…':c.at?`Checked ${esc(wrAgo(new Date(c.at).toISOString()))}`:'Not checked yet'}${WREQ.q().length?` · ${WREQ.q().length} change${WREQ.q().length===1?'':'s'} waiting for signal`:''}</span><button class="btn" data-a="o-wrcheck">&#10227; Check now</button></div>
+   ${WREQ.err?`<div class="anwarn">${esc(WREQ.err)}</div>`:''}
+   <h2>New (${nw.length})</h2>${nw.map(wrCard).join('')||'<div class="empty">No new requests.</div>'}
+   ${old.length?`<details data-det="wrold" ${OPEN.has('wrold')?'open':''}><summary style="font-weight:700;cursor:pointer;margin:12px 0 6px">Handled in the last 60 days (${old.length})</summary>${old.map(wrCard).join('')}</details>`:''}
+  </main>`}
+async function wrHome(){if(!WREQ.on())return '';const nw=WREQ.fresh();if(!nw.length)return '';
+  return `<section class="hgrp"><h2>Website requests (${nw.length} new)</h2><div class="list">${nw.slice(0,3).map(r=>`<button class="li" data-a="o-wreq"><span class="grow"><b>${esc(r.name||'(no name)')}</b> <span class="muted">· ${esc(wrAgo(r.received))}</span><br><span class="muted">${esc(r.address||'')} · ${esc(wrWhen(r))}</span></span><span class="pill warn">New</span></button>`).join('')}</div>${nw.length>3?`<button class="btn block" data-a="o-wreq">See all ${nw.length}</button>`:''}</section>`}
+/* The form for the company website. It posts to the script and shows a thank-you without leaving the page. */
+function wrFormHTML(){const u=WREQ.url()||'PASTE-YOUR-WEB-APP-URL-HERE',co=REP.company||'us',svcs=OFF.services.filter(s=>(s.name||'').trim());
+  return `<!-- Field Inspector: Request an inspection form. Paste this where the form should appear on your website. -->
+<form id="fi-req" action="${u}" method="post" target="_blank" style="max-width:520px;font-family:inherit;display:grid;gap:10px">
+  <style>#fi-req label{display:grid;gap:4px;font-weight:600}#fi-req input,#fi-req select,#fi-req textarea{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;font-weight:400}
+  #fi-req .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#fi-req button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:8px;background:#1f5fa8;color:#fff;cursor:pointer}
+  #fi-req .svc{display:flex;flex-wrap:wrap;gap:6px 16px;font-weight:400}#fi-req .svc label{display:flex;gap:6px;align-items:center;font-weight:400}</style>
+  <label>Your name *<input name="name" required autocomplete="name"></label>
+  <div class="two"><label>Phone *<input name="phone" type="tel" required autocomplete="tel"></label><label>Email<input name="email" type="email" autocomplete="email"></label></div>
+  <label>Property address *<input name="address" required autocomplete="street-address"></label>
+  <div class="two"><label>City<input name="city" autocomplete="address-level2"></label><label>ZIP<input name="zip" inputmode="numeric" autocomplete="postal-code"></label></div>
+  <div class="two"><label>Preferred date<input name="date" type="date"></label><label>Time of day<select name="time"><option value="">Any time</option><option>Morning</option><option>Afternoon</option></select></label></div>
+${svcs.length?`  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:4px">Services</legend><div class="svc">${svcs.map(s=>`<label><input type="checkbox" class="fi-svc" value="${esc(s.name)}"> ${esc(s.name)}</label>`).join('')}</div></fieldset>
+  <input type="hidden" name="services">
+`:''}  <label>I am the<select name="role"><option>Buyer</option><option>Seller</option><option>Agent</option><option>Homeowner</option></select></label>
+  <div class="two"><label>Agent name<input name="agent"></label><label>Agent phone<input name="agent_phone" type="tel"></label></div>
+  <label>Anything we should know?<textarea name="notes" rows="3"></textarea></label>
+  <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">
+  <button type="submit">Request inspection</button>
+  <p id="fi-req-msg" role="status" style="margin:0"></p>
+</form>
+<scr${''}ipt>
+(function(){var f=document.getElementById('fi-req');f.addEventListener('submit',function(e){e.preventDefault();
+  var s=f.querySelector('[name=services]');if(s)s.value=[].map.call(f.querySelectorAll('.fi-svc:checked'),function(x){return x.value}).join(', ');
+  var b=f.querySelector('button');b.disabled=true;b.textContent='Sending…';
+  fetch(f.action,{method:'POST',mode:'no-cors',body:new URLSearchParams(new FormData(f))}).then(function(){
+    f.innerHTML='<p style="font-size:18px">Thank you. ${esc(co).replace(/'/g,'&#39;')} got your request and will contact you soon to confirm a time.</p>';
+  }).catch(function(){b.disabled=false;b.textContent='Request inspection';document.getElementById('fi-req-msg').textContent='Could not send. Please call us instead.'});});})();
+<\/script>`}
+const wrKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
+async function wrCopy(text,file,msg){try{await navigator.clipboard.writeText(text);toast(msg)}catch(err){await saveBlob(file,new Blob([text],{type:'text/plain'}),'text/plain');toast('Saved as a file instead. Open it and copy everything.')}}
 /* Put a signature that came back by email into the job's inspection (same photo id on every device) */
 async function linkAgree(j){if(!j.agreeDoc||!j.agreeDoc.sig||!j.inspectionId||!j.esign)return;const insp=await DB.get('inspections',j.inspectionId);if(!insp||(insp.agreement&&insp.agreement.signedAt)||(insp.dev&&insp.dev!==devId()))return;
   const id='sig-'+j.esign.token;if(!(await DB.get('photos',id)))await DB.put('photos',{id,blob:await dataURLToBlob(j.agreeDoc.sig),inspectionId:insp.id});
