@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 10, 2026, 7:21 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 10, 2026, 7:23 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -835,12 +835,12 @@ const cpRows=r=>r?r.map(x=>({id:x.id,name:x.name,opts:[...(x.opts||[])]})):undef
 const matName=it=>(it.matName||'').trim()||'Material / type';
 const matLines=it=>[...((it.mat||[]).length?[{n:matName(it),v:it.mat}]:[]),...mrowsOf(it).map(r=>({n:r.name||'Type',v:(it.msel||{})[r.id]||[]})).filter(x=>x.v.length)];
 const anyMat=it=>(it.mat||[]).length||Object.values(it.msel||{}).some(a=>a.length);
-/* c.mg rowId+'|*' = comments for the whole row (e.g. Branch wire defects), shown once any option in that row is picked; heading = the row name */
+/* c.mg rowId+'|*' = comments for the whole row (e.g. Branch wire defects), shown once any option in that row is picked (always, for a row with no options, e.g. Roof Covering > Condition); heading = the row name */
 const mgKeys=it=>[...matsOf(it).map(v=>'m|'+v),...mrowsOf(it).flatMap(r=>[...(r.opts||[]).map(v=>r.id+'|'+v),r.id+'|*'])];
 const mgRow=(it,k)=>{const r=String(k).split('|')[0];return r==='m'?null:mrowsOf(it).find(x=>x.id===r)};
 const mgVal0=k=>String(k||'').split('|').slice(1).join('|');
 const mgName=(it,k)=>{const row=mgRow(it,k),v=mgVal0(k);if(v==='*')return (row&&row.name||'Type');return (row?(row.name||'Type')+': ':'')+v};
-const mgOn=(it,k)=>{const [r,...v]=String(k).split('|'),val=v.join('|');if(val==='*')return ((it.msel||{})[r]||[]).length>0;return r==='m'?(it.mat||[]).includes(val):((it.msel||{})[r]||[]).includes(val)};
+const mgOn=(it,k)=>{const [r,...v]=String(k).split('|'),val=v.join('|');if(val==='*'){const row=mrowsOf(it).find(x=>x.id===r);return !row||!(row.opts||[]).length||((it.msel||{})[r]||[]).length>0}return r==='m'?(it.mat||[]).includes(val):((it.msel||{})[r]||[]).includes(val)};
 /* Picked comments in report order: one group per material (heading = the material), then the general ones */
 function pkGroups(it,list){const keys=mgKeys(it),g=new Map();for(const p of list){const k=p.mg&&keys.includes(p.mg)?p.mg:'';if(!g.has(k))g.set(k,[]);g.get(k).push(p)}
   const out=[...g.keys()].filter(k=>k).sort((a,b)=>keys.indexOf(a)-keys.indexOf(b)).map(k=>({h:mgVal0(k)==='*'?((mgRow(it,k)||{}).name||'Type'):mgVal0(k),list:g.get(k)}));if(g.has(''))out.push({h:null,list:g.get('')});return out}
@@ -1254,7 +1254,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.239 test","t":1796948492291};
+const APP_BUILD={"v":"1.240 test","t":1796948596359};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1431,7 +1431,7 @@ function cmtChipsHTML(it,chip){const all=orderComments(it.comments),keys=mgKeys(
   let h=on.map(k=>grp(k,mgName(it,k))).join('');if(by.has(''))h+=(on.length||off.length?`<div class="cgh gen">General</div>`:'')+by.get('').map(chip).join('');
   if(off.length)h+=`<details class="cgoff"${on.length?'':' open'}><summary>${on.length?'Show comments for other materials':'Comments by material'} (${off.reduce((n,k)=>n+by.get(k).length,0)})</summary>${off.map(k=>grp(k,mgName(it,k))).join('')}</details>`;
   return h}
-function mrowChips(it){return mrowsOf(it).map(r=>{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button></div>`}).join('')}
+function mrowChips(it){return mrowsOf(it).filter(r=>(r.opts||[]).length).map(r=>{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button></div>`}).join('')}
 function matChips(it){const list=matsOf(it),sel=it.mat||[],edit=S.matEdit===it.id;
   return `<span class="muted" style="align-self:center;font-weight:600">${esc(matName(it))}:</span>`+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'matdel':'mat'}" data-item="${it.id}" data-v="${esc(o)}">${esc(o)}${edit?' &times;':''}</button>`).join('')+
    `<button type="button" class="qchip add" data-a="matadd" data-item="${it.id}" aria-label="Add a material option">+</button>${list.length?`<button type="button" class="qchip add" data-a="matedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}`}
@@ -1529,6 +1529,20 @@ async function masterPanelPatch(){if(localGet('mpanel'))return;const t=await DB.
   move(mw,'rmw',[[/^stranded aluminum/i,'Stranded aluminum']]);
   move(bw,'rbw',[[/^cloth/i,'Cloth wiring'],[/knob/i,'Knob & tube'],[/^single-strand aluminum/i,'Solid aluminum']]);
   sec.items=sec.items.filter(x=>x!==mw&&x!==bw);t.updatedAt=Date.now();await DB.put('templates',t);localSet('mpanel','1')}
+/* Jacob 2026-12-11 ("Yes"): fold more Master items into rows of the item above them, once (flag mroof):
+   Roof Covering <- Condition of Roof Coverings (row "Condition", no options: its comments always show), Roof Visibility <- Inspected From,
+   Detached Garage Roofing <- Condition of Roof Coverings. The folded items go away. */
+async function masterRoofPatch(){if(localGet('mroof'))return;const t=await DB.get('templates','tpl-master');if(!t)return;
+  const fold=(sn,keep,from,row,first,rules=[])=>{const sec=t.sections.find(x=>x.name===sn);const k=sec&&sec.items.find(x=>x.name===keep),f=sec&&sec.items.find(x=>x.name===from);
+    if(!k||!f||mrowsOf(k).some(r=>r.id===row.id))return;if(first&&!k.matName)k.matName=first;
+    k.mrows=[...mrowsOf(k),row];k.comments=(k.comments||[]).map(cm);
+    for(let c of f.comments||[]){c={...cm(c)};delete c.def;const r=rules.find(([re])=>re.test(c.t));c.mg=row.id+'|'+(r?r[1]:'*');if(!k.comments.some(x=>x.t===c.t))k.comments.push(c)}
+    sec.items=sec.items.filter(x=>x!==f)};
+  fold('Roof','Roof Covering','Condition of Roof Coverings',{id:'rcond',name:'Condition',opts:[]},'Covering');
+  fold('Roof','Roof Visibility','Inspected From',{id:'rfrom',name:'Inspected from',opts:['Roof','Drone','Ladder at the eaves','Ground with camera','First story only','Interior window']},'Visibility',
+    [[/drone/i,'Drone'],[/first story/i,'First story only'],[/ground with camera/i,'Ground with camera'],[/interior window/i,'Interior window'],[/ladder/i,'Ladder at the eaves']]);
+  fold('Detached Garage','Roofing','Condition of Roof Coverings',{id:'rcond',name:'Condition',opts:[]},'Covering');
+  t.updatedAt=Date.now();await DB.put('templates',t);localSet('mroof','1')}
 const MASTER_FILE_V='2';
 async function masterFilePatch(){if(localGet('mcf')===MASTER_FILE_V)return;const t=await DB.get('templates','tpl-master');if(!t)return;
   let J;try{const r=await fetch('refs/master-cmts.json');if(!r.ok)return;J=await r.json()}catch(e){return}
@@ -1564,7 +1578,7 @@ async function vSection(){
     parts.push(`<div class="card item r-${kindOf(it)}" id="it_${it.id}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
      <div class="row"><h3 class="grow">${esc(it.name)}${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
-     ${mrowsOf(it).length?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}
+     ${mrowsOf(it).some(r=>(r.opts||[]).length)?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}
      <div class="qchips" id="lc_${it.id}">${locChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
@@ -4890,7 +4904,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(!localGet('re-added')){try{if(!(await DB.get('templates',RE_TPL)))await DB.put('templates',{...makeReinspTemplate(),_u:1},true)}catch(e){}localSet('re-added','1')}
   if(!localGet('master-added')){try{if(!(await DB.get('templates','tpl-master')))await DB.put('templates',{...makeMasterTemplate(),_u:1},true)}catch(e){}localSet('master-added','1')}
   try{await masterCmtPatch()}catch(e){}
-  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).catch(e=>console.warn('main panel rows',e));
+  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).catch(e=>console.warn('main panel rows',e));
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
