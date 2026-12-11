@@ -283,6 +283,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pltab th{font-size:12px;color:var(--ink-2)}.pltab tr.qt td{font-weight:700;background:var(--surface-2)}.pltab tr.tot td,.pltab tfoot td{font-weight:800;border-top:2px solid var(--ink)}.pltab .neg,.kpi.neg .v{color:var(--bad)}.kpi.good .v{color:var(--ok,#2e7d4f)}
 .pltab.sc td:nth-child(2){text-align:left;white-space:normal;width:100%}.pltab.sc td:first-child{color:var(--ink-2);width:3em}
 .exjobs>summary{list-style:none;cursor:pointer}.exjobs>summary::-webkit-details-marker{display:none}.exjobs>.list{margin:6px 0 0 14px}
+.rcthumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.rcth{position:relative}.rcth img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;display:block}.rcth .mini{position:absolute;top:-8px;right:-8px;background:var(--surface);color:var(--bad)}
 .anwarn{background:#fff4d6;color:#6b4e00;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}.exli .price{text-align:right;font-weight:700}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:700px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kpi .v{font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap}.kpi .l{font-size:12px;color:var(--ink-2);font-weight:600}.kpi .s{font-size:12px;color:var(--ink-2)}
@@ -861,12 +862,12 @@ const itemBase=it=>it.base||it.name.replace(/\s+\d+$/,'');
 const baseName=s=>s.base||s.name.replace(/\s+\d+$/,'');
 
 /* ---------- Storage (IndexedDB, falls back to memory) ---------- */
-const DB={db:null,mem:{templates:new Map(),inspections:new Map(),photos:new Map(),settings:new Map(),clients:new Map(),realtors:new Map(),jobs:new Map(),quotes:new Map(),expenses:new Map()},
+const DB={db:null,mem:{templates:new Map(),inspections:new Map(),photos:new Map(),settings:new Map(),clients:new Map(),realtors:new Map(),jobs:new Map(),quotes:new Map(),expenses:new Map(),receipts:new Map()},
   async open(){
     try{
       this.db=await new Promise((res,rej)=>{
-        const r=indexedDB.open('field-inspector',5);
-        r.onupgradeneeded=()=>{const d=r.result;for(const s of ['templates','inspections','photos','settings','clients','realtors','jobs','quotes','expenses'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})};
+        const r=indexedDB.open('field-inspector',6);
+        r.onupgradeneeded=()=>{const d=r.result;for(const s of ['templates','inspections','photos','settings','clients','realtors','jobs','quotes','expenses','receipts'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})};
         r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
     }catch(e){this.db=null}
     try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -2356,7 +2357,7 @@ const RENEW={tc:null,
 };
 document.addEventListener('click',e=>RENEW.tap(e),true);
 /* ---------- Office sync through the company Drive app folder ---------- */
-const OSTORES=['settings','clients','realtors','jobs','quotes','expenses'];
+const OSTORES=['settings','clients','realtors','jobs','quotes','expenses','receipts'];
 const OS={busy:false,again:false,timer:null,err:'',changed:false,
   last:()=>+localGet('olast')||0,
   soon(ms=6000){if(EMBEDDED||!OG.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
@@ -3105,7 +3106,7 @@ const expAmt=e=>e.cat==='mile'?r2((+e.miles||0)*(has(e.rate)?+e.rate:mileRate(e.
 const expDed=e=>e.cat==='meals'?r2(expAmt(e)/2):expAmt(e);
 /* Every expense row in the dates: the ones typed in, plus driving to jobs (one row per job, not saved) */
 async function expRows(A,from,to,all){const rows=[];
-  for(const e of await DB.all('expenses'))if(e.date&&e.date>=from&&e.date<=to&&(!A.insp||e.insp===A.insp))rows.push({...e,amount:expAmt(e),ded:expDed(e)});
+  for(const e of await DB.all('expenses'))if(e.date&&(!A.insp||e.insp===A.insp))for(const d of expOcc(e,from,to))rows.push({...e,id:e.rep?e.id+'@'+d:e.id,sid:e.id,date:d,rcpt:e.rep?((e.rcptBy||{})[d]||[]):(e.rcpt||[]),amount:expAmt(e),ded:expDed(e)});
   if(OFF.mileJobs!==false){const tod=today();for(const j of all||await DB.all('jobs')){if(!isJob(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!has(j.miles)||+j.miles<=0)continue;
     if(A.insp&&!jIns(j).includes(A.insp))continue;const mi=r2(+j.miles*2),rate=mileRate(j.date),amount=r2(mi*rate);
     rows.push({id:'job:'+j.id,jobId:j.id,auto:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:amount,vendor:addrOf(j),note:'Drive to inspection and back'+((j.services||[]).length?' ('+j.services.map(x=>x.name).filter(Boolean).join(', ')+')':''),insp:jIns(j)[0]||''})}}
@@ -3124,8 +3125,8 @@ const csvBlob=(H,rows)=>new Blob(['﻿'+[H,...rows].map(r=>r.map(csvCell).join('
 const rngName=(from,to)=>from==='0000-01-01'?'all dates':from+' to '+to;
 async function exportExpCSV(){const {A,from,to,all}=await anList(),rows=await expRows(A,from,to,all);if(!rows.length){toast('No expenses in these dates.');return}
   const n2=v=>r2(v).toFixed(2);
-  const out=[...rows].reverse().map(e=>{const c=expCat(e.cat);return [e.date,c[2],SCHC[c[2]],c[1],e.vendor||'',e.note||'',(inspById(e.insp)||{}).name||'',e.cat==='mile'?e.miles:'',e.cat==='mile'?e.rate:'',n2(e.amount),n2(e.ded),e.auto?'From the job':'Typed in']});
-  await saveBlob(`expenses ${rngName(from,to)}.csv`,csvBlob(['Date','Schedule C line','Line name','Category','Paid to / where','What for','Inspector','Miles','Rate per mile','Amount $','Deductible $','Source'],out),'text/csv')}
+  const out=[...rows].reverse().map(e=>{const c=expCat(e.cat);return [e.date,c[2],SCHC[c[2]],c[1],e.vendor||'',e.note||'',(inspById(e.insp)||{}).name||'',e.cat==='mile'?e.miles:'',e.cat==='mile'?e.rate:'',n2(e.amount),n2(e.ded),e.auto?'From the job':'Typed in',e.rep?repLbl(e.rep):'',(e.rcpt||[]).length?'Yes':'']});
+  await saveBlob(`expenses ${rngName(from,to)}.csv`,csvBlob(['Date','Schedule C line','Line name','Category','Paid to / where','What for','Inspector','Miles','Rate per mile','Amount $','Deductible $','Source','Repeats','Receipt photo'],out),'text/csv')}
 async function exportMileCSV(){const {A,from,to,all}=await anList(),rows=(await expRows(A,from,to,all)).filter(e=>e.cat==='mile');if(!rows.length){toast('No business miles in these dates.');return}
   const out=[...rows].reverse().map(e=>[e.date,e.vendor||'',e.note||'',(inspById(e.insp)||{}).name||'',e.miles,e.rate,r2(e.amount).toFixed(2)]);
   out.push(['Total','','','',r2(rows.reduce((t,e)=>t+(+e.miles||0),0)),'',r2(rows.reduce((t,e)=>t+e.amount,0)).toFixed(2)]);
@@ -3135,31 +3136,69 @@ async function exportTaxCSV(){const {A,from,to,pool,all}=await anList(),inc=inco
     ['1','Gross receipts',n2(C.gross)],['7','Gross income',n2(C.gross)],...C.lines.map(([k,n,v])=>[k,n,n2(v)]),['28','Total expenses',n2(C.tot)],['31','Net profit (before home office, line 30)',n2(C.net)],
     ['','Business miles',r2(ex.filter(e=>e.cat==='mile').reduce((t,e)=>t+(+e.miles||0),0))],['','Prepared by Field Inspector. Not tax advice; review with your tax preparer.','']];
   await saveBlob(`tax summary ${rngName(from,to)}.csv`,csvBlob(['Schedule C line','Item','Amount $'],out),'text/csv')}
+/* Repeating expenses (Jacob 2026-12-11): e.rep monthly | quarterly | yearly from e.date (the effective date, can be in the past),
+   until e.repUntil if set. Each time it comes due up to today counts as its own expense row; the record itself is saved once. */
+const EXPREP=[['','Does not repeat'],['monthly','Every month'],['quarterly','Every 3 months (quarterly)'],['yearly','Every year']];
+const repLbl=r=>(EXPREP.find(x=>x[0]===r)||['',''])[1];
+function expOcc(e,from,to){if(!e.rep)return e.date>=from&&e.date<=to?[e.date]:[];const st={monthly:1,quarterly:3,yearly:12}[e.rep]||1,s=parseYmd(e.date),day=s.getDate(),out=[];
+  let end=today();if(to<end)end=to;if(e.repUntil&&e.repUntil<end)end=e.repUntil;
+  for(let i=0;i<1200;i++){const m=new Date(s.getFullYear(),s.getMonth()+i*st,1),last=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),d=ymd(new Date(m.getFullYear(),m.getMonth(),Math.min(day,last)));
+    if(d>end)break;if(d>=from)out.push(d)}return out}
+const dayBefore=d=>{const x=parseYmd(d);x.setDate(x.getDate()-1);return ymd(x)};
+async function rcptAddFiles(files){const out=[];for(const f of files){if(!/^image\//.test(f.type))continue;const b=await shrinkImage(f,1600,0.72);
+  const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});out.push({id:'rc-'+uid(),d,at:Date.now()})}return out}
+function rcptView(src){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="dialog" style="max-width:92vw;padding:8px"><img src="${src}" alt="Receipt" style="max-width:100%;max-height:80vh;display:block;margin:auto"><div class="row"><button class="btn grow" data-x>Close</button></div></div>`;
+  o.addEventListener('click',ev=>{if(ev.target===o||ev.target.closest('[data-x]'))o.remove()});document.body.appendChild(o)}
 /* Add or change an expense in a pop-up. kind 'mile' opens it as a miles entry. */
-function expDlg(e0,kind){return new Promise(res=>{const e=e0?{...e0}:{id:'exp-'+uid(),date:today(),cat:kind==='mile'?'mile':(localGet('expcat')||'supplies'),amt:'',miles:'',vendor:'',note:'',insp:localGet('myinsp')||''};
+function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{id:'exp-'+uid(),date:today(),cat:kind==='mile'?'mile':(localGet('expcat')||'supplies'),amt:'',miles:'',vendor:'',note:'',insp:localGet('myinsp')||'',rep:'',repUntil:'',rcpt:[]};
+  const allR=x=>[...(x.rcpt||[]),...Object.values(x.rcptBy||{}).flat()],k0=e0&&e0.rep?(occ||e0.date):'',have=[];for(const id of (e0&&e0.rep?(e.rcptBy||{})[k0]:e.rcpt)||[]){const r=await DB.get('receipts',id);if(r)have.push(r)}const added=[],dropped=new Set();
   const o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left" autocomplete="off"><b>${e0?'Change expense':kind==='mile'?'Log business miles':'Add an expense'}</b>
-   <label class="f">Date<input type="date" name="date" value="${esc(e.date)}" required></label>
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${e0?'Change expense':kind==='mile'?'Log business miles':'Add an expense'}</b>
    <label class="f">Category<select name="cat">${EXPCAT.map(c=>`<option value="${c[0]}" ${e.cat===c[0]?'selected':''}>${esc(c[1])}</option>`).join('')}</select></label>
    <div class="muted" id="xline"></div>
    <label class="f" id="xamtf">Amount ($)<input type="number" inputmode="decimal" step="0.01" min="0" name="amt" value="${esc(e.amt)}" placeholder="e.g. 45.99"></label>
    <label class="f" id="xmif">Miles<input type="number" inputmode="decimal" step="0.1" min="0" name="miles" value="${esc(e.miles)}" placeholder="Round trip, e.g. 38"></label>
+   <label class="f">Repeats<select name="rep">${EXPREP.map(([k,l])=>`<option value="${k}" ${(e.rep||'')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label class="f"><span id="xdl">Date</span><input type="date" name="date" value="${esc(e.date)}" required></label>
+   <div class="muted" id="xrepn"></div>
+   <label class="f" id="xuntf">Ends (leave blank to keep going)<input type="date" name="repUntil" value="${esc(e.repUntil||'')}"></label>
+   ${e0&&e0.rep?`<label class="f" id="xefff">Changes take effect<input type="date" name="eff" value="${esc(e0.date)}"></label><div class="muted" id="xeffn">Leave this on the start date to change every time it came due. Pick a later date to keep the earlier ones as they were.</div>`:''}
    <label class="f"><span id="xvl">Paid to</span><input type="text" name="vendor" value="${esc(e.vendor||'')}" placeholder="e.g. Home Depot"></label>
    <label class="f">What for<input type="text" name="note" value="${esc(e.note||'')}" placeholder="e.g. Moisture meter batteries"></label>
    <label class="f">Inspector<select name="insp"><option value="">Whole business</option>${OFF.inspectors.map(x=>`<option value="${x.id}" ${e.insp===x.id?'selected':''}>${esc(x.name||'(no name)')}</option>`).join('')}</select></label>
+   <div class="f"><span style="font-weight:600">Receipt photos${k0?` for ${esc(fmtDate(k0))}`:''}</span>${k0?'<div class="muted">Each month keeps its own receipt. Open that month in the list to add its photo.</div>':''}<div class="rcthumbs" id="xrc"></div>
+    <label class="btn" style="display:inline-flex;gap:6px;cursor:pointer">&#128247; Add receipt photo<input type="file" accept="image/*" multiple hidden id="xrcin"></label></div>
    <div class="muted" id="xerr" style="color:var(--bad)"></div>
    <div class="row">${e0?`<button type="button" class="btn danger" data-x="del">Delete</button>`:''}<button type="button" class="btn grow" data-x="no">Cancel</button><button class="btn grow primary">Save</button></div></form>`;
-  document.body.appendChild(o);const F=o.querySelector('form'),v=n=>F.elements[n].value;
-  const draw=()=>{const m=v('cat')==='mile',c=expCat(v('cat'));o.querySelector('#xamtf').style.display=m?'none':'';o.querySelector('#xmif').style.display=m?'':'none';
+  document.body.appendChild(o);const F=o.querySelector('form'),v=n=>F.elements[n]?F.elements[n].value:'';
+  const thumbs=()=>{const L=[...have.filter(r=>!dropped.has(r.id)),...added];o.querySelector('#xrc').innerHTML=L.map(r=>`<span class="rcth"><img src="${r.d}" alt="Receipt" data-rv="${r.id}"><button type="button" class="mini" data-rdel="${r.id}" aria-label="Remove receipt">&times;</button></span>`).join('')||'<span class="muted">None yet. Take a photo or pick one from the phone.</span>'};
+  const draw=()=>{const m=v('cat')==='mile',c=expCat(v('cat')),rp=v('rep');o.querySelector('#xamtf').style.display=m?'none':'';o.querySelector('#xmif').style.display=m?'':'none';
     o.querySelector('#xvl').textContent=m?'Where to':'Paid to';F.elements.vendor.placeholder=m?'e.g. Supply store, client meeting':'e.g. Home Depot';
+    o.querySelector('#xdl').textContent=rp?'Starts (effective date)':'Date';o.querySelector('#xuntf').style.display=rp?'':'none';
+    const n=rp?expOcc({date:v('date'),rep:rp,repUntil:v('repUntil')},'0000-01-01','9999-12-31').length:0;
+    o.querySelector('#xrepn').textContent=rp?`Pick a past date and the earlier ${rp==='yearly'?'years':'months'} fill in. ${n} so far, through today.`:'';
     const rate=mileRate(v('date'));o.querySelector('#xline').textContent=`Schedule C line ${c[2]}`+(m?` · ${has(v('miles'))?v('miles'):0} mi × $${rate} = ${money(r2((+v('miles')||0)*rate))}`:v('cat')==='meals'?' · half counts as a deduction':'')};
-  draw();F.addEventListener('input',draw);F.addEventListener('change',draw);setTimeout(()=>F.elements[e.cat==='mile'?'miles':'amt'].focus(),50);
-  o.addEventListener('click',async ev=>{const b=ev.target.closest('[data-x]');if(!b)return;
+  thumbs();draw();F.addEventListener('input',draw);F.addEventListener('change',draw);setTimeout(()=>F.elements[e.cat==='mile'?'miles':'amt'].focus(),50);
+  o.querySelector('#xrcin').addEventListener('change',async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;o.querySelector('#xrc').insertAdjacentHTML('beforeend','<span class="muted">Adding…</span>');added.push(...await rcptAddFiles(fs));thumbs()});
+  o.addEventListener('click',async ev=>{const rv=ev.target.closest('[data-rv]');if(rv){rcptView(rv.src);return}
+    const rd=ev.target.closest('[data-rdel]');if(rd){const id=rd.dataset.rdel,k=added.findIndex(r=>r.id===id);if(k>=0)added.splice(k,1);else dropped.add(id);thumbs();return}
+    const b=ev.target.closest('[data-x]');if(!b)return;
     if(b.dataset.x==='no'){o.remove();res(null);return}
-    if(b.dataset.x==='del'){o.remove();if(await ask('Delete this expense?','Delete')){await delO('expenses',e.id);toast('Expense deleted');res('del')}else res(null)}});
-  F.onsubmit=async ev=>{ev.preventDefault();const m=v('cat')==='mile';if(!v('date')){o.querySelector('#xerr').textContent='Pick a date.';return}
-    if(m?!(+v('miles')>0):!(+v('amt')>0)){o.querySelector('#xerr').textContent=m?'Type the miles.':'Type the amount.';return}
-    Object.assign(e,{date:v('date'),cat:v('cat'),amt:m?'':r2(v('amt')),miles:m?+v('miles'):'',rate:m?mileRate(v('date')):'',vendor:v('vendor').trim(),note:v('note').trim(),insp:v('insp'),by:e.by||WHO(),createdAt:e.createdAt||Date.now()});
+    if(b.dataset.x==='del'){o.remove();if(await ask(e.rep?'Delete this repeating expense? Every time it came due comes out. To stop it from now on instead, set an end date.':'Delete this expense?','Delete')){for(const id of allR(e))await delO('receipts',id);await delO('expenses',e.id);toast('Expense deleted');res('del')}else res(null)}});
+  F.onsubmit=async ev=>{ev.preventDefault();const m=v('cat')==='mile',err=t=>{o.querySelector('#xerr').textContent=t};if(!v('date'))return err('Pick a date.');
+    if(m?!(+v('miles')>0):!(+v('amt')>0))return err(m?'Type the miles.':'Type the amount.');
+    const rp=v('rep'),un=rp?v('repUntil'):'';if(un&&un<v('date'))return err('The end date is before the start.');
+    const vals={cat:v('cat'),amt:m?'':r2(v('amt')),miles:m?+v('miles'):'',vendor:v('vendor').trim(),note:v('note').trim(),insp:v('insp'),rep:rp,repUntil:un};
+    for(const r of added)await putO('receipts',r);for(const id of dropped)await delO('receipts',id);
+    const keepIds=have.map(r=>r.id).filter(id=>!dropped.has(id)),eff=v('eff'),cur=[...keepIds,...added.map(r=>r.id)];
+    /* Receipts: one-time expenses keep them in rcpt; a repeating one keeps each due date's photos in rcptBy[date] */
+    const by={...(e.rcptBy||{})};if(rp){const k=k0||v('date');if(!e0||!e0.rep){if(cur.length)by[k]=cur}else{if(cur.length)by[k]=cur;else delete by[k]}}
+    if(e0&&e0.rep&&eff&&eff>e0.date){/* Split: the old one stops the day before, a new one carries the changes from that date */
+      const bo={},bn={};for(const [d,l] of Object.entries(by))(d<eff?bo:bn)[d]=l;
+      await putO('expenses',{...e0,rcptBy:bo,repUntil:e0.repUntil&&e0.repUntil<dayBefore(eff)?e0.repUntil:dayBefore(eff)});
+      const n={...e0,...vals,id:'exp-'+uid(),date:eff,rate:m?mileRate(eff):'',rcptBy:bn,rcpt:[],by:WHO(),createdAt:Date.now()};await putO('expenses',n);
+      o.remove();toast('Saved. The change starts '+fmtDate(eff));res(n);return}
+    Object.assign(e,vals,{date:v('date'),rate:m?mileRate(v('date')):'',rcpt:rp?[]:(e0&&e0.rep?[...new Set([...allR(e0).filter(id=>!dropped.has(id)),...cur])]:cur),rcptBy:rp?by:{},by:e.by||WHO(),createdAt:e.createdAt||Date.now()});
     if(!m)localSet('expcat',e.cat);await putO('expenses',e);o.remove();toast(e0?'Expense saved':'Expense added');res(e)}})}
 const anFilt=A=>!!(A.svc||A.pay||(A.q||'').trim());
 const RANGES_AN=()=>{const y=+today().slice(0,4);return [['month','This month'],['last','Last month'],['tq','This quarter'],['lq','Last quarter'],['q1',`Q1 ${y} (Jan to Mar)`],['q2',`Q2 ${y} (Apr to Jun)`],['q3',`Q3 ${y} (Jul to Sep)`],['q4',`Q4 ${y} (Oct to Dec)`],
@@ -3243,7 +3282,7 @@ async function vExpenses(){const {A,from,to,list,q,all}=await anList(),ex=await 
   const R=OFF.mileRates||{},years=[...new Set([...Object.keys(R),String(y)])].sort().reverse();
   const byMon=new Map();for(const e of ex){const k=e.date.slice(0,7);(byMon.get(k)||byMon.set(k,[]).get(k)).push(e)}
   const mName=k=>{const [yy,m]=k.split('-').map(Number);return new Date(yy,m-1,1).toLocaleDateString([],{month:'long',year:'numeric'})};
-  const li=e=>{const c=expCat(e.cat);return `<button class="li exli" ${e.auto?`data-a="o-job" data-id="${esc(e.jobId)}"`:`data-a="o-expe" data-id="${esc(e.id)}"`}><span class="grow"><b>${esc(e.vendor||c[1])}</b><span class="muted"> · ${esc(fmtDate(e.date))}</span><br><span class="muted">${esc(c[1])}${e.cat==='mile'?` · ${e.miles} mi × $${e.rate}`:''}${e.note?' · '+esc(e.note):''}${e.auto?' · from the job':''}</span></span><span class="price">${money(e.ded)}${e.ded!==e.amount?`<br><span class="muted" style="font-weight:400">of ${money(e.amount)}</span>`:''}</span></button>`};
+  const li=e=>{const c=expCat(e.cat);return `<button class="li exli" ${e.auto?`data-a="o-job" data-id="${esc(e.jobId)}"`:`data-a="o-expe" data-id="${esc(e.sid||e.id)}" data-occ="${e.rep?esc(e.date):''}"`}><span class="grow"><b>${esc(e.vendor||c[1])}</b>${e.rep?` <span class="pill" title="${esc(repLbl(e.rep))}">&#128257; ${esc(repLbl(e.rep).replace(/ \(.*\)/,''))}</span>`:''}${(e.rcpt||[]).length?` <span title="Receipt photo">&#128206;</span>`:''}<span class="muted"> · ${esc(fmtDate(e.date))}</span><br><span class="muted">${esc(c[1])}${e.cat==='mile'?` · ${e.miles} mi × $${e.rate}`:''}${e.note?' · '+esc(e.note):''}${e.auto?' · from the job':''}</span></span><span class="price">${money(e.ded)}${e.ded!==e.amount?`<br><span class="muted" style="font-weight:400">of ${money(e.amount)}</span>`:''}</span></button>`};
   return oTop('Expenses')+`<main>${anFilterCard(A,list,q,from,to,false)}
    <div class="row"><button class="btn primary grow" data-a="o-expadd">+ Add expense</button><button class="btn grow" data-a="o-expmi">+ Log miles</button></div>
    <div class="kpis">${(()=>{const mi=ex.filter(e=>e.cat==='mile');return `<div class="kpi"><div class="l">Total deductible</div><div class="v">${money(Math.round(tot))}</div><div class="s">${ex.length} item${ex.length===1?'':'s'}</div></div><div class="kpi"><div class="l">Business miles</div><div class="v">${r2(mi.reduce((t,e)=>t+(+e.miles||0),0)).toLocaleString()}</div><div class="s">${money(Math.round(mi.reduce((t,e)=>t+e.amount,0)))}</div></div>`})()}</div>
@@ -3565,7 +3604,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-milecsv':await exportMileCSV();break;
   case 'o-exp':go('expenses');break;
   case 'o-expadd':case 'o-expmi':if(await expDlg(null,b.dataset.a==='o-expmi'?'mile':''))await rerender();break;
-  case 'o-expe':{const x=await DB.get('expenses',b.dataset.id);if(!x){toast('That expense is gone');await rerender();break}if(await expDlg(x))await rerender();break}
+  case 'o-expe':{const x=await DB.get('expenses',b.dataset.id);if(!x){toast('That expense is gone');await rerender();break}if(await expDlg(x,'',b.dataset.occ||''))await rerender();break}
   case 'o-mryear':{const R=OFF.mileRates||(OFF.mileRates={}),ys=Object.keys(R).map(Number).filter(Boolean),y=String(ys.length?Math.min(...ys,+today().slice(0,4))-1:+today().slice(0,4));if(!has(R[y]))R[y]='';await saveOff();await rerender();break}
   case 'o-receipt':S.rcptBill=b.dataset.b||'main';go('receipt');break;
   case 'o-rbill':S.rcptBill=b.dataset.v;await rerender();break;
@@ -4130,7 +4169,7 @@ async function backupBlob(){
   const ins=await DB.all('inspections'),tpls=await DB.all('templates'),photos={};
   for(const p of await DB.all('photos'))photos[p.id]=await photoOut(p);
   const settings=[];for(const id of ['report','fieldopts','palette','office','cmtlib']){const r=await DB.get('settings',id);if(r)settings.push(r)}
-  const office={clients:await DB.all('clients'),realtors:await DB.all('realtors'),jobs:await DB.all('jobs'),quotes:await DB.all('quotes'),expenses:await DB.all('expenses')};
+  const office={clients:await DB.all('clients'),realtors:await DB.all('realtors'),jobs:await DB.all('jobs'),quotes:await DB.all('quotes'),expenses:await DB.all('expenses'),receipts:await DB.all('receipts')};
   return new Blob([JSON.stringify({format:'field-inspector/backup',version:1,exportedAt:new Date().toISOString(),templates:tpls,inspections:ins,settings,office,photos})],{type:'application/json'})}
 /* ---------- PDF report: a print layout that mirrors the Word report; the phone/PC print screen saves it as PDF (works offline) ---------- */
 async function coverHTML(inf,coverPid,D,{sample}={}){let h='';
@@ -4289,7 +4328,7 @@ async function exportAll(){toast('Making backup…');await saveBlob(`field-inspe
 const BK={
   can:()=>!EMBEDDED&&'showDirectoryPicker' in window,
   async dir(){try{const r=await DB.get('settings','_bkdir');return r&&r.h||null}catch(e){return null}},
-  async lastChange(){let t=0;for(const i of await DB.all('inspections'))if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses'])for(const x of await DB.all(k))t=Math.max(t,x._u||0);return t},
+  async lastChange(){let t=0;for(const i of await DB.all('inspections'))if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.all(k))t=Math.max(t,x._u||0);return t},
   last:()=>+localGet('lastbackup')||0,
   mins:()=>+localGet('bkint')||10,
   remH:()=>+localGet('bkrem')||24,
@@ -4422,7 +4461,7 @@ async function importFile(f){
     await putPhotos(d.photos);let n=0;
     for(const t of d.templates||[])await DB.put('templates',t);
     for(const st of d.settings||[])if(['report','fieldopts','palette','office','cmtlib'].includes(st.id)){await DB.put('settings',st);if(st.id==='office')loadOff(st)}
-    for(const k of ['clients','realtors','jobs','quotes','expenses'])for(const r of (d.office&&d.office[k])||[]){const ex=await DB.get(k,r.id);if(!ex||(ex._u||0)<=(r._u||0))await DB.put(k,r)}
+    for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const r of (d.office&&d.office[k])||[]){const ex=await DB.get(k,r.id);if(!ex||(ex._u||0)<=(r._u||0))await DB.put(k,r)}
     for(const i of d.inspections||[]){const ex=await DB.get('inspections',i.id);if(!ex||ex.updatedAt<=i.updatedAt){await DB.put('inspections',i);n++}}
     toast(`Backup restored: ${n} inspection${n===1?'':'s'}`);
   }else{toast('That file is not an inspection file.');return}
