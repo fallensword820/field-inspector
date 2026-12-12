@@ -15,13 +15,17 @@ const head=`<!doctype html>
 const tail=`<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script></body></html>`;
 fs.writeFileSync('docs/index.html',head+app+tail);
 fs.copyFileSync('vendor/docx.js','docs/vendor/docx.js');for(const f of ['pdf.min.js','pdf.worker.min.js'])fs.copyFileSync('vendor/'+f,'docs/vendor/'+f);
+fs.mkdirSync('docs/vendor/ocr',{recursive:true});for(const f of fs.readdirSync('vendor/ocr'))fs.copyFileSync('vendor/ocr/'+f,'docs/vendor/ocr'+'/'+f);
 fs.mkdirSync('docs/refs',{recursive:true});for(const f of fs.readdirSync('src/refs'))fs.copyFileSync('src/refs/'+f,'docs/refs/'+f);
 fs.writeFileSync('docs/manifest.webmanifest',JSON.stringify({name:'Field Inspector',short_name:'Inspector',start_url:'./',scope:'./',display:'standalone',background_color:'#eef1f4',theme_color:'#16324f',
  icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]},null,1));
 fs.writeFileSync('docs/sw.js',`const C='fi-${V}';const FILES=${JSON.stringify(['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','vendor/docx.js','vendor/pdf.min.js','vendor/pdf.worker.min.js',...fs.readdirSync('src/refs').map(f=>'refs/'+f)])};
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
+/* Data plate reader files (about 7 MB): their own cache, downloaded once and kept across app updates */
+const OC='ocr-fi-7';const OCR=['vendor/ocr/tesseract.min.js','vendor/ocr/worker.min.js','vendor/ocr/tesseract-core-simd-lstm.wasm.js','vendor/ocr/eng.traineddata.gz'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>caches.open(OC).then(async c=>{for(const f of OCR)if(!(await c.match(f)))await c.add(f)}).catch(()=>{})).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('fi-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
+ if(new URL(e.request.url).pathname.includes('/vendor/ocr/')){e.respondWith(caches.open(OC).then(c=>c.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(res=>{if(res.ok)c.put(e.request,res.clone());return res}))));return}
  e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>{
   const net=fetch(e.request).then(res=>{if(res.ok&&new URL(e.request.url).origin===location.origin){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp))}return res}).catch(()=>r);
   return r||net;}))});
