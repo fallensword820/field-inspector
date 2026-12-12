@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 11, 2026, 10:43 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 11, 2026, 11:08 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -285,7 +285,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tg .tev i{display:block;font-style:normal;font-weight:700;font-size:10px;margin-top:2px}
 .tg .toff{all:unset;box-sizing:border-box;position:absolute;left:0;right:0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border-left:3px solid var(--ic);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ic) 10%,var(--surface-2)) 0 6px,color-mix(in srgb,var(--ic) 28%,var(--surface-2)) 6px 12px);font-size:10px;font-weight:700;color:var(--ink-2);padding:3px;overflow:hidden}
 .tg .toff span{background:var(--surface);border-radius:4px;padding:1px 3px}
-.plimg{background:#111;border-radius:8px;display:flex;justify-content:center;overflow:hidden;height:200px;position:sticky;top:-2px;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.25);flex:none}.plimg img{max-width:100%;max-height:200px;object-fit:contain;transition:transform .2s}.plate{padding-bottom:0!important}.plate .plfoot{position:sticky;bottom:0;background:var(--surface,#fff);padding:8px 0 14px;z-index:2}.plplan{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}.plstep{display:flex;gap:8px;font-size:14px;color:var(--ink)}.plstep>span:first-child{color:var(--accent,#1f5fa8);flex:none}
+.plimg{background:#111;border-radius:8px;display:flex;justify-content:center;overflow:hidden;height:200px;position:sticky;top:-2px;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.25);flex:none}.plimg img{max-width:100%;max-height:200px;object-fit:contain;transition:transform .2s}.plate{padding-bottom:0!important}.plate .plfoot{position:sticky;bottom:0;background:var(--surface,#fff);padding:8px 0 14px;z-index:2}.plalt{margin-top:6px;padding:8px;border-radius:8px;background:color-mix(in srgb,#c25e00 12%,var(--surface,#fff));color:var(--ink);display:flex;flex-direction:column;gap:6px}.plalt .btn{align-self:flex-start}
+.plplan{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}.plstep{display:flex;gap:8px;font-size:14px;color:var(--ink)}.plstep>span:first-child{color:var(--accent,#1f5fa8);flex:none}
 .pllines{display:flex;flex-direction:column;gap:6px;margin:4px 0}.pll{display:flex;gap:8px;align-items:center}.pll>span{font-weight:600;color:var(--muted,#666);min-width:110px;font-size:14px}.pll input{flex:1;padding:6px 8px}
 .plst{display:flex;flex-direction:column;gap:4px;font-weight:600}.plbtn{margin-top:2px}
 .rolegrid td{text-align:center!important}.rolegrid td:first-child{text-align:left!important;white-space:normal}.rolegrid th{font-size:12px}
@@ -1279,7 +1280,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.275 test","t":1797046992561};
+const APP_BUILD={"v":"1.276 test","t":1797048517832};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -4275,43 +4276,90 @@ document.addEventListener('click',e=>{if(!HO_VIEWS.includes(S.view)||!hoOut(S.in
 /* PLATE-PARSE START */
 const PLATE_BRANDS=[['American Standard',/AMERICAN\s*STANDARD/],['A.O. Smith',/A\.?\s?O\.?\s?SMITH|\bAOSMITH\b/],['Bradford White',/BRADFORD|B\s*R\s*A\s*D\s*F\s*O\s*R\s*D/],['Rheem',/RHEEM/],['Ruud',/\bRUUD\b/],
   ['Richmond',/RICHMOND/],['State',/\bSTATE\s+(?:WATER|INDUSTRIES|SELECT|PROLINE|PREMIER)|STATE\s*WATER\s*HEATERS/],['Reliance',/RELIANCE/],['American',/AMERICAN\s+(?:WATER|PROLINE)/],['GE',/GENERAL\s+ELECTRIC|\bGE\s+(?:APPLIANCES|SMARTWATER)/],
-  ['Whirlpool',/WHIRLPOOL/],['Kenmore',/KENMORE/],['Rinnai',/RINNAI/],['Navien',/NAVIEN/],['Bosch',/BOSCH/],['Lochinvar',/LOCHINVAR/],['John Wood',/JOHN\s*WOOD/],['US/Craftmaster',/CRAFTMASTER/],
+  ['Whirlpool',/WHIRLPOOL/],['Kenmore',/KENMORE|\bSEARS\b/],['Rinnai',/RINNAI/],['Navien',/NAVIEN/],['Bosch',/BOSCH/],['Noritz',/NORITZ/],['Takagi',/TAKAGI/],['Lochinvar',/LOCHINVAR/],['John Wood',/JOHN\s*WOOD|\bGSW\b/],['US/Craftmaster',/CRAFTMASTER/],['Marathon',/MARATHON/],['EcoSmart',/ECOSMART/],
   ['Carrier',/CARRIER/],['Bryant',/BRYANT/],['Payne',/\bPAYNE\b/],['Trane',/\bTRANE\b/],['Lennox',/LENNOX/],['Goodman',/GOODMAN/],['Amana',/\bAMANA\b/],['Janitrol',/JANITROL/],['Daikin',/DAIKIN/],
-  ['York',/\bYORK\b/],['Coleman',/COLEMAN/],['Luxaire',/LUXAIRE/],['Heil',/\bHEIL\b/],['TempStar',/TEMPSTAR/],['Comfortmaker',/COMFORTMAKER/],['Arcoaire',/ARCOAIRE/],['Day & Night',/DAY\s*(?:&|AND)\s*NIGHT/],
-  ['Frigidaire',/FRIGIDAIRE/],['Maytag',/MAYTAG/],['Nordyne',/NORDYNE/],['Intertherm',/INTERTHERM/],['Gibson',/GIBSON/],['Armstrong Air',/ARMSTRONG/],['Ducane',/DUCANE/],['AirEase',/AIREASE/],['Concord',/CONCORD/],
-  ['Weil-McLain',/WEIL.?MCLAIN/],['Burnham',/BURNHAM/],['Mitsubishi',/MITSUBISHI/],['Fujitsu',/FUJITSU/],['LG',/\bLG\s+ELECTRONICS/],['Ameristar',/AMERISTAR/],['Bosch',/BOSCH/]];
+  ['York',/\bYORK\b|JOHNSON\s+CONTROLS/],['Coleman',/COLEMAN/],['Luxaire',/LUXAIRE/],['Champion',/\bCHAMPION\b/],['Heil',/\bHEIL\b/],['TempStar',/TEMPSTAR/],['Comfortmaker',/COMFORTMAKER/],['Arcoaire',/ARCOAIRE/],['KeepRite',/KEEP\s*RITE/],['Day & Night',/DAY\s*(?:&|AND)\s*NIGHT/],
+  ['Ducane',/DUCANE/],['AirEase',/AIR\s*EASE/],['Concord',/CONCORD/],['Armstrong Air',/ARMSTRONG/],['Allied Air',/ALLIED\s+AIR/],['WeatherKing',/WEATHER\s*KING/],
+  ['Frigidaire',/FRIGIDAIRE/],['Maytag',/MAYTAG/],['Nordyne',/NORDYNE|NORTEK/],['Intertherm',/INTERTHERM/],['Gibson',/GIBSON/],['Miller',/\bMILLER\b/],['Tappan',/TAPPAN/],['Westinghouse',/WESTINGHOUSE/],['Kelvinator',/KELVINATOR/],['Broan',/\bBROAN\b/],
+  ['Weil-McLain',/WEIL.?MCLAIN/],['Burnham',/BURNHAM/],['Mitsubishi',/MITSUBISHI/],['Fujitsu',/FUJITSU/],['LG',/\bLG\s+ELECTRONICS/],['Ameristar',/AMERISTAR/]];
 const PLATE_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const PLATE_ML='ABCDEFGHJKLM';/* month letters A=Jan ... M=Dec, no I (Bradford White, Lennox) */
+const PLATE_ML='ABCDEFGHJKLM';/* month letters A=Jan ... M=Dec, no I (Bradford White, Lennox/Allied, A.O. Smith, State, Rinnai) */
+const PLATE_YM='ABCDEFGHKLMN';/* York/Coleman/Luxaire month letters: no I or J, so K=Sep, N=Dec */
+const PLATE_YY='ABCDEFGHJKLMNPRSTVWXY';/* York/Coleman/Luxaire year letters before Oct 2004: A=1971 or 1992, 21-year cycle */
+const PLATE_TY={W:1983,X:1984,Y:1985,Z:1986,B:1987,C:1988,D:1989,E:1990,F:1991,G:1992,H:1993,J:1994,K:1995,L:1996,M:1997,N:1998,P:1999,R:2000,S:2001};/* Trane 1983-2001 */
 /* Letters OCR mistakes for digits, only where a digit must be */
 const pDig=s=>String(s).replace(/[OQD]/g,'0').replace(/[IL|]/g,'1').replace(/Z/g,'2').replace(/S/g,'5').replace(/B/g,'8').replace(/G/g,'6');
+/* Digits OCR mistakes for letters, only where a letter must be (8 for B, 6 for G, 0 for D, 4 for A) */
+const pLet=c=>({8:'B',6:'G',0:'D',4:'A'})[c]||c;
 const pYY=(yy,now)=>{yy=+yy;const c=now.getFullYear()%100;return yy<=c?2000+yy:1900+yy};
 const pWeekMon=w=>Math.min(12,Math.max(1,Math.ceil((+w)*12/52.18)));
-/* Each date code returns {y, m, how} or null. kind: 'wh' water heater, 'heat' furnace/boiler, 'cool' A/C or heat pump */
-const PLATE_CODES={
-  rheemWH:{brands:['Rheem','Ruud','Richmond','GE'],kinds:['wh'],how:'Rheem water heater serial: month and year are the first 4 digits (MMYY)',
-    f:(s,now)=>{const m=s.match(/^[A-Z]{0,3}([0-9OIL]{4})/);if(!m)return null;const d=pDig(m[1]),mm=+d.slice(0,2);if(mm<1||mm>12)return null;return {y:pYY(d.slice(2),now),m:mm}}},
-  rheemHVAC:{brands:['Rheem','Ruud','Richmond'],kinds:['heat','cool'],how:'Rheem/Ruud heating and cooling serial: week and year follow the first letter (WWYY)',
-    f:(s,now)=>{const m=s.match(/^[A-Z]{1,2}([0-9OIL]{4})/);if(!m)return null;const d=pDig(m[1]),w=+d.slice(0,2);if(w<1||w>53)return null;return {y:pYY(d.slice(2),now),m:pWeekMon(w)}}},
-  aosmith:{brands:['A.O. Smith','State','Reliance','American','Whirlpool','US/Craftmaster','Lochinvar'],kinds:['wh','heat','cool'],how:'A.O. Smith group serial (2008 and newer): year and week are the first 4 digits (YYWW)',
-    f:(s,now)=>{const m=s.match(/^([0-9OIL]{4})/);if(!m)return null;const d=pDig(m[1]),w=+d.slice(2);if(w<1||w>53)return null;return {y:pYY(d.slice(0,2),now),m:pWeekMon(w)}}},
-  bradford:{brands:['Bradford White'],kinds:['wh','heat','cool'],how:'Bradford White serial: 1st letter is the year, 2nd letter the month (repeats every 20 years)',
-    f:(s,now)=>{const m=s.match(/^([A-HJ-NPSTW-Z])([A-HJ-M])/);if(!m)return null;const YL='ABCDEFGHJKLMNPSTWXYZ',i=YL.indexOf(m[1]);if(i<0)return null;let y=2004+i;while(y>now.getFullYear())y-=20;const mm=PLATE_ML.indexOf(m[2])+1;
-      if(y===now.getFullYear()&&mm>now.getMonth()+1)y-=20;return {y,m:mm,alt:y-20}}},
-  utc:{brands:['Carrier','Bryant','Payne'],kinds:['heat','cool','wh'],how:'Carrier/Bryant/Payne serial: week and year are the first 4 digits (WWYY)',
-    f:(s,now)=>{const m=s.match(/^([0-9OIL]{4})[A-Z]/);if(!m)return null;const d=pDig(m[1]),w=+d.slice(0,2);if(w<1||w>53)return null;return {y:pYY(d.slice(2),now),m:pWeekMon(w)}}},
-  trane:{brands:['Trane','American Standard'],kinds:['heat','cool'],how:'Trane/American Standard serial (2010 and newer): year and week are the first 4 digits (YYWW)',
-    f:(s,now)=>{const m=s.match(/^([0-9OIL]{4})[0-9A-Z]{4,}/);if(!m)return null;const d=pDig(m[1]),yy=+d.slice(0,2),w=+d.slice(2);if(yy<10||w<1||w>53)return null;return {y:pYY(yy,now),m:pWeekMon(w)}}},
-  lennox:{brands:['Lennox'],kinds:['heat','cool'],how:'Lennox serial: digits 3 and 4 are the year, then a letter for the month',
-    f:(s,now)=>{const m=s.match(/^[0-9OIL]{2}([0-9OIL]{2})([A-HJ-M])/);if(!m)return null;return {y:pYY(pDig(m[1]),now),m:PLATE_ML.indexOf(m[2])+1}}},
-  goodman:{brands:['Goodman','Amana','Janitrol','Daikin'],kinds:['heat','cool'],how:'Goodman/Amana/Janitrol serial: year and month are the first 4 digits (YYMM)',
-    f:(s,now)=>{const m=s.match(/^([0-9OIL]{4})/);if(!m)return null;const d=pDig(m[1]),mm=+d.slice(2);if(mm<1||mm>12)return null;return {y:pYY(d.slice(0,2),now),m:mm}}},
-  icp:{brands:['Heil','TempStar','Comfortmaker','Arcoaire','Day & Night'],kinds:['heat','cool'],how:'Heil/Tempstar/Comfortmaker serial: year and week follow the first letter (YYWW)',
-    f:(s,now)=>{const m=s.match(/^[A-Z]([0-9OIL]{4})/);if(!m)return null;const d=pDig(m[1]),w=+d.slice(2);if(w<1||w>53)return null;return {y:pYY(d.slice(0,2),now),m:pWeekMon(w)}}}
-};
+const pWk=(w,y,now)=>{w=+w;return w>=1&&w<=53?{y:typeof y==='number'?y:pYY(y,now),m:pWeekMon(w)}:null};
+const pMo=(m,y,now)=>{m=+m;return m>=1&&m<=12?{y:typeof y==='number'?y:pYY(y,now),m}:null};
+const D4='[0-9OIL]';const rx=s=>new RegExp(s.replace(/#/g,D4));
+/* Date codes, checked from published serial guides (building-center.org, Energy Trust, InspectAPedia, NACHI, PICKHVAC; Dec 2026).
+   Each f returns one reading, a list of readings (the code can mean more than one date), or null. kinds: wh / heat / cool */
+const HV=['heat','cool'],WH=['wh'],ALL=['wh','heat','cool'];
+const PLATE_CODES=[
+  {brands:['Rheem','Ruud','Richmond','GE','Marathon','Intertherm'],kinds:WH,how:'Rheem water heater serial: month and year are the first 4 digits (MMYY)',
+    f:(s,now)=>{const m=s.match(rx('^[A-Z]{0,4}(##)(##)'));return m&&pMo(pDig(m[1]),pDig(m[2]),now)}},
+  {brands:['Rheem','Ruud','WeatherKing','Richmond'],kinds:HV,how:'Rheem/Ruud serial: week and year follow the first letter (WWYY)',
+    f:(s,now)=>{const m=s.match(rx('^[A-Z](##)(##)\\d{5,}$'));return m&&pWk(pDig(m[1]),pDig(m[2]),now)}},
+  {brands:['Rheem','Ruud','WeatherKing','Richmond','Nordyne','Frigidaire','Maytag','Intertherm','Gibson','Miller','Tappan','Westinghouse','Kelvinator','Broan'],kinds:HV,how:'Rheem-style serial: week and year follow the factory letter (F, M, G, N or W) in the middle (WWYY)',
+    f:(s,now)=>{const m=s.match(/^[A-Z0-9]{3,8}?[FMGNW](\d{2})(\d{2})\d{3,6}$/);return m&&pWk(m[1],m[2],now)}},
+  {brands:['Rheem','Ruud','Richmond'],kinds:HV,how:'Older Rheem/Ruud serial: month and year are the first 4 digits (MMYY)',
+    f:(s,now)=>{const m=s.match(/^(\d{2})(\d{2})[A-Z]\d{5}$/);return m&&pMo(m[1],m[2],now)}},
+  {brands:['A.O. Smith','State','Reliance','American','Whirlpool','US/Craftmaster','Kenmore','EcoSmart'],kinds:ALL,how:'A.O. Smith / State / American serial (2008 and newer): year and week are the first 4 digits (YYWW)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)'));return m&&pWk(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['A.O. Smith'],kinds:ALL,how:'Older A.O. Smith serial: the 2nd letter is the month, then a 2-digit year',
+    f:(s,now)=>{const m=s.match(/^[A-Z]([A-HJ-M])(\d{2})/);return m&&pMo(PLATE_ML.indexOf(m[1])+1,m[2],now)}},
+  {brands:['A.O. Smith','State','Reliance','Kenmore'],kinds:ALL,how:'Older A.O. Smith / State serial: a month letter, then a 2-digit year',
+    f:(s,now)=>{const m=s.match(/^([A-HJ-M])(\d{2})/);return m&&pMo(PLATE_ML.indexOf(m[1])+1,m[2],now)}},
+  {brands:['Bradford White','Lochinvar'],kinds:ALL,how:'Bradford White serial: 1st letter is the year, 2nd letter the month (the letters repeat every 20 years)',
+    f:(s,now)=>{s=pLet(s[0])+pLet(s[1])+s.slice(2);const m=s.match(/^([A-HJ-NPSTW-Z])([A-HJ-M])/);if(!m)return null;const i='ABCDEFGHJKLMNPSTWXYZ'.indexOf(m[1]),mm=PLATE_ML.indexOf(m[2])+1;let y=2004+i;while(y>now.getFullYear()||(y===now.getFullYear()&&mm>now.getMonth()+1))y-=20;return [{y,m:mm},{y:y-20,m:mm}]}},
+  {brands:['John Wood'],kinds:WH,how:'John Wood / GSW serial: year and month are the first 4 digits (YYMM)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)'));return m&&pMo(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['Navien'],kinds:ALL,how:'Navien serial: positions 6-7 are the year, position 8 the month (X, Y, Z = Oct, Nov, Dec)',
+    f:(s,now)=>{let m=s.match(/^[0-9A-Z]{4}(20\d{2})(\d{2})\d{2}/);if(m)return pMo(m[2],+m[1],now);m=s.match(/^[0-9A-Z]{5}(\d{2})([1-9XYZ])\d/);return m&&pMo('123456789XYZ'.indexOf(m[2])+1,m[1],now)}},
+  {brands:['Rinnai'],kinds:ALL,how:'Rinnai serial (2009 and newer): 1st letter is the year (A = 2009), 2nd letter the month',
+    f:(s,now)=>{const m=s.match(/^([A-HJ-NP-Z])([A-HJ-M])/);if(!m)return null;const y='ABCDEFGHJKLMNPQRSTUVWXYZ'.indexOf(m[1])+2009,mm=PLATE_ML.indexOf(m[2])+1;return m[1]<='H'?{y,m:mm}:[{y,m:mm,note:'Rinnai skips some year letters after H, so check this against the plate'}]}},
+  {brands:['Rinnai'],kinds:ALL,how:'Older Rinnai serial (before 2009): year and month are the first 4 digits (YYMM)',
+    f:(s,now)=>{const m=s.match(/^(\d{2})(\d{2})\d{2}/);return m&&+m[1]<=9?pMo(m[2],m[1],now):null}},
+  {brands:['Carrier','Bryant','Payne','Day & Night'],kinds:ALL,how:'Carrier / Bryant / Payne serial: week and year are the first 4 digits (WWYY)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)[A-Z]'));return m&&pWk(pDig(m[1]),pDig(m[2]),now)}},
+  {brands:['Heil','TempStar','Comfortmaker','Arcoaire','KeepRite','Day & Night'],kinds:HV,how:'Heil / Tempstar / Comfortmaker (ICP) serial: year and week follow the first letter (YYWW)',
+    f:(s,now)=>{const m=s.match(rx('^[A-Z](##)(##)\\d'));return m&&pWk(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['Trane','American Standard'],kinds:HV,how:'Trane / American Standard serial (2010 and newer): year and week are the first 4 digits (YYWW)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)[0-9A-Z]{6}$'));if(!m)return null;const yy=+pDig(m[1]);return yy>=10?pWk(pDig(m[2]),pDig(m[1]),now):null}},
+  {brands:['Trane','American Standard'],kinds:HV,how:'Trane / American Standard serial (2002-2009): 1st digit is the year, then the week',
+    f:(s,now)=>{const m=s.match(/^([2-9])(\d{2})[0-9A-Z]{6}$/);return m&&pWk(m[2],2000+ +m[1],now)}},
+  {brands:['Trane','American Standard'],kinds:HV,how:'Trane / American Standard serial (1983-2001): the first letter is the year, then the week',
+    f:(s,now)=>{const m=s.match(/^([B-HJ-NPRSW-Z])(\d{2})[0-9A-Z]{6}$/);return m&&PLATE_TY[m[1]]?pWk(m[2],PLATE_TY[m[1]],now):null}},
+  {brands:['Lennox','Armstrong Air','Ducane','AirEase','Concord','Allied Air'],kinds:HV,how:'Lennox / Allied (Armstrong, Ducane, AirEase, Concord) serial: digits 3-4 are the year, then a letter for the month',
+    f:(s,now)=>{let fix='';if(/^\d{10}$/.test(s)&&!/[A-HJ-M]/.test(s[4])&&/[A-HJ-M]/.test(pLet(s[4]))){fix=s.slice(0,4)+pLet(s[4])+s.slice(5);s=fix}const m=s.match(rx('^##(##)([A-HJ-M])'));const r=m&&pMo(PLATE_ML.indexOf(m[2])+1,pDig(m[1]),now);return r&&fix?{...r,fix,note:`Read the 5th character as ${fix[4]}`}:r}},
+  {brands:['Ducane','AirEase','Armstrong Air','Concord','Allied Air'],kinds:HV,how:'Older all-number Ducane / Allied serial: digits 7-8 are the year, 9-10 the week',
+    f:(s,now)=>{const m=s.match(/^\d{6}(\d{2})(\d{2})$/);return m&&pWk(m[2],m[1],now)}},
+  {brands:['Goodman','Amana','Janitrol','Daikin'],kinds:HV,how:'Goodman / Amana / Janitrol / Daikin serial: year and month are the first 4 digits (YYMM)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)\\d{4,}'));return m&&pMo(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['Daikin'],kinds:HV,how:'Daikin serial: characters 5-6 are the year, 7-8 the month',
+    f:(s,now)=>{const m=s.match(/^[A-Z]{4}(\d{2})(\d{2})/);return m&&pMo(m[2],m[1],now)}},
+  {brands:['York','Coleman','Luxaire','Champion'],kinds:HV,how:'York / Coleman / Luxaire serial (Oct 2004 and newer): 2nd and 4th digits are the year, the 3rd letter is the month',
+    f:(s,now)=>{const m=s.match(/^[A-Z]([0-9OIL])([A-HK-N])([0-9OIL])\d{5,}/);return m&&pMo(PLATE_YM.indexOf(m[2])+1,pDig(m[1]+m[3]),now)}},
+  {brands:['York','Coleman','Luxaire','Champion'],kinds:HV,how:'Older York / Coleman / Luxaire serial (before Oct 2004): 2nd letter is the month, 3rd letter the year (the letters repeat every 21 years)',
+    f:(s,now)=>{const m=s.match(/^[A-Z]([A-HK-N])([A-HJ-NPRSTV-Y])[A-Z]?\d{4,}/);if(!m)return null;const mm=PLATE_YM.indexOf(m[1])+1,i=PLATE_YY.indexOf(m[2]);return [{y:1992+i,m:mm},{y:1971+i,m:mm}].filter(r=>r.y<2004||(r.y===2004&&mm<10))}},
+  {brands:['Coleman','Luxaire'],kinds:HV,how:'All-number Coleman / Luxaire serial: year then month (1992-2004), or month then year (before 1992)',
+    f:(s,now)=>{const m=s.match(/^(\d{2})(\d{2})\d{4,}$/);if(!m)return null;const a=+m[1]<=12?pMo(m[1],m[2],now):null,b=pMo(m[2],m[1],now);const L=[];if(b&&b.y>=1992&&b.y<=2004)L.push(b);if(a&&a.y<1992)L.push(a);return L.length?L:null}},
+  {brands:['Nordyne','Frigidaire','Maytag','Intertherm','Gibson','Miller','Tappan','Westinghouse','Kelvinator','Broan'],kinds:HV,how:'Nordyne-family serial (Frigidaire, Gibson, Intertherm, Maytag, Miller, Tappan, Westinghouse): after the first 3 letters, year then month (YYMM)',
+    f:(s,now)=>{const m=s.match(/^[A-Z]{3}(\d{2})(\d{2})\d/);return m&&pMo(m[2],m[1],now)}},
+  {brands:['Mitsubishi'],kinds:HV,how:'Mitsubishi serial: 1st digit is the last digit of the (April-to-March) year, 2nd the month (X, Y, Z = Oct, Nov, Dec); the decade is not in the code',
+    f:(s,now)=>{const m=s.match(/^(\d)([1-9XYZ])/);if(!m)return null;const mm='123456789XYZ'.indexOf(m[2])+1;let y=now.getFullYear()-(now.getFullYear()%10)+ +m[1]+(mm<=3?1:0);while(y>now.getFullYear()||(y===now.getFullYear()&&mm>now.getMonth()+1))y-=10;return [{y,m:mm},{y:y-10,m:mm}]}}
+];
+/* Every reading of this serial for this brand: the first is the best guess, the rest are other dates the same code can mean */
 function plateDecode(brand,serial,kind,now=new Date()){const s=String(serial||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s||!brand)return null;
-  for(const [k,c] of Object.entries(PLATE_CODES)){if(!c.brands.includes(brand)||!c.kinds.includes(kind||'wh'))continue;const r=c.f(s,now);
-    if(r&&r.y>=1965&&(r.y<now.getFullYear()||(r.y===now.getFullYear()&&(r.m||1)<=now.getMonth()+1)))return {...r,how:c.how,code:k}}
-  return null}
+  const ok=r=>r&&r.y>=1965&&(r.y<now.getFullYear()||(r.y===now.getFullYear()&&(r.m||1)<=now.getMonth()+1));const out=[];
+  for(const c of PLATE_CODES){if(!c.brands.includes(brand)||!c.kinds.includes(kind||'wh'))continue;let r;try{r=c.f(s,now)}catch(e){r=null}
+    for(const x of [].concat(r||[]))if(ok(x)&&!out.some(o=>o.y===x.y&&o.m===x.m))out.push({...x,how:c.how})}
+  if(!out.length)return null;return {...out[0],alts:out.slice(1)}}
+const plateCovered=()=>[...new Set(PLATE_CODES.flatMap(c=>c.brands))].sort((a,b)=>a.localeCompare(b));
 function plateParse(text,kind,now=new Date()){const U=String(text||'').toUpperCase().replace(/[“”"]/g,'').replace(/\r/g,'');const lines=U.split('\n').map(x=>x.trim()).filter(Boolean);
   const out={brand:'',model:'',serial:'',y:0,m:0,how:'',size:'',fuel:''};
   for(const [n,re] of PLATE_BRANDS)if(re.test(U)){out.brand=n;break}
@@ -4327,7 +4375,7 @@ function plateParse(text,kind,now=new Date()){const U=String(text||'').toUpperCa
   else if((dm=U.match(/(?:MFG|MFD|MANUF\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?(\d{1,2})[\/\-.](\d{4}|\d{2})\b/))){const mm=+dm[1];if(mm>=1&&mm<=12){out.m=mm;out.y=dm[2].length===2?pYY(dm[2],now):+dm[2];out.how='Manufacture date printed on the plate'}}
   else if((dm=U.match(/(?:MFG|MFD|MANUF\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?((?:19|20)\d{2})[\/\-.](\d{1,2})\b/))){const mm=+dm[2];if(mm>=1&&mm<=12){out.y=+dm[1];out.m=mm;out.how='Manufacture date printed on the plate'}}
   if(out.y&&(out.y<1965||out.y>now.getFullYear())){out.y=0;out.m=0;out.how=''}
-  if(!out.y){const d=plateDecode(out.brand,out.serial,kind,now);if(d){out.y=d.y;out.m=d.m||0;out.how=d.how+(d.alt?` (could also be ${d.alt})`:'')}}
+  if(!out.y){const d=plateDecode(out.brand,out.serial,kind,now);if(d){out.y=d.y;out.m=d.m||0;out.how=d.how+(d.note?'. '+d.note:'');out.alts=d.alts;if(d.fix)out.serial=d.fix}}
   /* Size */
   let g;if(kind==='wh'&&((g=U.match(/(\d{2,3})\s*(?:U\.?\s?S\.?\s*)?GAL/))||(g=U.match(/GAL(?:LONS|\.)?\s*(?:CAP\w*)?[^0-9]{0,6}(\d{2,3})\b/)))&&+g[1]>=10&&+g[1]<=120)out.size=g[1]+' gallons';
   if(kind==='heat'&&(g=U.match(/INPUT[^0-9]{0,24}(\d{2,3}[,.]?\d{3})/)||U.match(/(\d{2,3}[,.]\d{3})\s*BTU/)))out.size=g[1].replace(/[.]/,',').replace(/^(\d+)(\d{3})$/,'$1,$2')+' BTU input';
@@ -4400,10 +4448,10 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&
      <div class="row plfoot" style="flex-wrap:wrap"><button type="button" class="btn" data-x="rot">&#8635; Turn photo, read again</button><span class="grow"></span><button type="button" class="btn" data-x="0">Cancel</button><button class="btn primary" data-x="1">Tap these</button></div></form>`;
     document.body.appendChild(o);const F=o.querySelector('form'),E=F.elements,st=o.querySelector('[data-st]'),pg=o.querySelector('[data-pg]');
     const cur=()=>({brand:E.brand.value.trim(),model:E.model.value.trim().toUpperCase(),serial:E.serial.value.trim().toUpperCase(),y:+E.y.value,m:+E.m.value,size:E.size.value.trim(),fuel:E.fuel.value.trim()});
-    let how='';const ICON={btn:'&#9673;',newbtn:'&#10133;',cmt:'&#9673;',line:'&#9998;'};
-    const upd=()=>{const r=cur();o.querySelector('[data-age]').textContent=r.y?`${r.m?PLATE_MON[r.m-1]+' ':''}${r.y}: ${plateAge(r.y,r.m,ref)} on the inspection date.${how?' '+how+'.':''}`:(r.serial&&r.brand?'Age not worked out from this serial. Pick the year if you know it.':'');
+    let how='',alts=[];const mlab=x=>`${x.m?PLATE_MON[x.m-1]+' ':''}${x.y}`;const ICON={btn:'&#9673;',newbtn:'&#10133;',cmt:'&#9673;',line:'&#9998;'};
+    const upd=()=>{const r=cur(),cov=plateCovered().includes(r.brand);o.querySelector('[data-age]').innerHTML=r.y?`${esc(mlab(r))}: ${esc(plateAge(r.y,r.m,ref))} on the inspection date.${how?' '+esc(how)+'.':''}${alts.length?`<div class="plalt"><b>&#9888; This serial code can also mean:</b> ${alts.map((x,i)=>`<button type="button" class="btn small" data-x="alt" data-i="${i}">${esc(mlab(x))} (${esc(plateAge(x.y,x.m,ref))})</button>`).join(' ')}<div>Check the unit's condition, refrigerant or a date sticker, and tap the right one.</div></div>`:''}`:esc(r.serial&&r.brand?(cov?'This serial did not match '+r.brand+"'s date code. Check the serial against the photo, or pick the year from the plate.":'No serial date code for '+r.brand+'. Look for a manufacture date on the plate and pick the year.'):'');
       const P=platePlan(it,cfg,r,ref);o.querySelector('[data-plan]').innerHTML=P.length?P.map(s=>`<div class="plstep"><span>${ICON[s.how]}</span><span><b>${esc(s.label)}:</b> ${esc(s.val)}${s.note?` <span class="muted">(${esc(s.note)})</span>`:''}${s.how==='newbtn'?' <span class="muted">(not on this item yet: it is added as a button here and in the template)</span>':''}${s.how==='line'&&s.k==='age'?' <span class="muted">(this item has no age buttons)</span>':''}</span></div>`).join(''):'Nothing found to tap yet. Fix the fields above, or Cancel.'};
-    F.addEventListener('input',e=>{if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,kind,ref);if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how}}if(['y','m'].includes(e.target.name))how='';upd()});
+    F.addEventListener('input',e=>{if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,kind,ref);alts=d?d.alts||[]:[];if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how+(d.note?'. '+d.note:'')}}if(['y','m'].includes(e.target.name)){how='';alts=[]}upd()});
     F.addEventListener('change',upd);
     const score=r=>(r.brand?1:0)+(r.model?1:0)+(r.serial?2:0)+(r.y?1:0);
     const run=async auto=>{st.textContent='Reading the plate…';pg.style.width='10%';
@@ -4414,12 +4462,12 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&
         o.querySelector('.plimg img').style.transform=`rotate(${rot}deg)`;
         o.querySelector('[data-raw]').textContent=raw||'(no text found)';
         const b=r.brand&&(brands.find(x=>pNorm(x)===pNorm(r.brand))||r.brand);
-        if(b)E.brand.value=b;if(r.model)E.model.value=r.model;if(r.serial)E.serial.value=r.serial;if(r.y){E.y.value=r.y;E.m.value=r.m||0}if(r.size)E.size.value=r.size;if(r.fuel)E.fuel.value=r.fuel;how=r.how||'';
+        if(b)E.brand.value=b;if(r.model)E.model.value=r.model;if(r.serial)E.serial.value=r.serial;if(r.y){E.y.value=r.y;E.m.value=r.m||0}if(r.size)E.size.value=r.size;if(r.fuel)E.fuel.value=r.fuel;how=r.how||'';alts=r.alts||[];
         const want=PLATE_F.map(x=>x[0]).filter(k=>f[k]),got=want.filter(k=>k==='age'?r.y:r[k]),lbl={brand:'manufacturer',age:'age',serial:'serial',model:'model',size:'size',fuel:'fuel'};
         st.textContent=got.length?`Found ${got.map(k=>lbl[k]).join(', ')}${got.length<want.length?`; not ${want.filter(k=>!got.includes(k)).map(k=>lbl[k]).join(', ')}`:''}. Check each against the photo.`:'Could not read the plate. Try "Turn photo", get closer with less glare, or type it in.';pg.style.width='100%';upd()}
       catch(e){st.textContent=(e&&e.message)||'The reader did not work on this device. Type the details in.';pg.style.width='0'}};
     const close=v=>{o.remove();URL.revokeObjectURL(url);res(v)};
-    o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||b.dataset.x==='1')return;e.preventDefault();if(b.dataset.x==='rot'){rot=(rot+90)%360;run();return}if(b.dataset.x==='0')close(null)});
+    o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||b.dataset.x==='1')return;e.preventDefault();if(b.dataset.x==='alt'){const x=alts[+b.dataset.i],c={y:+E.y.value,m:+E.m.value};E.y.value=x.y;E.m.value=x.m||0;alts[+b.dataset.i]=c;upd();return}if(b.dataset.x==='rot'){rot=(rot+90)%360;run();return}if(b.dataset.x==='0')close(null)});
     F.addEventListener('submit',e=>{e.preventDefault();close({steps:platePlan(it,cfg,cur(),ref),addph:E.addph.checked,blob})});
     upd();run(true)})}
 /* Tap the buttons: manufacturer/size/fuel material buttons, the age comment, and data plate lines for serial and model */
