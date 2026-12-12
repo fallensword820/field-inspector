@@ -286,6 +286,10 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tg .tev i{display:block;font-style:normal;font-weight:700;font-size:10px;margin-top:2px}
 .tg .toff{all:unset;box-sizing:border-box;position:absolute;left:0;right:0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border-left:3px solid var(--ic);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ic) 10%,var(--surface-2)) 0 6px,color-mix(in srgb,var(--ic) 28%,var(--surface-2)) 6px 12px);font-size:10px;font-weight:700;color:var(--ink-2);padding:3px;overflow:hidden}
 .tg .toff span{background:var(--surface);border-radius:4px;padding:1px 3px}
+.plimg{background:#111;border-radius:8px;display:flex;justify-content:center;overflow:hidden;height:200px;position:sticky;top:-2px;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.25);flex:none}.plimg img{max-width:100%;max-height:200px;object-fit:contain;transition:transform .2s}.plate{padding-bottom:0!important}.plate .plfoot{position:sticky;bottom:0;background:var(--surface,#fff);padding:8px 0 14px;z-index:2}.plalt{margin-top:6px;padding:8px;border-radius:8px;background:color-mix(in srgb,#c25e00 12%,var(--surface,#fff));color:var(--ink);display:flex;flex-direction:column;gap:6px}.plalt .btn{align-self:flex-start}
+.plplan{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}.plstep{display:flex;gap:8px;font-size:14px;color:var(--ink)}.plstep>span:first-child{color:var(--accent,#1f5fa8);flex:none}
+.pllines{display:flex;flex-direction:column;gap:6px;margin:4px 0}.pll{display:flex;gap:8px;align-items:center}.pll>span{font-weight:600;color:var(--muted,#666);min-width:110px;font-size:14px}.pll input{flex:1;padding:6px 8px}
+.plst{display:flex;flex-direction:column;gap:4px;font-weight:600}.plbtn{margin-top:2px}
 .rolegrid td{text-align:center!important}.rolegrid td:first-child{text-align:left!important;white-space:normal}.rolegrid th{font-size:12px}
 .whocard{border:2px solid var(--accent,#2563eb)}.whocard .li{text-align:left}
 .pltab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0}.pltab th,.pltab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.pltab th:first-child,.pltab td:first-child{text-align:left}
@@ -1277,7 +1281,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.273","t":1797023637290};
+const APP_BUILD={"v":"1.283","t":1797090358121};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1549,6 +1553,10 @@ const MASTER_CMTS={"Grounds|Front Porch": [{"t": "Showing signs of normal wear. 
    Added once per MASTER_FILE_V to the Master Inspection template: new comments only, one default per item, missing items (like Notes) created. */
 /* Jacob 2026-12-11: Main Panel gets rows (Amperage, Main wire, Branch wire); the Main Wire and Branch Wire items' comments move under those rows and the two items go away.
    Done once on the Master Inspection template (flag mpanel). Skipped if Main Panel already has rows. */
+/* Furnace Type row on the Master Inspection's Heating System (Jacob 2026-12-12), once (flag mtype) */
+async function masterTypePatch(){if(localGet('mtype'))return;const t=await DB.get('templates','tpl-master');if(!t)return;
+  const sec=t.sections.find(x=>x.name==='Heating & Cooling'),it=sec&&sec.items.find(x=>x.name==='Heating System');
+  if(it&&!mrowsOf(it).some(r=>/^type\b/i.test(r.name||''))){it.mrows=[{id:'rtype',name:'Type',opts:[...PLATE_TYPES.heat]},...mrowsOf(it)];t.updatedAt=Date.now();await DB.put('templates',t)}localSet('mtype','1')}
 async function masterPanelPatch(){if(localGet('mpanel'))return;const t=await DB.get('templates','tpl-master');if(!t)return;
   const sec=t.sections.find(x=>x.name==='Electrical Service');const mp=sec&&sec.items.find(x=>x.name==='Main Panel');if(!mp||mrowsOf(mp).length){localSet('mpanel','1');return}
   const mw=sec.items.find(x=>x.name==='Main Wire'),bw=sec.items.find(x=>x.name==='Branch Wire');
@@ -1610,7 +1618,7 @@ async function vSection(){
     parts.push(`<div class="card item r-${kindOf(it)}" id="it_${it.id}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
      <div class="row"><h3 class="grow">${esc(it.name)}${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
-     ${mrowsOf(it).some(r=>(r.opts||[]).length)?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}
+     ${mrowsOf(it).some(r=>(r.opts||[]).length)?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}${plateLinesHTML(it)}
      <div class="qchips" id="lc_${it.id}">${locChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
@@ -1628,6 +1636,7 @@ async function vSection(){
      <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
      <input type="file" id="cam_${it.id}" data-photo="${it.id}" accept="image/*" capture="environment" hidden>
      <input type="file" id="gal_${it.id}" data-photo="${it.id}" accept="image/*" multiple hidden>
+     ${!EMBEDDED&&plateCfgT(i._tpl||T0,s,it).on?`<label class="btn small block plbtn" for="plate_${it.id}">&#128269; Read data plate (brand, model, serial, age)</label><input type="file" id="plate_${it.id}" data-plate="${it.id}" accept="image/*" hidden>`:''}
      <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button>
     </div>`);
   }
@@ -2012,6 +2021,7 @@ function vTplEditSync(){
       ${mrowsOf(it).map((r,ri)=>`<div class="tmrow"><div class="row" style="gap:6px"><input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" aria-label="Remove this row">&times;</button></div><input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
       <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add another material / type row</button>
       <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
+      ${plateTplHTML(it,si,ii)}
       <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment.</div>
       ${(()=>{const keys=mgKeys(it),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>!(c.mg&&keys.includes(c.mg)));return (keys.length?`<div class="cgh gen" style="margin-top:8px">General comments (any material) · ${L.length}</div>`:'')+L.map(([c,ci])=>tcBoxHTML(si,ii,it,c,ci)).join('')})()}
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
@@ -3867,6 +3877,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
     else{const a=(REP.agreements||[])[+d.agimp];if(!a)return;if(!(await ask('Replace this agreement\'s text with "'+f.name+'"?','Replace',false)))return;a.text=txt}
     clearTimeout(repTimer);await DB.put('settings',{...REP});await rerender();toast('Agreement loaded from '+f.name+'. Check it over below.');return}
   if(d.jvisit!==undefined&&S.job){S.job.visit=t.checked;S.jobDirty=true;await rerender();return}
+  if(d.tpcfg!==undefined){const [si,ii,k]=d.tpcfg.split(':'),ti=S.tpl.sections[+si].items[+ii];const c=ti.pcfg?{on:ti.pcfg.on,f:{...ti.pcfg.f}}:plateDef(ti);if(k==='on'){c.on=t.checked;if(c.on&&!Object.values(c.f).some(Boolean))c.f={brand:true,age:true,serial:true}}else c.f[k]=t.checked;ti.pcfg=c;await rerender();return}
   if(d.ttable!==undefined){S.tpl.sections[+d.ttable].table=t.checked;toast(t.checked?'This section prints as a table':'This section prints as normal items');return}
   if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
   if(d.icolor!==undefined){await saveOff();await rerender();return}
@@ -4262,6 +4273,244 @@ function hoLock(){if(!HO_VIEWS.includes(S.view)||!hoOut(S.insp))return;
   if(S.view!=='insp'&&!$app.querySelector('.hoban'))($app.querySelector('main')||$app).insertAdjacentHTML('afterbegin',`<div class="banner hoban"><b>&#128274; Read-only.</b> This inspection was handed off to another device ${esc(hoWhen(S.insp.handoff.at))}.</div>`)}
 document.addEventListener('click',e=>{if(!HO_VIEWS.includes(S.view)||!hoOut(S.insp))return;const b=e.target.closest('[data-a]');if(!b||b.closest('.hoban'))return;
   if(!HO_OK.has(b.dataset.a)){e.stopPropagation();e.preventDefault();toast('Read-only: this inspection is on your other device. Hand it back first.')}},true);
+
+/* ---------- Data plate reader (Jacob 2026-12-12) ----------
+   Photo of a water heater, furnace or A/C data plate -> brand, model, serial, size and age, read on the device (Tesseract,
+   bundled in vendor/ocr, works offline, no outside service). The age comes from a date printed on the plate, or else from
+   the brand's serial number date code. Everything is shown to check and fix before it goes in the report. */
+/* PLATE-PARSE START */
+const PLATE_BRANDS=[['American Standard',/AMERICAN\s*STANDARD/],['A.O. Smith',/A\.?\s?O\.?\s?SMITH|\bAOSMITH\b/],['Bradford White',/BRADFORD|B\s*R\s*A\s*D\s*F\s*O\s*R\s*D/],['Rheem',/RHEEM/],['Ruud',/\bRUUD\b/],
+  ['Richmond',/RICHMOND/],['State',/\bSTATE\s+(?:WATER|INDUSTRIES|SELECT|PROLINE|PREMIER)|STATE\s*WATER\s*HEATERS/],['Reliance',/RELIANCE/],['American',/AMERICAN\s+(?:WATER|PROLINE)/],['GE',/GENERAL\s+ELECTRIC|\bGE\s+(?:APPLIANCES|SMARTWATER)/],
+  ['Whirlpool',/WHIRLPOOL/],['Kenmore',/KENMORE|\bSEARS\b/],['Rinnai',/RINNAI/],['Navien',/NAVIEN/],['Bosch',/BOSCH/],['Noritz',/NORITZ/],['Takagi',/TAKAGI/],['Lochinvar',/LOCHINVAR/],['John Wood',/JOHN\s*WOOD|\bGSW\b/],['US/Craftmaster',/CRAFTMASTER/],['Marathon',/MARATHON/],['EcoSmart',/ECOSMART/],
+  ['Carrier',/CARRIER/],['Bryant',/BRYANT/],['Payne',/\bPAYNE\b/],['Trane',/\bTRANE\b/],['Lennox',/LENNOX/],['Goodman',/GOODMAN/],['Amana',/\bAMANA\b/],['Janitrol',/JANITROL/],['Daikin',/DAIKIN/],
+  ['York',/\bYORK\b|JOHNSON\s+CONTROLS/],['Coleman',/COLEMAN/],['Luxaire',/LUXAIRE/],['Champion',/\bCHAMPION\b/],['Heil',/\bHEIL\b/],['TempStar',/TEMPSTAR/],['Comfortmaker',/COMFORTMAKER/],['Arcoaire',/ARCOAIRE/],['KeepRite',/KEEP\s*RITE/],['Day & Night',/DAY\s*(?:&|AND)\s*NIGHT/],
+  ['Ducane',/DUCANE/],['AirEase',/AIR\s*EASE/],['Concord',/CONCORD/],['Armstrong Air',/ARMSTRONG/],['Allied Air',/ALLIED\s+AIR/],['WeatherKing',/WEATHER\s*KING/],
+  ['Frigidaire',/FRIGIDAIRE/],['Maytag',/MAYTAG/],['Nordyne',/NORDYNE|NORTEK/],['Intertherm',/INTERTHERM/],['Gibson',/GIBSON/],['Miller',/\bMILLER\b/],['Tappan',/TAPPAN/],['Westinghouse',/WESTINGHOUSE/],['Kelvinator',/KELVINATOR/],['Broan',/\bBROAN\b/],
+  ['Weil-McLain',/WEIL.?MCLAIN/],['Burnham',/BURNHAM/],['Mitsubishi',/MITSUBISHI/],['Fujitsu',/FUJITSU/],['LG',/\bLG\s+ELECTRONICS/],['Ameristar',/AMERISTAR/]];
+const PLATE_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const PLATE_ML='ABCDEFGHJKLM';/* month letters A=Jan ... M=Dec, no I (Bradford White, Lennox/Allied, A.O. Smith, State, Rinnai) */
+const PLATE_YM='ABCDEFGHKLMN';/* York/Coleman/Luxaire month letters: no I or J, so K=Sep, N=Dec */
+const PLATE_YY='ABCDEFGHJKLMNPRSTVWXY';/* York/Coleman/Luxaire year letters before Oct 2004: A=1971 or 1992, 21-year cycle */
+const PLATE_TY={W:1983,X:1984,Y:1985,Z:1986,B:1987,C:1988,D:1989,E:1990,F:1991,G:1992,H:1993,J:1994,K:1995,L:1996,M:1997,N:1998,P:1999,R:2000,S:2001};/* Trane 1983-2001 */
+/* Letters OCR mistakes for digits, only where a digit must be */
+const pDig=s=>String(s).replace(/[OQD]/g,'0').replace(/[IL|]/g,'1').replace(/Z/g,'2').replace(/S/g,'5').replace(/B/g,'8').replace(/G/g,'6');
+/* Digits OCR mistakes for letters, only where a letter must be (8 for B, 6 for G, 0 for D, 4 for A) */
+const pLet=c=>({8:'B',6:'G',0:'D',4:'A'})[c]||c;
+const pYY=(yy,now)=>{yy=+yy;const c=now.getFullYear()%100;return yy<=c?2000+yy:1900+yy};
+const pWeekMon=w=>Math.min(12,Math.max(1,Math.ceil((+w)*12/52.18)));
+const pWk=(w,y,now)=>{w=+w;return w>=1&&w<=53?{y:typeof y==='number'?y:pYY(y,now),m:pWeekMon(w)}:null};
+const pMo=(m,y,now)=>{m=+m;return m>=1&&m<=12?{y:typeof y==='number'?y:pYY(y,now),m}:null};
+const D4='[0-9OIL]';const rx=s=>new RegExp(s.replace(/#/g,D4));
+/* Date codes, checked from published serial guides (building-center.org, Energy Trust, InspectAPedia, NACHI, PICKHVAC; Dec 2026).
+   Each f returns one reading, a list of readings (the code can mean more than one date), or null. kinds: wh / heat / cool */
+const HV=['heat','cool'],WH=['wh'],ALL=['wh','heat','cool'];
+const PLATE_CODES=[
+  {brands:['Rheem','Ruud','Richmond','GE','Marathon','Intertherm'],kinds:WH,how:'Rheem water heater serial: month and year are the first 4 digits (MMYY)',
+    f:(s,now)=>{const m=s.match(rx('^[A-Z]{0,4}(##)(##)'));return m&&pMo(pDig(m[1]),pDig(m[2]),now)}},
+  {brands:['Rheem','Ruud','WeatherKing','Richmond'],kinds:HV,how:'Rheem/Ruud serial: week and year follow the first letter (WWYY)',
+    f:(s,now)=>{const m=s.match(rx('^[A-Z](##)(##)\\d{5,}$'));return m&&pWk(pDig(m[1]),pDig(m[2]),now)}},
+  {brands:['Rheem','Ruud','WeatherKing','Richmond','Nordyne','Frigidaire','Maytag','Intertherm','Gibson','Miller','Tappan','Westinghouse','Kelvinator','Broan'],kinds:HV,how:'Rheem-style serial: week and year follow the factory letter (F, M, G, N or W) in the middle (WWYY)',
+    f:(s,now)=>{const m=s.match(/^[A-Z0-9]{3,8}?[FMGNW](\d{2})(\d{2})\d{3,6}$/);return m&&pWk(m[1],m[2],now)}},
+  {brands:['Rheem','Ruud','Richmond'],kinds:HV,how:'Older Rheem/Ruud serial: month and year are the first 4 digits (MMYY)',
+    f:(s,now)=>{const m=s.match(/^(\d{2})(\d{2})[A-Z]\d{5}$/);return m&&pMo(m[1],m[2],now)}},
+  {brands:['A.O. Smith','State','Reliance','American','Whirlpool','US/Craftmaster','Kenmore','EcoSmart'],kinds:ALL,how:'A.O. Smith / State / American serial (2008 and newer): year and week are the first 4 digits (YYWW)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)'));return m&&pWk(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['A.O. Smith'],kinds:ALL,how:'Older A.O. Smith serial: the 2nd letter is the month, then a 2-digit year',
+    f:(s,now)=>{const m=s.match(/^[A-Z]([A-HJ-M])(\d{2})/);return m&&pMo(PLATE_ML.indexOf(m[1])+1,m[2],now)}},
+  {brands:['A.O. Smith','State','Reliance','Kenmore'],kinds:ALL,how:'Older A.O. Smith / State serial: a month letter, then a 2-digit year',
+    f:(s,now)=>{const m=s.match(/^([A-HJ-M])(\d{2})/);return m&&pMo(PLATE_ML.indexOf(m[1])+1,m[2],now)}},
+  {brands:['Bradford White','Lochinvar'],kinds:ALL,how:'Bradford White serial: 1st letter is the year, 2nd letter the month (the letters repeat every 20 years)',
+    f:(s,now)=>{s=pLet(s[0])+pLet(s[1])+s.slice(2);const m=s.match(/^([A-HJ-NPSTW-Z])([A-HJ-M])/);if(!m)return null;const i='ABCDEFGHJKLMNPSTWXYZ'.indexOf(m[1]),mm=PLATE_ML.indexOf(m[2])+1;let y=2004+i;while(y>now.getFullYear()||(y===now.getFullYear()&&mm>now.getMonth()+1))y-=20;return [{y,m:mm},{y:y-20,m:mm}]}},
+  {brands:['John Wood'],kinds:WH,how:'John Wood / GSW serial: year and month are the first 4 digits (YYMM)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)'));return m&&pMo(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['Navien'],kinds:ALL,how:'Navien serial: positions 6-7 are the year, position 8 the month (X, Y, Z = Oct, Nov, Dec)',
+    f:(s,now)=>{let m=s.match(/^[0-9A-Z]{4}(20\d{2})(\d{2})\d{2}/);if(m)return pMo(m[2],+m[1],now);m=s.match(/^[0-9A-Z]{5}(\d{2})([1-9XYZ])\d/);return m&&pMo('123456789XYZ'.indexOf(m[2])+1,m[1],now)}},
+  {brands:['Rinnai'],kinds:ALL,how:'Rinnai serial (2009 and newer): 1st letter is the year (A = 2009), 2nd letter the month',
+    f:(s,now)=>{const m=s.match(/^([A-HJ-NP-Z])([A-HJ-M])/);if(!m)return null;const y='ABCDEFGHJKLMNPQRSTUVWXYZ'.indexOf(m[1])+2009,mm=PLATE_ML.indexOf(m[2])+1;return m[1]<='H'?{y,m:mm}:[{y,m:mm,note:'Rinnai skips some year letters after H, so check this against the plate'}]}},
+  {brands:['Rinnai'],kinds:ALL,how:'Older Rinnai serial (before 2009): year and month are the first 4 digits (YYMM)',
+    f:(s,now)=>{const m=s.match(/^(\d{2})(\d{2})\d{2}/);return m&&+m[1]<=9?pMo(m[2],m[1],now):null}},
+  {brands:['Carrier','Bryant','Payne','Day & Night'],kinds:ALL,how:'Carrier / Bryant / Payne serial: week and year are the first 4 digits (WWYY)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)[A-Z]'));return m&&pWk(pDig(m[1]),pDig(m[2]),now)}},
+  {brands:['Heil','TempStar','Comfortmaker','Arcoaire','KeepRite','Day & Night'],kinds:HV,how:'Heil / Tempstar / Comfortmaker (ICP) serial: year and week follow the first letter (YYWW)',
+    f:(s,now)=>{const m=s.match(rx('^[A-Z](##)(##)\\d'));return m&&pWk(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['Trane','American Standard'],kinds:HV,how:'Trane / American Standard serial (2010 and newer): year and week are the first 4 digits (YYWW)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)[0-9A-Z]{6}$'));if(!m)return null;const yy=+pDig(m[1]);return yy>=10?pWk(pDig(m[2]),pDig(m[1]),now):null}},
+  {brands:['Trane','American Standard'],kinds:HV,how:'Trane / American Standard serial (2002-2009): 1st digit is the year, then the week',
+    f:(s,now)=>{const m=s.match(/^([2-9])(\d{2})[0-9A-Z]{6}$/);return m&&pWk(m[2],2000+ +m[1],now)}},
+  {brands:['Trane','American Standard'],kinds:HV,how:'Trane / American Standard serial (1983-2001): the first letter is the year, then the week',
+    f:(s,now)=>{const m=s.match(/^([B-HJ-NPRSW-Z])(\d{2})[0-9A-Z]{6}$/);return m&&PLATE_TY[m[1]]?pWk(m[2],PLATE_TY[m[1]],now):null}},
+  {brands:['Lennox','Armstrong Air','Ducane','AirEase','Concord','Allied Air'],kinds:HV,how:'Lennox / Allied (Armstrong, Ducane, AirEase, Concord) serial: digits 3-4 are the year, then a letter for the month',
+    f:(s,now)=>{let fix='';if(/^\d{10}$/.test(s)&&!/[A-HJ-M]/.test(s[4])&&/[A-HJ-M]/.test(pLet(s[4]))){fix=s.slice(0,4)+pLet(s[4])+s.slice(5);s=fix}const m=s.match(rx('^##(##)([A-HJ-M])'));const r=m&&pMo(PLATE_ML.indexOf(m[2])+1,pDig(m[1]),now);return r&&fix?{...r,fix,note:`Read the 5th character as ${fix[4]}`}:r}},
+  {brands:['Ducane','AirEase','Armstrong Air','Concord','Allied Air'],kinds:HV,how:'Older all-number Ducane / Allied serial: digits 7-8 are the year, 9-10 the week',
+    f:(s,now)=>{const m=s.match(/^\d{6}(\d{2})(\d{2})$/);return m&&pWk(m[2],m[1],now)}},
+  {brands:['Goodman','Amana','Janitrol','Daikin'],kinds:HV,how:'Goodman / Amana / Janitrol / Daikin serial: year and month are the first 4 digits (YYMM)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)\\d{4,}'));return m&&pMo(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['Daikin'],kinds:HV,how:'Daikin serial: characters 5-6 are the year, 7-8 the month',
+    f:(s,now)=>{const m=s.match(/^[A-Z]{4}(\d{2})(\d{2})/);return m&&pMo(m[2],m[1],now)}},
+  {brands:['York','Coleman','Luxaire','Champion'],kinds:HV,how:'York / Coleman / Luxaire serial (Oct 2004 and newer): 2nd and 4th digits are the year, the 3rd letter is the month',
+    f:(s,now)=>{const m=s.match(/^[A-Z]([0-9OIL])([A-HK-N])([0-9OIL])\d{5,}/);return m&&pMo(PLATE_YM.indexOf(m[2])+1,pDig(m[1]+m[3]),now)}},
+  {brands:['York','Coleman','Luxaire','Champion'],kinds:HV,how:'Older York / Coleman / Luxaire serial (before Oct 2004): 2nd letter is the month, 3rd letter the year (the letters repeat every 21 years)',
+    f:(s,now)=>{const m=s.match(/^[A-Z]([A-HK-N])([A-HJ-NPRSTV-Y])[A-Z]?\d{4,}/);if(!m)return null;const mm=PLATE_YM.indexOf(m[1])+1,i=PLATE_YY.indexOf(m[2]);return [{y:1992+i,m:mm},{y:1971+i,m:mm}].filter(r=>r.y<2004||(r.y===2004&&mm<10))}},
+  {brands:['Coleman','Luxaire'],kinds:HV,how:'All-number Coleman / Luxaire serial: year then month (1992-2004), or month then year (before 1992)',
+    f:(s,now)=>{const m=s.match(/^(\d{2})(\d{2})\d{4,}$/);if(!m)return null;const a=+m[1]<=12?pMo(m[1],m[2],now):null,b=pMo(m[2],m[1],now);const L=[];if(b&&b.y>=1992&&b.y<=2004)L.push(b);if(a&&a.y<1992)L.push(a);return L.length?L:null}},
+  {brands:['Nordyne','Frigidaire','Maytag','Intertherm','Gibson','Miller','Tappan','Westinghouse','Kelvinator','Broan'],kinds:HV,how:'Nordyne-family serial (Frigidaire, Gibson, Intertherm, Maytag, Miller, Tappan, Westinghouse): after the first 3 letters, year then month (YYMM)',
+    f:(s,now)=>{const m=s.match(/^[A-Z]{3}(\d{2})(\d{2})\d/);return m&&pMo(m[2],m[1],now)}},
+  {brands:['Mitsubishi'],kinds:HV,how:'Mitsubishi serial: 1st digit is the last digit of the (April-to-March) year, 2nd the month (X, Y, Z = Oct, Nov, Dec); the decade is not in the code',
+    f:(s,now)=>{const m=s.match(/^(\d)([1-9XYZ])/);if(!m)return null;const mm='123456789XYZ'.indexOf(m[2])+1;let y=now.getFullYear()-(now.getFullYear()%10)+ +m[1]+(mm<=3?1:0);while(y>now.getFullYear()||(y===now.getFullYear()&&mm>now.getMonth()+1))y-=10;return [{y,m:mm},{y:y-10,m:mm}]}}
+];
+/* Every reading of this serial for this brand: the first is the best guess, the rest are other dates the same code can mean */
+function plateDecode(brand,serial,kind,now=new Date()){const s=String(serial||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s||!brand)return null;
+  const ok=r=>r&&r.y>=1965&&(r.y<now.getFullYear()||(r.y===now.getFullYear()&&(r.m||1)<=now.getMonth()+1));const out=[];
+  for(const c of PLATE_CODES){if(!c.brands.includes(brand)||!c.kinds.includes(kind||'wh'))continue;let r;try{r=c.f(s,now)}catch(e){r=null}
+    for(const x of [].concat(r||[]))if(ok(x)&&!out.some(o=>o.y===x.y&&o.m===x.m))out.push({...x,how:c.how})}
+  if(!out.length)return null;return {...out[0],alts:out.slice(1)}}
+const plateCovered=()=>[...new Set(PLATE_CODES.flatMap(c=>c.brands))].sort((a,b)=>a.localeCompare(b));
+function plateParse(text,kind,now=new Date()){const U=String(text||'').toUpperCase().replace(/[“”"]/g,'').replace(/\r/g,'');const lines=U.split('\n').map(x=>x.trim()).filter(Boolean);
+  const out={brand:'',model:'',serial:'',y:0,m:0,how:'',size:'',fuel:''};
+  for(const [n,re] of PLATE_BRANDS)if(re.test(U)){out.brand=n;break}
+  const val=(labelRe,minLen)=>{for(let i=0;i<lines.length;i++){const m=lines[i].match(labelRe);if(!m)continue;
+      let rest=lines[i].slice(m.index+m[0].length).replace(/^[\s.:#\-_=)]+/,'');let tok=(rest.match(/^[A-Z0-9][A-Z0-9\-\/]*/)||[''])[0];
+      if(tok.length<minLen||/^(NO|NUMBER|NUM)$/.test(tok)){const nx=(lines[i+1]||'').match(/^[A-Z0-9][A-Z0-9\-\/]*/);tok=nx?nx[0]:tok}
+      tok=tok.replace(/[\-\/]+$/,'');if(tok.length>=minLen&&/\d/.test(tok))return tok}return ''};
+  out.model=val(/\b(?:MODEL|MOD|M\/N|MDL)\b(?:\s*(?:NO|NUMBER|NUM|#)\b\.?)?/,4);
+  out.serial=val(/\b(?:SERIAL|SER|S\/N|SN)\b(?:\s*(?:NO|NUMBER|NUM|#)\b\.?)?/,5);
+  /* A date printed on the plate wins over the serial number */
+  const mn='JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|SEPT|OCT|NOV|DEC';let dm;
+  if((dm=U.match(new RegExp(`(?:MFG|MFD|MANUF\\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?(${mn})\\w*[\\s.,\\-\\/]*(\\d{4}|\\d{2})\\b`)))){const mi=mn.split('|').indexOf(dm[1]);out.m=[0,1,2,3,4,5,6,7,8,8,9,10,11][mi]+1;out.y=dm[2].length===2?pYY(dm[2],now):+dm[2];out.how='Manufacture date printed on the plate'}
+  else if((dm=U.match(/(?:MFG|MFD|MANUF\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?(\d{1,2})[\/\-.](\d{4}|\d{2})\b/))){const mm=+dm[1];if(mm>=1&&mm<=12){out.m=mm;out.y=dm[2].length===2?pYY(dm[2],now):+dm[2];out.how='Manufacture date printed on the plate'}}
+  else if((dm=U.match(/(?:MFG|MFD|MANUF\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?((?:19|20)\d{2})[\/\-.](\d{1,2})\b/))){const mm=+dm[2];if(mm>=1&&mm<=12){out.y=+dm[1];out.m=mm;out.how='Manufacture date printed on the plate'}}
+  if(out.y&&(out.y<1965||out.y>now.getFullYear())){out.y=0;out.m=0;out.how=''}
+  if(!out.y){const d=plateDecode(out.brand,out.serial,kind,now);if(d){out.y=d.y;out.m=d.m||0;out.how=d.how+(d.note?'. '+d.note:'');out.alts=d.alts;if(d.fix)out.serial=d.fix}}
+  /* Size */
+  let g;if(kind==='wh'&&((g=U.match(/(\d{2,3})\s*(?:U\.?\s?S\.?\s*)?GAL/))||(g=U.match(/GAL(?:LONS|\.)?\s*(?:CAP\w*)?[^0-9]{0,6}(\d{2,3})\b/)))&&+g[1]>=10&&+g[1]<=120)out.size=g[1]+' gallons';
+  if(kind==='heat'&&(g=U.match(/INPUT[^0-9]{0,24}(\d{2,3}[,.]?\d{3})/)||U.match(/(\d{2,3}[,.]\d{3})\s*BTU/)))out.size=g[1].replace(/[.]/,',').replace(/^(\d+)(\d{3})$/,'$1,$2')+' BTU input';
+  if(kind==='cool'&&out.model){const t=out.model.match(/(018|024|030|036|042|048|060)/);if(t)out.size=(+t[1]/12)+' ton'}
+  /* Type (Jacob 2026-12-12): water heater Gas / Electric; furnace Gas / Electric / Heat pump with electric or gas backup */
+  {const gas=/NATURAL\s*GAS|\bNAT\.?\s*GAS|\bLP\b|PROPANE|L\.P\.\s*GAS|GAS[\s-]*FIRED|\bGAS\b/.test(U),hp=/HEAT\s*PUMP/.test(U),el=/VOLTS|\bWATTS|ELEMENT|\bKW\b|ELECTRIC\s+(?:FURNACE|HEAT)|HEATER\s+KIT|HEAT\s+KIT/.test(U);
+   if(kind==='wh')out.fuel=gas?'Gas':el?'Electric':'';
+   else if(kind==='heat')out.fuel=hp?(gas?'Heat pump with gas backup':'Heat pump with electric backup'):gas?'Gas':/ELECTRIC\s+(?:FURNACE|HEAT)|\bKW\b|HEATER\s+KIT|HEAT\s+KIT/.test(U)?'Electric':'';
+   else out.fuel=gas?'Gas':'';}
+  return out}
+function plateAge(y,m,ref=new Date()){if(!y)return '';const mo=(ref.getFullYear()-y)*12+(ref.getMonth()+1-(m||6));const yrs=Math.floor(mo/12);return yrs<1?'less than 1 year old':yrs===1?'about 1 year old':`about ${yrs} years old`}
+/* PLATE-PARSE END */
+function plateKind(it){const n=(it.name||'').toLowerCase();if(/water heater/.test(n))return 'wh';if(/heating (system|equipment|unit)|furnace|boiler/.test(n))return 'heat';
+  if(/cooling (system|equipment|unit)|a\/c unit|air condition|condenser|condensing unit|heat pump/.test(n))return 'cool';return ''}
+/* The reader: loaded on first use, kept for a couple of minutes */
+const OCR={w:null,t:null,
+  async get(onp){clearTimeout(this.t);this.t=setTimeout(()=>this.stop(),180e3);if(this.w)return this.w;
+    if(!window.Tesseract)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='vendor/ocr/tesseract.min.js';sc.onload=res;sc.onerror=()=>rej(new Error('The data plate reader is not downloaded on this device yet. Open the app once on Wi-Fi.'));document.head.appendChild(sc)});
+    const u=f=>new URL('vendor/ocr/'+f,location.href).href;
+    this.w=await Tesseract.createWorker('eng',1,{workerPath:u('worker.min.js'),corePath:u('tesseract-core-simd-lstm.wasm.js'),langPath:new URL('vendor/ocr',location.href).href,workerBlobURL:false,cacheMethod:'none',gzip:true,logger:m=>{try{onp&&onp(m)}catch(e){}}});
+    return this.w},
+  async stop(){const w=this.w;this.w=null;if(w)try{await w.terminate()}catch(e){}},
+  async read(canvas,onp){this.onp=onp;const w=await this.get(onp);clearTimeout(this.t);this.t=setTimeout(()=>this.stop(),180e3);const r=await w.recognize(canvas);return (r&&r.data&&r.data.text)||''}};
+/* Grayscale, stretch the contrast and scale the photo so the text reads better */
+async function plateCanvas(blob,rot=0){const img=await createImageBitmap(blob);const sc=Math.min(1,2200/Math.max(img.width,img.height)),w=Math.round(img.width*sc),h=Math.round(img.height*sc);
+  const c=document.createElement('canvas'),sw=rot%180?h:w,sh=rot%180?w:h;c.width=sw;c.height=sh;const x=c.getContext('2d');x.translate(sw/2,sh/2);x.rotate(rot*Math.PI/180);x.drawImage(img,-w/2,-h/2,w,h);
+  const d=x.getImageData(0,0,sw,sh),p=d.data,hist=new Uint32Array(256);for(let i=0;i<p.length;i+=4){const v=(p[i]*299+p[i+1]*587+p[i+2]*114)/1000|0;p[i]=v;hist[v]++}
+  let lo=0,hi=255,n=0,cut=p.length/4*0.01;while(lo<255&&(n+=hist[lo])<cut)lo++;n=0;while(hi>0&&(n+=hist[hi])<cut)hi--;const k=hi>lo?255/(hi-lo):1;
+  for(let i=0;i<p.length;i+=4){const v=Math.max(0,Math.min(255,(p[i]-lo)*k));p[i]=p[i+1]=p[i+2]=v}x.putImageData(d,0,0);return c}
+/* What the reader fills in, per template item (Jacob 2026-12-12): ti.pcfg = {on, f:{brand,age,serial,model,size,fuel}}.
+   Items with no setting: on for water heaters, furnaces and A/C units, pulling brand, age and serial. Read live from the template. */
+const PLATE_F=[['brand','Manufacturer (brand)'],['age','Age'],['serial','Serial number'],['model','Model number'],['size','Size (gallons, BTU, tons)'],['fuel','Type (gas, electric, heat pump)']];
+/* Jacob's defaults (2026-12-12): A/C manufacturer, serial, age; furnace and water heater also the type */
+const plateDef=it=>{const k=plateKind(it);return k?{on:true,f:{brand:true,serial:true,age:true,...(k==='cool'?{}:{fuel:true})}}:{on:false,f:{}}};
+const PLATE_TYPES={wh:['Gas','Electric'],heat:['Gas','Electric','Heat pump with electric backup','Heat pump with gas backup'],cool:['Gas','Electric']};
+function plateTplItem(T,sec,it){if(!T||!sec)return null;const ts=(T.sections||[]).find(x=>x.name===baseName(sec))||(T.sections||[]).find(x=>x.name===sec.name);return ts&&(ts.items.find(x=>x.name===itemBase(it))||ts.items.find(x=>x.name===it.name))||null}
+function plateCfgT(T,sec,it){const ti=plateTplItem(T,sec,it);return (ti&&ti.pcfg)||plateDef(it)}
+async function plateCfg(it){const sec=S.insp.sections.find(s=>s.items.includes(it));const T=S.insp._tpl||(await DB.all('templates')).find(x=>x.name===S.insp.templateName);return plateCfgT(T,sec,it)}
+/* The item's own age buttons: "Less than 1 year old", "At least 5 or more years old", "10+ Years"... -> [comment, years] */
+const plateAgeBtns=it=>(it.comments||[]).map(cm).map(c=>{const t=c.t||'';if(/less\s+th[ae]n\s+(1|one)\s+year/i.test(t))return [c,0];const m=t.match(/at\s+least\s+(\d+)(?:\s*\+|\s+or\s+more)?\s+years?/i)||t.match(/^\s*(\d+)\s*\+\s*years?\b/i);return m?[c,+m[1]]:null}).filter(Boolean);
+const plateYears=(y,m,ref)=>Math.floor(((ref.getFullYear()-y)*12+(ref.getMonth()+1-(m||6)))/12);
+const pNorm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+/* Turn what was read into button taps and data plate lines. Returns steps [{k, how, label, val, opt?, cmt?, add?}] */
+function platePlan(it,cfg,r,ref){const f=cfg.f||{},opts=matsOf(it),find=v=>v&&opts.find(x=>pNorm(x)===pNorm(v)),steps=[];
+  if(f.brand&&r.brand){const o=find(r.brand);steps.push(o?{k:'brand',how:'btn',label:'Manufacturer button',val:o,opt:o}:{k:'brand',how:'newbtn',label:'New manufacturer button',val:r.brand,opt:r.brand})}
+  if(f.age&&r.y){const yrs=plateYears(r.y,r.m,ref),B=plateAgeBtns(it),made=`${r.m?PLATE_MON[r.m-1]+' ':''}${r.y}`;let best=null;for(const [c,n] of B)if(n<=Math.max(0,yrs)&&(!best||n>best[1]))best=[c,n];
+    steps.push(best?{k:'age',how:'cmt',label:'Age button',val:best[0].t,cmt:best[0],note:`made ${made}, ${plateAge(r.y,r.m,ref)}`}:{k:'age',how:'line',label:'Age line',val:`${plateAge(r.y,r.m,ref).replace(/^about /,'About ')} (made ${made})`,row:'Age'})}
+  if(f.serial&&r.serial)steps.push({k:'serial',how:'line',label:'Serial line',val:r.serial,row:'Serial number'});
+  if(f.model&&r.model)steps.push({k:'model',how:'line',label:'Model line',val:r.model,row:'Model number'});
+  if(f.size&&r.size){const g=(r.size.match(/^(\d+)\s*gallons/)||[])[1],o=find(r.size)||(g&&find(g));steps.push(o?{k:'size',how:'btn',label:'Size button',val:o,opt:o}:{k:'size',how:'line',label:'Size line',val:r.size,row:'Size'})}
+  if(f.fuel&&r.fuel){const kind=plateKind(it)||'wh',tr=mrowsOf(it).find(x=>/^(type|fuel)\b/i.test(x.name||'')),ro=tr&&(tr.opts||[]).find(x=>pNorm(x)===pNorm(r.fuel)),o=!ro&&find(r.fuel);
+    steps.push(ro?{k:'fuel',how:'rowbtn',label:(tr.name||'Type')+' button',val:ro,opt:ro,rid:tr.id}:o?{k:'fuel',how:'btn',label:'Type button',val:o,opt:o}
+      :{k:'fuel',how:'newrow',label:'New Type button',val:r.fuel,opt:r.fuel,rid:tr?tr.id:'rtype',rowName:tr?tr.name:'Type',opts:PLATE_TYPES[kind]||[r.fuel]})}
+  return steps}
+/* Data plate lines live in the item's material rows (id pl_*), so they print in Word and PDF like Material / type */
+function plateSetRow(it,k,name,val){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id==='pl_'+k);if(!row){row={id:'pl_'+k,name,opts:[]};it.mrows.push(row)}it.msel={...(it.msel||{}),['pl_'+k]:[val]}}
+/* The check-and-fix screen */
+async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&&S.insp.info&&/^\d{4}-\d\d-\d\d$/.test(S.insp.info.date||''))?new Date(S.insp.info.date+'T12:00'):new Date(),f=cfg.f||{};
+  const blob=await shrinkImage(file),url=URL.createObjectURL(blob);let rot=0,raw='';
+  const brands=[...new Set([...matsOf(it).filter(x=>!/^\d|unknown|uknown|electric|gas|oil|heat pump|on demand|propane|tankless/i.test(x)),...PLATE_BRANDS.map(b=>b[0])])].sort((a,b)=>a.localeCompare(b));
+  const yrs=[];for(let y=ref.getFullYear();y>=1965;y--)yrs.push(y);const hide=k=>f[k]?'':' style="display:none"';
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog plate" role="dialog" aria-modal="true" aria-label="Read data plate" style="max-width:560px;max-height:92vh;overflow:auto">
+     <b>Data plate: ${esc(it.name)}</b>
+     <div class="plimg"><img alt="Data plate photo" src="${url}"></div>
+     <div class="plst" aria-live="polite"><span data-st>Getting the reader ready…</span><div class="prog"><i data-pg style="width:5%"></i></div></div>
+     <label class="f"${hide('brand')}>Manufacturer<input type="text" name="brand" list="plbr" autocomplete="off"><datalist id="plbr">${brands.map(b=>`<option value="${esc(b)}">`).join('')}</datalist></label>
+     <label class="f"${hide('serial')}>Serial number<input type="text" name="serial" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+     <label class="f"${hide('model')}>Model number<input type="text" name="model" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+     <div class="grid2"${f.age||f.brand||f.serial?'':' style="display:none"'}><label class="f">Month made<select name="m"><option value="0">Not known</option>${PLATE_MON.map((x,i)=>`<option value="${i+1}">${x}</option>`).join('')}</select></label>
+      <label class="f">Year made<select name="y"><option value="0">Not known</option>${yrs.map(y=>`<option>${y}</option>`).join('')}</select></label></div>
+     <div class="muted" data-age></div>
+     <div class="grid2"><label class="f"${hide('size')}>Size<input type="text" name="size" placeholder="${kind==='wh'?'40 gallons':kind==='cool'?'3 ton':'80,000 BTU input'}"></label><label class="f"${hide('fuel')}>Type<select name="fuel"><option value="">Not known</option>${(PLATE_TYPES[kind]||[]).map(x=>`<option>${esc(x)}</option>`).join('')}</select></label></div>
+     <div class="plplan"><b>What will be tapped on ${esc(it.name)}</b><div data-plan class="muted">Nothing yet.</div></div>
+     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="addph" checked style="width:auto"> Add the photo to this item</label>
+     <details><summary class="muted" style="cursor:pointer">Text the reader saw</summary><pre data-raw style="white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto"></pre></details>
+     <div class="row plfoot" style="flex-wrap:wrap"><button type="button" class="btn" data-x="rot">&#8635; Turn photo, read again</button><span class="grow"></span><button type="button" class="btn" data-x="0">Cancel</button><button class="btn primary" data-x="1">Tap these</button></div></form>`;
+    document.body.appendChild(o);const F=o.querySelector('form'),E=F.elements,st=o.querySelector('[data-st]'),pg=o.querySelector('[data-pg]');
+    const cur=()=>({brand:E.brand.value.trim(),model:E.model.value.trim().toUpperCase(),serial:E.serial.value.trim().toUpperCase(),y:+E.y.value,m:+E.m.value,size:E.size.value.trim(),fuel:E.fuel.value.trim()});
+    let how='',alts=[];const mlab=x=>`${x.m?PLATE_MON[x.m-1]+' ':''}${x.y}`;const ICON={btn:'&#9673;',newbtn:'&#10133;',cmt:'&#9673;',line:'&#9998;',rowbtn:'&#9673;',newrow:'&#10133;'};
+    const upd=()=>{const r=cur(),cov=plateCovered().includes(r.brand);o.querySelector('[data-age]').innerHTML=r.y?`${esc(mlab(r))}: ${esc(plateAge(r.y,r.m,ref))} on the inspection date.${how?' '+esc(how)+'.':''}${alts.length?`<div class="plalt"><b>&#9888; This serial code can also mean:</b> ${alts.map((x,i)=>`<button type="button" class="btn small" data-x="alt" data-i="${i}">${esc(mlab(x))} (${esc(plateAge(x.y,x.m,ref))})</button>`).join(' ')}<div>Check the unit's condition, refrigerant or a date sticker, and tap the right one.</div></div>`:''}`:esc(r.serial&&r.brand?(cov?'This serial did not match '+r.brand+"'s date code. Check the serial against the photo, or pick the year from the plate.":'No serial date code for '+r.brand+'. Look for a manufacture date on the plate and pick the year.'):'');
+      const P=platePlan(it,cfg,r,ref);o.querySelector('[data-plan]').innerHTML=P.length?P.map(s=>`<div class="plstep"><span>${ICON[s.how]}</span><span><b>${esc(s.label)}:</b> ${esc(s.val)}${s.note?` <span class="muted">(${esc(s.note)})</span>`:''}${s.how==='newbtn'||s.how==='newrow'?' <span class="muted">(not on this item yet: it is added as a button here and in the template)</span>':''}${s.how==='line'&&s.k==='age'?' <span class="muted">(this item has no age buttons)</span>':''}</span></div>`).join(''):'Nothing found to tap yet. Fix the fields above, or Cancel.'};
+    F.addEventListener('input',e=>{if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,kind,ref);alts=d?d.alts||[]:[];if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how+(d.note?'. '+d.note:'')}}if(['y','m'].includes(e.target.name)){how='';alts=[]}upd()});
+    F.addEventListener('change',upd);
+    const score=r=>(r.brand?1:0)+(r.model?1:0)+(r.serial?2:0)+(r.y?1:0);
+    const run=async auto=>{st.textContent='Reading the plate…';pg.style.width='10%';
+      try{const prog=m=>{if(m.status==='recognizing text'){pg.style.width=(10+m.progress*90)+'%';st.textContent='Reading the plate… '+Math.round(m.progress*100)+'%'}else if(/load|initializ/.test(m.status||'')){st.textContent='Getting the reader ready…'}};
+        raw=await OCR.read(await plateCanvas(blob,rot),prog);let r=plateParse(raw,kind,ref);
+        /* Sideways or upside-down photo: try the other turns and keep the best */
+        if(auto&&score(r)<3)for(const t of [90,270,180]){st.textContent='Turning the photo and trying again…';const x=await OCR.read(await plateCanvas(blob,t),prog),rr=plateParse(x,kind,ref);if(score(rr)>score(r)){r=rr;raw=x;rot=t}if(score(r)>=4)break}
+        o.querySelector('.plimg img').style.transform=`rotate(${rot}deg)`;
+        o.querySelector('[data-raw]').textContent=raw||'(no text found)';
+        const b=r.brand&&(brands.find(x=>pNorm(x)===pNorm(r.brand))||r.brand);
+        if(b)E.brand.value=b;if(r.model)E.model.value=r.model;if(r.serial)E.serial.value=r.serial;if(r.y){E.y.value=r.y;E.m.value=r.m||0}if(r.size)E.size.value=r.size;if(r.fuel)E.fuel.value=r.fuel;how=r.how||'';alts=r.alts||[];
+        const want=PLATE_F.map(x=>x[0]).filter(k=>f[k]),got=want.filter(k=>k==='age'?r.y:r[k]),lbl={brand:'manufacturer',age:'age',serial:'serial',model:'model',size:'size',fuel:'type'};
+        st.textContent=got.length?`Found ${got.map(k=>lbl[k]).join(', ')}${got.length<want.length?`; not ${want.filter(k=>!got.includes(k)).map(k=>lbl[k]).join(', ')}`:''}. Check each against the photo.`:'Could not read the plate. Try "Turn photo", get closer with less glare, or type it in.';pg.style.width='100%';upd()}
+      catch(e){st.textContent=(e&&e.message)||'The reader did not work on this device. Type the details in.';pg.style.width='0'}};
+    const close=v=>{o.remove();URL.revokeObjectURL(url);res(v)};
+    o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||b.dataset.x==='1')return;e.preventDefault();if(b.dataset.x==='alt'){const x=alts[+b.dataset.i],c={y:+E.y.value,m:+E.m.value};E.y.value=x.y;E.m.value=x.m||0;alts[+b.dataset.i]=c;upd();return}if(b.dataset.x==='rot'){rot=(rot+90)%360;run();return}if(b.dataset.x==='0')close(null)});
+    F.addEventListener('submit',e=>{e.preventDefault();close({steps:platePlan(it,cfg,cur(),ref),addph:E.addph.checked,blob})});
+    upd();run(true)})}
+/* Tap the buttons: manufacturer/size/fuel material buttons, the age comment, and data plate lines for serial and model */
+async function plateApply(it,r){if(!r)return;
+  if(r.addph){const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});it.photos.push(id)}
+  it.mat=it.mat||[];const newOpts=[],newRows=[];
+  for(const s of r.steps){
+    if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
+    else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text));if(!s.cmt.def)dropAuto(it);
+      it.picked.push({id:uid(),text:s.cmt.t,...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
+    else if(s.how==='line')plateSetRow(it,s.k,s.row,s.val);
+    else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
+      it.msel={...(it.msel||{}),[s.rid]:[s.opt]}}
+    if(s.k==='fuel'&&s.how==='btn'){const T=new Set(Object.values(PLATE_TYPES).flat().map(pNorm));it.mat=it.mat.filter(x=>x===s.opt||!T.has(pNorm(x)))}}
+  /* A new Type row goes into the template too */
+  if(newRows.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(!ti)return false;for(const s of newRows){ti.mrows=mrowsOf(ti).slice();let row=ti.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};ti.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])]}return true};
+    add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections))await DB.put('templates',t)}
+  /* A new manufacturer button goes into the template too, so it is there next time */
+  if(newOpts.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(ti){ti.mats=[...new Set([...(ti.mats||MATS[ti.name]||[]),...newOpts])];return true}};
+    add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections))await DB.put('templates',t)}
+  await saveInsp();toast(`${r.steps.length} thing${r.steps.length===1?'':'s'} filled in on ${it.name}`)}
+/* Data plate lines on screen: editable, with a remove button */
+function plateLinesHTML(it){const R=mrowsOf(it).filter(x=>String(x.id).startsWith('pl_'));if(!R.length)return '';
+  return `<div class="pllines">${R.map(x=>`<label class="pll"><span>${esc(x.name)}</span><input type="text" data-plrow="${it.id}:${x.id}" value="${esc(((it.msel||{})[x.id]||[])[0]||'')}" spellcheck="false"><button type="button" class="mini" data-a="plrowdel" data-item="${it.id}" data-r="${x.id}" aria-label="Remove ${esc(x.name)}">&times;</button></label>`).join('')}</div>`}
+/* Template editor: which data plate fields this item pulls */
+function plateTplHTML(it,si,ii){const c=it.pcfg||plateDef(it),f=c.f||{};
+  return `<div class="tmrow"><b style="font-size:13px">&#128269; Data plate reader</b>
+   <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-tpcfg="${si}:${ii}:on" ${c.on?'checked':''} style="width:auto;flex:none"> Show "Read data plate" on this item</label>
+   ${c.on?`<div class="muted" style="font-size:13px">Pull these from the plate:</div><div class="qchips">${PLATE_F.map(([k,l])=>`<label class="qchip${f[k]?' on':''}" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-tpcfg="${si}:${ii}:${k}" ${f[k]?'checked':''} style="width:auto;flex:none">${esc(l)}</label>`).join('')}</div>
+   <div class="muted" style="font-size:13px">Manufacturer, type and size tap this item's buttons (a missing one is added as a new button, here and in the template). Age taps the matching age comment (for example "At least 5 or more years old"). Serial and model have no buttons, so they go on their own line under the item, like Material / type, and print in the report.</div>`:''}</div>`}
+
 
 /* ---------- In-app camera: take several photos in a row ---------- */
 async function openCamera(it){
@@ -4919,6 +5168,7 @@ $app.addEventListener('click',async e=>{
   case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v;it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
   case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v;it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];await saveInsp();
     if((it.comments||[]).some(c=>c.mg)){await rerender();break}const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
+  case 'plrowdel':{const it=findItem(b.dataset.item),rid=b.dataset.r;if(!it)break;it.mrows=mrowsOf(it).filter(x=>x.id!==rid);if(it.msel)delete it.msel[rid];await saveInsp();const y=scrollY;await render();scrollTo(0,y);break}
   case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;
     if(!(row.opts||[]).includes(v))row.opts=[...(row.opts||[]),v];it.msel=it.msel||{};it.msel[rid]=[...new Set([...(it.msel[rid]||[]),v])];
     const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const tr=ti&&mrowsOf(ti).find(x=>x.id===rid);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
@@ -5247,6 +5497,7 @@ $app.addEventListener('change',e=>{const t=e.target;if(t.dataset.rtefont===undef
   if(!ed||!f){if(f)toast('Select some words first');return}try{document.execCommand('styleWithCSS',false,true)}catch(x){}document.execCommand('fontName',false,f);rteSave(ed)},true);
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.rteed){rteSave(t);return}
+  if(d.plrow!==undefined){const [iid,rid]=d.plrow.split(':'),it=findItem(iid);if(it){it.msel={...(it.msel||{}),[rid]:t.value.trim()?[t.value.trim()]:[]};saveInspSoon()}return}
   if(d.docf!==undefined){const x=(S.insp.docs||[])[+d.ix];if(x){x[d.docf]=t.value;saveInspSoon()}return}
   if(d.dzt!==undefined){const D=designFrom(S.tpl);D[d.dzt]=t.value;S.tpl.design=D;return}
   if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(agText(S.agIds||['std']),S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
@@ -5325,6 +5576,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
     sec[t.dataset.k||'hphoto']=id;await rerender();t.value='';toast('Header photo added. Tap Save template to keep it.');return}
   if(t.dataset.cover!==undefined&&t.files.length){const blob=await shrinkImage(t.files[0],1600,0.8);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();await rerender();toast('Cover photo set');return}
+  if(t.dataset.plate&&t.files.length){const it=findItem(t.dataset.plate),f=t.files[0];t.value='';const r=await plateDlg(it,f,await plateCfg(it));if(r){await plateApply(it,r);const y=scrollY;await render();scrollTo(0,y)}return}
   if(t.dataset.photo&&t.files.length){const it=findItem(t.dataset.photo);if(t.files.length>1)toast(`Adding ${t.files.length} photos…`);
     for(const f of t.files){const blob=await shrinkImage(f);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});it.photos.push(id)}
     await saveInsp();const y=scrollY;await render();scrollTo(0,y);}
@@ -5407,7 +5659,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(!localGet('re-added')){try{if(!(await DB.get('templates',RE_TPL)))await DB.put('templates',{...makeReinspTemplate(),_u:1},true)}catch(e){}localSet('re-added','1')}
   if(!localGet('master-added')){try{if(!(await DB.get('templates','tpl-master')))await DB.put('templates',{...makeMasterTemplate(),_u:1},true)}catch(e){}localSet('master-added','1')}
   try{await masterCmtPatch()}catch(e){}
-  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).catch(e=>console.warn('main panel rows',e));
+  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).catch(e=>console.warn('main panel rows',e));
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
