@@ -1,4 +1,4 @@
-const C='fib-mxjvdps0';const FILES=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","vendor/docx.js","vendor/pdf.min.js","vendor/pdf.worker.min.js","refs/grading.jpg","refs/master-cmts.json","refs/vegetation.jpg"];
+const C='fib-mxjwaeon';const FILES=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","vendor/docx.js","vendor/pdf.min.js","vendor/pdf.worker.min.js","refs/grading.jpg","refs/master-cmts.json","refs/vegetation.jpg"];
 /* Data plate reader files (about 7 MB): their own cache, downloaded once and kept across app updates */
 const OC='ocr-fib-7';const OCR=['vendor/ocr/tesseract.min.js','vendor/ocr/worker.min.js','vendor/ocr/tesseract-core-simd-lstm.wasm.js','vendor/ocr/eng.traineddata.gz'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>caches.open(OC).then(async c=>{for(const f of OCR)if(!(await c.match(f)))await c.add(f)}).catch(()=>{})).then(()=>self.skipWaiting()))});
