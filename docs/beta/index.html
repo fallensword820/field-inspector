@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 11, 2026, 4:13 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 11, 2026, 10:33 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -285,6 +285,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tg .tev i{display:block;font-style:normal;font-weight:700;font-size:10px;margin-top:2px}
 .tg .toff{all:unset;box-sizing:border-box;position:absolute;left:0;right:0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border-left:3px solid var(--ic);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ic) 10%,var(--surface-2)) 0 6px,color-mix(in srgb,var(--ic) 28%,var(--surface-2)) 6px 12px);font-size:10px;font-weight:700;color:var(--ink-2);padding:3px;overflow:hidden}
 .tg .toff span{background:var(--surface);border-radius:4px;padding:1px 3px}
+.plimg{background:#111;border-radius:8px;display:flex;justify-content:center;overflow:hidden;height:200px;position:sticky;top:-2px;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.25);flex:none}.plimg img{max-width:100%;max-height:200px;object-fit:contain;transition:transform .2s}.plate{padding-bottom:0!important}.plate .plfoot{position:sticky;bottom:0;background:var(--surface,#fff);padding:8px 0 14px;z-index:2}.plst{display:flex;flex-direction:column;gap:4px;font-weight:600}.plbtn{margin-top:2px}
 .rolegrid td{text-align:center!important}.rolegrid td:first-child{text-align:left!important;white-space:normal}.rolegrid th{font-size:12px}
 .whocard{border:2px solid var(--accent,#2563eb)}.whocard .li{text-align:left}
 .pltab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0}.pltab th,.pltab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.pltab th:first-child,.pltab td:first-child{text-align:left}
@@ -1276,7 +1277,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.273 test","t":1797023637353};
+const APP_BUILD={"v":"1.274 test","t":1797046406836};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1627,6 +1628,7 @@ async function vSection(){
      <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
      <input type="file" id="cam_${it.id}" data-photo="${it.id}" accept="image/*" capture="environment" hidden>
      <input type="file" id="gal_${it.id}" data-photo="${it.id}" accept="image/*" multiple hidden>
+     ${plateKind(it)&&!EMBEDDED?`<label class="btn small block plbtn" for="plate_${it.id}">&#128269; Read data plate (brand, model, serial, age)</label><input type="file" id="plate_${it.id}" data-plate="${it.id}" accept="image/*" hidden>`:''}
      <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button>
     </div>`);
   }
@@ -4262,6 +4264,147 @@ function hoLock(){if(!HO_VIEWS.includes(S.view)||!hoOut(S.insp))return;
 document.addEventListener('click',e=>{if(!HO_VIEWS.includes(S.view)||!hoOut(S.insp))return;const b=e.target.closest('[data-a]');if(!b||b.closest('.hoban'))return;
   if(!HO_OK.has(b.dataset.a)){e.stopPropagation();e.preventDefault();toast('Read-only: this inspection is on your other device. Hand it back first.')}},true);
 
+/* ---------- Data plate reader (Jacob 2026-12-12) ----------
+   Photo of a water heater, furnace or A/C data plate -> brand, model, serial, size and age, read on the device (Tesseract,
+   bundled in vendor/ocr, works offline, no outside service). The age comes from a date printed on the plate, or else from
+   the brand's serial number date code. Everything is shown to check and fix before it goes in the report. */
+/* PLATE-PARSE START */
+const PLATE_BRANDS=[['American Standard',/AMERICAN\s*STANDARD/],['A.O. Smith',/A\.?\s?O\.?\s?SMITH|\bAOSMITH\b/],['Bradford White',/BRADFORD|B\s*R\s*A\s*D\s*F\s*O\s*R\s*D/],['Rheem',/RHEEM/],['Ruud',/\bRUUD\b/],
+  ['Richmond',/RICHMOND/],['State',/\bSTATE\s+(?:WATER|INDUSTRIES|SELECT|PROLINE|PREMIER)|STATE\s*WATER\s*HEATERS/],['Reliance',/RELIANCE/],['American',/AMERICAN\s+(?:WATER|PROLINE)/],['GE',/GENERAL\s+ELECTRIC|\bGE\s+(?:APPLIANCES|SMARTWATER)/],
+  ['Whirlpool',/WHIRLPOOL/],['Kenmore',/KENMORE/],['Rinnai',/RINNAI/],['Navien',/NAVIEN/],['Bosch',/BOSCH/],['Lochinvar',/LOCHINVAR/],['John Wood',/JOHN\s*WOOD/],['US/Craftmaster',/CRAFTMASTER/],
+  ['Carrier',/CARRIER/],['Bryant',/BRYANT/],['Payne',/\bPAYNE\b/],['Trane',/\bTRANE\b/],['Lennox',/LENNOX/],['Goodman',/GOODMAN/],['Amana',/\bAMANA\b/],['Janitrol',/JANITROL/],['Daikin',/DAIKIN/],
+  ['York',/\bYORK\b/],['Coleman',/COLEMAN/],['Luxaire',/LUXAIRE/],['Heil',/\bHEIL\b/],['TempStar',/TEMPSTAR/],['Comfortmaker',/COMFORTMAKER/],['Arcoaire',/ARCOAIRE/],['Day & Night',/DAY\s*(?:&|AND)\s*NIGHT/],
+  ['Frigidaire',/FRIGIDAIRE/],['Maytag',/MAYTAG/],['Nordyne',/NORDYNE/],['Intertherm',/INTERTHERM/],['Gibson',/GIBSON/],['Armstrong Air',/ARMSTRONG/],['Ducane',/DUCANE/],['AirEase',/AIREASE/],['Concord',/CONCORD/],
+  ['Weil-McLain',/WEIL.?MCLAIN/],['Burnham',/BURNHAM/],['Mitsubishi',/MITSUBISHI/],['Fujitsu',/FUJITSU/],['LG',/\bLG\s+ELECTRONICS/],['Ameristar',/AMERISTAR/],['Bosch',/BOSCH/]];
+const PLATE_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const PLATE_ML='ABCDEFGHJKLM';/* month letters A=Jan ... M=Dec, no I (Bradford White, Lennox) */
+/* Letters OCR mistakes for digits, only where a digit must be */
+const pDig=s=>String(s).replace(/[OQD]/g,'0').replace(/[IL|]/g,'1').replace(/Z/g,'2').replace(/S/g,'5').replace(/B/g,'8').replace(/G/g,'6');
+const pYY=(yy,now)=>{yy=+yy;const c=now.getFullYear()%100;return yy<=c?2000+yy:1900+yy};
+const pWeekMon=w=>Math.min(12,Math.max(1,Math.ceil((+w)*12/52.18)));
+/* Each date code returns {y, m, how} or null. kind: 'wh' water heater, 'heat' furnace/boiler, 'cool' A/C or heat pump */
+const PLATE_CODES={
+  rheemWH:{brands:['Rheem','Ruud','Richmond','GE'],kinds:['wh'],how:'Rheem water heater serial: month and year are the first 4 digits (MMYY)',
+    f:(s,now)=>{const m=s.match(/^[A-Z]{0,3}([0-9OIL]{4})/);if(!m)return null;const d=pDig(m[1]),mm=+d.slice(0,2);if(mm<1||mm>12)return null;return {y:pYY(d.slice(2),now),m:mm}}},
+  rheemHVAC:{brands:['Rheem','Ruud','Richmond'],kinds:['heat','cool'],how:'Rheem/Ruud heating and cooling serial: week and year follow the first letter (WWYY)',
+    f:(s,now)=>{const m=s.match(/^[A-Z]{1,2}([0-9OIL]{4})/);if(!m)return null;const d=pDig(m[1]),w=+d.slice(0,2);if(w<1||w>53)return null;return {y:pYY(d.slice(2),now),m:pWeekMon(w)}}},
+  aosmith:{brands:['A.O. Smith','State','Reliance','American','Whirlpool','US/Craftmaster','Lochinvar'],kinds:['wh','heat','cool'],how:'A.O. Smith group serial (2008 and newer): year and week are the first 4 digits (YYWW)',
+    f:(s,now)=>{const m=s.match(/^([0-9OIL]{4})/);if(!m)return null;const d=pDig(m[1]),w=+d.slice(2);if(w<1||w>53)return null;return {y:pYY(d.slice(0,2),now),m:pWeekMon(w)}}},
+  bradford:{brands:['Bradford White'],kinds:['wh','heat','cool'],how:'Bradford White serial: 1st letter is the year, 2nd letter the month (repeats every 20 years)',
+    f:(s,now)=>{const m=s.match(/^([A-HJ-NPSTW-Z])([A-HJ-M])/);if(!m)return null;const YL='ABCDEFGHJKLMNPSTWXYZ',i=YL.indexOf(m[1]);if(i<0)return null;let y=2004+i;while(y>now.getFullYear())y-=20;const mm=PLATE_ML.indexOf(m[2])+1;
+      if(y===now.getFullYear()&&mm>now.getMonth()+1)y-=20;return {y,m:mm,alt:y-20}}},
+  utc:{brands:['Carrier','Bryant','Payne'],kinds:['heat','cool','wh'],how:'Carrier/Bryant/Payne serial: week and year are the first 4 digits (WWYY)',
+    f:(s,now)=>{const m=s.match(/^([0-9OIL]{4})[A-Z]/);if(!m)return null;const d=pDig(m[1]),w=+d.slice(0,2);if(w<1||w>53)return null;return {y:pYY(d.slice(2),now),m:pWeekMon(w)}}},
+  trane:{brands:['Trane','American Standard'],kinds:['heat','cool'],how:'Trane/American Standard serial (2010 and newer): year and week are the first 4 digits (YYWW)',
+    f:(s,now)=>{const m=s.match(/^([0-9OIL]{4})[0-9A-Z]{4,}/);if(!m)return null;const d=pDig(m[1]),yy=+d.slice(0,2),w=+d.slice(2);if(yy<10||w<1||w>53)return null;return {y:pYY(yy,now),m:pWeekMon(w)}}},
+  lennox:{brands:['Lennox'],kinds:['heat','cool'],how:'Lennox serial: digits 3 and 4 are the year, then a letter for the month',
+    f:(s,now)=>{const m=s.match(/^[0-9OIL]{2}([0-9OIL]{2})([A-HJ-M])/);if(!m)return null;return {y:pYY(pDig(m[1]),now),m:PLATE_ML.indexOf(m[2])+1}}},
+  goodman:{brands:['Goodman','Amana','Janitrol','Daikin'],kinds:['heat','cool'],how:'Goodman/Amana/Janitrol serial: year and month are the first 4 digits (YYMM)',
+    f:(s,now)=>{const m=s.match(/^([0-9OIL]{4})/);if(!m)return null;const d=pDig(m[1]),mm=+d.slice(2);if(mm<1||mm>12)return null;return {y:pYY(d.slice(0,2),now),m:mm}}},
+  icp:{brands:['Heil','TempStar','Comfortmaker','Arcoaire','Day & Night'],kinds:['heat','cool'],how:'Heil/Tempstar/Comfortmaker serial: year and week follow the first letter (YYWW)',
+    f:(s,now)=>{const m=s.match(/^[A-Z]([0-9OIL]{4})/);if(!m)return null;const d=pDig(m[1]),w=+d.slice(2);if(w<1||w>53)return null;return {y:pYY(d.slice(0,2),now),m:pWeekMon(w)}}}
+};
+function plateDecode(brand,serial,kind,now=new Date()){const s=String(serial||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s||!brand)return null;
+  for(const [k,c] of Object.entries(PLATE_CODES)){if(!c.brands.includes(brand)||!c.kinds.includes(kind||'wh'))continue;const r=c.f(s,now);
+    if(r&&r.y>=1965&&(r.y<now.getFullYear()||(r.y===now.getFullYear()&&(r.m||1)<=now.getMonth()+1)))return {...r,how:c.how,code:k}}
+  return null}
+function plateParse(text,kind,now=new Date()){const U=String(text||'').toUpperCase().replace(/[“”"]/g,'').replace(/\r/g,'');const lines=U.split('\n').map(x=>x.trim()).filter(Boolean);
+  const out={brand:'',model:'',serial:'',y:0,m:0,how:'',size:'',fuel:''};
+  for(const [n,re] of PLATE_BRANDS)if(re.test(U)){out.brand=n;break}
+  const val=(labelRe,minLen)=>{for(let i=0;i<lines.length;i++){const m=lines[i].match(labelRe);if(!m)continue;
+      let rest=lines[i].slice(m.index+m[0].length).replace(/^[\s.:#\-_=)]+/,'');let tok=(rest.match(/^[A-Z0-9][A-Z0-9\-\/]*/)||[''])[0];
+      if(tok.length<minLen||/^(NO|NUMBER|NUM)$/.test(tok)){const nx=(lines[i+1]||'').match(/^[A-Z0-9][A-Z0-9\-\/]*/);tok=nx?nx[0]:tok}
+      tok=tok.replace(/[\-\/]+$/,'');if(tok.length>=minLen&&/\d/.test(tok))return tok}return ''};
+  out.model=val(/\b(?:MODEL|MOD|M\/N|MDL)\b(?:\s*(?:NO|NUMBER|NUM|#)\b\.?)?/,4);
+  out.serial=val(/\b(?:SERIAL|SER|S\/N|SN)\b(?:\s*(?:NO|NUMBER|NUM|#)\b\.?)?/,5);
+  /* A date printed on the plate wins over the serial number */
+  const mn='JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|SEPT|OCT|NOV|DEC';let dm;
+  if((dm=U.match(new RegExp(`(?:MFG|MFD|MANUF\\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?(${mn})\\w*[\\s.,\\-\\/]*(\\d{4}|\\d{2})\\b`)))){const mi=mn.split('|').indexOf(dm[1]);out.m=[0,1,2,3,4,5,6,7,8,8,9,10,11][mi]+1;out.y=dm[2].length===2?pYY(dm[2],now):+dm[2];out.how='Manufacture date printed on the plate'}
+  else if((dm=U.match(/(?:MFG|MFD|MANUF\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?(\d{1,2})[\/\-.](\d{4}|\d{2})\b/))){const mm=+dm[1];if(mm>=1&&mm<=12){out.m=mm;out.y=dm[2].length===2?pYY(dm[2],now):+dm[2];out.how='Manufacture date printed on the plate'}}
+  else if((dm=U.match(/(?:MFG|MFD|MANUF\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?((?:19|20)\d{2})[\/\-.](\d{1,2})\b/))){const mm=+dm[2];if(mm>=1&&mm<=12){out.y=+dm[1];out.m=mm;out.how='Manufacture date printed on the plate'}}
+  if(out.y&&(out.y<1965||out.y>now.getFullYear())){out.y=0;out.m=0;out.how=''}
+  if(!out.y){const d=plateDecode(out.brand,out.serial,kind,now);if(d){out.y=d.y;out.m=d.m||0;out.how=d.how+(d.alt?` (could also be ${d.alt})`:'')}}
+  /* Size */
+  let g;if(kind==='wh'&&((g=U.match(/(\d{2,3})\s*(?:U\.?\s?S\.?\s*)?GAL/))||(g=U.match(/GAL(?:LONS|\.)?\s*(?:CAP\w*)?[^0-9]{0,6}(\d{2,3})\b/)))&&+g[1]>=10&&+g[1]<=120)out.size=g[1]+' gallons';
+  if(kind==='heat'&&(g=U.match(/INPUT[^0-9]{0,24}(\d{2,3}[,.]?\d{3})/)||U.match(/(\d{2,3}[,.]\d{3})\s*BTU/)))out.size=g[1].replace(/[.]/,',').replace(/^(\d+)(\d{3})$/,'$1,$2')+' BTU input';
+  if(kind==='cool'&&out.model){const t=out.model.match(/(018|024|030|036|042|048|060)/);if(t)out.size=(+t[1]/12)+' ton'}
+  if(/NATURAL\s*GAS|\bNAT\.?\s*GAS|\bLP\b|PROPANE|L\.P\.\s*GAS/.test(U))out.fuel=/PROPANE|\bLP\b|L\.P\./.test(U)&&!/NATURAL/.test(U)?'LP gas':'Gas';
+  else if(kind==='wh'&&/VOLTS|\bWATTS|ELEMENT/.test(U))out.fuel='Electric';
+  return out}
+function plateAge(y,m,ref=new Date()){if(!y)return '';const mo=(ref.getFullYear()-y)*12+(ref.getMonth()+1-(m||6));const yrs=Math.floor(mo/12);return yrs<1?'less than 1 year old':yrs===1?'about 1 year old':`about ${yrs} years old`}
+/* PLATE-PARSE END */
+function plateKind(it){const n=(it.name||'').toLowerCase();if(/water heater/.test(n))return 'wh';if(/heating (system|equipment|unit)|furnace|boiler/.test(n))return 'heat';
+  if(/cooling (system|equipment|unit)|a\/c unit|air condition|condenser|condensing unit|heat pump/.test(n))return 'cool';return ''}
+const PLATE_KN={wh:'water heater',heat:'furnace',cool:'A/C unit'};
+function plateComment(r,kind,ref){const p=[];if(r.brand)p.push(`Brand: ${r.brand}.`);if(r.model)p.push(`Model: ${r.model}.`);if(r.serial)p.push(`Serial: ${r.serial}.`);
+  if(r.y)p.push(`Manufactured ${r.m?PLATE_MON[r.m-1]+' ':''}${r.y} (${plateAge(r.y,r.m,ref)}).`);if(r.size)p.push(`Size: ${r.size}.`);if(r.fuel)p.push(`Fuel: ${r.fuel}.`);return p.join(' ')}
+/* The reader: loaded on first use, kept for a couple of minutes */
+const OCR={w:null,t:null,
+  async get(onp){clearTimeout(this.t);this.t=setTimeout(()=>this.stop(),180e3);if(this.w)return this.w;
+    if(!window.Tesseract)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='vendor/ocr/tesseract.min.js';sc.onload=res;sc.onerror=()=>rej(new Error('The data plate reader is not downloaded on this device yet. Open the app once on Wi-Fi.'));document.head.appendChild(sc)});
+    const u=f=>new URL('vendor/ocr/'+f,location.href).href;
+    this.w=await Tesseract.createWorker('eng',1,{workerPath:u('worker.min.js'),corePath:u('tesseract-core-simd-lstm.wasm.js'),langPath:new URL('vendor/ocr',location.href).href,workerBlobURL:false,cacheMethod:'none',gzip:true,logger:m=>{try{onp&&onp(m)}catch(e){}}});
+    return this.w},
+  async stop(){const w=this.w;this.w=null;if(w)try{await w.terminate()}catch(e){}},
+  async read(canvas,onp){this.onp=onp;const w=await this.get(onp);clearTimeout(this.t);this.t=setTimeout(()=>this.stop(),180e3);const r=await w.recognize(canvas);return (r&&r.data&&r.data.text)||''}};
+/* Grayscale, stretch the contrast and scale the photo so the text reads better */
+async function plateCanvas(blob,rot=0){const img=await createImageBitmap(blob);const sc=Math.min(1,2200/Math.max(img.width,img.height)),w=Math.round(img.width*sc),h=Math.round(img.height*sc);
+  const c=document.createElement('canvas'),sw=rot%180?h:w,sh=rot%180?w:h;c.width=sw;c.height=sh;const x=c.getContext('2d');x.translate(sw/2,sh/2);x.rotate(rot*Math.PI/180);x.drawImage(img,-w/2,-h/2,w,h);
+  const d=x.getImageData(0,0,sw,sh),p=d.data,hist=new Uint32Array(256);for(let i=0;i<p.length;i+=4){const v=(p[i]*299+p[i+1]*587+p[i+2]*114)/1000|0;p[i]=v;hist[v]++}
+  let lo=0,hi=255,n=0,cut=p.length/4*0.01;while(lo<255&&(n+=hist[lo])<cut)lo++;n=0;while(hi>0&&(n+=hist[hi])<cut)hi--;const k=hi>lo?255/(hi-lo):1;
+  for(let i=0;i<p.length;i+=4){const v=Math.max(0,Math.min(255,(p[i]-lo)*k));p[i]=p[i+1]=p[i+2]=v}x.putImageData(d,0,0);return c}
+/* The check-and-fix screen */
+async function plateDlg(it,file){const kind=plateKind(it)||'wh',ref=(S.insp&&S.insp.info&&/^\d{4}-\d\d-\d\d$/.test(S.insp.info.date||''))?new Date(S.insp.info.date+'T12:00'):new Date();
+  const blob=await shrinkImage(file),url=URL.createObjectURL(blob);let rot=0,raw='',touched=false;
+  const brands=[...new Set([...matsOf(it).filter(x=>!/^\d|unknown|uknown|electric|gas|oil|heat pump|on demand/i.test(x)),...PLATE_BRANDS.map(b=>b[0])])].sort((a,b)=>a.localeCompare(b));
+  const yrs=[];for(let y=ref.getFullYear();y>=1965;y--)yrs.push(y);
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog plate" role="dialog" aria-modal="true" aria-label="Read data plate" style="max-width:560px;max-height:92vh;overflow:auto">
+     <b>Data plate: ${esc(it.name)}</b>
+     <div class="plimg"><img alt="Data plate photo" src="${url}"></div>
+     <div class="plst" aria-live="polite"><span data-st>Getting the reader ready…</span><div class="prog"><i data-pg style="width:5%"></i></div></div>
+     <div class="grid2"><label class="f">Brand<input type="text" name="brand" list="plbr" autocomplete="off"><datalist id="plbr">${brands.map(b=>`<option value="${esc(b)}">`).join('')}</datalist></label>
+      <label class="f">Size<input type="text" name="size" placeholder="${kind==='wh'?'40 gallons':kind==='cool'?'3 ton':'80,000 BTU input'}"></label></div>
+     <label class="f">Model<input type="text" name="model" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+     <label class="f">Serial<input type="text" name="serial" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+     <div class="grid2"><label class="f">Month made<select name="m"><option value="0">Not known</option>${PLATE_MON.map((x,i)=>`<option value="${i+1}">${x}</option>`).join('')}</select></label>
+      <label class="f">Year made<select name="y"><option value="0">Not known</option>${yrs.map(y=>`<option>${y}</option>`).join('')}</select></label></div>
+     <div class="muted" data-age></div>
+     <label class="f">Fuel<input type="text" name="fuel" placeholder="Gas, Electric, LP gas"></label>
+     <label class="f">Comment to add (you can change it)<textarea name="cmt" rows="3"></textarea></label>
+     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="addph" checked style="width:auto"> Add the photo to this item</label>
+     <details><summary class="muted" style="cursor:pointer">Text the reader saw</summary><pre data-raw style="white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto"></pre></details>
+     <div class="row plfoot" style="flex-wrap:wrap"><button type="button" class="btn" data-x="rot">&#8635; Turn photo, read again</button><span class="grow"></span><button type="button" class="btn" data-x="0">Cancel</button><button class="btn primary" data-x="1">Add to report</button></div></form>`;
+    document.body.appendChild(o);const F=o.querySelector('form'),E=F.elements,st=o.querySelector('[data-st]'),pg=o.querySelector('[data-pg]');
+    const cur=()=>({brand:E.brand.value.trim(),model:E.model.value.trim().toUpperCase(),serial:E.serial.value.trim().toUpperCase(),y:+E.y.value,m:+E.m.value,size:E.size.value.trim(),fuel:E.fuel.value.trim()});
+    let how='';const upd=()=>{const r=cur();o.querySelector('[data-age]').textContent=r.y?`${r.m?PLATE_MON[r.m-1]+' ':''}${r.y}: ${plateAge(r.y,r.m,ref)} on the inspection date.${how?' '+how+'.':''}`:(r.serial&&r.brand?'Age not worked out from this serial. Pick the year if you know it.':'');if(!touched)E.cmt.value=plateComment(r,kind,ref)};
+    F.addEventListener('input',e=>{if(e.target.name==='cmt'){touched=true;return}if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,kind,ref);if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how}}if(['y','m'].includes(e.target.name))how='';upd()});
+    F.addEventListener('change',upd);
+    const score=r=>(r.brand?1:0)+(r.model?1:0)+(r.serial?2:0)+(r.y?1:0);
+    const run=async auto=>{st.textContent='Reading the plate…';pg.style.width='10%';
+      try{const prog=m=>{if(m.status==='recognizing text'){pg.style.width=(10+m.progress*90)+'%';st.textContent='Reading the plate… '+Math.round(m.progress*100)+'%'}else if(/load|initializ/.test(m.status||'')){st.textContent='Getting the reader ready…'}};
+        raw=await OCR.read(await plateCanvas(blob,rot),prog);let r=plateParse(raw,kind,ref);
+        /* Sideways or upside-down photo: try the other turns and keep the best */
+        if(auto&&score(r)<3)for(const t of [90,270,180]){st.textContent='Turning the photo and trying again…';const x=await OCR.read(await plateCanvas(blob,t),prog),rr=plateParse(x,kind,ref);if(score(rr)>score(r)){r=rr;raw=x;rot=t}if(score(r)>=4)break}
+        o.querySelector('.plimg img').style.transform=`rotate(${rot}deg)`;
+        o.querySelector('[data-raw]').textContent=raw||'(no text found)';
+        const b=r.brand&&brands.find(x=>x.toLowerCase()===r.brand.toLowerCase().replace(/\./g,'').replace(/^ao /,'a.o. '))||r.brand;
+        if(b)E.brand.value=b;if(r.model)E.model.value=r.model;if(r.serial)E.serial.value=r.serial;if(r.y){E.y.value=r.y;E.m.value=r.m||0}if(r.size)E.size.value=r.size;if(r.fuel)E.fuel.value=r.fuel;how=r.how||'';
+        const got=[r.brand&&'brand',r.model&&'model',r.serial&&'serial',r.y&&'age'].filter(Boolean);
+        st.textContent=got.length?`Found ${got.join(', ')}. Check each one against the photo and fix anything wrong.`:'Could not read the plate. Try "Turn photo", get closer with less glare, or type it in.';pg.style.width='100%';upd()}
+      catch(e){st.textContent=(e&&e.message)||'The reader did not work on this device. Type the details in.';pg.style.width='0'}};
+    const close=v=>{o.remove();URL.revokeObjectURL(url);res(v)};
+    o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||b.dataset.x==='1')return;e.preventDefault();if(b.dataset.x==='rot'){rot=(rot+90)%360;run();return}if(b.dataset.x==='0')close(null)});
+    F.addEventListener('submit',e=>{e.preventDefault();close({...cur(),cmt:E.cmt.value.trim(),addph:E.addph.checked,blob})});
+    upd();run(true)})}
+/* Put what was confirmed into the item: comment, photo, brand and fuel in its materials */
+async function plateApply(it,r){if(!r)return;
+  if(r.addph){const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});it.photos.push(id)}
+  if(r.cmt){it.picked=it.picked||[];dropAuto(it);it.picked.push({id:uid(),text:r.cmt,color:'',hl:''})}
+  const opts=matsOf(it),pick=v=>{if(!v)return;const o=opts.find(x=>x.toLowerCase().replace(/[^a-z0-9]/g,'')===v.toLowerCase().replace(/[^a-z0-9]/g,''));if(o){it.mat=it.mat||[];if(!it.mat.includes(o))it.mat.push(o)}};
+  pick(r.brand);pick(r.fuel==='LP gas'?'Gas':r.fuel);const gal=(r.size.match(/^(\d+) gallons/)||[])[1];if(gal)pick(gal);
+  if(!it.rating)it.rating='';await saveInsp();toast('Data plate added to '+it.name)}
+
 /* ---------- In-app camera: take several photos in a row ---------- */
 async function openCamera(it){
   const fallback=()=>document.getElementById('cam_'+it.id).click();
@@ -5324,6 +5467,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
     sec[t.dataset.k||'hphoto']=id;await rerender();t.value='';toast('Header photo added. Tap Save template to keep it.');return}
   if(t.dataset.cover!==undefined&&t.files.length){const blob=await shrinkImage(t.files[0],1600,0.8);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();await rerender();toast('Cover photo set');return}
+  if(t.dataset.plate&&t.files.length){const it=findItem(t.dataset.plate),f=t.files[0];t.value='';const r=await plateDlg(it,f);if(r){await plateApply(it,r);const y=scrollY;await render();scrollTo(0,y)}return}
   if(t.dataset.photo&&t.files.length){const it=findItem(t.dataset.photo);if(t.files.length>1)toast(`Adding ${t.files.length} photos…`);
     for(const f of t.files){const blob=await shrinkImage(f);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});it.photos.push(id)}
     await saveInsp();const y=scrollY;await render();scrollTo(0,y);}
