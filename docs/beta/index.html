@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 11, 2026, 10:33 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 11, 2026, 10:43 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -285,7 +285,9 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tg .tev i{display:block;font-style:normal;font-weight:700;font-size:10px;margin-top:2px}
 .tg .toff{all:unset;box-sizing:border-box;position:absolute;left:0;right:0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border-left:3px solid var(--ic);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ic) 10%,var(--surface-2)) 0 6px,color-mix(in srgb,var(--ic) 28%,var(--surface-2)) 6px 12px);font-size:10px;font-weight:700;color:var(--ink-2);padding:3px;overflow:hidden}
 .tg .toff span{background:var(--surface);border-radius:4px;padding:1px 3px}
-.plimg{background:#111;border-radius:8px;display:flex;justify-content:center;overflow:hidden;height:200px;position:sticky;top:-2px;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.25);flex:none}.plimg img{max-width:100%;max-height:200px;object-fit:contain;transition:transform .2s}.plate{padding-bottom:0!important}.plate .plfoot{position:sticky;bottom:0;background:var(--surface,#fff);padding:8px 0 14px;z-index:2}.plst{display:flex;flex-direction:column;gap:4px;font-weight:600}.plbtn{margin-top:2px}
+.plimg{background:#111;border-radius:8px;display:flex;justify-content:center;overflow:hidden;height:200px;position:sticky;top:-2px;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.25);flex:none}.plimg img{max-width:100%;max-height:200px;object-fit:contain;transition:transform .2s}.plate{padding-bottom:0!important}.plate .plfoot{position:sticky;bottom:0;background:var(--surface,#fff);padding:8px 0 14px;z-index:2}.plplan{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}.plstep{display:flex;gap:8px;font-size:14px;color:var(--ink)}.plstep>span:first-child{color:var(--accent,#1f5fa8);flex:none}
+.pllines{display:flex;flex-direction:column;gap:6px;margin:4px 0}.pll{display:flex;gap:8px;align-items:center}.pll>span{font-weight:600;color:var(--muted,#666);min-width:110px;font-size:14px}.pll input{flex:1;padding:6px 8px}
+.plst{display:flex;flex-direction:column;gap:4px;font-weight:600}.plbtn{margin-top:2px}
 .rolegrid td{text-align:center!important}.rolegrid td:first-child{text-align:left!important;white-space:normal}.rolegrid th{font-size:12px}
 .whocard{border:2px solid var(--accent,#2563eb)}.whocard .li{text-align:left}
 .pltab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0}.pltab th,.pltab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.pltab th:first-child,.pltab td:first-child{text-align:left}
@@ -1277,7 +1279,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.274 test","t":1797046406836};
+const APP_BUILD={"v":"1.275 test","t":1797046992561};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1610,7 +1612,7 @@ async function vSection(){
     parts.push(`<div class="card item r-${kindOf(it)}" id="it_${it.id}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
      <div class="row"><h3 class="grow">${esc(it.name)}${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
      <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
-     ${mrowsOf(it).some(r=>(r.opts||[]).length)?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}
+     ${mrowsOf(it).some(r=>(r.opts||[]).length)?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}${plateLinesHTML(it)}
      <div class="qchips" id="lc_${it.id}">${locChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
@@ -1628,7 +1630,7 @@ async function vSection(){
      <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
      <input type="file" id="cam_${it.id}" data-photo="${it.id}" accept="image/*" capture="environment" hidden>
      <input type="file" id="gal_${it.id}" data-photo="${it.id}" accept="image/*" multiple hidden>
-     ${plateKind(it)&&!EMBEDDED?`<label class="btn small block plbtn" for="plate_${it.id}">&#128269; Read data plate (brand, model, serial, age)</label><input type="file" id="plate_${it.id}" data-plate="${it.id}" accept="image/*" hidden>`:''}
+     ${!EMBEDDED&&plateCfgT(i._tpl||T0,s,it).on?`<label class="btn small block plbtn" for="plate_${it.id}">&#128269; Read data plate (brand, model, serial, age)</label><input type="file" id="plate_${it.id}" data-plate="${it.id}" accept="image/*" hidden>`:''}
      <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button>
     </div>`);
   }
@@ -2013,6 +2015,7 @@ function vTplEditSync(){
       ${mrowsOf(it).map((r,ri)=>`<div class="tmrow"><div class="row" style="gap:6px"><input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" aria-label="Remove this row">&times;</button></div><input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
       <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add another material / type row</button>
       <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
+      ${plateTplHTML(it,si,ii)}
       <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment.</div>
       ${(()=>{const keys=mgKeys(it),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>!(c.mg&&keys.includes(c.mg)));return (keys.length?`<div class="cgh gen" style="margin-top:8px">General comments (any material) · ${L.length}</div>`:'')+L.map(([c,ci])=>tcBoxHTML(si,ii,it,c,ci)).join('')})()}
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
@@ -3868,6 +3871,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
     else{const a=(REP.agreements||[])[+d.agimp];if(!a)return;if(!(await ask('Replace this agreement\'s text with "'+f.name+'"?','Replace',false)))return;a.text=txt}
     clearTimeout(repTimer);await DB.put('settings',{...REP});await rerender();toast('Agreement loaded from '+f.name+'. Check it over below.');return}
   if(d.jvisit!==undefined&&S.job){S.job.visit=t.checked;S.jobDirty=true;await rerender();return}
+  if(d.tpcfg!==undefined){const [si,ii,k]=d.tpcfg.split(':'),ti=S.tpl.sections[+si].items[+ii];const c=ti.pcfg?{on:ti.pcfg.on,f:{...ti.pcfg.f}}:plateDef(ti);if(k==='on'){c.on=t.checked;if(c.on&&!Object.values(c.f).some(Boolean))c.f={brand:true,age:true,serial:true}}else c.f[k]=t.checked;ti.pcfg=c;await rerender();return}
   if(d.ttable!==undefined){S.tpl.sections[+d.ttable].table=t.checked;toast(t.checked?'This section prints as a table':'This section prints as normal items');return}
   if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
   if(d.icolor!==undefined){await saveOff();await rerender();return}
@@ -4335,9 +4339,6 @@ function plateAge(y,m,ref=new Date()){if(!y)return '';const mo=(ref.getFullYear(
 /* PLATE-PARSE END */
 function plateKind(it){const n=(it.name||'').toLowerCase();if(/water heater/.test(n))return 'wh';if(/heating (system|equipment|unit)|furnace|boiler/.test(n))return 'heat';
   if(/cooling (system|equipment|unit)|a\/c unit|air condition|condenser|condensing unit|heat pump/.test(n))return 'cool';return ''}
-const PLATE_KN={wh:'water heater',heat:'furnace',cool:'A/C unit'};
-function plateComment(r,kind,ref){const p=[];if(r.brand)p.push(`Brand: ${r.brand}.`);if(r.model)p.push(`Model: ${r.model}.`);if(r.serial)p.push(`Serial: ${r.serial}.`);
-  if(r.y)p.push(`Manufactured ${r.m?PLATE_MON[r.m-1]+' ':''}${r.y} (${plateAge(r.y,r.m,ref)}).`);if(r.size)p.push(`Size: ${r.size}.`);if(r.fuel)p.push(`Fuel: ${r.fuel}.`);return p.join(' ')}
 /* The reader: loaded on first use, kept for a couple of minutes */
 const OCR={w:null,t:null,
   async get(onp){clearTimeout(this.t);this.t=setTimeout(()=>this.stop(),180e3);if(this.w)return this.w;
@@ -4353,32 +4354,56 @@ async function plateCanvas(blob,rot=0){const img=await createImageBitmap(blob);c
   const d=x.getImageData(0,0,sw,sh),p=d.data,hist=new Uint32Array(256);for(let i=0;i<p.length;i+=4){const v=(p[i]*299+p[i+1]*587+p[i+2]*114)/1000|0;p[i]=v;hist[v]++}
   let lo=0,hi=255,n=0,cut=p.length/4*0.01;while(lo<255&&(n+=hist[lo])<cut)lo++;n=0;while(hi>0&&(n+=hist[hi])<cut)hi--;const k=hi>lo?255/(hi-lo):1;
   for(let i=0;i<p.length;i+=4){const v=Math.max(0,Math.min(255,(p[i]-lo)*k));p[i]=p[i+1]=p[i+2]=v}x.putImageData(d,0,0);return c}
+/* What the reader fills in, per template item (Jacob 2026-12-12): ti.pcfg = {on, f:{brand,age,serial,model,size,fuel}}.
+   Items with no setting: on for water heaters, furnaces and A/C units, pulling brand, age and serial. Read live from the template. */
+const PLATE_F=[['brand','Manufacturer (brand)'],['age','Age'],['serial','Serial number'],['model','Model number'],['size','Size (gallons, BTU, tons)'],['fuel','Fuel']];
+const plateDef=it=>plateKind(it)?{on:true,f:{brand:true,age:true,serial:true}}:{on:false,f:{}};
+function plateTplItem(T,sec,it){if(!T||!sec)return null;const ts=(T.sections||[]).find(x=>x.name===baseName(sec))||(T.sections||[]).find(x=>x.name===sec.name);return ts&&(ts.items.find(x=>x.name===itemBase(it))||ts.items.find(x=>x.name===it.name))||null}
+function plateCfgT(T,sec,it){const ti=plateTplItem(T,sec,it);return (ti&&ti.pcfg)||plateDef(it)}
+async function plateCfg(it){const sec=S.insp.sections.find(s=>s.items.includes(it));const T=S.insp._tpl||(await DB.all('templates')).find(x=>x.name===S.insp.templateName);return plateCfgT(T,sec,it)}
+/* The item's own age buttons: "Less than 1 year old", "At least 5 or more years old", "10+ Years"... -> [comment, years] */
+const plateAgeBtns=it=>(it.comments||[]).map(cm).map(c=>{const t=c.t||'';if(/less\s+th[ae]n\s+(1|one)\s+year/i.test(t))return [c,0];const m=t.match(/at\s+least\s+(\d+)(?:\s*\+|\s+or\s+more)?\s+years?/i)||t.match(/^\s*(\d+)\s*\+\s*years?\b/i);return m?[c,+m[1]]:null}).filter(Boolean);
+const plateYears=(y,m,ref)=>Math.floor(((ref.getFullYear()-y)*12+(ref.getMonth()+1-(m||6)))/12);
+const pNorm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+/* Turn what was read into button taps and data plate lines. Returns steps [{k, how, label, val, opt?, cmt?, add?}] */
+function platePlan(it,cfg,r,ref){const f=cfg.f||{},opts=matsOf(it),find=v=>v&&opts.find(x=>pNorm(x)===pNorm(v)),steps=[];
+  if(f.brand&&r.brand){const o=find(r.brand);steps.push(o?{k:'brand',how:'btn',label:'Manufacturer button',val:o,opt:o}:{k:'brand',how:'newbtn',label:'New manufacturer button',val:r.brand,opt:r.brand})}
+  if(f.age&&r.y){const yrs=plateYears(r.y,r.m,ref),B=plateAgeBtns(it),made=`${r.m?PLATE_MON[r.m-1]+' ':''}${r.y}`;let best=null;for(const [c,n] of B)if(n<=Math.max(0,yrs)&&(!best||n>best[1]))best=[c,n];
+    steps.push(best?{k:'age',how:'cmt',label:'Age button',val:best[0].t,cmt:best[0],note:`made ${made}, ${plateAge(r.y,r.m,ref)}`}:{k:'age',how:'line',label:'Age line',val:`${plateAge(r.y,r.m,ref).replace(/^about /,'About ')} (made ${made})`,row:'Age'})}
+  if(f.serial&&r.serial)steps.push({k:'serial',how:'line',label:'Serial line',val:r.serial,row:'Serial number'});
+  if(f.model&&r.model)steps.push({k:'model',how:'line',label:'Model line',val:r.model,row:'Model number'});
+  if(f.size&&r.size){const g=(r.size.match(/^(\d+)\s*gallons/)||[])[1],o=find(r.size)||(g&&find(g));steps.push(o?{k:'size',how:'btn',label:'Size button',val:o,opt:o}:{k:'size',how:'line',label:'Size line',val:r.size,row:'Size'})}
+  if(f.fuel&&r.fuel){const o=find(r.fuel)||(r.fuel==='LP gas'&&(find('Propane')||find('LP')||find('Gas')));steps.push(o?{k:'fuel',how:'btn',label:'Fuel button',val:o,opt:o}:{k:'fuel',how:'line',label:'Fuel line',val:r.fuel,row:'Fuel'})}
+  return steps}
+/* Data plate lines live in the item's material rows (id pl_*), so they print in Word and PDF like Material / type */
+function plateSetRow(it,k,name,val){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id==='pl_'+k);if(!row){row={id:'pl_'+k,name,opts:[]};it.mrows.push(row)}it.msel={...(it.msel||{}),['pl_'+k]:[val]}}
 /* The check-and-fix screen */
-async function plateDlg(it,file){const kind=plateKind(it)||'wh',ref=(S.insp&&S.insp.info&&/^\d{4}-\d\d-\d\d$/.test(S.insp.info.date||''))?new Date(S.insp.info.date+'T12:00'):new Date();
-  const blob=await shrinkImage(file),url=URL.createObjectURL(blob);let rot=0,raw='',touched=false;
-  const brands=[...new Set([...matsOf(it).filter(x=>!/^\d|unknown|uknown|electric|gas|oil|heat pump|on demand/i.test(x)),...PLATE_BRANDS.map(b=>b[0])])].sort((a,b)=>a.localeCompare(b));
-  const yrs=[];for(let y=ref.getFullYear();y>=1965;y--)yrs.push(y);
+async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&&S.insp.info&&/^\d{4}-\d\d-\d\d$/.test(S.insp.info.date||''))?new Date(S.insp.info.date+'T12:00'):new Date(),f=cfg.f||{};
+  const blob=await shrinkImage(file),url=URL.createObjectURL(blob);let rot=0,raw='';
+  const brands=[...new Set([...matsOf(it).filter(x=>!/^\d|unknown|uknown|electric|gas|oil|heat pump|on demand|propane|tankless/i.test(x)),...PLATE_BRANDS.map(b=>b[0])])].sort((a,b)=>a.localeCompare(b));
+  const yrs=[];for(let y=ref.getFullYear();y>=1965;y--)yrs.push(y);const hide=k=>f[k]?'':' style="display:none"';
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog plate" role="dialog" aria-modal="true" aria-label="Read data plate" style="max-width:560px;max-height:92vh;overflow:auto">
      <b>Data plate: ${esc(it.name)}</b>
      <div class="plimg"><img alt="Data plate photo" src="${url}"></div>
      <div class="plst" aria-live="polite"><span data-st>Getting the reader ready…</span><div class="prog"><i data-pg style="width:5%"></i></div></div>
-     <div class="grid2"><label class="f">Brand<input type="text" name="brand" list="plbr" autocomplete="off"><datalist id="plbr">${brands.map(b=>`<option value="${esc(b)}">`).join('')}</datalist></label>
-      <label class="f">Size<input type="text" name="size" placeholder="${kind==='wh'?'40 gallons':kind==='cool'?'3 ton':'80,000 BTU input'}"></label></div>
-     <label class="f">Model<input type="text" name="model" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-     <label class="f">Serial<input type="text" name="serial" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-     <div class="grid2"><label class="f">Month made<select name="m"><option value="0">Not known</option>${PLATE_MON.map((x,i)=>`<option value="${i+1}">${x}</option>`).join('')}</select></label>
+     <label class="f"${hide('brand')}>Manufacturer<input type="text" name="brand" list="plbr" autocomplete="off"><datalist id="plbr">${brands.map(b=>`<option value="${esc(b)}">`).join('')}</datalist></label>
+     <label class="f"${hide('serial')}>Serial number<input type="text" name="serial" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+     <label class="f"${hide('model')}>Model number<input type="text" name="model" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+     <div class="grid2"${f.age||f.brand||f.serial?'':' style="display:none"'}><label class="f">Month made<select name="m"><option value="0">Not known</option>${PLATE_MON.map((x,i)=>`<option value="${i+1}">${x}</option>`).join('')}</select></label>
       <label class="f">Year made<select name="y"><option value="0">Not known</option>${yrs.map(y=>`<option>${y}</option>`).join('')}</select></label></div>
      <div class="muted" data-age></div>
-     <label class="f">Fuel<input type="text" name="fuel" placeholder="Gas, Electric, LP gas"></label>
-     <label class="f">Comment to add (you can change it)<textarea name="cmt" rows="3"></textarea></label>
+     <div class="grid2"><label class="f"${hide('size')}>Size<input type="text" name="size" placeholder="${kind==='wh'?'40 gallons':kind==='cool'?'3 ton':'80,000 BTU input'}"></label><label class="f"${hide('fuel')}>Fuel<input type="text" name="fuel" placeholder="Gas, Electric, LP gas"></label></div>
+     <div class="plplan"><b>What will be tapped on ${esc(it.name)}</b><div data-plan class="muted">Nothing yet.</div></div>
      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="addph" checked style="width:auto"> Add the photo to this item</label>
      <details><summary class="muted" style="cursor:pointer">Text the reader saw</summary><pre data-raw style="white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto"></pre></details>
-     <div class="row plfoot" style="flex-wrap:wrap"><button type="button" class="btn" data-x="rot">&#8635; Turn photo, read again</button><span class="grow"></span><button type="button" class="btn" data-x="0">Cancel</button><button class="btn primary" data-x="1">Add to report</button></div></form>`;
+     <div class="row plfoot" style="flex-wrap:wrap"><button type="button" class="btn" data-x="rot">&#8635; Turn photo, read again</button><span class="grow"></span><button type="button" class="btn" data-x="0">Cancel</button><button class="btn primary" data-x="1">Tap these</button></div></form>`;
     document.body.appendChild(o);const F=o.querySelector('form'),E=F.elements,st=o.querySelector('[data-st]'),pg=o.querySelector('[data-pg]');
     const cur=()=>({brand:E.brand.value.trim(),model:E.model.value.trim().toUpperCase(),serial:E.serial.value.trim().toUpperCase(),y:+E.y.value,m:+E.m.value,size:E.size.value.trim(),fuel:E.fuel.value.trim()});
-    let how='';const upd=()=>{const r=cur();o.querySelector('[data-age]').textContent=r.y?`${r.m?PLATE_MON[r.m-1]+' ':''}${r.y}: ${plateAge(r.y,r.m,ref)} on the inspection date.${how?' '+how+'.':''}`:(r.serial&&r.brand?'Age not worked out from this serial. Pick the year if you know it.':'');if(!touched)E.cmt.value=plateComment(r,kind,ref)};
-    F.addEventListener('input',e=>{if(e.target.name==='cmt'){touched=true;return}if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,kind,ref);if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how}}if(['y','m'].includes(e.target.name))how='';upd()});
+    let how='';const ICON={btn:'&#9673;',newbtn:'&#10133;',cmt:'&#9673;',line:'&#9998;'};
+    const upd=()=>{const r=cur();o.querySelector('[data-age]').textContent=r.y?`${r.m?PLATE_MON[r.m-1]+' ':''}${r.y}: ${plateAge(r.y,r.m,ref)} on the inspection date.${how?' '+how+'.':''}`:(r.serial&&r.brand?'Age not worked out from this serial. Pick the year if you know it.':'');
+      const P=platePlan(it,cfg,r,ref);o.querySelector('[data-plan]').innerHTML=P.length?P.map(s=>`<div class="plstep"><span>${ICON[s.how]}</span><span><b>${esc(s.label)}:</b> ${esc(s.val)}${s.note?` <span class="muted">(${esc(s.note)})</span>`:''}${s.how==='newbtn'?' <span class="muted">(not on this item yet: it is added as a button here and in the template)</span>':''}${s.how==='line'&&s.k==='age'?' <span class="muted">(this item has no age buttons)</span>':''}</span></div>`).join(''):'Nothing found to tap yet. Fix the fields above, or Cancel.'};
+    F.addEventListener('input',e=>{if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,kind,ref);if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how}}if(['y','m'].includes(e.target.name))how='';upd()});
     F.addEventListener('change',upd);
     const score=r=>(r.brand?1:0)+(r.model?1:0)+(r.serial?2:0)+(r.y?1:0);
     const run=async auto=>{st.textContent='Reading the plate…';pg.style.width='10%';
@@ -4388,22 +4413,38 @@ async function plateDlg(it,file){const kind=plateKind(it)||'wh',ref=(S.insp&&S.i
         if(auto&&score(r)<3)for(const t of [90,270,180]){st.textContent='Turning the photo and trying again…';const x=await OCR.read(await plateCanvas(blob,t),prog),rr=plateParse(x,kind,ref);if(score(rr)>score(r)){r=rr;raw=x;rot=t}if(score(r)>=4)break}
         o.querySelector('.plimg img').style.transform=`rotate(${rot}deg)`;
         o.querySelector('[data-raw]').textContent=raw||'(no text found)';
-        const b=r.brand&&brands.find(x=>x.toLowerCase()===r.brand.toLowerCase().replace(/\./g,'').replace(/^ao /,'a.o. '))||r.brand;
+        const b=r.brand&&(brands.find(x=>pNorm(x)===pNorm(r.brand))||r.brand);
         if(b)E.brand.value=b;if(r.model)E.model.value=r.model;if(r.serial)E.serial.value=r.serial;if(r.y){E.y.value=r.y;E.m.value=r.m||0}if(r.size)E.size.value=r.size;if(r.fuel)E.fuel.value=r.fuel;how=r.how||'';
-        const got=[r.brand&&'brand',r.model&&'model',r.serial&&'serial',r.y&&'age'].filter(Boolean);
-        st.textContent=got.length?`Found ${got.join(', ')}. Check each one against the photo and fix anything wrong.`:'Could not read the plate. Try "Turn photo", get closer with less glare, or type it in.';pg.style.width='100%';upd()}
+        const want=PLATE_F.map(x=>x[0]).filter(k=>f[k]),got=want.filter(k=>k==='age'?r.y:r[k]),lbl={brand:'manufacturer',age:'age',serial:'serial',model:'model',size:'size',fuel:'fuel'};
+        st.textContent=got.length?`Found ${got.map(k=>lbl[k]).join(', ')}${got.length<want.length?`; not ${want.filter(k=>!got.includes(k)).map(k=>lbl[k]).join(', ')}`:''}. Check each against the photo.`:'Could not read the plate. Try "Turn photo", get closer with less glare, or type it in.';pg.style.width='100%';upd()}
       catch(e){st.textContent=(e&&e.message)||'The reader did not work on this device. Type the details in.';pg.style.width='0'}};
     const close=v=>{o.remove();URL.revokeObjectURL(url);res(v)};
     o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||b.dataset.x==='1')return;e.preventDefault();if(b.dataset.x==='rot'){rot=(rot+90)%360;run();return}if(b.dataset.x==='0')close(null)});
-    F.addEventListener('submit',e=>{e.preventDefault();close({...cur(),cmt:E.cmt.value.trim(),addph:E.addph.checked,blob})});
+    F.addEventListener('submit',e=>{e.preventDefault();close({steps:platePlan(it,cfg,cur(),ref),addph:E.addph.checked,blob})});
     upd();run(true)})}
-/* Put what was confirmed into the item: comment, photo, brand and fuel in its materials */
+/* Tap the buttons: manufacturer/size/fuel material buttons, the age comment, and data plate lines for serial and model */
 async function plateApply(it,r){if(!r)return;
   if(r.addph){const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});it.photos.push(id)}
-  if(r.cmt){it.picked=it.picked||[];dropAuto(it);it.picked.push({id:uid(),text:r.cmt,color:'',hl:''})}
-  const opts=matsOf(it),pick=v=>{if(!v)return;const o=opts.find(x=>x.toLowerCase().replace(/[^a-z0-9]/g,'')===v.toLowerCase().replace(/[^a-z0-9]/g,''));if(o){it.mat=it.mat||[];if(!it.mat.includes(o))it.mat.push(o)}};
-  pick(r.brand);pick(r.fuel==='LP gas'?'Gas':r.fuel);const gal=(r.size.match(/^(\d+) gallons/)||[])[1];if(gal)pick(gal);
-  if(!it.rating)it.rating='';await saveInsp();toast('Data plate added to '+it.name)}
+  it.mat=it.mat||[];const newOpts=[];
+  for(const s of r.steps){
+    if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
+    else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text));if(!s.cmt.def)dropAuto(it);
+      it.picked.push({id:uid(),text:s.cmt.t,...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
+    else if(s.how==='line')plateSetRow(it,s.k,s.row,s.val)}
+  /* A new manufacturer button goes into the template too, so it is there next time */
+  if(newOpts.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(ti){ti.mats=[...new Set([...(ti.mats||MATS[ti.name]||[]),...newOpts])];return true}};
+    add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections))await DB.put('templates',t)}
+  await saveInsp();toast(`${r.steps.length} thing${r.steps.length===1?'':'s'} filled in on ${it.name}`)}
+/* Data plate lines on screen: editable, with a remove button */
+function plateLinesHTML(it){const R=mrowsOf(it).filter(x=>String(x.id).startsWith('pl_'));if(!R.length)return '';
+  return `<div class="pllines">${R.map(x=>`<label class="pll"><span>${esc(x.name)}</span><input type="text" data-plrow="${it.id}:${x.id}" value="${esc(((it.msel||{})[x.id]||[])[0]||'')}" spellcheck="false"><button type="button" class="mini" data-a="plrowdel" data-item="${it.id}" data-r="${x.id}" aria-label="Remove ${esc(x.name)}">&times;</button></label>`).join('')}</div>`}
+/* Template editor: which data plate fields this item pulls */
+function plateTplHTML(it,si,ii){const c=it.pcfg||plateDef(it),f=c.f||{};
+  return `<div class="tmrow"><b style="font-size:13px">&#128269; Data plate reader</b>
+   <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-tpcfg="${si}:${ii}:on" ${c.on?'checked':''} style="width:auto;flex:none"> Show "Read data plate" on this item</label>
+   ${c.on?`<div class="muted" style="font-size:13px">Pull these from the plate:</div><div class="qchips">${PLATE_F.map(([k,l])=>`<label class="qchip${f[k]?' on':''}" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-tpcfg="${si}:${ii}:${k}" ${f[k]?'checked':''} style="width:auto;flex:none">${esc(l)}</label>`).join('')}</div>
+   <div class="muted" style="font-size:13px">Manufacturer, size and fuel tap this item's material buttons (a missing manufacturer is added as a new button). Age taps the matching age comment (for example "At least 5 or more years old"). Serial and model have no buttons, so they go on their own line under the item, like Material / type, and print in the report.</div>`:''}</div>`}
+
 
 /* ---------- In-app camera: take several photos in a row ---------- */
 async function openCamera(it){
@@ -5061,6 +5102,7 @@ $app.addEventListener('click',async e=>{
   case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v;it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
   case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v;it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];await saveInsp();
     if((it.comments||[]).some(c=>c.mg)){await rerender();break}const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
+  case 'plrowdel':{const it=findItem(b.dataset.item),rid=b.dataset.r;if(!it)break;it.mrows=mrowsOf(it).filter(x=>x.id!==rid);if(it.msel)delete it.msel[rid];await saveInsp();const y=scrollY;await render();scrollTo(0,y);break}
   case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;
     if(!(row.opts||[]).includes(v))row.opts=[...(row.opts||[]),v];it.msel=it.msel||{};it.msel[rid]=[...new Set([...(it.msel[rid]||[]),v])];
     const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const tr=ti&&mrowsOf(ti).find(x=>x.id===rid);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
@@ -5389,6 +5431,7 @@ $app.addEventListener('change',e=>{const t=e.target;if(t.dataset.rtefont===undef
   if(!ed||!f){if(f)toast('Select some words first');return}try{document.execCommand('styleWithCSS',false,true)}catch(x){}document.execCommand('fontName',false,f);rteSave(ed)},true);
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.rteed){rteSave(t);return}
+  if(d.plrow!==undefined){const [iid,rid]=d.plrow.split(':'),it=findItem(iid);if(it){it.msel={...(it.msel||{}),[rid]:t.value.trim()?[t.value.trim()]:[]};saveInspSoon()}return}
   if(d.docf!==undefined){const x=(S.insp.docs||[])[+d.ix];if(x){x[d.docf]=t.value;saveInspSoon()}return}
   if(d.dzt!==undefined){const D=designFrom(S.tpl);D[d.dzt]=t.value;S.tpl.design=D;return}
   if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(agText(S.agIds||['std']),S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
@@ -5467,7 +5510,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
     sec[t.dataset.k||'hphoto']=id;await rerender();t.value='';toast('Header photo added. Tap Save template to keep it.');return}
   if(t.dataset.cover!==undefined&&t.files.length){const blob=await shrinkImage(t.files[0],1600,0.8);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();await rerender();toast('Cover photo set');return}
-  if(t.dataset.plate&&t.files.length){const it=findItem(t.dataset.plate),f=t.files[0];t.value='';const r=await plateDlg(it,f);if(r){await plateApply(it,r);const y=scrollY;await render();scrollTo(0,y)}return}
+  if(t.dataset.plate&&t.files.length){const it=findItem(t.dataset.plate),f=t.files[0];t.value='';const r=await plateDlg(it,f,await plateCfg(it));if(r){await plateApply(it,r);const y=scrollY;await render();scrollTo(0,y)}return}
   if(t.dataset.photo&&t.files.length){const it=findItem(t.dataset.photo);if(t.files.length>1)toast(`Adding ${t.files.length} photos…`);
     for(const f of t.files){const blob=await shrinkImage(f);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});it.photos.push(id)}
     await saveInsp();const y=scrollY;await render();scrollTo(0,y);}
