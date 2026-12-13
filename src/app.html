@@ -222,6 +222,17 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tplitem{display:flex;gap:6px;align-items:center}
 .tplitem input{flex:1}
 .mini{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;width:36px;height:36px;font-size:15px;cursor:pointer;flex:none}
+.mvdlg{max-height:88vh;max-height:88dvh;gap:10px}
+.mvbody{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:auto}
+.mvdlg .mvlist{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
+.mvdlg>.mvlist{flex:1}
+.mvit{display:flex;align-items:center;gap:8px;text-align:left;min-height:44px;width:100%}.mvit.here{border-style:dashed}
+.mvgrp{border:1px solid var(--line);border-radius:10px;padding:0 8px}.mvgrp>summary{padding:11px 4px;font-weight:700;cursor:pointer}.mvgrp[open]{padding-bottom:8px}.mvgrp .mvit{margin-top:6px}
+.mvsec{font-size:12.5px;color:var(--ink-2);margin:4px 0 -2px 2px}
+.mvafter{text-align:left}.mvafter span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mvpick{display:flex;flex-direction:column;gap:4px;max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.mvck{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;font-size:15px;cursor:pointer}.mvck input{width:22px;height:22px;flex:none;margin-top:1px}
+.mvck span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .overlay{position:fixed;inset:0;background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
@@ -3136,6 +3147,56 @@ async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobI
 function moveDlg(title,names,from){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<div class="dialog"><b>Move “${esc(title)}”</b><div class="muted">Pick where it goes.</div><div style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto">${[from?'<button type="button" class="btn" data-to="0">To the top</button>':'',...names.map((n,i)=>i===from||i===from-1?'':`<button type="button" class="btn" data-to="${i+1}" style="text-align:left">After ${esc(n)}</button>`)].join('')}</div><button type="button" class="btn" data-mvx>Cancel</button></div>`;
   document.body.appendChild(o);o.addEventListener('click',e=>{const t=e.target.closest('[data-to],[data-mvx]');if(!t&&e.target!==o)return;o.remove();res(t&&t.dataset.to!=null?+t.dataset.to:null)})})}
+/* Move comments (Edit templates, Jacob 2026-12-13): step 1 pick which comments (one or several) and the destination item, in this item or any
+   other item of any section (with search); step 2 pick the spot in that item. "Keep a copy here too" copies instead of moving. */
+function cmtMoveDlg(si,ii,ci){const T=S.tpl,src=T.sections[si].items[ii],txt=c=>cm(c).t||'(empty comment)';
+  const st={sel:new Set([ci]),more:false,q:'',copy:false,dest:null,open:new Set([si])};
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const d=document.createElement('div');d.className='dialog mvdlg';o.appendChild(d);
+  const n=()=>st.sel.size,what=()=>n()===1?`“${esc(txt(src.comments[[...st.sel][0]]).slice(0,60))}${txt(src.comments[[...st.sel][0]]).length>60?'…':''}”`:`${n()} comments`;
+  const itemBtn=(s2,i2)=>{const it=T.sections[s2].items[i2],same=s2===si&&i2===ii;return `<button type="button" class="btn mvit${same?' here':''}" data-dest="${s2}:${i2}"><span class="grow">${esc(it.name||'Unnamed item')}${same?' <span class="muted">(this item)</span>':''}</span><span class="muted">${(it.comments||[]).length}</span></button>`};
+  const step1=()=>{const q=st.q.trim().toLowerCase();let list;
+    if(q){const hits=[];T.sections.forEach((s,s2)=>s.items.forEach((it,i2)=>{if((it.name||'').toLowerCase().includes(q)||(s.name||'').toLowerCase().includes(q))hits.push(`<div class="mvsec">${esc(s.name)}</div>`+itemBtn(s2,i2))}));list=hits.join('')||'<div class="muted">No item matches.</div>'}
+    else list=T.sections.map((s,s2)=>`<details class="mvgrp" data-s="${s2}"${st.open.has(s2)?' open':''}><summary>${esc(s.name||'Unnamed section')}${s2===si?' <span class="muted">(this section)</span>':''} <span class="muted">· ${s.items.length}</span></summary>${s.items.map((_,i2)=>itemBtn(s2,i2)).join('')}</details>`).join('');
+    d.innerHTML=`<b>Move ${what()}</b>
+    <div class="mvbody">
+     <button type="button" class="btn small" data-more>${st.more?'&#9652; Done picking':'&#9745; Pick more comments'} (${n()} picked)</button>
+     ${st.more?`<div class="mvpick">${src.comments.map((c,k)=>`<label class="mvck"><input type="checkbox" data-ck="${k}"${st.sel.has(k)?' checked':''}><span>${esc(txt(c))}</span></label>`).join('')}</div>`:''}
+     <div class="muted">Where should ${n()===1?'it':'they'} go?</div>
+     <button type="button" class="btn mvit" data-dest="${si}:${ii}"><span class="grow">&#8645; Keep in ${esc(src.name||'this item')}, change the order</span></button>
+     <input type="search" data-mvq placeholder="Find an item or section…" value="${esc(st.q)}" aria-label="Find an item or section">
+     <div class="mvlist">${list}</div></div>
+    <label class="mvck"><input type="checkbox" data-copy${st.copy?' checked':''}><span>Keep a copy here too (copy instead of move)</span></label>
+    <button type="button" class="btn" data-mvx>Cancel</button>`};
+  const step2=()=>{const [s2,i2]=st.dest,dst=T.sections[s2].items[i2],same=dst===src,rest=(dst.comments||[]).map((c,k)=>[c,k]).filter(([,k])=>!(same&&!st.copy&&st.sel.has(k)));
+    d.innerHTML=`<b>Where in ${esc(dst.name||'this item')}?</b><div class="muted">${esc(T.sections[s2].name)} › ${esc(dst.name||'')} · ${st.copy?'copying':'moving'} ${n()===1?'1 comment':n()+' comments'}</div>
+    <div class="mvlist">${rest.length?`<button type="button" class="btn" data-to="0">At the top</button>`:''}<button type="button" class="btn primary" data-to="${rest.length}">${rest.length?'At the bottom':'Put it here'}</button>
+     ${rest.map(([c],k)=>k===rest.length-1?'':`<button type="button" class="btn mvafter" data-to="${k+1}"><span>After: ${esc(txt(c))}</span></button>`).join('')}</div>
+    <div class="row"><button type="button" class="btn grow" data-back>&#8592; Back</button><button type="button" class="btn grow" data-mvx>Cancel</button></div>`;
+    const sc=d.querySelector('.mvlist');if(sc)sc.scrollTop=0};
+  const draw=()=>st.dest?step2():step1();
+  const done=()=>{o.remove();res(null)};
+  o.addEventListener('click',e=>{if(e.target===o)return done();const t=e.target.closest('button,[data-ck],[data-copy]');if(!t)return;
+    if(t.matches('[data-mvx]'))return done();
+    if(t.matches('[data-more]')){st.more=!st.more;return draw()}
+    if(t.matches('[data-ck]')){const k=+t.dataset.ck;if(t.checked)st.sel.add(k);else st.sel.delete(k);if(!st.sel.size){st.sel.add(k);t.checked=true}const y=d.querySelector('.mvpick').scrollTop;draw();d.querySelector('.mvpick').scrollTop=y;return}
+    if(t.matches('[data-copy]')){st.copy=t.checked;return}
+    if(t.matches('[data-dest]')){st.dest=t.dataset.dest.split(':').map(Number);return draw()}
+    if(t.matches('[data-back]')){st.dest=null;return draw()}
+    if(t.matches('[data-to]')){o.remove();res({dest:st.dest,to:+t.dataset.to,sel:[...st.sel].sort((a,b)=>a-b),copy:st.copy})}});
+  o.addEventListener('toggle',e=>{const g=e.target.closest&&e.target.closest('.mvgrp');if(g){const s2=+g.dataset.s;if(g.open)st.open.add(s2);else st.open.delete(s2)}},true);
+  o.addEventListener('input',e=>{if(e.target.matches('[data-mvq]')){st.q=e.target.value;step1();const i=d.querySelector('[data-mvq]');i.focus();i.setSelectionRange(st.q.length,st.q.length)}});
+  draw();document.body.appendChild(o)})}
+async function cmtMove(k){const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,src=T.sections[si].items[ii];
+  const r=await cmtMoveDlg(si,ii,ci);if(!r)return;const dst=T.sections[r.dest[0]].items[r.dest[1]],same=dst===src;
+  src.comments=src.comments.map(cm);dst.comments=(dst.comments||[]).map(cm);
+  let moving=r.sel.map(k2=>({...src.comments[k2]}));
+  if(!same){moving=moving.map(c=>{const x={...c};delete x.mg;if(dst.comments.some(y=>y.def))delete x.def;return x})}
+  if(r.copy)moving=moving.map(c=>{const x={...c,uses:0};delete x.def;return x});
+  if(!r.copy)for(const k2 of [...r.sel].reverse())src.comments.splice(k2,1);
+  const list=dst.comments;list.splice(Math.min(r.to,list.length),0,...moving);
+  await rerender();
+  const nm=moving.length===1?'1 comment':moving.length+' comments';
+  toast(same&&!r.copy?`Moved ${nm}. Tap Save template to keep it.`:`${r.copy?'Copied':'Moved'} ${nm} to ${T.sections[r.dest[0]].name} › ${dst.name}. Tap Save template to keep it.`)}
 const moveIn=(a,from,to)=>{const x=a.splice(from,1)[0];if(to>from)to--;a.splice(to,0,x);return a};
 /* Each kind of list: the array, a name for each entry, which entry the button is on, and how to save */
 function mvList(k,ds){const T=S.tpl;
@@ -5372,7 +5433,7 @@ $app.addEventListener('click',async e=>{
     if(!(await ask(`Start a re-inspection of ${old.info.address||'this property'}? It lists the ${n.sections.reduce((k,s)=>k+s.items.length,0)} Defect and Maintenance items from this report, with the same client.`,'Start',false)))break;
     await DB.put('inspections',n);S.insp=await DB.get('inspections',n.id);S.stack=[{view:'home'}];S.view='insp';S.sec=0;render();toast('Re-inspection started');break}
   case 'secnp':{const D=designFrom(S.tpl);D.np={...(D.np||{}),[b.dataset.n]:b.dataset.v==='1'};S.tpl.design=D;OPEN.add('dzflow');await rerender();break}
-  case 'flup':case 'tmrup':case 'mv':{const k=a==='mv'?b.dataset.mvk:a,L=mvList(k,b.dataset);if(!L)break;const n=L.a.length,ix=L.ix;let to;
+  case 'flup':case 'tmrup':case 'mv':{const k=a==='mv'?b.dataset.mvk:a;if(k==='tcup'&&b.dataset.dir==='to'){await cmtMove(b.dataset.k);break}const L=mvList(k,b.dataset);if(!L)break;const n=L.a.length,ix=L.ix;let to;
     if(a==='flup'||a==='tmrup')to=ix-1;else if(b.dataset.dir==='1')to=ix+2;else{to=await moveDlg(L.nm(L.a[ix]),L.a.map(L.nm),ix);if(to==null)break}
     if(a==='flup'||a==='tmrup'){if(ix<=0)break;moveIn(L.a,ix,ix-1)}else{if(to<0||to>n||(b.dataset.dir==='1'&&ix>=n-1))break;moveIn(L.a,ix,to)}
     await L.save();break}
