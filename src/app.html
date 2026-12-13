@@ -100,6 +100,16 @@ textarea{min-height:70px;resize:vertical}
 @media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
 .chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
 .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
+/* How a picked comment is marked in the comment list (Jacob 2026-12-13), per device: data-selsty on <html>.
+   None of these touch the background, so each comment's own highlight color stays visible. */
+:root[data-selsty="ring"] .chip.on,:root[data-selsty="dim"] .chip.on,:root[data-selsty="box"] .chip.on{box-shadow:0 0 0 3px var(--accent);border-color:var(--accent)}
+:root[data-selsty="ring"] .chip.on::before,:root[data-selsty="dim"] .chip.on::before{content:"\2713";display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:700 14px/1 system-ui,sans-serif;margin-right:7px;vertical-align:-4px;text-decoration:none}
+:root[data-selsty="box"] .chip[aria-pressed]{display:flex;align-items:flex-start;gap:9px}
+:root[data-selsty="box"] .chip[aria-pressed]>.uses{order:9;margin-left:auto}
+:root[data-selsty="box"] .chip[aria-pressed]::before{content:"";flex:none;width:22px;height:22px;border:2px solid var(--ink-2);border-radius:5px;background:var(--surface);box-sizing:border-box;margin-top:-1px;font:800 15px/18px system-ui,sans-serif;text-align:center;color:var(--accent-ink)}
+:root[data-selsty="box"] .chip.on::before{content:"\2713";background:var(--accent);border-color:var(--accent)}
+:root[data-selsty="dim"] .chips:has(>.chip.on) .chip[aria-pressed]:not(.on),:root[data-selsty="dim"] .cgoff:has(.chip.on) .chip[aria-pressed]:not(.on){opacity:.45}
+:root[data-selsty="dim"] .chips:has(>.chip.on) .chip[aria-pressed]:not(.on):hover{opacity:.8}
 .picked{display:flex;flex-direction:column;gap:18px;margin-top:14px}
 details.tcrow{display:block!important;margin-top:2px}details.tcrow>summary{width:100%}.tcrow>summary{font-size:13.5px;font-weight:700;color:var(--accent)}.tcsub{font-size:12px;font-weight:700;color:var(--ink-2);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.03em}
 .tmrow{border:1px dashed var(--line);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:6px;margin:6px 0}
@@ -327,8 +337,11 @@ const THEMES=[['blue','Blue','#1f5fa8','#16324f'],['green','Green','#2e7d4f','#1
 const hx=h=>{h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16))},xh=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join(''),mixC=(c,t,k)=>{const a=hx(c),b=hx(t);return xh(a.map((v,i)=>v+(b[i]-v)*k))};
 const uiMode=()=>{try{return localStorage.getItem('fi_'+'uimode')||'auto'}catch(e){return 'auto'}},uiTheme=()=>{try{return localStorage.getItem('fi_'+'uitheme')||'blue'}catch(e){return 'blue'}};
 const themeCols=()=>{const t=uiTheme(),p=THEMES.find(x=>x[0]===t);if(p)return {a:p[2],b:p[3]};if(/^#[0-9a-f]{6}$/i.test(t))return {a:t,b:mixC(t,'#000000',.6)};return {a:THEMES[0][2],b:THEMES[0][3]}};
+/* Picked-comment look in the comment list, per device (Jacob 2026-12-13) */
+const SELSTY=[['ring','Check + ring','A check mark and a thick ring around it'],['box','Check boxes','A box beside every comment, checked when picked'],['dim','Fade the rest','Check + ring, and the comments you did not pick fade out'],['bar','Thin bar (old)','A thin blue bar on the left, as before']];
+const selSty=()=>{const v=(()=>{try{return localStorage.getItem('fi_'+'selsty')}catch(e){return null}})();return SELSTY.some(x=>x[0]===v)?v:'ring'};
 const cmtTrue=()=>{try{return localStorage.getItem('fi_'+'cmttrue')!=='0'}catch(e){return true}};
-const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute('data-cmtc',cmtTrue()?'true':'soft');if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m);
+const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute('data-cmtc',cmtTrue()?'true':'soft');r.setAttribute('data-selsty',selSty());if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m);
   const {a,b}=themeCols(),da=mixC(a,'#ffffff',.38),db=mixC(a,'#000000',.78),dk=`--accent:${da};--accent-ink:#0b1622;--bar:${db}`;
   let el=document.getElementById('uitheme');if(!el){el=document.createElement('style');el.id='uitheme';document.head.appendChild(el)}
   el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}`;
@@ -2156,7 +2169,10 @@ async function vMenu(){return topbar('More')+`<main>
    <b style="margin-top:6px">Times-used count (1×, 2×, 3×) on comments</b><div class="row">
    <button class="btn grow ${showUses()?'primary':''}" data-a="cuses" data-v="1">Show</button>
    <button class="btn grow ${showUses()?'':'primary'}" data-a="cuses" data-v="0">Hide</button></div>
-   <div class="muted">The count still keeps track either way, so "Most used first" keeps working. This setting is for this device only.</div></div>
+   <div class="muted">The count still keeps track either way, so "Most used first" keeps working. This setting is for this device only.</div>
+   <b style="margin-top:6px">How picked comments are marked</b><div class="seg selsty">${SELSTY.map(([k,l])=>`<button type="button" class="${selSty()===k?'on':''}" data-a="selsty" data-v="${k}">${l}</button>`).join('')}</div>
+   <div class="muted">${esc((SELSTY.find(x=>x[0]===selSty())||[])[2]||'')}. Your comment highlight colors stay the same. This device only.</div>
+   <div class="chips" style="margin-top:6px"><button type="button" class="chip on" aria-pressed="true" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: picked comment</button><button type="button" class="chip" aria-pressed="false" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: not picked</button></div></div>
   ${SYNC_MENU||Sync.on()?`<button class="btn block" data-a="sync">Sync phone and PC (Google Drive)${Sync.on()?' · On':''}</button>`:''}
   <div class="card"><b>App colors</b><div class="muted">Changes the app's colors on this device. Reports are not affected.</div>
    <div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button type="button" class="${uiMode()===k?'on':''}" data-a="uimode" data-v="${k}">${l}</button>`).join('')}</div>
@@ -5305,6 +5321,7 @@ $app.addEventListener('click',async e=>{
     try{await Sync.connect();toast('Google Drive connected');render();Sync.run()}catch(e){toast(e.message)}break}
   case 'syncnow':NET.forceNow();if(!Sync.token()){try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
+  case 'selsty':localSet('selsty',b.dataset.v);applyTheme();await rerender();break;
   case 'cuses':localSet('showuses',b.dataset.v);render();toast(b.dataset.v==='1'?'Times-used count shown on comments':'Times-used count hidden');break;
   case 'corder':localSet('cmtorder',b.dataset.v);render();toast(b.dataset.v==='used'?'Most used comments will show first':'Comments will follow your template order');break;
   case 'tdefsty':{OPEN.add('tlbl');const r=await styleDialog(S.tpl.defStyle||{},{title:'Default comments style',text:'All ★ default comments in this template use this style.'});if(!r)break;S.tpl.defStyle=r;let n=0;
