@@ -1709,7 +1709,7 @@ const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v)});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
-const DESIGN0={runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
+const DESIGN0={runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
@@ -1792,6 +1792,9 @@ const headPid=(s,D)=>s.hphoto===false?null:s.hphoto||(D.hp&&D.hp[baseName(s)])||
 const headPids=(s,D)=>{const off=s.hphoto===false,b=baseName(s);return {l:off?null:(D.hpl&&D.hpl[b])||null,c:headPid(s,D),r:off?null:(D.hpr&&D.hpr[b])||null}};
 const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
 const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
+/* Section photos together (Jacob 2026-12-13, template setting D.secPh, off by default): item photos print in one grid after the
+   section's text instead of under each item. With the Summary on, photos of items in the Summary stay under their own comments. */
+const keepPh=(it,D)=>!D.secPh||!!(D.summary&&!D._re&&['D','M'].includes(kindOf(it))&&inSum(it));
 const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||anyMat(it);
 function bandHTML(text,D,h,sec){h=h||D.secHead||H0;if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
   if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
@@ -1817,7 +1820,7 @@ async function sectionHTML(s,D){
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}${(await Promise.all(alp.map(async x=>`<div style="text-align:${x.align};margin:6px 0"><figure style="display:inline-block;margin:0;max-width:${Math.round(100/PHOTO[D.photo].per)}%;text-align:center"><img src="${await photoURL(x.pid)}" alt="" style="max-width:100%"><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure></div>`))).join('')}</div>`}
   const take=async k=>{const l=G[k];delete G[k];return mk(l)};
   const DI={...D,itemHead:itemHS(s,D)};
-  let items='';for(const it of s.items){items+=await take('before:'+it.name)+await take('before:'+itemBase(it));const shown=D.unrated||hasContent(it);let ih='';if(shown){const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));ih=itemHTML(it,DI,urls)}
+  const secG=[];let items='';for(const it of s.items){items+=await take('before:'+it.name)+await take('before:'+itemBase(it));const shown=D.unrated||hasContent(it);let ih='';const kp=keepPh(it,D);if(!kp)for(const p of it.photos||[])secG.push(await photoURL(p));if(shown){const urls=[];if(kp)for(const p of it.photos||[])urls.push(await photoURL(p));ih=itemHTML(it,DI,urls)}
     /* Always-in-report comments right after an item sit tight under it; the item's divider moves below them (Jacob 2026-12-09, option A) */
     let aft=await take('after:'+it.name)+await take('after:'+itemBase(it));
     if(aft&&ih){const LN='border-bottom:1px solid #d5dbe2;padding-bottom:4px',had=ih.startsWith(`<div class="ritem" style="${LN}">`);
@@ -1829,7 +1832,8 @@ async function sectionHTML(s,D){
   if(HP.l||HP.r){const im=async(pid,al)=>`<div style="flex:1;min-width:0;text-align:${al}">${pid?`<img alt="" src="${await photoURL(pid)}" style="max-width:100%;max-height:${hz.h}px;border-radius:4px">`:''}</div>`;
     head=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 6px">${await im(HP.l,'left')}${await im(HP.c,'center')}${await im(HP.r,'right')}</div>`}
   else if(HP.c)head=`<div style="text-align:center;margin:0 0 6px"><img alt="" src="${await photoURL(HP.c)}" style="max-width:${Math.round(hz.w/6.4)}%;max-height:${hz.h}px;border-radius:4px"></div>`;
-  return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot}
+  const sg=secG.length?`<div class="rgrid rsecph" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr));margin-top:10px">${secG.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
+  return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot+sg}
 /* Sample photo for the layout preview */
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
 function vDesign(){const t=S.tpl,D=designFrom(t);
@@ -1837,7 +1841,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
   const sample={name:'Roof covering',rating:'',mat:['Architectural shingle'],picked:[{text:'Lifted, creased or missing shingles noted. Recommend repair by a licensed roofer.',color:'red',hl:''},{text:'Recommend further evaluation by a qualified roofing contractor.',color:'red',hl:'yellow',b:true}],notes:'South slope, above the garage.',photos:[]};
   const sample2={name:'Gutters & downspouts',rating:'',mat:['Aluminum'],picked:[{text:'Functional at the time of inspection.',color:'green',hl:''}],notes:'',photos:[]};
   const refs=`<div class="ritem"><p style="margin:4px 0">Having exterior lights on at night helps to prevent trip hazards, improves security, and helps to brighten up the home.</p></div>`;
-  const items=itemHTML(sample,D,[SAMPLE_PH,SAMPLE_PH,SAMPLE_PH])+itemHTML(sample2,D,[SAMPLE_PH]);
+  const items=D.secPh?itemHTML(sample,D,[])+itemHTML(sample2,D,[])+`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr));margin-top:10px">${[1,2,3,4].map(()=>`<img src="${SAMPLE_PH}" alt="">`).join('')}</div>`:itemHTML(sample,D,[SAMPLE_PH,SAMPLE_PH,SAMPLE_PH])+itemHTML(sample2,D,[SAMPLE_PH]);
   return topbar('Report design & layout',t.name)+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Applies to every report made from this template, including inspections already started. Changes show in the preview right away.</div>
   <div class="card"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button></div></div>
@@ -1877,7 +1881,9 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Default comment style (for comments without their own color)</div>
    <button class="stylebtn" style="${styleCSS({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU})};align-self:flex-start" data-a="dzstyle">Aa Default comment style</button></div>
   <div class="card"><b>Photos</b><div class="muted">Photo size in the report</div>${seg('photo',Object.entries(PHOTO).map(([k,v])=>[k,`${v.label}<small>${v.sub}</small>`]))}
-   ${seg('beside',[['false','Photos below text'],['true','Photos beside text']])}</div>
+   ${seg('beside',[['false','Photos below text'],['true','Photos beside text']])}
+   <div class="muted" style="margin-top:6px">Where item photos print</div>${seg('secPh',[['false','Under each item'],['true','Together at the end of the section']])}
+   ${D.secPh?`<div class="muted">All of a section's photos print in one grid after its text${D.summary?'. Items in the Summary keep their photos under their own comments':''}.</div>`:''}</div>
   <div class="card"><b>Comments and the item heading</b><div class="muted">Beside saves space: the first comment starts on the heading line and wraps under it.</div>${seg('runin',[['false','Comment under the heading'],['true','Comment beside the heading']])}</div>
   <div class="card"><b>Layout of each item</b><div class="muted">Order things print in. Use ↑ to move a part up.</div>
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
@@ -4753,8 +4759,8 @@ async function exportWord(insp){
       if(phs.length)body.push(...await photoGrid(phs));
     }else{
     const take=async (k,tight)=>{const l=G[k];delete G[k];const o=await refBlock(l||[]);if(tight&&o.length)o.shift();return o};
-    body.push(...await take('top',true));
-    for(const it of s.items){
+    body.push(...await take('top',true));const secG=[];
+    for(const it of s.items){const kp=keepPh(it,D),iph=kp?(it.photos||[]):[];if(!kp)secG.push(...(it.photos||[]));
       body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
       if(D.unrated||hasContent(it)){
       const r=RMAP[it.rating],RI=runIn(it,D);
@@ -4767,11 +4773,11 @@ async function exportWord(insp){
         mat:()=>matBlocks(it,(it.picked||[]).filter(p=>p!==RI)).blocks.flatMap(b=>[b.line?new Paragraph({spacing:{after:b.list.length?40:80},keepNext:!!b.list.length,children:[new TextRun({text:b.line.n+': ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:b.line.v.join(', '),size:Z(20)})]}):new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:b.head,bold:true,size:Z(21)})]}),...b.list.map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}))]),
         cmt:()=>matBlocks(it,(it.picked||[]).filter(p=>p!==RI)).rest.map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]})),
         notes:()=>lines(it.notes),
-        photos:async()=>await photoGrid(it.photos||[])};
-      if(D.beside&&(it.photos||[]).length){
+        photos:async()=>await photoGrid(iph)};
+      if(D.beside&&iph.length){
         for(const k of D.order)if(k==='head'||k==='mat')body.push(...B[k]());
         const left=[];for(const k of D.order)if(k==='cmt'||k==='notes')left.push(...B[k]());
-        const right=[];for(const pid of it.photos){const ph=await DB.get('photos',pid);if(ph)right.push(new Paragraph({spacing:{after:80},alignment:AlignmentType.CENTER,children:[await fit(ph.blob,250,200)]}))}
+        const right=[];for(const pid of iph){const ph=await DB.get('photos',pid);if(ph)right.push(new Paragraph({spacing:{after:80},alignment:AlignmentType.CENTER,children:[await fit(ph.blob,250,200)]}))}
         body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[
           new TableCell({width:{size:58,type:WidthType.PERCENTAGE},margins:{right:160},children:left.length?left:[new Paragraph('')]}),
           new TableCell({width:{size:42,type:WidthType.PERCENTAGE},children:right})]})]}),new Paragraph({spacing:{after:80},children:[]}));
@@ -4780,6 +4786,7 @@ async function exportWord(insp){
       {const sh=D.unrated||hasContent(it);body.push(...await take('after:'+it.name,sh),...await take('after:'+itemBase(it),sh))}
     }
     body.push(...await take('bottom'));
+    if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
