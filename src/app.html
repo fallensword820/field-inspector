@@ -1547,6 +1547,8 @@ const MASTER_CMTS={"Grounds|Front Porch": [{"t": "Showing signs of normal wear. 
 /* Jacob 2026-12-11: Main Panel gets rows (Amperage, Main wire, Branch wire); the Main Wire and Branch Wire items' comments move under those rows and the two items go away.
    Done once on the Master Inspection template (flag mpanel). Skipped if Main Panel already has rows. */
 /* Furnace Type row on the Master Inspection's Heating System (Jacob 2026-12-12), once (flag mtype) */
+/* Jacob 2026-12-13: Master Inspection (and its working copies) print inspection photos together at the end of each section, once (flag msecph) */
+async function masterSecPhPatch(){if(localGet('msecph'))return;for(const t of (await DB.all('templates')).filter(t=>t.id==='tpl-master'||t.masterId==='tpl-master')){t.design={...(t.design||{}),secPh:true};t.updatedAt=Date.now();await DB.put('templates',t)}localSet('msecph','1')}
 async function masterTypePatch(){if(localGet('mtype'))return;const t=await DB.get('templates','tpl-master');if(!t)return;
   const sec=t.sections.find(x=>x.name==='Heating & Cooling'),it=sec&&sec.items.find(x=>x.name==='Heating System');
   if(it&&!mrowsOf(it).some(r=>/^type\b/i.test(r.name||''))){it.mrows=[{id:'rtype',name:'Type',opts:[...PLATE_TYPES.heat]},...mrowsOf(it)];t.updatedAt=Date.now();await DB.put('templates',t)}localSet('mtype','1')}
@@ -1614,7 +1616,7 @@ async function masterCmtPatch(){const t=await DB.get('templates','tpl-master');i
     const sec=t.sections.find(x=>x.name===sn),it=sec&&sec.items.find(x=>x.name===inm);
     if(it){it.comments=(it.comments||[]).map(cm);const hasDef=it.comments.some(y=>y.def);for(const x of list)if(!it.comments.some(y=>y.t===x.t)){it.comments.push({t:x.t,color:'',hl:'',uses:0,...(x.def&&!hasDef?{def:true}:{})});ch=true}}localSet(f,'1')}
   if(ch){t.updatedAt=Date.now();await DB.put('templates',t)}}
-function makeMasterTemplate(){const D=MASTER_DATA;return {id:'tpl-master',name:'Master Inspection',updatedAt:Date.now(),design:{walk:true},overview:{intro:D.intro,walkthrough:D.walk},
+function makeMasterTemplate(){const D=MASTER_DATA;return {id:'tpl-master',name:'Master Inspection',updatedAt:Date.now(),design:{walk:true,secPh:true},overview:{intro:D.intro,walkthrough:D.walk},
   sections:D.secs.map(([n,items,notes])=>({id:uid(),name:n,items:items.map(x=>({id:uid(),name:x,comments:(MASTER_CMTS[n+'|'+x]||[]).map(c=>({t:c.t,color:'',hl:'',uses:0,...(c.def?{def:true}:{})}))})),refs:notes.map(c=>({pid:null,caption:c}))}))}}
 const RE_INTRO='This re-inspection was limited to the items listed below from the inspection on {date}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.';
 /* Re-inspection settings live in a built-in template "Re-Inspection" (tpl-reinsp): its Report design (colors, layout, pages, order, header and footer),
@@ -5683,7 +5685,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(!localGet('re-added')){try{if(!(await DB.get('templates',RE_TPL)))await DB.put('templates',{...makeReinspTemplate(),_u:1},true)}catch(e){}localSet('re-added','1')}
   if(!localGet('master-added')){try{if(!(await DB.get('templates','tpl-master')))await DB.put('templates',{...makeMasterTemplate(),_u:1},true)}catch(e){}localSet('master-added','1')}
   try{await masterCmtPatch()}catch(e){}
-  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).catch(e=>console.warn('main panel rows',e));
+  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).then(()=>masterSecPhPatch()).catch(e=>console.warn('main panel rows',e));
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
