@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 13, 2026, 7:11 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 14, 2026, 1:56 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -87,6 +87,7 @@ textarea{min-height:70px;resize:vertical}
 .pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
 .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.na{background:var(--na-bg);color:var(--na)}
 .count{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink-2);white-space:nowrap}
+.agstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,40%),1fr));gap:8px;margin:8px 0}.agstats>div{background:var(--bg,transparent);border:1px solid var(--line,#d0d7de);border-radius:10px;padding:8px 10px}.agstats .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .item{border-left:5px solid var(--line)}
 .item.r-S{border-left-color:var(--ok)} .item.r-M{border-left-color:var(--warn)} .item.r-D{border-left-color:var(--bad)} .item.r-NI,.item.r-NP{border-left-color:var(--na)}
 .rates{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
@@ -1305,7 +1306,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.298 test","t":1797207087422};
+const APP_BUILD={"v":"1.300 test","t":1797274562447};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1460,6 +1461,8 @@ async function vInspection(){
   <h2>General notes</h2>
   <div class="card"><textarea id="gnotes" data-gnotes placeholder="Overall comments, limitations, areas not accessible…">${esc(i.notes||'')}</textarea>${micBtn('gnotes','Talk notes')}</div>
   <div class="row"><button class="btn primary grow" data-a="word">Word report</button>${EMBEDDED?'':'<button class="btn primary grow" data-a="pdf">PDF report</button>'}<button class="btn primary grow" data-a="export">Save file for PC</button></div>
+  <button class="btn block" data-a="repmail">&#9993; Email the report to the client and agent</button>
+  ${i.repSent?`<div class="muted">Report emailed ${esc(new Date(i.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([i.repSent.to,i.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}
   ${i.test||i.example||EMBEDDED||hoOut(i)?'':`<button class="btn block" data-a="ho-out">&#8644; ${i.handoff&&i.handoff.state==='in'?'Hand back to '+esc(i.handoff.fromName||'the other device'):'Hand off to my other device (USB-C cable)'}</button>`}
   <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
   <button class="btn" data-a="reinsp">New inspection of this house (new client)</button>
@@ -2846,7 +2849,9 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${j.clientId?`<div class="muted">Saved client. Changes here also update the client's card. <button class="linkbtn" data-a="o-cunlink">Make this a new client instead</button></div>`:''}</div>
   <div class="card"><b>Real estate agent</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${f('realtor.company','Brokerage','text','optional')}
-   ${j.realtorId?`<div class="muted">Saved agent. <button class="linkbtn" data-a="o-runlink">Make this a new agent instead</button></div>`:''}</div>
+   ${j.realtorId?`<div class="muted">Saved agent. <button class="linkbtn" data-a="o-runlink">Make this a new agent instead</button></div>`:''}
+   ${(j.realtor||{}).name?`<label class="row" style="gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jchk="agentCopy" ${agCopyOn(j,j.realtorId&&await DB.get('realtors',j.realtorId))?'checked':''}> Send ${esc(j.realtor.name.split(' ')[0])} a copy of the report</label>`:''}
+   ${j.repSent?`<div class="muted">&#9993; Report emailed ${esc(new Date(j.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([j.repSent.to,j.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}</div>
   <div class="card"><b>Services and price</b>
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(j.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
    ${(j.services||[]).map((x,ix)=>`<div class="svc"><input type="text" data-j="services.${ix}.name" value="${esc(x.name)}" placeholder="Item" class="grow" aria-label="Item name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-j="services.${ix}.price" data-num value="${esc(x.price)}" aria-label="Price for ${esc(x.name)}" style="width:100px"><button class="mini" data-a="o-lndel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>`).join('')}
@@ -2936,24 +2941,59 @@ function clashes(j,all){const ids=jIns(j);if(!ids.length||!j.date||j.status==='c
   return out}
 
 /* Clients and agents */
+/* Email the report: opens the email app with the client in To and the agent in CC (the report file is attached by hand) */
+async function jobOfInsp(i){if(i.jobId){const j=await DB.get('jobs',i.jobId);if(j)return j}return (await DB.all('jobs')).find(j=>j.inspectionId===i.id||(j.moreInsp||[]).includes(i.id))||null}
+async function repMailDlg(i){const j=await jobOfInsp(i),c=(j&&j.client)||{},r=(j&&j.realtor)||{},ag=j&&j.realtorId?await DB.get('realtors',j.realtorId):null,I=i.info||{},sv=v=>Array.isArray(v)?v.join(', '):String(v||'');
+  const to=c.email||sv(I.email),nm=c.name||sv(I.client),addr=j?addrOf(j):[sv(I.address),sv(I.city)].filter(Boolean).join(', '),rEm=r.email||(ag&&ag.email)||'',cc0=j?agCopyOn(j,ag):!!rEm;
+  const body=`${nm?'Hi '+nm.split(/[ ,&]/)[0]:'Hello'},\n\nThank you for choosing ${REP.company||'us'}. Your inspection report for ${addr||'the property'} is attached.\n\nPlease read the whole report, including the Summary, and call me with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
+  const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog" style="max-width:560px"><b>Email the report</b>
+    <label class="f">To (client)<input type="email" id="rm_to" value="${esc(to)}" placeholder="client@email.com"></label>
+    ${r.name||rEm?`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="rm_ccon" ${cc0?'checked':''}> Copy the agent${r.name?', '+esc(r.name):''}${r.company?' ('+esc(r.company)+')':''}</label>
+    <label class="f">Agent email (CC)<input type="email" id="rm_cc" value="${esc(rEm)}" placeholder="agent@email.com"></label>`:'<div class="muted">No agent on this job.</div>'}
+    <label class="f">Subject<input type="text" id="rm_sub" value="${esc('Inspection report: '+(addr||'your property'))}"></label>
+    <label class="f">Message<textarea id="rm_body" rows="8">${esc(body)}</textarea></label>
+    <div class="muted">Your email app opens with this filled in. Attach the report PDF you saved, then send.</div>
+    <div class="row" style="flex-wrap:wrap"><button type="button" class="btn grow" data-x>Cancel</button>${EMBEDDED?'':'<button type="button" class="btn grow" data-pdf>Save PDF first</button>'}<button class="btn primary grow">Open email</button></div></form>`;
+  document.body.appendChild(o);const q=x=>o.querySelector(x);
+  q('[data-x]').onclick=()=>o.remove();
+  if(q('[data-pdf]'))q('[data-pdf]').onclick=async()=>{try{await exportPDF(i)}catch(err){toast('PDF failed: '+err.message)}};
+  q('form').onsubmit=async ev=>{ev.preventDefault();const T=q('#rm_to').value.trim(),on=q('#rm_ccon')?q('#rm_ccon').checked:false,C=on&&q('#rm_cc')?q('#rm_cc').value.trim():'';
+    if(!T&&!C){toast('Type the client\'s email');return}o.remove();
+    location.href=`mailto:${encodeURIComponent(T)}?${C?'cc='+encodeURIComponent(C)+'&':''}subject=${encodeURIComponent(q('#rm_sub').value)}&body=${encodeURIComponent(q('#rm_body').value)}`;
+    if(i.test||i.example)return;const rec={at:Date.now(),to:T,cc:C,by:WHO()};
+    if(j){const x=await DB.get('jobs',j.id);if(x){x.repSent=rec;if(q('#rm_ccon'))x.agentCopy=on;await putO('jobs',x)}}
+    i.repSent=rec;if(S.insp&&S.insp.id===i.id){S.insp.repSent=rec;await saveInsp();await rerender()}else await DB.put('inspections',i)};
+  setTimeout(()=>q('#rm_to').focus(),50)}
+/* Does this job's agent get a copy of the report? The job's own tick wins, else the agent card's setting (on by default) */
+const agCopyOn=(j,ag)=>j.agentCopy!==undefined?!!j.agentCopy:!(ag&&ag.noCopy);
+/* Referral numbers for one agent's jobs (cancelled jobs already left out) */
+function agStats(js,yr=today().slice(0,4)){const t=today(),done=js.filter(j=>(j.date||'')<=t),y=js.filter(j=>(j.date||'').startsWith(yr));
+  return {n:js.length,yr:y.length,tot:js.reduce((s,j)=>s+jobTotal(j),0),yrTot:y.reduce((s,j)=>s+jobTotal(j),0),last:done.map(j=>j.date).sort().pop()||'',up:js.filter(j=>(j.date||'')>t).length,sent:js.filter(j=>j.repSent&&j.repSent.cc).length,done:done.length}}
 async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.all('jobs');
   const list=(await DB.all(tab)).filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   const key=tab==='clients'?'clientId':'realtorId';
   const byC=new Map();for(const j of jobs)if(j[key]&&j.status!=='cancelled'){if(!byC.has(j[key]))byC.set(j[key],[]);byC.get(j[key]).push(j)}
-  const rows=list.map(x=>{const js=byC.get(x.id)||[];return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
-    <div class="muted">${[x.company,x.phone,x.email].filter(Boolean).map(esc).join(' · ')}</div></div><div style="text-align:right"><span class="count">${js.length} job${js.length===1?'':'s'}</span>${tab==='realtors'&&js.length?`<div class="count">${money(js.reduce((s,j)=>s+jobTotal(j),0))}</div>`:''}</div></button>`}).join('');
+  const AG=tab==='realtors',yr=today().slice(0,4),st=x=>agStats(byC.get(x.id)||[],yr),srt=S.agSort||'jobs';
+  if(AG&&srt!=='name')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
+  const rows=list.map(x=>{const js=byC.get(x.id)||[],g=st(x);return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
+    <div class="muted">${[x.company,x.phone,x.email].filter(Boolean).map(esc).join(' · ')}</div>${AG&&g.n?`<div class="muted" style="font-size:13px">${g.yr} this year · last job ${esc(shortDay(g.last))}${g.up?` · ${g.up} coming up`:''}</div>`:''}</div><div style="text-align:right"><span class="count">${js.length} job${js.length===1?'':'s'}</span>${AG&&js.length?`<div class="count">${money(g.tot)}</div>`:''}</div></button>`}).join('');
+  const agAll=AG?agStats([...byC.values()].flat(),yr):null,agN=AG?list.filter(x=>st(x).yr).length:0;
   return oTop('Clients & agents')+`<main>
    <div class="seg"><button class="${tab==='clients'?'on':''}" data-a="o-crmtab" data-v="clients">Clients</button><button class="${tab==='realtors'?'on':''}" data-a="o-crmtab" data-v="realtors">Real estate agents</button></div>
    <input type="search" data-crmq value="${esc(S.crmQ||'')}" placeholder="Search by name, phone or email">
+   ${AG?`<div class="card"><b>Agent referrals in ${yr}</b><div class="agstats">${[[agAll.yr,'jobs from agents'],[agN,'agents sent jobs'],[money(agAll.yrTot),'from agent jobs']].map(([v,l])=>`<div><div class="v">${v}</div><div class="muted">${l}</div></div>`).join('')}</div></div>
+   <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['name','A–Z']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:''}
    <button class="btn block" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button>
    <div id="crmres"><div class="list">${rows||`<div class="empty">${q?'No match.':tab==='clients'?'No clients yet. They are added when you book an inspection.':'No agents yet. They are added when you book an inspection.'}</div>`}</div>
-   ${tab==='realtors'&&list.length?`<div class="muted">The number on the right is how many jobs each agent has sent you, and their total.</div>`:''}</div></main>`}
+   ${tab==='realtors'&&list.length?`<div class="muted">The number on the right is how many jobs each agent has sent you, and their total. Cancelled jobs don't count.</div>`:''}</div></main>`}
 async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='text')=>`<label class="f">${l}<input type="${t}" data-ct="${key}" value="${esc(r[key]||'')}"></label>`;
   const js=S.contactNew?[]:(await DB.all('jobs')).filter(j=>j[isC?'clientId':'realtorId']===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const tel=(r.phone||'').replace(/[^\d+]/g,'');
   return topbar(isC?'Client':'Real estate agent',r.name||'')+`<main><div class="card">${f('name','Name')}<div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${isC?'':f('company','Brokerage')}
    <label class="f">Notes<textarea data-ct="notes" rows="3">${esc(r.notes||'')}</textarea></label>
+   ${isC?'':`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-ct="noCopy" data-inv ${r.noCopy?'':'checked'}> Send this agent a copy of the report</label><div class="muted" style="margin-top:-4px">When you email a report, this agent is copied (CC) unless you untick it on that job.</div>`}
    ${tel||r.email?`<div class="row">${tel?`<a class="btn grow" href="tel:${esc(tel)}">Call</a><a class="btn grow" href="sms:${esc(tel)}">Text</a>`:''}${r.email?`<a class="btn grow" href="mailto:${esc(r.email)}">Email</a>`:''}</div>`:''}</div>
+   ${!isC&&js.length?(()=>{const g=agStats(js.filter(j=>j.status!=='cancelled'));return `<div class="card"><b>Referrals</b><div class="agstats">${[[g.n,'jobs in all'],[g.yr,'this year'],[money(g.tot),'total'],[g.last?parseYmd(g.last).toLocaleDateString([],{month:'short',day:'numeric'}):'None yet','last job']].map(([v,l])=>`<div><div class="v">${esc(String(v))}</div><div class="muted">${l}</div></div>`).join('')}</div>${g.done?`<div class="muted">${g.sent} of ${g.done} finished jobs had the report emailed with this agent copied.${g.up?` ${g.up} job${g.up===1?'':'s'} coming up.`:''}</div>`:''}</div>`})():''}
    ${js.length?`<h2>Jobs (${js.length})</h2><div class="list">${js.map(j=>jobLi(j,true)).join('')}</div>`:''}
    <div class="row"><button class="btn primary grow" data-a="o-csave">Save</button>${S.contactNew?'':'<button class="btn danger" data-a="o-cdel">Delete</button>'}</div></main>`}
 
@@ -3986,6 +4026,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
   case 'o-openinsp':{const x=await DB.get('inspections',b.dataset.id||j.inspectionId);if(!x){toast('That inspection is not on this device');break}S.insp=x;go('insp');break}
   case 'o-crmtab':S.crmTab=b.dataset.v;S.crmQ='';render();break;
+  case 'o-agsort':S.agSort=b.dataset.v;render();break;
   case 'o-cadd':S.contact={k:S.crmTab||'clients',r:{id:((S.crmTab||'clients')==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()}};S.contactNew=true;go('contact');break;
   case 'o-copen':S.contact={k:b.dataset.k,r:{...(await DB.get(b.dataset.k,b.dataset.id))}};S.contactNew=false;go('contact');break;
   case 'o-csave':{const {k,r}=S.contact;if(!(r.name||'').trim()){toast('Enter a name');break}await putO(k,r);
@@ -4034,6 +4075,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   }});
 
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.jchk!==undefined&&S.job){S.job[d.jchk]=t.checked;S.jobDirty=true;return}
   if(d.j!==undefined&&S.job){const j=S.job;let v=t.value;if(d.num!==undefined||(t.type==='number'&&!d.j.startsWith('services.')))v=v===''?'':+v;if(d.j==='dur')v=+v;
     if(d.j.endsWith('.price'))v=v===''?'':+v;setPath(j,d.j,v);S.jobDirty=true;
     if(['address','city'].includes(d.j)&&j.milesFor&&j.milesFor!==addrOf(j)){j.miles='';j.mins=0;j.milesFor='';const m=document.querySelector('[data-j="miles"]');if(m)m.value=''}
@@ -4048,7 +4090,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
     if(/^inspectors\.\d+\.share$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];x.shared=x.shared&&x.shared===v.trim().toLowerCase()?x.shared:''}
     saveOffSoon();const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');const me=modEx();for(const k of ['age','sqft']){const el=document.getElementById(k+'ex');if(el)el.textContent=me[k]}return}
   if(d.icolor!==undefined){const x=OFF.inspectors[+d.icolor];x.color=t.value;if(x.calId)x.calDirty=true;saveOffSoon();return}
-  if(d.ct!==undefined){S.contact.r[d.ct]=t.value;return}
+  if(d.ct!==undefined){S.contact.r[d.ct]=t.type==='checkbox'?(d.inv!==undefined?!t.checked:t.checked):t.value;return}
   if(d.rc!==undefined&&t.type!=='checkbox'){REP.rcpt={...rcOf(),[d.rc]:t.value};saveRepSoon();rcPrevSoon();return}
   if(d.anq!==undefined){(S.an=S.an||{range:'year',q:'',insp:''}).q=t.value;clearTimeout(S.anT);S.anT=setTimeout(()=>swapParts(['ancount','anres']),250);return}
   if(d.libq!==undefined){S.libq=t.value;clearTimeout(S.libT);S.libT=setTimeout(()=>swapParts(['libres']),250);return}
@@ -5501,6 +5543,7 @@ $app.addEventListener('click',async e=>{
   case 'ho-again':{const i=S.insp,h=i.handoff;if(!h)break;const np=await hoFile(i,{hid:h.hid,n:h.n,at:h.at,from:h.from,fromName:h.fromName});toast(`File saved again with ${np} photo${np===1?'':'s'}.`);break}
   case 'ho-unlock':{if(!(await ask('Unlock this copy? Only do this if the other device\'s copy is lost or was never opened. If both copies get changed, the app keeps both when you bring them together, and you pick one.','Unlock')))break;
     S.insp.handoff={...S.insp.handoff,state:'active'};await DB.put('inspections',S.insp);toast('Unlocked on this device');await rerender();break}
+  case 'repmail':{await saveInsp();await repMailDlg(S.insp);break}
   case 'word':{if(!(await finishCheck(S.insp)))break;await saveInsp();await wordWithProgress(S.insp);break}
   case 'tsttpl':{const t=b.dataset.id?await DB.get('templates',b.dataset.id):S.tpl;if(t)await openTestInsp(t);break}
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
