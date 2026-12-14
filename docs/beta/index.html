@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 14, 2026, 1:56 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 14, 2026, 2:45 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -184,6 +184,9 @@ fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,field
 .reftpl img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;max-width:100%}
 .reftpl figure .mini{position:absolute;top:4px;right:4px}
 input.blank{border-color:var(--warn);background:var(--warn-bg)}
+.secpick{max-height:calc(100vh - 40px);display:flex;flex-direction:column;gap:8px}.splist{overflow:auto;flex:1;min-height:120px;border:1px solid var(--line);border-radius:10px}
+.sprow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line);min-height:48px}.sprow:last-child{border-bottom:0}.sprow.off span{opacity:.45}.sprow .mini{min-width:44px;min-height:44px;font-size:20px}.spn{min-width:20px;text-align:center}
+.fillprev{font-size:16px;line-height:1.5;padding:8px 10px;border-radius:8px;background:var(--surface-2,rgba(127,127,127,.08))}.fillgap{color:var(--accent)}.fillseg button{min-height:44px;font-size:15px}
 .dzgrid{display:flex;flex-direction:column;gap:14px}.dzctl{display:flex;flex-direction:column;gap:14px;min-width:0}.dzprev{min-width:0}
 @media (min-width:900px){.dzgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.dzprev{position:sticky;top:calc(70px + env(safe-area-inset-top,0px))}.dzjump{display:none}}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
@@ -795,10 +798,29 @@ const secLinks=s=>s.links||((S.insp&&S.insp.library||[]).find(x=>x.name===baseNa
 const linkA=(l,txt)=>`<a class="codelink" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(txt||l.t||l.u)} &#8599;</a>`;
 /* New inspection item from a template item */
 /* Default comment (c.def, one per item, set in the template): pre-selected on new inspections and removed (auto) when another comment is picked */
+/* Fill-ins (Jacob 2026-12-14): a comment can hold tap-pick choices like [bricks|stones|tiles] and {room} (the room's name).
+   Tapping one asks for each choice (one tap per blank) and fills {room} from the section, so one comment replaces a group of look-alikes. */
+const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
+const hasChoice=t=>/\[[^\[\]|]+(?:\|[^\[\]|]+)+\]/.test(t||'');
+const roomWord=s=>String((s&&s.name)||'room').toLowerCase();
+const fillRoom=(t,s)=>String(t||'').replace(/\{room\}/g,roomWord(s));
+const cmtShow=t=>String(t||'').replace(FILL_RE,(m,g)=>'['+g.split('|').join(' / ')+']').replace(/\{room\}/g,'[room]');
+function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolve(t);return new Promise(res=>{
+  const groups=[];t.replace(FILL_RE,(m,g)=>{groups.push(g.split('|'));return m});const pick=groups.map(()=>null);
+  const o=document.createElement('div');o.className='overlay';
+  const show=()=>{let n=0;return esc(t).replace(/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g,()=>{const k=n++;return pick[k]!==null?`<b>${esc(pick[k])}</b>`:'<b class="fillgap">___</b>'})};
+  const draw=()=>{o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Pick the words</b><div class="fillprev">${show()}</div>
+    ${groups.map((g,gi)=>`<div class="seg fillseg" role="group">${g.map((w,wi)=>`<button type="button" class="${pick[gi]===w?'on':''}" data-g="${gi}" data-w="${wi}">${esc(w)}</button>`).join('')}</div>`).join('')}
+    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button></div></div>`};
+  draw();o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]')){o.remove();res(null);return}
+    const b=e.target.closest('[data-g]');if(!b)return;pick[+b.dataset.g]=groups[+b.dataset.g][+b.dataset.w];
+    if(pick.every(x=>x!==null)){let n=0;o.remove();res(t.replace(FILL_RE,()=>pick[n++]));return}draw()});
+  document.body.appendChild(o)})}
 const defPick=ti=>(ti.comments||[]).map(cm).filter(c=>c.def&&c.t).slice(0,1).map(c=>({id:uid(),text:c.t,...sty(c),...(c.label?{label:c.label}:{}),auto:true}));
 const dropAuto=it=>{it.picked=(it.picked||[]).filter(p=>!p.auto)};
 const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
-const newSection=(ts,name)=>({id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))});
+const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
+  for(const it of ns.items)for(const p of it.picked||[])if(/\{room\}/.test(p.text)){p.src=p.text;p.text=fillRoom(p.text,ns)}return ns};
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
 const MATS={
  'Driveway':['Concrete','Asphalt','Gravel','Pavers','Dirt'],
@@ -1306,7 +1328,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.300 test","t":1797274562447};
+const APP_BUILD={"v":"1.300 test","t":1797277547564};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1645,6 +1667,32 @@ async function masterPanelCondPatch(){if(localGet('mpcond2'))return;const all=(a
       else mp.comments.push({t:txt,color:'',hl:'',uses:0,mg})}
     t.updatedAt=Date.now();await DB.put('templates',t)}
   localSet('mpcond2','1')}
+/* Jacob 2026-12-14 "Do 1, 2, 3, 4, 5" (template review). refs/master-tidy.json holds exact-text changes for the Master Inspection and its working copies:
+   tidy  = leftovers from the old program removed (headings, deck span table, notching rules), split sentences joined, exact repeats merged,
+           serial-number date codes and GFCI history moved to the section's inspector notes, and a starred default on more items;
+   sample = tap-pick fill-ins for a few look-alike groups and one shared Doors list with {room} for the look-alike rooms (to show Jacob before doing it all).
+   Each part runs once per device (flags mtidy / msample). Comments that are not found (already edited) are left alone. */
+function tidyApply(t,ops){const W=x=>String(x||'').replace(/\s+/g,' ').trim();let n=0;
+  for(const [key,op] of Object.entries(ops||{})){const [sn,inm]=key.split('|');const sec=(t.sections||[]).find(x=>x.name===sn),it=sec&&sec.items.find(x=>x.name===inm);if(!it)continue;
+    it.comments=(it.comments||[]).map(c=>({...cm(c)}));
+    for(const j of op.join||[]){const want=new Set(j.parts.map(W));const hit=it.comments.filter(c=>want.has(W(c.t)));if(!hit.length)continue;
+      let keep=it.comments.find(c=>W(c.t)===W(j.t))||hit[0];const uses=[...new Set([keep,...hit])].reduce((a,c)=>a+(c.uses||0),0);
+      if(keep.t!==j.t)keep.t=j.t;keep.uses=uses;if(hasChoice(j.t))delete keep.def;it.comments=it.comments.filter(c=>c===keep||!hit.includes(c));n++}
+    if((op.del||[]).length){const d=new Set(op.del.map(W));const b=it.comments.length;it.comments=it.comments.filter(c=>c.def||!d.has(W(c.t)));n+=b-it.comments.length}
+    if(op.fixdef){const [bad,good]=op.fixdef,b=it.comments.find(c=>c.def&&W(c.t)===W(bad)),g=it.comments.find(c=>W(c.t)===W(good));if(b&&g){it.comments=it.comments.filter(c=>c!==b);g.def=true;n++}}
+    if(op.def&&!it.comments.some(c=>c.def)){const c=it.comments.find(c=>W(c.t)===W(op.def));if(c){c.def=true;n++}}
+    for(const a of op.add||[])if(!it.comments.some(c=>W(c.t)===W(a))){it.comments.push({t:a,color:'',hl:'',uses:0});n++}}
+  return n}
+function tidyDedupe(t){const W=x=>String(x||'').replace(/\s+/g,' ').trim();for(const s of t.sections||[])for(const it of s.items||[]){const m=new Map(),out=[];
+  for(const c0 of it.comments||[]){const c=cm(c0),k=W(c.t)+'\u0001'+(c.mg||'');if(m.has(k)){const k0=m.get(k);k0.uses=(k0.uses||0)+(c.uses||0);if(c.def)k0.def=true}else{const x={...c};m.set(k,x);out.push(x)}}it.comments=out}}
+async function masterTidyPatch(){const doT=!localGet('mtidy'),doS=!localGet('msample');if(!doT&&!doS)return;
+  let J;try{const r=await fetch('refs/master-tidy.json');if(!r.ok)return;J=await r.json()}catch(e){return}
+  for(const t of (await DB.all('templates')).filter(t=>t.id==='tpl-master'||t.masterId==='tpl-master')){
+    if(doT){tidyDedupe(t);tidyApply(t,J.tidy);for(const [sn,txt] of Object.entries(J.inote||{})){const sec=(t.sections||[]).find(x=>x.name===sn);if(!sec)continue;const head=txt.split('\n')[0];
+      if(!(sec.inote||'').includes(head))sec.inote=((sec.inote||'').trim()?sec.inote.trim()+'\n\n':'')+txt}}
+    if(doS)tidyApply(t,J.sample);
+    t.updatedAt=Date.now();await DB.put('templates',t)}
+  if(doT)localSet('mtidy','1');if(doS)localSet('msample','1')}
 const MASTER_FILE_V='2';
 async function masterFilePatch(){if(localGet('mcf')===MASTER_FILE_V)return;const t=await DB.get('templates','tpl-master');if(!t)return;
   let J;try{const r=await fetch('refs/master-cmts.json');if(!r.ok)return;J=await r.json()}catch(e){return}
@@ -1693,7 +1741,7 @@ async function vSection(){
      <div class="qchips" id="lc_${it.id}">${locChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
-     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`})}</div></div>
+     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`})}</div></div>
       <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default comment<select data-defc="${it.id}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label></details>`:''}
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map((p,pn)=>`<div class="pk"><span class="pknum">${pn+1}</span>
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
@@ -4018,9 +4066,9 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
         t=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>${a==='o-startmore'?'Start another inspection for this job':'Start the inspection'}</b><label class="f">Template<select id="si_t">${tpls.map(x=>`<option value="${x.id}" ${guess&&guess.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
           <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Start</button></div></form>`;document.body.appendChild(o);
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
-      if(!t)break;const ins=insOf(j),c=j.client||{};
-      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:c.name||'',phone:c.phone||'',email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||'')},
-        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:t.sections.map(s=>newSection(s)),agreement:{fee:money(jobTotal(j))}};
+      if(!t)break;const pk=await askSecs(t,{});if(!pk)break;const ins=insOf(j),c=j.client||{};
+      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:c.name||'',phone:c.phone||'',email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
+        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,agreement:{fee:money(jobTotal(j))}};
       await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
@@ -4429,6 +4477,33 @@ function styleDialog(cur,{title='Style: size, bold, underline, color & highlight
   o.querySelector('form').onsubmit=e=>{e.preventDefault();const sv=o.querySelector('#stsave');o.remove();res({color,hl,b:bo,u:un,sz,font,...(bg?{bg:bgc}:{}),save:!!(sv&&sv.checked)})};
 })}
 function findItem(id){for(const s of S.insp.sections)for(const it of s.items)if(it.id===id)return it}
+/* Pick the rooms before starting (Jacob 2026-12-14): one screen with a count per area (0 leaves it out, 2+ adds Bedroom 1, Bedroom 2...).
+   Foundation buttons set Basement / Crawl Space. Counts are remembered per template; areas left out can still be added later. Returns {sections,foundation} or null. */
+const SECPICK_OFF=['Boiler','Detached Garage','Media Room','Bonus Room','Loft','Office','Sun Room','Front Room'];
+const FOUND_SECS=[['Basement',{Basement:1,'Crawl Space':0}],['Crawlspace',{Basement:0,'Crawl Space':1}],['Basement & crawlspace',{Basement:1,'Crawl Space':1}],['Slab',{Basement:0,'Crawl Space':0}]];
+function foundCounts(f){f=String(f||'').toLowerCase();if(!f)return null;const b=/basement/.test(f),c=/crawl/.test(f);return {Basement:b?1:0,'Crawl Space':c?1:0}}
+function askSecs(t,info={}){const secs=t.sections||[];if(secs.length<6)return Promise.resolve({sections:secs.map(x=>newSection(x)),foundation:info.foundation||''});
+  return new Promise(res=>{let mem={};try{mem=JSON.parse(localGet('secpick:'+t.id)||'{}')}catch(e){}
+  const isM=t.id==='tpl-master'||t.masterId==='tpl-master';const cnt={};
+  for(const x of secs)cnt[x.name]=x.name in mem?mem[x.name]:(isM&&SECPICK_OFF.includes(x.name)?0:1);
+  let found=info.foundation||'';const fc=foundCounts(found);if(fc)for(const k in fc)if(k in cnt)cnt[k]=fc[k];
+  const o=document.createElement('div');o.className='overlay';
+  const draw=()=>{const n=Object.values(cnt).reduce((a,b)=>a+b,0);
+    o.innerHTML=`<div class="dialog secpick" role="dialog" aria-modal="true"><b style="font-size:18px">What does this house have?</b>
+    <div class="muted">Tap &minus; or + for each area. 0 leaves it out. You can still add any area later.</div>
+    ${secs.some(x=>x.name==='Basement'||x.name==='Crawl Space')?`<div class="muted" style="margin-top:4px">Foundation</div><div class="seg">${FOUND_SECS.map(([l])=>`<button type="button" class="${found===l?'on':''}" data-f="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}
+    <div class="splist">${secs.map((x,i)=>`<div class="sprow${cnt[x.name]?'':' off'}"><span class="grow">${esc(x.name)}</span><button type="button" class="mini" data-d="${i}" aria-label="One less ${esc(x.name)}" ${cnt[x.name]?'':'disabled'}>&minus;</button><b class="spn">${cnt[x.name]}</b><button type="button" class="mini" data-u="${i}" aria-label="One more ${esc(x.name)}">+</button></div>`).join('')}</div>
+    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-go ${n?'':'disabled'}>Start (${n} area${n===1?'':'s'})</button></div></div>`};
+  draw();o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===o){o.remove();res(null)}return}
+    if(b.hasAttribute('data-x')){o.remove();res(null);return}
+    if(b.dataset.f){found=b.dataset.f;const m=FOUND_SECS.find(([l])=>l===found)[1];for(const k in m)if(k in cnt)cnt[k]=m[k]}
+    else if(b.dataset.d){const k=secs[+b.dataset.d].name;cnt[k]=Math.max(0,cnt[k]-1)}
+    else if(b.dataset.u){const k=secs[+b.dataset.u].name;cnt[k]=Math.min(9,cnt[k]+1)}
+    else if(b.hasAttribute('data-go')){localSet('secpick:'+t.id,JSON.stringify(cnt));o.remove();const out=[];
+      for(const x of secs){const n=cnt[x.name]||0;if(n===1)out.push(newSection(x));else for(let k=1;k<=n;k++)out.push(newSection(x,x.name+' '+k))}
+      res({sections:out,foundation:found});return}
+    const sc=o.querySelector('.splist').scrollTop;draw();o.querySelector('.splist').scrollTop=sc});
+  document.body.appendChild(o)})}
 /* Add another copy of a room/area (Kitchen -> Kitchen 2). Returns the new section's index. */
 function addCopy(base){
   const secs=S.insp.sections;const same=secs.map((s,i)=>[s,i]).filter(([s])=>baseName(s)===base);
@@ -5348,8 +5423,9 @@ $app.addEventListener('click',async e=>{
     const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());
     if(!info.address){toast('Enter the property address first');document.getElementById('i_address').focus();return}
     if(info.inspector)localSet('inspector',info.inspector);
+    const pk=await askSecs(t,info);if(!pk)break;if(pk.foundation&&!info.foundation)info.foundation=pk.foundation;
     S.insp={id:uid(),dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),
-      library:JSON.parse(JSON.stringify(t.sections)),sections:t.sections.map(s=>newSection(s))};
+      library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections};
     await saveInsp();S.stack=[{view:'home',sec:0}];S.view='insp';render();break}
   case 'open':S.insp=await DB.get('inspections',b.dataset.id);if(S.insp.jobId&&!(S.insp.agreement&&S.insp.agreement.signedAt)){const jj=await DB.get('jobs',S.insp.jobId);if(jj){await linkAgree(jj);S.insp=await DB.get('inspections',S.insp.id)}}go('insp');break;
   case 'cfopen':await saveInsp();S.insp=await DB.get('inspections',b.dataset.id);S.stack.pop();go('insp');break;
@@ -5455,9 +5531,10 @@ $app.addEventListener('click',async e=>{
       if(s.hphoto)await DB.del('photos',s.hphoto);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;s.name=n;await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
-    const ix=it.picked.findIndex(p=>p.text===c.t);
+    const ix=it.picked.findIndex(p=>p.text===c.t||p.src===c.t);
     const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
-    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);it.picked.push({id:uid(),text:c.t,...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    let txt=c.t;if(ix<0&&(hasChoice(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it));if(txt===null)break}
+    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
     await saveInsp();await rerender();break}
   case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -5848,7 +5925,7 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
   let blob=null;try{const im=new Image();im.src=SAMPLE_PH;await im.decode();const c=document.createElement('canvas');c.width=1200;c.height=900;c.getContext('2d').drawImage(im,0,0,1200,900);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){}
   const pid=blob?'tmpex-'+uid():null;if(pid)await DB.put('photos',{id:pid,blob,ref:true},true);
   const R=['S','M','D'];let n=0;
-  const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments.find(k=>k.def)||it.comments.find(k=>k.label)||it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating='';const own=c&&(c.label||c.color||c.hl);it.picked=c?[{id:uid(),text:c.t,...sty(c),...(c.label?{label:c.label}:{}),...(own?{}:{color:{S:'green',M:'orange',D:'red'}[r]}),...(c.def?{auto:true}:{})}]:[];
+  const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments.find(k=>k.def)||it.comments.find(k=>k.label)||it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating='';const own=c&&(c.label||c.color||c.hl);it.picked=c?[{id:uid(),text:fillRoom(c.t,x).replace(FILL_RE,(m,g)=>g.split('|')[0]),...sty(c),...(c.label?{label:c.label}:{}),...(own?{}:{color:{S:'green',M:'orange',D:'red'}[r]}),...(c.def?{auto:true}:{})}]:[];
     if((it.mats||MATS[it.name]||[]).length)it.mat=[(it.mats||MATS[it.name])[0]];if(r==='D'&&pid&&!ph){it.photos=[pid];ph=true}});return x});
   const insp={id:'exr-'+uid(),example:true,_tpl:t,templateName:t.name,library:t.sections,cover:pid,
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
@@ -5990,7 +6067,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(!localGet('re-added')){try{if(!(await DB.get('templates',RE_TPL)))await DB.put('templates',{...makeReinspTemplate(),_u:1},true)}catch(e){}localSet('re-added','1')}
   if(!localGet('master-added')){try{if(!(await DB.get('templates','tpl-master')))await DB.put('templates',{...makeMasterTemplate(),_u:1},true)}catch(e){}localSet('master-added','1')}
   try{await masterCmtPatch()}catch(e){}
-  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).then(()=>masterSecPhPatch()).then(()=>masterDeckNotePatch()).catch(e=>console.warn('main panel rows',e));
+  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).then(()=>masterSecPhPatch()).then(()=>masterDeckNotePatch()).then(()=>masterTidyPatch()).catch(e=>console.warn('main panel rows',e));
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
