@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 13, 2026, 12:22 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 13, 2026, 7:11 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -46,6 +46,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .top h1{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
 .top .ver{flex:none;text-align:right;font-size:11.5px;line-height:1.35;opacity:.85;margin-right:2px}.top .ver b{display:block;font-weight:650}.top .ver span{display:block;white-space:nowrap}
 .top .sub{display:block;font-size:12px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+.inotetx{white-space:pre-wrap;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.inotetx .inoteh{display:inline-block;margin-top:6px}.inotetx .codelink{display:inline-block;margin:2px 0}.inotetb{overflow-x:auto;margin:2px 0 6px}.inotetb table{border-collapse:collapse;font-size:13px;white-space:nowrap;letter-spacing:-.2px}.inotetb th,.inotetb td{border:1px solid var(--line);padding:2px 4px;text-align:center}.inotetb th:first-child{position:sticky;left:0;background:var(--surface);white-space:normal;min-width:64px}.inotetb tr:first-child th{background:var(--surface-2);font-size:12px}.inotetb th:first-child{text-align:left}
 .codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
 .rtebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.rtebar .sw{width:26px;height:26px}.rtebar .hlbtn{min-height:30px;padding:3px 8px}
 .rte{font-weight:400;min-height:90px;outline:none;padding:10px 12px;white-space:normal;font-size:14px;line-height:1.45;cursor:text}.rte:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
@@ -228,6 +229,17 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tplitem{display:flex;gap:6px;align-items:center}
 .tplitem input{flex:1}
 .mini{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;width:36px;height:36px;font-size:15px;cursor:pointer;flex:none}
+.mvdlg{max-height:88vh;max-height:88dvh;gap:10px}
+.mvbody{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:auto}
+.mvdlg .mvlist{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
+.mvdlg>.mvlist{flex:1}
+.mvit{display:flex;align-items:center;gap:8px;text-align:left;min-height:44px;width:100%}.mvit.here{border-style:dashed}
+.mvgrp{border:1px solid var(--line);border-radius:10px;padding:0 8px}.mvgrp>summary{padding:11px 4px;font-weight:700;cursor:pointer}.mvgrp[open]{padding-bottom:8px}.mvgrp .mvit{margin-top:6px}
+.mvsec{font-size:12.5px;color:var(--ink-2);margin:4px 0 -2px 2px}
+.mvafter{text-align:left}.mvafter span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mvpick{display:flex;flex-direction:column;gap:4px;max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.mvck{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;font-size:15px;cursor:pointer}.mvck input{width:22px;height:22px;flex:none;margin-top:1px}
+.mvck span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .overlay{position:fixed;inset:0;background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
@@ -1293,7 +1305,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.290 test","t":1797182543820};
+const APP_BUILD={"v":"1.295 test","t":1797207070780};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1566,6 +1578,17 @@ const MASTER_CMTS={"Grounds|Front Porch": [{"t": "Showing signs of normal wear. 
 /* Jacob 2026-12-11: Main Panel gets rows (Amperage, Main wire, Branch wire); the Main Wire and Branch Wire items' comments move under those rows and the two items go away.
    Done once on the Master Inspection template (flag mpanel). Skipped if Main Panel already has rows. */
 /* Furnace Type row on the Master Inspection's Heating System (Jacob 2026-12-12), once (flag mtype) */
+/* Jacob 2026-12-13: Master Inspection (and its working copies) print inspection photos together at the end of each section, once (flag msecph) */
+/* Jacob 2026-12-14: deck span and sizing cheat sheet in the Master Inspection's Deck section inspector notes (2020 Indiana Residential Code, 2018 IRC numbering).
+   Added once per device (flag mdeck) to the master and its working copies; skipped where the notes already have it; Jacob's own notes are kept above it. */
+const DECK_NOTE="DECK CHEAT SHEET: SPAN AND SIZING\n2020 Indiana Residential Code (2018 IRC numbering). Quick field reference only. Check the code book before writing anything up as a code issue. Spans are feet-inches (13-1 = 13 ft 1 in).\n\nLOADS (Table R301.5)\n• Deck: 40 psf live load + 10 psf dead load. The tables below are built on this.\n• Guards and handrails: 200 lb load at any point on the top.\n\nFOOTINGS (R507.3, R403.1.4)\n• Attached decks: footings go below the frost line. Indiana frost depth is 24, 30 or 36 in. by county (Indiana Table R301.2(1)). Never less than 12 in. below undisturbed ground.\n• Decks not supported by the house do not need frost-depth footings (Indiana R403.1.4.1 exception).\n• Minimum footing size, 40 psf deck, 1500 psf soil (use this when soil is unknown). Better soil allows smaller footings.\n  Tributary area (sq ft): Square side / Round dia. / Thick\n  20: 12 / 14 / 6\n  40: 14 / 16 / 6\n  60: 17 / 19 / 6\n  80: 20 / 22 / 7\n  100: 22 / 25 / 8\n  120: 24 / 27 / 9\n  140: 26 / 29 / 10\n  160: 28 / 31 / 11\n• Tributary area for a post ≈ (half the joist span + any cantilever) × the beam span between posts. Example: 12 ft joists, posts 8 ft apart: 6 × 8 = 48 sq ft → 17 in. square footing.\n\nPOSTS (R507.4, Indiana amended)\n• Minimum 4x4. Max height, measured from grade, top of column or post base to the underside of the beam (Indiana note):\n  Post: Max height\n  4x4: 6-9 *\n  4x6: 8-0\n  6x6: 14-0\n  8x8: 14-0\n* The table note allows a little more for a 4x4 with some beam setups. Check the book.\n• Post to footing (Indiana R507.4.1): a manufactured connector, or at least 12 in. of embedment in soil or a concrete pier. In expansive, shifting or questionable soil, the soil cannot be counted on to hold the post.\n\nBEAMS (Table R507.5): max span between posts\nSouthern pine:\n  Joist span (ft): 6 / 8 / 10 / 12 / 14 / 16 / 18\n  2-2x6: 6-11 / 5-11 / 5-4 / 4-10 / 4-6 / 4-3 / 4-0\n  2-2x8: 8-9 / 7-7 / 6-9 / 6-2 / 5-9 / 5-4 / 5-0\n  2-2x10: 10-4 / 9-0 / 8-0 / 7-4 / 6-9 / 6-4 / 6-0\n  2-2x12: 12-2 / 10-7 / 9-5 / 8-7 / 8-0 / 7-6 / 7-0\n  3-2x8: 10-10 / 9-6 / 8-6 / 7-9 / 7-2 / 6-8 / 6-4\n  3-2x10: 13-0 / 11-3 / 10-0 / 9-2 / 8-6 / 7-11 / 7-6\n  3-2x12: 15-3 / 13-3 / 11-10 / 10-9 / 10-0 / 9-4 / 8-10\nDouglas fir-larch, hem-fir, SPF, redwood, cedar, ponderosa, red pine:\n  Joist span (ft): 6 / 8 / 10 / 12 / 14 / 16 / 18\n  2-2x6 or 3x6: 5-5 / 4-8 / 4-2 / 3-10 / 3-6 / 3-1 / 2-9\n  2-2x8 or 3x8: 6-10 / 5-11 / 5-4 / 4-10 / 4-6 / 4-1 / 3-8\n  2-2x10 or 3x10: 8-4 / 7-3 / 6-6 / 5-11 / 5-6 / 5-1 / 4-8\n  2-2x12 or 3x12: 9-8 / 8-5 / 7-6 / 6-10 / 6-4 / 5-11 / 5-7\n  3-2x8: 9-8 / 8-6 / 7-7 / 6-11 / 6-5 / 6-0 / 5-8\n  3-2x10: 12-0 / 10-5 / 9-4 / 8-6 / 7-10 / 7-4 / 6-11\n  3-2x12: 13-11 / 12-1 / 10-9 / 9-10 / 9-1 / 8-6 / 8-1\n  4x8: 8-5 / 7-3 / 6-6 / 5-11 / 5-6 / 5-2 / 4-10\n  4x10: 9-11 / 8-7 / 7-8 / 7-0 / 6-6 / 6-1 / 5-8\n  4x12: 11-5 / 9-11 / 8-10 / 8-1 / 7-6 / 7-0 / 6-7\n• A beam can cantilever past a post up to 1/4 of its actual span.\n• Beam ends bear at least 1-1/2 in. on wood or metal, 3 in. on concrete or masonry (R507.5.2). Plies fastened together, splices over posts.\n\nJOISTS (Table R507.6): max span, then max cantilever\nSouthern pine:\n  Spacing (in.): Span @12 / @16 / @24 / Cant. @12 / @16 / @24\n  2x6: 9-11 / 9-0 / 7-7 / 1-3 / 1-4 / 1-6\n  2x8: 13-1 / 11-10 / 9-8 / 2-1 / 2-3 / 2-5\n  2x10: 16-2 / 14-0 / 11-5 / 3-4 / 3-6 / 2-10\n  2x12: 18-0 / 16-6 / 13-6 / 4-6 / 4-2 / 3-4\nDouglas fir-larch, hem-fir, SPF:\n  Spacing (in.): Span @12 / @16 / @24 / Cant. @12 / @16 / @24\n  2x6: 9-6 / 8-8 / 7-2 / 1-2 / 1-3 / 1-5\n  2x8: 12-6 / 11-1 / 9-1 / 1-11 / 2-1 / 2-3\n  2x10: 15-8 / 13-7 / 11-1 / 3-1 / 3-5 / 2-9\n  2x12: 18-0 / 15-9 / 12-10 / 4-6 / 3-11 / 3-3\nRedwood, western cedar, ponderosa, red pine:\n  Spacing (in.): Span @12 / @16 / @24 / Cant. @12 / @16 / @24\n  2x6: 8-10 / 8-0 / 7-0 / 1-0 / 1-1 / 1-2\n  2x8: 11-8 / 10-7 / 8-8 / 1-8 / 1-10 / 2-0\n  2x10: 14-11 / 13-0 / 10-7 / 2-8 / 2-10 / 2-8\n  2x12: 17-5 / 15-1 / 12-4 / 3-10 / 3-9 / 3-1\n• Cantilever is also limited to 1/4 of the actual joist span, whichever is less.\n• Joist ends bear at least 1-1/2 in. on wood or metal, 3 in. on concrete or masonry. Joist ends held by hangers, blocking or a rim joist (R507.6).\n\nDECKING (Table R507.7): max joist spacing\n• 5/4 (1-1/4 in.) wood: 16 in. straight, 12 in. at a 45° angle\n• 2x wood: 24 in. straight, 16 in. at a 45° angle\n• Composite or PVC: per its label and the maker's instructions (R507.2.2)\n\nLEDGER (R507.9)\n• Ledger at least 2x8 treated lumber. It cannot carry beam or girder loads (R507.9.1.1).\n• House band joist: at least 2x solid lumber (SPF or better) or 1 in. engineered rim board (R507.9.1.2).\n• Never attached through brick or stone veneer (R507.9.1.1). No toenails or nails that can pull out.\n• 1/2 in. fastener spacing on center, inches (Table R507.9.1.3(1)):\n  Joist span up to (ft): 6 / 8 / 10 / 12 / 14 / 16 / 18\n  Lag screw, sheathing 1/2 in. or less: 30 / 23 / 18 / 15 / 13 / 11 / 10\n  Through-bolt, sheathing 1/2 in. or less: 36 / 36 / 34 / 29 / 24 / 21 / 19\n  Through-bolt, sheathing up to 1 in.: 36 / 36 / 29 / 24 / 21 / 18 / 16\n• Fasteners staggered top and bottom. Edge distances (Table R507.9.1.3(2)): ledger 2 in. from top, 3/4 in. from bottom; band joist 3/4 in. from top, 2 in. from bottom; 2 in. from ends; rows 1-5/8 in. apart.\n• Lateral load (R507.9.2): hold-downs of at least 1,500 lb in 2 places within 24 in. of each end of the deck, or at least 750 lb in 4 places.\n• Flashing (R507.2.4): corrosion-resistant metal at least 0.019 in. thick or approved non-metal. No aluminum touching treated lumber.\n• Screws, bolts, nails and hangers (R507.2.3, R317.3): hot-dip galvanized, stainless steel, silicon bronze or copper.\n\nGUARDS (R312.1)\n• Required where the deck or stair is more than 30 in. above grade, measured within 36 in. out from the edge.\n• Height: at least 36 in. at the deck; at least 34 in. on stairs, measured straight up from the tread nosings.\n• Openings: a 4 in. ball cannot pass. Stair guards: 4-3/8 in. The triangle under the bottom rail at the stair: 6 in.\n\nSTAIRS (R311.7, Indiana amended)\n• Width at least 36 in. Headroom at least 6 ft 8 in. (R311.7.1, R311.7.2)\n• Riser 8-1/4 in. max (Indiana; national IRC is 7-3/4). Tread 9 in. min (Indiana; national IRC is 10). (R311.7.5.1, R311.7.5.2)\n• Biggest and smallest riser, or tread, in one flight differ by no more than 3/8 in.\n• Open risers: a 4 in. ball cannot pass where the stair rises more than 30 in. total.\n• Nosing 3/4 to 1-1/4 in. on stairs with solid risers. Not needed when treads are 11 in. or deeper (R311.7.5.3).\n• Landing at the top and bottom, at least 36 in. deep and as wide as the stair (R311.7.6). Indiana: no bottom landing needed on an exterior stair that does not serve a required exit door.\n• Handrail on at least one side when there are 4 or more risers. 34 to 38 in. above the nosings (R311.7.8, R311.7.8.1).\n• Round handrail 1-1/4 to 2 in. across, at least 1-1/2 in. from the wall (R311.7.8.3, R311.7.8.5). Indiana: handrails may break at a post or wall if the gap is 4 in. or less (R311.7.8.4).\n• Indiana: light at the top landing of an exterior stair used as an emergency exit route (R303.8).\n\nCODE LINKS (free read-only; needs signal)\nDecks, R507 (Chapter 5 Floors): https://codes.iccsafe.org/content/INRC2020P1/chapter-5-floors\nLoads R301.5, stairs R311.7, guards R312 (Chapter 3 Building Planning): https://codes.iccsafe.org/content/INRC2020P1/chapter-3-building-planning\nFrost depth and footings R403 (Chapter 4 Foundations): https://codes.iccsafe.org/content/INRC2020P1/chapter-4-foundations\nIndiana's changes to the code (675 IAC 14-4.4): https://www.law.cornell.edu/regulations/indiana/title-675/article-14";
+const DECK_LINKS=[{t:'Decks R507 (Ch. 5 Floors)',u:chURL(5)},{t:'Stairs, guards, loads (Ch. 3)',u:chURL(3)},{t:'Footings, frost (Ch. 4)',u:chURL(4)}];
+async function masterDeckNotePatch(){if(localGet('mdeck'))return;for(const t of (await DB.all('templates')).filter(t=>t.id==='tpl-master'||t.masterId==='tpl-master')){
+  const sec=(t.sections||[]).find(x=>x.name==='Deck, Stoops & Steps')||(t.sections||[]).find(x=>/\bdeck/i.test(x.name||''));if(!sec)continue;let ch=false;
+  if(!/DECK CHEAT SHEET/.test(sec.inote||'')){sec.inote=((sec.inote||'').trim()?sec.inote.trim()+'\n\n':'')+DECK_NOTE;ch=true}
+  if(!(sec.links||[]).length){sec.links=DECK_LINKS.map(l=>({...l}));ch=true}
+  if(ch){t.updatedAt=Date.now();await DB.put('templates',t)}}localSet('mdeck','1')}
+async function masterSecPhPatch(){if(localGet('msecph'))return;for(const t of (await DB.all('templates')).filter(t=>t.id==='tpl-master'||t.masterId==='tpl-master')){t.design={...(t.design||{}),secPh:true};t.updatedAt=Date.now();await DB.put('templates',t)}localSet('msecph','1')}
 async function masterTypePatch(){if(localGet('mtype'))return;const t=await DB.get('templates','tpl-master');if(!t)return;
   const sec=t.sections.find(x=>x.name==='Heating & Cooling'),it=sec&&sec.items.find(x=>x.name==='Heating System');
   if(it&&!mrowsOf(it).some(r=>/^type\b/i.test(r.name||''))){it.mrows=[{id:'rtype',name:'Type',opts:[...PLATE_TYPES.heat]},...mrowsOf(it)];t.updatedAt=Date.now();await DB.put('templates',t)}localSet('mtype','1')}
@@ -1633,7 +1656,7 @@ async function masterCmtPatch(){const t=await DB.get('templates','tpl-master');i
     const sec=t.sections.find(x=>x.name===sn),it=sec&&sec.items.find(x=>x.name===inm);
     if(it){it.comments=(it.comments||[]).map(cm);const hasDef=it.comments.some(y=>y.def);for(const x of list)if(!it.comments.some(y=>y.t===x.t)){it.comments.push({t:x.t,color:'',hl:'',uses:0,...(x.def&&!hasDef?{def:true}:{})});ch=true}}localSet(f,'1')}
   if(ch){t.updatedAt=Date.now();await DB.put('templates',t)}}
-function makeMasterTemplate(){const D=MASTER_DATA;return {id:'tpl-master',name:'Master Inspection',updatedAt:Date.now(),design:{walk:true},overview:{intro:D.intro,walkthrough:D.walk},
+function makeMasterTemplate(){const D=MASTER_DATA;return {id:'tpl-master',name:'Master Inspection',updatedAt:Date.now(),design:{walk:true,secPh:true},overview:{intro:D.intro,walkthrough:D.walk},
   sections:D.secs.map(([n,items,notes])=>({id:uid(),name:n,items:items.map(x=>({id:uid(),name:x,comments:(MASTER_CMTS[n+'|'+x]||[]).map(c=>({t:c.t,color:'',hl:'',uses:0,...(c.def?{def:true}:{})}))})),refs:notes.map(c=>({pid:null,caption:c}))}))}}
 const RE_INTRO='This re-inspection was limited to the items listed below from the inspection on {date}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.';
 /* Re-inspection settings live in a built-in template "Re-Inspection" (tpl-reinsp): its Report design (colors, layout, pages, order, header and footer),
@@ -1644,6 +1667,15 @@ function makeReinspTemplate(){return {id:RE_TPL,name:'Re-Inspection',updatedAt:D
 function reinspFrom(old,jobId,rt){const r=reInspFrom(old),st=rt&&rt.sections[0]&&rt.sections[0].items[0]&&(rt.sections[0].items[0].comments||[]).length?rt.sections[0].items[0].comments:RE_STATUS;
   const sections=r.sections.map(s=>({...s,refs:[],items:s.items.filter(it=>(it.prev||[]).length).map(it=>({...it,mat:[],comments:st.map(c=>typeof c==='string'?{t:c}:{...c})}))})).filter(s=>s.items.length);
   return {...r,kind:'reinsp',...(rt?{templateName:rt.name}:{}),origId:old.id,jobId:jobId||'',info:{...old.info,date:today(),time:'',inspector:meName()||old.info.inspector||''},sections,reOf:old.info.date||'',agreement:{}}}
+/* Inspector notes on screen: web addresses become links, ALL-CAPS lines show as bold headings,
+   and a run of lines indented with 2 spaces ("Label: a / b / c") shows as a small table whose first line is the header row */
+const inoteLine=l=>{const e=esc(l).replace(/https?:\/\/[^\s<]+[^\s<.,;:)]/g,u=>`<a class="codelink" href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*\//,'/…/')} &#8599;</a>`);
+  const h=l.split(/[(:]/)[0];return /[A-Z]{3}/.test(h)&&!/[a-z]/.test(h)?`<b class="inoteh">${e}</b>`:e};
+const inoteHTML=t=>{const L=String(t).split('\n'),out=[];
+  for(let k=0;k<L.length;k++){if(!/^ {2}\S.*: /.test(L[k])){out.push(inoteLine(L[k]));continue}
+    const rows=[];while(k<L.length&&/^ {2}\S.*: /.test(L[k])){const m=/^ {2}(.+?): (.*)$/.exec(L[k]);rows.push([m[1],...m[2].split(' / ')]);k++}k--;
+    out.push(`<div class="inotetb"><table>${rows.map((r,n)=>`<tr>${r.map((c,ci)=>{const tg=n===0||ci===0?'th':'td';return `<${tg}>${esc(c.trim())}</${tg}>`}).join('')}</tr>`).join('')}</table></div>`)}
+  return out.join('\n').replace(/<\/div>\n/g,'</div>')};
 async function vSection(){
   const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);S.lbls=labelsOf(T0);
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
@@ -1678,7 +1710,7 @@ async function vSection(){
   }
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',`<button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
-  `<main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${await headCard(s)}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div style="white-space:pre-wrap;margin-top:4px">${esc(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
+  `<main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${await headCard(s)}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button>${S.sec>=i.sections.length-1?'<button class="btn primary" data-a="secdone">Done &#10003;</button>':'<button class="btn primary" data-a="next">Next &#8594;</button>'}</nav>`;
 }
@@ -1728,7 +1760,7 @@ const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v)});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
-const DESIGN0={runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
+const DESIGN0={runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',newPage:true,unrated:true,rcptPos:'none'};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
@@ -1811,6 +1843,9 @@ const headPid=(s,D)=>s.hphoto===false?null:s.hphoto||(D.hp&&D.hp[baseName(s)])||
 const headPids=(s,D)=>{const off=s.hphoto===false,b=baseName(s);return {l:off?null:(D.hpl&&D.hpl[b])||null,c:headPid(s,D),r:off?null:(D.hpr&&D.hpr[b])||null}};
 const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
 const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
+/* Section photos together (Jacob 2026-12-13, template setting D.secPh, off by default): item photos print in one grid after the
+   section's text instead of under each item. With the Summary on, photos of items in the Summary stay under their own comments. */
+const keepPh=(it,D)=>!D.secPh||!!(D.summary&&!D._re&&['D','M'].includes(kindOf(it))&&inSum(it));
 const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||anyMat(it);
 function bandHTML(text,D,h,sec){h=h||D.secHead||H0;if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
   if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
@@ -1836,7 +1871,7 @@ async function sectionHTML(s,D){
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}${(await Promise.all(alp.map(async x=>`<div style="text-align:${x.align};margin:6px 0"><figure style="display:inline-block;margin:0;max-width:${Math.round(100/PHOTO[D.photo].per)}%;text-align:center"><img src="${await photoURL(x.pid)}" alt="" style="max-width:100%"><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure></div>`))).join('')}</div>`}
   const take=async k=>{const l=G[k];delete G[k];return mk(l)};
   const DI={...D,itemHead:itemHS(s,D)};
-  let items='';for(const it of s.items){items+=await take('before:'+it.name)+await take('before:'+itemBase(it));const shown=D.unrated||hasContent(it);let ih='';if(shown){const urls=[];for(const p of it.photos||[])urls.push(await photoURL(p));ih=itemHTML(it,DI,urls)}
+  const secG=[];let items='';for(const it of s.items){items+=await take('before:'+it.name)+await take('before:'+itemBase(it));const shown=D.unrated||hasContent(it);let ih='';const kp=keepPh(it,D);if(!kp)for(const p of it.photos||[])secG.push(await photoURL(p));if(shown){const urls=[];if(kp)for(const p of it.photos||[])urls.push(await photoURL(p));ih=itemHTML(it,DI,urls)}
     /* Always-in-report comments right after an item sit tight under it; the item's divider moves below them (Jacob 2026-12-09, option A) */
     let aft=await take('after:'+it.name)+await take('after:'+itemBase(it));
     if(aft&&ih){const LN='border-bottom:1px solid #d5dbe2;padding-bottom:4px',had=ih.startsWith(`<div class="ritem" style="${LN}">`);
@@ -1848,7 +1883,8 @@ async function sectionHTML(s,D){
   if(HP.l||HP.r){const im=async(pid,al)=>`<div style="flex:1;min-width:0;text-align:${al}">${pid?`<img alt="" src="${await photoURL(pid)}" style="max-width:100%;max-height:${hz.h}px;border-radius:4px">`:''}</div>`;
     head=`<div style="display:flex;gap:8px;align-items:center;margin:0 0 6px">${await im(HP.l,'left')}${await im(HP.c,'center')}${await im(HP.r,'right')}</div>`}
   else if(HP.c)head=`<div style="text-align:center;margin:0 0 6px"><img alt="" src="${await photoURL(HP.c)}" style="max-width:${Math.round(hz.w/6.4)}%;max-height:${hz.h}px;border-radius:4px"></div>`;
-  return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot}
+  const sg=secG.length?`<div class="rgrid rsecph" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr));margin-top:10px">${secG.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
+  return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot+sg}
 /* Sample photo for the layout preview */
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
 function vDesign(){const t=S.tpl,D=designFrom(t);
@@ -1856,7 +1892,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
   const sample={name:'Roof covering',rating:'',mat:['Architectural shingle'],picked:[{text:'Lifted, creased or missing shingles noted. Recommend repair by a licensed roofer.',color:'red',hl:''},{text:'Recommend further evaluation by a qualified roofing contractor.',color:'red',hl:'yellow',b:true}],notes:'South slope, above the garage.',photos:[]};
   const sample2={name:'Gutters & downspouts',rating:'',mat:['Aluminum'],picked:[{text:'Functional at the time of inspection.',color:'green',hl:''}],notes:'',photos:[]};
   const refs=`<div class="ritem"><p style="margin:4px 0">Having exterior lights on at night helps to prevent trip hazards, improves security, and helps to brighten up the home.</p></div>`;
-  const items=itemHTML(sample,D,[SAMPLE_PH,SAMPLE_PH,SAMPLE_PH])+itemHTML(sample2,D,[SAMPLE_PH]);
+  const items=D.secPh?itemHTML(sample,D,[])+itemHTML(sample2,D,[])+`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr));margin-top:10px">${[1,2,3,4].map(()=>`<img src="${SAMPLE_PH}" alt="">`).join('')}</div>`:itemHTML(sample,D,[SAMPLE_PH,SAMPLE_PH,SAMPLE_PH])+itemHTML(sample2,D,[SAMPLE_PH]);
   return topbar('Report design & layout',t.name)+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Applies to every report made from this template, including inspections already started. Changes show in the preview right away.</div>
   <div class="card"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button></div></div>
@@ -1895,7 +1931,9 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Heading style</div>${seg('headStyle',[['bar','Color bar'],['text','Colored text']])}
    <div class="muted">The default comment style is in Edit template, under Comment styles &amp; labels.</div></div>
   <div class="card"><b>Photos</b><div class="muted">Photo size in the report</div>${seg('photo',Object.entries(PHOTO).map(([k,v])=>[k,`${v.label}<small>${v.sub}</small>`]))}
-   ${seg('beside',[['false','Photos below text'],['true','Photos beside text']])}</div>
+   ${seg('beside',[['false','Photos below text'],['true','Photos beside text']])}
+   <div class="muted" style="margin-top:6px">Where item photos print</div>${seg('secPh',[['false','Under each item'],['true','Together at the end of the section']])}
+   ${D.secPh?`<div class="muted">All of a section's photos print in one grid after its text${D.summary?'. Items in the Summary keep their photos under their own comments':''}.</div>`:''}</div>
   <div class="card"><b>Comments and the item heading</b><div class="muted">Beside saves space: the first comment starts on the heading line and wraps under it.</div>${seg('runin',[['false','Comment under the heading'],['true','Comment beside the heading']])}</div>
   <div class="card"><b>Layout of each item</b><div class="muted">Order things print in. Use ↑ to move a part up.</div>
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
@@ -3134,6 +3172,56 @@ async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobI
 function moveDlg(title,names,from){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<div class="dialog"><b>Move “${esc(title)}”</b><div class="muted">Pick where it goes.</div><div style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto">${[from?'<button type="button" class="btn" data-to="0">To the top</button>':'',...names.map((n,i)=>i===from||i===from-1?'':`<button type="button" class="btn" data-to="${i+1}" style="text-align:left">After ${esc(n)}</button>`)].join('')}</div><button type="button" class="btn" data-mvx>Cancel</button></div>`;
   document.body.appendChild(o);o.addEventListener('click',e=>{const t=e.target.closest('[data-to],[data-mvx]');if(!t&&e.target!==o)return;o.remove();res(t&&t.dataset.to!=null?+t.dataset.to:null)})})}
+/* Move comments (Edit templates, Jacob 2026-12-13): step 1 pick which comments (one or several) and the destination item, in this item or any
+   other item of any section (with search); step 2 pick the spot in that item. "Keep a copy here too" copies instead of moving. */
+function cmtMoveDlg(si,ii,ci){const T=S.tpl,src=T.sections[si].items[ii],txt=c=>cm(c).t||'(empty comment)';
+  const st={sel:new Set([ci]),more:false,q:'',copy:false,dest:null,open:new Set([si])};
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const d=document.createElement('div');d.className='dialog mvdlg';o.appendChild(d);
+  const n=()=>st.sel.size,what=()=>n()===1?`“${esc(txt(src.comments[[...st.sel][0]]).slice(0,60))}${txt(src.comments[[...st.sel][0]]).length>60?'…':''}”`:`${n()} comments`;
+  const itemBtn=(s2,i2)=>{const it=T.sections[s2].items[i2],same=s2===si&&i2===ii;return `<button type="button" class="btn mvit${same?' here':''}" data-dest="${s2}:${i2}"><span class="grow">${esc(it.name||'Unnamed item')}${same?' <span class="muted">(this item)</span>':''}</span><span class="muted">${(it.comments||[]).length}</span></button>`};
+  const step1=()=>{const q=st.q.trim().toLowerCase();let list;
+    if(q){const hits=[];T.sections.forEach((s,s2)=>s.items.forEach((it,i2)=>{if((it.name||'').toLowerCase().includes(q)||(s.name||'').toLowerCase().includes(q))hits.push(`<div class="mvsec">${esc(s.name)}</div>`+itemBtn(s2,i2))}));list=hits.join('')||'<div class="muted">No item matches.</div>'}
+    else list=T.sections.map((s,s2)=>`<details class="mvgrp" data-s="${s2}"${st.open.has(s2)?' open':''}><summary>${esc(s.name||'Unnamed section')}${s2===si?' <span class="muted">(this section)</span>':''} <span class="muted">· ${s.items.length}</span></summary>${s.items.map((_,i2)=>itemBtn(s2,i2)).join('')}</details>`).join('');
+    d.innerHTML=`<b>Move ${what()}</b>
+    <div class="mvbody">
+     <button type="button" class="btn small" data-more>${st.more?'&#9652; Done picking':'&#9745; Pick more comments'} (${n()} picked)</button>
+     ${st.more?`<div class="mvpick">${src.comments.map((c,k)=>`<label class="mvck"><input type="checkbox" data-ck="${k}"${st.sel.has(k)?' checked':''}><span>${esc(txt(c))}</span></label>`).join('')}</div>`:''}
+     <div class="muted">Where should ${n()===1?'it':'they'} go?</div>
+     <button type="button" class="btn mvit" data-dest="${si}:${ii}"><span class="grow">&#8645; Keep in ${esc(src.name||'this item')}, change the order</span></button>
+     <input type="search" data-mvq placeholder="Find an item or section…" value="${esc(st.q)}" aria-label="Find an item or section">
+     <div class="mvlist">${list}</div></div>
+    <label class="mvck"><input type="checkbox" data-copy${st.copy?' checked':''}><span>Keep a copy here too (copy instead of move)</span></label>
+    <button type="button" class="btn" data-mvx>Cancel</button>`};
+  const step2=()=>{const [s2,i2]=st.dest,dst=T.sections[s2].items[i2],same=dst===src,rest=(dst.comments||[]).map((c,k)=>[c,k]).filter(([,k])=>!(same&&!st.copy&&st.sel.has(k)));
+    d.innerHTML=`<b>Where in ${esc(dst.name||'this item')}?</b><div class="muted">${esc(T.sections[s2].name)} › ${esc(dst.name||'')} · ${st.copy?'copying':'moving'} ${n()===1?'1 comment':n()+' comments'}</div>
+    <div class="mvlist">${rest.length?`<button type="button" class="btn" data-to="0">At the top</button>`:''}<button type="button" class="btn primary" data-to="${rest.length}">${rest.length?'At the bottom':'Put it here'}</button>
+     ${rest.map(([c],k)=>k===rest.length-1?'':`<button type="button" class="btn mvafter" data-to="${k+1}"><span>After: ${esc(txt(c))}</span></button>`).join('')}</div>
+    <div class="row"><button type="button" class="btn grow" data-back>&#8592; Back</button><button type="button" class="btn grow" data-mvx>Cancel</button></div>`;
+    const sc=d.querySelector('.mvlist');if(sc)sc.scrollTop=0};
+  const draw=()=>st.dest?step2():step1();
+  const done=()=>{o.remove();res(null)};
+  o.addEventListener('click',e=>{if(e.target===o)return done();const t=e.target.closest('button,[data-ck],[data-copy]');if(!t)return;
+    if(t.matches('[data-mvx]'))return done();
+    if(t.matches('[data-more]')){st.more=!st.more;return draw()}
+    if(t.matches('[data-ck]')){const k=+t.dataset.ck;if(t.checked)st.sel.add(k);else st.sel.delete(k);if(!st.sel.size){st.sel.add(k);t.checked=true}const y=d.querySelector('.mvpick').scrollTop;draw();d.querySelector('.mvpick').scrollTop=y;return}
+    if(t.matches('[data-copy]')){st.copy=t.checked;return}
+    if(t.matches('[data-dest]')){st.dest=t.dataset.dest.split(':').map(Number);return draw()}
+    if(t.matches('[data-back]')){st.dest=null;return draw()}
+    if(t.matches('[data-to]')){o.remove();res({dest:st.dest,to:+t.dataset.to,sel:[...st.sel].sort((a,b)=>a-b),copy:st.copy})}});
+  o.addEventListener('toggle',e=>{const g=e.target.closest&&e.target.closest('.mvgrp');if(g){const s2=+g.dataset.s;if(g.open)st.open.add(s2);else st.open.delete(s2)}},true);
+  o.addEventListener('input',e=>{if(e.target.matches('[data-mvq]')){st.q=e.target.value;step1();const i=d.querySelector('[data-mvq]');i.focus();i.setSelectionRange(st.q.length,st.q.length)}});
+  draw();document.body.appendChild(o)})}
+async function cmtMove(k){const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,src=T.sections[si].items[ii];
+  const r=await cmtMoveDlg(si,ii,ci);if(!r)return;const dst=T.sections[r.dest[0]].items[r.dest[1]],same=dst===src;
+  src.comments=src.comments.map(cm);dst.comments=(dst.comments||[]).map(cm);
+  let moving=r.sel.map(k2=>({...src.comments[k2]}));
+  if(!same){moving=moving.map(c=>{const x={...c};delete x.mg;if(dst.comments.some(y=>y.def))delete x.def;return x})}
+  if(r.copy)moving=moving.map(c=>{const x={...c,uses:0};delete x.def;return x});
+  if(!r.copy)for(const k2 of [...r.sel].reverse())src.comments.splice(k2,1);
+  const list=dst.comments;list.splice(Math.min(r.to,list.length),0,...moving);
+  await rerender();
+  const nm=moving.length===1?'1 comment':moving.length+' comments';
+  toast(same&&!r.copy?`Moved ${nm}. Tap Save template to keep it.`:`${r.copy?'Copied':'Moved'} ${nm} to ${T.sections[r.dest[0]].name} › ${dst.name}. Tap Save template to keep it.`)}
 const moveIn=(a,from,to)=>{const x=a.splice(from,1)[0];if(to>from)to--;a.splice(to,0,x);return a};
 /* Each kind of list: the array, a name for each entry, which entry the button is on, and how to save */
 function mvList(k,ds){const T=S.tpl;
@@ -4778,8 +4866,8 @@ async function exportWord(insp){
       if(phs.length)body.push(...await photoGrid(phs));
     }else{
     const take=async (k,tight)=>{const l=G[k];delete G[k];const o=await refBlock(l||[]);if(tight&&o.length)o.shift();return o};
-    body.push(...await take('top',true));
-    for(const it of s.items){
+    body.push(...await take('top',true));const secG=[];
+    for(const it of s.items){const kp=keepPh(it,D),iph=kp?(it.photos||[]):[];if(!kp)secG.push(...(it.photos||[]));
       body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
       if(D.unrated||hasContent(it)){
       const r=RMAP[it.rating],RI=runIn(it,D);
@@ -4792,11 +4880,11 @@ async function exportWord(insp){
         mat:()=>matBlocks(it,(it.picked||[]).filter(p=>p!==RI)).blocks.flatMap(b=>[b.line?new Paragraph({spacing:{after:b.list.length?40:80},keepNext:!!b.list.length,children:[new TextRun({text:b.line.n+': ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:b.line.v.join(', '),size:Z(20)})]}):new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:b.head,bold:true,size:Z(21)})]}),...b.list.map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}))]),
         cmt:()=>matBlocks(it,(it.picked||[]).filter(p=>p!==RI)).rest.map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]})),
         notes:()=>lines(it.notes),
-        photos:async()=>await photoGrid(it.photos||[])};
-      if(D.beside&&(it.photos||[]).length){
+        photos:async()=>await photoGrid(iph)};
+      if(D.beside&&iph.length){
         for(const k of D.order)if(k==='head'||k==='mat')body.push(...B[k]());
         const left=[];for(const k of D.order)if(k==='cmt'||k==='notes')left.push(...B[k]());
-        const right=[];for(const pid of it.photos){const ph=await DB.get('photos',pid);if(ph)right.push(new Paragraph({spacing:{after:80},alignment:AlignmentType.CENTER,children:[await fit(ph.blob,250,200)]}))}
+        const right=[];for(const pid of iph){const ph=await DB.get('photos',pid);if(ph)right.push(new Paragraph({spacing:{after:80},alignment:AlignmentType.CENTER,children:[await fit(ph.blob,250,200)]}))}
         body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[
           new TableCell({width:{size:58,type:WidthType.PERCENTAGE},margins:{right:160},children:left.length?left:[new Paragraph('')]}),
           new TableCell({width:{size:42,type:WidthType.PERCENTAGE},children:right})]})]}),new Paragraph({spacing:{after:80},children:[]}));
@@ -4805,6 +4893,7 @@ async function exportWord(insp){
       {const sh=D.unrated||hasContent(it);body.push(...await take('after:'+it.name,sh),...await take('after:'+itemBase(it),sh))}
     }
     body.push(...await take('bottom'));
+    if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
@@ -5369,7 +5458,7 @@ $app.addEventListener('click',async e=>{
     if(!(await ask(`Start a re-inspection of ${old.info.address||'this property'}? It lists the ${n.sections.reduce((k,s)=>k+s.items.length,0)} Defect and Maintenance items from this report, with the same client.`,'Start',false)))break;
     await DB.put('inspections',n);S.insp=await DB.get('inspections',n.id);S.stack=[{view:'home'}];S.view='insp';S.sec=0;render();toast('Re-inspection started');break}
   case 'secnp':{const D=designFrom(S.tpl);D.np={...(D.np||{}),[b.dataset.n]:b.dataset.v==='1'};S.tpl.design=D;OPEN.add('dzflow');await rerender();break}
-  case 'flup':case 'tmrup':case 'mv':{const k=a==='mv'?b.dataset.mvk:a,L=mvList(k,b.dataset);if(!L)break;const n=L.a.length,ix=L.ix;let to;
+  case 'flup':case 'tmrup':case 'mv':{const k=a==='mv'?b.dataset.mvk:a;if(k==='tcup'&&b.dataset.dir==='to'){await cmtMove(b.dataset.k);break}const L=mvList(k,b.dataset);if(!L)break;const n=L.a.length,ix=L.ix;let to;
     if(a==='flup'||a==='tmrup')to=ix-1;else if(b.dataset.dir==='1')to=ix+2;else{to=await moveDlg(L.nm(L.a[ix]),L.a.map(L.nm),ix);if(to==null)break}
     if(a==='flup'||a==='tmrup'){if(ix<=0)break;moveIn(L.a,ix,ix-1)}else{if(to<0||to>n||(b.dataset.dir==='1'&&ix>=n-1))break;moveIn(L.a,ix,to)}
     await L.save();break}
@@ -5796,7 +5885,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(!localGet('re-added')){try{if(!(await DB.get('templates',RE_TPL)))await DB.put('templates',{...makeReinspTemplate(),_u:1},true)}catch(e){}localSet('re-added','1')}
   if(!localGet('master-added')){try{if(!(await DB.get('templates','tpl-master')))await DB.put('templates',{...makeMasterTemplate(),_u:1},true)}catch(e){}localSet('master-added','1')}
   try{await masterCmtPatch()}catch(e){}
-  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).catch(e=>console.warn('main panel rows',e));
+  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).then(()=>masterSecPhPatch()).then(()=>masterDeckNotePatch()).catch(e=>console.warn('main panel rows',e));
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
