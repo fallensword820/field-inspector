@@ -345,7 +345,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .jobli.cx{background:color-mix(in srgb,#a7b0ba 28%,var(--surface))}.jobli.cx .t{text-decoration:line-through}
 .wday{display:flex;flex-direction:column;gap:6px}.wdh{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;padding:6px 2px 0}.wday.today .wdh{color:var(--accent)}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}
-.svc{display:flex;gap:6px;align-items:center}.svc input{min-width:0}
+.svc{display:flex;gap:6px;align-items:center}.svc input{min-width:0}.svcln{margin-bottom:6px}.svcbd{font-size:13px;margin:2px 0 0 4px;line-height:1.4}.svcbd .pill{font-size:11px;padding:1px 6px}input.lnman{border-color:var(--warn,#b7791f);background:#fff8e6;font-weight:700}
 .jsum{display:flex;flex-direction:column;gap:4px;background:var(--surface-2);border-radius:10px;padding:10px}.sumrow{display:flex;justify-content:space-between;gap:8px}
 .sumrow.tot{font-weight:800;font-size:17px;border-top:1px solid var(--line);padding-top:6px}.price{font-variant-numeric:tabular-nums;white-space:nowrap}
 .rch{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:2px solid #16324f;padding-bottom:10px}
@@ -2524,7 +2524,18 @@ const ageOf=yr=>{yr=String(yr||'').trim();if(!/^\d{4}$/.test(yr))return null;con
 function ageFee(yr){const a=ageOf(yr);if(a==null)return 0;let f=0,best=-1;for(const x of OFF.ageTiers||[])if(has(x.age)&&a>=+x.age&&+x.age>best){best=+x.age;f=+x.fee||0}return f}
 function sqftFee(sq){return bandFee(OFF.sqftTiers||[],'sqft',sq,OFF.sqftStepSize,OFF.sqftStepFee)}
 /* Add-ons count when the job has at least one service that uses them (set per service in Office settings) */
-const modsApply=j=>(j.services||[]).some(x=>{const s=OFF.services.find(y=>y.id===x.id);return s&&s.mods!==false});
+/* Service lines (Jacob 2026-12-15): each line has a base price (x.price, copied from Pricing when tapped). The home age and size
+   add-ons ride on one line: the first inspection service that uses add-ons (else the first service that does). A price typed by hand
+   on a line (x.manual) replaces that line's base plus add-ons; clearing it or "Use calculated" goes back. */
+const svcOf=x=>OFF.services.find(y=>y.id===x.id);
+const modOnSvc=x=>{const o=svcOf(x);return !!o&&o.mods!==false};
+const modIx=j=>{const sv=j.services||[];const m=sv.findIndex(x=>modOnSvc(x)&&/inspection/i.test(x.name||''));return m<0?sv.findIndex(modOnSvc):m};
+const lnManual=x=>!!x&&has(x.manual);
+const modsApply=j=>{const m=modIx(j);return m>=0&&!lnManual(j.services[m])};
+const lnMods=(j,i)=>i!==modIx(j)?[]:[{n:ageLbl(j),v:ageFee(j.yearBuilt)},{n:sizeLbl(j),v:sqftFee(j.sqft)}].filter(x=>x.v);
+const lnCalc=(j,i)=>Math.round(((+j.services[i].price||0)+lnMods(j,i).reduce((s,x)=>s+x.v,0))*100)/100;
+const lnTot=(j,i)=>lnManual(j.services[i])?+j.services[i].manual:lnCalc(j,i);
+const lnSub=x=>lnManual(x)?+x.manual:(+x.price||0);
 const jobAgeFee=j=>modsApply(j)?ageFee(j.yearBuilt):0;
 const jobSizeFee=j=>modsApply(j)?sqftFee(j.sqft):0;
 const ageLbl=j=>`Home age${ageOf(j.yearBuilt)!=null?` (built ${j.yearBuilt}, ${ageOf(j.yearBuilt)} yrs)`:''}`;
@@ -2533,14 +2544,14 @@ const has=v=>v!==''&&v!=null&&!isNaN(+v);
 function modEx(){const y=new Date().getFullYear();
   return {age:(OFF.ageTiers||[]).length?'Examples: '+[10,30,50,80].map(a=>`${a} yrs (built ${y-a}): ${money(ageFee(y-a))}`).join(' · '):'',
     sqft:(OFF.sqftTiers||[]).length?'Examples: '+[1200,2000,3000,4500].map(q=>`${q.toLocaleString()} sq ft: ${money(sqftFee(q))}`).join(' · '):''}}
-const jobSub=j=>(j.services||[]).reduce((s,x)=>s+(+x.price||0),0);
+const jobSub=j=>(j.services||[]).reduce((s,x)=>s+lnSub(x),0);
 const jobTravel=j=>has(j.travelManual)?+j.travelManual:travelFee(j.miles);
 const jobGross=j=>jobSub(j)+jobTravel(j)+jobAgeFee(j)+jobSizeFee(j);
 /* Discounts: presets in Office settings (OFF.discounts), copied onto the job when tapped (j.discounts) so later changes to a preset
    don't change old jobs. kind 'amt' ($) or 'pct' (%). on: 'job' (whole price), a service id, or 'termite' (any termite / WDI service). */
 const DSC_TERM=/termite|wdi|wdo|wood.?destroy/i;
 const dscSvcs=(j,d)=>(j.services||[]).filter(x=>d.on==='termite'?DSC_TERM.test(x.name||''):x.id===d.on);
-const dscBase=(j,d)=>d.on==='job'||!d.on?jobGross(j):dscSvcs(j,d).reduce((t,x)=>t+(+x.price||0),0);
+const dscBase=(j,d)=>d.on==='job'||!d.on?jobGross(j):dscSvcs(j,d).reduce((t,x)=>t+lnTot(j,j.services.indexOf(x)),0);
 const dscAmt=(j,d)=>{const b=dscBase(j,d),v=+d.value||0;return Math.round(Math.max(0,Math.min(b,d.kind==='pct'?b*v/100:v))*100)/100};
 const jobDisc=j=>(j.discounts||[]).reduce((t,d)=>t+dscAmt(j,d),0);
 const dscOnLbl=on=>on==='job'||!on?'whole job':on==='termite'?'termite inspection':((OFF.services.find(x=>x.id===on)||{}).name||'a removed service');
@@ -2625,7 +2636,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   if(!!o.visit!==!!n.visit)c.push(n.visit?'Marked as a property visit':'No longer a property visit');
   const ad=j=>[j.address,j.city].filter(x=>t(x)).join(', ');if(ad(o)!==ad(n))c.push(`Address ${q(ad(o))} to ${q(ad(n))}`);
   for(const [k,l] of [['client','Client'],['realtor','Agent']])for(const f of ['name','phone','email','company'])if(t((o[k]||{})[f])!==t((n[k]||{})[f]))c.push(`${l} ${f} ${q((o[k]||{})[f])} to ${q((n[k]||{})[f])}`);
-  const sv=j=>(j.services||[]).map(x=>(x.name||'Service')+(t(x.price)?' $'+x.price:'')).join(', ')||'none';if(sv(o)!==sv(n))c.push(`Services ${sv(o)} to ${sv(n)}`);
+  const sv=j=>(j.services||[]).map(x=>(x.name||'Service')+(lnManual(x)?' $'+x.manual+' by hand':t(x.price)?' $'+x.price:'')).join(', ')||'none';if(sv(o)!==sv(n))c.push(`Services ${sv(o)} to ${sv(n)}`);
   for(const [k,l] of [['yearBuilt','Year built'],['sqft','Square feet'],['miles','Miles'],['travelManual','Travel fee'],['priceManual','Price']])if(t(o[k])!==t(n[k]))c.push(`${l} ${q(o[k])} to ${q(n[k])}`);
   const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how))c.push(`Access ${ac(n).how?'confirmed: '+accLbl(n):'not confirmed'}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
   {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
@@ -2979,10 +2990,8 @@ async function dscJobHTML(j){const P=OFF.discounts||[],D=j.discounts||[],ret=awa
       <button class="mini" data-a="o-dscdel" data-ix="${ix}" aria-label="Remove ${esc(dscName(d))}" style="color:var(--bad)">&times;</button>
       ${!a&&+d.value?`<div class="muted" style="flex-basis:100%;font-size:13px">$0 right now: ${d.on==='termite'?'no termite service is on this job':'that service is not on this job'}.</div>`:''}</div>`}).join('')}</div>`}
 function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.miles);
-  return `<div class="sumrow"><span>Services</span><span class="price">${money(jobSub(j))}</span></div>
+  return `<div class="sumrow"><span>Services${modsApply(j)&&(jobAgeFee(j)||jobSizeFee(j))?' (with home age and size add-ons)':''}</span><span class="price">${money(jobSub(j)+jobAgeFee(j)+jobSizeFee(j))}</span></div>
    <div class="sumrow"><span>Travel${has(j.miles)?` (${esc(j.miles)} mi)`:''}${has(j.travelManual)?' · set by hand':''}</span><span class="price">${money(tr)}</span></div>
-   ${jobAgeFee(j)?`<div class="sumrow"><span>${esc(ageLbl(j))}</span><span class="price">${money(jobAgeFee(j))}</span></div>`:''}
-   ${jobSizeFee(j)?`<div class="sumrow"><span>${esc(sizeLbl(j))}</span><span class="price">${money(jobSizeFee(j))}</span></div>`:''}
    ${(j.discounts||[]).map(d=>`<div class="sumrow" style="color:var(--ok,#2e7d4f)"><span>${esc(dscName(d))}${d.kind==='pct'?' ('+esc(dscVal(d))+(d.on!=='job'?' off '+esc(dscOnLbl(d.on)):'')+')':''}</span><span class="price">${money(-dscAmt(j,d))}</span></div>`).join('')}
    ${has(j.priceManual)?`<div class="sumrow muted"><span>Calculated price</span><span class="price">${money(calc)}</span></div><div class="sumrow muted"><span>Adjustment</span><span class="price">${money(+j.priceManual-calc)}</span></div>`:''}
    <div class="sumrow tot"><span>Total</span><span class="price">${money(jobTotal(j))}</span></div>
@@ -2990,6 +2999,20 @@ function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.mi
    ${jobPaid(j)?`<div class="sumrow"><span>Paid</span><span class="price">${money(jobPaid(j))}</span></div><div class="sumrow" style="font-weight:700"><span>Balance due</span><span class="price">${money(jobDue(j))}</span></div>`:''}
    ${jobTotal(j)<0?'<div class="banner">The total is below zero. Check the total typed by hand.</div>':''}
    ${jobPaid(j)-jobTotal(j)>.004?`<div class="banner">Paid ${money(jobPaid(j)-jobTotal(j))} more than the total. Check the amount paid.</div>`:''}`}
+/* Service lines on a job or quote: name, price, and under it how the price was worked out (Jacob 2026-12-15) */
+function svcBdHTML(j,ix){const x=j.services[ix],o=svcOf(x),mods=lnMods(j,ix),calc=lnCalc(j,ix);if(!o&&!mods.length&&!lnManual(x))return '';
+  const how=[`Base ${money(+x.price||0)}`,...mods.map(m=>`${esc(m.n)} ${money(m.v)}`)].join(' + ')+(mods.length?` = <b>${money(calc)}</b>`:'');
+  const drift=o&&has(o.price)&&+o.price!==(+x.price||0)?` · Pricing now says ${money(o.price)} <button type="button" class="linkbtn" data-a="o-lnbase" data-ix="${ix}">Use ${money(o.price)}</button>`:'';
+  return lnManual(x)?`<span class="pill warn">Typed by hand</span> Calculated: ${how}${mods.length?'':` = <b>${money(calc)}</b>`} <button type="button" class="linkbtn" data-a="o-lncalc" data-ix="${ix}">Use calculated ${money(calc)}</button>${drift}`:how+drift}
+function svcRowsHTML(j){return (j.services||[]).map((x,ix)=>{const o=svcOf(x),man=lnManual(x),bd=svcBdHTML(j,ix);
+  return `<div class="svcln"><div class="svc"><input type="text" data-j="services.${ix}.name" value="${esc(x.name)}" placeholder="Item" class="grow" aria-label="Item name"><span class="muted">$</span>${o||man
+    ?`<input type="number" inputmode="decimal" step="any" data-lnp="${ix}" value="${esc(lnTot(j,ix))}" class="${man?'lnman':''}" aria-label="Price for ${esc(x.name)} (type to set it by hand)" style="width:100px">`
+    :`<input type="number" inputmode="decimal" step="any" data-j="services.${ix}.price" data-num value="${esc(x.price)}" aria-label="Price for ${esc(x.name)}" style="width:100px">`}<button class="mini" data-a="o-lndel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>
+   ${bd?`<div class="svcbd muted" data-lnbd="${ix}">${bd}</div>`:''}</div>`}).join('')}
+/* Live update while typing: breakdowns, line prices that aren't typed by hand, and the summary */
+function priceRefresh(j){const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j);
+  document.querySelectorAll('[data-lnbd]').forEach(el=>{const i=+el.dataset.lnbd;if(j.services[i])el.innerHTML=svcBdHTML(j,i)});
+  document.querySelectorAll('[data-lnp]').forEach(el=>{const i=+el.dataset.lnp,x=j.services[i];if(!x||el===document.activeElement)return;el.value=lnTot(j,i);el.classList.toggle('lnman',lnManual(x))})}
 const sugg=(list,q,a)=>{q=(q||'').trim().toLowerCase();if(q.length<2)return '';const m=list.filter(x=>(x.name||'').toLowerCase().includes(q)||(x.email||'').toLowerCase().includes(q)||(x.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'~')).slice(0,5);
   return m.length?`<span class="muted" style="align-self:center">Saved:</span>`+m.map(x=>`<button type="button" class="qchip" data-a="${a}" data-id="${x.id}">${esc(x.name)}${x.company?' · '+esc(x.company):''}${x.phone?' · '+esc(x.phone):''}</button>`).join(''):''};
 /* Saved-agent picker under the agent name: shows matches as you type, tap one to fill email, phone and brokerage */
@@ -3042,7 +3065,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${j.repSent?`<div class="muted">&#9993; Report emailed ${esc(new Date(j.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([j.repSent.to,j.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}</div>
   <div class="card"><b>Services and price</b>
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(j.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
-   ${(j.services||[]).map((x,ix)=>`<div class="svc"><input type="text" data-j="services.${ix}.name" value="${esc(x.name)}" placeholder="Item" class="grow" aria-label="Item name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-j="services.${ix}.price" data-num value="${esc(x.price)}" aria-label="Price for ${esc(x.name)}" style="width:100px"><button class="mini" data-a="o-lndel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>`).join('')}
+   ${svcRowsHTML(j)}
    ${await dscJobHTML(j)}
    <div class="grid2">${f('travelManual','Travel fee by hand (blank = from the fee table)','number','auto')}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
    ${bkOf().tax.on||taxRateOf(j)?f('taxRate',`${esc(bkOf().tax.name||'Sales tax')} % on this job (blank = none)`,'number',bkOf().tax.rate||'7'):''}
@@ -3288,7 +3311,7 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
 /* Every price line of a job. A line can go on its own invoice to someone else (a termite inspection billed to the seller); the rest stay on the client's invoice ('main'). */
 /* Client-facing lines (receipts, invoices, confirmation email): travel, home age, size and any price adjustment are added into the
    home inspection's own price, so it reads "Home inspection $525" rather than "$400 + square footage fee". */
-function jobLines(j){const L=(j.services||[]).map((x,i)=>({k:'s:'+(x.id||i),n:x.name||'Service',v:+x.price||0}));
+function jobLines(j){const L=(j.services||[]).map((x,i)=>({k:'s:'+(x.id||i),n:x.name||'Service',v:lnSub(x)}));
   if(L.length){const sv=j.services||[],modOn=x=>{const o=OFF.services.find(y=>y.id===x.id);return o&&o.mods!==false};let m=sv.findIndex(x=>modOn(x)&&/inspection/i.test(x.name||''));if(m<0)m=sv.findIndex(modOn);if(m<0)m=sv.findIndex(x=>/inspection/i.test(x.name||''));if(m<0)m=0;
     const mods=jobTravel(j)+jobAgeFee(j)+jobSizeFee(j)+(has(j.priceManual)?+j.priceManual-jobCalc(j):0);L[m].v=Math.round((L[m].v+mods)*100)/100;return dscLines(j,L)}
   if(jobTravel(j))L.push({k:'t',n:`Travel${has(j.miles)?` (${j.miles} miles)`:''}`,v:jobTravel(j)});
@@ -3930,7 +3953,7 @@ async function exportCSV(){const {from,to,list}=await anList();if(!list.length){
   const H=['Invoice number','Date','Start','Status','Kind','Address','City, state, ZIP','Client','Client email','Client phone','Agent','Brokerage','Agent email','Inspectors','Services','Services $','Travel $','Home age $','Home size $','Discounts','Discounts $','Adjustment $','Total $','Payment status','Payment method','Amount paid $','Date paid','Balance due $','Payment note','Agreement signed','Separate invoices'];
   const rows=[...list].reverse().map(j=>{const c=j.client||{},r=j.realtor||{},p=j.pay||{},cx=j.status==='cancelled',calc=jobCalc(j);
     return [rcptNo(j),j.date,t12(j.start),cx?'Cancelled':j.date<today()?'Done':'Upcoming',j.reOf?'Re-inspection':'Inspection',j.address,j.city,c.name,c.email,c.phone,r.name,r.company,r.email,(insOf(j)||{}).name||'',
-      (j.services||[]).map(x=>`${x.name||'Item'} (${n2(x.price)})`).join('; '),n2(jobSub(j)),n2(jobTravel(j)),n2(jobAgeFee(j)),n2(jobSizeFee(j)),(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)).join('; '),n2(-jobDisc(j)),n2(has(j.priceManual)?+j.priceManual-calc:0),n2(jobTotal(j)),
+      (j.services||[]).map(x=>`${x.name||'Item'} (${n2(lnSub(x))})`).join('; '),n2(jobSub(j)),n2(jobTravel(j)),n2(jobAgeFee(j)),n2(jobSizeFee(j)),(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)).join('; '),n2(-jobDisc(j)),n2(has(j.priceManual)?+j.priceManual-calc:0),n2(jobTotal(j)),
       cx?'':p.status==='paid'?'Paid':p.status==='partial'?'Part paid':'Unpaid',p.method||'',n2(cx?0:jobPaid(j)),p.date||'',n2(cx?0:jobDue(j)),p.note||'',j.agree&&j.agree.at?'Yes':'No',billsOf(j).map(b=>`${billToLbl(b)}${(b.to||{}).name?' '+b.to.name:''}: ${billLines(j,b.id).map(l=>l.n).join(' + ')} ${n2(billTotal(j,b.id))} ${billIsReceipt(j,b.id)?'paid':'owed '+n2(billDue(j,b.id))}`).join('; ')].map(cell).join(',')});
   const name=`jobs ${from==='0000-01-01'?'all dates':from+' to '+to}.csv`;
   await saveBlob(name,new Blob(['\ufeff'+[H.map(cell).join(','),...rows].join('\r\n')],{type:'text/csv'}),'text/csv')}
@@ -3941,7 +3964,7 @@ async function vAdmin(){const {A,from,to,q,list,pool,all}=await anList(),tod=tod
   const owedAll=await oopOwed(all),both=ex.some(e=>e.cat==='car')&&ex.some(e=>e.cat==='mile');
   const grp=(keyFn)=>{const m=new Map();for(const j of live)for(const [k,lbl,amt,col] of keyFn(j)){if(!k)continue;const g=m.get(k)||{k,lbl,n:0,amt:0,col};g.n++;g.amt+=amt;m.set(k,g)}return [...m.values()].sort((a,b)=>b.amt-a.amt||b.n-a.n)};
   const byIns=grp(j=>{const l=jIns(j);return l.length?l.map(id=>[id,(inspById(id)||{}).name||'(removed)',jobTotal(j)/l.length,inspColor(id)]):[['none','No inspector',jobTotal(j),'#5f6b77']]});
-  const bySvc=grp(j=>(j.services||[]).map(x=>[(x.name||'Other').trim().toLowerCase(),x.name||'Other',+x.price||0]));
+  const bySvc=grp(j=>(j.services||[]).map((x,i)=>[(x.name||'Other').trim().toLowerCase(),x.name||'Other',lnTot(j,i)]));
   const byAg=grp(j=>[[j.realtor&&j.realtor.name?(j.realtorId||j.realtor.name.toLowerCase()):'',j.realtor&&j.realtor.name?j.realtor.name+(j.realtor.company?' · '+j.realtor.company:''):'',jobTotal(j)]]);
   const byCity=grp(j=>[[(j.city||'').split(',')[0].trim().toLowerCase(),(j.city||'').split(',')[0].trim(),jobTotal(j)]]);
   const byCat=(()=>{const m=new Map();for(const e of ex){const c=expCat(e.cat),g=m.get(c[0])||{k:c[0],lbl:c[3],n:0,amt:0};g.n++;g.amt+=e.ded;m.set(c[0],g)}return [...m.values()].sort((a,b)=>b.amt-a.amt)})();
@@ -4102,7 +4125,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    ${q.loan==='VA'?'<div class="muted">VA loan: a termite inspection is added free. It shows on the quote at its normal price with the same amount taken off.</div>':''}</div>
   <div class="card"><b>Services and price</b>
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(q.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
-   ${(q.services||[]).map((x,ix)=>`<div class="svc"><input type="text" data-j="services.${ix}.name" value="${esc(x.name)}" placeholder="Item" class="grow" aria-label="Item name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-j="services.${ix}.price" data-num value="${esc(x.price)}" aria-label="Price for ${esc(x.name)}" style="width:100px"><button class="mini" data-a="o-lndel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>`).join('')}
+   ${svcRowsHTML(q)}
    ${await dscJobHTML(q)}
    <div class="grid2">${f('travelManual','Travel fee by hand (blank = from the fee table)','number','auto')}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
    <div id="jsum" class="jsum">${jobSumHTML(q)}</div>
@@ -4246,7 +4269,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);
   if(!pk){
     if(j.address&&!has(j.miles)&&OFF.mapsKey&&navigator.onLine)await fillMiles(true);
     await upsertContact('clients','clientId',j.client);await upsertContact('realtors','realtorId',j.realtor);
-    j.services=(j.services||[]).filter(x=>(x.name||'').trim()||+x.price)}
+    j.services=(j.services||[]).filter(x=>(x.name||'').trim()||+x.price||lnManual(x))}
   j.calDirty=true;j.updatedAt=Date.now();if(!pk)await giveInvNo(j);
   await putO('jobs',j);if(j.insp)localSet('lastinsp',j.insp);S.jobDirty=false;S.jobNew=false;
   if(j.fromQuote)try{await quoteBooked(j)}catch(e){console.warn('quote',e)}
@@ -4317,6 +4340,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-svc':{const s=OFF.services.find(x=>x.id===b.dataset.id),i=(j.services||[]).findIndex(x=>x.id===s.id);if(i>=0)j.services.splice(i,1);else (j.services=j.services||[]).push({id:s.id,name:s.name,price:s.price});S.jobDirty=true;await rerender();break}
   case 'o-custom':(j.services=j.services||[]).push({id:'x-'+uid(),name:'',price:''});S.jobDirty=true;await rerender();{const el=document.querySelector(`[data-j="services.${j.services.length-1}.name"]`);if(el)el.focus()}break;
   case 'o-lndel':j.services.splice(+b.dataset.ix,1);S.jobDirty=true;await rerender();break;
+  case 'o-lncalc':{const x=(j.services||[])[+b.dataset.ix];if(x){delete x.manual;S.jobDirty=true;await rerender()}break}
+  case 'o-lnbase':{const x=(j.services||[])[+b.dataset.ix],o=x&&svcOf(x);if(o){x.price=o.price;S.jobDirty=true;await rerender()}break}
   case 'o-pay':{const p=j.pay=j.pay||{};p.status=b.dataset.v;if(p.status==='paid'){if(!has(p.amount))p.amount=billTotal(j,'main');if(!p.date)p.date=today()}if(p.status==='unpaid'){p.amount='';p.date=''}if(p.status==='partial'&&!p.date)p.date=today();S.jobDirty=true;await rerender();break}
   case 'o-pm':j.pay.method=b.dataset.v;S.jobDirty=true;await rerender();break;
   case 'o-pmore':{const bid=b.dataset.b,k=b.dataset.k,p=bid==='main'?(j.pay=j.pay||{}):((billsOf(j).find(x=>x.id===bid)||{}).pay);if(!p)break;
@@ -4469,6 +4494,9 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
 
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.jchk!==undefined&&S.job){S.job[d.jchk]=t.checked;S.jobDirty=true;return}
+  if(d.lnp!==undefined&&S.job){const j=S.job,i=+d.lnp,x=(j.services||[])[i];if(!x)return;const v=t.value.trim();
+    if(v===''||(+v===lnCalc(j,i)&&svcOf(x)))delete x.manual;else if(!svcOf(x)){x.price=+v;delete x.manual}else x.manual=+v;
+    t.classList.toggle('lnman',lnManual(x));S.jobDirty=true;priceRefresh(j);return}
   if(d.j!==undefined&&S.job){const j=S.job;let v=t.value;if(d.num!==undefined||(t.type==='number'&&!d.j.startsWith('services.')))v=v===''?'':+v;if(d.j==='dur')v=+v;
     if(d.j.endsWith('.price'))v=v===''?'':+v;setPath(j,d.j,v);S.jobDirty=true;
     if(['address','city'].includes(d.j)&&j.milesFor&&j.milesFor!==addrOf(j)){j.miles='';j.mins=0;j.milesFor='';const m=document.querySelector('[data-j="miles"]');if(m)m.value=''}
@@ -4477,7 +4505,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
     if(/^client\.(phone|email)$/.test(d.j)){clearTimeout(S.retT);S.retT=setTimeout(returnCheck,1200)}
     if(isPick(j)&&['date','start'].includes(d.j))j.auto=false;
     if(['date','start','dur'].includes(d.j)||d.j==='insp')clashHTML(j).then(h=>{const el=document.getElementById('jclash');if(el)el.innerHTML=h});
-    const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j);return}
+    priceRefresh(j);return}
   if(d.off!==undefined){let v=t.value;if(d.num!==undefined)v=v===''?'':+v;setPath(OFF,d.off,v);
     if(/^inspectors\.\d+\.name$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];if(x.calId)x.calDirty=true}
     if(/^inspectors\.\d+\.share$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];x.shared=x.shared&&x.shared===v.trim().toLowerCase()?x.shared:''}
