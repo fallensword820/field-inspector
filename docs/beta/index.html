@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 1:16 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 1:24 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1355,7 +1355,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.311 test","t":1797358579331};
+const APP_BUILD={"v":"1.311 test","t":1797359050681};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2937,7 +2937,7 @@ async function vSched(){const C=calInit();
     body=`<div class="tg${wk?' w7':''}" style="grid-template-columns:${wk?'32px':'38px'} repeat(${days.length},minmax(0,1fr))"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}">${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
      <div>${hrs}</div>${cols}</div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap an empty hour to book it. Tap a job to open it. ${one?'':'Tap a day to see its list. '}Slide left or right for the next or previous ${wk?'week':one?'day':'3 days'}.</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));return `<h2 id="daylist">${dl.length} job${dl.length===1?'':'s'}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`})():''}`}
   const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(all.some(j=>!isOff(j)&&!jIns(j).some(inspById))?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
-  return oTop('Schedule')+`<main>${await oBanner()}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
+  return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`).replace('</h1>','</h1>'+verTag())+`<main>${await oBanner()}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
    ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.hide.includes(x.id)?'':' on'}" data-a="o-ifilt" data-id="${x.id}" style="${C.hide.includes(x.id)?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
    <div class="calhead"><button class="iconbtn" data-a="o-nav" data-v="-1" aria-label="Previous">&#8249;</button><b class="grow" style="text-align:center">${esc(label)}${hasT?'':` <button class="linkbtn" data-a="o-today" style="font-size:13px">Go to today</button>`}</b><button class="iconbtn" data-a="o-nav" data-v="1" aria-label="Next">&#8250;</button></div>
    <div class="row"><div class="seg grow">${CAL_MODES.map(([k,l])=>`<button class="${C.mode===k?'on':''}" data-a="${k==='day'?'o-today':'o-mode'}" data-v="${k}">${l}</button>`).join('')}</div></div>
