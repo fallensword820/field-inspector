@@ -81,6 +81,7 @@ textarea{min-height:70px;resize:vertical}
 .pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
 .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.na{background:var(--na-bg);color:var(--na)}
 .count{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink-2);white-space:nowrap}
+.agstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,40%),1fr));gap:8px;margin:8px 0}.agstats>div{background:var(--bg,transparent);border:1px solid var(--line,#d0d7de);border-radius:10px;padding:8px 10px}.agstats .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .item{border-left:5px solid var(--line)}
 .item.r-S{border-left-color:var(--ok)} .item.r-M{border-left-color:var(--warn)} .item.r-D{border-left-color:var(--bad)} .item.r-NI,.item.r-NP{border-left-color:var(--na)}
 .rates{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
@@ -177,6 +178,10 @@ fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,field
 .reftpl img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;max-width:100%}
 .reftpl figure .mini{position:absolute;top:4px;right:4px}
 input.blank{border-color:var(--warn);background:var(--warn-bg)}
+.secpick{max-height:calc(100vh - 40px);display:flex;flex-direction:column;gap:8px}.splist{overflow:auto;flex:1;min-height:120px;border:1px solid var(--line);border-radius:10px}
+.sprow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line);min-height:48px}.sprow:last-child{border-bottom:0}.sprow.off span{opacity:.45}.spsh{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink-2,var(--ink));border-radius:999px;padding:6px 12px;min-height:36px;margin-top:4px;cursor:pointer}.spsh.each{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sprow .mini{min-width:44px;min-height:44px;font-size:20px}.spn{min-width:20px;text-align:center}
+.fillprev{font-size:16px;line-height:1.5;padding:8px 10px;border-radius:8px;background:var(--surface-2,rgba(127,127,127,.08))}.fillgap{color:var(--accent)}.fillseg button{min-height:44px;font-size:15px}
 .dzgrid{display:flex;flex-direction:column;gap:14px}.dzctl{display:flex;flex-direction:column;gap:14px;min-width:0}.dzprev{min-width:0}
 @media (min-width:900px){.dzgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.dzprev{position:sticky;top:calc(70px + env(safe-area-inset-top,0px))}.dzjump{display:none}}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
@@ -788,10 +793,29 @@ const secLinks=s=>s.links||((S.insp&&S.insp.library||[]).find(x=>x.name===baseNa
 const linkA=(l,txt)=>`<a class="codelink" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(txt||l.t||l.u)} &#8599;</a>`;
 /* New inspection item from a template item */
 /* Default comment (c.def, one per item, set in the template): pre-selected on new inspections and removed (auto) when another comment is picked */
+/* Fill-ins (Jacob 2026-12-14): a comment can hold tap-pick choices like [bricks|stones|tiles] and {room} (the room's name).
+   Tapping one asks for each choice (one tap per blank) and fills {room} from the section, so one comment replaces a group of look-alikes. */
+const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
+const hasChoice=t=>/\[[^\[\]|]+(?:\|[^\[\]|]+)+\]/.test(t||'');
+const roomWord=s=>{const r=String((s&&s.name)||'room').replace(/^Unit \w+ - /,'').toLowerCase();return s&&s.unit?`Unit ${s.unit} ${r}`:r};
+const fillRoom=(t,s)=>String(t||'').replace(/\{room\}/g,roomWord(s));
+const cmtShow=t=>String(t||'').replace(FILL_RE,(m,g)=>'['+g.split('|').join(' / ')+']').replace(/\{room\}/g,'[room]');
+function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolve(t);return new Promise(res=>{
+  const groups=[];t.replace(FILL_RE,(m,g)=>{groups.push(g.split('|'));return m});const pick=groups.map(()=>null);
+  const o=document.createElement('div');o.className='overlay';
+  const show=()=>{let n=0;return esc(t).replace(/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g,()=>{const k=n++;return pick[k]!==null?`<b>${esc(pick[k])}</b>`:'<b class="fillgap">___</b>'})};
+  const draw=()=>{o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Pick the words</b><div class="fillprev">${show()}</div>
+    ${groups.map((g,gi)=>`<div class="seg fillseg" role="group">${g.map((w,wi)=>`<button type="button" class="${pick[gi]===w?'on':''}" data-g="${gi}" data-w="${wi}">${esc(w)}</button>`).join('')}</div>`).join('')}
+    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button></div></div>`};
+  draw();o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]')){o.remove();res(null);return}
+    const b=e.target.closest('[data-g]');if(!b)return;pick[+b.dataset.g]=groups[+b.dataset.g][+b.dataset.w];
+    if(pick.every(x=>x!==null)){let n=0;o.remove();res(t.replace(FILL_RE,()=>pick[n++]));return}draw()});
+  document.body.appendChild(o)})}
 const defPick=ti=>(ti.comments||[]).map(cm).filter(c=>c.def&&c.t).slice(0,1).map(c=>({id:uid(),text:c.t,...sty(c),...(c.label?{label:c.label}:{}),auto:true}));
 const dropAuto=it=>{it.picked=(it.picked||[]).filter(p=>!p.auto)};
 const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
-const newSection=(ts,name)=>({id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))});
+const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
+  for(const it of ns.items)for(const p of it.picked||[])if(/\{room\}/.test(p.text)){p.src=p.text;p.text=fillRoom(p.text,ns)}return ns};
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
 const MATS={
  'Driveway':['Concrete','Asphalt','Gravel','Pavers','Dirt'],
@@ -1368,7 +1392,7 @@ const FIELDS=[
  {k:'date',l:'Inspection date',t:'date',fixed:1,opts:['Today']},
  {k:'inspector',l:'Inspector(s)',opts:[]},
  {k:'yearBuilt',l:'Approximate age (year built)',num:1,opts:['Unknown','New construction']},
- {k:'type',l:'Style',opts:['Single family','Ranch','Two story','Split level','Bi-level','Cape Cod','Townhouse','Condo','Duplex','Manufactured home']},
+ {k:'type',l:'Style',opts:['Single family','Ranch','Two story','Split level','Bi-level','Cape Cod','Townhouse','Condo','Duplex','Triplex','Fourplex','Manufactured home']},
  {k:'entrance',l:'Main entrance faces',opts:['North','South','East','West','Northeast','Northwest','Southeast','Southwest']},
  {k:'occupancy',l:'State of occupancy',opts:['Occupied','Vacant','Vacant, furnished','Under construction']},
  {k:'weather',l:'Weather conditions',opts:['Clear','Sunny','Partly cloudy','Overcast','Light rain','Rain','Snow','Fog','Windy']},
@@ -1454,6 +1478,8 @@ async function vInspection(){
   <h2>General notes</h2>
   <div class="card"><textarea id="gnotes" data-gnotes placeholder="Overall comments, limitations, areas not accessible…">${esc(i.notes||'')}</textarea>${micBtn('gnotes','Talk notes')}</div>
   <div class="row"><button class="btn primary grow" data-a="word">Word report</button>${EMBEDDED?'':'<button class="btn primary grow" data-a="pdf">PDF report</button>'}<button class="btn primary grow" data-a="export">Save file for PC</button></div>
+  <button class="btn block" data-a="repmail">&#9993; Email the report to the client and agent</button>
+  ${i.repSent?`<div class="muted">Report emailed ${esc(new Date(i.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([i.repSent.to,i.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}
   ${i.test||i.example||EMBEDDED||hoOut(i)?'':`<button class="btn block" data-a="ho-out">&#8644; ${i.handoff&&i.handoff.state==='in'?'Hand back to '+esc(i.handoff.fromName||'the other device'):'Hand off to my other device (USB-C cable)'}</button>`}
   <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
   <button class="btn" data-a="reinsp">New inspection of this house (new client)</button>
@@ -1636,6 +1662,32 @@ async function masterPanelCondPatch(){if(localGet('mpcond2'))return;const all=(a
       else mp.comments.push({t:txt,color:'',hl:'',uses:0,mg})}
     t.updatedAt=Date.now();await DB.put('templates',t)}
   localSet('mpcond2','1')}
+/* Jacob 2026-12-14 "Do 1, 2, 3, 4, 5" (template review). refs/master-tidy.json holds exact-text changes for the Master Inspection and its working copies:
+   tidy  = leftovers from the old program removed (headings, deck span table, notching rules), split sentences joined, exact repeats merged,
+           serial-number date codes and GFCI history moved to the section's inspector notes, and a starred default on more items;
+   sample = tap-pick fill-ins for a few look-alike groups and one shared Doors list with {room} for the look-alike rooms (to show Jacob before doing it all).
+   Each part runs once per device (flags mtidy / msample). Comments that are not found (already edited) are left alone. */
+function tidyApply(t,ops){const W=x=>String(x||'').replace(/\s+/g,' ').trim();let n=0;
+  for(const [key,op] of Object.entries(ops||{})){const [sn,inm]=key.split('|');const sec=(t.sections||[]).find(x=>x.name===sn),it=sec&&sec.items.find(x=>x.name===inm);if(!it)continue;
+    it.comments=(it.comments||[]).map(c=>({...cm(c)}));
+    for(const j of op.join||[]){const want=new Set(j.parts.map(W));const hit=it.comments.filter(c=>want.has(W(c.t)));if(!hit.length)continue;
+      let keep=it.comments.find(c=>W(c.t)===W(j.t))||hit[0];const uses=[...new Set([keep,...hit])].reduce((a,c)=>a+(c.uses||0),0);
+      if(keep.t!==j.t)keep.t=j.t;keep.uses=uses;if(hasChoice(j.t))delete keep.def;it.comments=it.comments.filter(c=>c===keep||!hit.includes(c));n++}
+    if((op.del||[]).length){const d=new Set(op.del.map(W));const b=it.comments.length;it.comments=it.comments.filter(c=>c.def||!d.has(W(c.t)));n+=b-it.comments.length}
+    if(op.fixdef){const [bad,good]=op.fixdef,b=it.comments.find(c=>c.def&&W(c.t)===W(bad)),g=it.comments.find(c=>W(c.t)===W(good));if(b&&g){it.comments=it.comments.filter(c=>c!==b);g.def=true;n++}}
+    if(op.def&&!it.comments.some(c=>c.def)){const c=it.comments.find(c=>W(c.t)===W(op.def));if(c){c.def=true;n++}}
+    for(const a of op.add||[])if(!it.comments.some(c=>W(c.t)===W(a))){it.comments.push({t:a,color:'',hl:'',uses:0});n++}}
+  return n}
+function tidyDedupe(t){const W=x=>String(x||'').replace(/\s+/g,' ').trim();for(const s of t.sections||[])for(const it of s.items||[]){const m=new Map(),out=[];
+  for(const c0 of it.comments||[]){const c=cm(c0),k=W(c.t)+'\u0001'+(c.mg||'');if(m.has(k)){const k0=m.get(k);k0.uses=(k0.uses||0)+(c.uses||0);if(c.def)k0.def=true}else{const x={...c};m.set(k,x);out.push(x)}}it.comments=out}}
+async function masterTidyPatch(){const doT=!localGet('mtidy'),doS=!localGet('msample');if(!doT&&!doS)return;
+  let J;try{const r=await fetch('refs/master-tidy.json');if(!r.ok)return;J=await r.json()}catch(e){return}
+  for(const t of (await DB.all('templates')).filter(t=>t.id==='tpl-master'||t.masterId==='tpl-master')){
+    if(doT){tidyDedupe(t);tidyApply(t,J.tidy);for(const [sn,txt] of Object.entries(J.inote||{})){const sec=(t.sections||[]).find(x=>x.name===sn);if(!sec)continue;const head=txt.split('\n')[0];
+      if(!(sec.inote||'').includes(head))sec.inote=((sec.inote||'').trim()?sec.inote.trim()+'\n\n':'')+txt}}
+    if(doS)tidyApply(t,J.sample);
+    t.updatedAt=Date.now();await DB.put('templates',t)}
+  if(doT)localSet('mtidy','1');if(doS)localSet('msample','1')}
 const MASTER_FILE_V='2';
 async function masterFilePatch(){if(localGet('mcf')===MASTER_FILE_V)return;const t=await DB.get('templates','tpl-master');if(!t)return;
   let J;try{const r=await fetch('refs/master-cmts.json');if(!r.ok)return;J=await r.json()}catch(e){return}
@@ -1684,7 +1736,7 @@ async function vSection(){
      <div class="qchips" id="lc_${it.id}">${locChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
-     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(c.t)}</button>`})}</div></div>
+     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`})}</div></div>
       <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default comment<select data-defc="${it.id}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label></details>`:''}
      ${(it.picked||[]).length?`<div class="picked">${it.picked.map((p,pn)=>`<div class="pk"><span class="pknum">${pn+1}</span>
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
@@ -2840,7 +2892,9 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${j.clientId?`<div class="muted">Saved client. Changes here also update the client's card. <button class="linkbtn" data-a="o-cunlink">Make this a new client instead</button></div>`:''}</div>
   <div class="card"><b>Real estate agent</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${f('realtor.company','Brokerage','text','optional')}
-   ${j.realtorId?`<div class="muted">Saved agent. <button class="linkbtn" data-a="o-runlink">Make this a new agent instead</button></div>`:''}</div>
+   ${j.realtorId?`<div class="muted">Saved agent. <button class="linkbtn" data-a="o-runlink">Make this a new agent instead</button></div>`:''}
+   ${(j.realtor||{}).name?`<label class="row" style="gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jchk="agentCopy" ${agCopyOn(j,j.realtorId&&await DB.get('realtors',j.realtorId))?'checked':''}> Send ${esc(j.realtor.name.split(' ')[0])} a copy of the report</label>`:''}
+   ${j.repSent?`<div class="muted">&#9993; Report emailed ${esc(new Date(j.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([j.repSent.to,j.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}</div>
   <div class="card"><b>Services and price</b>
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(j.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
    ${(j.services||[]).map((x,ix)=>`<div class="svc"><input type="text" data-j="services.${ix}.name" value="${esc(x.name)}" placeholder="Item" class="grow" aria-label="Item name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-j="services.${ix}.price" data-num value="${esc(x.price)}" aria-label="Price for ${esc(x.name)}" style="width:100px"><button class="mini" data-a="o-lndel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>`).join('')}
@@ -2930,24 +2984,59 @@ function clashes(j,all){const ids=jIns(j);if(!ids.length||!j.date||j.status==='c
   return out}
 
 /* Clients and agents */
+/* Email the report: opens the email app with the client in To and the agent in CC (the report file is attached by hand) */
+async function jobOfInsp(i){if(i.jobId){const j=await DB.get('jobs',i.jobId);if(j)return j}return (await DB.all('jobs')).find(j=>j.inspectionId===i.id||(j.moreInsp||[]).includes(i.id))||null}
+async function repMailDlg(i){const j=await jobOfInsp(i),c=(j&&j.client)||{},r=(j&&j.realtor)||{},ag=j&&j.realtorId?await DB.get('realtors',j.realtorId):null,I=i.info||{},sv=v=>Array.isArray(v)?v.join(', '):String(v||'');
+  const to=c.email||sv(I.email),nm=c.name||sv(I.client),addr=j?addrOf(j):[sv(I.address),sv(I.city)].filter(Boolean).join(', '),rEm=r.email||(ag&&ag.email)||'',cc0=j?agCopyOn(j,ag):!!rEm;
+  const body=`${nm?'Hi '+nm.split(/[ ,&]/)[0]:'Hello'},\n\nThank you for choosing ${REP.company||'us'}. Your inspection report for ${addr||'the property'} is attached.\n\nPlease read the whole report, including the Summary, and call me with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
+  const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog" style="max-width:560px"><b>Email the report</b>
+    <label class="f">To (client)<input type="email" id="rm_to" value="${esc(to)}" placeholder="client@email.com"></label>
+    ${r.name||rEm?`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="rm_ccon" ${cc0?'checked':''}> Copy the agent${r.name?', '+esc(r.name):''}${r.company?' ('+esc(r.company)+')':''}</label>
+    <label class="f">Agent email (CC)<input type="email" id="rm_cc" value="${esc(rEm)}" placeholder="agent@email.com"></label>`:'<div class="muted">No agent on this job.</div>'}
+    <label class="f">Subject<input type="text" id="rm_sub" value="${esc('Inspection report: '+(addr||'your property'))}"></label>
+    <label class="f">Message<textarea id="rm_body" rows="8">${esc(body)}</textarea></label>
+    <div class="muted">Your email app opens with this filled in. Attach the report PDF you saved, then send.</div>
+    <div class="row" style="flex-wrap:wrap"><button type="button" class="btn grow" data-x>Cancel</button>${EMBEDDED?'':'<button type="button" class="btn grow" data-pdf>Save PDF first</button>'}<button class="btn primary grow">Open email</button></div></form>`;
+  document.body.appendChild(o);const q=x=>o.querySelector(x);
+  q('[data-x]').onclick=()=>o.remove();
+  if(q('[data-pdf]'))q('[data-pdf]').onclick=async()=>{try{await exportPDF(i)}catch(err){toast('PDF failed: '+err.message)}};
+  q('form').onsubmit=async ev=>{ev.preventDefault();const T=q('#rm_to').value.trim(),on=q('#rm_ccon')?q('#rm_ccon').checked:false,C=on&&q('#rm_cc')?q('#rm_cc').value.trim():'';
+    if(!T&&!C){toast('Type the client\'s email');return}o.remove();
+    location.href=`mailto:${encodeURIComponent(T)}?${C?'cc='+encodeURIComponent(C)+'&':''}subject=${encodeURIComponent(q('#rm_sub').value)}&body=${encodeURIComponent(q('#rm_body').value)}`;
+    if(i.test||i.example)return;const rec={at:Date.now(),to:T,cc:C,by:WHO()};
+    if(j){const x=await DB.get('jobs',j.id);if(x){x.repSent=rec;if(q('#rm_ccon'))x.agentCopy=on;await putO('jobs',x)}}
+    i.repSent=rec;if(S.insp&&S.insp.id===i.id){S.insp.repSent=rec;await saveInsp();await rerender()}else await DB.put('inspections',i)};
+  setTimeout(()=>q('#rm_to').focus(),50)}
+/* Does this job's agent get a copy of the report? The job's own tick wins, else the agent card's setting (on by default) */
+const agCopyOn=(j,ag)=>j.agentCopy!==undefined?!!j.agentCopy:!(ag&&ag.noCopy);
+/* Referral numbers for one agent's jobs (cancelled jobs already left out) */
+function agStats(js,yr=today().slice(0,4)){const t=today(),done=js.filter(j=>(j.date||'')<=t),y=js.filter(j=>(j.date||'').startsWith(yr));
+  return {n:js.length,yr:y.length,tot:js.reduce((s,j)=>s+jobTotal(j),0),yrTot:y.reduce((s,j)=>s+jobTotal(j),0),last:done.map(j=>j.date).sort().pop()||'',up:js.filter(j=>(j.date||'')>t).length,sent:js.filter(j=>j.repSent&&j.repSent.cc).length,done:done.length}}
 async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.all('jobs');
   const list=(await DB.all(tab)).filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   const key=tab==='clients'?'clientId':'realtorId';
   const byC=new Map();for(const j of jobs)if(j[key]&&j.status!=='cancelled'){if(!byC.has(j[key]))byC.set(j[key],[]);byC.get(j[key]).push(j)}
-  const rows=list.map(x=>{const js=byC.get(x.id)||[];return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
-    <div class="muted">${[x.company,x.phone,x.email].filter(Boolean).map(esc).join(' · ')}</div></div><div style="text-align:right"><span class="count">${js.length} job${js.length===1?'':'s'}</span>${tab==='realtors'&&js.length?`<div class="count">${money(js.reduce((s,j)=>s+jobTotal(j),0))}</div>`:''}</div></button>`}).join('');
+  const AG=tab==='realtors',yr=today().slice(0,4),st=x=>agStats(byC.get(x.id)||[],yr),srt=S.agSort||'jobs';
+  if(AG&&srt!=='name')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
+  const rows=list.map(x=>{const js=byC.get(x.id)||[],g=st(x);return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
+    <div class="muted">${[x.company,x.phone,x.email].filter(Boolean).map(esc).join(' · ')}</div>${AG&&g.n?`<div class="muted" style="font-size:13px">${g.yr} this year · last job ${esc(shortDay(g.last))}${g.up?` · ${g.up} coming up`:''}</div>`:''}</div><div style="text-align:right"><span class="count">${js.length} job${js.length===1?'':'s'}</span>${AG&&js.length?`<div class="count">${money(g.tot)}</div>`:''}</div></button>`}).join('');
+  const agAll=AG?agStats([...byC.values()].flat(),yr):null,agN=AG?list.filter(x=>st(x).yr).length:0;
   return oTop('Clients & agents')+`<main>
    <div class="seg"><button class="${tab==='clients'?'on':''}" data-a="o-crmtab" data-v="clients">Clients</button><button class="${tab==='realtors'?'on':''}" data-a="o-crmtab" data-v="realtors">Real estate agents</button></div>
    <input type="search" data-crmq value="${esc(S.crmQ||'')}" placeholder="Search by name, phone or email">
+   ${AG?`<div class="card"><b>Agent referrals in ${yr}</b><div class="agstats">${[[agAll.yr,'jobs from agents'],[agN,'agents sent jobs'],[money(agAll.yrTot),'from agent jobs']].map(([v,l])=>`<div><div class="v">${v}</div><div class="muted">${l}</div></div>`).join('')}</div></div>
+   <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['name','A–Z']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:''}
    <button class="btn block" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button>
    <div id="crmres"><div class="list">${rows||`<div class="empty">${q?'No match.':tab==='clients'?'No clients yet. They are added when you book an inspection.':'No agents yet. They are added when you book an inspection.'}</div>`}</div>
-   ${tab==='realtors'&&list.length?`<div class="muted">The number on the right is how many jobs each agent has sent you, and their total.</div>`:''}</div></main>`}
+   ${tab==='realtors'&&list.length?`<div class="muted">The number on the right is how many jobs each agent has sent you, and their total. Cancelled jobs don't count.</div>`:''}</div></main>`}
 async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='text')=>`<label class="f">${l}<input type="${t}" data-ct="${key}" value="${esc(r[key]||'')}"></label>`;
   const js=S.contactNew?[]:(await DB.all('jobs')).filter(j=>j[isC?'clientId':'realtorId']===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const tel=(r.phone||'').replace(/[^\d+]/g,'');
   return topbar(isC?'Client':'Real estate agent',r.name||'')+`<main><div class="card">${f('name','Name')}<div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${isC?'':f('company','Brokerage')}
    <label class="f">Notes<textarea data-ct="notes" rows="3">${esc(r.notes||'')}</textarea></label>
+   ${isC?'':`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-ct="noCopy" data-inv ${r.noCopy?'':'checked'}> Send this agent a copy of the report</label><div class="muted" style="margin-top:-4px">When you email a report, this agent is copied (CC) unless you untick it on that job.</div>`}
    ${tel||r.email?`<div class="row">${tel?`<a class="btn grow" href="tel:${esc(tel)}">Call</a><a class="btn grow" href="sms:${esc(tel)}">Text</a>`:''}${r.email?`<a class="btn grow" href="mailto:${esc(r.email)}">Email</a>`:''}</div>`:''}</div>
+   ${!isC&&js.length?(()=>{const g=agStats(js.filter(j=>j.status!=='cancelled'));return `<div class="card"><b>Referrals</b><div class="agstats">${[[g.n,'jobs in all'],[g.yr,'this year'],[money(g.tot),'total'],[g.last?parseYmd(g.last).toLocaleDateString([],{month:'short',day:'numeric'}):'None yet','last job']].map(([v,l])=>`<div><div class="v">${esc(String(v))}</div><div class="muted">${l}</div></div>`).join('')}</div>${g.done?`<div class="muted">${g.sent} of ${g.done} finished jobs had the report emailed with this agent copied.${g.up?` ${g.up} job${g.up===1?'':'s'} coming up.`:''}</div>`:''}</div>`})():''}
    ${js.length?`<h2>Jobs (${js.length})</h2><div class="list">${js.map(j=>jobLi(j,true)).join('')}</div>`:''}
    <div class="row"><button class="btn primary grow" data-a="o-csave">Save</button>${S.contactNew?'':'<button class="btn danger" data-a="o-cdel">Delete</button>'}</div></main>`}
 
@@ -3972,14 +4061,15 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
         t=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>${a==='o-startmore'?'Start another inspection for this job':'Start the inspection'}</b><label class="f">Template<select id="si_t">${tpls.map(x=>`<option value="${x.id}" ${guess&&guess.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
           <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Start</button></div></form>`;document.body.appendChild(o);
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
-      if(!t)break;const ins=insOf(j),c=j.client||{};
-      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:c.name||'',phone:c.phone||'',email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||'')},
-        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:t.sections.map(s=>newSection(s)),agreement:{fee:money(jobTotal(j))}};
+      if(!t)break;const pk=await askSecs(t,{});if(!pk)break;const ins=insOf(j),c=j.client||{};
+      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:c.name||'',phone:c.phone||'',email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
+        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:money(jobTotal(j))}};
       await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
   case 'o-openinsp':{const x=await DB.get('inspections',b.dataset.id||j.inspectionId);if(!x){toast('That inspection is not on this device');break}S.insp=x;go('insp');break}
   case 'o-crmtab':S.crmTab=b.dataset.v;S.crmQ='';render();break;
+  case 'o-agsort':S.agSort=b.dataset.v;render();break;
   case 'o-cadd':S.contact={k:S.crmTab||'clients',r:{id:((S.crmTab||'clients')==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()}};S.contactNew=true;go('contact');break;
   case 'o-copen':S.contact={k:b.dataset.k,r:{...(await DB.get(b.dataset.k,b.dataset.id))}};S.contactNew=false;go('contact');break;
   case 'o-csave':{const {k,r}=S.contact;if(!(r.name||'').trim()){toast('Enter a name');break}await putO(k,r);
@@ -4028,6 +4118,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   }});
 
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.jchk!==undefined&&S.job){S.job[d.jchk]=t.checked;S.jobDirty=true;return}
   if(d.j!==undefined&&S.job){const j=S.job;let v=t.value;if(d.num!==undefined||(t.type==='number'&&!d.j.startsWith('services.')))v=v===''?'':+v;if(d.j==='dur')v=+v;
     if(d.j.endsWith('.price'))v=v===''?'':+v;setPath(j,d.j,v);S.jobDirty=true;
     if(['address','city'].includes(d.j)&&j.milesFor&&j.milesFor!==addrOf(j)){j.miles='';j.mins=0;j.milesFor='';const m=document.querySelector('[data-j="miles"]');if(m)m.value=''}
@@ -4042,7 +4133,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
     if(/^inspectors\.\d+\.share$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];x.shared=x.shared&&x.shared===v.trim().toLowerCase()?x.shared:''}
     saveOffSoon();const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');const me=modEx();for(const k of ['age','sqft']){const el=document.getElementById(k+'ex');if(el)el.textContent=me[k]}return}
   if(d.icolor!==undefined){const x=OFF.inspectors[+d.icolor];x.color=t.value;if(x.calId)x.calDirty=true;saveOffSoon();return}
-  if(d.ct!==undefined){S.contact.r[d.ct]=t.value;return}
+  if(d.ct!==undefined){S.contact.r[d.ct]=t.type==='checkbox'?(d.inv!==undefined?!t.checked:t.checked):t.value;return}
   if(d.rc!==undefined&&t.type!=='checkbox'){REP.rcpt={...rcOf(),[d.rc]:t.value};saveRepSoon();rcPrevSoon();return}
   if(d.anq!==undefined){(S.an=S.an||{range:'year',q:'',insp:''}).q=t.value;clearTimeout(S.anT);S.anT=setTimeout(()=>swapParts(['ancount','anres']),250);return}
   if(d.libq!==undefined){S.libq=t.value;clearTimeout(S.libT);S.libT=setTimeout(()=>swapParts(['libres']),250);return}
@@ -4381,15 +4472,54 @@ function styleDialog(cur,{title='Style: size, bold, underline, color & highlight
   o.querySelector('form').onsubmit=e=>{e.preventDefault();const sv=o.querySelector('#stsave');o.remove();res({color,hl,b:bo,u:un,sz,font,...(bg?{bg:bgc}:{}),save:!!(sv&&sv.checked)})};
 })}
 function findItem(id){for(const s of S.insp.sections)for(const it of s.items)if(it.id===id)return it}
+/* Pick the rooms before starting (Jacob 2026-12-14): one screen with a count per area (0 leaves it out, 2+ adds Bedroom 1, Bedroom 2...).
+   Foundation buttons set Basement / Crawl Space. Counts are remembered per template; areas left out can still be added later. Returns {sections,foundation} or null. */
+/* Duplex / triplex (Jacob 2026-12-14): Units 1-4. With 2+, each area is Shared (one copy: roof, exterior...) or Each unit (Unit A - Kitchen, Unit B - Kitchen).
+   Shared areas come first, then each unit's areas. The Shared / Each unit choice is remembered per template. */
+const UNIT_L='ABCD';const SHARED_DEF=['Grounds','Deck, Stoops & Steps','Exterior','Roof','Detached Garage'];
+const SECPICK_OFF=['Boiler','Detached Garage','Media Room','Bonus Room','Loft','Office','Sun Room','Front Room'];
+const FOUND_SECS=[['Basement',{Basement:1,'Crawl Space':0}],['Crawlspace',{Basement:0,'Crawl Space':1}],['Basement & crawlspace',{Basement:1,'Crawl Space':1}],['Slab',{Basement:0,'Crawl Space':0}]];
+function foundCounts(f){f=String(f||'').toLowerCase();if(!f)return null;const b=/basement/.test(f),c=/crawl/.test(f);return {Basement:b?1:0,'Crawl Space':c?1:0}}
+function askSecs(t,info={}){const secs=t.sections||[];if(secs.length<6)return Promise.resolve({sections:secs.map(x=>newSection(x)),foundation:info.foundation||''});
+  return new Promise(res=>{let mem={};try{mem=JSON.parse(localGet('secpick:'+t.id)||'{}')}catch(e){}
+  const isM=t.id==='tpl-master'||t.masterId==='tpl-master';const cnt={};let shared=null;try{shared=JSON.parse(localGet('secshared:'+t.id)||'null')}catch(e){}
+  if(!shared){shared={};for(const x of secs)shared[x.name]=SHARED_DEF.includes(x.name)}
+  const ty=String(info.type||'').toLowerCase();let units=/fourplex|4-?plex/.test(ty)?4:/triplex|3-?plex/.test(ty)?3:/duplex/.test(ty)?2:1;
+  for(const x of secs)cnt[x.name]=x.name in mem?mem[x.name]:(isM&&SECPICK_OFF.includes(x.name)?0:1);
+  let found=info.foundation||'';const fc=foundCounts(found);if(fc)for(const k in fc)if(k in cnt)cnt[k]=fc[k];
+  const o=document.createElement('div');o.className='overlay';
+  const draw=()=>{const n=secs.reduce((a,x)=>a+(cnt[x.name]||0)*(units>1&&!shared[x.name]?units:1),0);
+    o.innerHTML=`<div class="dialog secpick" role="dialog" aria-modal="true"><b style="font-size:18px">What does this house have?</b>
+    <div class="muted">Tap &minus; or + for each area. 0 leaves it out. You can still add any area later.</div>
+    ${secs.some(x=>x.name==='Basement'||x.name==='Crawl Space')?`<div class="muted" style="margin-top:4px">Foundation</div><div class="seg">${FOUND_SECS.map(([l])=>`<button type="button" class="${found===l?'on':''}" data-f="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}
+    <div class="muted" style="margin-top:4px">Units (duplex, triplex)</div><div class="seg">${[1,2,3,4].map(u=>`<button type="button" class="${units===u?'on':''}" data-units="${u}">${u===1?'1 (house)':u+' units'}</button>`).join('')}</div>
+    ${units>1?`<div class="muted">Tap Shared or Each unit under an area. Each unit areas are named Unit A, Unit B${units>2?', Unit C':''}${units>3?', Unit D':''}.</div>`:''}
+    <div class="splist">${secs.map((x,i)=>`<div class="sprow${cnt[x.name]?'':' off'}"><span class="grow">${esc(x.name)}${units>1?`<br><button type="button" class="spsh${shared[x.name]?'':' each'}" data-sh="${i}">${shared[x.name]?'Shared':'Each unit'}</button>`:''}</span><button type="button" class="mini" data-d="${i}" aria-label="One less ${esc(x.name)}" ${cnt[x.name]?'':'disabled'}>&minus;</button><b class="spn">${cnt[x.name]}</b><button type="button" class="mini" data-u="${i}" aria-label="One more ${esc(x.name)}">+</button></div>`).join('')}</div>
+    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-go ${n?'':'disabled'}>Start (${n} area${n===1?'':'s'})</button></div></div>`};
+  draw();o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===o){o.remove();res(null)}return}
+    if(b.hasAttribute('data-x')){o.remove();res(null);return}
+    if(b.dataset.units){units=+b.dataset.units}
+    else if(b.dataset.sh){const k=secs[+b.dataset.sh].name;shared[k]=!shared[k]}
+    else if(b.dataset.f){found=b.dataset.f;const m=FOUND_SECS.find(([l])=>l===found)[1];for(const k in m)if(k in cnt)cnt[k]=m[k]}
+    else if(b.dataset.d){const k=secs[+b.dataset.d].name;cnt[k]=Math.max(0,cnt[k]-1)}
+    else if(b.dataset.u){const k=secs[+b.dataset.u].name;cnt[k]=Math.min(9,cnt[k]+1)}
+    else if(b.hasAttribute('data-go')){localSet('secpick:'+t.id,JSON.stringify(cnt));if(units>1)localSet('secshared:'+t.id,JSON.stringify(shared));o.remove();const out=[];
+      const add=(x,u)=>{const n=cnt[x.name]||0,pre=u?`Unit ${u} - `:'';for(let k=1;k<=n;k++){const ns=newSection(x,pre+x.name+(n>1?' '+k:''));if(u){ns.unit=u;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns)}out.push(ns)}};
+      if(units<2)for(const x of secs)add(x,'');
+      else{for(const x of secs)if(shared[x.name])add(x,'');for(const u of UNIT_L.slice(0,units))for(const x of secs)if(!shared[x.name])add(x,u)}
+      res({sections:out,foundation:found,units:units>1?[...UNIT_L.slice(0,units)]:null});return}
+    const sc=o.querySelector('.splist').scrollTop;draw();o.querySelector('.splist').scrollTop=sc});
+  document.body.appendChild(o)})}
 /* Add another copy of a room/area (Kitchen -> Kitchen 2). Returns the new section's index. */
-function addCopy(base){
-  const secs=S.insp.sections;const same=secs.map((s,i)=>[s,i]).filter(([s])=>baseName(s)===base);
+function addCopy(base,unit=''){
+  unit=unit||'';const secs=S.insp.sections;const pre=unit?`Unit ${unit} - `:'';const same=secs.map((s,i)=>[s,i]).filter(([s])=>baseName(s)===base&&(s.unit||'')===unit);
   const lib=(S.insp.library||[]).find(s=>s.name===base);
   const src=lib||(same.length?{name:base,items:same[0][0].items.map(i=>({name:i.name,comments:i.comments,mats:i.mats,mrows:i.mrows,matName:i.matName,locs:i.locs})),locs:same[0][0].locs}:{name:base,items:[]});
-  if(same.length===1&&same[0][0].name===base)same[0][0].name=base+' 1';
-  let n=same.length+1;while(secs.some(s=>s.name===`${base} ${n}`))n++;
-  const ns=newSection(src,`${base} ${n}`);ns.base=base;
-  const at=same.length?same[same.length-1][1]+1:secs.length;secs.splice(at,0,ns);return at;
+  if(same.length===1&&same[0][0].name===pre+base){same[0][0].name=pre+base+' 1';for(const it of same[0][0].items)for(const p of it.picked||[])if(p.src&&/\{room\}/.test(p.src))p.text=fillRoom(p.src,same[0][0])}
+  let n=same.length+1;while(secs.some(s=>s.name===`${pre}${base} ${n}`))n++;
+  const ns=newSection(src,same.length?`${pre}${base} ${n}`:pre+base);ns.base=base;if(unit){ns.unit=unit;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns)}
+  const lastU=unit?secs.map((s,i)=>[s,i]).filter(([s])=>s.unit===unit).pop():null;
+  const at=same.length?same[same.length-1][1]+1:lastU?lastU[1]+1:secs.length;secs.splice(at,0,ns);return at;
 }
 async function exportInspection(insp){
   const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])]),...docPids(insp)].filter(Boolean);
@@ -5300,8 +5430,9 @@ $app.addEventListener('click',async e=>{
     const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());
     if(!info.address){toast('Enter the property address first');document.getElementById('i_address').focus();return}
     if(info.inspector)localSet('inspector',info.inspector);
+    const pk=await askSecs(t,info);if(!pk)break;if(pk.foundation&&!info.foundation)info.foundation=pk.foundation;
     S.insp={id:uid(),dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),
-      library:JSON.parse(JSON.stringify(t.sections)),sections:t.sections.map(s=>newSection(s))};
+      library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{})};
     await saveInsp();S.stack=[{view:'home',sec:0}];S.view='insp';render();break}
   case 'open':S.insp=await DB.get('inspections',b.dataset.id);if(S.insp.jobId&&!(S.insp.agreement&&S.insp.agreement.signedAt)){const jj=await DB.get('jobs',S.insp.jobId);if(jj){await linkAgree(jj);S.insp=await DB.get('inspections',S.insp.id)}}go('insp');break;
   case 'cfopen':await saveInsp();S.insp=await DB.get('inspections',b.dataset.id);S.stack.pop();go('insp');break;
@@ -5376,7 +5507,7 @@ $app.addEventListener('click',async e=>{
     await locApply(it,l=>l.includes(v)?l:[...l,v]);it.loc=[...new Set([...(it.loc||[]),v])];await saveInsp();document.getElementById('lc_'+it.id).innerHTML=locChips(it);toast(`"${v}" added`);break}
   case 'secedit':S.secEdit=!S.secEdit;render();break;
   case 'secup':{const x=S.insp.sections,k=+b.dataset.ix;if(k>0){[x[k-1],x[k]]=[x[k],x[k-1]];await saveInsp();await rerender()}break}
-  case 'seccopy':{const k=+b.dataset.ix,s=S.insp.sections[k];if(!s)break;const ix=addCopy(baseName(s));await saveInsp();await rerender();toast(`Added ${S.insp.sections[ix].name}`);break}
+  case 'seccopy':{const k=+b.dataset.ix,s=S.insp.sections[k];if(!s)break;const ix=addCopy(baseName(s),s.unit);await saveInsp();await rerender();toast(`Added ${S.insp.sections[ix].name}`);break}
   case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`))||!(await delPinCheck()))break;
     if(s.hphoto)await DB.del('photos',s.hphoto);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();toast(`${s.name} deleted`);break}
   case 'dupitem':{const s=S.insp.sections[S.sec];const it=s.items.find(x=>x.id===b.dataset.item);const base=itemBase(it);
@@ -5389,27 +5520,31 @@ $app.addEventListener('click',async e=>{
   case 'delitem':{if(!(await ask(`Remove "${findItem(b.dataset.item).name}" and its rating, comments and photos from this inspection?`,'Remove')))return;const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
   case 'addsec':{const lib=S.insp.library||[];const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog" style="max-height:85vh;overflow:auto"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
+    ${(S.insp.units||[]).length?`<div class="muted">Add it to</div><div class="seg" id="unitseg">${['',...S.insp.units].map(u=>`<button type="button" class="${u===(S.lastUnit??S.insp.units[0])?'on':''}" data-unit="${u}">${u?'Unit '+u:'Shared'}</button>`).join('')}</div>`:''}
     <div class="row">${lib.map((s,ix)=>`<button type="button" class="btn small" data-lib="${ix}">+ ${esc(s.name)}</button>`).join('')}</div>
     <label class="f">Or a blank section named<input type="text" id="secname" placeholder="Shop building, pool…"></label>
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add blank</button></div></form>`;
     document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();
-    o.addEventListener('click',async ev=>{const l=ev.target.closest('[data-lib]');if(!l)return;o.remove();const ix=addCopy(lib[+l.dataset.lib].name);await saveInsp();render();toast(`Added ${S.insp.sections[ix].name}`)});
+    if((S.insp.units||[]).length)o._unit=S.lastUnit??S.insp.units[0];
+    o.addEventListener('click',async ev=>{const ub=ev.target.closest('#unitseg [data-unit]');if(ub){o._unit=ub.dataset.unit;S.lastUnit=ub.dataset.unit;o.querySelectorAll('#unitseg button').forEach(x=>x.classList.toggle('on',x===ub));return}
+      const l=ev.target.closest('[data-lib]');if(!l)return;o.remove();const ix=addCopy(lib[+l.dataset.lib].name,o._unit||'');await saveInsp();render();toast(`Added ${S.insp.sections[ix].name}`)});
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;S.insp.sections.push({id:uid(),name:n,base:n,items:[]});await saveInsp();S.sec=S.insp.sections.length-1;go('sec')};break}
-  case 'dupsec':{const ix=addCopy(baseName(S.insp.sections[S.sec]));await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`);break}
+  case 'dupsec':{const ix=addCopy(baseName(S.insp.sections[S.sec]),S.insp.sections[S.sec].unit);await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`);break}
   case 'secmenu':{const s=S.insp.sections[S.sec];const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><label class="f">Section name<input type="text" id="secrename" value="${esc(s.name)}"></label>
     <button type="button" class="btn" data-dup>+ Add another ${esc(baseName(s))}</button>
     <button type="button" class="btn danger" data-del>Remove this section</button>
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save name</button></div></form>`;
     document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();
-    o.querySelector('[data-dup]').onclick=async()=>{o.remove();const ix=addCopy(baseName(s));await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`)};
+    o.querySelector('[data-dup]').onclick=async()=>{o.remove();const ix=addCopy(baseName(s),s.unit);await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`)};
     o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove'))||!(await delPinCheck()))return;
       if(s.hphoto)await DB.del('photos',s.hphoto);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;s.name=n;await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
-    const ix=it.picked.findIndex(p=>p.text===c.t);
+    const ix=it.picked.findIndex(p=>p.text===c.t||p.src===c.t);
     const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
-    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);it.picked.push({id:uid(),text:c.t,...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    let txt=c.t;if(ix<0&&(hasChoice(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it));if(txt===null)break}
+    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
     await saveInsp();await rerender();break}
   case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -5495,6 +5630,7 @@ $app.addEventListener('click',async e=>{
   case 'ho-again':{const i=S.insp,h=i.handoff;if(!h)break;const np=await hoFile(i,{hid:h.hid,n:h.n,at:h.at,from:h.from,fromName:h.fromName});toast(`File saved again with ${np} photo${np===1?'':'s'}.`);break}
   case 'ho-unlock':{if(!(await ask('Unlock this copy? Only do this if the other device\'s copy is lost or was never opened. If both copies get changed, the app keeps both when you bring them together, and you pick one.','Unlock')))break;
     S.insp.handoff={...S.insp.handoff,state:'active'};await DB.put('inspections',S.insp);toast('Unlocked on this device');await rerender();break}
+  case 'repmail':{await saveInsp();await repMailDlg(S.insp);break}
   case 'word':{if(!(await finishCheck(S.insp)))break;await saveInsp();await wordWithProgress(S.insp);break}
   case 'tsttpl':{const t=b.dataset.id?await DB.get('templates',b.dataset.id):S.tpl;if(t)await openTestInsp(t);break}
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
@@ -5799,7 +5935,7 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
   let blob=null;try{const im=new Image();im.src=SAMPLE_PH;await im.decode();const c=document.createElement('canvas');c.width=1200;c.height=900;c.getContext('2d').drawImage(im,0,0,1200,900);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){}
   const pid=blob?'tmpex-'+uid():null;if(pid)await DB.put('photos',{id:pid,blob,ref:true},true);
   const R=['S','M','D'];let n=0;
-  const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments.find(k=>k.def)||it.comments.find(k=>k.label)||it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating='';const own=c&&(c.label||c.color||c.hl);it.picked=c?[{id:uid(),text:c.t,...sty(c),...(c.label?{label:c.label}:{}),...(own?{}:{color:{S:'green',M:'orange',D:'red'}[r]}),...(c.def?{auto:true}:{})}]:[];
+  const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments.find(k=>k.def)||it.comments.find(k=>k.label)||it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating='';const own=c&&(c.label||c.color||c.hl);it.picked=c?[{id:uid(),text:fillRoom(c.t,x).replace(FILL_RE,(m,g)=>g.split('|')[0]),...sty(c),...(c.label?{label:c.label}:{}),...(own?{}:{color:{S:'green',M:'orange',D:'red'}[r]}),...(c.def?{auto:true}:{})}]:[];
     if((it.mats||MATS[it.name]||[]).length)it.mat=[(it.mats||MATS[it.name])[0]];if(r==='D'&&pid&&!ph){it.photos=[pid];ph=true}});return x});
   const insp={id:'exr-'+uid(),example:true,_tpl:t,templateName:t.name,library:t.sections,cover:pid,
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
@@ -5847,7 +5983,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(!localGet('re-added')){try{if(!(await DB.get('templates',RE_TPL)))await DB.put('templates',{...makeReinspTemplate(),_u:1},true)}catch(e){}localSet('re-added','1')}
   if(!localGet('master-added')){try{if(!(await DB.get('templates','tpl-master')))await DB.put('templates',{...makeMasterTemplate(),_u:1},true)}catch(e){}localSet('master-added','1')}
   try{await masterCmtPatch()}catch(e){}
-  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).then(()=>masterSecPhPatch()).then(()=>masterDeckNotePatch()).catch(e=>console.warn('main panel rows',e));
+  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).then(()=>masterSecPhPatch()).then(()=>masterDeckNotePatch()).then(()=>masterTidyPatch()).catch(e=>console.warn('main panel rows',e));
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
