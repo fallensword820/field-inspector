@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 12:06 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 12:08 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -917,18 +917,20 @@ const matsOf=it=>it.mats||MATS[itemBase(it)]||MATS[it.name]||[];
    Inspection item: msel {rowId:[values]}. Comments can sit under one material option: c.mg = 'm|Value' (main row) or rowId+'|Value'. */
 const mrowsOf=it=>it.mrows||[];
 const cpRows=r=>r?r.map(x=>({id:x.id,name:x.name,opts:[...(x.opts||[])]})):undefined;
-const matName=it=>(it.matName||'').trim()||'Material / type';
+/* Jacob 2026-12-15: a blank first-row name stays blank (no "Material / type" label on screen or in the report). matLbl is only for Edit template wording. */
+const matName=it=>(it.matName||'').trim();
+const matLbl=it=>matName(it)||'Type';
 const matLines=it=>[...((it.mat||[]).length?[{n:matName(it),v:it.mat}]:[]),...mrowsOf(it).map(r=>({n:r.name||'Type',v:(it.msel||{})[r.id]||[]})).filter(x=>x.v.length)];
 const anyMat=it=>(it.mat||[]).length||Object.values(it.msel||{}).some(a=>a.length);
 /* c.mg rowId+'|*' = comments for the whole row (e.g. Branch wire defects), shown once any option in that row is picked (always, for a row with no options, e.g. Roof Covering > Condition); heading = the row name */
 const mgKeys=it=>[...matsOf(it).map(v=>'m|'+v),...(matsOf(it).length?['m|*']:[]),...mrowsOf(it).flatMap(r=>[...(r.opts||[]).map(v=>r.id+'|'+v),r.id+'|*'])];
 const mgRow=(it,k)=>{const r=String(k).split('|')[0];return r==='m'?null:mrowsOf(it).find(x=>x.id===r)};
 const mgVal0=k=>String(k||'').split('|').slice(1).join('|');
-const mgName=(it,k)=>{const row=mgRow(it,k),v=mgVal0(k);if(v==='*')return row?(row.name||'Type'):matName(it);return (row?(row.name||'Type')+': ':'')+v};
+const mgName=(it,k)=>{const row=mgRow(it,k),v=mgVal0(k);if(v==='*')return row?(row.name||'Type'):matLbl(it);return (row?(row.name||'Type')+': ':'')+v};
 const mgOn=(it,k)=>{const [r,...v]=String(k).split('|'),val=v.join('|');if(val==='*'){const row=mrowsOf(it).find(x=>x.id===r);return !row||!(row.opts||[]).length||((it.msel||{})[r]||[]).length>0}return r==='m'?(it.mat||[]).includes(val):((it.msel||{})[r]||[]).includes(val)};
 /* Picked comments in report order: one group per material (heading = the material), then the general ones */
 function pkGroups(it,list){const keys=mgKeys(it),g=new Map();for(const p of list){const k=p.mg&&keys.includes(p.mg)?p.mg:'';if(!g.has(k))g.set(k,[]);g.get(k).push(p)}
-  const out=[...g.keys()].filter(k=>k).sort((a,b)=>keys.indexOf(a)-keys.indexOf(b)).map(k=>({h:mgVal0(k)==='*'?(mgRow(it,k)?(mgRow(it,k).name||'Type'):matName(it)):mgVal0(k),list:g.get(k)}));if(g.has(''))out.push({h:null,list:g.get('')});return out}
+  const out=[...g.keys()].filter(k=>k).sort((a,b)=>keys.indexOf(a)-keys.indexOf(b)).map(k=>({h:mgVal0(k)==='*'?(mgRow(it,k)?(mgRow(it,k).name||'Type'):matLbl(it)):mgVal0(k),list:g.get(k)}));if(g.has(''))out.push({h:null,list:g.get('')});return out}
 /* Report blocks (Jacob 2026-12-11): each material/type row line, with the picked comments for that row right under it (no repeated heading).
    A row with no line (nothing picked, e.g. Condition) gets its name as a heading. rest = comments not under any row. */
 function matBlocks(it,list){const keys=mgKeys(it),rows=[{id:'m',n:matName(it),v:it.mat||[]},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',v:(it.msel||{})[r.id]||[]}))],used=new Set(),out=[];
@@ -1348,7 +1350,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.306 test","t":1797354366106};
+const APP_BUILD={"v":"1.307 test","t":1797354533212};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1574,10 +1576,10 @@ function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=c
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const by=new Map();for(const x of L){if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
     const opt=rk.filter(k=>by.has(k)&&!k.endsWith('|*')),on=opt.filter(k=>mgOn(it,k)),off=opt.filter(k=>!mgOn(it,k)),any=by.get(R.id+'|*')||[];
-    const grp=k=>`<div class="cgh">${esc(mgVal0(k))}</div>`+by.get(k).map(chip).join('');
-    let body=on.map(grp).join('');if(any.length)body+=(on.length?`<div class="cgh gen">Any ${esc(R.n.toLowerCase())}</div>`:'')+any.map(chip).join('');
-    if(off.length)body+=`<details class="cgoff"${on.length||any.length?'':' open'}><summary>${on.length||any.length?'Show the other '+esc(R.n.toLowerCase())+' choices':'By '+esc(R.n.toLowerCase())}</summary>${off.map(grp).join('')}</details>`;
-    blocks.push({id:R.id,R,L,body,label:R.n+' comments'})}
+    const grp=k=>`<div class="cgh">${esc(mgVal0(k))}</div>`+by.get(k).map(chip).join(''),rn=(R.n||'type').toLowerCase();
+    let body=on.map(grp).join('');if(any.length)body+=(on.length?`<div class="cgh gen">Any ${esc(rn)}</div>`:'')+any.map(chip).join('');
+    if(off.length)body+=`<details class="cgoff"${on.length||any.length?'':' open'}><summary>${on.length||any.length?'Show the other '+esc(rn)+' choices':'By '+esc(rn)}</summary>${off.map(grp).join('')}</details>`;
+    blocks.push({id:R.id,R,L,body,label:R.n?R.n+' comments':'Comments'})}
   const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
   const lastIx=blocks.map(b=>!!b.L).lastIndexOf(true);
   blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.label,b.L,b.body,bi===lastIx):'';
@@ -1586,7 +1588,7 @@ function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=c
 function mrowChips(it){return mrowsOf(it).filter(r=>(r.opts||[]).length).map(r=>mrowLine(it,r)).join('')}
 function mrowLine(it,r){{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button></div>`}}
 function matChips(it){const list=matsOf(it),sel=it.mat||[],edit=S.matEdit===it.id;
-  return `<span class="muted" style="align-self:center;font-weight:600">${esc(matName(it))}:</span>`+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'matdel':'mat'}" data-item="${it.id}" data-v="${esc(o)}">${esc(o)}${edit?' &times;':''}</button>`).join('')+
+  return (matName(it)?`<span class="muted" style="align-self:center;font-weight:600">${esc(matName(it))}:</span>`:'')+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'matdel':'mat'}" data-item="${it.id}" data-v="${esc(o)}">${esc(o)}${edit?' &times;':''}</button>`).join('')+
    `<button type="button" class="qchip add" data-a="matadd" data-item="${it.id}" aria-label="Add a material option">+</button>${list.length?`<button type="button" class="qchip add" data-a="matedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}`}
 /* Update an item's material options here, in the inspection's template copy, and in the saved template */
 function promptText(label,ph='',note=''){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
@@ -1991,7 +1993,7 @@ const runIn=(it,D)=>{const L=pkJoin(it);return D.runin&&!D._re&&L.length&&!pkGro
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D);
   const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
   const B={head:`<div class="rhead"${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
-    mat:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).blocks.map(b=>(b.line?`<div class="rmat"><b>${esc(b.line.n)}:</b> ${esc(b.line.v.join(', '))}</div>`:`<div class="rmgh">${esc(b.head)}</div>`)+b.list.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')).join(''),
+    mat:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).blocks.map(b=>(b.line?`<div class="rmat">${b.line.n?`<b>${esc(b.line.n)}:</b> `:''}${esc(b.line.v.join(', '))}</div>`:b.head?`<div class="rmgh">${esc(b.head)}</div>`:'')+b.list.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')).join(''),
     cmt:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).rest.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
     notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
@@ -2000,7 +2002,7 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=r
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s,D){
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
-      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>(b.line?`<div>${one?'':`<b>${esc(b.line.n)}:</b> `}${esc(b.line.v.join(', '))}</div>`:`<div><b>${esc(b.head)}</b></div>`)+b.list.map(pc).join('')).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>(b.line?`<div>${one||!b.line.n?'':`<b>${esc(b.line.n)}:</b> `}${esc(b.line.v.join(', '))}</div>`:b.head?`<div><b>${esc(b.head)}</b></div>`:'')+b.list.map(pc).join('')).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     return bandHTML(s.name,D,secHS(s,D),1)+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
   const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
@@ -2219,7 +2221,7 @@ function tcAddFast(si,ii,it){const ci=it.comments.length-1,c=cm(it.comments[ci])
 function tcRedraw(si,ii,it,...cis){for(const ci of cis){const box=tcBox(it,ci);if(!box)return false;box.replaceWith(tcBoxEl(si,ii,it,ci))}tplPreviewSoon();return true}
 /* One item row of Edit template (and its open comments panel). Wrapped so a comment change re-draws only this item (tiPatch), not the whole template. */
 function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" style="display:contents"><div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="ticopy" data-si="${si}" data-ii="${ii}" aria-label="Copy, duplicate or move ${esc(it.name||'this item')}" title="Copy, duplicate or move to another section or template" style="width:auto;padding:0 6px;font-size:11.5px;line-height:1.1">Copy<br>Move</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
-    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">First row name (blank = Material / type)<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder="Material / type"></label><label class="f">${esc(matName(it))} options (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?tcRowCmts(si,ii,it,'m',matName(it)):''}
+    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">First row name (leave blank for no name)<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder=""></label><label class="f">${matName(it)?esc(matName(it))+' options':'First row options'} (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?tcRowCmts(si,ii,it,'m',matName(it)||'the first row'):''}
       ${mrowsOf(it).map((r,ri)=>`<div class="tmrow"><div class="row" style="gap:6px"><input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" aria-label="Remove this row">&times;</button></div><input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
       <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add a row (its own comment button, e.g. Approx. age)</button>
       <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
@@ -2364,7 +2366,7 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
     <div class="muted">Copies of your inspections and templates kept inside the app, so you can undo a bad edit or a lost inspection. Photos are not copied. Clearing the browser's data removes these too.</div>
     ${snaps.length?snaps.map(r=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow">${whenText(r.t)}<span class="muted" style="display:block">${(r.inspections||[]).length} inspections, ${(r.templates||[]).length} templates${r.why?' · '+esc(r.why):''}</span></span><button class="btn small" data-a="snaprestore" data-id="${r.id}">Restore</button></div>`).join(''):'<div class="muted">None yet. The first one is made after your next change.</div>'}
    </details></div>`}
-async function vMenu(){return topbar('More')+`<main><div class="card" style="border-color:#b3261e"><b>Test version</b><div class="muted">Fake inspections, clients, agents and jobs are always kept here for trying things out.</div><button class="btn" data-demoreset>Reset test data</button></div><div class="card" style="border-color:#b3261e"><b>Copy templates from the live app</b><div class="muted">Brings copies of your real templates from the live app on this device into the test version. The live app is only read, never changed.</div><button class="btn primary" data-livecopy>Copy templates from live app</button></div>
+async function vMenu(){return topbar('More')+`<main><div class="card" style="border-color:#b3261e"><b>Test version</b><div class="muted">Fake inspections, clients, agents and jobs are always kept here for trying things out.</div><button class="btn" data-demoreset>Reset test data</button></div>
   <div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
   <button class="btn block" data-a="o-admin">&#128200; Analytics</button>
   <button class="btn block" data-a="q-track">&#128172; Quote tracking and automatic follow-ups</button>
@@ -5181,8 +5183,8 @@ async function exportWord(insp){
       return out};
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
-        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pw=p=>wSubs(p,D,40);
-        for(const b of M.blocks){right.push(b.line?new Paragraph({spacing:{after:40},children:[...(one?[]:[new TextRun({text:b.line.n+': ',bold:true})]),new TextRun({text:b.line.v.join(', ')})]}):new Paragraph({spacing:{after:20},children:[new TextRun({text:b.head,bold:true})]}));right.push(...b.list.flatMap(pw))}
+        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pw=p=>wSubs(p,D,40);
+        for(const b of M.blocks){if(b.line||b.head)right.push(b.line?new Paragraph({spacing:{after:40},children:[...(one||!b.line.n?[]:[new TextRun({text:b.line.n+': ',bold:true})]),new TextRun({text:b.line.v.join(', ')})]}):new Paragraph({spacing:{after:20},children:[new TextRun({text:b.head,bold:true})]}));right.push(...b.list.flatMap(pw))}
         right.push(...M.rest.flatMap(pw))}
         if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
         rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:[P(it.name,{spacing:{after:0}})]}),
@@ -5203,7 +5205,7 @@ async function exportWord(insp){
           ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:60},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:40},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
-        mat:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).blocks.flatMap(b=>[b.line?new Paragraph({spacing:{after:b.list.length?40:80},keepNext:!!b.list.length,children:[new TextRun({text:b.line.n+': ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:b.line.v.join(', '),size:Z(20)})]}):new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:b.head,bold:true,size:Z(21)})]}),...b.list.flatMap(p=>wSubs(p,D,80))]),
+        mat:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).blocks.flatMap(b=>[...(b.line||b.head?[b.line?new Paragraph({spacing:{after:b.list.length?40:80},keepNext:!!b.list.length,children:[...(b.line.n?[new TextRun({text:b.line.n+': ',bold:true,color:MUTED,size:Z(20)})]:[]),new TextRun({text:b.line.v.join(', '),size:Z(20)})]}):new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:b.head,bold:true,size:Z(21)})]})]:[]),...b.list.flatMap(p=>wSubs(p,D,80))]),
         cmt:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).rest.flatMap(p=>wSubs(p,D,80)),
         notes:()=>lines(it.notes),
         photos:async()=>await photoGrid(iph)};
@@ -5764,7 +5766,7 @@ $app.addEventListener('click',async e=>{
     if(c.lead)delete c.lead;else c.lead=true;if(!tcRedraw(si,ii,S.tpl.sections[si].items[ii],ci))await tiPatch(si+':'+ii);toast(c.lead?'Lead-in on: comments picked after it go under it as a list. Tap Save template to keep it.':'Lead-in off. Tap Save template to keep it.');break}
   case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;const was=!!cm(L[ci]).def,olds=L.map((x,k)=>cm(x).def?k:-1).filter(k=>k>=0&&k!==ci);L.forEach((x,k)=>{L[k]=cm(x);delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}if(!tcRedraw(si,ii,S.tpl.sections[si].items[ii],ci,...olds))await tiPatch(si+':'+ii);toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
   case 'cgpick':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],rid=b.dataset.r,R=rid==='m'?null:mrowsOf(it).find(x=>x.id===rid);
-    const rn=R?(R.name||'this row'):matName(it),r=await cgPickDlg(it,rid,rn);if(!r)break;it.comments=it.comments.map(cm);
+    const rn=R?(R.name||'this row'):matLbl(it),r=await cgPickDlg(it,rid,rn);if(!r)break;it.comments=it.comments.map(cm);
     for(const k of r.add)it.comments[k]={...it.comments[k],mg:rid+'|*'};for(const k of r.drop){const c={...it.comments[k]};delete c.mg;it.comments[k]=c}
     if(b.dataset.det)OPEN.add(b.dataset.det);await tiPatch(si+':'+ii);if(r.add.length||r.drop.length)toast(`${r.add.length?r.add.length+' moved to '+rn:''}${r.add.length&&r.drop.length?', ':''}${r.drop.length?r.drop.length+' moved to Other comments':''}`);break}
   case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',...(S.lastCSt||{}),uses:0,...(b.dataset.mg?{mg:b.dataset.mg}:{})});if(b.dataset.det)OPEN.add(b.dataset.det);if(!tcAddFast(si,ii,it))await tiPatch(si+':'+ii);
@@ -6192,53 +6194,6 @@ async function betaSeed(force){
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-demoreset]');if(!b)return;e.stopPropagation();
   if(!(await ask('Put all the fake test data back as new? Fake inspections, clients, agents and jobs you changed go back to how they started. Anything you made yourself is left alone.','Reset test data',false)))return;
   await betaSeed(true);toast('Test data reset');S.view='home';S.stack=[];render()},true);
-
-/* ---------- TEST VERSION ONLY: copy templates from the live app ----------
-   The live app and the test version share one web address (github.io), so the test version can READ the live app's database
-   ("field-inspector") on the same device and browser. It only ever opens it read-only and never creates, changes or deletes
-   anything there. Copied: templates, the pictures they use (section photos, reference photos), and optionally the shared comment library.
-   A test template with the same id or name is replaced; other test templates are kept. Inspections, jobs and clients are never copied. */
-function liveDBOpen(){return new Promise(res=>{let r;try{r=indexedDB.open('field-inspector')}catch(e){return res(null)}
-  /* No live database on this device: cancel, so nothing is created */
-  r.onupgradeneeded=()=>{try{r.transaction.abort()}catch(e){}};
-  r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)})}
-function liveRead(db,store,fn){return new Promise((res,rej)=>{if(!db.objectStoreNames.contains(store))return res(undefined);
-  const t=db.transaction(store,'readonly'),q=fn(t.objectStore(store));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
-/* Every photo id a template points to (any string in it that is a key in the live photos store) */
-function tplPids(o,keys,out=new Set()){if(typeof o==='string'){if(keys.has(o))out.add(o)}else if(o&&typeof o==='object')for(const v of Object.values(o))tplPids(v,keys,out);return out}
-function liveCopyAsk(tpls,lib){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-  const libN=lib&&Array.isArray(lib.groups)?lib.groups.length:0;
-  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto"><b>Copy templates from the live app</b>
-   <div class="muted">Pick what to copy into the test version. The live app is only read, never changed. A test template with the same name is replaced by the live copy.</div>
-   ${tpls.map(t=>`<label class="row" style="gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-lc="${esc(t.id)}" checked style="width:22px;height:22px"><span class="grow">${esc(t.name||'(no name)')}<br><span class="muted">${(t.sections||[]).length} sections</span></span></label>`).join('')}
-   ${libN?`<label class="row" style="gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-lclib checked style="width:22px;height:22px"><span class="grow">Shared comment library<br><span class="muted">${libN} groups</span></span></label>`:''}
-   <div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow primary" data-x="1">Copy</button></div></div>`;
-  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;
-    const pick=b&&b.dataset.x==='1'?{ids:[...o.querySelectorAll('[data-lc]:checked')].map(x=>x.dataset.lc),lib:!!o.querySelector('[data-lclib]:checked')}:null;o.remove();res(pick)});
-  document.body.appendChild(o)})}
-async function liveCopyTemplates(){
-  const db=await liveDBOpen();
-  if(!db){toast('No live app data found in this browser');await ask('The live app has no data in this browser on this device.\n\nOpen the test version in the same browser where you use the live app (on your phone, the same Chrome; on the PC, the same Chrome or Edge), then tap this button again.','OK',false);return}
-  try{
-    const tpls=((await liveRead(db,'templates',s=>s.getAll()))||[]).filter(t=>t&&t.id&&!String(t.id).startsWith('_')&&!t.deleted).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
-    const lib=await liveRead(db,'settings',s=>s.get('cmtlib'));
-    if(!tpls.length){await ask('The live app in this browser has no templates to copy.','OK',false);return}
-    const pick=await liveCopyAsk(tpls,lib);if(!pick||(!pick.ids.length&&!pick.lib))return;
-    const chosen=tpls.filter(t=>pick.ids.includes(t.id));
-    const keys=new Set(((await liveRead(db,'photos',s=>s.getAllKeys()))||[]).map(String));
-    const pids=new Set();for(const t of chosen)tplPids(t,keys,pids);
-    const mine=await DB.all('templates');let n=0,ph=0;
-    for(const t of chosen){for(const x of mine)if(x.id!==t.id&&x.name===t.name)await DB.del('templates',x.id,true);
-      await DB.put('templates',JSON.parse(JSON.stringify(t)),true);n++}
-    for(const id of pids){const p=await liveRead(db,'photos',s=>s.get(id));if(p){await DB.put('photos',p,true);ph++}}
-    if(pick.lib&&lib)await DB.put('settings',JSON.parse(JSON.stringify(lib)),true);
-    /* Template changes that are only in the test version so far get applied to the copies too */
-    try{localSet('mage','');await masterAgePatch()}catch(e){console.warn('test patches',e)}
-    toast(`Copied ${n} template${n===1?'':'s'}${ph?` and ${ph} picture${ph===1?'':'s'}`:''}${pick.lib&&lib?' and the comment library':''}`);
-  }catch(e){console.warn('copy from live',e);await ask('The copy did not finish: '+(e&&e.message||e)+'\n\nNothing in the live app was changed.','OK',false)}
-  finally{try{db.close()}catch(e){}}
-  go('templates')}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-livecopy]');if(!b)return;e.stopPropagation();liveCopyTemplates()},true);
 
 /* ---------- Boot ---------- */
 async function seedExample(tpl){
