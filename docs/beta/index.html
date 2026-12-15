@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 11:47 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 12:01 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -102,6 +102,7 @@ textarea{min-height:70px;resize:vertical}
 .cmts>summary.cmtsum{list-style:none;display:flex;gap:10px;align-items:stretch;padding:0;margin:4px 0 6px;color:inherit;font-size:inherit}.cmtsum::-webkit-details-marker{display:none}
 .cmtbtn{flex:none;display:flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:10px;padding:12px 16px;font-weight:700;font-size:17px}.cmts[open] .car{display:inline-block;transform:rotate(180deg)}
 .isrch{flex:1;min-width:0;font-size:15px;margin:0}
+.cmts.cg:not([open]) .isrch{display:none}.cmts.cg>summary.cmtsum{margin:2px 0 4px}.cmts.cg .cmtbtn{font-size:16px;padding:10px 14px;min-height:44px}.cgpk{background:rgba(255,255,255,.25);border-radius:999px;padding:1px 8px;font-size:13px}
 .cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0;max-height:min(460px,55vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);margin-top:0}
 .lblside{width:180px;flex:none;display:flex;flex-direction:column;gap:7px}.lblside .h{font-size:12.5px;color:var(--ink-2);font-weight:600}
 .lblside .lbl{padding:9px 8px;border-radius:9px}.lblside .lbl.on{outline:3px solid var(--accent);outline-offset:1px}.lblside .nol{color:var(--ink-2)}
@@ -920,14 +921,14 @@ const matName=it=>(it.matName||'').trim()||'Material / type';
 const matLines=it=>[...((it.mat||[]).length?[{n:matName(it),v:it.mat}]:[]),...mrowsOf(it).map(r=>({n:r.name||'Type',v:(it.msel||{})[r.id]||[]})).filter(x=>x.v.length)];
 const anyMat=it=>(it.mat||[]).length||Object.values(it.msel||{}).some(a=>a.length);
 /* c.mg rowId+'|*' = comments for the whole row (e.g. Branch wire defects), shown once any option in that row is picked (always, for a row with no options, e.g. Roof Covering > Condition); heading = the row name */
-const mgKeys=it=>[...matsOf(it).map(v=>'m|'+v),...mrowsOf(it).flatMap(r=>[...(r.opts||[]).map(v=>r.id+'|'+v),r.id+'|*'])];
+const mgKeys=it=>[...matsOf(it).map(v=>'m|'+v),...(matsOf(it).length?['m|*']:[]),...mrowsOf(it).flatMap(r=>[...(r.opts||[]).map(v=>r.id+'|'+v),r.id+'|*'])];
 const mgRow=(it,k)=>{const r=String(k).split('|')[0];return r==='m'?null:mrowsOf(it).find(x=>x.id===r)};
 const mgVal0=k=>String(k||'').split('|').slice(1).join('|');
-const mgName=(it,k)=>{const row=mgRow(it,k),v=mgVal0(k);if(v==='*')return (row&&row.name||'Type');return (row?(row.name||'Type')+': ':'')+v};
+const mgName=(it,k)=>{const row=mgRow(it,k),v=mgVal0(k);if(v==='*')return row?(row.name||'Type'):matName(it);return (row?(row.name||'Type')+': ':'')+v};
 const mgOn=(it,k)=>{const [r,...v]=String(k).split('|'),val=v.join('|');if(val==='*'){const row=mrowsOf(it).find(x=>x.id===r);return !row||!(row.opts||[]).length||((it.msel||{})[r]||[]).length>0}return r==='m'?(it.mat||[]).includes(val):((it.msel||{})[r]||[]).includes(val)};
 /* Picked comments in report order: one group per material (heading = the material), then the general ones */
 function pkGroups(it,list){const keys=mgKeys(it),g=new Map();for(const p of list){const k=p.mg&&keys.includes(p.mg)?p.mg:'';if(!g.has(k))g.set(k,[]);g.get(k).push(p)}
-  const out=[...g.keys()].filter(k=>k).sort((a,b)=>keys.indexOf(a)-keys.indexOf(b)).map(k=>({h:mgVal0(k)==='*'?((mgRow(it,k)||{}).name||'Type'):mgVal0(k),list:g.get(k)}));if(g.has(''))out.push({h:null,list:g.get('')});return out}
+  const out=[...g.keys()].filter(k=>k).sort((a,b)=>keys.indexOf(a)-keys.indexOf(b)).map(k=>({h:mgVal0(k)==='*'?(mgRow(it,k)?(mgRow(it,k).name||'Type'):matName(it)):mgVal0(k),list:g.get(k)}));if(g.has(''))out.push({h:null,list:g.get('')});return out}
 /* Report blocks (Jacob 2026-12-11): each material/type row line, with the picked comments for that row right under it (no repeated heading).
    A row with no line (nothing picked, e.g. Condition) gets its name as a heading. rest = comments not under any row. */
 function matBlocks(it,list){const keys=mgKeys(it),rows=[{id:'m',n:matName(it),v:it.mat||[]},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',v:(it.msel||{})[r.id]||[]}))],used=new Set(),out=[];
@@ -1347,7 +1348,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.305 test","t":1797353220886};
+const APP_BUILD={"v":"1.306 test","t":1797354079197};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1530,7 +1531,22 @@ function tcBoxHTML(si,ii,it,c,ci){return `<div class="tcbox"><div class="tcbar">
 function tcRowCmts(si,ii,it,rid,rname){const keys=mgKeys(it).filter(k=>k.split('|')[0]===rid),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>c.mg&&keys.includes(c.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]);
   const det='tcr_'+it.id+'_'+rid;let last=null;
   return `<details class="cmts tcrow" data-det="${det}"${OPEN.has(det)?' open':''}><summary>&#128172; Comments for ${esc(rname)} (${L.length})</summary>${L.map(([c,ci])=>{let hd='';if(c.mg!==last){last=c.mg;const v=mgVal0(last);hd=`<div class="tcsub">${v==='*'?'Any '+esc(rname.toLowerCase()):esc(v)}</div>`}return hd+tcBoxHTML(si,ii,it,c,ci)}).join('')}
-    <button class="btn small" data-a="tcadd" data-k="${si}:${ii}" data-mg="${esc(rid)}|*" data-det="${det}" style="margin-top:6px">+ Comment for ${esc(rname)}</button></details>`}
+    <div class="row" style="margin-top:6px;gap:6px"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}" data-mg="${esc(rid)}|*" data-det="${det}">+ Comment for ${esc(rname)}</button><button class="btn small grow" data-a="cgpick" data-k="${si}:${ii}" data-r="${esc(rid)}" data-det="${det}">&#9745; Pick comments for ${esc(rname)}</button></div></details>`}
+/* Pick which of an item's comments belong to one row (Jacob 2026-12-15): tick them in one list instead of changing "Under:" one at a time */
+function cgPickDlg(it,rid,rname){const keys=mgKeys(it),C=(it.comments||[]).map(cm),cur=c=>c.mg&&keys.includes(c.mg)?c.mg:'';
+  const where=c=>{const k=cur(c);return k?mgName(it,k):'Other comments'};const sel=new Set(C.map((c,k)=>cur(c).split('|')[0]===rid?k:-1).filter(k=>k>=0)),was=new Set(sel);let q='';
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const d=document.createElement('div');d.className='dialog mvdlg';o.appendChild(d);
+    const list=()=>C.map((c,k)=>[c,k]).filter(([c])=>!q||c.t.toLowerCase().includes(q)).map(([c,k])=>`<label class="mvck"><input type="checkbox" data-ck="${k}"${sel.has(k)?' checked':''}><span>${esc(c.t||'(empty comment)')} <i class="muted" style="font-size:13px">· ${esc(where(c))}</i></span></label>`).join('')||'<div class="muted">No comment matches.</div>';
+    d.innerHTML=`<b>Comments for ${esc(rname)}</b><div class="muted">Tick every comment that belongs on the ${esc(rname)} button. Unticking one sends it to Other comments.</div>
+      <input type="search" data-q placeholder="&#128269; Find a comment…" aria-label="Find a comment"><div class="mvbody"><div class="mvpick" style="max-height:52vh">${list()}</div></div>
+      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save (${sel.size})</button></div>`;
+    const pk=d.querySelector('.mvpick'),ok=d.querySelector('[data-ok]');
+    const done=v=>{o.remove();res(v)};
+    o.addEventListener('click',e=>{if(e.target===o)return done(null);const t=e.target;
+      if(t.matches('[data-ck]')){const k=+t.dataset.ck;if(t.checked)sel.add(k);else sel.delete(k);ok.textContent=`Save (${sel.size})`;return}
+      if(t.closest('[data-x]'))return done(null);if(t.closest('[data-ok]'))return done({add:[...sel].filter(k=>!was.has(k)),drop:[...was].filter(k=>!sel.has(k))})});
+    d.querySelector('[data-q]').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();pk.innerHTML=list()});
+    document.body.appendChild(o)})}
 /* Comment chips: when comments sit under materials, the picked materials' groups come first, then General, then the rest folded away */
 function cmtChipsHTML(it,chip){const all=orderComments(it.comments),keys=mgKeys(it);if(!all.some(([c])=>c.mg&&keys.includes(c.mg)))return all.map(chip).join('');
   const by=new Map();for(const x of all){const k=x[0].mg&&keys.includes(x[0].mg)?x[0].mg:'';if(!by.has(k))by.set(k,[]);by.get(k).push(x)}
@@ -1539,7 +1555,36 @@ function cmtChipsHTML(it,chip){const all=orderComments(it.comments),keys=mgKeys(
   let h=on.map(k=>grp(k,mgName(it,k))).join('');if(by.has(''))h+=(on.length||off.length?`<div class="cgh gen">General</div>`:'')+by.get('').map(chip).join('');
   if(off.length)h+=`<details class="cgoff"${on.length?'':' open'}><summary>${on.length?'Show comments for other materials':'Comments by material'} (${off.reduce((n,k)=>n+by.get(k).length,0)})</summary>${off.map(k=>grp(k,mgName(it,k))).join('')}</details>`;
   return h}
-function mrowChips(it){return mrowsOf(it).filter(r=>(r.opts||[]).length).map(r=>{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button></div>`}).join('')}
+/* Item comments on the inspection screen. One "Comments" button holds all of an item's comments, unless comments sit under the item's rows
+   (Jacob 2026-12-15: "a different comment button for roof covering, approx age, and condition"): then each row gets its own button right under it,
+   holding only that row's comments, and the rest go under "Other comments". */
+const cmtChip=it=>([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`};
+const cmtDefSel=it=>`<label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default comment<select data-defc="${it.id}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label>`;
+function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
+  return `<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>
+      ${cmtDefSel(it)}</details>`}
+const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
+const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
+function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
+  const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
+  const isOn=c=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);
+  const box=(det,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length;
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:''} <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${last?cmtDefSel(it):''}</details>`};
+  const blocks=[];
+  for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
+    const by=new Map();for(const x of L){if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
+    const opt=rk.filter(k=>by.has(k)&&!k.endsWith('|*')),on=opt.filter(k=>mgOn(it,k)),off=opt.filter(k=>!mgOn(it,k)),any=by.get(R.id+'|*')||[];
+    const grp=k=>`<div class="cgh">${esc(mgVal0(k))}</div>`+by.get(k).map(chip).join('');
+    let body=on.map(grp).join('');if(any.length)body+=(on.length?`<div class="cgh gen">Any ${esc(R.n.toLowerCase())}</div>`:'')+any.map(chip).join('');
+    if(off.length)body+=`<details class="cgoff"${on.length||any.length?'':' open'}><summary>${on.length||any.length?'Show the other '+esc(R.n.toLowerCase())+' choices':'By '+esc(R.n.toLowerCase())}</summary>${off.map(grp).join('')}</details>`;
+    blocks.push({id:R.id,R,L,body,label:R.n+' comments'})}
+  const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
+  const lastIx=blocks.map(b=>!!b.L).lastIndexOf(true);
+  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.label,b.L,b.body,bi===lastIx):'';
+    if(b.id==='m')out.m=h;else if(b.id)out.rows+=((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h;else out.gen=h});
+  return out}
+function mrowChips(it){return mrowsOf(it).filter(r=>(r.opts||[]).length).map(r=>mrowLine(it,r)).join('')}
+function mrowLine(it,r){{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button></div>`}}
 function matChips(it){const list=matsOf(it),sel=it.mat||[],edit=S.matEdit===it.id;
   return `<span class="muted" style="align-self:center;font-weight:600">${esc(matName(it))}:</span>`+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'matdel':'mat'}" data-item="${it.id}" data-v="${esc(o)}">${esc(o)}${edit?' &times;':''}</button>`).join('')+
    `<button type="button" class="qchip add" data-a="matadd" data-item="${it.id}" aria-label="Add a material option">+</button>${list.length?`<button type="button" class="qchip add" data-a="matedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}`}
@@ -1666,6 +1711,22 @@ async function masterRoofPatch(){if(localGet('mroof'))return;const t=await DB.ge
     [[/drone/i,'Drone'],[/first story/i,'First story only'],[/ground with camera/i,'Ground with camera'],[/interior window/i,'Interior window'],[/ladder/i,'Ladder at the eaves']]);
   fold('Detached Garage','Roofing','Condition of Roof Coverings',{id:'rcond',name:'Condition',opts:[]},'Covering');
   t.updatedAt=Date.now();await DB.put('templates',t);localSet('mroof','1')}
+/* Jacob 2026-12-15: separate comment buttons for Roof covering, Approx. age and Condition. Once (flag mage) on the Master Inspection and its working copies,
+   Roof Covering and Detached Garage Roofing get an "Approx. age" row (no options) right after the covering; the age comments move under it,
+   the life-expectancy comments move under their covering type (or under the covering row if no type matches), and the layer comments under the covering row.
+   Comments already under a row are left alone. */
+function ageRowApply(it){if(!it||mrowsOf(it).some(r=>/\bage\b/i.test(r.name||'')))return false;it.comments=(it.comments||[]).map(c=>({...cm(c)}));
+  const opts=matsOf(it),keys=mgKeys(it),W=x=>String(x||'').trim().toLowerCase(),free=c=>!(c.mg&&keys.includes(c.mg));
+  const ageC=it.comments.filter(c=>free(c)&&(/^the (detached garage )?roof appears to be\b/i.test(c.t)||/^unknown\.?$/i.test(c.t.trim())));
+  const covC=it.comments.filter(c=>free(c)&&(/life expectancy|roofs? can last/i.test(c.t)||/\blayers? of shingles\b/i.test(c.t)));
+  if(!ageC.length&&!covC.length)return false;
+  it.mrows=[{id:'rage',name:'Approx. age',opts:[]},...mrowsOf(it)];for(const c of ageC){c.mg='rage|*';delete c.def}
+  for(const c of covC){const o=/life expectancy|can last/i.test(c.t)&&opts.find(o=>W(o)!=='unknown'&&W(c.t).startsWith(W(o).replace(/s$/,'')));c.mg='m|'+(o||'*')}
+  if(!it.matName)it.matName='Covering';return true}
+async function masterAgePatch(){if(localGet('mage'))return;for(const t of (await DB.all('templates')).filter(t=>t.id==='tpl-master'||t.masterId==='tpl-master')){let ch=false;
+    for(const [sn,inm] of [['Roof','Roof Covering'],['Detached Garage','Roofing']]){const sec=(t.sections||[]).find(x=>x.name===sn),it=sec&&sec.items.find(x=>x.name===inm);if(ageRowApply(it))ch=true}
+    if(ch){t.updatedAt=Date.now();await DB.put('templates',t)}}
+  localSet('mage','1')}
 /* Jacob 2026-12-12: his main panel comments (INFO0061) go under Main Panel's "Panel Condition" row (comments always shown, no options), once (flag mpcond).
    Each entry: [text] or [text, fragments]; the old import split some comments into pieces, which are joined here (Wires undersized gets ___ blanks to type the amps).
    Matching general comments are moved (keeping use counts and styles), missing ones added. Done on the Master Inspection and its working copies that have the row;
@@ -1757,15 +1818,15 @@ async function vSection(){
   const parts=[];
   for(const it of s.items){
     const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button><span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button><button class="mv" data-a="mvphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Move photo to another item">Move</button></div>`)}
+    const cg=cgOn(it),cgBlocks=cg?cgParts(it):null;
     parts.push(`<div class="card item r-${kindOf(it)}" id="it_${it.id}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
      <div class="row"><h3 class="grow">${esc(it.name)}${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
-     <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>
-     ${mrowsOf(it).some(r=>(r.opts||[]).length)?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}${plateLinesHTML(it)}
+     <div class="qchips" id="mt_${it.id}">${matChips(it)}</div>${cg?cgBlocks.m:''}
+     ${cg?cgBlocks.rows:mrowsOf(it).some(r=>(r.opts||[]).length)?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}${plateLinesHTML(it)}
      <div class="qchips" id="lc_${it.id}">${locChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
-     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`})}</div></div>
-      <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default comment<select data-defc="${it.id}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label></details>`:''}
+     ${cg?cgBlocks.gen:cmtOneHTML(it)}
      ${(it.picked||[]).length?`<div class="picked">${(()=>{let n=0,m=0;return pkOrder(it).map(p=>{const sb=isSub(it,p),ld=isLead(p),LL=!sb&&!ld&&lastLead(it);if(!sb){n++;m=0}else m++;return {p,sb,ld,LL,num:sb?n+'.'+m:''+n}})})().map(({p,sb,ld,LL,num})=>`<div class="pk${sb?' sub':''}${ld?' lead':''}"><span class="pknum">${sb?'&bull; ':''}${num}</span>
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
        ${S.lbls.length&&(S.pkOpen||{})[p.id]?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
@@ -2160,7 +2221,7 @@ function tcRedraw(si,ii,it,...cis){for(const ci of cis){const box=tcBox(it,ci);i
 function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" style="display:contents"><div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="ticopy" data-si="${si}" data-ii="${ii}" aria-label="Copy, duplicate or move ${esc(it.name||'this item')}" title="Copy, duplicate or move to another section or template" style="width:auto;padding:0 6px;font-size:11.5px;line-height:1.1">Copy<br>Move</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
     ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">First row name (blank = Material / type)<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder="Material / type"></label><label class="f">${esc(matName(it))} options (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?tcRowCmts(si,ii,it,'m',matName(it)):''}
       ${mrowsOf(it).map((r,ri)=>`<div class="tmrow"><div class="row" style="gap:6px"><input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" aria-label="Remove this row">&times;</button></div><input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
-      <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add another material / type row</button>
+      <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add a row (its own comment button, e.g. Approx. age)</button>
       <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
       ${plateTplHTML(it,si,ii)}
       <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment.</div>
@@ -4501,7 +4562,7 @@ function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
     const nameHit=!!q&&name.toLowerCase().includes(q);let hit=0;
     for(const ch of chips){const m=!q||nameHit||ch.textContent.toLowerCase().includes(q);ch.style.display=m?'':'none';if(m&&q)hit++}
-    c.style.display=!q||hit||nameHit?'':'none';const det=c.querySelector('details.cmts');if(det&&q&&hit)det.open=true;n+=q?hit:0}
+    c.style.display=!q||hit||nameHit?'':'none';if(q&&hit)for(const det of c.querySelectorAll('details.cmts'))if([...det.querySelectorAll('.chip')].some(ch=>ch.style.display!=='none'))det.open=true;n+=q?hit:0}
   const el=document.getElementById('csres');if(el)el.textContent=q?(n?`${n} matching comment${n===1?'':'s'}. Clear the search to see everything.`:'No matching comments in this section.'):''}
 
 /* ---------- Actions ---------- */
@@ -5702,6 +5763,10 @@ $app.addEventListener('click',async e=>{
     if(/:\s*$/.test(c.t)){toast('This one ends with a colon, so it is always a lead-in. Remove the colon to turn it off.');break}
     if(c.lead)delete c.lead;else c.lead=true;if(!tcRedraw(si,ii,S.tpl.sections[si].items[ii],ci))await tiPatch(si+':'+ii);toast(c.lead?'Lead-in on: comments picked after it go under it as a list. Tap Save template to keep it.':'Lead-in off. Tap Save template to keep it.');break}
   case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;const was=!!cm(L[ci]).def,olds=L.map((x,k)=>cm(x).def?k:-1).filter(k=>k>=0&&k!==ci);L.forEach((x,k)=>{L[k]=cm(x);delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}if(!tcRedraw(si,ii,S.tpl.sections[si].items[ii],ci,...olds))await tiPatch(si+':'+ii);toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
+  case 'cgpick':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],rid=b.dataset.r,R=rid==='m'?null:mrowsOf(it).find(x=>x.id===rid);
+    const rn=R?(R.name||'this row'):matName(it),r=await cgPickDlg(it,rid,rn);if(!r)break;it.comments=it.comments.map(cm);
+    for(const k of r.add)it.comments[k]={...it.comments[k],mg:rid+'|*'};for(const k of r.drop){const c={...it.comments[k]};delete c.mg;it.comments[k]=c}
+    if(b.dataset.det)OPEN.add(b.dataset.det);await tiPatch(si+':'+ii);if(r.add.length||r.drop.length)toast(`${r.add.length?r.add.length+' moved to '+rn:''}${r.add.length&&r.drop.length?', ':''}${r.drop.length?r.drop.length+' moved to Other comments':''}`);break}
   case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',...(S.lastCSt||{}),uses:0,...(b.dataset.mg?{mg:b.dataset.mg}:{})});if(b.dataset.det)OPEN.add(b.dataset.det);if(!tcAddFast(si,ii,it))await tiPatch(si+':'+ii);
     const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);if(el){el.scrollIntoView({block:'center'});el.focus()}break}
   case 'tclbl':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;list[ci]=cm(list[ci]);const c=list[ci],l=labelsOf(S.tpl).find(x=>x.k===b.dataset.l);if(!l)break;
@@ -6167,7 +6232,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(!localGet('re-added')){try{if(!(await DB.get('templates',RE_TPL)))await DB.put('templates',{...makeReinspTemplate(),_u:1},true)}catch(e){}localSet('re-added','1')}
   if(!localGet('master-added')){try{if(!(await DB.get('templates','tpl-master')))await DB.put('templates',{...makeMasterTemplate(),_u:1},true)}catch(e){}localSet('master-added','1')}
   try{await masterCmtPatch()}catch(e){}
-  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).then(()=>masterSecPhPatch()).then(()=>masterDeckNotePatch()).then(()=>masterTidyPatch()).catch(e=>console.warn('main panel rows',e));
+  masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).then(()=>masterSecPhPatch()).then(()=>masterDeckNotePatch()).then(()=>masterTidyPatch()).then(()=>masterAgePatch()).catch(e=>console.warn('main panel rows',e));
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
