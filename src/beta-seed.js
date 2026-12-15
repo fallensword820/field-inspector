@@ -91,3 +91,50 @@ async function betaSeed(force){
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-demoreset]');if(!b)return;e.stopPropagation();
   if(!(await ask('Put all the fake test data back as new? Fake inspections, clients, agents and jobs you changed go back to how they started. Anything you made yourself is left alone.','Reset test data',false)))return;
   await betaSeed(true);toast('Test data reset');S.view='home';S.stack=[];render()},true);
+
+/* ---------- TEST VERSION ONLY: copy templates from the live app ----------
+   The live app and the test version share one web address (github.io), so the test version can READ the live app's database
+   ("field-inspector") on the same device and browser. It only ever opens it read-only and never creates, changes or deletes
+   anything there. Copied: templates, the pictures they use (section photos, reference photos), and optionally the shared comment library.
+   A test template with the same id or name is replaced; other test templates are kept. Inspections, jobs and clients are never copied. */
+function liveDBOpen(){return new Promise(res=>{let r;try{r=indexedDB.open('field-inspector')}catch(e){return res(null)}
+  /* No live database on this device: cancel, so nothing is created */
+  r.onupgradeneeded=()=>{try{r.transaction.abort()}catch(e){}};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)})}
+function liveRead(db,store,fn){return new Promise((res,rej)=>{if(!db.objectStoreNames.contains(store))return res(undefined);
+  const t=db.transaction(store,'readonly'),q=fn(t.objectStore(store));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+/* Every photo id a template points to (any string in it that is a key in the live photos store) */
+function tplPids(o,keys,out=new Set()){if(typeof o==='string'){if(keys.has(o))out.add(o)}else if(o&&typeof o==='object')for(const v of Object.values(o))tplPids(v,keys,out);return out}
+function liveCopyAsk(tpls,lib){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  const libN=lib&&Array.isArray(lib.groups)?lib.groups.length:0;
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto"><b>Copy templates from the live app</b>
+   <div class="muted">Pick what to copy into the test version. The live app is only read, never changed. A test template with the same name is replaced by the live copy.</div>
+   ${tpls.map(t=>`<label class="row" style="gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-lc="${esc(t.id)}" checked style="width:22px;height:22px"><span class="grow">${esc(t.name||'(no name)')}<br><span class="muted">${(t.sections||[]).length} sections</span></span></label>`).join('')}
+   ${libN?`<label class="row" style="gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-lclib checked style="width:22px;height:22px"><span class="grow">Shared comment library<br><span class="muted">${libN} groups</span></span></label>`:''}
+   <div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow primary" data-x="1">Copy</button></div></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;
+    const pick=b&&b.dataset.x==='1'?{ids:[...o.querySelectorAll('[data-lc]:checked')].map(x=>x.dataset.lc),lib:!!o.querySelector('[data-lclib]:checked')}:null;o.remove();res(pick)});
+  document.body.appendChild(o)})}
+async function liveCopyTemplates(){
+  const db=await liveDBOpen();
+  if(!db){toast('No live app data found in this browser');await ask('The live app has no data in this browser on this device.\n\nOpen the test version in the same browser where you use the live app (on your phone, the same Chrome; on the PC, the same Chrome or Edge), then tap this button again.','OK',false);return}
+  try{
+    const tpls=((await liveRead(db,'templates',s=>s.getAll()))||[]).filter(t=>t&&t.id&&!String(t.id).startsWith('_')&&!t.deleted).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+    const lib=await liveRead(db,'settings',s=>s.get('cmtlib'));
+    if(!tpls.length){await ask('The live app in this browser has no templates to copy.','OK',false);return}
+    const pick=await liveCopyAsk(tpls,lib);if(!pick||(!pick.ids.length&&!pick.lib))return;
+    const chosen=tpls.filter(t=>pick.ids.includes(t.id));
+    const keys=new Set(((await liveRead(db,'photos',s=>s.getAllKeys()))||[]).map(String));
+    const pids=new Set();for(const t of chosen)tplPids(t,keys,pids);
+    const mine=await DB.all('templates');let n=0,ph=0;
+    for(const t of chosen){for(const x of mine)if(x.id!==t.id&&x.name===t.name)await DB.del('templates',x.id,true);
+      await DB.put('templates',JSON.parse(JSON.stringify(t)),true);n++}
+    for(const id of pids){const p=await liveRead(db,'photos',s=>s.get(id));if(p){await DB.put('photos',p,true);ph++}}
+    if(pick.lib&&lib)await DB.put('settings',JSON.parse(JSON.stringify(lib)),true);
+    /* Template changes that are only in the test version so far get applied to the copies too */
+    try{localSet('mage','');await masterAgePatch()}catch(e){console.warn('test patches',e)}
+    toast(`Copied ${n} template${n===1?'':'s'}${ph?` and ${ph} picture${ph===1?'':'s'}`:''}${pick.lib&&lib?' and the comment library':''}`);
+  }catch(e){console.warn('copy from live',e);await ask('The copy did not finish: '+(e&&e.message||e)+'\n\nNothing in the live app was changed.','OK',false)}
+  finally{try{db.close()}catch(e){}}
+  go('templates')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-livecopy]');if(!b)return;e.stopPropagation();liveCopyTemplates()},true);
