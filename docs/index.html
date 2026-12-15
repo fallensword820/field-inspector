@@ -134,6 +134,13 @@ details.tcrow{display:block!important;margin-top:2px}details.tcrow>summary{width
 .pk textarea{min-height:0;background:var(--surface);font-weight:500}
 div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .pkbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+/* Lead-in comments (Jacob 2026-12-15): the comments picked after one are bullets under it */
+.pk.sub{margin-left:26px;border-width:3px;padding-top:10px}.pk.sub .pknum{left:8px}
+.pk.lead .pknum{background:var(--accent);color:var(--accent-ink)}
+.leadhint{font-size:13px;color:var(--muted);margin:-2px 0 0}
+.pkmv{font-size:13px;min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.chip .leadmk{font-weight:700;margin-right:4px}
+.rsub{margin:2px 0 6px;padding-left:24px}.rsub li{margin:2px 0}
 .lbls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .lbl{font:inherit;font-size:14px;min-height:44px;border:1px solid var(--line);border-radius:9px;background-color:var(--surface);cursor:pointer;padding:4px 6px;line-height:1.2}
 .lbl.on{outline:3px solid var(--accent);outline-offset:1px}
@@ -393,7 +400,18 @@ const KCOL={red:'D',darkred:'D',orange:'M',gold:'M',green:'S'},KRANK={D:3,M:2,S:
    label, set in Report settings (REP.sumLbl[labelKey or 'none']===false means unchecked); p.nosum true/false is a choice made in the preview. */
 const isStdPick=(it,p)=>!!p.auto||(it.comments||[]).some(c=>{c=cm(c);return c.def&&c.t===p.text});
 const sumOn=(it,p)=>isStdPick(it,p)?false:p.nosum!==undefined?!p.nosum:(REP.sumLbl||{})[p.label||'none']!==false;
-const sumPicked=it=>(it.picked||[]).filter(p=>sumOn(it,p));
+/* Lead-in comments (Jacob 2026-12-15): a comment that ends with a colon, or is marked Lead-in in the template (lead), is a header.
+   Comments picked on the same item after it get under = its id and print as bullets under it: one finding in the report, Summary,
+   Word and PDF. "Make separate" clears under. A bullet whose lead-in was removed prints as a normal comment. */
+const isLead=p=>!!(p&&(p.lead||/:\s*$/.test(p.text||'')));
+const lastLead=it=>[...(it.picked||[])].reverse().find(isLead);
+const isSub=(it,p)=>!!(p.under&&(it.picked||[]).some(x=>x.id===p.under&&isLead(x)));
+const subsOf=(it,p)=>isLead(p)?(it.picked||[]).filter(x=>x.under===p.id):[];
+/* Picked comments in print form: each lead-in carries its bullets in subs, and the bullets leave the list */
+const pkJoin=it=>(it.picked||[]).filter(p=>!isSub(it,p)).map(p=>{const s=subsOf(it,p);return s.length?{...p,subs:s}:p});
+const pkOrder=it=>pkJoin(it).flatMap(p=>[(it.picked||[]).find(x=>x.id===p.id),...(p.subs||[])]);
+const subsHTML=(p,D)=>(p.subs||[]).length?`<ul class="rsub" style="margin:2px 0 6px;padding-left:24px">${p.subs.map(x=>`<li style="${styleCSS(D?effStyle(x,D):x)}">${esc(x.text)}</li>`).join('')}</ul>`:'';
+const sumPicked=it=>pkJoin(it).filter(p=>sumOn(it,p));
 const sumNotes=it=>it.notes&&!it.nosumN?it.notes:'';
 const inSum=it=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it).length>0||!!sumNotes(it).trim();
 function kindOf(it){if(it.rating)return it.rating;let k='';for(const p of it.picked||[]){const x=KCOL[p.color||''];if(x&&(!k||KRANK[x]>KRANK[k]))k=x}return k}
@@ -426,7 +444,7 @@ const labelsOf=t=>(t&&Array.isArray(t.labels)?t.labels:LBL0());
 const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,...hlWord(x.hl),bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
 /* Library comments may be plain strings (older) or {t,color,hl,uses} */
 const cm=c=>typeof c==='string'?{t:c,color:'',hl:'',uses:0}:c;
-const styledHTML=it=>(it.picked||[]).map(p=>`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>`).join('')+(it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'');
+const styledHTML=it=>pkJoin(it).map(p=>`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>${subsHTML(p)}`).join('')+(it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'');
 const plainText=it=>[...(it.picked||[]).map(p=>p.text),it.notes||''].map(x=>x.trim()).filter(Boolean).join(' ');
 const EMBEDDED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -1249,7 +1267,7 @@ function back(fromPop){
   if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
   delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} render();}
 /* ---------- Calendar: step and swipe ---------- */
-function calNav(n){const C=S.cal;if(!C)return;const d=parseYmd(C.day);if(C.mode==='month'){const m=new Date(d.getFullYear(),d.getMonth()+n,1);C.day=ymd(m)}else{d.setDate(d.getDate()+(C.mode==='3day'?3:7)*n);C.day=ymd(d)}}
+function calNav(n){const C=S.cal;if(!C)return;const d=parseYmd(C.day);if(C.mode==='month'){const m=new Date(d.getFullYear(),d.getMonth()+n,1);C.day=ymd(m)}else{d.setDate(d.getDate()+(C.mode==='3day'?3:C.mode==='day'?1:7)*n);C.day=ymd(d)}}
 let SW=null,swipedAt=0;
 $app.addEventListener('pointerdown',e=>{if(S.view!=='sched'||e.button>0)return;const el=e.target.closest('#calbody');if(!el)return;SW={x:e.clientX,y:e.clientY,el,id:e.pointerId,dx:0,lock:null}});
 $app.addEventListener('pointermove',e=>{if(!SW||e.pointerId!==SW.id)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
@@ -1330,7 +1348,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.330","t":1797349719556};
+const APP_BUILD={"v":"1.338","t":1797353943824};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1503,7 +1521,11 @@ async function locApply(it,fn){it.locs=fn([...locsOf(it)]);
   const base=baseName(secOfItem(it).name?secOfItem(it):{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.locs=[...it.locs];return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
-function tcBoxHTML(si,ii,it,c,ci){return `<div class="tcbox"><div class="tcbar"><button class="mini" data-a="tcdef" data-k="${si}:${ii}:${ci}" aria-label="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}" aria-pressed="${!!c.def}" title="Default comment: pre-selected on new reports" style="${c.def?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">${c.def?'&#9733;':'&#9734;'}</button>${mgKeys(it).length?`<select class="tcmg" data-tcmg="${si}:${ii}:${ci}" aria-label="Show this comment under" title="Show this comment under a material / type">${['',...mgKeys(it)].map(k=>`<option value="${esc(k)}"${(c.mg||'')===k?' selected':''}>${k?'Under: '+esc(mgName(it,k))+(k.endsWith('|*')?' (any type)':''):'Under: General'}</option>`).join('')}</select>`:''}<button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button><span class="tclbls" role="group" aria-label="Label">${labelsOf(S.tpl).map(l=>`<button type="button" class="lbl tclbl${c.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="tclbl" data-k="${si}:${ii}:${ci}" data-l="${esc(l.k)}" aria-pressed="${c.label===l.k}">${esc(l.name)}</button>`).join('')}</span></div>
+/* "Under:" picker options. A big item has hundreds of comments x dozens of materials, so each picker starts with only its current choice and gets the full list when tapped (tcmgFill). */
+function tcmgOpts(it,c,cur){const keys=mgKeys(it),v=(c.mg&&keys.includes(c.mg))?c.mg:'';return (cur?[v]:['',...keys]).map(k=>`<option value="${esc(k)}"${v===k?' selected':''}>${k?'Under: '+esc(mgName(it,k))+(k.endsWith('|*')?' (any type)':''):'Under: General'}</option>`).join('')}
+function tcmgFill(e){const sel=e.target&&e.target.closest&&e.target.closest('select[data-lz]');if(!sel||!S.tpl)return;const [si,ii,ci]=sel.dataset.tcmg.split(':').map(Number),it=S.tpl.sections[si]&&S.tpl.sections[si].items[ii];if(!it)return;delete sel.dataset.lz;sel.innerHTML=tcmgOpts(it,cm(it.comments[ci]))}
+for(const ev of ['pointerdown','mousedown','touchstart','focusin','keydown'])document.addEventListener(ev,tcmgFill,true);
+function tcBoxHTML(si,ii,it,c,ci){return `<div class="tcbox"><div class="tcbar"><button class="mini" data-a="tcdef" data-k="${si}:${ii}:${ci}" aria-label="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}" aria-pressed="${!!c.def}" title="Default comment: pre-selected on new reports" style="${c.def?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">${c.def?'&#9733;':'&#9734;'}</button>${mgKeys(it).length?`<select class="tcmg" data-tcmg="${si}:${ii}:${ci}" data-lz="1" aria-label="Show this comment under" title="Show this comment under a material / type">${tcmgOpts(it,c,true)}</select>`:''}<button class="mini" data-a="tclead" data-k="${si}:${ii}:${ci}" aria-pressed="${isLead({lead:c.lead,text:c.t})}" aria-label="Lead-in" title="${/:\s*$/.test(c.t)?'Lead-in (ends with a colon)':'Lead-in: comments picked after it go under it as a list'}" style="width:auto;padding:0 8px;font-size:13px;${isLead({lead:c.lead,text:c.t})?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">&#9776; Lead-in</button><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button><span class="tclbls" role="group" aria-label="Label">${labelsOf(S.tpl).map(l=>`<button type="button" class="lbl tclbl${c.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="tclbl" data-k="${si}:${ii}:${ci}" data-l="${esc(l.k)}" aria-pressed="${c.label===l.k}">${esc(l.name)}</button>`).join('')}</span></div>
         <textarea id="tc_${it.id}_${ci}" rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-tc="${si}:${ii}:${ci}" style="${styleCSS(c)}">${esc(c.t)}</textarea></div>`}
 /* Comments that belong to one material/type row, listed inside that row's box in Edit templates (Jacob 2026-12-11) */
 function tcRowCmts(si,ii,it,rid,rname){const keys=mgKeys(it).filter(k=>k.split('|')[0]===rid),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>c.mg&&keys.includes(c.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]);
@@ -1743,13 +1765,14 @@ async function vSection(){
      <div class="qchips" id="lc_${it.id}">${locChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
-     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`})}</div></div>
+     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`})}</div></div>
       <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default comment<select data-defc="${it.id}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label></details>`:''}
-     ${(it.picked||[]).length?`<div class="picked">${it.picked.map((p,pn)=>`<div class="pk"><span class="pknum">${pn+1}</span>
+     ${(it.picked||[]).length?`<div class="picked">${(()=>{let n=0,m=0;return pkOrder(it).map(p=>{const sb=isSub(it,p),ld=isLead(p),LL=!sb&&!ld&&lastLead(it);if(!sb){n++;m=0}else m++;return {p,sb,ld,LL,num:sb?n+'.'+m:''+n}})})().map(({p,sb,ld,LL,num})=>`<div class="pk${sb?' sub':''}${ld?' lead':''}"><span class="pknum">${sb?'&bull; ':''}${num}</span>
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
        ${S.lbls.length&&(S.pkOpen||{})[p.id]?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
        <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}${S.lbls.length?(()=>{const cl=S.lbls.find(l=>l.k===p.label),op=(S.pkOpen||{})[p.id];return `${cl?`<button type="button" class="pklblcur" style="${styleCSS(cl)}" data-a="pklblx" data-pk="${p.id}" title="Change label">${esc(cl.name)}</button>`:''}<button type="button" class="pkplus" data-a="pklblx" data-pk="${p.id}" aria-expanded="${!!op}" aria-label="${op?'Hide labels':'Show labels'}" title="${op?'Hide labels':cl?'Change label':'Add a label'}">${op?'&minus;':'+'}</button>`})():''}<span class="grow"></span>
-       <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div></div>`).join('')}</div>`:''}
+       ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
+       <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
      <div class="row" style="gap:6px"><button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button><span class="grow"></span>${micBtn('nt_'+it.id,'Talk notes')}</div>
      <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
@@ -1904,12 +1927,12 @@ function bandHTML(text,D,h,sec){h=h||D.secHead||H0;if(sec&&isBlankH(h))return ''
   if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
   const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
 /* D.runin (Jacob 2026-12-08): the first comment starts on the heading line, right after the item name, and wraps under it. */
-const runIn=(it,D)=>D.runin&&!D._re&&(it.picked||[]).length&&!pkGrouped(it)?it.picked[0]:null;
+const runIn=(it,D)=>{const L=pkJoin(it);return D.runin&&!D._re&&L.length&&!pkGrouped(it)&&!(L[0].subs||[]).length?L[0]:null};
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D);
   const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
   const B={head:`<div class="rhead"${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
-    mat:matBlocks(it,(it.picked||[]).filter(p=>p!==ri)).blocks.map(b=>(b.line?`<div class="rmat"><b>${esc(b.line.n)}:</b> ${esc(b.line.v.join(', '))}</div>`:`<div class="rmgh">${esc(b.head)}</div>`)+b.list.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join('')).join(''),
-    cmt:matBlocks(it,(it.picked||[]).filter(p=>p!==ri)).rest.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join(''),
+    mat:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).blocks.map(b=>(b.line?`<div class="rmat"><b>${esc(b.line.n)}:</b> ${esc(b.line.v.join(', '))}</div>`:`<div class="rmgh">${esc(b.head)}</div>`)+b.list.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')).join(''),
+    cmt:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).rest.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
     notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
     return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:4px"':''}>${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
@@ -1917,7 +1940,7 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=r
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s,D){
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
-      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,it.picked||[]),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`;return M.blocks.map(b=>(b.line?`<div>${one?'':`<b>${esc(b.line.n)}:</b> `}${esc(b.line.v.join(', '))}</div>`:`<div><b>${esc(b.head)}</b></div>`)+b.list.map(pc).join('')).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>(b.line?`<div>${one?'':`<b>${esc(b.line.n)}:</b> `}${esc(b.line.v.join(', '))}</div>`:`<div><b>${esc(b.head)}</b></div>`)+b.list.map(pc).join('')).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     return bandHTML(s.name,D,secHS(s,D),1)+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
   const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
@@ -2009,7 +2032,7 @@ async function vReport(){
   const addr=(s,it)=>i.sections.indexOf(s)+':'+s.items.indexOf(it);let nOn=0,nAll=0;
   const sumRow=(key,on,inner)=>{nAll++;if(on)nOn++;return `<label class="sumpick${on?'':' off'}"><input type="checkbox" data-sumon="${key}" ${on?'checked':''} aria-label="Put this in the summary">${inner}</label>`};
   let sum='';for(const [s,it] of flagged){const a=addr(s,it),out=!inSum(it);
-    const rows=(it.picked||[]).map((p,pi)=>isStdPick(it,p)?`<div class="sumpick off std"><span class="stdmark" title="Standard comment">&#9733;</span><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div></div>`:sumRow(a+':'+pi,sumOn(it,p),`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
+    const rows=(it.picked||[]).map((p,pi)=>isSub(it,p)?'':isStdPick(it,p)?`<div class="sumpick off std"><span class="stdmark" title="Standard comment">&#9733;</span><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div></div>`:sumRow(a+':'+pi,sumOn(it,p),`<div><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>${subsHTML({subs:subsOf(it,p)})}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
     sum+=`<tr class="${out?'sumout':''}"><td><span class="pill ${RMAP[kindOf(it)].cls}">${RMAP[kindOf(it)].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}</b>${out?' <span class="muted">(not in the summary)</span>':''}${rows}</td></tr>`}
   const D=await designOf(i),OV=await overviewOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
@@ -2100,11 +2123,57 @@ async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(
     h+=await sectionHTML(sample,D)}
   return `<div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${h}</div>`}
 let tplPrevTimer=null;
-function tplPreviewSoon(){clearTimeout(tplPrevTimer);tplPrevTimer=setTimeout(async()=>{const el=document.getElementById('tplprevbody');if(el&&S.view==='tpl'&&S.tpl)el.innerHTML=await tplPreviewHTML(S.tpl)},500)}
+/* The preview is only rebuilt while it is on screen (PC side panel). On a phone it sits below the editor, so it is rebuilt when scrolled to, not after every tap. */
+let tplPrevIO=null,tplPrevDirty=false;
+function tplPreviewSoon(){clearTimeout(tplPrevTimer);tplPrevTimer=setTimeout(async()=>{const el=document.getElementById('tplprevbody');if(!el||S.view!=='tpl'||!S.tpl)return;const r=el.getBoundingClientRect();
+  if(r.bottom<0||r.top>innerHeight||!r.width){tplPrevDirty=true;if(!tplPrevIO||tplPrevIO.el!==el){if(tplPrevIO)tplPrevIO.disconnect();tplPrevIO=new IntersectionObserver(es=>{if(tplPrevDirty&&es.some(e=>e.isIntersecting)){tplPrevDirty=false;tplPreviewSoon()}});tplPrevIO.el=el;tplPrevIO.observe(el)}return}
+  tplPrevDirty=false;el.innerHTML=await tplPreviewHTML(S.tpl)},500)}
 function tplSearch(si,raw){const q=(raw||'').trim().toLowerCase(),box=document.getElementById('tsr_'+si);if(!box)return;if(!q){box.innerHTML='';return}
   const sec=S.tpl.sections[si],hits=[];sec.items.forEach((it,ii)=>(it.comments||[]).map(cm).forEach((c,ci)=>{if(c.t.toLowerCase().includes(q)||it.name.toLowerCase().includes(q))hits.push([it,ii,c,ci])}));
   box.innerHTML=hits.length?`<div class="muted">${hits.length} match${hits.length===1?'':'es'}. Tap one to edit it.</div>`+hits.slice(0,40).map(([it,ii,c,ci])=>`<button class="chip" data-a="tsgo" data-k="${si}:${ii}" data-ci="${ci}" style="${styleCSS(c)}"><b style="color:var(--ink-2);font-size:12px">${esc(it.name)}:</b> ${esc(c.t)}</button>`).join(''):'<div class="muted">No matching comments in this section.</div>'}
 async function vTplEdit(){S.tplMasterName=S.tpl.masterId?((await DB.get('templates',S.tpl.masterId))||{name:'(deleted)'}).name:'';S.tplPrev=await tplPreviewHTML(S.tpl);for(const s of S.tpl.sections)for(const k of ['hphoto','hpL','hpR'])if(s[k])REFURL[s[k]]=await photoURL(s[k]);for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
+/* In-place comment changes in Edit template: touch only the one comment box (and fix the numbers after it), so a 450-comment item stays instant on the phone.
+   Each returns false when the layout is not the simple case; the caller then re-draws the item (tiPatch). */
+function tcBox(it,ci){const ta=document.getElementById(`tc_${it.id}_${ci}`);return ta&&ta.closest('.tcbox')}
+function tcBoxEl(si,ii,it,ci){const tp=document.createElement('template');tp.innerHTML=tcBoxHTML(si,ii,it,cm(it.comments[ci]),ci);const n=tp.content.firstElementChild;addMoveBtns(n);roleHide(n);return n}
+function tcCounts(si,ii,d,box){const s=S.tpl.sections[si],it=s.items[ii],w=$app.querySelector(`[data-tiw="${si}:${ii}"]`);if(!w)return;
+  const cb=w.querySelector('[data-a="ticmt"]');if(cb)cb.textContent=`${it.comments.length} cmt`;
+  const row=box&&box.closest('.tcrow');if(row){const sm=row.querySelector(':scope>summary');if(sm)sm.innerHTML=sm.innerHTML.replace(/\((\d+)\)\s*$/,(m,n)=>`(${+n+d})`)}
+  else{const g=w.querySelector('.cgh.gen');if(g)g.innerHTML=g.innerHTML.replace(/(\d+)\s*$/,(m,n)=>String(+n+d))}
+  const sum=w.closest('.edsec')&&w.closest('.edsec').querySelector('.edsum');if(sum){const nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);sum.innerHTML=` &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}`}}
+function tcReindex(si,ii,it,from,d){const w=$app.querySelector(`[data-tiw="${si}:${ii}"]`);if(!w)return;const pre=si+':'+ii+':';
+  for(const el of w.querySelectorAll('[data-k],[data-tcmg],[data-tc]'))for(const a of ['k','tcmg','tc']){const v=el.dataset[a];if(v&&v.startsWith(pre)){const n=+v.slice(pre.length);if(n>=from)el.dataset[a]=pre+(n+d)}}
+  for(const ta of w.querySelectorAll(`textarea[id^="tc_${it.id}_"]`)){const n=+ta.id.slice(`tc_${it.id}_`.length);if(n>=from)ta.id=`tc_${it.id}_${n+d}`}}
+function tcDelFast(si,ii,it,ci){const box=tcBox(it,ci);if(!box||!S.tpl||S.view!=='tpl')return false;
+  const prev=box.previousElementSibling,next=box.nextElementSibling;if(prev&&prev.classList.contains('tcsub')&&!(next&&next.classList.contains('tcbox')))prev.remove();
+  tcCounts(si,ii,-1,box);box.remove();tcReindex(si,ii,it,ci+1,-1);tplPreviewSoon();return true}
+function tcAddFast(si,ii,it){const ci=it.comments.length-1,c=cm(it.comments[ci]);if(S.view!=='tpl')return false;
+  if(c.mg&&mgKeys(it).includes(c.mg)){const rid=c.mg.split('|')[0],keys=mgKeys(it).filter(k=>k.split('|')[0]===rid);
+    const L=it.comments.map((x,k)=>[cm(x),k]).filter(([x])=>x.mg&&keys.includes(x.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]),pos=L.findIndex(x=>x[1]===ci),prev=L[pos-1],next=L[pos+1];
+    const add=$app.querySelector(`[data-tiw="${si}:${ii}"] [data-a="tcadd"][data-mg="${CSS.escape(rid)}|*"]`),row=add&&add.closest('.tcrow');if(!row)return false;row.open=true;
+    let at=next?tcBox(it,next[1]):add;if(!at)return false;if(next&&next[0].mg!==c.mg&&at.previousElementSibling&&at.previousElementSibling.classList.contains('tcsub'))at=at.previousElementSibling;
+    const n=tcBoxEl(si,ii,it,ci);at.before(n);
+    if(!prev||prev[0].mg!==c.mg){const v=mgVal0(c.mg),h=document.createElement('div');h.className='tcsub';const rn=(row.querySelector(':scope>summary').textContent.match(/Comments for (.*) \(\d+\)\s*$/)||[])[1]||'';h.innerHTML=v==='*'?'Any '+esc(rn.toLowerCase()):esc(v);n.before(h)}
+    tcCounts(si,ii,1,n);tplPreviewSoon();return true}const ab=$app.querySelector(`[data-tiw="${si}:${ii}"] [data-a="tcadd"]:not([data-mg])`),row=ab&&ab.closest('.row');if(!row)return false;
+  const n=tcBoxEl(si,ii,it,ci);row.before(n);tcCounts(si,ii,1,n);tplPreviewSoon();return true}
+function tcRedraw(si,ii,it,...cis){for(const ci of cis){const box=tcBox(it,ci);if(!box)return false;box.replaceWith(tcBoxEl(si,ii,it,ci))}tplPreviewSoon();return true}
+/* One item row of Edit template (and its open comments panel). Wrapped so a comment change re-draws only this item (tiPatch), not the whole template. */
+function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" style="display:contents"><div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="ticopy" data-si="${si}" data-ii="${ii}" aria-label="Copy, duplicate or move ${esc(it.name||'this item')}" title="Copy, duplicate or move to another section or template" style="width:auto;padding:0 6px;font-size:11.5px;line-height:1.1">Copy<br>Move</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
+    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">First row name (blank = Material / type)<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder="Material / type"></label><label class="f">${esc(matName(it))} options (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?tcRowCmts(si,ii,it,'m',matName(it)):''}
+      ${mrowsOf(it).map((r,ri)=>`<div class="tmrow"><div class="row" style="gap:6px"><input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" aria-label="Remove this row">&times;</button></div><input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
+      <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add another material / type row</button>
+      <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
+      ${plateTplHTML(it,si,ii)}
+      <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment.</div>
+      ${(()=>{const keys=mgKeys(it),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>!(c.mg&&keys.includes(c.mg)));return (keys.length?`<div class="cgh gen" style="margin-top:8px">General comments (any material) · ${L.length}</div>`:'')+L.map(([c,ci])=>tcBoxHTML(si,ii,it,c,ci)).join('')})()}
+      <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
+      <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}</div>`}
+/* Re-draw only the given items ("si:ii") of Edit template. On a big template (thousands of comments) a full render takes 0.5 s on a PC and about 2 s on a phone. Falls back to a full render if an item isn't on screen. */
+async function tiPatch(...keys){if(S.view!=='tpl'||!S.tpl)return rerender();const t=S.tpl;
+  for(const k of keys){if(!k)continue;const [si,ii]=k.split(':').map(Number),s=t.sections[si],it=s&&s.items[ii],old=$app.querySelector(`[data-tiw="${k}"]`);if(!it||!old)return rerender();
+    it.comments=(it.comments||[]).map(cm);const tp=document.createElement('template');tp.innerHTML=tiHTML(s,si,it,ii);const nu=tp.content.firstElementChild;old.replaceWith(nu);addMoveBtns(nu);roleHide(nu);
+    const sum=nu.closest('.edsec')&&nu.closest('.edsec').querySelector('.edsum');if(sum){const nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);sum.innerHTML=` &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}`}}
+  tplPreviewSoon()}
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px"><div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
@@ -2146,16 +2215,7 @@ function vTplEditSync(){
     <div class="tplitem edhead"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
     <label class="muted" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;align-items:center;font-size:13px;margin:-2px 0 4px 4px"><input type="checkbox" data-ttable="${si}" ${s.table?'checked':''}> Print as a table (item on the left, answer on the right)</label>
     <label class="f" style="font-size:13px;margin:0 0 4px 4px">&#128205; Location tags for this section (separate with commas, blank = ${LOC0.join(', ')})<input type="text" id="tsl_${s.id}" data-tsloc="${si}" value="${esc((s.locs||[]).join(', '))}" placeholder="${esc(LOC0.join(', '))}" style="font-size:14px"></label>
-    ${s.items.map((it,ii)=>`<div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="ticopy" data-si="${si}" data-ii="${ii}" aria-label="Copy, duplicate or move ${esc(it.name||'this item')}" title="Copy, duplicate or move to another section or template" style="width:auto;padding:0 6px;font-size:11.5px;line-height:1.1">Copy<br>Move</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
-    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">First row name (blank = Material / type)<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder="Material / type"></label><label class="f">${esc(matName(it))} options (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?tcRowCmts(si,ii,it,'m',matName(it)):''}
-      ${mrowsOf(it).map((r,ri)=>`<div class="tmrow"><div class="row" style="gap:6px"><input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" aria-label="Remove this row">&times;</button></div><input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
-      <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add another material / type row</button>
-      <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
-      ${plateTplHTML(it,si,ii)}
-      <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment.</div>
-      ${(()=>{const keys=mgKeys(it),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>!(c.mg&&keys.includes(c.mg)));return (keys.length?`<div class="cgh gen" style="margin-top:8px">General comments (any material) · ${L.length}</div>`:'')+L.map(([c,ci])=>tcBoxHTML(si,ii,it,c,ci)).join('')})()}
-      <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
-      <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}`).join('')}
+    ${s.items.map((it,ii)=>tiHTML(s,si,it,ii)).join('')}
     <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
     ${s.items.some(it=>(it.comments||[]).length)?`<input type="search" id="tsq_${s.id}" data-tsearch="${si}" placeholder="Search comments in ${esc(s.name)}" style="font-size:14px;padding:8px;margin-top:4px" aria-label="Search comments in this section"><div id="tsr_${si}" style="display:flex;flex-direction:column;gap:4px"></div>`:''}
     <div class="muted" style="font-size:13px;margin-top:4px">Header photos (print under the section heading: left, center, right)</div>
@@ -2255,6 +2315,9 @@ async function vMenu(){return topbar('More')+`<main>
   <button class="btn block" data-a="templates">Edit templates</button>
   <button class="btn block" data-a="cmtlib">Comment library</button>
   ${edColCard()}
+  <div class="card"><b>&#128197; When the app opens</b><div class="seg"><button type="button" class="${openSched()?'on':''}" data-a="opensched" data-v="1">Schedule</button><button type="button" class="${openSched()?'':'on'}" data-a="opensched" data-v="0">Home screen</button></div>
+   <b style="margin-top:8px;font-size:14px">Schedule starts on</b><div class="seg">${CAL_MODES.map(([k,l])=>`<button type="button" class="${calDefault()===k?'on':''}" data-a="calview" data-v="${k}">${l}</button>`).join('')}</div>
+   <div class="muted">This device only, so your phone can open on Today and your PC on Week. The back arrow on the Schedule takes you to the Home screen.</div></div>
   <div class="card"><b>Sync over mobile data</b><div class="muted">Choose what may sync on mobile data on this device. Anything set to Wi-Fi only waits for Wi-Fi. Tap the Sync box on the home screen to sync right away anyway.${NET.known()?` Right now: <b>${NET.cell()?'mobile data':esc(NET.type()==='wifi'?'Wi-Fi':NET.type())}</b>.`:' This browser does not say whether it is on Wi-Fi or mobile data, so it always syncs.'}</div>
    ${[['insp','Inspection text, ratings and comments'],['photo','Photos'],['office','Schedule, jobs and clients']].map(([k,l])=>`<label class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="grow">${l}</span><select data-netmode="${k}" style="width:auto" aria-label="${l}"><option value="any" ${NET.mode(k)==='any'?'selected':''}>Wi-Fi and mobile data</option><option value="wifi" ${NET.mode(k)==='wifi'?'selected':''}>Wi-Fi only</option></select></label>`).join('')}<div class="muted" style="margin-top:4px">Photos are Wi-Fi only unless you change it: inspection text syncs on mobile data, and photos follow as soon as you're on Wi-Fi. Until then, another device shows that inspection without those photos.</div></div>
   <div class="card"><b>&#128274; App PIN</b><div class="muted">This device is unlocked. The PIN is asked only once on each phone or computer, and again only if the app's data is cleared or it is reinstalled. Your inspections and jobs stay on your own devices and Google account, not on the website.</div><button class="btn" data-a="pinlock">Lock this device now</button></div>
@@ -2447,7 +2510,7 @@ const ACT_PERM={'o-admin':'analytics','q-track':'analytics','o-exp':'expenses','
   'o-openinsp':'inspect','o-signnow':'inspect','o-startinsp':'inspect','o-receipt':'pay','o-billadd':'pay','o-csv':'analytics','o-sched':'schedule','o-newjob':'schedule','o-crm':'clients','q-new':'quotes','q-list':'quotes','o-wreq':'quotes','o-wrbook':'schedule','o-wrquote':'quotes'};
 const viewOK=v=>!VIEW_PERM[v]||can(VIEW_PERM[v]);
 /* Hide what this device's role can't use (after each render) */
-function roleHide(){if(!OFF.rolesOn)return;for(const el of $app.querySelectorAll('[data-a]')){const p=ACT_PERM[el.dataset.a];if(p&&!can(p))el.style.display='none'}}
+function roleHide(root){if(!OFF.rolesOn)return;for(const el of (root||$app).querySelectorAll('[data-a]')){const p=ACT_PERM[el.dataset.a];if(p&&!can(p))el.style.display='none'}}
 document.addEventListener('click',e=>{if(!OFF.rolesOn)return;const b=e.target.closest('[data-a]');if(!b)return;const p=ACT_PERM[b.dataset.a];
   if(p&&!can(p)){e.stopPropagation();e.preventDefault();toast(`Your role (${roleLbl(personRole(mePerson()))||'none'}) can't do that. Ask a manager.`)}},true);
 function blockedHTML(){const me=mePerson();return topbar('Not available')+`<main><div class="card"><b>${me?`${esc(me.name||'This person')} (${esc(roleLbl(personRole(me)))}) can't open this screen.`:'Pick who you are first.'}</b>
@@ -2770,21 +2833,26 @@ async function todayCard(){const t=today(),all=await DB.all('jobs'),list=all.fil
    ${list.length||offs.length?`<section class="hgrp"><h2>Today</h2><div class="list">${offs.map(j=>jobLi(j)).join('')}${list.map(j=>jobLi(j)).join('')}</div></section>`:''}
    ${(()=>{const h=all.filter(j=>isJob(j)&&j.hold&&j.status!=='cancelled'&&j.date>=t).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));return h.length?`<section class="hgrp"><h2>On hold, waiting for details (${h.length})</h2><div class="list">${h.map(j=>jobLi(j,true)).join('')}</div></section>`:''})()}`}
 
-async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],cx:true});
+/* Schedule start view (per device): which view the calendar opens in, and whether the app opens on the Schedule */
+const CAL_MODES=[['day','Today'],['3day','3 days'],['week','Week'],['month','Month']];
+const calDefault=()=>{const v=localGet('calview');return CAL_MODES.some(x=>x[0]===v)?v:(innerWidth>=900?'week':'day')};
+const openSched=()=>localGet('opensched')!=='0';
+function calInit(){return S.cal||(S.cal={mode:calDefault(),day:today(),hide:[],cx:true})}
+async function vSched(){const C=calInit();
   const all=await DB.all('jobs'),shown=id=>!C.hide.includes(id),vis=j=>(isOff(j)?shown(j.insp||'none'):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
   const by=new Map(),add=(k,j)=>{if(!by.has(k))by.set(k,[]);by.get(k).push(j)};for(const j of all)if(vis(j)){if(isOff(j))offDays(j).forEach(k=>add(k,j));else add(j.date,j)}
   for(const l of by.values())l.sort((a,b)=>(isOff(b)-isOff(a))||((a.allDay?'':a.start)||'').localeCompare((b.allDay?'':b.start)||''));
-  const d=parseYmd(C.day),t=today();let body='',label='';
-  if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});
+  const d=parseYmd(C.day),t=today();let body='',label='',hasT=true;
+  if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});hasT=t.slice(0,7)===ymd(first).slice(0,7);
     let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
       cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===C.day?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
        <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}">Off ${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
      <h2 id="daylist">${esc(longDay(C.day))}</h2>${tightBanner(dl)}<div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`}
-  else{const wk=C.mode==='week',s0=new Date(d);if(wk)s0.setDate(d.getDate()-d.getDay());
-    const days=Array.from({length:wk?7:3},(_,k)=>{const x=new Date(s0);x.setDate(s0.getDate()+k);return ymd(x)});
-    const e=parseYmd(days[days.length-1]);label=`${s0.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
+  else{const wk=C.mode==='week',one=C.mode==='day',s0=new Date(d);if(wk)s0.setDate(d.getDate()-d.getDay());
+    const days=Array.from({length:wk?7:one?1:3},(_,k)=>{const x=new Date(s0);x.setDate(s0.getDate()+k);return ymd(x)});
+    const e=parseYmd(days[days.length-1]);hasT=days.includes(t);label=one?(days[0]===t?'Today, ':'')+longDay(days[0]):`${s0.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
     const mins=hm=>{const [h,m]=(hm||'09:00').split(':').map(Number);return h*60+(m||0)};let h0=7,h1=21;
     for(const k of days)for(const j of by.get(k)||[]){if(j.allDay)continue;const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
     h1=Math.min(h1,24);const PX=48,H=(h1-h0)*PX;
@@ -2800,12 +2868,12 @@ async function vSched(){const C=S.cal||(S.cal={mode:'month',day:today(),hide:[],
         return `<button data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${j.visit?'<b>VISIT</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}</div>`}
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
     body=`<div class="tg${wk?' w7':''}" style="grid-template-columns:${wk?'32px':'38px'} repeat(${days.length},minmax(0,1fr))"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}">${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
-     <div>${hrs}</div>${cols}</div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap an empty hour to book it. Tap a job to open it. Tap a day to see its list. Slide left or right for the next or previous ${wk?'week':'3 days'}.</div>`}
+     <div>${hrs}</div>${cols}</div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap an empty hour to book it. Tap a job to open it. ${one?'':'Tap a day to see its list. '}Slide left or right for the next or previous ${wk?'week':one?'day':'3 days'}.</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));return `<h2 id="daylist">${dl.length} job${dl.length===1?'':'s'}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`})():''}`}
   const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(all.some(j=>!isOff(j)&&!jIns(j).some(inspById))?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
   return oTop('Schedule')+`<main>${await oBanner()}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
    ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.hide.includes(x.id)?'':' on'}" data-a="o-ifilt" data-id="${x.id}" style="${C.hide.includes(x.id)?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
-   <div class="calhead"><button class="iconbtn" data-a="o-nav" data-v="-1" aria-label="Previous">&#8249;</button><b class="grow" style="text-align:center">${esc(label)}</b><button class="iconbtn" data-a="o-nav" data-v="1" aria-label="Next">&#8250;</button></div>
-   <div class="row"><div class="seg grow"><button class="${C.mode==='month'?'on':''}" data-a="o-mode" data-v="month">Month</button><button class="${C.mode==='week'?'on':''}" data-a="o-mode" data-v="week">Week</button><button class="${C.mode==='3day'?'on':''}" data-a="o-mode" data-v="3day">3 days</button><button data-a="o-today">Today</button></div></div>
+   <div class="calhead"><button class="iconbtn" data-a="o-nav" data-v="-1" aria-label="Previous">&#8249;</button><b class="grow" style="text-align:center">${esc(label)}${hasT?'':` <button class="linkbtn" data-a="o-today" style="font-size:13px">Go to today</button>`}</b><button class="iconbtn" data-a="o-nav" data-v="1" aria-label="Next">&#8250;</button></div>
+   <div class="row"><div class="seg grow">${CAL_MODES.map(([k,l])=>`<button class="${C.mode===k?'on':''}" data-a="${k==='day'?'o-today':'o-mode'}" data-v="${k}">${l}</button>`).join('')}</div></div>
    <label class="row muted" style="gap:6px;justify-content:flex-end;margin-top:-4px"><input type="checkbox" data-ocx ${C.cx?'checked':''}> Show cancelled</label><button class="linkbtn" data-a="o-chlog" style="display:block;margin:-4px 0 4px auto;font-size:13px">Change log (who booked or changed what)</button>
    <input type="search" data-calq value="${esc(C.q||'')}" placeholder="Search past and upcoming jobs: client, address, agent, phone…" aria-label="Search jobs">
    ${await calSearch(all)}
@@ -3380,14 +3448,14 @@ function mvList(k,ds){const T=S.tpl;
   if(k==='tsup')return {a:T.sections,ix:+ds.si,nm:x=>x.name,save:async()=>render()};
   if(k==='tmrup'){const [si,ii,ri]=ds.k.split(':').map(Number);return {a:T.sections[si].items[ii].mrows,ix:ri,nm:x=>x.name||'Unnamed row',save:async()=>rerender()}}
   if(k==='tiup')return {a:T.sections[+ds.si].items,ix:+ds.ii,nm:x=>x.name,save:async()=>render()};
-  if(k==='tcup'){const [si,ii,ci]=ds.k.split(':').map(Number);return {a:T.sections[si].items[ii].comments,ix:ci,nm:x=>(typeof x==='string'?x:x.t||'').slice(0,70),save:async()=>rerender()}}
+  if(k==='tcup'){const [si,ii,ci]=ds.k.split(':').map(Number);return {a:T.sections[si].items[ii].comments,ix:ci,nm:x=>(typeof x==='string'?x:x.t||'').slice(0,70),save:async()=>tiPatch(si+':'+ii)}}
   if(k==='tlup'){const L=T.labels=labelsOf(T).map(x=>({...x}));OPEN.add('tlbl');return {a:L,ix:+ds.li,nm:x=>x.name,save:async()=>rerender()}}
   if(k==='cvup'){const D=designFrom(T),a=cvOf(D);return {a,ix:+ds.ix,nm:x=>CVK[x.k],save:async()=>{D.cv=a;T.design=D;await rerender()}}}
   if(k==='dzup'){const D=designFrom(T);return {a:D.order,ix:+ds.ix,nm:x=>BLOCKS[x],save:async()=>{T.design=D;await rerender()}}}
   if(k==='flup'){const D=designFrom(T),f=flowOf(D,T.sections.map(x=>x.name));return {a:f,ix:+ds.ix,nm:x=>FLOWB[x]||x.slice(4),save:async()=>{
     const order=f.filter(x=>x.startsWith('sec:')).map(x=>x.slice(4)),rank=n=>order.indexOf(n);T.sections=[...T.sections].sort((p,q)=>rank(p.name)-rank(q.name));D.flow=f;T.design=D;OPEN.add('dzflow');await rerender()}}}
   return null}
-function addMoveBtns(){for(const b of $app.querySelectorAll('[data-a="secup"],[data-a="tsup"],[data-a="tiup"],[data-a="tcup"],[data-a="tmrup"],[data-a="tlup"],[data-a="cvup"],[data-a="dzup"],[data-a="flup"]')){if(b.dataset.mvd)continue;b.dataset.mvd=1;
+function addMoveBtns(root){for(const b of (root||$app).querySelectorAll('[data-a="secup"],[data-a="tsup"],[data-a="tiup"],[data-a="tcup"],[data-a="tmrup"],[data-a="tlup"],[data-a="cvup"],[data-a="dzup"],[data-a="flup"]')){if(b.dataset.mvd)continue;b.dataset.mvd=1;
   const mk=(lbl,dir,aria)=>{const n=document.createElement('button');n.type='button';n.className=b.className||'mini';n.innerHTML=lbl;n.setAttribute('aria-label',aria);for(const [k,v] of Object.entries(b.dataset))if(k!=='a'&&k!=='mvd')n.dataset[k]=v;n.dataset.a='mv';n.dataset.mvk=b.dataset.a;n.dataset.dir=dir;return n};
   if(b.dataset.a==='tiup')b.after(mk('&#8595;','1','Move down'));else b.after(mk('&#8595;','1','Move down'),mk('&#8645;','to','Move to…'))}}
 /* Order of the report (per template): D.flow lists 'overview','summary','docs','agree' and 'sec:<name>' slots.
@@ -3936,7 +4004,7 @@ async function syncPickup(j){const no={what:''};if(!isJob(j)||j.hold)return no;c
 
 /* "Discard changes?" when leaving an unsaved job */
 
-$app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]');if(!b)return;const a=b.dataset.a,j=S.job,C=S.cal||(S.cal={mode:'month',day:today(),hide:[],cx:true});
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]');if(!b)return;const a=b.dataset.a,j=S.job,C=calInit();
   switch(a){
   case 'o-sched':go('sched');break;
   case 'o-crm':S.crmQ='';go('crm');break;
@@ -3947,12 +4015,12 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();Sync.show('idle','');Sync.soon(500);await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
   case 'o-gdisc':if(await ask('Disconnect this device from the company Google account? Jobs stay on this device but stop syncing and stop going to Google Calendar.','Disconnect')){OG.off();await rerender()}break;
   case 'o-mode':C.mode=b.dataset.v;render();break;
-  case 'o-today':{C.day=today();await render();
+  case 'o-today':{if(b.dataset.v)C.mode=b.dataset.v;C.day=today();await render();
     const el=C.mode==='month'?document.getElementById('daylist'):document.querySelector('.tg');
     if(el){const top=el.getBoundingClientRect().top+scrollY-(document.querySelector('header.top')||{offsetHeight:60}).offsetHeight-10;scrollTo({top:Math.max(0,top),behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}
     toast('Today: '+longDay(C.day));break}
   case 'o-nav':calNav(+b.dataset.v);render();break;
-  case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='month'}await rerender();break;
+  case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='day'}await rerender();break;
   case 'o-ifilt':{const id=b.dataset.id,i=C.hide.indexOf(id);if(i<0)C.hide.push(id);else C.hide.splice(i,1);await rerender();break}
   case 'o-slot':{if(e.target!==b)break;const R=b.getBoundingClientRect(),hr=+b.dataset.h0+Math.floor((e.clientY-R.top)/R.height*(parseFloat(b.style.height)/(+b.dataset.px)));
     const hh=pad2(Math.min(23,Math.max(0,hr)))+':00',day=b.dataset.d;
@@ -4147,7 +4215,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.lgn!==undefined&&S.lib){S.lib.groups[+d.lgn].name=t.value;libSaveSoon();return}
   if(d.lc!==undefined&&S.lib){const [gi,ci]=d.lc.split(':').map(Number);S.lib.groups[gi].comments[ci].t=t.value;libSaveSoon();return}
   if(d.lgq!==undefined){S.chlog.q=t.value;clearTimeout(S.lgT);S.lgT=setTimeout(()=>swapParts(['lgres']),200);return}
-  if(d.calq!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[],cx:true}).q=t.value;clearTimeout(S.calT);S.calT=setTimeout(async()=>{await swapParts(['calres']);const cb=document.getElementById('calbody');if(cb)cb.hidden=!!t.value.trim()},200);return}
+  if(d.calq!==undefined){calInit().q=t.value;clearTimeout(S.calT);S.calT=setTimeout(async()=>{await swapParts(['calres']);const cb=document.getElementById('calbody');if(cb)cb.hidden=!!t.value.trim()},200);return}
   if(d.homeq!==undefined){S.homeQ=t.value;clearTimeout(S.homeT);S.homeT=setTimeout(async()=>{await swapParts(['homeres']);const hb=document.getElementById('homebody');if(hb)hb.hidden=!!t.value.trim()},200);return}
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}
 });
@@ -4164,7 +4232,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.ttable!==undefined){S.tpl.sections[+d.ttable].table=t.checked;toast(t.checked?'This section prints as a table':'This section prints as normal items');return}
   if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
   if(d.icolor!==undefined){await saveOff();await rerender();return}
-  if(d.ocx!==undefined){(S.cal=S.cal||{mode:'month',day:today(),hide:[],cx:true}).cx=t.checked;await rerender();return}
+  if(d.ocx!==undefined){calInit().cx=t.checked;await rerender();return}
   if(d.rc!==undefined){REP.rcpt={...rcOf(),[d.rc]:t.type==='checkbox'?t.checked:t.value};saveRepSoon();if((t.type==='checkbox'&&d.rc==='logo')||(t.type==='color'&&d.rc!=='accent'))await rerender();else rcPrevSoon();return}
   if(d.rin!==undefined&&S.job){const j=S.job;if(d.rin==='main'){if(t.checked)delete j.rcptOff;else j.rcptOff=true}else{const x=billsOf(j).find(y=>y.id===d.rin);if(x)x.inReport=t.checked}S.jobDirty=true;return}
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
@@ -4936,6 +5004,8 @@ const WP={o:null,n:0,total:1,
 async function exportWord(insp){
   try{await loadDocx()}catch(e){WP.close();toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType,Header,Footer,PageNumber,VerticalAlign}=window.docx;
+  /* A picked comment, then its lead-in bullets (Word bullet list) */
+  const wSubs=(p,D,after)=>[new Paragraph({spacing:{after:(p.subs||[]).length?20:after},keepNext:!!(p.subs||[]).length,children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}),...(p.subs||[]).map((x,k)=>new Paragraph({bullet:{level:0},spacing:{after:k===p.subs.length-1?after:20},children:[new TextRun(wordRun(x.text,effStyle(x,D)))]}))];
   const inf=insp.info,st=stats(insp);
   const D=await designOf(insp),PH=PHOTO[D.photo];
   const K=TEXT[D.text].pt/11,Z=n=>Math.round(n*K);const NAVY=D.accent,INK='1B2530',MUTED='5F6B77',LIGHT='EEF1F4';
@@ -4993,7 +5063,11 @@ async function exportWord(insp){
     const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);
     if(!list.length)continue;
     body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:`${title} (${list.length})`,color:COL[rk]})]}));
-    for(const [s,it] of list)body.push(new Paragraph({bullet:{level:0},spacing:{after:80},children:[new TextRun({text:`${s.name}: ${it.name}${locTxt(it)}. `,bold:true}),...sumPicked(it).map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),new TextRun(sumNotes(it).replace(/\n/g,' '))]}));
+    for(const [s,it] of list){const SP=sumPicked(it),k=SP.findIndex(p=>(p.subs||[]).length),A=k<0?SP:SP.slice(0,k+1),R=k<0?[]:SP.slice(k+1);
+      body.push(new Paragraph({bullet:{level:0},spacing:{after:k<0?80:20},children:[new TextRun({text:`${s.name}: ${it.name}${locTxt(it)}. `,bold:true}),...A.map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),...(k<0?[new TextRun(sumNotes(it).replace(/\n/g,' '))]:[])]}));
+      if(k>=0){for(const x of SP[k].subs)body.push(new Paragraph({bullet:{level:1},spacing:{after:20},children:[new TextRun(wordRun(x.text,effStyle(x,D)))]}));
+        const tail=[...R.flatMap(p=>[new TextRun(wordRun(p.text+' ',effStyle(p,D))),...(p.subs||[]).map(x=>new TextRun(wordRun('• '+x.text+' ',effStyle(x,D))))]),new TextRun(sumNotes(it).replace(/\n/g,' '))];
+        if(R.length||sumNotes(it).trim())body.push(new Paragraph({indent:{left:720},spacing:{after:80},children:tail}))}}
   }
   }
   if(insp.notes){body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:'General notes',color:NAVY})]}),...lines(insp.notes))}
@@ -5047,9 +5121,9 @@ async function exportWord(insp){
       return out};
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
-        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));{const M=matBlocks(it,it.picked||[]),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pw=p=>new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]});
-        for(const b of M.blocks){right.push(b.line?new Paragraph({spacing:{after:40},children:[...(one?[]:[new TextRun({text:b.line.n+': ',bold:true})]),new TextRun({text:b.line.v.join(', ')})]}):new Paragraph({spacing:{after:20},children:[new TextRun({text:b.head,bold:true})]}));right.push(...b.list.map(pw))}
-        right.push(...M.rest.map(pw))}
+        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pw=p=>wSubs(p,D,40);
+        for(const b of M.blocks){right.push(b.line?new Paragraph({spacing:{after:40},children:[...(one?[]:[new TextRun({text:b.line.n+': ',bold:true})]),new TextRun({text:b.line.v.join(', ')})]}):new Paragraph({spacing:{after:20},children:[new TextRun({text:b.head,bold:true})]}));right.push(...b.list.flatMap(pw))}
+        right.push(...M.rest.flatMap(pw))}
         if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
         rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:[P(it.name,{spacing:{after:0}})]}),
           new TableCell({width:{size:73,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:right.length?right:[new Paragraph('')]})]}));
@@ -5069,8 +5143,8 @@ async function exportWord(insp){
           ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:60},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:40},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
-        mat:()=>matBlocks(it,(it.picked||[]).filter(p=>p!==RI)).blocks.flatMap(b=>[b.line?new Paragraph({spacing:{after:b.list.length?40:80},keepNext:!!b.list.length,children:[new TextRun({text:b.line.n+': ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:b.line.v.join(', '),size:Z(20)})]}):new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:b.head,bold:true,size:Z(21)})]}),...b.list.map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}))]),
-        cmt:()=>matBlocks(it,(it.picked||[]).filter(p=>p!==RI)).rest.map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]})),
+        mat:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).blocks.flatMap(b=>[b.line?new Paragraph({spacing:{after:b.list.length?40:80},keepNext:!!b.list.length,children:[new TextRun({text:b.line.n+': ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:b.line.v.join(', '),size:Z(20)})]}):new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:b.head,bold:true,size:Z(21)})]}),...b.list.flatMap(p=>wSubs(p,D,80))]),
+        cmt:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).rest.flatMap(p=>wSubs(p,D,80)),
         notes:()=>lines(it.notes),
         photos:async()=>await photoGrid(iph)};
       if(D.beside&&iph.length){
@@ -5137,7 +5211,7 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   let h=D.coverOn?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
   const sumH=async()=>{let h='';
   if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);if(!list.length)continue;
-      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
+      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>${subsHTML(p,D)}`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
     h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RSHOW(st).map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
       ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
   else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;
@@ -5551,7 +5625,11 @@ $app.addEventListener('click',async e=>{
     const ix=it.picked.findIndex(p=>p.text===c.t||p.src===c.t);
     const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
     let txt=c.t;if(ix<0&&(hasChoice(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it));if(txt===null)break}
-    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);const LL=!c.def&&!isLead({lead:c.lead,text:txt})&&lastLead(it);it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    await saveInsp();await rerender();break}
+  case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
+    if(b.dataset.a==='pksep'){const L=it.picked.find(x=>x.id===p.under);delete p.under;it.picked=it.picked.filter(x=>x!==p);const last=L?Math.max(...it.picked.map((x,k)=>x===L||x.under===L.id?k:-1)):-1;it.picked.splice(last+1,0,p);toast('Now its own comment')}
+    else{const L=lastLead(it);if(!L)break;p.under=L.id;toast('Added to the list')}
     await saveInsp();await rerender();break}
   case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -5567,7 +5645,7 @@ $app.addEventListener('click',async e=>{
     document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;o.remove();if(!t)return;
       const r=await styleDialog({},{text:t,title:'Pick a style (optional)'})||{};
-      dropAuto(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...sty(r)});
+      dropAuto(it);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...sty(r)})}
       if(lib)await libApply(it,t,x=>{Object.assign(x,sty(r));x.uses=(x.uses||0)+1},true);
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
   case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
@@ -5615,21 +5693,27 @@ $app.addEventListener('click',async e=>{
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
   case 'selsty':localSet('selsty',b.dataset.v);applyTheme();await rerender();break;
   case 'cuses':localSet('showuses',b.dataset.v);render();toast(b.dataset.v==='1'?'Times-used count shown on comments':'Times-used count hidden');break;
+  case 'opensched':localSet('opensched',b.dataset.v);await rerender();toast(b.dataset.v==='1'?'The app will open on the Schedule':'The app will open on the Home screen');break;
+  case 'calview':localSet('calview',b.dataset.v);if(S.cal)S.cal.mode=b.dataset.v;await rerender();toast('Schedule will start on '+CAL_MODES.find(x=>x[0]===b.dataset.v)[1]);break;
   case 'corder':localSet('cmtorder',b.dataset.v);render();toast(b.dataset.v==='used'?'Most used comments will show first':'Comments will follow your template order');break;
   case 'tdefsty':{OPEN.add('tlbl');const r=await styleDialog(S.tpl.defStyle||{},{title:'Default comments style',text:'All ★ default comments in this template use this style.'});if(!r)break;S.tpl.defStyle=r;let n=0;
     for(const sc of S.tpl.sections)for(const it of sc.items){const L=it.comments||[];L.forEach((x,k)=>{L[k]=cm(x);if(L[k].def){Object.assign(L[k],defSty(r));n++}})}
     await rerender();toast(`${n} default comment${n===1?'':'s'} restyled. Tap Save template to keep it.`);break}
-  case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;const was=!!cm(L[ci]).def;L.forEach((x,k)=>{L[k]=cm(x);delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}render();toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
-  case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',...(S.lastCSt||{}),uses:0,...(b.dataset.mg?{mg:b.dataset.mg}:{})});if(b.dataset.det)OPEN.add(b.dataset.det);const y=scrollY;await render();scrollTo(0,y);
+  case 'tclead':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;L[ci]=cm(L[ci]);const c=L[ci];
+    if(/:\s*$/.test(c.t)){toast('This one ends with a colon, so it is always a lead-in. Remove the colon to turn it off.');break}
+    if(c.lead)delete c.lead;else c.lead=true;if(!tcRedraw(si,ii,S.tpl.sections[si].items[ii],ci))await tiPatch(si+':'+ii);toast(c.lead?'Lead-in on: comments picked after it go under it as a list. Tap Save template to keep it.':'Lead-in off. Tap Save template to keep it.');break}
+  case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;const was=!!cm(L[ci]).def,olds=L.map((x,k)=>cm(x).def?k:-1).filter(k=>k>=0&&k!==ci);L.forEach((x,k)=>{L[k]=cm(x);delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}if(!tcRedraw(si,ii,S.tpl.sections[si].items[ii],ci,...olds))await tiPatch(si+':'+ii);toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
+  case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',...(S.lastCSt||{}),uses:0,...(b.dataset.mg?{mg:b.dataset.mg}:{})});if(b.dataset.det)OPEN.add(b.dataset.det);if(!tcAddFast(si,ii,it))await tiPatch(si+':'+ii);
     const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);if(el){el.scrollIntoView({block:'center'});el.focus()}break}
   case 'tclbl':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;list[ci]=cm(list[ci]);const c=list[ci],l=labelsOf(S.tpl).find(x=>x.k===b.dataset.l);if(!l)break;
-    if(c.label===l.k){Object.assign(c,sty({}));delete c.label}else{Object.assign(c,sty(l));c.label=l.k}await rerender();break}
+    if(c.label===l.k){Object.assign(c,sty({}));delete c.label}else{Object.assign(c,sty(l));c.label=l.k}const it=S.tpl.sections[si].items[ii];if(!tcRedraw(si,ii,it,ci))await tiPatch(si+':'+ii);break}
   case 'tcdel':case 'tcup':case 'tcstyle':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;
-    if(a==='tcdel'){list.splice(ci,1)}
-    else if(a==='tcup'){if(ci>0)[list[ci-1],list[ci]]=[list[ci],list[ci-1]]}
-    else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r));S.lastCSt=sty(r)}
-    await rerender();break}
-  case 'tcsort':{const [si,ii]=b.dataset.k.split(':').map(Number);S.tpl.sections[si].items[ii].comments.sort((x,y)=>(y.uses||0)-(x.uses||0));await rerender();toast('Sorted by most used');break}
+    const it=S.tpl.sections[si].items[ii];
+    if(a==='tcdel'){list.splice(ci,1);if(tcDelFast(si,ii,it,ci))break}
+    else if(a==='tcup'){if(ci<=0)break;[list[ci-1],list[ci]]=[list[ci],list[ci-1]];const b1=tcBox(it,ci-1),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,ci-1,ci)){const nb=tcBox(it,ci-1);if(nb)nb.scrollIntoView({block:'nearest'});break}}
+    else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r));S.lastCSt=sty(r);if(tcRedraw(si,ii,it,ci))break}
+    await tiPatch(si+':'+ii);break}
+  case 'tcsort':{const [si,ii]=b.dataset.k.split(':').map(Number);S.tpl.sections[si].items[ii].comments.sort((x,y)=>(y.uses||0)-(x.uses||0));await tiPatch(si+':'+ii);toast('Sorted by most used');break}
   case 'multicam':openCamera(findItem(b.dataset.item));break;
   case 'markup':openMarkup(findItem(b.dataset.item),b.dataset.pid);break;
   case 'export':await saveInsp();await exportInspection(S.insp);break;
@@ -5696,7 +5780,7 @@ $app.addEventListener('click',async e=>{
   case 'tmradd':{const [si,ii]=b.dataset.k.split(':').map(Number),ti=S.tpl.sections[si].items[ii];ti.mrows=[...mrowsOf(ti),{id:'r'+uid().slice(0,6),name:'',opts:[]}];render();const r=ti.mrows[ti.mrows.length-1];const el=document.getElementById('tmrn_'+r.id);el&&el.focus();break}
   case 'tmrdel':{const [si,ii,ri]=b.dataset.k.split(':').map(Number),ti=S.tpl.sections[si].items[ii],r=ti.mrows[ri];if(!confirm(`Remove the "${r.name||'unnamed'}" row? Comments under its options move to General.`))break;
     ti.mrows.splice(ri,1);if(!ti.mrows.length)delete ti.mrows;(ti.comments||[]).forEach((c,ci)=>{c=cm(c);if((c.mg||'').startsWith(r.id+'|')){delete c.mg;ti.comments[ci]=c}});render();break}
-  case 'ticmt':S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;render();break;
+  case 'ticmt':{const was=S.openCmt;S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;await tiPatch(was,was===b.dataset.k?null:b.dataset.k);break}
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
   case 'orefdel':{if(!(await ask('Remove this from the overview page?','Remove')))break;S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tovreset':{const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
@@ -5859,7 +5943,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.tmatn){const [si,ii]=d.tmatn.split(':').map(Number),ti=S.tpl.sections[si].items[ii];if(t.value.trim())ti.matName=t.value;else delete ti.matName}
   else if(d.tmrn){const [si,ii,ri]=d.tmrn.split(':').map(Number);S.tpl.sections[si].items[ii].mrows[ri].name=t.value}
   else if(d.tmro){const [si,ii,ri]=d.tmro.split(':').map(Number);S.tpl.sections[si].items[ii].mrows[ri].opts=t.value.split(',').map(x=>x.trim()).filter(Boolean)}
-  else if(d.tcmg){const [si,ii,ci]=d.tcmg.split(':').map(Number),L=S.tpl.sections[si].items[ii].comments;L[ci]=cm(L[ci]);if(t.value)L[ci].mg=t.value;else delete L[ci].mg;const y=scrollY;render();scrollTo(0,y)}
+  else if(d.tcmg){const [si,ii,ci]=d.tcmg.split(':').map(Number),L=S.tpl.sections[si].items[ii].comments;L[ci]=cm(L[ci]);if(t.value)L[ci].mg=t.value;else delete L[ci].mg;tiPatch(si+':'+ii)}
   else if(d.tc){const [si,ii,ci]=d.tc.split(':').map(Number);S.tpl.sections[si].items[ii].comments[ci].t=t.value}
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
@@ -5994,6 +6078,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
+  if(openSched()&&viewOK('sched')){S.stack=[{view:'home',sec:0}];S.view='sched'}
   tstClean().catch(()=>{});
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
   render();
