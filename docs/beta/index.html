@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 12:54 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 1:16 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -936,10 +936,12 @@ function pkGroups(it,list){const keys=mgKeys(it),g=new Map();for(const p of list
   const out=[...g.keys()].filter(k=>k).sort((a,b)=>keys.indexOf(a)-keys.indexOf(b)).map(k=>({h:mgVal0(k)==='*'?(mgRow(it,k)?(mgRow(it,k).name||'Type'):matLbl(it)):mgVal0(k),list:g.get(k)}));if(g.has(''))out.push({h:null,list:g.get('')});return out}
 /* Report blocks (Jacob 2026-12-11): each material/type row line, with the picked comments for that row right under it (no repeated heading).
    A row with no line (nothing picked, e.g. Condition) gets its name as a heading. rest = comments not under any row. */
-function matBlocks(it,list){const keys=mgKeys(it),rows=[{id:'m',n:matName(it),v:it.mat||[]},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',v:(it.msel||{})[r.id]||[]}))],used=new Set(),out=[];
+function matBlocks(it,list){const C=(it.comments||[]).map(cm).filter(c=>c.mg);list=list.map(p=>{if(p.mg)return p;const c=C.find(c=>c.t===p.text||c.t===p.src);return c?{...p,mg:c.mg}:p});const keys=mgKeys(it),rows=[{id:'m',n:matName(it),v:it.mat||[]},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',v:(it.msel||{})[r.id]||[]}))],used=new Set(),out=[];
   for(const R of rows){const L=list.filter(p=>p.mg&&keys.includes(p.mg)&&p.mg.split('|')[0]===R.id).sort((a,b)=>keys.indexOf(a.mg)-keys.indexOf(b.mg));L.forEach(p=>used.add(p));
     if(R.v.length)out.push({line:{n:R.n,v:R.v},list:L});else if(L.length)out.push({head:R.id==='m'||!L.every(p=>p.mg.endsWith('|*'))?L.map(p=>mgVal0(p.mg)).filter(v=>v!=='*')[0]||R.n:R.n,list:L})}
   return {blocks:out,rest:list.filter(p=>!used.has(p))}}
+/* Jacob 2026-12-15 (option 2): a row with just one picked comment prints on one line, "Approx. age: The roof appears…", like the item name run-in */
+const blkInline=b=>!b.line&&!!b.head&&b.list.length===1&&!(b.list[0].subs||[]).length;
 const pkGrouped=it=>(it.picked||[]).some(p=>p.mg&&mgKeys(it).includes(p.mg));
 /* Location tags (Jacob 2026-12-09): optional, per item; the list comes from the item, else its section, else the standard list */
 const LOC0=['North','South','East','West','1st Floor','2nd Floor','Basement'];
@@ -1353,7 +1355,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.310 test","t":1797357282051};
+const APP_BUILD={"v":"1.311 test","t":1797358579331};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1996,7 +1998,7 @@ const runIn=(it,D)=>{const L=pkJoin(it);return D.runin&&!D._re&&L.length&&!pkGro
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D);
   const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
   const B={head:`<div class="rhead"${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
-    mat:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).blocks.map(b=>(b.line?`<div class="rmat">${b.line.n?`<b>${esc(b.line.n)}:</b> `:''}${esc(b.line.v.join(', '))}</div>`:b.head?`<div class="rmgh">${esc(b.head)}</div>`:'')+b.list.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')).join(''),
+    mat:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).blocks.map(b=>blkInline(b)?`<div class="ctext" style="margin-top:6px"><b>${esc(b.head)}:</b> <span style="${styleCSS(effStyle(b.list[0],D))}">${esc(b.list[0].text)}</span></div>`:(b.line?`<div class="rmat">${b.line.n?`<b>${esc(b.line.n)}:</b> `:''}${esc(b.line.v.join(', '))}</div>`:b.head?`<div class="rmgh">${esc(b.head)}</div>`:'')+b.list.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')).join(''),
     cmt:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).rest.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
     notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
@@ -2005,7 +2007,7 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=r
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s,D){
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
-      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>(b.line?`<div>${one||!b.line.n?'':`<b>${esc(b.line.n)}:</b> `}${esc(b.line.v.join(', '))}</div>`:b.head?`<div><b>${esc(b.head)}</b></div>`:'')+b.list.map(pc).join('')).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>blkInline(b)?`<div><b>${esc(b.head)}:</b> <span style="${styleCSS(effStyle(b.list[0],D))}">${esc(b.list[0].text)}</span></div>`:(b.line?`<div>${one||!b.line.n?'':`<b>${esc(b.line.n)}:</b> `}${esc(b.line.v.join(', '))}</div>`:b.head?`<div><b>${esc(b.head)}</b></div>`:'')+b.list.map(pc).join('')).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     return bandHTML(s.name,D,secHS(s,D),1)+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
   const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
@@ -5187,7 +5189,7 @@ async function exportWord(insp){
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
         if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pw=p=>wSubs(p,D,40);
-        for(const b of M.blocks){if(b.line||b.head)right.push(b.line?new Paragraph({spacing:{after:40},children:[...(one||!b.line.n?[]:[new TextRun({text:b.line.n+': ',bold:true})]),new TextRun({text:b.line.v.join(', ')})]}):new Paragraph({spacing:{after:20},children:[new TextRun({text:b.head,bold:true})]}));right.push(...b.list.flatMap(pw))}
+        for(const b of M.blocks){if(blkInline(b)){right.push(new Paragraph({spacing:{after:40},children:[new TextRun({text:b.head+': ',bold:true}),new TextRun(wordRun(b.list[0].text,effStyle(b.list[0],D)))]}));continue}if(b.line||b.head)right.push(b.line?new Paragraph({spacing:{after:40},children:[...(one||!b.line.n?[]:[new TextRun({text:b.line.n+': ',bold:true})]),new TextRun({text:b.line.v.join(', ')})]}):new Paragraph({spacing:{after:20},children:[new TextRun({text:b.head,bold:true})]}));right.push(...b.list.flatMap(pw))}
         right.push(...M.rest.flatMap(pw))}
         if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
         rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:[P(it.name,{spacing:{after:0}})]}),
@@ -5208,7 +5210,7 @@ async function exportWord(insp){
           ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:60},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:40},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
-        mat:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).blocks.flatMap(b=>[...(b.line||b.head?[b.line?new Paragraph({spacing:{after:b.list.length?40:80},keepNext:!!b.list.length,children:[...(b.line.n?[new TextRun({text:b.line.n+': ',bold:true,color:MUTED,size:Z(20)})]:[]),new TextRun({text:b.line.v.join(', '),size:Z(20)})]}):new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:b.head,bold:true,size:Z(21)})]})]:[]),...b.list.flatMap(p=>wSubs(p,D,80))]),
+        mat:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).blocks.flatMap(b=>blkInline(b)?[new Paragraph({spacing:{before:60,after:80},children:[new TextRun({text:b.head+': ',bold:true,size:Z(21)}),new TextRun(wordRun(b.list[0].text,effStyle(b.list[0],D)))]})]:[...(b.line||b.head?[b.line?new Paragraph({spacing:{after:b.list.length?40:80},keepNext:!!b.list.length,children:[...(b.line.n?[new TextRun({text:b.line.n+': ',bold:true,color:MUTED,size:Z(20)})]:[]),new TextRun({text:b.line.v.join(', '),size:Z(20)})]}):new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:b.head,bold:true,size:Z(21)})]})]:[]),...b.list.flatMap(p=>wSubs(p,D,80))]),
         cmt:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).rest.flatMap(p=>wSubs(p,D,80)),
         notes:()=>lines(it.notes),
         photos:async()=>await photoGrid(iph)};
@@ -6095,7 +6097,7 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
   let blob=null;try{const im=new Image();im.src=SAMPLE_PH;await im.decode();const c=document.createElement('canvas');c.width=1200;c.height=900;c.getContext('2d').drawImage(im,0,0,1200,900);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){}
   const pid=blob?'tmpex-'+uid():null;if(pid)await DB.put('photos',{id:pid,blob,ref:true},true);
   const R=['S','M','D'];let n=0;
-  const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments.find(k=>k.def)||it.comments.find(k=>k.label)||it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating='';const own=c&&(c.label||c.color||c.hl);if(!((it.picked||[]).length>1))it.picked=c?[{id:uid(),text:fillRoom(c.t,x).replace(FILL_RE,(m,g)=>g.split('|')[0]),...sty(c),...(c.label?{label:c.label}:{}),...(own?{}:{color:{S:'green',M:'orange',D:'red'}[r]}),...(c.def?{auto:true}:{})}]:[];
+  const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments.find(k=>k.def)||it.comments.find(k=>k.label)||it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating='';const own=c&&(c.label||c.color||c.hl);if(!((it.picked||[]).length>1))it.picked=c?[{id:uid(),text:fillRoom(c.t,x).replace(FILL_RE,(m,g)=>g.split('|')[0]),...sty(c),...(c.label?{label:c.label}:{}),...(own?{}:{color:{S:'green',M:'orange',D:'red'}[r]}),...(c.mg?{mg:c.mg}:{}),...(c.def?{auto:true}:{})}]:[];
     if((it.mats||MATS[it.name]||[]).length)it.mat=[(it.mats||MATS[it.name])[0]];if(r==='D'&&pid&&!ph){it.photos=[pid];ph=true}});return x});
   const insp={id:'exr-'+uid(),example:true,_tpl:t,templateName:t.name,library:t.sections,cover:pid,
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
