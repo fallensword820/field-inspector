@@ -2127,6 +2127,9 @@ async function vTemplates(){
   ${M.length?`<h2>&#128274; Master templates (locked)</h2><div class="muted">Locked so they stay as they are. Open one and tap "Make a working copy" to get a copy you can change and use.</div><div class="list">${M.map(li).join('')}</div><h2>Templates in use</h2>`:''}
   <div class="list">${U.map(li).join('')}</div>
   <button class="btn primary block" data-a="newtpl">+ New blank template</button>
+  <div class="card"><b>Copy templates to another device</b><div class="muted">Makes your phone match your PC (or the other way). Tap <b>Share templates</b> here, send the small file by Google Drive, email or USB, then on the other device tap <b>Open templates file</b>. Only templates, their pictures and the comment library go in the file. No inspections, clients or jobs.</div>
+   <div class="row"><button class="btn grow" data-a="tplshare">Share templates</button><label class="btn grow" for="tplFile">Open templates file</label></div>
+   <input type="file" id="tplFile" accept=".json,application/json" hidden></div>
   ${M.length?'':'<div class="muted">Tip: open a template and tap "Lock as a master" to keep a clean master copy, then make working copies of it to change.</div>'}</main>`;
 }
 const REFURL={};
@@ -5782,11 +5785,58 @@ async function saveBlob(name,blob,type,direct){
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
   toast(EMBEDDED?'Saving files works in the installed app, not this preview':'Saved to Downloads: '+name);
 }
+/* ---------- Templates file: copy templates (with their pictures) and the comment library between devices ----------
+   Jacob 2026-12-15: make the phone's templates match the PC's without moving inspections, clients or jobs. */
+/* Every photo id a template points to (any string in it that is a photo on this device) */
+function tplPidsIn(o,keys,out=new Set()){if(typeof o==='string'){if(keys.has(o))out.add(o)}else if(o&&typeof o==='object')for(const v of Object.values(o))tplPidsIn(v,keys,out);return out}
+async function photoKeys(){if(!DB.db)return new Set([...DB.mem.photos.keys()].map(String));return new Set(((await DB.run('photos','readonly',o=>o.getAllKeys()))||[]).map(String))}
+/* rows: [{id,name,sub,on}] → the ids left ticked, and whether the library box is ticked (null = Cancel) */
+function tplPickAsk(title,msg,rows,libRow,ok){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  const box=(attr,on,name,sub)=>`<label class="row" style="gap:10px;align-items:center;min-height:44px;flex-wrap:nowrap"><input type="checkbox" ${attr} ${on?'checked':''} style="width:22px;height:22px;flex:none"><span class="grow">${esc(name)}<br><span class="muted">${sub}</span></span></label>`;
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto"><b>${esc(title)}</b><div class="muted">${msg}</div>
+   ${rows.map(r=>box(`data-tp="${esc(r.id)}"`,r.on,r.name,r.sub)).join('')}${libRow?box('data-tplib',libRow.on,libRow.name,libRow.sub):''}
+   <div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow primary" data-x="1">${esc(ok)}</button></div></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;
+    const pick=b&&b.dataset.x==='1'?{ids:[...o.querySelectorAll('[data-tp]:checked')].map(x=>x.dataset.tp),lib:!!o.querySelector('[data-tplib]:checked')}:null;o.remove();res(pick)});
+  document.body.appendChild(o)})}
+const tplSub=t=>`${(t.sections||[]).length} sections · ${(t.sections||[]).reduce((n,s)=>n+(s.items||[]).length,0)} items`;
+async function tplShare(){const tpls=(await DB.all('templates')).filter(t=>!String(t.id).startsWith('_')).sort((a,b)=>a.name.localeCompare(b.name)),L=await libGet(),ln=L.groups.reduce((n,g)=>n+g.comments.length,0);
+  if(!tpls.length){toast('No templates to share');return}
+  const pick=await tplPickAsk('Share templates','Pick what goes in the file. Then open the file on your other device.',tpls.map(t=>({id:t.id,name:t.name,sub:tplSub(t),on:true})),ln?{name:'Comment library',sub:ln+' comments',on:true}:null,'Make file');
+  if(!pick||(!pick.ids.length&&!pick.lib))return;toast('Making templates file…');
+  const chosen=tpls.filter(t=>pick.ids.includes(t.id)),keys=await photoKeys(),pids=new Set();for(const t of chosen)tplPidsIn(t,keys,pids);
+  const photos={};for(const id of pids){const r=await DB.get('photos',id);if(r&&r.blob)photos[id]=await photoOut(r)}
+  const d={format:'field-inspector/templates',version:1,exportedAt:new Date().toISOString(),from:/Android|iPhone|iPad/i.test(navigator.userAgent)?'phone':'computer',templates:chosen,photos,...(pick.lib?{cmtlib:L}:{})};
+  await saveBlob(`field-inspector-templates ${today()}.json`,new Blob([JSON.stringify(d)],{type:'application/json'}),'application/json')}
+async function tplImport(d,putPhotos){const mine=(await DB.all('templates')).filter(t=>!String(t.id).startsWith('_')),T=(d.templates||[]).filter(t=>t&&t.id&&Array.isArray(t.sections));
+  if(!T.length&&!d.cmtlib){toast('That templates file is empty.');return}
+  /* Same template on this device: same id, or else same name. Mark a row "newer here" and leave it unticked when this device's copy was changed later. */
+  const match=t=>mine.find(x=>x.id===t.id)||mine.find(x=>x.name===t.name);
+  const body=t=>{const x={...t};for(const k of ['id','updatedAt','_u','_base','masterId'])delete x[k];return JSON.stringify(x)};
+  const rows=T.map(t=>{const m=match(t),same=m&&body(m)===body(t);
+    return {id:t.id,name:t.name,on:!same,sub:tplSub(t)+' · '+(!m?'new on this device':same?'already the same on this device':'replaces the one on this device')}});
+  const ln=d.cmtlib&&Array.isArray(d.cmtlib.groups)?d.cmtlib.groups.reduce((n,g)=>n+(g.comments||[]).length,0):0;
+  const pick=await tplPickAsk('Open templates file',`From ${d.from==='phone'?'a phone':'a computer'}${d.exportedAt?', made '+esc(new Date(d.exportedAt).toLocaleString()):''}. Ticked templates replace the ones here with the same name. Inspections already started keep their own copy.`,rows,d.cmtlib?{name:'Comment library',sub:ln+' comments · replaces the one on this device',on:true}:null,'Copy in');
+  if(!pick||(!pick.ids.length&&!pick.lib))return;
+  const chosen=T.filter(t=>pick.ids.includes(t.id)),idMap={};
+  for(const t of chosen){const m=match(t);if(m&&m.id!==t.id)idMap[t.id]=m.id}
+  /* Pictures the chosen templates use */
+  const need=new Set(Object.keys(d.photos||{})),pids=new Set();for(const t of chosen)tplPidsIn(t,need,pids);
+  await putPhotos(Object.fromEntries([...pids].map(id=>[id,d.photos[id]])));
+  for(const t0 of chosen){const t=JSON.parse(JSON.stringify(t0));
+    /* keep this device's id, so working copies here still point to their master */
+    if(idMap[t.id])t.id=idMap[t.id];if(t.masterId&&idMap[t.masterId])t.masterId=idMap[t.masterId];
+    for(const x of mine)if(x.id!==t.id&&x.name===t.name&&!Object.values(idMap).includes(x.id))await DB.del('templates',x.id);
+    await DB.put('templates',t)}
+  if(pick.lib&&d.cmtlib)await DB.put('settings',{...JSON.parse(JSON.stringify(d.cmtlib)),id:'cmtlib'});
+  toast(`Copied ${chosen.length} template${chosen.length===1?'':'s'}${pick.lib&&d.cmtlib?' and the comment library':''}`);
+  S.stack=[];S.view='home';go('templates')}
 async function importFile(f){
   let d;try{d=JSON.parse(await f.text())}catch(e){toast('That file is not an inspection file.');return}
   const putPhotos=async ph=>{for(const [id,v] of Object.entries(ph||{})){
     const rec=typeof v==='string'?{id,blob:await dataURLToBlob(v)}:{id,blob:await dataURLToBlob(v.d),orig:v.o?await dataURLToBlob(v.o):undefined,marks:v.m};
     await DB.put('photos',rec);const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}}};
+  if(d.format==='field-inspector/templates'){await tplImport(d,putPhotos);return}
   if(d.format==='field-inspector/inspection'&&d.handoff&&d.inspection){await hoImport({...d,putPhotos});S.stack=[];S.view='home';render();return}
   if(d.format==='field-inspector/inspection'){
     const ex=await DB.get('inspections',d.inspection.id);
@@ -6081,6 +6131,7 @@ $app.addEventListener('click',async e=>{
     for(const p of inspPhotoIds(S.insp))if(!used.has(p))await DB.del('photos',p);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);S.openCmt=null;go('tpl');break;
+  case 'tplshare':await tplShare();break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
   case 'tsgo':{S.openCmt=b.dataset.k;const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];await rerender();
     const el=document.getElementById(`tc_${it.id}_${b.dataset.ci}`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true});el.style.outline='3px solid var(--accent)';setTimeout(()=>el.style.outline='',2500)}break}
@@ -6281,7 +6332,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.trposi!==undefined){const sec=S.tpl.sections[+t.dataset.trposi];if(t.value)sec.refsPos=t.value;else delete sec.refsPos;OPEN.add('tref_'+sec.id);await rerender();return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
-  if((t.id==='importFile'||t.id==='hoFile')&&t.files[0]){await importFile(t.files[0]);t.value='';return}
+  if((t.id==='importFile'||t.id==='hoFile'||t.id==='tplFile')&&t.files[0]){await importFile(t.files[0]);t.value='';return}
   if(t.dataset.sumon!==undefined){const [si,ii,pi]=t.dataset.sumon.split(':'),it=S.insp.sections[+si].items[+ii];
     if(pi==='n'){if(t.checked)delete it.nosumN;else it.nosumN=true}else{const p=it.picked[+pi];p.nosum=!t.checked}
     await saveInsp();await rerender();toast(t.checked?'Back in the summary':'Left out of the summary (still in its section)');return}
