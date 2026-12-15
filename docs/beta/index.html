@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 10:59 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 11:13 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -133,6 +133,13 @@ details.tcrow{display:block!important;margin-top:2px}details.tcrow>summary{width
 .pk textarea{min-height:0;background:var(--surface);font-weight:500}
 div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .pkbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+/* Lead-in comments (Jacob 2026-12-15): the comments picked after one are bullets under it */
+.pk.sub{margin-left:26px;border-width:3px;padding-top:10px}.pk.sub .pknum{left:8px}
+.pk.lead .pknum{background:var(--accent);color:var(--accent-ink)}
+.leadhint{font-size:13px;color:var(--muted);margin:-2px 0 0}
+.pkmv{font-size:13px;min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.chip .leadmk{font-weight:700;margin-right:4px}
+.rsub{margin:2px 0 6px;padding-left:24px}.rsub li{margin:2px 0}
 .lbls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .lbl{font:inherit;font-size:14px;min-height:44px;border:1px solid var(--line);border-radius:9px;background-color:var(--surface);cursor:pointer;padding:4px 6px;line-height:1.2}
 .lbl.on{outline:3px solid var(--accent);outline-offset:1px}
@@ -392,7 +399,18 @@ const KCOL={red:'D',darkred:'D',orange:'M',gold:'M',green:'S'},KRANK={D:3,M:2,S:
    label, set in Report settings (REP.sumLbl[labelKey or 'none']===false means unchecked); p.nosum true/false is a choice made in the preview. */
 const isStdPick=(it,p)=>!!p.auto||(it.comments||[]).some(c=>{c=cm(c);return c.def&&c.t===p.text});
 const sumOn=(it,p)=>isStdPick(it,p)?false:p.nosum!==undefined?!p.nosum:(REP.sumLbl||{})[p.label||'none']!==false;
-const sumPicked=it=>(it.picked||[]).filter(p=>sumOn(it,p));
+/* Lead-in comments (Jacob 2026-12-15): a comment that ends with a colon, or is marked Lead-in in the template (lead), is a header.
+   Comments picked on the same item after it get under = its id and print as bullets under it: one finding in the report, Summary,
+   Word and PDF. "Make separate" clears under. A bullet whose lead-in was removed prints as a normal comment. */
+const isLead=p=>!!(p&&(p.lead||/:\s*$/.test(p.text||'')));
+const lastLead=it=>[...(it.picked||[])].reverse().find(isLead);
+const isSub=(it,p)=>!!(p.under&&(it.picked||[]).some(x=>x.id===p.under&&isLead(x)));
+const subsOf=(it,p)=>isLead(p)?(it.picked||[]).filter(x=>x.under===p.id):[];
+/* Picked comments in print form: each lead-in carries its bullets in subs, and the bullets leave the list */
+const pkJoin=it=>(it.picked||[]).filter(p=>!isSub(it,p)).map(p=>{const s=subsOf(it,p);return s.length?{...p,subs:s}:p});
+const pkOrder=it=>pkJoin(it).flatMap(p=>[(it.picked||[]).find(x=>x.id===p.id),...(p.subs||[])]);
+const subsHTML=(p,D)=>(p.subs||[]).length?`<ul class="rsub" style="margin:2px 0 6px;padding-left:24px">${p.subs.map(x=>`<li style="${styleCSS(D?effStyle(x,D):x)}">${esc(x.text)}</li>`).join('')}</ul>`:'';
+const sumPicked=it=>pkJoin(it).filter(p=>sumOn(it,p));
 const sumNotes=it=>it.notes&&!it.nosumN?it.notes:'';
 const inSum=it=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it).length>0||!!sumNotes(it).trim();
 function kindOf(it){if(it.rating)return it.rating;let k='';for(const p of it.picked||[]){const x=KCOL[p.color||''];if(x&&(!k||KRANK[x]>KRANK[k]))k=x}return k}
@@ -425,7 +443,7 @@ const labelsOf=t=>(t&&Array.isArray(t.labels)?t.labels:LBL0());
 const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,...hlWord(x.hl),bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
 /* Library comments may be plain strings (older) or {t,color,hl,uses} */
 const cm=c=>typeof c==='string'?{t:c,color:'',hl:'',uses:0}:c;
-const styledHTML=it=>(it.picked||[]).map(p=>`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>`).join('')+(it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'');
+const styledHTML=it=>pkJoin(it).map(p=>`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>${subsHTML(p)}`).join('')+(it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'');
 const plainText=it=>[...(it.picked||[]).map(p=>p.text),it.notes||''].map(x=>x.trim()).filter(Boolean).join(' ');
 const EMBEDDED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -1329,7 +1347,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.302 test","t":1797350370486};
+const APP_BUILD={"v":"1.332 test","t":1797351210952};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1502,7 +1520,7 @@ async function locApply(it,fn){it.locs=fn([...locsOf(it)]);
   const base=baseName(secOfItem(it).name?secOfItem(it):{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.locs=[...it.locs];return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
-function tcBoxHTML(si,ii,it,c,ci){return `<div class="tcbox"><div class="tcbar"><button class="mini" data-a="tcdef" data-k="${si}:${ii}:${ci}" aria-label="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}" aria-pressed="${!!c.def}" title="Default comment: pre-selected on new reports" style="${c.def?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">${c.def?'&#9733;':'&#9734;'}</button>${mgKeys(it).length?`<select class="tcmg" data-tcmg="${si}:${ii}:${ci}" aria-label="Show this comment under" title="Show this comment under a material / type">${['',...mgKeys(it)].map(k=>`<option value="${esc(k)}"${(c.mg||'')===k?' selected':''}>${k?'Under: '+esc(mgName(it,k))+(k.endsWith('|*')?' (any type)':''):'Under: General'}</option>`).join('')}</select>`:''}<button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button><span class="tclbls" role="group" aria-label="Label">${labelsOf(S.tpl).map(l=>`<button type="button" class="lbl tclbl${c.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="tclbl" data-k="${si}:${ii}:${ci}" data-l="${esc(l.k)}" aria-pressed="${c.label===l.k}">${esc(l.name)}</button>`).join('')}</span></div>
+function tcBoxHTML(si,ii,it,c,ci){return `<div class="tcbox"><div class="tcbar"><button class="mini" data-a="tcdef" data-k="${si}:${ii}:${ci}" aria-label="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}" aria-pressed="${!!c.def}" title="Default comment: pre-selected on new reports" style="${c.def?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">${c.def?'&#9733;':'&#9734;'}</button>${mgKeys(it).length?`<select class="tcmg" data-tcmg="${si}:${ii}:${ci}" aria-label="Show this comment under" title="Show this comment under a material / type">${['',...mgKeys(it)].map(k=>`<option value="${esc(k)}"${(c.mg||'')===k?' selected':''}>${k?'Under: '+esc(mgName(it,k))+(k.endsWith('|*')?' (any type)':''):'Under: General'}</option>`).join('')}</select>`:''}<button class="mini" data-a="tclead" data-k="${si}:${ii}:${ci}" aria-pressed="${isLead({lead:c.lead,text:c.t})}" aria-label="Lead-in" title="${/:\s*$/.test(c.t)?'Lead-in (ends with a colon)':'Lead-in: comments picked after it go under it as a list'}" style="width:auto;padding:0 8px;font-size:13px;${isLead({lead:c.lead,text:c.t})?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">&#9776; Lead-in</button><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button><span class="tclbls" role="group" aria-label="Label">${labelsOf(S.tpl).map(l=>`<button type="button" class="lbl tclbl${c.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="tclbl" data-k="${si}:${ii}:${ci}" data-l="${esc(l.k)}" aria-pressed="${c.label===l.k}">${esc(l.name)}</button>`).join('')}</span></div>
         <textarea id="tc_${it.id}_${ci}" rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-tc="${si}:${ii}:${ci}" style="${styleCSS(c)}">${esc(c.t)}</textarea></div>`}
 /* Comments that belong to one material/type row, listed inside that row's box in Edit templates (Jacob 2026-12-11) */
 function tcRowCmts(si,ii,it,rid,rname){const keys=mgKeys(it).filter(k=>k.split('|')[0]===rid),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>c.mg&&keys.includes(c.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]);
@@ -1742,13 +1760,14 @@ async function vSection(){
      <div class="qchips" id="lc_${it.id}">${locChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
-     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`})}</div></div>
+     ${(it.comments||[]).length?`<details class="cmts" data-det="${it.id}"${OPEN.has(it.id)||it.rating!=='NI'&&it.rating!=='NP'&&!(it.picked||[]).length?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length}) <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);return `<button class="chip ${on?'on':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`})}</div></div>
       <label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default comment<select data-defc="${it.id}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label></details>`:''}
-     ${(it.picked||[]).length?`<div class="picked">${it.picked.map((p,pn)=>`<div class="pk"><span class="pknum">${pn+1}</span>
+     ${(it.picked||[]).length?`<div class="picked">${(()=>{let n=0,m=0;return pkOrder(it).map(p=>{const sb=isSub(it,p),ld=isLead(p),LL=!sb&&!ld&&lastLead(it);if(!sb){n++;m=0}else m++;return {p,sb,ld,LL,num:sb?n+'.'+m:''+n}})})().map(({p,sb,ld,LL,num})=>`<div class="pk${sb?' sub':''}${ld?' lead':''}"><span class="pknum">${sb?'&bull; ':''}${num}</span>
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
        ${S.lbls.length&&(S.pkOpen||{})[p.id]?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
        <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}${S.lbls.length?(()=>{const cl=S.lbls.find(l=>l.k===p.label),op=(S.pkOpen||{})[p.id];return `${cl?`<button type="button" class="pklblcur" style="${styleCSS(cl)}" data-a="pklblx" data-pk="${p.id}" title="Change label">${esc(cl.name)}</button>`:''}<button type="button" class="pkplus" data-a="pklblx" data-pk="${p.id}" aria-expanded="${!!op}" aria-label="${op?'Hide labels':'Show labels'}" title="${op?'Hide labels':cl?'Change label':'Add a label'}">${op?'&minus;':'+'}</button>`})():''}<span class="grow"></span>
-       <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div></div>`).join('')}</div>`:''}
+       ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
+       <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
      <div class="row" style="gap:6px"><button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button><span class="grow"></span>${micBtn('nt_'+it.id,'Talk notes')}</div>
      <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
@@ -1903,12 +1922,12 @@ function bandHTML(text,D,h,sec){h=h||D.secHead||H0;if(sec&&isBlankH(h))return ''
   if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
   const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
 /* D.runin (Jacob 2026-12-08): the first comment starts on the heading line, right after the item name, and wraps under it. */
-const runIn=(it,D)=>D.runin&&!D._re&&(it.picked||[]).length&&!pkGrouped(it)?it.picked[0]:null;
+const runIn=(it,D)=>{const L=pkJoin(it);return D.runin&&!D._re&&L.length&&!pkGrouped(it)&&!(L[0].subs||[]).length?L[0]:null};
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D);
   const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
   const B={head:`<div class="rhead"${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
-    mat:matBlocks(it,(it.picked||[]).filter(p=>p!==ri)).blocks.map(b=>(b.line?`<div class="rmat"><b>${esc(b.line.n)}:</b> ${esc(b.line.v.join(', '))}</div>`:`<div class="rmgh">${esc(b.head)}</div>`)+b.list.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join('')).join(''),
-    cmt:matBlocks(it,(it.picked||[]).filter(p=>p!==ri)).rest.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>`).join(''),
+    mat:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).blocks.map(b=>(b.line?`<div class="rmat"><b>${esc(b.line.n)}:</b> ${esc(b.line.v.join(', '))}</div>`:`<div class="rmgh">${esc(b.head)}</div>`)+b.list.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')).join(''),
+    cmt:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).rest.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
     notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
     return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:4px"':''}>${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
@@ -1916,7 +1935,7 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=r
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s,D){
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
-      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,it.picked||[]),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>`;return M.blocks.map(b=>(b.line?`<div>${one?'':`<b>${esc(b.line.n)}:</b> `}${esc(b.line.v.join(', '))}</div>`:`<div><b>${esc(b.head)}</b></div>`)+b.list.map(pc).join('')).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>(b.line?`<div>${one?'':`<b>${esc(b.line.n)}:</b> `}${esc(b.line.v.join(', '))}</div>`:`<div><b>${esc(b.head)}</b></div>`)+b.list.map(pc).join('')).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     return bandHTML(s.name,D,secHS(s,D),1)+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
   const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
@@ -2008,7 +2027,7 @@ async function vReport(){
   const addr=(s,it)=>i.sections.indexOf(s)+':'+s.items.indexOf(it);let nOn=0,nAll=0;
   const sumRow=(key,on,inner)=>{nAll++;if(on)nOn++;return `<label class="sumpick${on?'':' off'}"><input type="checkbox" data-sumon="${key}" ${on?'checked':''} aria-label="Put this in the summary">${inner}</label>`};
   let sum='';for(const [s,it] of flagged){const a=addr(s,it),out=!inSum(it);
-    const rows=(it.picked||[]).map((p,pi)=>isStdPick(it,p)?`<div class="sumpick off std"><span class="stdmark" title="Standard comment">&#9733;</span><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div></div>`:sumRow(a+':'+pi,sumOn(it,p),`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
+    const rows=(it.picked||[]).map((p,pi)=>isSub(it,p)?'':isStdPick(it,p)?`<div class="sumpick off std"><span class="stdmark" title="Standard comment">&#9733;</span><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div></div>`:sumRow(a+':'+pi,sumOn(it,p),`<div><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>${subsHTML({subs:subsOf(it,p)})}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
     sum+=`<tr class="${out?'sumout':''}"><td><span class="pill ${RMAP[kindOf(it)].cls}">${RMAP[kindOf(it)].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}</b>${out?' <span class="muted">(not in the summary)</span>':''}${rows}</td></tr>`}
   const D=await designOf(i),OV=await overviewOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
@@ -4943,6 +4962,8 @@ const WP={o:null,n:0,total:1,
 async function exportWord(insp){
   try{await loadDocx()}catch(e){WP.close();toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType,Header,Footer,PageNumber,VerticalAlign}=window.docx;
+  /* A picked comment, then its lead-in bullets (Word bullet list) */
+  const wSubs=(p,D,after)=>[new Paragraph({spacing:{after:(p.subs||[]).length?20:after},keepNext:!!(p.subs||[]).length,children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}),...(p.subs||[]).map((x,k)=>new Paragraph({bullet:{level:0},spacing:{after:k===p.subs.length-1?after:20},children:[new TextRun(wordRun(x.text,effStyle(x,D)))]}))];
   const inf=insp.info,st=stats(insp);
   const D=await designOf(insp),PH=PHOTO[D.photo];
   const K=TEXT[D.text].pt/11,Z=n=>Math.round(n*K);const NAVY=D.accent,INK='1B2530',MUTED='5F6B77',LIGHT='EEF1F4';
@@ -5000,7 +5021,11 @@ async function exportWord(insp){
     const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);
     if(!list.length)continue;
     body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:`${title} (${list.length})`,color:COL[rk]})]}));
-    for(const [s,it] of list)body.push(new Paragraph({bullet:{level:0},spacing:{after:80},children:[new TextRun({text:`${s.name}: ${it.name}${locTxt(it)}. `,bold:true}),...sumPicked(it).map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),new TextRun(sumNotes(it).replace(/\n/g,' '))]}));
+    for(const [s,it] of list){const SP=sumPicked(it),k=SP.findIndex(p=>(p.subs||[]).length),A=k<0?SP:SP.slice(0,k+1),R=k<0?[]:SP.slice(k+1);
+      body.push(new Paragraph({bullet:{level:0},spacing:{after:k<0?80:20},children:[new TextRun({text:`${s.name}: ${it.name}${locTxt(it)}. `,bold:true}),...A.map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),...(k<0?[new TextRun(sumNotes(it).replace(/\n/g,' '))]:[])]}));
+      if(k>=0){for(const x of SP[k].subs)body.push(new Paragraph({bullet:{level:1},spacing:{after:20},children:[new TextRun(wordRun(x.text,effStyle(x,D)))]}));
+        const tail=[...R.flatMap(p=>[new TextRun(wordRun(p.text+' ',effStyle(p,D))),...(p.subs||[]).map(x=>new TextRun(wordRun('• '+x.text+' ',effStyle(x,D))))]),new TextRun(sumNotes(it).replace(/\n/g,' '))];
+        if(R.length||sumNotes(it).trim())body.push(new Paragraph({indent:{left:720},spacing:{after:80},children:tail}))}}
   }
   }
   if(insp.notes){body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:'General notes',color:NAVY})]}),...lines(insp.notes))}
@@ -5054,9 +5079,9 @@ async function exportWord(insp){
       return out};
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
-        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));{const M=matBlocks(it,it.picked||[]),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pw=p=>new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]});
-        for(const b of M.blocks){right.push(b.line?new Paragraph({spacing:{after:40},children:[...(one?[]:[new TextRun({text:b.line.n+': ',bold:true})]),new TextRun({text:b.line.v.join(', ')})]}):new Paragraph({spacing:{after:20},children:[new TextRun({text:b.head,bold:true})]}));right.push(...b.list.map(pw))}
-        right.push(...M.rest.map(pw))}
+        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='Material / type',pw=p=>wSubs(p,D,40);
+        for(const b of M.blocks){right.push(b.line?new Paragraph({spacing:{after:40},children:[...(one?[]:[new TextRun({text:b.line.n+': ',bold:true})]),new TextRun({text:b.line.v.join(', ')})]}):new Paragraph({spacing:{after:20},children:[new TextRun({text:b.head,bold:true})]}));right.push(...b.list.flatMap(pw))}
+        right.push(...M.rest.flatMap(pw))}
         if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
         rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:[P(it.name,{spacing:{after:0}})]}),
           new TableCell({width:{size:73,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:right.length?right:[new Paragraph('')]})]}));
@@ -5076,8 +5101,8 @@ async function exportWord(insp){
           ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:60},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:40},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
-        mat:()=>matBlocks(it,(it.picked||[]).filter(p=>p!==RI)).blocks.flatMap(b=>[b.line?new Paragraph({spacing:{after:b.list.length?40:80},keepNext:!!b.list.length,children:[new TextRun({text:b.line.n+': ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:b.line.v.join(', '),size:Z(20)})]}):new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:b.head,bold:true,size:Z(21)})]}),...b.list.map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}))]),
-        cmt:()=>matBlocks(it,(it.picked||[]).filter(p=>p!==RI)).rest.map(p=>new Paragraph({spacing:{after:80},children:[new TextRun(wordRun(p.text,effStyle(p,D)))]})),
+        mat:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).blocks.flatMap(b=>[b.line?new Paragraph({spacing:{after:b.list.length?40:80},keepNext:!!b.list.length,children:[new TextRun({text:b.line.n+': ',bold:true,color:MUTED,size:Z(20)}),new TextRun({text:b.line.v.join(', '),size:Z(20)})]}):new Paragraph({spacing:{before:60,after:40},keepNext:true,children:[new TextRun({text:b.head,bold:true,size:Z(21)})]}),...b.list.flatMap(p=>wSubs(p,D,80))]),
+        cmt:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).rest.flatMap(p=>wSubs(p,D,80)),
         notes:()=>lines(it.notes),
         photos:async()=>await photoGrid(iph)};
       if(D.beside&&iph.length){
@@ -5144,7 +5169,7 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   let h=D.coverOn?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
   const sumH=async()=>{let h='';
   if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);if(!list.length)continue;
-      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
+      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>${subsHTML(p,D)}`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
     h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RSHOW(st).map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
       ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
   else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;
@@ -5558,7 +5583,11 @@ $app.addEventListener('click',async e=>{
     const ix=it.picked.findIndex(p=>p.text===c.t||p.src===c.t);
     const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
     let txt=c.t;if(ix<0&&(hasChoice(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it));if(txt===null)break}
-    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it);const LL=!c.def&&!isLead({lead:c.lead,text:txt})&&lastLead(it);it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    await saveInsp();await rerender();break}
+  case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
+    if(b.dataset.a==='pksep'){const L=it.picked.find(x=>x.id===p.under);delete p.under;it.picked=it.picked.filter(x=>x!==p);const last=L?Math.max(...it.picked.map((x,k)=>x===L||x.under===L.id?k:-1)):-1;it.picked.splice(last+1,0,p);toast('Now its own comment')}
+    else{const L=lastLead(it);if(!L)break;p.under=L.id;toast('Added to the list')}
     await saveInsp();await rerender();break}
   case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -5574,7 +5603,7 @@ $app.addEventListener('click',async e=>{
     document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;o.remove();if(!t)return;
       const r=await styleDialog({},{text:t,title:'Pick a style (optional)'})||{};
-      dropAuto(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...sty(r)});
+      dropAuto(it);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...sty(r)})}
       if(lib)await libApply(it,t,x=>{Object.assign(x,sty(r));x.uses=(x.uses||0)+1},true);
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
   case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
@@ -5628,6 +5657,9 @@ $app.addEventListener('click',async e=>{
   case 'tdefsty':{OPEN.add('tlbl');const r=await styleDialog(S.tpl.defStyle||{},{title:'Default comments style',text:'All ★ default comments in this template use this style.'});if(!r)break;S.tpl.defStyle=r;let n=0;
     for(const sc of S.tpl.sections)for(const it of sc.items){const L=it.comments||[];L.forEach((x,k)=>{L[k]=cm(x);if(L[k].def){Object.assign(L[k],defSty(r));n++}})}
     await rerender();toast(`${n} default comment${n===1?'':'s'} restyled. Tap Save template to keep it.`);break}
+  case 'tclead':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;L[ci]=cm(L[ci]);const c=L[ci];
+    if(/:\s*$/.test(c.t)){toast('This one ends with a colon, so it is always a lead-in. Remove the colon to turn it off.');break}
+    if(c.lead)delete c.lead;else c.lead=true;render();toast(c.lead?'Lead-in on: comments picked after it go under it as a list. Tap Save template to keep it.':'Lead-in off. Tap Save template to keep it.');break}
   case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;const was=!!cm(L[ci]).def;L.forEach((x,k)=>{L[k]=cm(x);delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}render();toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
   case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',...(S.lastCSt||{}),uses:0,...(b.dataset.mg?{mg:b.dataset.mg}:{})});if(b.dataset.det)OPEN.add(b.dataset.det);const y=scrollY;await render();scrollTo(0,y);
     const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);if(el){el.scrollIntoView({block:'center'});el.focus()}break}
