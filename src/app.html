@@ -976,7 +976,7 @@ const DB={db:null,mem:{templates:new Map(),inspections:new Map(),photos:new Map(
    Each record is a file in the app's hidden folder in the user's own Drive (appDataFolder):
    settings/<id>, templates/<id>, photos/<id>, inspections/<id>, plus deleted.json (tombstones).
    The newer copy (by its _u stamp) wins. Only the user's own Google account ever sees the data. */
-const GCID_DEFAULT='';
+const GCID_DEFAULT='779867685694-fspkgdahd3a5kefe9j4v1u1um3lobk8b.apps.googleusercontent.com'; /* Google Cloud project "Field Inspector"; works only at fieldinspector-daa5b.web.app */
 /* Drive file index: one full listing every 6 hours, otherwise only files changed in the last few minutes.
    Kept on this device in settings/_gidx (inspections) and settings/_oidx (office). */
 async function driveIdx(api,key,keep){const st=(await DB.get('settings',key))||{id:key,t:0,full:0,map:{}},t0=Date.now();
