@@ -8,6 +8,8 @@ const sub=(a,b)=>{if(!app.includes(a))throw new Error('beta build: not found: '+
 sub("indexedDB.open('field-inspector',","indexedDB.open('field-inspector-beta',");
 sub("localStorage.getItem('fi_'","localStorage.getItem('fib_'");sub("localStorage.setItem('fi_'","localStorage.setItem('fib_'");
 sub("<title>Field Inspector</title>","<title>Field Inspector TEST</title>");
+// Google Client ID (Jacob's Google Cloud project, 2026-12-15): test version only until he says "go live"
+sub("const GCID_DEFAULT='';","const GCID_DEFAULT='779867685694-6b7pb92pgul2u46pgt9ftn21589lobek.apps.googleusercontent.com';");
 // Fake data that always stays in the test version, plus a Reset test data button in More
 sub("/* ---------- Boot ---------- */",()=>fs.readFileSync('src/beta-seed.js','utf8')+"\n/* ---------- Boot ---------- */");
 sub("  await addBuiltinRefs();\n","  await addBuiltinRefs();\n  try{await betaSeed(false)}catch(e){console.warn('test data',e)}\n");
