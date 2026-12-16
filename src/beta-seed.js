@@ -105,15 +105,21 @@ function liveRead(db,store,fn){return new Promise((res,rej)=>{if(!db.objectStore
   const t=db.transaction(store,'readonly'),q=fn(t.objectStore(store));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
 /* Every photo id a template points to (any string in it that is a key in the live photos store) */
 function tplPids(o,keys,out=new Set()){if(typeof o==='string'){if(keys.has(o))out.add(o)}else if(o&&typeof o==='object')for(const v of Object.values(o))tplPids(v,keys,out);return out}
-function liveCopyAsk(tpls,lib){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+/* Compare a live template with the test copy (same id, else same name), ignoring save stamps */
+const lcBody=t=>{const x={...t};for(const k of ['id','_u','_base','updatedAt'])delete x[k];return JSON.stringify(x)};
+async function liveTplState(tpls){const mine=(await DB.all('templates')).filter(t=>!String(t.id).startsWith('_'));const st={};
+  for(const t of tpls){const m=mine.find(x=>x.id===t.id)||mine.find(x=>x.name===t.name);st[t.id]=!m?'new':lcBody(m)===lcBody(t)?'same':'diff'}return st}
+const LC_SUB={new:'not in the test version yet',same:'already the same in the test version',diff:'<b>different from the live app</b> (labels, comments or layout changed)'};
+function liveCopyAsk(tpls,lib,st={},extra=null){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   const libN=lib&&Array.isArray(lib.groups)?lib.groups.length:0;
   o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto"><b>Copy templates from the live app</b>
    <div class="muted">Pick what to copy into the test version. The live app is only read, never changed. A test template with the same name is replaced by the live copy.</div>
-   ${tpls.map(t=>`<label class="row" style="gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-lc="${esc(t.id)}" checked style="width:22px;height:22px"><span class="grow">${esc(t.name||'(no name)')}<br><span class="muted">${(t.sections||[]).length} sections</span></span></label>`).join('')}
+   ${tpls.map(t=>`<label class="row" style="gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-lc="${esc(t.id)}" ${st[t.id]==='same'?'':'checked'} style="width:22px;height:22px"><span class="grow">${esc(t.name||'(no name)')}<br><span class="muted">${(t.sections||[]).length} sections${st[t.id]?' · '+LC_SUB[st[t.id]]:''}</span></span></label>`).join('')}
    ${libN?`<label class="row" style="gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-lclib checked style="width:22px;height:22px"><span class="grow">Shared comment library<br><span class="muted">${libN} groups</span></span></label>`:''}
+   ${extra?`<label class="row" style="gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-lcrep checked style="width:22px;height:22px"><span class="grow">Label summary choices and color swatches<br><span class="muted">Report settings: which labels start checked in the Summary. Plus your saved colors.</span></span></label>`:''}
    <div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow primary" data-x="1">Copy</button></div></div>`;
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;
-    const pick=b&&b.dataset.x==='1'?{ids:[...o.querySelectorAll('[data-lc]:checked')].map(x=>x.dataset.lc),lib:!!o.querySelector('[data-lclib]:checked')}:null;o.remove();res(pick)});
+    const pick=b&&b.dataset.x==='1'?{ids:[...o.querySelectorAll('[data-lc]:checked')].map(x=>x.dataset.lc),lib:!!o.querySelector('[data-lclib]:checked'),rep:!!o.querySelector('[data-lcrep]:checked')}:null;o.remove();res(pick)});
   document.body.appendChild(o)})}
 async function liveCopyTemplates(){
   const db=await liveDBOpen();
@@ -122,7 +128,8 @@ async function liveCopyTemplates(){
     const tpls=((await liveRead(db,'templates',s=>s.getAll()))||[]).filter(t=>t&&t.id&&!String(t.id).startsWith('_')&&!t.deleted).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
     const lib=await liveRead(db,'settings',s=>s.get('cmtlib'));
     if(!tpls.length){await ask('The live app in this browser has no templates to copy.','OK',false);return}
-    const pick=await liveCopyAsk(tpls,lib);if(!pick||(!pick.ids.length&&!pick.lib))return;
+    const lrep=await liveRead(db,'settings',s=>s.get('report')),lpal=await liveRead(db,'settings',s=>s.get('palette'));
+    const pick=await liveCopyAsk(tpls,lib,await liveTplState(tpls),lrep||lpal?1:null);if(!pick||(!pick.ids.length&&!pick.lib&&!pick.rep))return;
     const chosen=tpls.filter(t=>pick.ids.includes(t.id));
     const keys=new Set(((await liveRead(db,'photos',s=>s.getAllKeys()))||[]).map(String));
     const pids=new Set();for(const t of chosen)tplPids(t,keys,pids);
@@ -131,10 +138,18 @@ async function liveCopyTemplates(){
       await DB.put('templates',JSON.parse(JSON.stringify(t)),true);n++}
     for(const id of pids){const p=await liveRead(db,'photos',s=>s.get(id));if(p){await DB.put('photos',p,true);ph++}}
     if(pick.lib&&lib)await DB.put('settings',JSON.parse(JSON.stringify(lib)),true);
-    /* Template changes that are only in the test version so far get applied to the copies too */
-    try{localSet('mage','');await masterAgePatch()}catch(e){console.warn('test patches',e)}
-    toast(`Copied ${n} template${n===1?'':'s'}${ph?` and ${ph} picture${ph===1?'':'s'}`:''}${pick.lib&&lib?' and the comment library':''}`);
+    /* Label summary choices (Report settings) and the saved color swatches; the rest of the test version's report settings stay as they are */
+    if(pick.rep){if(lrep){if(lrep.sumLbl)REP.sumLbl=JSON.parse(JSON.stringify(lrep.sumLbl));else delete REP.sumLbl;await DB.put('settings',{...REP,id:'report'},true)}
+      if(lpal){await DB.put('settings',JSON.parse(JSON.stringify(lpal)),true);for(const k of ['text','hl','bg'])if(Array.isArray(lpal[k]))PAL[k]=lpal[k]}}
+    toast(`Copied ${n} template${n===1?'':'s'}${ph?` and ${ph} picture${ph===1?'':'s'}`:''}${pick.lib&&lib?' and the comment library':''}${pick.rep?' and label settings':''}`);
   }catch(e){console.warn('copy from live',e);await ask('The copy did not finish: '+(e&&e.message||e)+'\n\nNothing in the live app was changed.','OK',false)}
   finally{try{db.close()}catch(e){}}
   go('templates')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-livecopy]');if(!b)return;e.stopPropagation();liveCopyTemplates()},true);
+
+/* Templates screen (test version only): says whether the test templates still match the live app on this device */
+async function liveDiffCard(){let db;try{db=await liveDBOpen();if(!db)return '';
+  const tpls=((await liveRead(db,'templates',s=>s.getAll()))||[]).filter(t=>t&&t.id&&!String(t.id).startsWith('_')&&!t.deleted);if(!tpls.length)return '';
+  const st=await liveTplState(tpls),d=tpls.filter(t=>st[t.id]!=='same');
+  return d.length?`<div class="card" style="border-color:#b3261e"><b>${d.length} template${d.length===1?' is':'s are'} different from the live app</b><div class="muted">${d.map(t=>esc(t.name)).join(', ')}. Usually because labels, comments or layout were changed in the live app after you copied. Tap to bring the live versions in (the live app is only read).</div><button class="btn primary" data-livecopy>Update from live app</button></div>`
+   :`<div class="muted">&#10003; Your templates match the live app on this device.</div>`}catch(e){return ''}finally{try{db&&db.close()}catch(e){}}}
