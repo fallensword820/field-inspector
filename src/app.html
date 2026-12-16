@@ -2512,7 +2512,9 @@ const money=n=>{n=Math.round((+n||0)*100)/100;return (n<0?'-$':'$')+Math.abs(n).
 const durText=m=>{m=+m||0;const h=Math.floor(m/60),r=m%60;return (h?h+' hr':'')+(h&&r?' ':'')+(r?r+' min':'')||'0 min'};
 const inspById=id=>OFF.inspectors.find(x=>x.id===id);
 const inspColor=id=>(inspById(id)||{}).color||'#5f6b77';
-const inkOn=hex=>isLight(String(hex||'#5f6b77').replace('#',''))?'#111':'#fff';
+const inkOn=hex=>isLight(String(hex||'#5f6b77').replace('#',''))?'#111111':'#ffffff';
+/* Google Calendar only takes full #RRGGBB colors */
+const hex6=c=>{let h=String(c||'').trim().replace('#','');if(/^[0-9a-f]{3}$/i.test(h))h=h.replace(/./g,x=>x+x);return /^[0-9a-f]{6}$/i.test(h)?'#'+h.toLowerCase():'#5f6b77'};
 const devId=()=>{let d=localGet('dev');if(!d){d=uid();localSet('dev',d)}return d};
 
 /* Travel fee: "up to N miles costs $X" bands, then optionally $Y for every Z miles (or part of) past the last band */
@@ -2690,7 +2692,9 @@ const OG={
     const r=await fetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.body&&typeof o.body==='string'?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});
     if(r.status===401){localSet('otok','');throw Object.assign(new Error('Google sign-in needed'),{auth:1})}
     if(o.soft&&(r.status===404||r.status===410))return r;
-    if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`Google error ${r.status}${m?': '+m:''}`)}
+    if(!r.ok){let m='',why='';try{const er=(await r.json()).error||{};m=er.message||'';why=((er.errors||[])[0]||{}).reason||''}catch(e){}
+      const what=(/calendar\/v3\/users\/me\/calendarList/.test(url)?'calendar colors':/\/acl/.test(url)?'calendar sharing':/\/events/.test(url)?'calendar event':/calendar\/v3\/calendars/.test(url)?'calendar':/upload\/drive/.test(url)?'Drive upload':'Drive')+' '+(o.method||'GET');
+      console.warn('Google error',r.status,what,m,why,url);throw new Error(`Google error ${r.status} (${what})${m?': '+m:''}${why&&why!==m?' ['+why+']':''}`)}
     return r},
   label(){if(EMBEDDED)return 'Preview · saved in this preview only';if(!this.on())return 'Not connected to Google · saved on this device';if(OS.busy)return 'Syncing with Google…';if(OS.wifi&&!NET.ok('office'))return 'Waiting for Wi-Fi to sync';
     if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return 'Google sign-in needed · tap ⟳';if(OS.err)return 'Sync problem · tap ⟳ to retry';
@@ -2769,7 +2773,7 @@ const CAL={
         ins.calDirty=true;ch=true}
       if(ins.calDirty){
         await OG.api(this.base+'calendars/'+encodeURIComponent(ins.calId),{method:'PATCH',body:JSON.stringify({summary:ins.name+' · Inspections'})});
-        await OG.api(this.base+'users/me/calendarList/'+encodeURIComponent(ins.calId)+'?colorRgbFormat=true',{method:'PATCH',body:JSON.stringify({backgroundColor:ins.color,foregroundColor:inkOn(ins.color),selected:true})});
+        await OG.api(this.base+'users/me/calendarList/'+encodeURIComponent(ins.calId)+'?colorRgbFormat=true',{method:'PATCH',body:JSON.stringify({backgroundColor:hex6(ins.color),foregroundColor:inkOn(hex6(ins.color)),selected:true})});
         ins.calDirty=false;ch=true}
       const em=(ins.share||'').trim().toLowerCase();
       if(em&&ins.shared!==em&&/^\S+@\S+\.\S+$/.test(em)){
