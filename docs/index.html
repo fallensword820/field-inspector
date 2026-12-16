@@ -272,6 +272,10 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .bkst{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.bkst button{flex:1;min-width:150px;display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;line-height:1.25}
 .bkst b{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--na)}.bkdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--na)}.bkdot.ok{background:var(--ok)}.bkdot.warn{background:var(--warn)}.bkdot.bad{background:var(--bad)}.bkdot.busy{background:none;border:2.5px solid #f5b800;border-right-color:transparent;box-sizing:border-box;animation:spin .8s linear infinite}
 .slight{display:inline-flex;align-items:center;justify-content:center}.slight i{display:block;width:14px;height:14px;border-radius:50%;background:#9aa5b1;box-shadow:0 0 0 2px rgba(255,255,255,.9)}.slight.ok i{background:#2fb344}.slight.bad i{background:#e5383b}.slight.busy i{width:16px;height:16px;background:none;box-shadow:none;border:3px solid #ffc61a;border-right-color:transparent;box-sizing:border-box;animation:spin .8s linear infinite}@keyframes bkpulse{50%{opacity:.3;transform:scale(.7)}}
+#saveerr{position:fixed;left:0;right:0;bottom:0;z-index:10000;background:#b3261e;color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));font-size:14px;line-height:1.35;box-shadow:0 -2px 12px #0005}
+#saveerr .btn{background:#fff;color:#b3261e;border-color:#fff}
+.spacebar{height:10px;margin:4px 0}.spacebar.full>i{background:var(--bad)}
+.banner.bad{background:#fdecea;border-color:var(--bad)}
 .banner{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:13px}
 .empty{text-align:center;padding:24px 10px;color:var(--ink-2)}
 /* Report */
@@ -983,15 +987,16 @@ const itemBase=it=>it.base||it.name.replace(/\s+\d+$/,'');
 const baseName=s=>s.base||s.name.replace(/\s+\d+$/,'');
 
 /* ---------- Storage (IndexedDB, falls back to memory) ---------- */
-const DB={db:null,mem:{templates:new Map(),inspections:new Map(),photos:new Map(),settings:new Map(),clients:new Map(),realtors:new Map(),jobs:new Map(),quotes:new Map(),expenses:new Map(),receipts:new Map()},
+const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photos:new Map(),settings:new Map(),clients:new Map(),realtors:new Map(),jobs:new Map(),quotes:new Map(),expenses:new Map(),receipts:new Map(),bin:new Map()},
   async open(){
     try{
       this.db=await new Promise((res,rej)=>{
-        const r=indexedDB.open('field-inspector',6);
-        r.onupgradeneeded=()=>{const d=r.result;for(const s of ['templates','inspections','photos','settings','clients','realtors','jobs','quotes','expenses','receipts'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})};
-        r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
-    }catch(e){this.db=null}
-    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+        const r=indexedDB.open('field-inspector',7);
+        r.onupgradeneeded=()=>{const d=r.result;for(const s of ['templates','inspections','photos','settings','clients','realtors','jobs','quotes','expenses','receipts','bin'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})};
+        /* An older copy of the app open in another window holds the database until it closes */
+        r.onblocked=()=>toast('Close the other Field Inspector windows or tabs to finish updating.');
+        r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();toast('Field Inspector was updated in another window. Reopen the app.')};res(d)};r.onerror=()=>rej(r.error);});
+    }catch(e){this.db=null;this.failed=(e&&(e.name||e.message))||'unknown'}
   },
   run(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const req=fn(t.objectStore(store));t.oncomplete=()=>res(req?req.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   async all(s){if(!this.db)return [...this.mem[s].values()];return this.run(s,'readonly',o=>o.getAll())},
@@ -999,11 +1004,97 @@ const DB={db:null,mem:{templates:new Map(),inspections:new Map(),photos:new Map(
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   async put(s,v,keep){if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
     if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();Sync.soon();Sync.countSoon()}
-    if(!this.db){this.mem[s].set(v.id,v);return}return this.run(s,'readwrite',o=>o.put(v))},
-  /* Deletes leave a tombstone so the delete reaches your other devices */
-  async del(s,id,keep){if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
+    if(!this.db){this.mem[s].set(v.id,v);return}
+    /* A failed save is never silent: a red bar says so (SAVEERR) */
+    try{const r=await this.run(s,'readwrite',o=>o.put(v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
+  /* Deletes leave a tombstone so the delete reaches your other devices.
+     bin (default: on for your own deletes) keeps a copy in Recently deleted for 30 days (BIN). */
+  async del(s,id,keep,bin){if(bin===undefined)bin=!keep;
+    if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
+    if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
     if(!this.db){this.mem[s].delete(id);return}return this.run(s,'readwrite',o=>o.delete(id))}
 };
+
+/* ---------- Data safety (Jacob 2026-12-16) ----------
+   SAVEERR: a save that fails (phone full, storage broken) shows a red bar instead of failing silently.
+   PERSIST: asks the browser to keep the app's data when the phone runs low on space, and remembers the answer.
+   SPACE: how full the app's storage is (bar in More, warning on the home screen at 80%).
+   BADF: Drive files that could not be read; sync skips them and keeps going.
+   BIN: Recently deleted. Anything deleted is kept on this device for 30 days, photos included. */
+const mb=b=>b>=1073741824?(b/1073741824).toFixed(1)+' GB':Math.max(0,Math.round(b/1048576))+' MB';
+const SAVEERR={on:false,full:false,msg:'',
+  hit(e){const full=!!e&&(e.name==='QuotaExceededError'||/quota|space/i.test(e.message||''));this.on=true;this.full=full;
+    this.msg=full?'This device is out of space for the app. The last change was NOT saved.':'The last change could NOT be saved ('+((e&&(e.name||e.message))||'unknown error')+').';this.bar()},
+  ok(){if(this.on){this.on=false;this.bar()}},
+  bar(){let el=document.getElementById('saveerr');if(!this.on&&!DB.failed){if(el)el.remove();return}
+    if(!el){el=document.createElement('div');el.id='saveerr';el.setAttribute('role','alert');document.body.appendChild(el);
+      el.addEventListener('click',e=>{const b=e.target.closest('[data-se]');if(!b)return;if(b.dataset.se==='space'){if(S.view!=='menu')go('menu')}else{this.on=false;el.remove()}})}
+    el.innerHTML=DB.failed?`<b>Not saving.</b> This device's storage could not be opened (${esc(DB.failed)}), so nothing you do now is kept after the app closes. Close the app fully and open it again. If it keeps happening, check that the phone has free space and Chrome is not in Incognito.`
+      :`<b>${esc(this.msg)}</b> ${this.full?'Free up space, then make the change again.':'Close the app fully, open it again, and check the last change.'}<div class="row" style="gap:6px;margin-top:6px">${this.full?'<button class="btn small" data-se="space">Free up space</button>':''}<button class="btn small" data-se="x">Hide</button></div>`}};
+const PERSIST={state:'',async check(){try{if(!navigator.storage||!navigator.storage.persisted){this.state='na';return this.state}
+    this.state=(await navigator.storage.persisted())||(await navigator.storage.persist())?'yes':'no'}catch(e){this.state='na'}return this.state}};
+const SPACE={u:0,q:0,async check(){try{const e=await navigator.storage.estimate();this.u=e.usage||0;this.q=e.quota||0}catch(e){}return this},pct(){return this.q?Math.min(100,Math.round(this.u/this.q*100)):0}};
+/* Google Drive space (Jacob 2026-12-16: "I need a heads up"). Checked every 6 hours when signed in to Google.
+   Keeps a reading from a week or more ago to say how fast it fills. limit 0 = no limit reported. */
+const DRIVEQ={get(){try{return JSON.parse(localGet('gdq')||'null')}catch(e){return null}},
+  pct(){const q=this.get();return q&&q.limit?Math.min(100,Math.round(q.usage/q.limit*100)):0},
+  /* days until full at the recent pace, or 0 when unknown */
+  daysLeft(){const q=this.get();let o=null;try{o=JSON.parse(localGet('gdq0')||'null')}catch(e){}if(!q||!q.limit||!o)return 0;const dt=(q.t-o.t)/864e5,du=q.usage-o.usage;
+    if(dt<7||du<=0)return 0;return Math.max(1,Math.round((q.limit-q.usage)/(du/dt)))},
+  warn(){const p=this.pct(),d=this.daysLeft();return p>=80||(d&&d<=60)},
+  async check(force){if(EMBEDDED||!navigator.onLine)return;const q=this.get();if(!force&&q&&Date.now()-q.t<6*3600e3)return;
+    const tok=Sync.token()||DBK.token()||(OG.on()&&OG.token());if(!tok)return;
+    try{const r=await gFetch('https://www.googleapis.com/drive/v3/about?fields=storageQuota',{headers:{Authorization:'Bearer '+tok}});if(!r.ok)return;const st=(await r.json()).storageQuota||{};
+      const n={t:Date.now(),usage:+st.usage||0,limit:+st.limit||0};localSet('gdq',JSON.stringify(n));
+      let o=null;try{o=JSON.parse(localGet('gdq0')||'null')}catch(e){}if(!o||n.usage<o.usage||Date.now()-o.t>45*864e5)localSet('gdq0',JSON.stringify(n))}catch(e){}},
+  text(){const q=this.get();if(!q)return '';const d=this.daysLeft();
+    return q.limit?`${mb(q.usage)} of ${mb(q.limit)} used (${this.pct()}%).${d?` At the recent pace it is full in about ${d<60?d+' days':Math.round(d/30)+' months'}.`:''}`:`${mb(q.usage)} used. No limit reported for this account.`}};
+const badFile=(key,why)=>Object.assign(new Error('Could not read '+key),{bad:1,key,why});
+/* A record from Drive or a file must at least be an object with the right id */
+function recOK(s,r,id){if(!r||typeof r!=='object'||Array.isArray(r))return false;if(id!==undefined&&String(r.id)!==String(id))return false;
+  if(s==='inspections'&&r.info!==undefined&&(typeof r.info!=='object'||r.info===null))return false;
+  if((s==='inspections'||s==='templates')&&r.sections!==undefined&&!Array.isArray(r.sections))return false;return true}
+const BADF={q:Promise.resolve(),
+  async map(){return ((await DB.get('settings','_badf'))||{}).map||{}},
+  edit(fn){return this.q=this.q.then(async()=>{const m=await this.map();const r=fn(m);if(r!==false)await DB.put('settings',{id:'_badf',map:m},true);return r}).catch(e=>{console.warn('badf',e);return false})},
+  add(key,why){return this.edit(m=>{const isNew=!m[key];m[key]={t:Date.now(),why:String(why||'').slice(0,120)};return isNew})},
+  clear(key){return this.edit(m=>{if(!m[key])return false;delete m[key]})},
+  async n(){return Object.keys(await this.map()).length}};
+const BIN={STORES:['inspections','templates','photos','jobs','clients','realtors','quotes','expenses','receipts'],DAYS:30,
+  KIND:{inspections:'Inspection',templates:'Template',jobs:'Job',clients:'Client',realtors:'Agent',quotes:'Quote',expenses:'Expense',receipts:'Receipt',photos:'Photo'},
+  async keep(s,id,by){const r=await DB.get(s,id);if(!r)return;if(s==='photos'&&String(id).startsWith('tst-'))return;
+    const e={id:s+'/'+id,s,rid:String(id),t:Date.now(),by:by||'',rec:r};if(!DB.db){DB.mem.bin.set(e.id,e);return}await DB.run('bin','readwrite',o=>o.put(e))},
+  async all(){if(!DB.db)return [...DB.mem.bin.values()];return DB.run('bin','readonly',o=>o.getAll())},
+  async get(k){if(!DB.db)return DB.mem.bin.get(k);return DB.run('bin','readonly',o=>o.get(k))},
+  async drop(k){if(!DB.db){DB.mem.bin.delete(k);return}return DB.run('bin','readwrite',o=>o.delete(k))},
+  async purge(all){const cut=Date.now()-this.DAYS*864e5;for(const r of await this.all())if(all||r.t<cut)await this.drop(r.id)},
+  name(r){const x=r.rec||{};const I=x.info||{};switch(r.s){
+    case 'inspections':return (Array.isArray(I.address)?I.address.join(' '):I.address||'(no address)')+(I.date?' · '+fmtDate(I.date):'')+(I.client?' · '+I.client:'');
+    case 'jobs':try{return jTitle(x)+(x.date?' · '+fmtDate(x.date):'')}catch(e){return x.address||'Job'}
+    case 'quotes':return ((x.client||{}).name||'')+(x.address?' · '+x.address:'')||'Quote';
+    default:return x.name||x.title||x.what||x.payee||x.vendor||x.address||'(no name)'}},
+  /* Puts an inspection's photos back from Recently deleted. Returns how many were missing for good. */
+  async photosBack(insp){let back=0,gone=0;for(const pid of inspPhotoIds(insp)){if(await DB.get('photos',pid))continue;const p=await this.get('photos/'+pid);
+      if(p){const pr={...p.rec};delete pr._base;await DB.put('photos',pr);await this.drop(p.id);back++}else gone++}return {back,gone}},
+  async restore(k){const r=await this.get(k);if(!r)throw new Error('Already restored or removed');const x={...r.rec};delete x._base;let ph=null;
+    if(r.s==='inspections'){ph=await this.photosBack(x);x.updatedAt=Date.now()}
+    if(r.s==='jobs')x.calDirty=true;
+    await DB.put(r.s,x);if(OSTORES.includes(r.s))OS.soon();await this.drop(k);return {r,ph}}};
+/* Incomplete records (from an old version, a crash or a bad file) are filled in so the app can open them */
+async function checkData(){let n=0;
+  for(const i of await DB.all('inspections')){let ch=false;if(!i.info||typeof i.info!=='object'){i.info={};ch=true}
+    if(!Array.isArray(i.sections)){i.sections=[];ch=true}for(const sec of i.sections)if(sec&&!Array.isArray(sec.items)){sec.items=[];ch=true}
+    if(!Array.isArray(i.library)){i.library=[];ch=true}if(!i.updatedAt){i.updatedAt=i.createdAt||Date.now();ch=true}
+    if(ch){await DB.put('inspections',i,true);n++}}
+  for(const t of await DB.all('templates')){if(!Array.isArray(t.sections)){t.sections=[];await DB.put('templates',t,true);n++}}
+  if(n)console.warn('checkData: filled in',n,'incomplete records');return n}
+/* Same house? Lower case, no punctuation, common street words shortened */
+const ADDR_AB={street:'st',road:'rd',avenue:'ave',drive:'dr',lane:'ln',court:'ct',circle:'cir',boulevard:'blvd',place:'pl',terrace:'ter',highway:'hwy',parkway:'pkwy',north:'n',south:'s',east:'e',west:'w',trail:'trl'};
+const normAddr=a=>String(Array.isArray(a)?a.join(' '):a||'').toLowerCase().replace(/[.,#]/g,' ').split(/\s+/).filter(Boolean).map(w=>ADDR_AB[w]||w).join(' ');
+/* A dialog with several choices: opts=[[key,label,class]]; resolves to the key, or '' when closed */
+function pick(title,msg,opts){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${esc(title)}</b><div style="white-space:pre-line">${esc(msg)}</div>${opts.map(([k,l,c])=>`<button class="btn ${c||''}" data-x="${esc(k)}">${esc(l)}</button>`).join('')}</div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(b?b.dataset.x:'')}});document.body.appendChild(o)})}
 
 /* ---------- Google Drive sync ----------
    Each record is a file in the app's hidden folder in the user's own Drive (appDataFolder):
@@ -1124,7 +1215,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     const nid=(await r.json()).id;await idxEdit('_gidx',st=>{st.map[nid]={n:name,p:props}});return nid},
   async down(fid){return (await this.api('drive/v3/files/'+fid+'?alt=media')).blob()},
   async rm(fid){await this.api('drive/v3/files/'+fid,{method:'DELETE'});await idxDrop('_gidx',fid)},
-  async pool(jobs,n=4){let i=0;const w=async()=>{while(i<jobs.length){const j=jobs[i++];await j();this.done++;this.show()}};
+  async pool(jobs,n=4){let i=0;const w=async()=>{while(i<jobs.length){const j=jobs[i++];try{await j()}catch(e){if(!e.bad)throw e;if(await BADF.add(e.key,e.why))this.badNew=(this.badNew||0)+1}this.done++;this.show()}};
     await Promise.all(Array.from({length:Math.min(n,jobs.length)},w))},
   stamp:r=>r._u||r.updatedAt||1,
   async push(s,id,fid){const r=await DB.get(s,id);if(!r)return;const u=String(this.stamp(r));
@@ -1150,23 +1241,25 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async pull(s,id,rf){const b=await this.down(rf.fid);const cur=await DB.get(s,id);
     if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u){await this.conflict(id,rf);return}
     if(cur&&this.stamp(cur)>=rf.u)return;
-    let rec;if(s==='photos'){rec={id,blob:b.type&&(b.type.startsWith('image/')||b.type==='application/pdf')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
+    let rec;if(s==='photos'){if(!b||!b.size)throw badFile(s+'/'+id,'empty photo file');rec={id,blob:b.type&&(b.type.startsWith('image/')||b.type==='application/pdf')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
-    else{rec=JSON.parse(await b.text());rec._u=rf.u}
-    rec._base=rf.u;await DB.put(s,rec,true);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
+    else{let t='';try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
+      if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');rec._u=rf.u}
+    rec._base=rf.u;await DB.put(s,rec,true);BADF.clear(s+'/'+id);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
     if(!navigator.onLine){await this.countWaiting();this.show();return}
     if(!NET.ok('insp')){await this.countWaiting();this.show('wifi');return}
     if(!this.token()){await this.countWaiting();this.show('auth');return}
     if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
     if(!SGUARD.ok('insp'))return;
-    this.running=true;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.show('busy','');
+    this.running=true;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
     try{await saveInsp();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','')}
     catch(e){if(!e.auth&&!e.guard)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',e.message||String(e))}
     finally{this.running=false}
     await this.countWaiting();
     if(this.merged)toast(this.flagged?`Combined work from two devices. ${this.flagged} spot${this.flagged===1?' was':'s were'} changed on both; the inspection lists them to check.`:'Combined work from two devices into one inspection.');
     else if(this.conflicts)toast(`An inspection was changed on two devices at once. Both versions are kept. Open it to pick one.`);
+    if(this.badNew)setTimeout(()=>toast(`${this.badNew} item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`),2800);
     try{await ARCH.auto()}catch(e){}
     if(this.changed.size)this.apply();
     if(this.again){this.again=false;this.soon(2000)}},
@@ -1190,7 +1283,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       const loc=new Map();for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts','palette'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
       const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
       for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=T[key];
-        if(dt&&dt>=Math.max(lu||0,ru||0)){if(s==='inspections'&&arch[id]){const am=await ARCH.map();delete am[id];await ARCH.save(am);delete arch[id];this.changed.add(s)}if(lu!==undefined){await DB.del(s,id,true);if(s==='inspections')await DB.del('settings','_ib-'+id,true);this.changed.add(s);if(S.insp&&S.insp.id===id&&s==='inspections')this.gone=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
+        if(dt&&dt>=Math.max(lu||0,ru||0)){if(s==='inspections'&&arch[id]){const am=await ARCH.map();delete am[id];await ARCH.save(am);delete arch[id];this.changed.add(s)}if(lu!==undefined){await DB.del(s,id,true,true);if(s==='inspections')await DB.del('settings','_ib-'+id,true);this.changed.add(s);if(S.insp&&S.insp.id===id&&s==='inspections')this.gone=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu===undefined&&((s==='inspections'&&arch[id])||(s==='photos'&&rf&&arch[rf.p.insp])))continue;
         if(s==='photos'&&phWait&&lu!==ru){this.phHeld++;continue}
         const bs=base.get(key);
@@ -1399,7 +1492,8 @@ let saveTimer=null;
 function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp))return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();await DB.put('inspections',S.insp)}
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp))return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();
+  try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000)}}
 
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
@@ -1433,7 +1527,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.442","t":1797459439943};
+const APP_BUILD={"v":"1.448","t":1797460966327};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1453,17 +1547,18 @@ async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();
   return `<div id="homeres">${out||'<div class="empty">Nothing matches. Try a street, last name, city or date like 12/4.</div>'}</div>`}
 async function vHome(){
   const list=(await DB.all('inspections')).sort((a,b)=>b.updatedAt-a.updatedAt),arch=Object.entries(await ARCH.map()).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
-  const items=list.map(i=>{const st=stats(i);return `<button class="li" data-a="open" data-id="${i.id}">
+  const items=list.map(i=>{try{const st=stats(i);return `<button class="li" data-a="open" data-id="${i.id}">
     <div class="grow"><div class="t">${esc(i.info.address||'(no address)')}${i.example?' <span class="pill na">Example</span>':''}${i.conflictOf?' <span class="pill warn">Other device\'s version</span>':list.some(x=>x.conflictOf===i.id)?' <span class="pill warn">2 versions</span>':''}${hoOut(i)?' <span class="pill na">&#128274; On other device</span>':''}</div>
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.c.D?`<span class="pill bad">${st.c.D} D</span>`:''}</div></button>`}).join('');
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.c.D?`<span class="pill bad">${st.c.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
   return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?slBtn('syncnow'):''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>').replace('</h1>','</h1>'+verTag())+
   `<main><input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
   <div class="bkst" data-bkst>${await bkStatus()}</div>
   ${await backupBanner()}
+  ${await safeBanner()}
   ${whoCard()}
   ${can('schedule')||can('clients')||can('quotes')?await todayCard():''}
   ${can('inspect')?'<button class="btn primary block" data-a="new">+ New inspection</button>':''}
@@ -1596,6 +1691,7 @@ async function vInspection(){
   <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
   <button class="btn" data-a="reinsp">New inspection of this house (new client)</button>
   ${Sync.on()&&!i.example?'<button class="btn" data-a="archone">Remove from this device (stays in Google Drive)</button>':''}
+  ${i.example?'':'<button class="btn" data-a="ihist">&#128340; History (earlier versions)</button>'}
   <button class="btn danger" data-a="delinsp">Delete inspection</button>
   </main>`;
 }
@@ -2509,21 +2605,67 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
    <div class="muted">Backups run while the app is open, and only when something changed.${BK.can()?' This covers the folder, Google Drive and restore points.':' On this phone that means the restore points below and Google Drive.'}</div>
    <div style="margin-top:6px;font-weight:600">${BK.can()?'Backup folder on this computer':'Backup file on this phone'}</div>
    ${BK.can()?(dir?`<div class="muted">Saving to “${esc(dir.name)}”. Last saved ${agoText(BK.last())}. The file “field-inspector-backup latest.json” is updated each time, and one dated copy a day is kept for 14 days.</div>
-     <div class="row"><button class="btn grow" data-a="backup">Save a backup file now</button><button class="btn" data-a="bkpick">Change folder</button><button class="btn" data-a="bkoff">Turn off</button></div>`
-     :`<div class="muted">Pick a folder once, for example in Documents or OneDrive, and the app saves to it automatically.</div><div class="row"><button class="btn grow primary" data-a="bkpick">Choose backup folder…</button><button class="btn" data-a="backup">Save a file now</button></div>`)
+     <div class="muted">Photos go in a “photos” folder inside it. Only new or changed photos are copied, so each backup stays quick.</div>
+     <div class="row"><button class="btn grow" data-a="backup">Save a backup file now</button><button class="btn" data-a="bkpick">Change folder</button><button class="btn" data-a="bkoff">Turn off</button></div>
+     <button class="btn block" data-a="bkrestore">Restore from a backup folder…</button>`
+     :`<div class="muted">Pick a folder once, for example in Documents or OneDrive, and the app saves to it automatically.</div><div class="row"><button class="btn grow primary" data-a="bkpick">Choose backup folder…</button><button class="btn" data-a="backup">Save a file now</button></div>
+     <button class="btn block" data-a="bkrestore">Restore from a backup folder…</button>`)
    :`<div class="muted">Android needs a tap to save a file, so the home screen reminds you. Last file saved ${agoText(BK.last())}.</div>
      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">Remind me after</span>${sel('bkrem',BK.remH(),[[1,'1 hour'],[4,'4 hours'],[8,'8 hours'],[24,'1 day'],[72,'3 days'],[168,'1 week']],'Reminder interval')}</div>
      <button class="btn block primary" data-a="backup">Save backup file</button>`}
    <div style="margin-top:8px;font-weight:600">Google Drive backup</div>
    ${EMBEDDED?'<div class="muted">Works in the installed app.</div>':!Sync.cid()?`<div class="muted">Not set up yet. It needs a one-time Google setup on your PC (a Client ID). Once that is pasted here, tap Connect.</div>
      <div class="row"><input id="gbcid" placeholder="Google Client ID (ends in .apps.googleusercontent.com)" style="flex:1;min-width:0"><button class="btn" data-a="gbcid">Save</button></div>`
-     :DBK.on()?`<div class="muted">On. Saves to the “${DBK.FOLDER}” folder in your Google Drive. Last saved ${agoText(DBK.last())}.${DBK.token()?'':' Signed out, tap Sign in to continue.'}</div>
+     :DBK.on()?`<div class="muted">On. Saves your data (no photos, so it stays small) to the “${DBK.FOLDER}” folder in your Google Drive. ${Sync.on()?'Photos are kept in Google Drive by sync.':'<b>Turn on sync so photos are kept in Google Drive too.</b>'} Last saved ${agoText(DBK.last())}.${DBK.token()?'':' Signed out, tap Sign in to continue.'}</div>
      <div class="row">${DBK.token()?'<button class="btn grow" data-a="gbnow">Back up to Drive now</button>':'<button class="btn grow primary" data-a="gbconnect">Sign in</button>'}<button class="btn" data-a="gboff">Turn off</button></div>`
-     :`<div class="muted">Saves the same backup to a “${DBK.FOLDER}” folder in your own Google Drive.</div><button class="btn block" data-a="gbconnect">Connect Google Drive</button>`}
+     :`<div class="muted">Saves a backup of your data (no photos, so it stays small) to a “${DBK.FOLDER}” folder in your own Google Drive. Photos are already kept in Google Drive by sync.</div><button class="btn block" data-a="gbconnect">Connect Google Drive</button>`}
    <details style="margin-top:8px"><summary style="font-weight:600;cursor:pointer">Restore points (${snaps.length})</summary>
-    <div class="muted">Copies of your inspections and templates kept inside the app, so you can undo a bad edit or a lost inspection. Photos are not copied. Clearing the browser's data removes these too.</div>
+    <div class="muted">Copies of your inspections and templates kept inside the app, so you can undo a bad edit or a lost inspection. Photos removed since then come back from Recently deleted for 30 days. To go back on one inspection only, open it and tap History. Clearing the browser's data removes these too.</div>
     ${snaps.length?snaps.map(r=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow">${whenText(r.t)}<span class="muted" style="display:block">${(r.inspections||[]).length} inspections, ${(r.templates||[]).length} templates${r.why?' · '+esc(r.why):''}</span></span><button class="btn small" data-a="snaprestore" data-id="${r.id}">Restore</button></div>`).join(''):'<div class="muted">None yet. The first one is made after your next change.</div>'}
    </details></div>`}
+/* Home screen warnings: data could be cleared, storage almost full, Drive items that could not be read */
+async function safeBanner(){if(EMBEDDED)return '';let h='';
+  if(PERSIST.state==='no'&&(+localGet('persistx')||0)<Date.now())h+=`<div class="banner row" style="gap:8px"><span class="grow"><b>This phone could clear the app's saved work</b> if it runs low on space. Install the app (Chrome menu &#8942;, then Add to Home screen or Install app) and open it from that icon, then tap Check again.</span><span class="row" style="gap:6px"><button class="btn small primary" data-a="persistchk">Check again</button><button class="btn small" data-a="persistx">Later</button></span></div>`;
+  if(DRIVEQ.warn())h+=`<div class="banner row${DRIVEQ.pct()>=90?' bad':''}" style="gap:8px"><span class="grow"><b>Google Drive is ${DRIVEQ.pct()>=90?'almost out of space':DRIVEQ.pct()>=80?'getting full':'filling up'}.</b> ${DRIVEQ.text()} When it is full, sync, backups and report PDFs stop. Delete old files in Drive or buy more Google storage.</span><a class="btn small primary" href="https://drive.google.com/settings/storage" target="_blank" rel="noopener">Drive storage</a></div>`;
+  if(SPACE.pct()>=80)h+=`<div class="banner row${SPACE.pct()>=90?' bad':''}" style="gap:8px"><span class="grow"><b>${SPACE.pct()>=90?'Almost out of space. ':''}Storage for the app on this device is ${SPACE.pct()}% full</b> (${mb(SPACE.u)} of ${mb(SPACE.q)}). When it is full, new photos and changes can't be saved.</span><button class="btn small primary" data-a="menu">Free up space</button></div>`;
+  const nb=await BADF.n();if(nb)h+=`<div class="banner row" style="gap:8px"><span class="grow">${nb} item${nb===1?'':'s'} in Google Drive could not be read, so ${nb===1?'it was':'they were'} skipped. Everything else syncs.</span><button class="btn small" data-a="menu">Details</button></div>`;
+  return h}
+/* More: storage bar, protection, Recently deleted, unreadable items */
+async function safeCard(){await SPACE.check();const p=SPACE.pct(),bin=await BIN.all(),bn=bin.filter(r=>r.s!=='photos').length,bad=await BADF.map(),bk=Object.entries(bad);
+  return `<div class="card"><b>Data safety on this device</b>
+   <div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap"><span class="grow">Storage used by the app</span><b>${SPACE.q?p+'%':'?'}</b></div>
+   <div class="prog spacebar${p>=80?' full':''}" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="Storage used"><i style="width:${Math.max(2,p)}%"></i></div>
+   <div class="muted">${SPACE.q?`${mb(SPACE.u)} of the ${mb(SPACE.q)} this browser lets the app use. `:''}${p>=80?'<b>Almost full.</b> Remove old inspections from this device below, empty Recently deleted, or delete photos and videos from the phone.':'You get a warning on the home screen at 80%, and a red one at 90%.'}</div>
+   <div style="margin-top:6px">${PERSIST.state==='yes'?'&#9989; <b>Protected.</b> The browser will not clear the app\'s saved work when the device is low on space.'
+     :PERSIST.state==='no'?'&#9888;&#65039; <b>Not protected.</b> When the device is low on space, the browser may clear the app\'s saved work. Install the app (Chrome menu &#8942;, Add to Home screen or Install app) and open it from that icon, then tap Check again.<div class="row" style="margin-top:6px"><button class="btn small" data-a="persistchk">Check again</button></div>'
+     :'Protection status is not available in this browser.'}</div>
+   ${DRIVEQ.get()?`<div style="margin-top:8px"><b>Google Drive</b></div><div class="prog spacebar${DRIVEQ.pct()>=80?' full':''}" aria-label="Google Drive used"><i style="width:${Math.max(2,DRIVEQ.pct())}%"></i></div>
+     <div class="muted">${DRIVEQ.text()} Checked ${agoText(DRIVEQ.get().t)}. You get a warning on the home screen at 80%, a red one at 90%, and one when it will be full within 2 months.</div>`:Sync.on()||OG.on()||DBK.on()?'<div class="muted" style="margin-top:8px">Google Drive space is checked after the next sync.</div>':''}
+   <button class="btn block" data-a="bin" style="margin-top:8px">&#128465;&#65039; Recently deleted (${bn})</button>
+   ${bk.length?`<details style="margin-top:6px" open><summary style="font-weight:600;cursor:pointer">Items in Google Drive that could not be read (${bk.length})</summary>
+     <div class="muted">The copy in Google Drive is damaged or incomplete, so sync skipped it and kept going. Your copy on this device is not touched. If the item is fine on another device, change anything in it there and the good copy replaces the damaged one.</div>
+     ${bk.map(([k,v])=>`<div class="muted" style="border-top:1px solid var(--line);padding:4px 0">${esc(BIN.KIND[k.replace(/^o\//,'').split('/')[0]]||k.split('/')[0])} ${esc(k.split('/').pop())} · ${esc(v.why||'')} · ${whenText(v.t)}</div>`).join('')}
+     <button class="btn small" data-a="badfclr">Try them again</button></details>`:''}</div>`}
+/* Recently deleted */
+async function vBin(){const all=(await BIN.all()).sort((a,b)=>b.t-a.t),L=all.filter(r=>r.s!=='photos'),ph=all.filter(r=>r.s==='photos');
+  const sz=ph.reduce((a,r)=>a+((r.rec&&r.rec.blob&&r.rec.blob.size)||0),0),left=r=>Math.max(0,BIN.DAYS-Math.floor((Date.now()-r.t)/864e5));
+  return topbar('Recently deleted')+`<main>
+   <div class="muted">Things deleted on this device, or on another device and then synced here, are kept here for ${BIN.DAYS} days with their photos. Restoring one puts it back on every device.</div>
+   ${L.length?`<div class="list">${L.map(r=>`<div class="li" style="cursor:default"><div class="grow"><div class="t">${esc(BIN.KIND[r.s]||r.s)}: ${esc(BIN.name(r))}</div><div class="muted">Deleted ${whenText(r.t)}${r.by==='sync'?' on another device':''} · ${left(r)} day${left(r)===1?'':'s'} left</div></div>
+     <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn small primary" data-a="binrest" data-id="${esc(r.id)}">Restore</button><button class="btn small" data-a="bindrop" data-id="${esc(r.id)}" aria-label="Delete for good">&#10005;</button></div></div>`).join('')}</div>`
+     :'<div class="empty">Nothing deleted in the last 30 days.</div>'}
+   ${ph.length?`<div class="muted">Also kept: ${ph.length} removed photo${ph.length===1?'':'s'} (${mb(sz)}). They come back when you restore their inspection or an earlier version of it (inspection, History).</div>`:''}
+   ${all.length?'<button class="btn danger" data-a="binempty">Empty now (frees space)</button>':''}</main>`}
+/* An inspection's earlier versions, from the restore points */
+async function vIHist(){const i=S.insp,cur=JSON.stringify(i.sections)+JSON.stringify(i.info);const seen=new Set([cur]),rows=[];
+  for(const r of await SNAP.list()){const v=(r.inspections||[]).find(x=>x.id===i.id);if(!v)continue;const k=JSON.stringify(v.sections)+JSON.stringify(v.info);if(seen.has(k))continue;seen.add(k);rows.push({r,v})}
+  const nNow=inspPhotoIds(i).size,keys=new Set(await photoKeysAll()),binK=new Set((await BIN.all()).filter(x=>x.s==='photos').map(x=>x.rid));
+  return topbar('History',i.info.address||'')+`<main>
+   <div class="muted">Earlier saved versions of this inspection on this device. A version is kept every ${BK.mins()} minutes while you work (about the last ${Math.round(BK.mins()*12/60)||1} hours), plus one a day for a week. Restoring one saves the current version first, so you can undo.</div>
+   ${rows.length?`<div class="list">${rows.map(({r,v})=>{const st=stats(v),ids=[...inspPhotoIds(v)],n=ids.length,gone=ids.filter(p=>!keys.has(p)&&!binK.has(p)).length,d=n-nNow;
+     return `<div class="li" style="cursor:default"><div class="grow"><div class="t">${whenText(r.t)}</div><div class="muted">${st.done} of ${st.total} items done · ${n} photo${n===1?'':'s'}${d?` (${d>0?d+' more':-d+' fewer'} than now)`:''}${gone?` · ${gone} photo${gone===1?' is':'s are'} gone for good`:''}${r.why?' · '+esc(r.why):''}</div></div>
+       <button class="btn small" data-a="ihrest" data-id="${esc(r.id)}">Restore</button></div>`}).join('')}</div>`
+     :'<div class="empty">No earlier versions yet. One is saved after your next change.</div>'}</main>`}
 async function vMenu(){return topbar('More')+`<main>
   <div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
   <button class="btn block" data-a="o-admin">&#128200; Analytics</button>
@@ -2569,6 +2711,7 @@ async function vMenu(){return topbar('More')+`<main>
   <div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
   ${await rptSetCard()}
+  ${await safeCard()}
   ${Sync.on()?await spaceCard():''}
   ${await bkCard()}
   <label class="btn block" for="importFile">Open an inspection or backup file</label><input type="file" id="importFile" accept=".json,application/json" hidden>
@@ -2772,7 +2915,7 @@ function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
 /* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
 async function putO(s,r){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(s==='jobs')try{jLog(await DB.get('jobs',r.id),r,WHO())}catch(e){}await DB.put(s,r);OS.soon()}
 async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
-  await OS.tomb(s,id);await DB.del(s,id,true);OS.soon()}
+  await OS.tomb(s,id);await DB.del(s,id,true,true);OS.soon()}
 /* Who is using this device: office staff ("This is me" under Office staff) or an inspector ("This is me" under Inspectors) */
 const WHO=()=>{const s=(OFF.staff||[]).find(x=>x.id===localGet('mestaff'));if(s)return s.name||'Office staff';const i=localGet('myinsp')&&typeof inspById==='function'&&inspById(localGet('myinsp'));return i?(i.name||'Inspector'):'Unnamed device'};
 /* Change log: each saved change to a job, time off or pickup is written into the record (j.log) as {t, by, w:[lines]}; deleted ones go to OFF.dellog */
@@ -2888,10 +3031,12 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     for(const s of OSTORES){const loc=new Map();for(const r of await DB.all(s)){if(s==='settings'&&r.id!=='office')continue;loc.set(r.id,r._u||1)}
       const pre='o/'+s+'/',ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(pre))ids.add(n.slice(pre.length));
       for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get('o/'+key),ru=rf?rf.u:undefined,dt=T[key];
-        if(dt&&dt>=Math.max(lu||0,ru||0)){if(lu!==undefined){await DB.del(s,id,true);this.changed=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
+        if(dt&&dt>=Math.max(lu||0,ru||0)){if(lu!==undefined){await DB.del(s,id,true,s!=='settings');this.changed=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(async()=>{const r=await DB.get(s,id);if(r)await this.up('o/'+key,r,String(r._u||1),rf&&rf.fid)});
-        else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{const rec=await this.down(rf.fid);const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;
-          rec._u=ru;await DB.put(s,rec,true);this.changed=true;if(s==='settings')loadOff(rec)})}}
+        else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{let rec;try{rec=await this.down(rf.fid)}catch(e){if(!(e instanceof SyntaxError))throw e;if(await BADF.add('o/'+key,'damaged or cut off'))this.badNew=(this.badNew||0)+1;return}
+          if(!recOK(s,rec,id)){if(await BADF.add('o/'+key,'not a complete record'))this.badNew=(this.badNew||0)+1;return}
+          const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;
+          rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings')loadOff(rec)})}}
     let i=0;await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(i<jobs.length)await jobs[i++]()}));
     if(dirty||(!tf&&Object.keys(T).length))await this.up('o/deleted.json',T,String(Date.now()),tf&&tf.fid);
     await DB.put('settings',{id:'_otomb',map:T},true)},
@@ -2900,10 +3045,11 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     if(!NET.ok('office')){this.wifi=true;this.show();return}
     if(SGUARD.paused()){this.err=SGUARD.msg;this.show();return}
     if(!SGUARD.ok('office'))return;
-    this.busy=true;this.changed=false;this.show();
+    this.busy=true;this.changed=false;this.badNew=0;this.show();
     try{await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
     catch(e){this.err=e.message||String(e);if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
     finally{this.busy=false;this.show()}
+    if(this.badNew)toast(`${this.badNew} office item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`);
     try{if(await ESIGN.poll())this.changed=true}catch(e){}
     if(this.changed){const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
       if(!busy&&['sched','crm','home','offset','pricing','admin','quotes','qtrack','expenses'].includes(S.view))rerender()}
@@ -4438,6 +4584,9 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);
   const all=await DB.all('jobs');
   if(clashes(j,all).length&&!(await ask('This inspector is already busy or off at that time. Book it anyway?','Book anyway',false)))return false;
   {const t=tightGaps(j,all);if(t.length&&!(await ask('Tight schedule. '+t.map(gapText).join(' ')+' Book it anyway?','Book anyway',false)))return false}
+  if(!pk&&j.status!=='cancelled'){const na=normAddr(j.address),old=all.find(x=>x.id===j.id);
+    if(na&&(!old||old.date!==j.date||normAddr(old.address)!==na)){const same=all.filter(x=>x.id!==j.id&&x.status!=='cancelled'&&!isPick(x)&&!isOff(x)&&x.date===j.date&&normAddr(x.address)===na);
+      if(same.length&&!(await ask(`${addrOf(j)} is already booked that day${same[0].start?' at '+same.map(x=>t12(x.start)).join(', '):''}${(same[0].client||{}).name?' for '+same[0].client.name:''}. Book another job there anyway?`,'Book anyway',false)))return false}}
   if(!pk){
     if(j.address&&!has(j.miles)&&OFF.mapsKey&&navigator.onLine)await fillMiles(true);
     await upsertContact('clients','clientId',j.client);await upsertContact('realtors','realtorId',j.realtor);
@@ -4975,7 +5124,7 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
-const VIEWS={docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,reports:vReports};Object.assign(VIEWS,OVIEWS);
+const VIEWS={bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,reports:vReports};Object.assign(VIEWS,OVIEWS);
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
 /* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
@@ -5678,12 +5827,84 @@ async function exportWord(insp){
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
   await saveBlob(name,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 }
-async function backupBlob(){
-  const ins=await DB.all('inspections'),tpls=await DB.all('templates'),photos={};
-  for(const p of await DB.all('photos'))photos[p.id]=await photoOut(p);
+/* ---------- Backup files, version 2 (Jacob 2026-12-16) ----------
+   Line 1: the data (inspections, templates, settings, office). Then one line per photo. Last line: {"end":1,"photos":N}.
+   Built in pieces, so a big backup never has to fit in memory as one string, and read back line by line.
+   The end line shows a cut-off file before anything is restored. photos: 'inline' (in this file), 'folder' (photos/<id>.json
+   beside it, PC backup folder) or 'none' (Drive backup: photos are already in Google Drive through sync). Version 1 files still open. */
+async function photoKeysAll(){if(!DB.db)return [...DB.mem.photos.keys()].map(String);return ((await DB.run('photos','readonly',o=>o.getAllKeys()))||[]).map(String)}
+const phLine=async(id,r)=>{const o=await photoOut(r);return JSON.stringify(typeof o==='string'?{p:id,d:o}:{p:id,d:o.d,o:o.o,m:o.m})};
+const phRec=async(id,v)=>{if(typeof v==='string')v={d:v};return v.o?{id,blob:await dataURLToBlob(v.d),orig:await dataURLToBlob(v.o),marks:v.m}:{id,blob:await dataURLToBlob(v.d)}};
+async function backupBlob(photos=true){const ins=await DB.all('inspections'),tpls=await DB.all('templates');
   const settings=[];for(const id of ['report','fieldopts','palette','office','cmtlib']){const r=await DB.get('settings',id);if(r)settings.push(r)}
-  const office={clients:await DB.all('clients'),realtors:await DB.all('realtors'),jobs:await DB.all('jobs'),quotes:await DB.all('quotes'),expenses:await DB.all('expenses'),receipts:await DB.all('receipts')};
-  return new Blob([JSON.stringify({format:'field-inspector/backup',version:1,exportedAt:new Date().toISOString(),templates:tpls,inspections:ins,settings,office,photos})],{type:'application/json'})}
+  const office={};for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])office[k]=await DB.all(k);
+  const ids=await photoKeysAll();
+  let parts=[JSON.stringify({format:'field-inspector/backup',version:2,exportedAt:new Date().toISOString(),photos:photos===true?'inline':photos||'none',photoIds:ids,templates:tpls,inspections:ins,settings,office})+'\n'],n=0,sz=0;
+  if(photos===true)for(const id of ids){const r=await DB.get('photos',id);if(!r||!r.blob)continue;const l=await phLine(id,r)+'\n';parts.push(l);n++;sz+=l.length;
+    if(sz>8e6){parts=[new Blob(parts)];sz=0}}
+  parts.push(JSON.stringify({end:1,photos:n})+'\n');return new Blob(parts,{type:'application/json'})}
+async function photoBytes(){let t=0;for(const id of await photoKeysAll()){const r=await DB.get('photos',id);if(r){t+=(r.blob&&r.blob.size||0)+(r.orig&&r.orig.size||0)}}return t}
+async function exportAll(){let ph=true;const by=await photoBytes(),est=by*1.37;
+  if(est>350*1048576){const c=await pick('Backup file',`With all photos this file is about ${mb(est)}. A file that big is slow to save and to copy.\n\nData only is small and keeps every inspection, template, job and client. Photos are also kept in Google Drive when sync is on.`,[['data','Data only (small)','primary'],['all',`Include photos (${mb(est)})`,''],['','Cancel','']]);
+    if(!c)return;ph=c==='all'}
+  toast('Making backup…');await saveBlob(`field-inspector-backup ${today()}${ph?'':' data'}.json`,await backupBlob(ph),'application/json');localSet('lastbackup',String(Date.now()))}
+/* Lines of a file, without reading it into memory in one piece */
+async function* fileLines(f){const rd=f.stream().pipeThrough(new TextDecoderStream()).getReader();let pend=[];
+  for(;;){const {value,done}=await rd.read();if(done)break;let s=value,i;
+    while((i=s.indexOf('\n'))>=0){pend.push(s.slice(0,i));const l=pend.join('');pend=[];if(l.trim())yield l;s=s.slice(i+1)}
+    if(s)pend.push(s)}
+  const l=pend.join('');if(l.trim())yield l}
+async function firstLine(f){for await(const l of fileLines(f))return l;return ''}
+/* Photo sources for a restore: each(fn) calls fn(id,record) for every photo */
+function phFromV1(d){const E=Object.entries(d.photos||{});return {n:E.length,async each(fn){for(const [id,v] of E)await fn(id,await phRec(id,v))}}}
+async function phFromFile(f){let n=0,end=null,first=true;
+  for await(const l of fileLines(f)){if(first){first=false;continue}let v;try{v=JSON.parse(l)}catch(e){throw new Error('This backup file is damaged (a photo line could not be read). Nothing was changed.')}
+    if(v.end){end=v;continue}if(end||!v.p)throw new Error('This backup file is damaged. Nothing was changed.');n++}
+  if(!end)throw new Error('This backup file is not complete. It was probably cut off while saving or copying. Nothing was changed.');
+  if(end.photos!==n)throw new Error(`This backup file is missing photos (${n} of ${end.photos}). Nothing was changed.`);
+  return {n,async each(fn){let first=true;for await(const l of fileLines(f)){if(first){first=false;continue}const v=JSON.parse(l);if(v.end)break;await fn(v.p,await phRec(v.p,v))}}}}
+const bkPhName=id=>String(id).replace(/[^\w.-]/g,'_')+'.json';
+async function phFromFolder(dir,ids){let ph=null;try{ph=await dir.getDirectoryHandle('photos')}catch(e){}
+  const have=new Map();if(ph)for await(const [n,e] of ph.entries())if(e.kind==='file')have.set(n,e);
+  const L=(ids||[]).filter(id=>have.has(bkPhName(id)));
+  return {n:L.length,missing:(ids||[]).length-L.length,async each(fn){for(const id of L){let v;try{v=JSON.parse(await (await have.get(bkPhName(id)).getFile()).text())}catch(e){continue}await fn(id,await phRec(id,v))}}}}
+const BK_KINDS=[['inspections','inspections'],['templates','templates'],['jobs','jobs'],['clients','clients'],['realtors','agents'],['quotes','quotes'],['expenses','expenses'],['receipts','receipts']];
+const BK_SET=['report','fieldopts','palette','office','cmtlib'];
+const stampOf=r=>(r&&(r._u||r.updatedAt))||0;
+/* Shows what's in a backup, then restores it the way you pick. A restore point is saved first. Nothing on this device is deleted. */
+async function restoreFlow(d,src){
+  if(!d||typeof d!=='object'||!Array.isArray(d.inspections||[])||!Array.isArray(d.templates||[]))throw new Error('This backup file is damaged. Nothing was changed.');
+  const listOf=k=>((k==='inspections'||k==='templates')?d[k]:(d.office||{})[k])||[];
+  const lines=[];let total=0;
+  for(const [k,lab] of BK_KINDS){const L=listOf(k).filter(r=>recOK(k,r));if(!L.length)continue;total+=L.length;let add=0,nw=0,old=0;
+    for(const r of L){const ex=await DB.get(k,r.id);if(!ex)add++;else if(stampOf(r)>stampOf(ex))nw++;else if(stampOf(r)<stampOf(ex))old++}
+    lines.push(`• ${L.length} ${lab}: ${[add&&add+' not on this device',nw&&nw+' newer than yours',old&&old+' older than yours'].filter(Boolean).join(', ')||'same as yours'}`)}
+  const bad=BK_KINDS.reduce((a,[k])=>a+listOf(k).filter(r=>!recOK(k,r)).length,0);
+  let phNote=src.n?`• ${src.n} photos`:'';
+  if(d.photos==='none'||(!src.n&&(d.photoIds||[]).length)){const keys=new Set(await photoKeysAll()),miss=(d.photoIds||[]).filter(id=>!keys.has(String(id))).length;phNote=`• Photos are not in this file${miss?` (${miss} not on this device; they come back from Google Drive when sync is on)`:''}`}
+  if(src.missing)phNote+=`\n• ${src.missing} photos are missing from the backup folder`;
+  const when=d.exportedAt?new Date(d.exportedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'unknown date';
+  const c=await pick('Restore backup',`Backup made ${when}.\n\n${lines.join('\n')}${phNote?'\n'+phNote:''}${bad?`\n• ${bad} damaged records will be skipped`:''}\n\nA restore point is saved first, so you can undo. Nothing on this device is deleted. What you restore also goes to your other devices.`,
+    [['newer','Add missing + newer copies (recommended)','primary'],['missing','Add only what\'s missing',''],['replace','Replace with the backup\'s copies','danger'],['','Cancel','']]);
+  if(!c)return false;
+  if(c==='replace'&&!(await ask('Replace your copies with the ones in the backup, even where yours are newer?','Replace')))return false;
+  toast('Restoring…');await saveInsp();try{await SNAP.take('Before restoring a backup')}catch(e){}
+  const want=(r,ex)=>!ex||c==='replace'||(c==='newer'&&stampOf(r)>stampOf(ex));
+  let nph=0;await src.each(async(id,rec)=>{if(c!=='replace'&&await DB.get('photos',id))return;await DB.put('photos',rec);nph++;const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}});
+  const cnt={};let office=false;
+  for(const st of d.settings||[])if(st&&BK_SET.includes(st.id)&&want(st,await DB.get('settings',st.id))){await DB.put('settings',st);if(st.id==='office'){loadOff(st);office=true}}
+  for(const [k] of BK_KINDS)for(const r of listOf(k)){if(!recOK(k,r))continue;if(!want(r,await DB.get(k,r.id)))continue;await DB.put(k,r);cnt[k]=(cnt[k]||0)+1;if(OSTORES.includes(k))office=true}
+  if(office)OS.soon();
+  const said=BK_KINDS.filter(([k])=>cnt[k]).map(([k,lab])=>cnt[k]+' '+(cnt[k]===1?lab.replace(/s$/,''):lab));if(nph)said.push(nph+(nph===1?' photo':' photos'));
+  await pick('Backup restored',said.length?'Restored '+said.join(', ')+'.\n\nThe app reloads now.':'Nothing needed restoring. This device already had everything in the backup.',[['ok','OK','primary']]);
+  if(said.length)location.reload();return true}
+/* PC: restore from the backup folder (data file + photos folder) */
+async function restoreFromFolder(h){const files=[];for await(const [n,e] of h.entries())if(e.kind==='file'&&/^field-inspector-backup (latest|\d{4}-\d{2}-\d{2})\.json$/.test(n))files.push(n);
+  if(!files.length)throw new Error('No Field Inspector backup in that folder.');files.sort().reverse();
+  let name=files[0];if(files.length>1){name=await pick('Which backup?','Pick the backup to restore.',[...files.slice(0,8).map(n=>[n,n.replace('field-inspector-backup ','').replace('.json','').replace('latest','Latest'),'']),['','Cancel','']]);if(!name)return}
+  const f=await (await h.getFileHandle(name)).getFile();let d;try{d=JSON.parse(await firstLine(f))}catch(e){throw new Error('That backup file is damaged. Nothing was changed.')}
+  let src=phFromV1(d);if(d.version===2){src=await phFromFile(f);if(d.photos==='folder')src=await phFromFolder(h,d.photoIds)}
+  await restoreFlow(d,src)}
 /* ---------- PDF report: a print layout that mirrors the Word report; the phone/PC print screen saves it as PDF (works offline) ---------- */
 async function coverHTML(inf,coverPid,D,{sample}={}){let h='';
   for(const x of cvOf(D)){if(!x.on)continue;const st=`text-align:${x.align};margin-top:${CVGAP[x.gap]?.in||0}in`;
@@ -5845,7 +6066,6 @@ function sigPad(){const cv=document.getElementById('agsig');if(!cv||cv._on)retur
   cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);last=pt(e);x.beginPath();x.arc(last[0],last[1],1.1,0,7);x.fillStyle='#0b1d30';x.fill();cv._ink=true});
   cv.addEventListener('pointermove',e=>{if(!last)return;const q=pt(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(q[0],q[1]);x.stroke();last=q});
   const up=()=>last=null;cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)}
-async function exportAll(){toast('Making backup…');await saveBlob(`field-inspector-backup ${today()}.json`,await backupBlob(),'application/json');localSet('lastbackup',String(Date.now()))}
 /* ---------- Backups ----------
    Phone: a reminder on the home screen when there are changes not backed up for a day, with one-tap backup.
    PC (Chrome/Edge): pick a folder once and a dated backup is written there automatically each day (keeps the last 14). */
@@ -5861,7 +6081,12 @@ const BK={
   /* Phone reminder to save a backup file */
   async due(){const l=this.last();return Date.now()-l>=this.remH()*3600e3&&(await this.lastChange())>Math.max(l,1)},
   async choose(){const h=await showDirectoryPicker({id:'fi-backups',mode:'readwrite'});await DB.put('settings',{id:'_bkdir',h},true);localSet('bkpaused','');await this.write(h);return h},
-  async write(h){const blob=await backupBlob();const put=async n=>{const f=await h.getFileHandle(n,{create:true});const w=await f.createWritable();await w.write(blob);await w.close()};
+  async write(h){const ph=await h.getDirectoryHandle('photos',{create:true}),have=new Set();for await(const [n,e] of ph.entries())if(e.kind==='file')have.add(n);
+    const idx=(await DB.get('settings','_bkph'))||{id:'_bkph',map:{}};let k=0;
+    for(const id of await photoKeysAll()){const r=await DB.get('photos',id);if(!r||!r.blob)continue;const u=String(r._u||1),fn=bkPhName(id);if(have.has(fn)&&idx.map[id]===u)continue;
+      const f=await ph.getFileHandle(fn,{create:true}),w=await f.createWritable();await w.write(await phLine(id,r));await w.close();idx.map[id]=u;if(++k%25===0)await DB.put('settings',idx,true)}
+    if(k)await DB.put('settings',idx,true);
+    const blob=await backupBlob('folder');const put=async n=>{const f=await h.getFileHandle(n,{create:true});const w=await f.createWritable();await w.write(blob);await w.close()};
     const name='field-inspector-backup latest.json';await put(name);
     if(localGet('bkday')!==today()){await put(`field-inspector-backup ${today()}.json`);localSet('bkday',today())}
     localSet('lastbackup',String(Date.now()));
@@ -5918,7 +6143,7 @@ const DBK={
     if(ex){await this.api('upload/drive/v3/files/'+ex.id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:blob});return}
     const B='fi'+uid();const body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name,parents:[fid]})}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n`,blob,`\r\n--${B}--`]);
     await this.api('upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body})},
-  async run(){const fid=await this.folder(),list=await this.files(fid),blob=await backupBlob();
+  async run(){const fid=await this.folder(),list=await this.files(fid),blob=await backupBlob('none');
     await this.put(fid,list,'field-inspector-backup latest.json',blob);
     if(localGet('gbday')!==today()){await this.put(fid,list,`field-inspector-backup ${today()}.json`,blob);localSet('gbday',today())}
     const old=list.map(x=>x.name).filter(n=>/^field-inspector-backup \d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
@@ -6096,7 +6321,7 @@ function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<butto
   else{l=Date.now()-last<3600e3&&!wt?'ok':'warn';w='Synced '+agoText(last)+wt}
   return `<button type="button" data-a="${on2?'o-sync':'syncnow'}" aria-label="Sync status: ${esc(w)}"><span class="bkdot ${l}"></span><span><b>Sync</b>${esc(w)}</span></button>`}
 async function bkStatusRefresh(){const els=document.querySelectorAll('[data-bkst]');if(!els.length)return;const h=await bkStatus();for(const el of els)el.innerHTML=h}
-const bkTick=async()=>{await Promise.all([BK.auto(),SNAP.auto(),DBK.auto()]);bkStatusRefresh()};
+const bkTick=async()=>{await Promise.all([BK.auto(),SNAP.auto(),DBK.auto(),DRIVEQ.check()]);SPACE.check();bkStatusRefresh()};
 const agoText=t=>{if(!t)return 'never';const m=Math.floor((Date.now()-t)/60e3);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d===1?'yesterday':d+' days ago'};
 const whenText=t=>{const d=new Date(t),n=new Date();const tm=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(d.toDateString()===n.toDateString())return 'Today '+tm;const y=new Date(n-86400e3);if(d.toDateString()===y.toDateString())return 'Yesterday '+tm;return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+' '+tm};
 async function backupBanner(){if(EMBEDDED)return '';
@@ -6162,23 +6387,20 @@ async function tplImport(d,putPhotos){const mine=(await DB.all('templates')).fil
   toast(`Copied ${chosen.length} template${chosen.length===1?'':'s'}${pick.lib&&d.cmtlib?' and the comment library':''}`);
   S.stack=[];S.view='home';go('templates')}
 async function importFile(f){
-  let d;try{d=JSON.parse(await f.text())}catch(e){toast('That file is not an inspection file.');return}
+  let d;try{d=JSON.parse(await firstLine(f))}catch(e){toast('That file is damaged, cut off, or not a Field Inspector file. Nothing was changed.');return}
+  if(!d||typeof d!=='object'){toast('That file is not a Field Inspector file.');return}
   const putPhotos=async ph=>{for(const [id,v] of Object.entries(ph||{})){
     const rec=typeof v==='string'?{id,blob:await dataURLToBlob(v)}:{id,blob:await dataURLToBlob(v.d),orig:v.o?await dataURLToBlob(v.o):undefined,marks:v.m};
     await DB.put('photos',rec);const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}}};
   if(d.format==='field-inspector/templates'){await tplImport(d,putPhotos);return}
   if(d.format==='field-inspector/inspection'&&d.handoff&&d.inspection){await hoImport({...d,putPhotos});S.stack=[];S.view='home';render();return}
   if(d.format==='field-inspector/inspection'){
+    if(!recOK('inspections',d.inspection)||d.inspection.id==null){toast('That inspection file is damaged. Nothing was changed.');return}
     const ex=await DB.get('inspections',d.inspection.id);
     if(ex&&ex.updatedAt>d.inspection.updatedAt&&!(await ask('This device has a newer copy of this inspection. Replace it with the file?','Replace')))return;
     await putPhotos(d.photos);await DB.put('inspections',d.inspection);toast(ex?'Inspection updated':'Inspection added');
   }else if(d.format==='field-inspector/backup'){
-    await putPhotos(d.photos);let n=0;
-    for(const t of d.templates||[])await DB.put('templates',t);
-    for(const st of d.settings||[])if(['report','fieldopts','palette','office','cmtlib'].includes(st.id)){await DB.put('settings',st);if(st.id==='office')loadOff(st)}
-    for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const r of (d.office&&d.office[k])||[]){const ex=await DB.get(k,r.id);if(!ex||(ex._u||0)<=(r._u||0))await DB.put(k,r)}
-    for(const i of d.inspections||[]){const ex=await DB.get('inspections',i.id);if(!ex||ex.updatedAt<=i.updatedAt){await DB.put('inspections',i);n++}}
-    toast(`Backup restored: ${n} inspection${n===1?'':'s'}`);
+    try{await restoreFlow(d,d.version===2?await phFromFile(f):phFromV1(d))}catch(e){await pick('Backup not restored',e.message||String(e),[['ok','OK','primary']])}return
   }else{toast('That file is not an inspection file.');return}
   S.stack=[];S.view='home';render();
 }
@@ -6193,6 +6415,10 @@ $app.addEventListener('click',async e=>{
     const t=await DB.get('templates',document.getElementById('n_tpl').value);
     const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());
     if(!info.address){toast('Enter the property address first');document.getElementById('i_address').focus();return}
+    if(DB.failed){toast('This device is not saving right now. Close the app fully and open it again.');return}
+    {const na=normAddr(info.address),same=(await DB.all('inspections')).filter(x=>!x.example&&!x.conflictOf&&normAddr((x.info||{}).address)===na&&((x.info||{}).date===info.date||Date.now()-(x.createdAt||x.updatedAt||0)<60*864e5)).sort((a,b)=>b.updatedAt-a.updatedAt);
+     if(same.length){const x=same[0];const c=await pick('Already started?',`There is already an inspection for ${x.info.address}${x.info.date?' on '+fmtDate(x.info.date):''}${x.info.client?' ('+x.info.client+')':''}.`,[['open','Open that one','primary'],['new','Start a new one anyway',''],['','Cancel','']]);
+       if(c==='open'){S.insp=x;S.stack=[{view:'home',sec:0}];S.view='insp';render();break}if(c!=='new')break}}
     if(info.inspector)localSet('inspector',info.inspector);
     const pk=await askSecs(t,info);if(!pk)break;if(pk.foundation&&!info.foundation)info.foundation=pk.foundation;
     S.insp={id:uid(),dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),
@@ -6478,9 +6704,22 @@ $app.addEventListener('click',async e=>{
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
   case 'delpinnew':await delPinNew();render();break;
   case 'delpinchg':{const v=await pinAsk('Enter the current delete PIN','','Next');if(v===null)break;if(await delHash(v)!==REP.delPin){toast('Wrong PIN. Nothing changed.');break}await delPinNew('Choose the new delete PIN');render();break}
-  case 'delinsp':if(await ask(Sync.on()?'Delete this inspection and its photos from every device and Google Drive? This cannot be undone.':'Delete this inspection and its photos from this device? This cannot be undone.')&&await delPinCheck()){const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==S.insp.id)for(const p of inspPhotoIds(x))used.add(p);
+  case 'delinsp':if(await ask(Sync.on()?'Delete this inspection and its photos from every device and Google Drive? You can bring it back for 30 days from More, Recently deleted.':'Delete this inspection and its photos from this device? You can bring it back for 30 days from More, Recently deleted.')&&await delPinCheck()){const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==S.insp.id)for(const p of inspPhotoIds(x))used.add(p);
     for(const p of inspPhotoIds(S.insp))if(!used.has(p))await DB.del('photos',p);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
+  case 'bin':go('bin');break;
+  case 'binrest':try{const {r,ph}=await BIN.restore(b.dataset.id);toast(`${BIN.KIND[r.s]||'Item'} restored${ph&&ph.back?` with ${ph.back} photo${ph.back===1?'':'s'}`:''}${ph&&ph.gone?`. ${ph.gone} photo${ph.gone===1?' was':'s were'} gone for good`:''}`);await rerender()}catch(e){toast(e.message)}break;
+  case 'bindrop':if(await ask('Delete this for good? It cannot be brought back after this.','Delete for good')){const k=b.dataset.id,r=await BIN.get(k);await BIN.drop(k);if(r&&r.s==='inspections')for(const p of inspPhotoIds(r.rec))if(!(await DB.get('photos',p)))await BIN.drop('photos/'+p);await rerender()}break;
+  case 'binempty':if(await ask('Empty Recently deleted? Everything in it, photos included, is deleted for good.','Empty')){await BIN.purge(true);toast('Emptied');await rerender()}break;
+  case 'persistchk':{const st=await PERSIST.check();toast(st==='yes'?'Protected. The browser will keep the app\'s saved work.':'Still not protected. Install the app and open it from its icon, then try again.');await rerender();break}
+  case 'persistx':localSet('persistx',String(Date.now()+7*864e5));await rerender();break;
+  case 'badfclr':await BADF.edit(m=>{for(const k of Object.keys(m))delete m[k]});toast('Trying again…');Sync.soon(500);if(OG.on())OS.soon(800);await rerender();break;
+  case 'ihist':await saveInsp();try{await SNAP.auto(true)}catch(e){}go('ihist');break;
+  case 'ihrest':{const r=await DB.get('settings',b.dataset.id),v=r&&(r.inspections||[]).find(x=>x.id===S.insp.id);if(!v){toast('That version is gone');break}
+    if(!(await ask(`Go back to the version from ${whenText(r.t)}? The current version is saved first, so you can undo this.`,'Restore',false)))break;
+    await saveInsp();await SNAP.take('Before going back to '+whenText(r.t));const x=JSON.parse(JSON.stringify(v)),ph=await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);S.insp=x;
+    toast(`Restored the version from ${whenText(r.t)}${ph.back?`, with ${ph.back} photo${ph.back===1?'':'s'} put back`:''}${ph.gone?`. ${ph.gone} photo${ph.gone===1?' is':'s are'} gone for good`:''}`);back();break}
+  case 'bkrestore':try{const h=await showDirectoryPicker({id:'fi-backups',mode:'read'});await restoreFromFolder(h)}catch(e){if(e.name!=='AbortError')await pick('Backup not restored',e.message||String(e),[['ok','OK','primary']])}break;
   case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);S.openCmt=null;go('tpl');break;
   case 'tplshare':await tplShare();break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
@@ -6593,7 +6832,7 @@ $app.addEventListener('click',async e=>{
     const c=JSON.parse(JSON.stringify(m));for(const k of ['sections','design','overview','labels'])if(c[k]!==undefined)S.tpl[k]=c[k];else delete S.tpl[k];await rerender();toast('Reset to the master. Tap Save template to keep it.');break}
   case 'edcol':localSet('edcol',b.dataset.v);render();break;
   case 'tpldup':{const c=JSON.parse(JSON.stringify(S.tpl));c.id=uid();c.name=S.tpl.name+' (copy)';await DB.put('templates',c);S.tpl=c;render();toast('Copy created');break}
-  case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected.`)){await DB.del('templates',S.tpl.id);back()}break}
+  case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected. You can bring it back for 30 days from More, Recently deleted.`)){await DB.del('templates',S.tpl.id);back()}break}
   }
 });
 $app.addEventListener('mousedown',e=>{if(e.target.closest('[data-rte]'))e.preventDefault()});
@@ -6737,7 +6976,7 @@ async function addBuiltinRefs(){
 /* Test inspection (Jacob 2026-12-09): a throwaway inspection built from the template as it is right now, filled with sample data.
    Never saved: saveInsp skips it, its photos are tracked and deleted when the next one opens or the app starts. */
 function tstTrack(id){try{const L=JSON.parse(localGet('tstph')||'[]');L.push(id);localSet('tstph',JSON.stringify(L))}catch(e){}}
-async function tstClean(){let L=[];try{L=JSON.parse(localGet('tstph')||'[]')}catch(e){}for(const id of L)await DB.del('photos',id).catch(()=>{});localSet('tstph','[]')}
+async function tstClean(){let L=[];try{L=JSON.parse(localGet('tstph')||'[]')}catch(e){}for(const id of L)await DB.del('photos',id,false,false).catch(()=>{});localSet('tstph','[]')}
 async function openTestInsp(tpl){await tstClean();const {insp}=await exampleInsp(tpl);if(insp.cover)tstTrack(insp.cover);insp.id='tst-'+uid();insp.test=true;delete insp.example;
   insp.info.address='Test inspection';insp.info.city='Sample data, not saved';S.insp=insp;S.sec=0;go('insp')}
 async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
@@ -6749,7 +6988,7 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
   const insp={id:'exr-'+uid(),example:true,_tpl:t,templateName:t.name,library:t.sections,cover:pid,
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
     sections,createdAt:Date.now(),updatedAt:Date.now()};
-  return {insp,done:()=>{if(pid)setTimeout(()=>DB.del('photos',pid).catch(()=>{}),15000)}}}
+  return {insp,done:()=>{if(pid)setTimeout(()=>DB.del('photos',pid,false,false).catch(()=>{}),15000)}}}
 async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){const hq=headPids(s,DD);n+=[hq.l,hq.c,hq.r].filter(Boolean).length;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
   n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;WP.open(n);
   try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}}
@@ -6782,6 +7021,9 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
 (async()=>{
   await pinGate();
   await DB.open();
+  if(DB.failed)SAVEERR.bar();
+  PERSIST.check().then(()=>{if(S.view==='home'&&PERSIST.state==='no')rerender()});SPACE.check().then(()=>{if(S.view==='home'&&SPACE.pct()>=80)rerender()});
+  try{await checkData()}catch(e){console.warn('checkData',e)}BIN.purge().catch(()=>{});
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
   try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}
   try{const of=await DB.get('settings','office');if(of)loadOff(of)}catch(e){}

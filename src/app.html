@@ -390,6 +390,22 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 }
 .undobar{display:flex;gap:14px;align-items:center;padding:8px 8px 8px 16px}
 .undobar button{font:inherit;font-weight:700;background:transparent;color:var(--accent-ink,#fff);border:2px solid currentColor;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;color:inherit}
+/* Touch screens (phone, Surface): every tap target at least 44 px (Jacob 2026-12-16). Small photo-corner buttons keep their
+   look but get a bigger invisible tap area. Mouse-only PCs keep the compact sizes. */
+@media (any-pointer:coarse){
+ .qchip{min-height:44px;padding:8px 14px;font-size:14px}
+ .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+ .stylebtn{min-height:44px;padding:8px 12px}
+ .pkplus{min-height:44px;min-width:44px}
+ .chip{min-height:44px}
+ select{min-height:44px}
+ main button:not([class]){min-height:44px}
+ input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:none}
+ .seg button{min-height:44px}
+ .mini{width:36px;height:36px}
+ .mini::before,.hpb::before,.mv::before{content:"";position:absolute;inset:-8px}
+ .linkbtn{position:relative;padding:10px 0}
+}
 </style>
 
 <div id="app"></div>
