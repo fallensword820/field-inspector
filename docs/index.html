@@ -12,7 +12,7 @@
 :root{
   --bg:#eef1f4; --surface:#ffffff; --surface-2:#f6f8fa; --line:#d5dbe2;
   --ink:#1b2530; --ink-2:#55626f; --accent:#1f5fa8; --accent-ink:#ffffff;
-  --ok:#2e7d4f; --ok-bg:#e3f2e9; --warn:#a86a00; --warn-bg:#fff1d6;
+  --ok:#246b41; --ok-bg:#e3f2e9; --warn:#875300; --warn-bg:#fff1d6;
   --bad:#b3261e; --bad-bg:#fbe4e2; --na:#5f6b77; --na-bg:#e6eaee;
   --bar:#16324f; --bar-ink:#f2f6fa;
   --c-red:#c00000; --c-darkred:#7b1a12; --c-orange:#c55a11; --c-gold:#9c6500; --c-green:#2e7d4f; --c-teal:#00796b; --c-blue:#1f5fa8; --c-navy:#1a2f6b; --c-purple:#6a3fa0; --c-brown:#6d4c41; --c-gray:#666666;
@@ -415,6 +415,18 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
  .mini::before,.hpb::before,.mv::before{content:"";position:absolute;inset:-8px}
  .linkbtn{position:relative;padding:10px 0}
 }
+/* Usability 5-10 (Jacob 2026-12-16) */
+.kbonly{display:none}@media (hover:hover) and (pointer:fine){.kbonly{display:block}}
+.toast{box-shadow:0 4px 16px #0004;line-height:1.35;text-align:center}
+.toast.tok{border-left:6px solid var(--ok)}
+.toast.tbad{background:var(--bad);color:#fff}
+#busy{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 45%,transparent)}
+.busybox{display:flex;gap:12px;align-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-weight:600;box-shadow:0 6px 24px #0003}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+:root[data-hc]{--bg:#ffffff;--surface:#ffffff;--surface-2:#f1f3f5;--line:#4d5863;--ink:#000000;--ink-2:#1d2731;--na:#26313b;--na-bg:#e4e8ec;--warn:#6b4200;--ok:#1b5733;--bad:#9c1c15;--accent:#0f4c92}
+:root[data-hc] :is(.card,.btn,.chip,.qchip,.li,input,select,textarea,.hgrp,.banner,.secnavb){border-width:2px}
+:root[data-hc] .muted{font-weight:500}
 </style>
 
 <div id="app"></div>
@@ -430,7 +442,7 @@ const themeCols=()=>{const t=uiTheme(),p=THEMES.find(x=>x[0]===t);if(p)return {a
 const SELSTY=[['box','Check boxes','A box beside every comment, checked when picked'],['ring','Check + ring','A check mark and a thick ring around it'],['dim','Fade the rest','Check + ring, and the comments you did not pick fade out'],['bar','Thin bar (old)','A thin blue bar on the left, as before']];
 const selSty=()=>{const v=(()=>{try{return localStorage.getItem('fi_'+'selsty')}catch(e){return null}})();return SELSTY.some(x=>x[0]===v)?v:'box'};
 const cmtTrue=()=>{try{return localStorage.getItem('fi_'+'cmttrue')!=='0'}catch(e){return true}};
-const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute('data-cmtc',cmtTrue()?'true':'soft');r.setAttribute('data-selsty',selSty());if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m);
+const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute('data-cmtc',cmtTrue()?'true':'soft');r.setAttribute('data-selsty',selSty());if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m==='outdoor'?'light':m);r.toggleAttribute('data-hc',m==='outdoor');
   const {a,b}=themeCols(),da=mixC(a,'#ffffff',.38),db=mixC(a,'#000000',.78),dk=`--accent:${da};--accent-ink:#0b1622;--bar:${db}`;
   let el=document.getElementById('uitheme');if(!el){el=document.createElement('style');el.id='uitheme';document.head.appendChild(el)}
   el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}`;
@@ -1097,6 +1109,51 @@ const UNDO={t:null,pend:null,
     this.show(this.ACTS[p.a],async()=>{const x=JSON.parse(p.json);await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);if(S.insp&&S.insp.id===x.id)S.insp=x;await rerender()})},
   /* A deleted record went to Recently deleted: offer to bring it back */
   binned(k,s){if(this.skip||s==='photos')return;clearTimeout(this.bt);this.bt=setTimeout(()=>this.show(`${BIN.KIND[s]||'Item'} deleted`,async()=>{await BIN.restore(k);await rerender()}),300)}};
+/* ---------- Usability 5-10 (Jacob 2026-12-16) ---------- */
+/* 6. Google errors in plain words. The status stays in brackets (" 404" is also checked by the sync code). */
+function gPlain(status,m,why){const t=String(m||'')+' '+String(why||'');let p;
+  if(status===429||/rateLimit|userRateLimit|quotaExceeded.*rate/i.test(t))p='Google is busy right now. The app tries again in a few minutes.';
+  else if(/storageQuotaExceeded|storage quota|exceeded your storage/i.test(t))p='Google Drive is full. Free up space in Drive or buy more Google storage.';
+  else if(status===403)p='Google did not allow that for this account. Check you are signed in with the right Google account.';
+  else if(status===404||status===410)p='That file or calendar is no longer in Google. It may have been deleted.';
+  else if(status>=500)p='Google is having a problem right now. The app tries again shortly.';
+  else if(status===400)p='Google did not accept the request'+(m?': '+m:'.');
+  else p='Google error'+(m?': '+m:'');
+  return `${p} (Google ${status})`}
+/* 6. Anything that fails without its own message gets a short plain one; at most one every 10 seconds */
+let lastErrToast=0;
+function errPlain(e){const m=(e&&(e.message||e.name))||String(e||'');
+  if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))return 'No connection. Your work is saved on this device. This step needs signal, so try it again when you have signal.';
+  if(e&&e.name==='QuotaExceededError')return 'This device is out of space for the app.';
+  return 'Something went wrong ('+m.slice(0,120)+'). Your saved work is safe. Try again.'}
+if(!EMBEDDED){addEventListener('unhandledrejection',ev=>{const e=ev.reason;if(!e||e.name==='AbortError'||e.auth||e.guard||e.bad||SAVEERR.on)return;console.warn('unhandled',e);if(Date.now()-lastErrToast<10000)return;lastErrToast=Date.now();toast(errPlain(e))});
+  addEventListener('error',ev=>{if(!ev.error||Date.now()-lastErrToast<10000)return;console.warn('error',ev.error);lastErrToast=Date.now();toast(errPlain(ev.error))})}
+/* 10. Loading spinner: shows only when something takes longer than a quarter second */
+const BUSY={n:0,t:null,
+  on(msg){this.n++;clearTimeout(this.t);this.t=setTimeout(()=>{let el=document.getElementById('busy');if(!el){el=document.createElement('div');el.id='busy';el.setAttribute('role','status');el.setAttribute('aria-live','polite');document.body.appendChild(el)}
+    el.innerHTML=`<div class="busybox"><span class="spin" aria-hidden="true"></span><span>${esc(msg||'Loading…')}</span></div>`},250)},
+  off(){this.n=Math.max(0,this.n-1);if(!this.n){clearTimeout(this.t);const el=document.getElementById('busy');if(el)el.remove()}},
+  async wrap(msg,fn){this.on(msg);try{return await fn()}finally{this.off()}}};
+/* 8. Save button pinned at the bottom of editing screens that have one (template, contact) */
+function saveBar(){const g=GUARD[S.view];if(!g||!g.save||S.view==='agree'||document.querySelector('#app .stickybar'))return;
+  const act=typeof g.save==='function'?g.save():g.save,orig=document.querySelector(`#app [data-a="${act}"]`);if(!orig)return;
+  const nav=document.createElement('nav');nav.className='stickybar savebar';nav.innerHTML=`<button type="button" class="btn primary">${esc(orig.textContent.trim()||'Save')}</button>`;
+  nav.firstChild.onclick=()=>orig.click();$app.appendChild(nav)}
+/* 5. Keyboard shortcuts on a PC */
+const KEYS=[['Ctrl + S','Save the screen you are on'],['Esc','Close a box, or go back'],['Ctrl + F  or  /','Search on this screen'],['Alt + → / Alt + ←','Next / previous section (in an inspection)'],['Alt + ↓ / Alt + ↑','Next / previous item in a section'],['?','Show these shortcuts']];
+function showKeys(){pick('Keyboard shortcuts',KEYS.map(([k,d])=>k+':  '+d).join('\n'),[['ok','OK','primary']])}
+if(!EMBEDDED)document.addEventListener('keydown',e=>{const tg=e.target||{},typing=/INPUT|TEXTAREA|SELECT/.test(tg.tagName||'')||tg.isContentEditable,ctrl=e.ctrlKey||e.metaKey,k=(e.key||'').toLowerCase();
+  if(e.key==='Escape'){const ov=[...document.querySelectorAll('.overlay')].pop();if(ov){const c=ov.querySelector('[data-x=""],[data-x="0"],[data-x="ok"]');if(c)c.click();else ov.remove();e.preventDefault();return}
+    if(typing){tg.blur();return}const bk=document.querySelector('#app .top [data-a="back"]');if(bk){e.preventDefault();bk.click()}return}
+  if(document.querySelector('.overlay'))return;
+  if(ctrl&&k==='s'){e.preventDefault();tg.blur&&tg.blur();const g=GUARD[S.view],act=g&&g.save&&(typeof g.save==='function'?g.save():g.save),b=act&&document.querySelector(`#app [data-a="${act}"]`);
+    if(b){b.click();return}if(S.insp&&['insp','sec','info'].includes(S.view)){saveInsp().then(()=>toast('Saved'));return}toast('This screen saves by itself');return}
+  if((ctrl&&k==='f')||(!typing&&!ctrl&&e.key==='/')){const q=document.querySelector('#app input[type=search]');if(q){e.preventDefault();q.focus();q.select()}return}
+  if(typing||ctrl)return;
+  if(e.altKey&&S.view==='sec'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();const b=document.querySelector(`#app .stickybar [data-a="${e.key==='ArrowRight'?'next':'prev'}"]`);if(b&&!b.disabled)b.click();return}
+  if(e.altKey&&S.view==='sec'&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();const L=[...document.querySelectorAll('#app .card.item')],top=90;
+    const t=e.key==='ArrowDown'?L.find(c=>c.getBoundingClientRect().top>top+8):L.filter(c=>c.getBoundingClientRect().top<top-8).pop();if(t){t.scrollIntoView({block:'start'});scrollBy(0,-top)}return}
+  if(e.key==='?'){e.preventDefault();showKeys()}});
 const badFile=(key,why)=>Object.assign(new Error('Could not read '+key),{bad:1,key,why});
 /* A record from Drive or a file must at least be an object with the right id */
 function recOK(s,r,id){if(!r||typeof r!=='object'||Array.isArray(r))return false;if(id!==undefined&&String(r.id)!==String(id))return false;
@@ -1254,7 +1311,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     const r=await gFetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
     if(r.status===401){localSet('gtok','');throw Object.assign(new Error('Google sign-in expired'),{auth:1})}
     if(r.status===404&&o.method==='DELETE')return r;
-    if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`Google Drive error ${r.status}${m?': '+m:''}`)}
+    if(!r.ok){let m='',why='';try{const er=(await r.json()).error||{};m=er.message||'';why=((er.errors||[])[0]||{}).reason||''}catch(e){}throw new Error(gPlain(r.status,m,why))}
     return r},
   list(){return driveIdx(p=>this.api(p),'_gidx',n=>!n.startsWith('o/'))},
   async up(name,blob,props,fid){const B='fi'+uid();const meta=fid?{appProperties:props}:{name,parents:['appDataFolder'],appProperties:props};
@@ -1544,7 +1601,13 @@ async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp
   try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
   UNDO.saved()}
 
-function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+/* Short message at the bottom. Success gets a check mark, problems are red; longer messages stay longer; screen readers read them. */
+function toast(msg){msg=String(msg==null?'':msg);if(/Failed to fetch|NetworkError|Load failed/i.test(msg))msg='No connection. Your work is saved on this device. This step needs signal, so try it again when you have signal.';
+  const bad=/^(could not|couldn't|can't|cannot|failed|not saved|backup failed|something went wrong)|google (error|did not|is having)|no connection|out of space/i.test(msg);
+  const ok=!bad&&/^(saved|added|deleted|removed|restored|copied|sent|backed up|backup (saved|restored)|emailed|booked|done|undone|updated|set as|logo added|header photo set|cover photo set|inspection (added|updated|deleted|restored)|file ready|emptied|protected|template|job saved)/i.test(msg);
+  document.querySelectorAll('.toast:not(.undobar)').forEach(x=>x.remove());
+  const t=document.createElement('div');t.className='toast'+(ok?' tok':bad?' tbad':'');t.setAttribute('role',bad?'alert':'status');t.textContent=(ok?'✓ ':'')+msg;document.body.appendChild(t);
+  setTimeout(()=>t.remove(),Math.min(8000,Math.max(2600,1000+msg.length*45)))}
 function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
   const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><div style="white-space:pre-line">${esc(msg)}</div><div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow ${danger?'danger':'primary'}" data-x="1">${esc(ok)}</button></div></div>`;
@@ -1576,7 +1639,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.457","t":1797462483528};
+const APP_BUILD={"v":"1.463","t":1797464583092};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2718,6 +2781,7 @@ async function vIHist(){const i=S.insp,cur=JSON.stringify(i.sections)+JSON.strin
      :'<div class="empty">No earlier versions yet. One is saved after your next change.</div>'}</main>`}
 async function vMenu(){return topbar('More')+`<main>
   <div class="card"><b>Text size on this device</b><div class="seg" role="group" aria-label="Text size">${TSIZE.opts.map(([v,l])=>`<button type="button" class="${TSIZE.get()===v?'on':''}" data-a="tsize" data-v="${v}" aria-pressed="${TSIZE.get()===v}">${l}</button>`).join('')}</div><div class="muted">Makes all text and buttons in the app bigger. Each phone and computer has its own setting. Report text size is in Report settings.</div></div>
+  <button class="btn block kbonly" data-a="keys">&#9000;&#65039; Keyboard shortcuts</button>
   <div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
   <button class="btn block" data-a="o-admin">&#128200; Analytics</button>
   <button class="btn block" data-a="o-books">&#128210; Bookkeeping and taxes (year-end package, unpaid, 1099s, sales tax)</button>
@@ -2749,7 +2813,7 @@ async function vMenu(){return topbar('More')+`<main>
    <div class="chips" style="margin-top:6px"><button type="button" class="chip on" aria-pressed="true" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: picked comment</button><button type="button" class="chip" aria-pressed="false" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: not picked</button></div></div>
   ${SYNC_MENU||Sync.on()?`<button class="btn block" data-a="sync">Sync phone and PC (Google Drive)${Sync.on()?' · On':''}</button>`:''}
   <div class="card"><b>App colors</b><div class="muted">Changes the app's colors on this device. Reports are not affected.</div>
-   <div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button type="button" class="${uiMode()===k?'on':''}" data-a="uimode" data-v="${k}">${l}</button>`).join('')}</div>
+   <div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark'],['outdoor','Outdoor']].map(([k,l])=>`<button type="button" class="${uiMode()===k?'on':''}" data-a="uimode" data-v="${k}">${l}</button>`).join('')}</div><div class="muted">Outdoor: black text on white with darker lines and bolder borders, easier to read in bright sunlight.</div>
    <div class="muted">Auto follows your phone or PC's dark mode setting.</div>
    <b style="margin-top:8px;font-size:14px">Comment and label colors in dark mode</b>
    <div class="seg"><button type="button" class="${cmtTrue()?'on':''}" data-a="cmtc" data-v="1">Same as the report</button><button type="button" class="${cmtTrue()?'':'on'}" data-a="cmtc" data-v="0">Softened for dark</button></div>
@@ -3038,7 +3102,7 @@ const OG={
     if(o.soft&&(r.status===404||r.status===410))return r;
     if(!r.ok){let m='',why='';try{const er=(await r.json()).error||{};m=er.message||'';why=((er.errors||[])[0]||{}).reason||''}catch(e){}
       const what=(/calendar\/v3\/users\/me\/calendarList/.test(url)?'calendar colors':/\/acl/.test(url)?'calendar sharing':/\/events/.test(url)?'calendar event':/calendar\/v3\/calendars/.test(url)?'calendar':/upload\/drive/.test(url)?'Drive upload':'Drive')+' '+(o.method||'GET');
-      console.warn('Google error',r.status,what,m,why,url);throw new Error(`Google error ${r.status} (${what})${m?': '+m:''}${why&&why!==m?' ['+why+']':''}`)}
+      console.warn('Google error',r.status,what,m,why,url);throw new Error(gPlain(r.status,m,why).replace(/\)$/,', '+what+')'))}
     return r},
   label(){if(EMBEDDED)return 'Preview · saved in this preview only';if(!this.on())return 'Not connected to Google · saved on this device';if(SGUARD.paused())return SGUARD.msg;if(OS.busy)return 'Syncing with Google…';if(OS.wifi&&!NET.ok('office'))return 'Waiting for Wi-Fi to sync';
     if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return 'Google sign-in needed · tap ⟳';if(OS.err)return 'Sync problem · tap ⟳ to retry';
@@ -3454,6 +3518,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   <div class="card"><b>Inspection and agreement</b>
    ${(REP.agreements||[]).length&&!(j.agree&&j.agree.at)?`<div class="f fld"><span>Agreement to sign</span>${agChips(agIdsForJob(j),'o-jag')}<div class="muted">${j.agreeIds&&j.agreeIds.length?'Picked by hand. <button type="button" class="linkbtn" data-a="o-jagauto">Pick by service again</button>':'Picked from the services on this job.'}</div></div>`:''}
    <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
+   ${!(j.agree&&j.agree.at)&&ESIGN.waiting(j.id)?`<div class="muted"><span class="pill warn">Waiting for signal</span> The agreement emails to ${esc(((j.client||{}).email||'').trim())} by itself when this device has signal.</div>`:''}
    ${!(j.agree&&j.agree.at)&&j.esign?`<div class="muted">Signing link emailed to ${esc(j.esign.to)} ${esc(new Date(j.esign.sentAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}. Waiting for the client to sign.</div>`:''}
    ${j.agree&&j.agree.remote?'<div class="muted">Signed by email link. The signed copy is in the inspection and was emailed to the client and to the company account.</div>':''}
    ${j.agree&&j.agree.at?`<div class="row" style="flex-wrap:wrap">${j.agreeDoc&&j.agreeDoc.pdf?`<a class="btn grow" style="text-decoration:none;text-align:center" href="${esc(j.agreeDoc.pdf)}" target="_blank" rel="noopener">&#128196; Open signed PDF (Google Drive)</a>`:''}${EMBEDDED?'':'<button class="btn grow" data-a="o-agpdf">&#11015; Save signed PDF</button>'}</div>`:''}
@@ -4646,7 +4711,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);
   await putO('jobs',j);if(j.insp)localSet('lastinsp',j.insp);S.jobDirty=false;S.jobNew=false;
   if(j.fromQuote)try{await quoteBooked(j)}catch(e){console.warn('quote',e)}
   {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){
-    if(c.practice!==false)toast('Practice mode: the agreement was not emailed');else try{await ESIGN.send(j);await putO('jobs',j);toast('Agreement emailed to '+j.client.email.trim())}catch(e){toast('Agreement not sent: '+e.message)}}}
+    if(c.practice!==false)toast('Practice mode: the agreement was not emailed');else try{const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Agreement emailed to '+j.client.email.trim())}else toast('No signal. The agreement is saved and emails by itself when signal returns.')}catch(e){toast('Agreement not sent: '+e.message)}}}
   if(j.fromReq&&!j.reqMarked){j.reqMarked=true;await putO('jobs',j);WREQ.mark(j.fromReq,'booked',j.id).catch(()=>{})}
   if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed'}
   OS.soon(800);return true}
@@ -4859,7 +4924,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-gstest':try{await saveOff();const r=await ESIGN.call({action:'ping'});toast('Email signing works. Emails go out from '+(r.account||'the company account'))}catch(err){toast(err.message)}break;
   case 'o-esend':{if(S.jobDirty&&!(await saveJob()))break;const to=((j.client||{}).email||'').trim();if(!/^\S+@\S+\.\S+$/.test(to)){toast('Add the client\'s email first');break}
     if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
-    try{toast('Sending…');await ESIGN.send(j);await putO('jobs',j);toast('Sent. The job updates when the client signs.');await rerender()}catch(err){toast(err.message)}break}
+    try{toast('Sending…');const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Sent. The job updates when the client signs.')}else toast('No signal. Saved: it emails by itself when signal returns.');await rerender()}catch(err){toast(err.message)}break}
   case 'o-echeck':try{const n=await ESIGN.poll(true);if(!n)toast('Not signed yet');await rerender()}catch(err){toast(err.message)}break;
   case 'o-mtest':{const v=(document.getElementById('mtest').value||'').trim();if(!v){toast('Type an address to test');break}
     try{await saveOff();const r=await driveMiles(v);toast(`${r.miles} miles, about ${durText(r.mins)}. Travel fee ${money(travelFee(r.miles))}.`)}catch(err){toast(err.message)}break}
@@ -4957,6 +5022,18 @@ const ESIGN={busy:false,last:0,
     try{j=await r.json()}catch(e){throw new Error('The signing script did not answer. Check it is deployed as a Web app with access for Anyone.')}
     if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
   pending:async()=>(await DB.all('jobs')).filter(j=>j.esign&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'),
+  /* No signal: the agreement waits on this device (localStorage esq) and goes out by itself when signal returns */
+  wq(){try{return JSON.parse(localGet('esq')||'{}')}catch(e){return {}}},
+  waiting(id){return !!this.wq()[id]},
+  hold(j){const q=this.wq();q[j.id]=Date.now();localSet('esq',JSON.stringify(q))},
+  drop(id){const q=this.wq();delete q[id];localSet('esq',JSON.stringify(q))},
+  async sendOrHold(j){if(!navigator.onLine){this.hold(j);return 'queued'}
+    try{await this.send(j);this.drop(j.id);return 'sent'}catch(e){if(!navigator.onLine||/Failed to fetch|NetworkError|Load failed|Could not reach/i.test(e.message)){this.hold(j);return 'queued'}throw e}},
+  async flushWait(){if(EMBEDDED||!navigator.onLine||this.flushing)return 0;const q=this.wq(),ids=Object.keys(q);if(!ids.length)return 0;this.flushing=true;let n=0;
+    try{for(const id of ids){const j=await DB.get('jobs',id),to=((j&&j.client||{}).email||'').trim();
+      if(!j||j.status==='cancelled'||(j.agree&&j.agree.at)||(j.esign&&j.esign.sentAt>q[id])||!/^\S+@\S+\.\S+$/.test(to)){this.drop(id);continue}
+      try{await this.send(j);await putO('jobs',j);this.drop(id);n++;if(S.job&&S.job.id===id&&!S.jobDirty)S.job=j}catch(e){console.warn('agreement wait',e);if(!navigator.onLine)break}}}finally{this.flushing=false}
+    if(n){toast(n===1?'Signal is back: the waiting agreement was emailed':`Signal is back: ${n} waiting agreements were emailed`);if(['job','sched','home'].includes(S.view))rerender()}return n},
   async send(j){const ins=insOf(j),c=j.client||{};
     const text=agreeFill(agText(agIdsForJob(j)),{info:{client:c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
@@ -5183,7 +5260,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq,h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);saveBar()}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -5898,7 +5975,7 @@ async function photoBytes(){let t=0;for(const id of await photoKeysAll()){const 
 async function exportAll(){let ph=true;const by=await photoBytes(),est=by*1.37;
   if(est>350*1048576){const c=await pick('Backup file',`With all photos this file is about ${mb(est)}. A file that big is slow to save and to copy.\n\nData only is small and keeps every inspection, template, job and client. Photos are also kept in Google Drive when sync is on.`,[['data','Data only (small)','primary'],['all',`Include photos (${mb(est)})`,''],['','Cancel','']]);
     if(!c)return;ph=c==='all'}
-  toast('Making backup…');await saveBlob(`field-inspector-backup ${today()}${ph?'':' data'}.json`,await backupBlob(ph),'application/json');localSet('lastbackup',String(Date.now()))}
+  const blob=await BUSY.wrap('Making the backup file…',()=>backupBlob(ph));await saveBlob(`field-inspector-backup ${today()}${ph?'':' data'}.json`,blob,'application/json');localSet('lastbackup',String(Date.now()))}
 /* Lines of a file, without reading it into memory in one piece */
 async function* fileLines(f){const rd=f.stream().pipeThrough(new TextDecoderStream()).getReader();let pend=[];
   for(;;){const {value,done}=await rd.read();if(done)break;let s=value,i;
@@ -5939,13 +6016,14 @@ async function restoreFlow(d,src){
     [['newer','Add missing + newer copies (recommended)','primary'],['missing','Add only what\'s missing',''],['replace','Replace with the backup\'s copies','danger'],['','Cancel','']]);
   if(!c)return false;
   if(c==='replace'&&!(await ask('Replace your copies with the ones in the backup, even where yours are newer?','Replace')))return false;
-  toast('Restoring…');await saveInsp();try{await SNAP.take('Before restoring a backup')}catch(e){}
+  BUSY.on('Restoring the backup…');try{await saveInsp();try{await SNAP.take('Before restoring a backup')}catch(e){}
   const want=(r,ex)=>!ex||c==='replace'||(c==='newer'&&stampOf(r)>stampOf(ex));
   let nph=0;await src.each(async(id,rec)=>{if(c!=='replace'&&await DB.get('photos',id))return;await DB.put('photos',rec);nph++;const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}});
   const cnt={};let office=false;
   for(const st of d.settings||[])if(st&&BK_SET.includes(st.id)&&want(st,await DB.get('settings',st.id))){await DB.put('settings',st);if(st.id==='office'){loadOff(st);office=true}}
   for(const [k] of BK_KINDS)for(const r of listOf(k)){if(!recOK(k,r))continue;if(!want(r,await DB.get(k,r.id)))continue;await DB.put(k,r);cnt[k]=(cnt[k]||0)+1;if(OSTORES.includes(k))office=true}
   if(office)OS.soon();
+  }finally{BUSY.off()}
   const said=BK_KINDS.filter(([k])=>cnt[k]).map(([k,lab])=>cnt[k]+' '+(cnt[k]===1?lab.replace(/s$/,''):lab));if(nph)said.push(nph+(nph===1?' photo':' photos'));
   await pick('Backup restored',said.length?'Restored '+said.join(', ')+'.\n\nThe app reloads now.':'Nothing needed restoring. This device already had everything in the backup.',[['ok','OK','primary']]);
   if(said.length)location.reload();return true}
@@ -6182,7 +6260,7 @@ const DBK={
   async api(path,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in expired'),{auth:1});
     const r=await gFetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
     if(r.status===401){localSet('gbtok','');throw Object.assign(new Error('Google sign-in expired'),{auth:1})}
-    if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`Google Drive error ${r.status}${m?': '+m:''}`)}return r},
+    if(!r.ok){let m='',why='';try{const er=(await r.json()).error||{};m=er.message||'';why=((er.errors||[])[0]||{}).reason||''}catch(e){}throw new Error(gPlain(r.status,m,why))}return r},
   q:s=>encodeURIComponent(s),
   async folder(){let id=localGet('gbfolder');if(id){try{const j=await (await this.api('drive/v3/files/'+id+'?fields=id,trashed')).json();if(!j.trashed)return id}catch(e){if(e.auth)throw e}}
     const j=await (await this.api('drive/v3/files?fields=files(id)&q='+this.q(`name='${this.FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`))).json();
@@ -6253,11 +6331,13 @@ const RPT={ROOT:'Field Inspector Reports',busy:false,
     await DB.del('settings',`_rpq-${iid}-${pid}`,true);return rec},
   async remove(i,pid){const L=this.list(i),x=L.find(y=>y.id===pid);
     await DB.del('settings',`_rpq-${i.id}-${pid}`,true);
-    if(x&&x.fid){if(!navigator.onLine||!this.token())throw new Error('Needs signal and Google sign-in to remove it from Drive.');
-      await DBK.api('drive/v3/files/'+x.fid,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})}
+    if(x&&x.fid){if(!navigator.onLine||!this.token())await DB.put('settings',{id:'_rpdel-'+x.fid,fid:x.fid,at:Date.now()},true);
+      else await this.trash(x.fid)}
     i.pdfs=L.filter(y=>y.id!==pid);delete i.finalPdf;i.updatedAt=Date.now();await DB.put('inspections',i)},
+  trash(fid){return DBK.api('drive/v3/files/'+fid,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})},
   async flush(){if(this.busy||EMBEDDED||!navigator.onLine||!this.token())return 0;this.busy=true;let n=0;
-    try{for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-')){try{await this.send(r.iid,r.pid);n++}catch(e){console.warn('report upload',e);if(e.auth)break}}}finally{this.busy=false}
+    try{for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpdel-')){try{await this.trash(r.fid);await DB.del('settings',r.id,true)}catch(e){console.warn('report remove',e);if(e.auth)break;if(/404|not found/i.test(e.message))await DB.del('settings',r.id,true)}}
+    for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-')){try{await this.send(r.iid,r.pid);n++}catch(e){console.warn('report upload',e);if(e.auth)break}}}finally{this.busy=false}
     if(n&&['insp','home','reports'].includes(S.view))rerender();return n},
   /* Past reports: every PDF the app put in Drive, newest first. A search looks in the file name and the words inside the PDF. iid = one inspection's PDFs. */
   async find(q,iid){q=String(q||'').trim();let s=`appProperties has { key='fi' and value='report' } and trashed=false`;
@@ -6486,12 +6566,12 @@ $app.addEventListener('click',async e=>{
   case 'archone':{await saveInsp();if(Sync.on()&&Sync.waiting){toast('Sending to Google first…');await Sync.run()}
     try{const w=await ARCH.why(S.insp);if(w){toast(w);break}if(!(await ask('Remove this inspection and its photos from this device? It stays in Google Drive, and you can download it again from the home screen.','Remove',false)))break;
       await ARCH.put(S.insp);S.insp=null;S.stack=[];S.view='home';render();toast('Removed from this device. It is still in Google Drive.')}catch(e){toast(e.message)}break}
-  case 'unarch':{if(!navigator.onLine){toast('Needs signal to download');break}if(!Sync.on()){toast('Turn on inspection sync first');break}toast('Downloading from Google Drive…');
-    const id=b.dataset.id;const i=await ARCH.fetch(id);if(i){S.insp=i;go('insp')}else{toast(Sync.state==='auth'?'Sign in to Google first (tap ⟳), then try again':'Could not download it. Try again with better signal.');await rerender()}break}
+  case 'unarch':{if(!navigator.onLine){toast('Needs signal to download');break}if(!Sync.on()){toast('Turn on inspection sync first');break}
+    const id=b.dataset.id;const i=await BUSY.wrap('Downloading from Google Drive…',()=>ARCH.fetch(id));if(i){S.insp=i;go('insp')}else{toast(Sync.state==='auth'?'Sign in to Google first (tap ⟳), then try again':'Could not download it. Try again with better signal.');await rerender()}break}
   case 'rptadd':if(S.insp)await RPT.pick(S.insp);break;
   case 'rptrep':if(S.insp)await RPT.pick(S.insp,b.dataset.pid);break;
   case 'rptdel':{const x=RPT.list(S.insp).find(y=>y.id===b.dataset.pid);if(!(await ask(`Remove "${(x&&x.label)||'this PDF'}" from this inspection?${x&&x.fid?' It moves to the Google Drive trash, where it can be brought back for 30 days.':''}`,'Remove')))break;
-    try{await RPT.remove(S.insp,b.dataset.pid);toast('Removed')}catch(e){toast(e.message)}await rerender();break}
+    try{await RPT.remove(S.insp,b.dataset.pid);toast(navigator.onLine&&RPT.token()?'Removed':'Removed. Google Drive is updated when signal returns.')}catch(e){toast(e.message)}await rerender();break}
   case 'rptarch':await RPT.choose(b.dataset.id);break;
   case 'rptretry':{if(!navigator.onLine){toast('Still no signal');break}if(!RPT.token()){toast('Sign in to Google first (tap the sync light)');break}toast('Sending…');const n=await RPT.flush();toast(n?'Saved in Google Drive':'Not sent yet. Try again in a moment.');await rerender();break}
   case 'rptopen':RPT.open(b.dataset.fid,b.dataset.link);break;
@@ -6760,6 +6840,7 @@ $app.addEventListener('click',async e=>{
   case 'templates':go('templates');break;
   case 'bin':go('bin');break;
   case 'tsize':TSIZE.set(b.dataset.v);await rerender();break;
+  case 'keys':showKeys();break;
   case 'secjump':await saveInsp();S.sec=+b.dataset.ix;window.scrollTo(0,0);await rerender();break;
   case 'binrest':try{const {r,ph}=await BIN.restore(b.dataset.id);toast(`${BIN.KIND[r.s]||'Item'} restored${ph&&ph.back?` with ${ph.back} photo${ph.back===1?'':'s'}`:''}${ph&&ph.gone?`. ${ph.gone} photo${ph.gone===1?' was':'s were'} gone for good`:''}`);await rerender()}catch(e){toast(e.message)}break;
   case 'bindrop':if(await ask('Delete this for good? It cannot be brought back after this.','Delete for good')){const k=b.dataset.id,r=await BIN.get(k);await BIN.drop(k);if(r&&r.s==='inspections')for(const p of inspPhotoIds(r.rec))if(!(await DB.get('photos',p)))await BIN.drop('photos/'+p);await rerender()}break;
@@ -7097,7 +7178,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
   render();
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
-  addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
+  addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));addEventListener('online',()=>setTimeout(()=>ESIGN.flushWait(),5000));setTimeout(()=>ESIGN.flushWait(),9000);setInterval(()=>ESIGN.flushWait(),180000);setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
   if(!EMBEDDED){setTimeout(bkTick,4000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})
     if(OG.on()){Sync.loadGIS().catch(()=>{});OS.run()}setInterval(()=>OS.run(),120000);setInterval(()=>{if(!OG.on())ESIGN.poll().then(n=>{if(n&&['sched','home'].includes(S.view))rerender()}).catch(()=>{})},120000);addEventListener('online',()=>OS.soon(1500));addEventListener('offline',()=>OS.show());
