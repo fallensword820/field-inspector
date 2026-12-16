@@ -46,3 +46,6 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request
   return r||net;}))});
 `);
 console.log('beta built',V);
+
+// Signing page clients open from the agreement email (on the app's own address)
+fs.mkdirSync('docs/beta/sign',{recursive:true});fs.copyFileSync('src/sign.html','docs/beta/sign/index.html');

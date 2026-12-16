@@ -3279,6 +3279,7 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
    <div class="row"><button class="btn grow" data-a="o-gscopy">Copy setup script</button><button class="btn" data-a="o-gsdl">Save as file</button></div>
    ${o('signUrl','Web app URL','url','https://script.google.com/macros/s/…/exec','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <button class="btn" data-a="o-gstest">Test</button>
+   <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;font-weight:600"><input type="checkbox" data-signpage ${OFF.signPage?'checked':''} style="width:auto;flex:none;margin-top:3px"><span>Signing page on the app's own address<br><span class="muted" style="font-weight:400">Clients sign at ${esc((esPage()||'https://fieldinspector-daa5b.web.app/sign/').replace(/^https:\/\//,''))} instead of a script.google.com page with Google's grey warning bar. Your signing script still keeps the agreement, makes the PDF and emails the copies. Needs the newest signing script: tap Copy setup script and deploy a new version first.</span></span></label>
    <details data-det="es-mail" ${OPEN.has('es-mail')?'open':''}><summary style="font-weight:600;cursor:pointer;margin-top:8px">Email to clients</summary>
     <div class="muted">The email clients get with the signing link. A short, personal note from the company Gmail is the least likely to land in spam.</div>
     <label class="f">Subject<input type="text" data-off="esMail.subj" value="${esc(esMail().subj)}"></label><label class="f">Message<textarea data-off="esMail.body" rows="11">${esc(esMail().body)}</textarea></label>
@@ -4260,6 +4261,7 @@ $app.addEventListener('change',async e=>{const t=e.target;if(t.dataset.qr!==unde
     if(p.length===1){a[p[0]]=t.checked;if(p[0]==='on'&&t.checked&&!a.key)a.key=wrKey()}else{a[p[0]]={...(a[p[0]]||{}),[p[1]]:t.checked};if(p[1]==='on'&&t.checked)a[p[0]].since=Date.now()}
     await saveOff();await rerender();if(p[0]==='on'&&t.checked&&AUTO.ready())AUTO.all().catch(()=>{});return}
   if(t.dataset.jnorev!==undefined){if(S.job){S.job.noReview=t.checked;S.jobDirty=true}return}
+  if(t.dataset.signpage!==undefined){OFF.signPage=t.checked;await saveOff();await rerender();return}
   if(t.dataset.wron!==undefined){OFF.webReq={...(OFF.webReq||{}),on:t.checked};if(t.checked&&!OFF.webReq.key)OFF.webReq.key=wrKey();await saveOff();await rerender();if(t.checked)WREQ.poll(true).then(ch=>{if(ch)rerender()});return}
   if(t.dataset.mjobs!==undefined){OFF.mileJobs=t.checked;await saveOff();await rerender()}
   if(t.dataset.mrate!==undefined){(OFF.mileRates=OFF.mileRates||{})[t.dataset.mrate]=t.value===''?'':+t.value;await saveOff();toast('Rate saved')}});
@@ -4592,9 +4594,11 @@ const SIGN_GS=/*SIGN_GS*/'';
 /* The "please sign" email (Jacob 2026-12-16, keep it out of spam). The words are set in Office settings > Email signing > Email to clients;
    the preview runs the very same letter_() from signing.gs that sends it, so what he sees is what the client gets. */
 const esGS=(()=>{let g=null;return()=>{if(g)return g;try{g=new Function('Session',SIGN_GS.replace('__SECRET__','')+';return {letter:letter_,subj:SUBJ0,body:BODY0}')({getEffectiveUser:()=>({getEmail:()=>''})})}catch(e){g={letter:null,subj:'',body:''}}return g}})();
+/* Signing page on the app's own address (docs/sign/, from src/sign.html) instead of script.google.com. Built 2026-12-16 "for later use": off until switched on. */
+const esPage=()=>OFF.signPage&&!EMBEDDED&&location.protocol==='https:'?new URL('sign/',location.href).href:'';
 const esMail=()=>{const m=OFF.esMail||{},g=esGS();return {subj:(m.subj||'').trim()?m.subj:g.subj,body:(m.body||'').trim()?m.body:g.body}};
 function esPrev(){const g=esGS();if(!g.letter)return '<div class="muted">Preview not available here.</div>';const m=esMail(),d=new Date(Date.now()+2*864e5);d.setHours(9,0,0,0);
-  const u=((OFF.signUrl||'').trim()||'https://script.google.com/macros/s/AKfy…/exec')+'?t=Xk7…';
+  const u=OFF.signPage?(esPage()||'https://fieldinspector-daa5b.web.app/sign/')+'#t=Xk7…&s=AKfy…':((OFF.signUrl||'').trim()||'https://script.google.com/macros/s/AKfy…/exec')+'?t=Xk7…';
   const L=g.letter({client:'Pat Client',address:'123 Main St, Anytown',date:`${longDay(ymd(d))} at 9:00 AM`,company:REP.company||REP.inspectorName||'Your Company',inspector:REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body},u);
   return `<div class="eshd"><b>From:</b> ${esc(REP.company||REP.inspectorName||'Your Company')} (the company Gmail)<br><b>To:</b> Pat Client<br><b>Subject:</b> ${esc(L.subject)}</div>${L.html}`}
 const ESIGN={busy:false,last:0,
@@ -4608,7 +4612,7 @@ const ESIGN={busy:false,last:0,
   async send(j){const ins=insOf(j),c=j.client||{};
     const text=agreeFill(agText(agIdsForJob(j)),{info:{client:c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
-    const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,text});
+    const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,page:esPage(),text});
     j.esign={token,to:c.email.trim(),sentAt:Date.now(),url:r.url||''};j.calDirty=true},
   /* Returns how many jobs came back signed */
   async poll(force){if(!this.on()||!navigator.onLine||this.busy)return 0;if(!force&&Date.now()-this.last<60000)return 0;

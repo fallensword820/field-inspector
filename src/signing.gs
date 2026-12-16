@@ -49,10 +49,29 @@ function letter_(b, url) {
   return { subject: subject, text: text, html: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b2530;max-width:560px">' + html + '</div>' };
 }
 
+/* The link in the email. With "Signing page on the app's own address" on, the app sends its page (https://.../sign/) and the
+   client opens that instead of this script's script.google.com page. Both work for the same agreement. */
+function signLink_(page, token) {
+  var own = ScriptApp.getService().getUrl(), id = (String(own).match(/\/s\/([A-Za-z0-9_-]+)\/(?:exec|dev)/) || [])[1];
+  if (id && /^https:\/\/[^\s#?]+\/$/.test(page || '')) return page + '#t=' + token + '&s=' + id;
+  return own + '?t=' + token;
+}
+
 /* Calls from the Field Inspector app */
 function doPost(e) {
   var b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ error: 'bad request' }); }
+  /* From the signing page on the app's own address (src/sign.html). The agreement's long random token is the key here. */
+  if (b.action === 'view') {
+    var v = read_(b.token);
+    if (!v) return out_({ error: 'not found' });
+    var vd = v.data;
+    return out_({ ok: true, company: vd.company || '', address: vd.address || '', date: vd.date || '', client: vd.client || '', phone: vd.phone || '', text: vd.text || '',
+      signed: vd.signedAt ? { name: vd.name, at: when_(vd.signedAt) } : null });
+  }
+  if (b.action === 'sign') {
+    try { return out_({ ok: true, result: sign(b.token, b.name, b.sig) }); } catch (x) { return out_({ error: x.message || 'Something went wrong. Please try again.' }); }
+  }
   if (b.secret !== SECRET) return out_({ error: 'wrong key' });
   if (b.action === 'ping') return out_({ ok: true, account: Session.getEffectiveUser().getEmail() });
   if (b.action === 'send') {
@@ -61,7 +80,7 @@ function doPost(e) {
     if (f && f.data.signedAt) return out_({ error: 'This agreement is already signed.' });
     var d = { job: b.job, to: b.to, client: b.client, address: b.address, date: b.date, company: b.company, phone: b.phone || '', email: b.email || '', text: b.text, sentAt: new Date().toISOString() };
     save_(b.token, d, f);
-    var url = ScriptApp.getService().getUrl() + '?t=' + b.token;
+    var url = signLink_(b.page, b.token);
     var m = letter_(b, url);
     mail_({ to: b.to, replyTo: replyTo_(b.email), subject: m.subject, body: m.text, htmlBody: m.html }, b.company);
     return out_({ ok: true, url: url });

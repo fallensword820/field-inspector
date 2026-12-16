@@ -34,3 +34,6 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request
 console.log('built',V);
 for(const f of ['icon-192.png','icon-512.png'])fs.copyFileSync('assets/'+f,'docs/'+f);
 fs.writeFileSync('docs/.nojekyll','');
+
+// Signing page clients open from the agreement email (on the app's own address)
+fs.mkdirSync('docs/sign',{recursive:true});fs.copyFileSync('src/sign.html','docs/sign/index.html');
