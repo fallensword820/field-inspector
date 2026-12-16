@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 8:54 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 15, 2026, 9:01 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1060,7 +1060,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:this.cid(),scope:'https://www.googleapis.com/auth/drive.appdata',
       callback:x=>x&&x.access_token?res(x):rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed')),
       error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
-      tc.requestAccessToken({prompt:localGet('gsync')==='1'?'':'consent'})});
+      tc.requestAccessToken({prompt:localGet('gsync')==='1'?'select_account':'select_account consent'})});
     localSet('gtok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('gsync','1');this.show('idle','')},
   off(){try{const t=this.token();if(t&&!OG.on()&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}
     clearTimeout(this.timer);localSet('gtok','');localSet('gsync','');if(OG.on())localSet('isync','0');this.show('off','')},
@@ -1359,7 +1359,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.320 test","t":1797386062712};
+const APP_BUILD={"v":"1.321 test","t":1797386467375};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2681,12 +2681,13 @@ const OG={
   acct:()=>localGet('oacct')||'',
   /* The first sign-in on a device asks "is this the company account?" and remembers it. Any other account is turned away after that. */
   async whoIs(t){try{const r=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary?fields=id',{headers:{Authorization:'Bearer '+t}});return String((await r.json()).id||'').toLowerCase()}catch(e){return ''}},
+  /* A tap on Connect / Sign in always shows Google's account chooser, so the right account can be picked (not the device's default) */
   async connect(){if(!Sync.cid())throw new Error('Paste the Google Client ID first.');await Sync.loadGIS();const want=this.acct().toLowerCase();
     const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:this.SCOPES.join(' '),...(want?{login_hint:want}:{}),
       callback:x=>{if(!x||!x.access_token)return rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed'));
         if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(x,...this.SCOPES))return rej(new Error('On the Google screen, tick every box so scheduling, sync and backups can work.'));res(x)},
       error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
-      tc.requestAccessToken({prompt:this.on()?'':'consent'})});
+      tc.requestAccessToken({prompt:this.on()?'select_account':'select_account consent'})});
     const em=await this.whoIs(r.access_token),drop=()=>{try{google.accounts.oauth2.revoke(r.access_token,()=>{})}catch(e){}};
     if(want&&em!==want){drop();throw new Error(`That was ${em||'a different account'}. This device uses the company account ${want}. Tap again and pick that one.`)}
     if(!want){if(!em){drop();throw new Error('Could not check which Google account that was. Try again with better signal.')}
@@ -5723,7 +5724,7 @@ const DBK={
     const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:'https://www.googleapis.com/auth/drive.file',
       callback:x=>x&&x.access_token?res(x):rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed')),
       error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
-      tc.requestAccessToken({prompt:localGet('gbk')==='1'?'':'consent'})});
+      tc.requestAccessToken({prompt:localGet('gbk')==='1'?'select_account':'select_account consent'})});
     localSet('gbtok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('gbk','1')},
   off(){localSet('gbk','');localSet('gbtok','');localSet('gbfolder','')},
   async api(path,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in expired'),{auth:1});
