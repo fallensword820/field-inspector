@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 16, 2026, 3:23 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 16, 2026, 5:07 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -169,7 +169,7 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .rtsum{display:flex;gap:8px;text-align:center}.rtsum>div{flex:1;background:var(--surface-2);border-radius:10px;padding:8px 4px}.rtsum b{display:block;font-size:22px}.rtsum span{font-size:12px;color:var(--ink-2)}
 .rtstop{display:flex;gap:8px;align-items:flex-start}.rtn{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;margin-top:12px}
 .rtleg{font-size:12.5px;color:var(--ink-2);padding:2px 0 2px 34px}
-.ph button.hpb{left:4px;right:auto;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}.ph button.hpb.on{background:#1d7a3a}.ph.inhp{outline:3px solid #1d7a3a;outline-offset:-3px}
+.ph button.hpb{left:4px;right:auto;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}.ph .hpbs{position:absolute;right:4px;bottom:32px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}.ph .hpbs button.hpb{position:static;height:30px;min-width:76px;font-size:12px;background:#1f5fa8}.ph button.hpb.on{background:#1d7a3a}.ph.inhp{outline:3px solid #1d7a3a;outline-offset:-3px}
 .hprow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}.hps{display:flex;flex-direction:column;gap:4px;min-width:0}
 .hpimg{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--na-bg);border:1px solid var(--line)}.hpimg img{width:100%;height:100%;object-fit:cover;display:block}.hpimg.fixed img{object-fit:contain;background:#fff}
 .hpimg .mini{position:absolute;top:4px;right:4px;width:30px;height:30px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:50%;font-size:17px}
@@ -1432,7 +1432,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.436 test","t":1797452620182};
+const APP_BUILD={"v":"1.437 test","t":1797458821217};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1700,7 +1700,7 @@ async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(
     if(tp)return `<div class="hps"><div class="hpimg fixed"><img alt="${l} template image" src="${await photoURL(tp)}"></div><div class="hpl">${l}: always on</div></div>`;
     return `<div class="hps"><button type="button" class="hpimg empty" data-a="hpadd" data-k="${f}"><span>+ Add photo</span></button><div class="hpl">${l}: open spot</div></div>`};
   const n=open.length,ph=[];
-  for(const pid of sp)ph.push(`<div class="ph${used.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${sid}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button>${used.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back with the section photos">&#10003; In header</button>`:n?`<button class="hpb" data-a="hpitem" data-pid="${pid}" aria-label="Put this photo in an open header spot">&#8679; Header</button>`:''}<span class="pen">Mark up</span><button data-a="delphoto" data-item="${sid}" data-pid="${pid}" aria-label="Remove photo">&times;</button><button class="mv" data-a="mvphoto" data-item="${sid}" data-pid="${pid}" aria-label="Move photo to an item">Move</button></div>`);
+  for(const pid of sp)ph.push(`<div class="ph${used.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${sid}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button>${used.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back with the section photos">&#10003; In header</button>`:hpBtns(pid,open)}<span class="pen">Mark up</span><button data-a="delphoto" data-item="${sid}" data-pid="${pid}" aria-label="Remove photo">&times;</button><button class="mv" data-a="mvphoto" data-item="${sid}" data-pid="${pid}" aria-label="Move photo to an item">Move</button></div>`);
   const cnt=sp.filter(p=>!used.has(p)).length;
   return `<details class="card cmts secph" data-det="sp_${s.id}"${OPEN.has('sp_'+s.id)?' open':''}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}</summary>
    <div class="muted" style="margin-top:4px">Add as many photos as you like for ${esc(s.name)}. They print together at the end of this section. Put one in a header spot to save space.</div>
@@ -1709,7 +1709,7 @@ async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(
    <input type="file" id="cam_${sid}" data-photo="${sid}" accept="image/*" capture="environment" hidden><input type="file" id="gal_${sid}" data-photo="${sid}" accept="image/*" multiple hidden>
    <div style="font-weight:700;margin-top:12px">Header spots</div>
    <div class="hprow">${(await Promise.all(HPK.map(slot))).join('')}</div>
-   <div class="muted" style="margin-top:6px">${n?'Tap an open spot, or tap <b>&#8679; Header</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
+   <div class="muted" style="margin-top:6px">${n?'Tap an open spot, or tap <b>Top Left</b> / <b>Top Right</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
    ${hasT?'<button class="linkbtn" data-a="hpoff">Hide the template images in this report</button>':off?'<button class="linkbtn" data-a="hpon">Show the template images again</button>':''}
    <input type="file" id="hpc_${s.id}" data-hphoto accept="image/*" capture="environment" hidden><input type="file" id="hpg_${s.id}" data-hphoto accept="image/*" hidden></details>`}
 /* Pick what goes in an open header spot: camera, gallery or one of this section's photos */
@@ -1941,9 +1941,9 @@ async function vSection(){
   const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);S.lbls=labelsOf(T0);
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
   const inote=((T0&&(T0.sections||[]).find(x=>x.name===baseName(s)||x.name===s.name))||{}).inote||'';
-  const parts=[],HD=await designOf(i),hpIn=hpItemSet(s,HD),hpCan=hpOpen(s,HD).length>0;
+  const parts=[],HD=await designOf(i),hpIn=hpItemSet(s,HD),hpO=hpOpen(s,HD);
   for(const it of s.items){
-    const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph${hpIn.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button>${hpIn.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back under the item">&#10003; In header</button>`:hpCan?`<button class="hpb" data-a="hpitem" data-pid="${pid}" aria-label="Put this photo in an open header spot">&#8679; Header</button>`:''}<span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button><button class="mv" data-a="mvphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Move photo to another item">Move</button></div>`)}
+    const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph${hpIn.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button>${hpIn.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back under the item">&#10003; In header</button>`:hpBtns(pid,hpO)}<span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button><button class="mv" data-a="mvphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Move photo to another item">Move</button></div>`)}
     const cg=cgOn(it),cgBlocks=cg?cgParts(it):null;
     parts.push(`<div class="card item r-${kindOf(it)}" id="it_${it.id}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
      <div class="row"><h3 class="grow">${esc(it.name)}${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
@@ -2125,6 +2125,8 @@ const hpStrip=(s,D)=>{const X=hpItemSet(s,D);return X.size?{...s,photos:(s.photo
 const isItemPid=(s,pid)=>secAllPh(s).includes(pid);
 /* Spots with no template photo and no photo of this inspection yet */
 const hpOpen=(s,D)=>{const T=tplHP(s,D),O=ownHP(s);return HPK.filter(([k])=>!T[k]&&!O[k])};
+/* One-tap buttons on a photo for each open header spot (Jacob 2026-12-16: "Top Left" / "Top Right" above Move, no menu) */
+const hpBtns=(pid,open)=>open.length?`<span class="hpbs">${open.map(([,f,l])=>`<button type="button" class="hpb" data-a="hpto" data-k="${f}" data-pid="${pid}" aria-label="Put this photo in the top ${l.toLowerCase()} header spot">Top ${l}</button>`).join('')}</span>`:'';
 /* Take a photo out of every header spot (it was deleted or moved to another item) */
 const hpUnlink=pid=>{for(const s of S.insp.sections)for(const [,f] of HPK)if(s[f]===pid)delete s[f]};
 const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
@@ -6493,6 +6495,7 @@ $app.addEventListener('click',async e=>{
   case 'hpdel':{const s=S.insp.sections[S.sec],f=b.dataset.k||'hphoto',pid=s[f];if(typeof pid!=='string')break;const it=isItemPid(s,pid);
     if(!it&&!(await ask('Remove this header photo?','Remove')))break;if(!it)await DB.del('photos',pid);delete s[f];await saveInsp();await rerender();if(it)toast('Photo is back where it was');break}
   case 'hpadd':await hpPick(S.insp.sections[S.sec],b.dataset.k);break;
+  case 'hpto':{const s=S.insp.sections[S.sec],l=(HPK.find(x=>x[1]===b.dataset.k)||[])[2]||'';hpUnlink(b.dataset.pid);s[b.dataset.k]=b.dataset.pid;await saveInsp();await rerender();toast('Photo is now in the top '+l.toLowerCase()+' spot');break}
   case 'hpitem':await hpFromItem(S.insp.sections[S.sec],b.dataset.pid);break;
   case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back where it was');break}
   case 'hpoff':{S.insp.sections[S.sec].hpOff=true;await saveInsp();await rerender();break}
