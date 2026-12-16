@@ -268,6 +268,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 #saveerr{position:fixed;left:0;right:0;bottom:0;z-index:10000;background:#b3261e;color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));font-size:14px;line-height:1.35;box-shadow:0 -2px 12px #0005}
 #saveerr .btn{background:#fff;color:#b3261e;border-color:#fff}
 .spacebar{height:10px;margin:4px 0}.spacebar.full>i{background:var(--bad)}
+.banner.bad{background:#fdecea;border-color:var(--bad)}
 .banner{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:13px}
 .empty{text-align:center;padding:24px 10px;color:var(--ink-2)}
 /* Report */
@@ -1026,6 +1027,21 @@ const SAVEERR={on:false,full:false,msg:'',
 const PERSIST={state:'',async check(){try{if(!navigator.storage||!navigator.storage.persisted){this.state='na';return this.state}
     this.state=(await navigator.storage.persisted())||(await navigator.storage.persist())?'yes':'no'}catch(e){this.state='na'}return this.state}};
 const SPACE={u:0,q:0,async check(){try{const e=await navigator.storage.estimate();this.u=e.usage||0;this.q=e.quota||0}catch(e){}return this},pct(){return this.q?Math.min(100,Math.round(this.u/this.q*100)):0}};
+/* Google Drive space (Jacob 2026-12-16: "I need a heads up"). Checked every 6 hours when signed in to Google.
+   Keeps a reading from a week or more ago to say how fast it fills. limit 0 = no limit reported. */
+const DRIVEQ={get(){try{return JSON.parse(localGet('gdq')||'null')}catch(e){return null}},
+  pct(){const q=this.get();return q&&q.limit?Math.min(100,Math.round(q.usage/q.limit*100)):0},
+  /* days until full at the recent pace, or 0 when unknown */
+  daysLeft(){const q=this.get();let o=null;try{o=JSON.parse(localGet('gdq0')||'null')}catch(e){}if(!q||!q.limit||!o)return 0;const dt=(q.t-o.t)/864e5,du=q.usage-o.usage;
+    if(dt<7||du<=0)return 0;return Math.max(1,Math.round((q.limit-q.usage)/(du/dt)))},
+  warn(){const p=this.pct(),d=this.daysLeft();return p>=80||(d&&d<=60)},
+  async check(force){if(EMBEDDED||!navigator.onLine)return;const q=this.get();if(!force&&q&&Date.now()-q.t<6*3600e3)return;
+    const tok=Sync.token()||DBK.token()||(OG.on()&&OG.token());if(!tok)return;
+    try{const r=await gFetch('https://www.googleapis.com/drive/v3/about?fields=storageQuota',{headers:{Authorization:'Bearer '+tok}});if(!r.ok)return;const st=(await r.json()).storageQuota||{};
+      const n={t:Date.now(),usage:+st.usage||0,limit:+st.limit||0};localSet('gdq',JSON.stringify(n));
+      let o=null;try{o=JSON.parse(localGet('gdq0')||'null')}catch(e){}if(!o||n.usage<o.usage||Date.now()-o.t>45*864e5)localSet('gdq0',JSON.stringify(n))}catch(e){}},
+  text(){const q=this.get();if(!q)return '';const d=this.daysLeft();
+    return q.limit?`${mb(q.usage)} of ${mb(q.limit)} used (${this.pct()}%).${d?` At the recent pace it is full in about ${d<60?d+' days':Math.round(d/30)+' months'}.`:''}`:`${mb(q.usage)} used. No limit reported for this account.`}};
 const badFile=(key,why)=>Object.assign(new Error('Could not read '+key),{bad:1,key,why});
 /* A record from Drive or a file must at least be an object with the right id */
 function recOK(s,r,id){if(!r||typeof r!=='object'||Array.isArray(r))return false;if(id!==undefined&&String(r.id)!==String(id))return false;
@@ -2603,7 +2619,8 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
 /* Home screen warnings: data could be cleared, storage almost full, Drive items that could not be read */
 async function safeBanner(){if(EMBEDDED)return '';let h='';
   if(PERSIST.state==='no'&&(+localGet('persistx')||0)<Date.now())h+=`<div class="banner row" style="gap:8px"><span class="grow"><b>This phone could clear the app's saved work</b> if it runs low on space. Install the app (Chrome menu &#8942;, then Add to Home screen or Install app) and open it from that icon, then tap Check again.</span><span class="row" style="gap:6px"><button class="btn small primary" data-a="persistchk">Check again</button><button class="btn small" data-a="persistx">Later</button></span></div>`;
-  if(SPACE.pct()>=80)h+=`<div class="banner row" style="gap:8px"><span class="grow"><b>Storage for the app is ${SPACE.pct()}% full</b> (${mb(SPACE.u)} of ${mb(SPACE.q)}). When it is full, new photos and changes can't be saved.</span><button class="btn small primary" data-a="menu">Free up space</button></div>`;
+  if(DRIVEQ.warn())h+=`<div class="banner row${DRIVEQ.pct()>=90?' bad':''}" style="gap:8px"><span class="grow"><b>Google Drive is ${DRIVEQ.pct()>=90?'almost out of space':DRIVEQ.pct()>=80?'getting full':'filling up'}.</b> ${DRIVEQ.text()} When it is full, sync, backups and report PDFs stop. Delete old files in Drive or buy more Google storage.</span><a class="btn small primary" href="https://drive.google.com/settings/storage" target="_blank" rel="noopener">Drive storage</a></div>`;
+  if(SPACE.pct()>=80)h+=`<div class="banner row${SPACE.pct()>=90?' bad':''}" style="gap:8px"><span class="grow"><b>${SPACE.pct()>=90?'Almost out of space. ':''}Storage for the app on this device is ${SPACE.pct()}% full</b> (${mb(SPACE.u)} of ${mb(SPACE.q)}). When it is full, new photos and changes can't be saved.</span><button class="btn small primary" data-a="menu">Free up space</button></div>`;
   const nb=await BADF.n();if(nb)h+=`<div class="banner row" style="gap:8px"><span class="grow">${nb} item${nb===1?'':'s'} in Google Drive could not be read, so ${nb===1?'it was':'they were'} skipped. Everything else syncs.</span><button class="btn small" data-a="menu">Details</button></div>`;
   return h}
 /* More: storage bar, protection, Recently deleted, unreadable items */
@@ -2611,10 +2628,12 @@ async function safeCard(){await SPACE.check();const p=SPACE.pct(),bin=await BIN.
   return `<div class="card"><b>Data safety on this device</b>
    <div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap"><span class="grow">Storage used by the app</span><b>${SPACE.q?p+'%':'?'}</b></div>
    <div class="prog spacebar${p>=80?' full':''}" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="Storage used"><i style="width:${Math.max(2,p)}%"></i></div>
-   <div class="muted">${SPACE.q?`${mb(SPACE.u)} of the ${mb(SPACE.q)} this browser lets the app use. `:''}${p>=80?'<b>Almost full.</b> Remove old inspections from this device below, empty Recently deleted, or delete photos and videos from the phone.':'You get a warning on the home screen at 80%.'}</div>
+   <div class="muted">${SPACE.q?`${mb(SPACE.u)} of the ${mb(SPACE.q)} this browser lets the app use. `:''}${p>=80?'<b>Almost full.</b> Remove old inspections from this device below, empty Recently deleted, or delete photos and videos from the phone.':'You get a warning on the home screen at 80%, and a red one at 90%.'}</div>
    <div style="margin-top:6px">${PERSIST.state==='yes'?'&#9989; <b>Protected.</b> The browser will not clear the app\'s saved work when the device is low on space.'
      :PERSIST.state==='no'?'&#9888;&#65039; <b>Not protected.</b> When the device is low on space, the browser may clear the app\'s saved work. Install the app (Chrome menu &#8942;, Add to Home screen or Install app) and open it from that icon, then tap Check again.<div class="row" style="margin-top:6px"><button class="btn small" data-a="persistchk">Check again</button></div>'
      :'Protection status is not available in this browser.'}</div>
+   ${DRIVEQ.get()?`<div style="margin-top:8px"><b>Google Drive</b></div><div class="prog spacebar${DRIVEQ.pct()>=80?' full':''}" aria-label="Google Drive used"><i style="width:${Math.max(2,DRIVEQ.pct())}%"></i></div>
+     <div class="muted">${DRIVEQ.text()} Checked ${agoText(DRIVEQ.get().t)}. You get a warning on the home screen at 80%, a red one at 90%, and one when it will be full within 2 months.</div>`:Sync.on()||OG.on()||DBK.on()?'<div class="muted" style="margin-top:8px">Google Drive space is checked after the next sync.</div>':''}
    <button class="btn block" data-a="bin" style="margin-top:8px">&#128465;&#65039; Recently deleted (${bn})</button>
    ${bk.length?`<details style="margin-top:6px" open><summary style="font-weight:600;cursor:pointer">Items in Google Drive that could not be read (${bk.length})</summary>
      <div class="muted">The copy in Google Drive is damaged or incomplete, so sync skipped it and kept going. Your copy on this device is not touched. If the item is fine on another device, change anything in it there and the good copy replaces the damaged one.</div>
@@ -6295,7 +6314,7 @@ function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<butto
   else{l=Date.now()-last<3600e3&&!wt?'ok':'warn';w='Synced '+agoText(last)+wt}
   return `<button type="button" data-a="${on2?'o-sync':'syncnow'}" aria-label="Sync status: ${esc(w)}"><span class="bkdot ${l}"></span><span><b>Sync</b>${esc(w)}</span></button>`}
 async function bkStatusRefresh(){const els=document.querySelectorAll('[data-bkst]');if(!els.length)return;const h=await bkStatus();for(const el of els)el.innerHTML=h}
-const bkTick=async()=>{await Promise.all([BK.auto(),SNAP.auto(),DBK.auto()]);bkStatusRefresh()};
+const bkTick=async()=>{await Promise.all([BK.auto(),SNAP.auto(),DBK.auto(),DRIVEQ.check()]);SPACE.check();bkStatusRefresh()};
 const agoText=t=>{if(!t)return 'never';const m=Math.floor((Date.now()-t)/60e3);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d===1?'yesterday':d+' days ago'};
 const whenText=t=>{const d=new Date(t),n=new Date();const tm=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(d.toDateString()===n.toDateString())return 'Today '+tm;const y=new Date(n-86400e3);if(d.toDateString()===y.toDateString())return 'Yesterday '+tm;return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+' '+tm};
 async function backupBanner(){if(EMBEDDED)return '';
