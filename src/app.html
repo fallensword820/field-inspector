@@ -223,6 +223,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .rbeside{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;align-items:start}
 .linkbtn{background:none;border:0;padding:2px 0;font:inherit;font-size:12px;color:var(--ink-2);text-decoration:underline;cursor:pointer;align-self:flex-start}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.secph .photos{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));margin:8px 0}@media (min-width:700px){.secph .photos{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
 .ph{position:relative;aspect-ratio:1;max-width:100%;border-radius:8px;overflow:hidden;background:var(--na-bg)}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .ph button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer}
@@ -1016,7 +1017,7 @@ const idxDrop=(key,fid)=>idxEdit(key,st=>{delete st.map[fid]});
 const idxStale=key=>idxEdit(key,st=>{st.stale=true});
 /* Inspections that were edited on two devices before syncing: both versions are kept */
 const inspPhotoIds=i=>{const a=new Set();if(!i)return a;if(i.cover)a.add(i.cover);if(i.agreement&&i.agreement.sig)a.add(i.agreement.sig);
-  for(const s of i.sections||[]){for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')a.add(s[f]);for(const it of s.items||[])for(const p of it.photos||[])a.add(p)}
+  for(const s of i.sections||[]){for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')a.add(s[f]);for(const p of s.photos||[])a.add(p);for(const it of s.items||[])for(const p of it.photos||[])a.add(p)}
   for(const p of docPids(i))a.add(p);return a};
 const docPids=i=>(i.docs||[]).flatMap(d=>(d.files||[]).flatMap(f=>[f.pid,...(f.pages||[])])).filter(Boolean);
 const SYNC_MENU=true; /* inspection sync; with the company Google account connected it uses that sign-in */
@@ -1687,20 +1688,28 @@ async function matApply(it,fn){it.mats=fn([...matsOf(it)]);
 async function refsCard(s){if(!(s.refs||[]).length)return '';const a=[];
   for(const [ri,r] of s.refs.entries())a.push(`<label class="refrow"><input type="checkbox" data-refon="${ri}" ${r.off?'':'checked'}>${r.pid?`<img alt="" src="${await photoURL(r.pid)}">`:''}<span>${esc(r.caption||'Photo')}</span></label>`);
   return `<details class="card cmts" data-det="refs_${s.id}"${OPEN.has('refs_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${s.refs.filter(r=>!r.off).length} of ${s.refs.length} on)</summary>${a.join('')}</details>`}
-async function headCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&(T.l||T.c||T.r),anyO=O.l||O.c||O.r;
+async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&(T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[];
   const slot=async([k,f,l])=>{const tp=T[k],op=O[k];
-    if(op&&(k==='c'||!tp)){const it=isItemPid(s,op);return `<div class="hps"><div class="hpimg"><img alt="${l} header photo" src="${await photoURL(op)}"><button class="mini" data-a="hpdel" data-k="${f}" aria-label="Take the photo out of the ${l.toLowerCase()} spot">&times;</button></div><div class="hpl">${l}: ${it?'item photo':'this inspection'}</div></div>`}
+    if(op&&(k==='c'||!tp)){const it=isItemPid(s,op);return `<div class="hps"><div class="hpimg"><img alt="${l} header photo" src="${await photoURL(op)}"><button class="mini" data-a="hpdel" data-k="${f}" aria-label="Take the photo out of the ${l.toLowerCase()} spot">&times;</button></div><div class="hpl">${l}: ${it?'your photo':'this inspection'}</div></div>`}
     if(tp)return `<div class="hps"><div class="hpimg fixed"><img alt="${l} template image" src="${await photoURL(tp)}"></div><div class="hpl">${l}: always on</div></div>`;
     return `<div class="hps"><button type="button" class="hpimg empty" data-a="hpadd" data-k="${f}"><span>+ Add photo</span></button><div class="hpl">${l}: open spot</div></div>`};
-  const n=open.length;
-  return `<details class="card cmts" data-det="hp_${s.id}"${OPEN.has('hp_'+s.id)||anyO?' open':''}><summary>Section header photos${n?` <span class="hpbadge">${n} open spot${n>1?'s':''}</span>`:''}</summary>
+  const n=open.length,ph=[];
+  for(const pid of sp)ph.push(`<div class="ph${used.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${sid}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button>${used.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back with the section photos">&#10003; In header</button>`:n?`<button class="hpb" data-a="hpitem" data-pid="${pid}" aria-label="Put this photo in an open header spot">&#8679; Header</button>`:''}<span class="pen">Mark up</span><button data-a="delphoto" data-item="${sid}" data-pid="${pid}" aria-label="Remove photo">&times;</button><button class="mv" data-a="mvphoto" data-item="${sid}" data-pid="${pid}" aria-label="Move photo to an item">Move</button></div>`);
+  const cnt=sp.filter(p=>!used.has(p)).length;
+  return `<details class="card cmts secph" data-det="sp_${s.id}"${OPEN.has('sp_'+s.id)?' open':''}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}</summary>
+   <div class="muted" style="margin-top:4px">Add as many photos as you like for ${esc(s.name)}. They print together at the end of this section. Put one in a header spot to save space.</div>
+   ${ph.length?`<div class="photos">${ph.join('')}</div>`:''}
+   <div class="row"><button class="btn small grow" data-a="multicam" data-item="${sid}">Camera (take several)</button><label class="btn small grow" for="gal_${sid}">Gallery (pick several)</label></div>
+   <input type="file" id="cam_${sid}" data-photo="${sid}" accept="image/*" capture="environment" hidden><input type="file" id="gal_${sid}" data-photo="${sid}" accept="image/*" multiple hidden>
+   <div style="font-weight:700;margin-top:12px">Header spots</div>
    <div class="hprow">${(await Promise.all(HPK.map(slot))).join('')}</div>
-   <div class="muted" style="margin-top:6px">${n?'Tap an open spot to fill it with a photo, or tap <b>&#8679; Header</b> on any photo below. A photo you put here prints in the header instead of under its item.':'Every header spot is filled.'}</div>
+   <div class="muted" style="margin-top:6px">${n?'Tap an open spot, or tap <b>&#8679; Header</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
    ${hasT?'<button class="linkbtn" data-a="hpoff">Hide the template images in this report</button>':off?'<button class="linkbtn" data-a="hpon">Show the template images again</button>':''}
    <input type="file" id="hpc_${s.id}" data-hphoto accept="image/*" capture="environment" hidden><input type="file" id="hpg_${s.id}" data-hphoto accept="image/*" hidden></details>`}
 /* Pick what goes in an open header spot: camera, gallery or one of this section's photos */
 async function hpPick(s,f){const D=await designOf(S.insp),l=(HPK.find(x=>x[1]===f)||[])[2]||'',used=hpItemSet(s,D);
-  const ph=[];for(const it of s.items)for(const p of it.photos||[])if(!used.has(p))ph.push(`<button type="button" class="hpopt" data-pid="${p}" aria-label="Use this photo from ${esc(it.name)}"><img alt="" src="${await photoURL(p)}"><span>${esc(it.name)}</span></button>`);
+  const ph=[];for(const p of s.photos||[])if(!used.has(p))ph.push(`<button type="button" class="hpopt" data-pid="${p}" aria-label="Use this section photo"><img alt="" src="${await photoURL(p)}"><span>Section photo</span></button>`);
+  for(const it of s.items)for(const p of it.photos||[])if(!used.has(p))ph.push(`<button type="button" class="hpopt" data-pid="${p}" aria-label="Use this photo from ${esc(it.name)}"><img alt="" src="${await photoURL(p)}"><span>${esc(it.name)}</span></button>`);
   const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<div class="dialog"><b>${esc(l)} header spot</b>
    <div class="row"><button type="button" class="btn grow" data-src="c">&#128247; Camera</button><button type="button" class="btn grow" data-src="g">Gallery</button></div>
@@ -1957,7 +1966,8 @@ async function vSection(){
   }
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',`<button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
-  `<main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${await headCard(s)}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
+  `<main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
+  ${await secPhCard(s)}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button>${S.sec>=i.sections.length-1?'<button class="btn primary" data-a="secdone">Done &#10003;</button>':'<button class="btn primary" data-a="next">Next &#8594;</button>'}</nav>`;
 }
@@ -2103,9 +2113,10 @@ const tplHP=(s,D)=>{const off=hpOff(s),b=baseName(s),o={};for(const [k,,,dk] of 
 const ownHP=s=>({l:typeof s.hpL==='string'?s.hpL:null,c:typeof s.hphoto==='string'?s.hphoto:null,r:typeof s.hpR==='string'?s.hpR:null});
 const headPids=(s,D)=>{const T=tplHP(s,D),O=ownHP(s);return {l:T.l||O.l,c:O.c||T.c,r:T.r||O.r}};
 /* Item photos placed in a header spot: left out of the item photos so they print once */
-const hpItemSet=(s,D)=>{const H=headPids(s,D),all=new Set(s.items.flatMap(it=>it.photos||[]));return new Set([H.l,H.c,H.r].filter(p=>p&&all.has(p)))};
-const hpStrip=(s,D)=>{const X=hpItemSet(s,D);return X.size?{...s,items:s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:it.photos.filter(p=>!X.has(p))}:it)}:s};
-const isItemPid=(s,pid)=>s.items.some(it=>(it.photos||[]).includes(pid));
+const secAllPh=s=>[...(s.photos||[]),...s.items.flatMap(it=>it.photos||[])];
+const hpItemSet=(s,D)=>{const H=headPids(s,D),all=new Set(secAllPh(s));return new Set([H.l,H.c,H.r].filter(p=>p&&all.has(p)))};
+const hpStrip=(s,D)=>{const X=hpItemSet(s,D);return X.size?{...s,photos:(s.photos||[]).filter(p=>!X.has(p)),items:s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:it.photos.filter(p=>!X.has(p))}:it)}:s};
+const isItemPid=(s,pid)=>secAllPh(s).includes(pid);
 /* Spots with no template photo and no photo of this inspection yet */
 const hpOpen=(s,D)=>{const T=tplHP(s,D),O=ownHP(s);return HPK.filter(([k])=>!T[k]&&!O[k])};
 /* Take a photo out of every header spot (it was deleted or moved to another item) */
@@ -2135,6 +2146,7 @@ async function sectionHTML(s0,D){const s=hpStrip(s0,D);
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
       rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>{const R=blkRow(b,one);return (R.label||R.val?`<div>${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
+    for(const p of s.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""></figure>`;
     return bandHTML(s.name,D,secHS(s,D),1)+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')}
   const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}${(await Promise.all(alp.map(async x=>`<div style="text-align:${x.align};margin:6px 0"><figure style="display:inline-block;margin:0;max-width:${Math.round(100/PHOTO[D.photo].per)}%;text-align:center"><img src="${await photoURL(x.pid)}" alt="" style="max-width:100%"><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure></div>`))).join('')}</div>`}
@@ -2149,6 +2161,7 @@ async function sectionHTML(s0,D){const s=hpStrip(s0,D);
     items+=ih+aft}
   const rtop=(await take('top')).replace('<div class="ritem">','<div class="ritem" style="margin-top:0">').replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;'),rbot=await take('bottom');
   const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const head=headRowHTML({l:await U('l'),c:await U('c'),r:await U('r')},D);
+  for(const p of s.photos||[])secG.push(await photoURL(p));
   const sg=secG.length?`<div class="rgrid rsecph" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr));margin-top:10px">${secG.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
   return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot+sg}
 /* Sample photo for the layout preview */
@@ -5011,7 +5024,10 @@ function styleDialog(cur,{title='Style: size, bold, underline, color & highlight
     if(e.target.closest('[data-x]')){o.remove();res(null)}});
   o.querySelector('form').onsubmit=e=>{e.preventDefault();const sv=o.querySelector('#stsave');o.remove();res({color,hl,b:bo,u:un,sz,font,...(bg?{bg:bgc}:{}),save:!!(sv&&sv.checked)})};
 })}
-function findItem(id){for(const s of S.insp.sections)for(const it of s.items)if(it.id===id)return it}
+/* Section photos (Jacob 2026-12-16): any number of photos for the section itself (s.photos), handled through a stand-in item 'sp-<section id>'
+   so the camera, gallery, markup, move and remove work exactly as on items. They print in a grid at the end of the section. */
+const secPhItem=s=>({id:'sp-'+s.id,name:'Section photos',secph:true,get photos(){return s.photos||(s.photos=[])},set photos(v){s.photos=v}});
+function findItem(id){if(String(id).startsWith('sp-')){const s=S.insp.sections.find(x=>'sp-'+x.id===id);if(s)return secPhItem(s)}for(const s of S.insp.sections)for(const it of s.items)if(it.id===id)return it}
 /* Pick the rooms before starting (Jacob 2026-12-14): one screen with a count per area (0 leaves it out, 2+ adds Bedroom 1, Bedroom 2...).
    Foundation buttons set Basement / Crawl Space. Counts are remembered per template; areas left out can still be added later. Returns {sections,foundation} or null. */
 /* Duplex / triplex (Jacob 2026-12-14): Units 1-4. With 2+, each area is Shared (one copy: roof, exterior...) or Each unit (Unit A - Kitchen, Unit B - Kitchen).
@@ -5062,7 +5078,7 @@ function addCopy(base,unit=''){
   const at=same.length?same[same.length-1][1]+1:lastU?lastU[1]+1:secs.length;secs.splice(at,0,ns);return at;
 }
 async function exportInspection(insp){
-  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])]),...docPids(insp)].filter(Boolean);
+  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.photos||[]),...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])]),...docPids(insp)].filter(Boolean);
   const photos={};for(const p of ids){const r=await DB.get('photos',p);if(r)photos[p]=await photoOut(r)}
   const name=`${insp.info.date||today()} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()}.inspection.json`;
   await saveFile(name,{format:'field-inspector/inspection',version:1,exportedAt:new Date().toISOString(),inspection:insp,photos});
@@ -5080,7 +5096,7 @@ const hoOut=i=>!!(i&&i.handoff&&i.handoff.state==='out');
 const hoWhen=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
 const hoDevName=()=>{const m=WHO(),ua=navigator.userAgent;return (m&&m!=='Unnamed device'?m+"'s ":'')+(/Android|iPhone/i.test(ua)?'phone':/Windows/i.test(ua)?'Windows tablet or PC':'computer')};
 async function hoFile(insp,h){
-  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,s.hpL,s.hpR,...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])]),...docPids(insp)].filter(x=>typeof x==='string');
+  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,s.hpL,s.hpR,...(s.photos||[]),...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])]),...docPids(insp)].filter(x=>typeof x==='string');
   const photos={};for(const p of ids){const r=await DB.get('photos',p);if(r)photos[p]=await photoOut(r)}
   const job=insp.jobId?await DB.get('jobs',insp.jobId):null;
   const name=`${insp.info.date||today()} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} hand-off ${h.n}.inspection.json`;
@@ -5593,6 +5609,7 @@ async function exportWord(insp){
         rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:[P(it.name,{spacing:{after:0}})]}),
           new TableCell({width:{size:73,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:right.length?right:[new Paragraph('')]})]}));
         phs.push(...(it.photos||[]))}
+      phs.push(...(s.photos||[]));
       if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}),new Paragraph({spacing:{after:120},children:[]}));
       if(phs.length)body.push(...await photoGrid(phs));
     }else{
@@ -5624,6 +5641,7 @@ async function exportWord(insp){
       {const sh=D.unrated||hasContent(it);body.push(...await take('after:'+it.name,sh),...await take('after:'+itemBase(it),sh))}
     }
     body.push(...await take('bottom'));
+    secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
     if(RC&&RC.at(s))body.push(...await rcW());
@@ -6212,11 +6230,11 @@ $app.addEventListener('click',async e=>{
     if(ix>=0)it.picked.splice(ix,1);else{const c=(it.comments||[]).map(cm).find(c=>c.t===p.text);it.picked.push({id:uid(),text:p.text,...(p.st||(c?sty(c):{color:'',hl:''}))})}
     await saveInsp();await rerender();break}
   case 'mvphoto':{const from=findItem(b.dataset.item),pid=b.dataset.pid,i=S.insp;const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}">${s.items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
+    o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}"><option value="sp-${s.id}" ${from.id==='sp-'+s.id?'disabled':''}>&#128247; Section photos${from.id==='sp-'+s.id?' (here now)':''}</option>${s.items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Move</button></div></form>`;
-    document.body.appendChild(o);const sel=o.querySelector('#mv_to');const nx=from&&i.sections[S.sec].items[i.sections[S.sec].items.findIndex(x=>x.id===from.id)+1];if(nx)sel.value=nx.id;
+    document.body.appendChild(o);const sel=o.querySelector('#mv_to');const nx=from&&!from.secph&&i.sections[S.sec].items[i.sections[S.sec].items.findIndex(x=>x.id===from.id)+1];if(nx)sel.value=nx.id;
     o.querySelector('[data-x]').onclick=()=>o.remove();
-    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const to=findItem(sel.value);o.remove();if(!to||to===from)return;from.photos=(from.photos||[]).filter(x=>x!==pid);to.photos=[...(to.photos||[]),pid];if(!i.sections[S.sec].items.includes(to))hpUnlink(pid);await saveInsp();await rerender();toast('Photo moved to '+to.name)};break}
+    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const to=findItem(sel.value);o.remove();if(!to||to===from)return;from.photos=(from.photos||[]).filter(x=>x!==pid);to.photos=[...(to.photos||[]),pid];const cs=i.sections[S.sec];if(!(to.secph?to.id==='sp-'+cs.id:cs.items.includes(to)))hpUnlink(pid);await saveInsp();await rerender();toast('Photo moved to '+to.name)};break}
   case 'reinsp':{const old=S.insp;if(!(await ask(`Start a new inspection of ${old.info.address||'this house'} for a new client? It copies the property details and room layout only. No client or agent info, no ratings, comments or photos. Last time's defects show on each item to re-verify.`,'Start new inspection',false)))break;
     await saveInsp();S.insp=reInspFrom(old);await saveInsp();S.stack=[{view:'home',sec:0}];S.view='insp';await render();scrollTo(0,0);toast('New inspection started. Fill in the client and today\'s details.');break}
   case 'o-route':S.route=S.route||{day:today(),who:localGet('myinsp')||''};go('route');break;
@@ -6255,7 +6273,7 @@ $app.addEventListener('click',async e=>{
   case 'secup':{const x=S.insp.sections,k=+b.dataset.ix;if(k>0){[x[k-1],x[k]]=[x[k],x[k-1]];await saveInsp();await rerender()}break}
   case 'seccopy':{const k=+b.dataset.ix,s=S.insp.sections[k];if(!s)break;const ix=addCopy(baseName(s),s.unit);await saveInsp();await rerender();toast(`Added ${S.insp.sections[ix].name}`);break}
   case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`))||!(await delPinCheck()))break;
-    for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();toast(`${s.name} deleted`);break}
+    for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();toast(`${s.name} deleted`);break}
   case 'dupitem':{const s=S.insp.sections[S.sec];const it=s.items.find(x=>x.id===b.dataset.item);const base=itemBase(it);
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){same[0].name=base+' 1';same[0].base=base}
@@ -6284,7 +6302,7 @@ $app.addEventListener('click',async e=>{
     document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('[data-dup]').onclick=async()=>{o.remove();const ix=addCopy(baseName(s),s.unit);await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`)};
     o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove'))||!(await delPinCheck()))return;
-      for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
+      for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;s.name=n;await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
     const ix=it.picked.findIndex(p=>p.text===c.t||p.src===c.t);
@@ -6467,10 +6485,10 @@ $app.addEventListener('click',async e=>{
   case 'orefdel':{if(!(await ask('Remove this from the overview page?','Remove')))break;S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tovreset':{const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
   case 'hpdel':{const s=S.insp.sections[S.sec],f=b.dataset.k||'hphoto',pid=s[f];if(typeof pid!=='string')break;const it=isItemPid(s,pid);
-    if(!it&&!(await ask('Remove this header photo?','Remove')))break;if(!it)await DB.del('photos',pid);delete s[f];await saveInsp();await rerender();if(it)toast('Photo is back under its item');break}
+    if(!it&&!(await ask('Remove this header photo?','Remove')))break;if(!it)await DB.del('photos',pid);delete s[f];await saveInsp();await rerender();if(it)toast('Photo is back where it was');break}
   case 'hpadd':await hpPick(S.insp.sections[S.sec],b.dataset.k);break;
   case 'hpitem':await hpFromItem(S.insp.sections[S.sec],b.dataset.pid);break;
-  case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back under its item');break}
+  case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back where it was');break}
   case 'hpoff':{S.insp.sections[S.sec].hpOff=true;await saveInsp();await rerender();break}
   case 'hpon':{const s=S.insp.sections[S.sec];delete s.hpOff;if(s.hphoto===false)delete s.hphoto;
     /* a template image comes back: a photo of this inspection in that spot goes back under its item (or is kept out if it was its own photo) */
