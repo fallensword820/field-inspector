@@ -1037,6 +1037,24 @@ const NET={
 addEventListener('online',()=>{try{slRefresh()}catch(e){}});addEventListener('offline',()=>{try{slRefresh()}catch(e){}});
 try{navigator.connection&&navigator.connection.addEventListener('change',()=>{if(typeof Sync!=='undefined'){Sync.soon(3000);OS.soon(3000)}bkStatusSoon()})}catch(e){}
 let bkStT=null;const bkStatusSoon=()=>{clearTimeout(bkStT);bkStT=setTimeout(()=>{try{bkStatusRefresh()}catch(e){}},300)};
+/* Safeguard against runaway sync (Jacob 2026-12-16). Normal use is a few hundred Google requests an hour per device.
+   - Each device counts its Google requests per hour. Past CAP, sync pauses for the rest of the hour and the light turns red.
+     Tapping the light resumes (a first big upload of old inspections can legitimately need more).
+   - After a failed sync, automatic retries wait longer each time: 1, 2, 4, 8, 16, then every 30 minutes. A tap always tries at once. */
+const SGUARD={CAP:3000,fails:{},next:{},
+  hr:()=>Math.floor(Date.now()/3600e3),
+  st(){try{const x=JSON.parse(localGet('greq')||'null');if(x&&x.h===this.hr())return x}catch(e){}return {h:this.hr(),n:0,cap:this.CAP,p:0}},
+  paused(){return !!this.st().p},
+  hit(){const x=this.st();if(x.p)throw Object.assign(new Error('Sync paused: unusually many Google requests this hour. Tap the sync light to resume.'),{guard:1});
+    x.n++;if(x.n>x.cap){x.p=1;localSet('greq',JSON.stringify(x));console.warn('sync safeguard: paused after',x.n-1,'requests this hour');
+      try{Sync.show();OS.show();toast('Sync paused: unusually many Google requests this hour. Tap the red light to resume.')}catch(e){}throw Object.assign(new Error('Sync paused: unusually many Google requests this hour. Tap the sync light to resume.'),{guard:1})}
+    localSet('greq',JSON.stringify(x))},
+  resume(){const x=this.st();if(x.p){x.p=0;x.cap=x.n+this.CAP;localSet('greq',JSON.stringify(x))}this.fails={};this.next={}},
+  ok(k){return Date.now()-(NET.force||0)<60e3||Date.now()>=(this.next[k]||0)},
+  fail(k){const n=this.fails[k]=(this.fails[k]||0)+1;this.next[k]=Date.now()+Math.min(30,2**(n-1))*60e3},
+  good(k){this.fails[k]=0;this.next[k]=0},
+  msg:'Sync paused · unusually many Google requests · tap to resume'};
+const gFetch=(url,o)=>{SGUARD.hit();return fetch(url,o)};
 const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total:0,pending:null,
   cid(){return localGet('gcid')||GCID_DEFAULT},
   on(){return (localGet('gsync')==='1'||(OG.on()&&localGet('isync')!=='0'))&&!!this.cid()},
@@ -1046,6 +1064,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async tomb(s,id){const t=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
   label(){const w=this.waiting?` · ${this.waiting} waiting to send`:'';if(!this.on())return navigator.onLine?'All data saved on this device':'Offline · all data saved on this device';
     if(this.state!=='busy'&&w&&(!navigator.onLine||this.state!=='idle'))return (!navigator.onLine?'Offline':'Not synced')+w;
+    if(SGUARD.paused())return SGUARD.msg;
     if(this.state==='busy')return this.total?`Syncing ${this.done} of ${this.total}…`:'Checking Google Drive…';
     if(this.state==='wifi'&&!NET.ok('insp'))return 'Waiting for Wi-Fi'+w;
     if(!navigator.onLine)return 'Offline · will sync when signal returns';
@@ -1070,7 +1089,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   off(){try{const t=this.token();if(t&&!OG.on()&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}
     clearTimeout(this.timer);localSet('gtok','');localSet('gsync','');if(OG.on())localSet('isync','0');this.show('off','')},
   async api(path,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in expired'),{auth:1});
-    const r=await fetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
+    const r=await gFetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
     if(r.status===401){localSet('gtok','');throw Object.assign(new Error('Google sign-in expired'),{auth:1})}
     if(r.status===404&&o.method==='DELETE')return r;
     if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`Google Drive error ${r.status}${m?': '+m:''}`)}
@@ -1116,9 +1135,11 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(!navigator.onLine){await this.countWaiting();this.show();return}
     if(!NET.ok('insp')){await this.countWaiting();this.show('wifi');return}
     if(!this.token()){await this.countWaiting();this.show('auth');return}
+    if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
+    if(!SGUARD.ok('insp'))return;
     this.running=true;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.show('busy','');
-    try{await saveInsp();await this.pass();localSet('glast',String(Date.now()));this.show('idle','')}
-    catch(e){if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',e.message||String(e))}
+    try{await saveInsp();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','')}
+    catch(e){if(!e.auth&&!e.guard)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',e.message||String(e))}
     finally{this.running=false}
     await this.countWaiting();
     if(this.merged)toast(this.flagged?`Combined work from two devices. ${this.flagged} spot${this.flagged===1?' was':'s were'} changed on both; the inspection lists them to check.`:'Combined work from two devices into one inspection.');
@@ -2726,14 +2747,14 @@ const OG={
     localSet('otok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('ogon','1');localSet('orenew',String(Date.now()))},
   off(){try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('otok','');localSet('ogon','');localSet('oacct','')},
   async api(url,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in needed'),{auth:1});
-    const r=await fetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.body&&typeof o.body==='string'?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});
+    const r=await gFetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.body&&typeof o.body==='string'?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});
     if(r.status===401){localSet('otok','');throw Object.assign(new Error('Google sign-in needed'),{auth:1})}
     if(o.soft&&(r.status===404||r.status===410))return r;
     if(!r.ok){let m='',why='';try{const er=(await r.json()).error||{};m=er.message||'';why=((er.errors||[])[0]||{}).reason||''}catch(e){}
       const what=(/calendar\/v3\/users\/me\/calendarList/.test(url)?'calendar colors':/\/acl/.test(url)?'calendar sharing':/\/events/.test(url)?'calendar event':/calendar\/v3\/calendars/.test(url)?'calendar':/upload\/drive/.test(url)?'Drive upload':'Drive')+' '+(o.method||'GET');
       console.warn('Google error',r.status,what,m,why,url);throw new Error(`Google error ${r.status} (${what})${m?': '+m:''}${why&&why!==m?' ['+why+']':''}`)}
     return r},
-  label(){if(EMBEDDED)return 'Preview · saved in this preview only';if(!this.on())return 'Not connected to Google · saved on this device';if(OS.busy)return 'Syncing with Google…';if(OS.wifi&&!NET.ok('office'))return 'Waiting for Wi-Fi to sync';
+  label(){if(EMBEDDED)return 'Preview · saved in this preview only';if(!this.on())return 'Not connected to Google · saved on this device';if(SGUARD.paused())return SGUARD.msg;if(OS.busy)return 'Syncing with Google…';if(OS.wifi&&!NET.ok('office'))return 'Waiting for Wi-Fi to sync';
     if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return 'Google sign-in needed · tap ⟳';if(OS.err)return 'Sync problem · tap ⟳ to retry';
     const l=OS.last();return l?'Synced with Google '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'}
 };
@@ -2785,9 +2806,11 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
   async run(){if(EMBEDDED||!OG.on())return;if(this.busy){this.again=true;return}
     this.wifi=false;if(!navigator.onLine||!OG.token()){this.show();return}
     if(!NET.ok('office')){this.wifi=true;this.show();return}
+    if(SGUARD.paused()){this.err=SGUARD.msg;this.show();return}
+    if(!SGUARD.ok('office'))return;
     this.busy=true;this.changed=false;this.show();
-    try{await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err=''}
-    catch(e){this.err=e.message||String(e);if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
+    try{await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
+    catch(e){this.err=e.message||String(e);if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
     finally{this.busy=false;this.show()}
     try{if(await ESIGN.poll())this.changed=true}catch(e){}
     if(this.changed){const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
@@ -4361,7 +4384,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     bkSave(B);await saveOff();await rerender();break}
   case 'o-offset':go('offset');break;
   case 'o-pricing':go('pricing');break;
-  case 'o-sync':NET.forceNow();if(!OG.token()){try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
+  case 'o-sync':NET.forceNow();SGUARD.resume();if(!OG.token()){try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
   case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();Sync.show('idle','');Sync.soon(500);await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
   case 'o-gdisc':if(await ask('Disconnect this device from the company Google account? Jobs stay on this device but stop syncing and stop going to Google Calendar.','Disconnect')){OG.off();await rerender()}break;
   case 'o-mode':{const t=today(),e=parseYmd(C.day);e.setDate(e.getDate()+calSpan(C)-1);if(C.mode!=='month'&&t>=C.day&&t<=ymd(e))C.day=t;C.mode=b.dataset.v;weekSnap(C);render();break}
@@ -5782,7 +5805,7 @@ const DBK={
     localSet('gbtok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('gbk','1')},
   off(){localSet('gbk','');localSet('gbtok','');localSet('gbfolder','')},
   async api(path,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in expired'),{auth:1});
-    const r=await fetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
+    const r=await gFetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
     if(r.status===401){localSet('gbtok','');throw Object.assign(new Error('Google sign-in expired'),{auth:1})}
     if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`Google Drive error ${r.status}${m?': '+m:''}`)}return r},
   q:s=>encodeURIComponent(s),
@@ -5819,11 +5842,12 @@ async function bkStatus(){if(EMBEDDED)return '';const chg=await BK.lastChange(),
   return syncTile()+it('Local backup',lw,ll)+it('Cloud backup',cw,cl)}
 /* Sync light in the top bar: green = synced, yellow spinning circle = syncing, red = out of sync (failed, offline, waiting, sign-in needed). Tap to sync now. */
 function slState(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2||EMBEDDED)return '';
+  if(SGUARD.paused())return 'bad';
   if((on1&&Sync.state==='busy')||(on2&&OS.busy))return 'busy';
   const last=Math.max(on1?Sync.last():0,on2?OS.last():0);
   const bad=!navigator.onLine||!last||(on1&&(['error','auth','wifi'].includes(Sync.state)||!Sync.token()||Sync.waiting))||(on2&&(OS.err||!OG.token()||(OS.wifi&&!NET.ok('office'))));
   return bad?'bad':'ok'}
-const slText=st=>st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
+const slText=st=>SGUARD.paused()?SGUARD.msg:st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
 function slBtn(a){const st=slState();if(!st)return '';return `<button class="iconbtn slight ${st}" data-a="${a}" data-slight aria-label="${esc(slText(st))}. Tap to sync now" title="${esc(slText(st))}"><i></i></button>`}
 function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.setAttribute('aria-label',slText(st)+'. Tap to sync now');b.title=slText(st)}}
 /* Sync tile: same colors as the top bar light. */
@@ -5831,7 +5855,8 @@ function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<butto
   let l,w;const busy=(on1&&Sync.state==='busy')||(on2&&OS.busy),err=(on1&&Sync.state==='error')||(on2&&OS.err),wifi=(on1&&!NET.ok('insp'))||(on2&&!NET.ok('office'));
   const auth=(on1&&(Sync.state==='auth'||!Sync.token()))||(on2&&!OG.token()),wt=on1&&Sync.waiting?` · ${Sync.waiting} waiting`:'';
   const last=Math.max(on1?Sync.last():0,on2?OS.last():0);
-  if(busy){l='busy';w=on1&&Sync.state==='busy'&&Sync.total?`Syncing ${Sync.done} of ${Sync.total}…`:'Syncing now…'}
+  if(SGUARD.paused()){l='bad';w='Paused · unusually many requests · tap to resume'}
+  else if(busy){l='busy';w=on1&&Sync.state==='busy'&&Sync.total?`Syncing ${Sync.done} of ${Sync.total}…`:'Syncing now…'}
   else if(err){l='bad';w='Sync failed · tap to retry'}
   else if(!navigator.onLine){l='bad';w='Offline · syncs when signal returns'+wt}
   else if(wifi){l='bad';w='Waiting for Wi-Fi · tap to sync now'+wt}
@@ -6116,7 +6141,7 @@ $app.addEventListener('click',async e=>{
   case 'photoq':localSet('photoq',b.dataset.v);render();toast(`New photos: ${pq().l}`);break;
   case 'syncon':{const el=document.getElementById('gcid');if(el){const v=el.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');return}localSet('gcid',v)}
     try{await Sync.connect();toast('Google Drive connected');render();Sync.run()}catch(e){toast(e.message)}break}
-  case 'syncnow':NET.forceNow();if(!Sync.token()){try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
+  case 'syncnow':NET.forceNow();SGUARD.resume();if(!Sync.token()){try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
   case 'selsty':localSet('selsty',b.dataset.v);applyTheme();await rerender();break;
   case 'cuses':localSet('showuses',b.dataset.v);render();toast(b.dataset.v==='1'?'Times-used count shown on comments':'Times-used count hidden');break;
