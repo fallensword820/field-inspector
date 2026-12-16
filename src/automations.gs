@@ -76,7 +76,9 @@ function fill_(t, j, c, link) {
 }
 function html_(text, link, j) {
   let h = esc_(text).replace(/\n/g, '<br>');
-  if (link) h = h.split(esc_(link)).join('<a href="' + esc_(link) + '" style="display:inline-block;background:#1f5fa8;color:#fff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:8px;margin:6px 0">' + (j._btn || 'Open') + '</a>');
+  /* The link becomes a button, with the full address under it, so nothing is hidden (link-only buttons look like phishing) */
+  if (link) h = h.split(esc_(link)).join('<a href="' + esc_(link) + '" style="display:inline-block;background:#1f5fa8;color:#fff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:8px;margin:6px 0">' + (j._btn || 'Open') + '</a>' +
+    '<br><span style="font-size:12px;color:#55626f;word-break:break-all">Or open this link: ' + esc_(link) + '</span>');
   return '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b2530;max-width:560px">' + h + '</div>';
 }
 
@@ -84,7 +86,12 @@ function send_(c, j, what, subject, body, link, btn) {
   const to = j.email;
   j._btn = btn;
   const sub = fill_(subject, j, c, link), txt = fill_(body, j, c, link);
-  if (!c.practice) GmailApp.sendEmail(to, sub, txt, { htmlBody: html_(txt, link, j), name: c.company || undefined, replyTo: c.email || undefined });
+  /* Plain and formatted parts say the same words. Reply-To only when it differs from the sending Gmail. */
+  const me = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(), rt = String(c.email || '').trim();
+  const opt = { htmlBody: html_(txt, link, j) };
+  if (c.company) opt.name = c.company;
+  if (rt && rt.toLowerCase() !== me) opt.replyTo = rt;
+  if (!c.practice) GmailApp.sendEmail(to, sub, txt, opt);
   tab_('Sent', LOGHEAD).appendRow([new Date().toISOString(), j.id, what, to, sub, c.practice ? 'practice' : 'sent']);
 }
 

@@ -328,7 +328,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .rcthumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.rcth{position:relative}.rcth img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;display:block}.rcth .mini{position:absolute;top:-8px;right:-8px;background:var(--surface);color:var(--bad)}
 .oopbox{background:var(--surface-2);border-radius:10px;padding:8px 10px;margin:4px 0}.oopcard{border-left:4px solid #c55a11}
 .wrcard{display:grid;gap:6px;border-left:4px solid #1f5fa8}.wrcard .btn{text-decoration:none}.wrbtn{margin-bottom:8px;background:#e8f0fb;border-color:#1f5fa8;color:#1a2f6b;font-weight:700}
-.aubox{margin:8px 0;padding:10px 12px}.aupractice{background:#fff4d6;border-radius:8px;padding:8px 10px}
+.aubox{margin:8px 0;padding:10px 12px}.esprev{background:#fff;color:#1b2530;border:1px solid var(--line);border-radius:10px;padding:12px;margin:6px 0;overflow-wrap:anywhere}.esprev .eshd{font-size:13px;color:#55626f;border-bottom:1px solid #d5dbe2;padding-bottom:8px;margin-bottom:10px;line-height:1.5}.estips{margin:6px 0;padding-left:20px;line-height:1.6}.aupractice{background:#fff4d6;border-radius:8px;padding:8px 10px}
 .anwarn{background:#fff4d6;color:#6b4e00;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}.exli .price{text-align:right;font-weight:700}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:700px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kpi .v{font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap}.kpi .l{font-size:12px;color:var(--ink-2);font-weight:600}.kpi .s{font-size:12px;color:var(--ink-2)}
@@ -3278,7 +3278,17 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
     <li>Copy the <b>Web app URL</b> and paste it below, then tap <b>Test</b>.</li></ol></details>
    <div class="row"><button class="btn grow" data-a="o-gscopy">Copy setup script</button><button class="btn" data-a="o-gsdl">Save as file</button></div>
    ${o('signUrl','Web app URL','url','https://script.google.com/macros/s/…/exec','autocapitalize="off" spellcheck="false" autocomplete="off"')}
-   <button class="btn" data-a="o-gstest">Test</button></div>
+   <button class="btn" data-a="o-gstest">Test</button>
+   <details data-det="es-mail" ${OPEN.has('es-mail')?'open':''}><summary style="font-weight:600;cursor:pointer;margin-top:8px">Email to clients</summary>
+    <div class="muted">The email clients get with the signing link. A short, personal note from the company Gmail is the least likely to land in spam.</div>
+    <label class="f">Subject<input type="text" data-off="esMail.subj" value="${esc(esMail().subj)}"></label><label class="f">Message<textarea data-off="esMail.body" rows="11">${esc(esMail().body)}</textarea></label>
+    <div class="muted">Fill-ins: {first} {client} {address} {when} {inspector} {company} {phone} {email} {link}. {link} becomes the "Review and sign" button. A line whose fill-in is blank is left out.</div>
+    <div style="font-weight:600;margin-top:8px">Preview</div><div class="esprev" id="esprev">${esPrev()}</div>
+    <button class="btn" data-a="o-esreset">Back to the original text</button>
+    <div style="font-weight:600;margin-top:10px">Keeping it out of spam</div><ul class="muted estips">
+     <li>It goes out from the company Gmail, with the same words in the plain and formatted parts and the full link shown under the button.</li>
+     <li>Keep the message personal and short. Avoid ALL CAPS, "urgent", extra links and link shorteners.</li>
+     <li>The company Gmail is new, so Gmail doesn't know it yet. For the first few weeks, send to yourself first, and ask early clients to reply, add you to contacts or tap "Not spam" if it lands there. Replies build trust fastest.</li></ul></details></div>
   <div class="card"><b>Website inspection requests</b>
    <label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600"><input type="checkbox" data-wron ${WREQ.on()?'checked':''} style="width:auto;flex:none"><span>Enable "Request an inspection" from our website</span></label>
    ${WREQ.on()?`<div class="muted">People fill in a form on your website. Their request shows up here under Website requests, and one tap books it or turns it into a quote. No Google sign-in is needed in the app.</div>
@@ -4401,6 +4411,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-auall':try{await AUTO.sendCfg();await AUTO.all();toast(AUTO.err||'Jobs sent to the script')}catch(err){toast(err.message)}break;
   case 'o-aulog':{if(S.view!=='aulog')go('aulog');AUTO.busy=true;await rerender();try{AUTO.log=(await AUTO.call({action:'log'})).rows||[];AUTO.logAt=Date.now();AUTO.err=''}catch(err){AUTO.err=err.message}AUTO.busy=false;await rerender();break}
   case 'o-aurun':try{await AUTO.flush();await AUTO.call({action:'run'});AUTO.log=(await AUTO.call({action:'log'})).rows||[];AUTO.logAt=Date.now();AUTO.err='';toast('Checked every job')}catch(err){AUTO.err=err.message}await rerender();break;
+  case 'o-esreset':if(!(await ask('Put back the original email text?','Put back',false)))break;delete OFF.esMail;await saveOff();await rerender();break;
   case 'o-aureset':{const k=b.dataset.k;if(!(await ask('Put back the original email text?','Put back',false)))break;const x=OFF.auto[k]||{};delete x.subj;delete x.body;await saveOff();await rerender();break}
   case 'o-wreq':go('wreq');WREQ.poll(true).then(()=>{if(S.view==='wreq')rerender()});break;
   case 'o-wrcheck':{const p=WREQ.poll(true);await rerender();await p;await rerender();if(!WREQ.err)toast(WREQ.fresh().length?`${WREQ.fresh().length} new request${WREQ.fresh().length===1?'':'s'}`:'No new requests');break}
@@ -4522,7 +4533,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.off!==undefined){let v=t.value;if(d.num!==undefined)v=v===''?'':+v;setPath(OFF,d.off,v);
     if(/^inspectors\.\d+\.name$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];if(x.calId)x.calDirty=true}
     if(/^inspectors\.\d+\.share$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];x.shared=x.shared&&x.shared===v.trim().toLowerCase()?x.shared:''}
-    saveOffSoon();const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');const me=modEx();for(const k of ['age','sqft']){const el=document.getElementById(k+'ex');if(el)el.textContent=me[k]}return}
+    saveOffSoon();if(/^esMail\./.test(d.off)){const pv=document.getElementById('esprev');if(pv)pv.innerHTML=esPrev()}const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');const me=modEx();for(const k of ['age','sqft']){const el=document.getElementById(k+'ex');if(el)el.textContent=me[k]}return}
   if(d.icolor!==undefined){const x=OFF.inspectors[+d.icolor];x.color=t.value;if(x.calId)x.calDirty=true;saveOffSoon();return}
   if(d.ct!==undefined){S.contact.r[d.ct]=t.type==='checkbox'?(d.inv!==undefined?!t.checked:t.checked):t.value;return}
   if(d.rc!==undefined&&t.type!=='checkbox'){REP.rcpt={...rcOf(),[d.rc]:t.value};saveRepSoon();rcPrevSoon();return}
@@ -4578,6 +4589,14 @@ async function jobAgreeSync(insp){if(!insp||!insp.jobId)return;const j=await DB.
   j.agree=g.signedAt?{name:g.name,at:g.signedAt}:null;j.calDirty=true;await putO('jobs',j);if(S.job&&S.job.id===j.id){S.job.agree=j.agree;if(!S.job.inspectionId)S.job.inspectionId=insp.id}}
 /* ---------- Email signing through the company's own Google Apps Script web app (src/signing.gs) ---------- */
 const SIGN_GS=/*SIGN_GS*/'';
+/* The "please sign" email (Jacob 2026-12-16, keep it out of spam). The words are set in Office settings > Email signing > Email to clients;
+   the preview runs the very same letter_() from signing.gs that sends it, so what he sees is what the client gets. */
+const esGS=(()=>{let g=null;return()=>{if(g)return g;try{g=new Function('Session',SIGN_GS.replace('__SECRET__','')+';return {letter:letter_,subj:SUBJ0,body:BODY0}')({getEffectiveUser:()=>({getEmail:()=>''})})}catch(e){g={letter:null,subj:'',body:''}}return g}})();
+const esMail=()=>{const m=OFF.esMail||{},g=esGS();return {subj:(m.subj||'').trim()?m.subj:g.subj,body:(m.body||'').trim()?m.body:g.body}};
+function esPrev(){const g=esGS();if(!g.letter)return '<div class="muted">Preview not available here.</div>';const m=esMail(),d=new Date(Date.now()+2*864e5);d.setHours(9,0,0,0);
+  const u=((OFF.signUrl||'').trim()||'https://script.google.com/macros/s/AKfy…/exec')+'?t=Xk7…';
+  const L=g.letter({client:'Pat Client',address:'123 Main St, Anytown',date:`${longDay(ymd(d))} at 9:00 AM`,company:REP.company||REP.inspectorName||'Your Company',inspector:REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body},u);
+  return `<div class="eshd"><b>From:</b> ${esc(REP.company||REP.inspectorName||'Your Company')} (the company Gmail)<br><b>To:</b> Pat Client<br><b>Subject:</b> ${esc(L.subject)}</div>${L.html}`}
 const ESIGN={busy:false,last:0,
   on:()=>!!(OFF.signUrl&&OFF.signSecret),
   async call(body){if(!OFF.signUrl)throw new Error('Paste the Web app URL in Office settings first.');if(!OFF.signSecret)throw new Error('Tap Copy setup script first, then deploy it.');
@@ -4589,7 +4608,7 @@ const ESIGN={busy:false,last:0,
   async send(j){const ins=insOf(j),c=j.client||{};
     const text=agreeFill(agText(agIdsForJob(j)),{info:{client:c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
-    const r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',text});
+    const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,text});
     j.esign={token,to:c.email.trim(),sentAt:Date.now(),url:r.url||''};j.calDirty=true},
   /* Returns how many jobs came back signed */
   async poll(force){if(!this.on()||!navigator.onLine||this.busy)return 0;if(!force&&Date.now()-this.last<60000)return 0;
@@ -4698,7 +4717,7 @@ async function wrCopy(text,file,msg){try{await navigator.clipboard.writeText(tex
 const AUTO_GS=/*AUTO_GS*/'';
 const AUTO0={on:false,url:'',key:'',practice:true,
   contract:{on:false,onBook:false,hours:48,subj:'Reminder: please sign your inspection agreement for {address}',
-    body:'Hi {first},\n\nYour inspection at {address} is {when}. Please review and sign the agreement before then. It takes about a minute:\n{link}\n\nThank you,\n{company}\n{phone}'},
+    body:'Hi {first},\n\nJust a reminder that your inspection at {address} is {when}. We still need the signed inspection agreement before then. It takes about a minute on your phone:\n{link}\n\nIf you have any questions, reply to this email or call {phone}.\n\nThank you,\n{company}\n{phone}'},
   invoice:{on:false,hours:2,unpaidOnly:false,pay:'',subj:'Invoice {invoice}: inspection at {address}',
     body:'Hi {first},\n\nThank you for choosing {company} for your inspection at {address}. Here is your invoice:\n\n{lines}\n\n{pay}\n\nQuestions? Reply to this email or call {phone}.\n{company}'},
   review:{on:false,days:2,url:'',subj:'How did we do, {first}?',
