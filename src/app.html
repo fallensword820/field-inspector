@@ -1019,7 +1019,7 @@ const OWN={
   async pinMap(){return ((await DB.get('settings','_pinned'))||{}).map||{}},
   async pinned(){return Object.keys(await this.pinMap())},
   async pin(id,on){const p=await this.pinMap();if(on)p[id]=Date.now();else delete p[id];await DB.put('settings',{id:'_pinned',map:p},true)},
-  meta(i){const c=v=>String(v||'').slice(0,80);return {a:c(i.info&&i.info.address),cy:c(i.info&&i.info.city),c:c(i.info&&i.info.client),d:c(i.info&&i.info.date),i:c(i.info&&i.info.inspector),n:String(inspPhotoIds(i).size)}}
+  meta(i){const c=v=>String(v||'').slice(0,80);return {a:c(i.info&&i.info.address),cy:c(i.info&&i.info.city),c:c(i.info&&i.info.client),d:c(i.info&&i.info.date),i:c(i.info&&i.info.inspector),n:String(inspPhotoIds(i).size),...(i.finalPdf&&i.finalPdf.fid?{pf:String(i.finalPdf.fid)}:{})}}
 };
 /* Wi-Fi vs mobile data: per device, per kind of sync ('insp' = inspections and photos, 'office' = schedule, jobs, clients).
    fi_net_insp / fi_net_office: 'any' (default) or 'wifi'. Android Chrome reports the connection type; where the browser can't tell, sync goes ahead.
@@ -1160,7 +1160,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       for(const [n,rf] of R){if(!n.startsWith('inspections/'))continue;const id=n.slice(12);if(arch[id]||pins.has(id)||T[n]||(await DB.get('inspections',id)))continue;
         let p=rf.p,rec=null;if(!('own' in p)){try{rec=JSON.parse(await (await this.down(rf.fid)).text())}catch(e){continue}}
         const own=rec?rec.owner:p.own,nm=rec?(rec.info||{}).inspector:p.i;if(OWN.mine(own,nm))continue;
-        const m=rec?OWN.meta(rec):p;arch[id]={address:m.a||'',city:m.cy||'',client:m.c||'',date:m.d||'',who:m.i||'',n:+m.n||0,o:1};ch=true}
+        const m=rec?OWN.meta(rec):p;arch[id]={address:m.a||'',city:m.cy||'',client:m.c||'',date:m.d||'',who:m.i||'',n:+m.n||0,o:1,...(m.pf?{pdf:m.pf}:{})};ch=true}
       if(ch)await ARCH.save(arch)}
     const plan=[],base=new Map(),phWait=NET.photoWait();this.phHeld=0;
     for(const s of ['settings','templates','photos','inspections']){const jobs=[];
@@ -1254,7 +1254,7 @@ const ARCH={
   async put(i){const why=await this.why(i);if(why)throw new Error(why);
     const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);
     for(const pid of inspPhotoIds(i))if(!used.has(pid)){await DB.del('photos',pid,true);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}}
-    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector);m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{})};await this.save(m);await OWN.pin(i.id,false)},
+    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector);m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(i.finalPdf&&i.finalPdf.fid?{pdf:i.finalPdf.fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
   async auto(){const d=this.days();if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;
     for(const i of await DB.all('inspections')){if(i.example||(S.insp&&S.insp.id===i.id))continue;
       const mine=OWN.all()||OWN.mine(i.owner,(i.info||{}).inspector);
@@ -1447,7 +1447,8 @@ async function vHome(){
   ${Sync.on()&&Sync.waiting&&(!navigator.onLine||Sync.state!=='idle')?`<div class="banner"><b>${Sync.waiting} change${Sync.waiting===1?'':'s'}${Sync.waitingPh?` (${Sync.waitingPh} photo${Sync.waitingPh===1?'':'s'})`:''} only on this device.</b> Keep the app open with signal until the top says Synced, so the office can see them.</div>`:''}
   ${can('inspect')?`<section class="hgrp"><h2>Inspections</h2>
   <div class="list">${items||'<div class="empty">No inspections yet. Tap <b>New inspection</b> to start one.</div>'}</div>
-  ${arch.length?(()=>{const row=([id,a])=>`<button class="li" data-a="unarch" data-id="${esc(id)}"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}${a.o&&a.who?' · '+esc(a.who):''}${a.n?' · '+a.n+' photos':''}</div></div><span class="pill na">&#8681; Download</span></button>`;
+  ${RPT.on()?'<button class="btn block" data-a="reports">&#128196; Find a past report (PDF in Google Drive)</button>':''}
+  ${arch.length?(()=>{const row=([id,a])=>`<div class="li archli" data-a="unarch" data-id="${esc(id)}" role="button" tabindex="0"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}${a.o&&a.who?' · '+esc(a.who):''}${a.n?' · '+a.n+' photos':''}</div></div>${a.pdf?`<button class="btn small" data-a="rptopen" data-fid="${esc(a.pdf)}" title="Open the report PDF without downloading the inspection">&#128196; PDF</button>`:''}<span class="pill na">&#8681; Download</span></div>`;
     const mine=arch.filter(([,a])=>!a.o),oth=arch.filter(([,a])=>a.o);
     const grp=(k,t,l,note)=>l.length?`<details class="card cmts" data-det="${k}"${OPEN.has(k)?' open':''}><summary>${t} (${l.length})</summary><div class="muted">${note} Tap one to download it (needs signal). Use the search at the top to find one by address, client or date.</div>
      <div class="list">${l.slice(0,OPEN.has(k+'all')?99999:30).map(row).join('')}</div>${l.length>30&&!OPEN.has(k+'all')?`<button class="btn block" data-a="archmore" data-k="${k}">Show all ${l.length}</button>`:''}</details>`:'';
@@ -1566,6 +1567,7 @@ async function vInspection(){
   <div class="card"><textarea id="gnotes" data-gnotes placeholder="Overall comments, limitations, areas not accessible…">${esc(i.notes||'')}</textarea>${micBtn('gnotes','Talk notes')}</div>
   <div class="row"><button class="btn primary grow" data-a="word">Word report</button>${EMBEDDED?'':'<button class="btn primary grow" data-a="pdf">PDF report</button>'}<button class="btn primary grow" data-a="export">Save file for PC</button></div>
   <button class="btn block" data-a="repmail">&#9993; Email the report to the client and agent</button>
+  ${await rptCard(i)}
   ${i.repSent?`<div class="muted">Report emailed ${esc(new Date(i.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([i.repSent.to,i.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}
   ${i.test||i.example||EMBEDDED||hoOut(i)?'':`<button class="btn block" data-a="ho-out">&#8644; ${i.handoff&&i.handoff.state==='in'?'Hand back to '+esc(i.handoff.fromName||'the other device'):'Hand off to my other device (USB-C cable)'}</button>`}
   <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
@@ -2403,9 +2405,13 @@ async function vRepSet(){const LB=new Map();for(const l of LBL0())LB.set(l.k,l);
   <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
   <div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   <button class="btn primary block" data-a="back">Done</button></main>`}
+/* More > Final reports in Google Drive (office-wide switch, off by default) */
+async function rptSetCard(){if(EMBEDDED)return '';let n=0;for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-'))n++;
+  return `<div class="card"><label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:flex-start"><input type="checkbox" data-rptdrive ${RPT.on()?'checked':''} style="margin-top:3px"><span><b>&#128196; Keep final report PDFs in Google Drive</b><span class="muted" style="display:block">Each inspection gets an <b>Add the final PDF</b> button. The PDF goes to the folder <b>${esc(RPT.ROOT)}</b>, one folder per year, in the connected Google account, and stays there for good. Removing an old inspection's photos from a phone never removes its report. Only the PDF is kept, not the Word file, since the app can make the Word file again from the inspection. Same setting on every device.</span></span></label>
+   ${RPT.on()?`${RPT.ready()?'':'<div class="banner">Connect Google first (Office settings, Google), or the PDFs can\'t go to Drive.</div>'}${n?`<div class="muted">${n} report${n===1?'':'s'} waiting on this device to go to Drive.</div>`:''}<button class="btn" data-a="reports">Find a past report</button>`:''}</div>`}
 async function spaceCard(){let est='';try{const e=await navigator.storage.estimate();est=`This device is using about ${(e.usage/1048576).toFixed(0)} MB for the app. `}catch(e){}
   const d=ARCH.days(),opt=[[0,'Never (keep everything)'],[7,'After 7 days'],[14,'After 14 days'],[30,'After 30 days'],[60,'After 60 days'],[90,'After 90 days'],[180,'After 6 months']];
-  return `<div class="card"><b>Space on this device</b><div class="muted">${est}Old inspections can live in Google Drive only, to save space on this phone. They download again when you tap them.</div>
+  return `<div class="card"><b>Space on this device</b><div class="muted">${est}Old inspections can live in Google Drive only, to save space on this phone. They download again when you tap them.${RPT.on()?' Their final report PDFs stay one tap away, without downloading the photos.':''}</div>
    <label class="f">Remove inspections from this device<select data-keepdays>${opt.map(([v,l])=>`<option value="${v}" ${d===v?'selected':''}>${l}</option>`).join('')}</select></label>
    <button class="btn" data-a="freeup">Free up space now${d?'':' (older than 30 days)'}</button>
    <div class="muted">Only inspections that are fully sent to Google are removed. Each phone and computer has its own setting; keep "Never" on the office PC.</div>
@@ -2477,6 +2483,7 @@ async function vMenu(){return topbar('More')+`<main>
    <div class="seg">${UIZ.map(z=>`<button type="button" class="${uiZoom()===z?'on':''}" data-a="uiz" data-z="${z}">${z}%</button>`).join('')}</div></div>
   <div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
+  ${await rptSetCard()}
   ${Sync.on()?await spaceCard():''}
   ${await bkCard()}
   <label class="btn block" for="importFile">Open an inspection or backup file</label><input type="file" id="importFile" accept=".json,application/json" hidden>
@@ -2646,7 +2653,7 @@ function rolePerms(r){if(r==='manager')return ALLP;return {...(ROLE0[r]||{}),...
 function can(p){if(!OFF.rolesOn)return true;const me=mePerson();if(!me)return false;return !!rolePerms(personRole(me))[p]}
 const roleLbl=r=>(ROLES.find(x=>x[0]===r)||['',r||''])[1];
 const VIEW_PERM={books:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',repset:'office',aulog:'office',chlog:'office',sync:'office',
-  templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',
+  templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',reports:'inspect',
   sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
 const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office',
   'sync':'office','resettings':'office','backup':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
@@ -4600,6 +4607,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.lc!==undefined&&S.lib){const [gi,ci]=d.lc.split(':').map(Number);S.lib.groups[gi].comments[ci].t=t.value;libSaveSoon();return}
   if(d.lgq!==undefined){S.chlog.q=t.value;clearTimeout(S.lgT);S.lgT=setTimeout(()=>swapParts(['lgres']),200);return}
   if(d.calq!==undefined){calInit().q=t.value;clearTimeout(S.calT);S.calT=setTimeout(async()=>{await swapParts(['calres']);const cb=document.getElementById('calbody');if(cb)cb.hidden=!!t.value.trim()},200);return}
+  if(d.rptq!==undefined){S.rptQ=t.value;clearTimeout(rptT);rptT=setTimeout(rptSearch,450);return}
   if(d.homeq!==undefined){S.homeQ=t.value;clearTimeout(S.homeT);S.homeT=setTimeout(async()=>{await swapParts(['homeres']);const hb=document.getElementById('homebody');if(hb)hb.hidden=!!t.value.trim()},200);return}
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}
 });
@@ -4882,7 +4890,7 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
-const VIEWS={docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu};Object.assign(VIEWS,OVIEWS);
+const VIEWS={docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,reports:vReports};Object.assign(VIEWS,OVIEWS);
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
 /* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
@@ -4890,7 +4898,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq,h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
+async function render(){const n=++renderSeq,h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML();if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q)}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -5630,7 +5638,8 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
-  await printDoc({html,addr,company,hf,title:`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report`})}
+  await printDoc({html,addr,company,hf,title:`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report`});
+  if(RPT.on()&&RPT.ready()){const f=()=>{removeEventListener('afterprint',f);setTimeout(()=>RPT.offer(insp),400)};addEventListener('afterprint',f)}}
 const cssContent=t=>{const p=String(t).replace(/["\\]/g,'').split(/(\{pages?\}|\n)/).filter(Boolean).map(x=>x==='{page}'?'counter(page)':x==='{pages}'?'counter(pages)':x==='\n'?'"\\A "':'"'+x+'"');return p.length?p.join(' '):'""'};
 const hfCSS=h=>{const box=(pos,t,line)=>`@${pos}{content:${cssContent(t)};font:${h.sz||8}pt Calibri,Carlito,sans-serif;color:#5f6b77;white-space:pre-wrap;${line?'border-bottom:.75pt solid #d5dbe2;vertical-align:bottom;padding-bottom:3pt;':'vertical-align:top;padding-top:3pt;'}}`;
   const any=o=>['l','c','r'].some(k=>o[k].trim()),hl=h.line&&any(h.head);
@@ -5829,6 +5838,96 @@ const DBK={
     if(Date.now()-l<BK.mins()*60e3-5000||(await BK.lastChange())<=l)return;this.busy=1;
     try{await this.run()}catch(e){console.warn('drive backup',e)}finally{this.busy=0}}
 };
+/* ---------- Final report PDFs in Google Drive (off by default: OFF.rptDrive, More > Final reports in Google Drive) ----------
+   The final PDF (saved from Word after proofreading, or from the PDF button) goes to a normal, visible Drive folder in the
+   connected Google account: "Field Inspector Reports/<year>/<date> <address>.pdf". Only the drive.file permission is used,
+   so the app sees only files it made. Reports are kept forever, so one can be opened years later from any device, even after
+   the inspection and its photos were removed from the device. insp.finalPdf={fid,name,at,size,link,by}.
+   With no signal the file waits in settings/_rpq-<inspection id> (this device only) and is sent later. */
+const RPT={ROOT:'Field Inspector Reports',busy:false,
+  on:()=>!!(typeof OFF!=='undefined'&&OFF.rptDrive),
+  token:()=>DBK.token(),
+  ready(){return !!(Sync.cid()&&(OG.on()||DBK.on()))},
+  name(i){const I=i.info||{},a=(Array.isArray(I.address)?I.address.join(' '):String(I.address||'inspection')).replace(/[\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').trim();return `${inf_date(i)} ${a||'inspection'}.pdf`},
+  q:s=>encodeURIComponent(s),
+  qs:s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"),
+  async folder(name,parent){const key='rptf_'+(parent||'root')+'_'+name;let id=localGet(key);
+    if(id){try{const j=await (await DBK.api('drive/v3/files/'+id+'?fields=id,trashed')).json();if(!j.trashed)return id}catch(e){if(e.auth)throw e}}
+    const j=await (await DBK.api('drive/v3/files?fields=files(id)&q='+this.q(`name='${this.qs(name)}' and mimeType='application/vnd.google-apps.folder' and trashed=false`+(parent?` and '${parent}' in parents`:'')))).json();
+    id=j.files&&j.files[0]&&j.files[0].id;
+    if(!id)id=(await (await DBK.api('drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',...(parent?{parents:[parent]}:{})})})).json()).id;
+    localSet(key,id);return id},
+  props(i){const c=v=>(Array.isArray(v)?v.join(', '):String(v||'')).slice(0,90);const I=i.info||{};return {fi:'report',iid:String(i.id).slice(0,90),a:c(I.address),c:c(I.client),d:c(inf_date(i))}},
+  /* Resumable upload (reports are often 10-15 MB). Replacing keeps the same file, so a link already sent still works. */
+  async upload(meta,blob,fid){const F='&fields=id,name,size,webViewLink';
+    let loc='';try{const r=await DBK.api(`upload/drive/v3/files${fid?'/'+fid:''}?uploadType=resumable${F}`,{method:fid?'PATCH':'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':'application/pdf'},body:JSON.stringify(meta)});loc=r.headers.get('Location')||''}catch(e){if(e.auth)throw e}
+    if(loc){const r=await gFetch(loc,{method:'PUT',headers:{'Content-Type':'application/pdf'},body:blob});if(r.ok)return r.json();if(r.status===401)throw Object.assign(new Error('Google sign-in expired'),{auth:1})}
+    const B='fr'+uid(),body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/pdf\r\n\r\n`,blob,`\r\n--${B}--`]);
+    return (await DBK.api(`upload/drive/v3/files${fid?'/'+fid:''}?uploadType=multipart${F}`,{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body})).json()},
+  async pend(id){return DB.get('settings','_rpq-'+id)},
+  /* Picked file -> Drive now, or queued for later. Returns 'sent' or 'queued'. */
+  async add(i,file){if(!file)return;if(!/\.pdf$/i.test(file.name||'')&&file.type!=='application/pdf')throw new Error('Pick the report PDF (a file ending in .pdf).');
+    if(!this.ready())throw new Error('Connect Google first (Office settings > Google).');
+    await DB.put('settings',{id:'_rpq-'+i.id,iid:i.id,blob:file,size:file.size,name:this.name(i),props:this.props(i),year:inf_date(i).slice(0,4),fid:(i.finalPdf||{}).fid||'',at:Date.now()},true);
+    if(!navigator.onLine||!this.token())return 'queued';
+    try{await this.send(i.id);return 'sent'}catch(e){if(e.auth||!navigator.onLine)return 'queued';throw e}},
+  async send(id){const q=await this.pend(id);if(!q)return;
+    let f;const meta={name:q.name,appProperties:q.props,mimeType:'application/pdf'};
+    if(q.fid){try{f=await this.upload(meta,q.blob,q.fid)}catch(e){if(e.auth)throw e;f=null}}
+    if(!f){const root=await this.folder(this.ROOT),yr=await this.folder(q.year||today().slice(0,4),root);f=await this.upload({...meta,parents:[yr]},q.blob)}
+    const rec={fid:f.id,name:f.name||q.name,size:+f.size||q.size,link:f.webViewLink||`https://drive.google.com/file/d/${f.id}/view`,at:Date.now(),by:WHO()};
+    const cur=S.insp&&S.insp.id===id?S.insp:await DB.get('inspections',id);
+    if(cur){cur.finalPdf=rec;cur.updatedAt=Date.now();await DB.put('inspections',cur)}
+    else{const m=await ARCH.map();if(m[id]){m[id].pdf=rec.fid;await ARCH.save(m)}}
+    await DB.del('settings','_rpq-'+id,true);return rec},
+  async flush(){if(this.busy||EMBEDDED||!navigator.onLine||!this.token())return 0;this.busy=true;let n=0;
+    try{for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-')){try{await this.send(r.iid);n++}catch(e){console.warn('report upload',e);if(e.auth)break}}}finally{this.busy=false}
+    if(n&&['insp','home','reports'].includes(S.view))rerender();return n},
+  /* Past reports: every report the app put in Drive, newest first. A search looks in the file name and the words inside the PDF. */
+  async find(q){q=String(q||'').trim();let s=`appProperties has { key='fi' and value='report' } and trashed=false`;
+    for(const w of q.split(/\s+/).filter(Boolean).slice(0,4))s+=` and (name contains '${this.qs(w)}' or fullText contains '${this.qs(w)}')`;
+    const j=await (await DBK.api('drive/v3/files?pageSize=60&fields=files(id,name,size,createdTime,webViewLink,appProperties)'+(q?'':'&orderBy=createdTime desc')+'&q='+this.q(s))).json();
+    const L=j.files||[];if(q)L.sort((a,b)=>((b.appProperties||{}).d||b.createdTime||'').localeCompare((a.appProperties||{}).d||a.createdTime||''));return L},
+  link:fid=>`https://drive.google.com/file/d/${fid}/view`,
+  open(fid,link){window.open(link||this.link(fid),'_blank','noopener')},
+  async copyLink(fid,link){try{await navigator.clipboard.writeText(link||this.link(fid));toast('Link copied. It opens for anyone signed in to the company Google account.')}catch(e){toast(link||this.link(fid))}},
+  async save(fid,name){toast('Downloading the PDF…');const b=await (await DBK.api('drive/v3/files/'+fid+'?alt=media')).blob();const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name||'report.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)},
+  /* Ask for the file. A picked file goes to Drive; the inspection screen shows the result. */
+  pick(i){const inp=document.createElement('input');inp.type='file';inp.accept='.pdf,application/pdf';inp.style.display='none';document.body.appendChild(inp);
+    inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;toast('Sending the report to Google Drive…');
+      try{const r=await this.add(i,f);toast(r==='sent'?'Saved in Google Drive, in Field Inspector Reports.':'No signal or Google sign-in needed. It will go to Drive later.')}catch(e){toast(e.message)}
+      if(S.view==='insp')rerender()};inp.click()},
+  /* After the app's own PDF report: offer to put the saved file in Drive */
+  offer(i){if(!this.on()||!this.ready()||i.example||i.test)return;const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<div class="dialog"><b>Put this report in Google Drive?</b><div>Pick the PDF you just saved. It goes to <b>${esc(this.ROOT)}</b> in Google Drive, so you can open it later from any device, even after the inspection is removed from this phone.</div>
+     <div class="muted">${i.finalPdf?'This replaces the PDF already saved for this inspection. The link stays the same.':'If you will proofread in Word first, tap Later and add the final PDF from the inspection screen.'}</div>
+     <div class="row"><button class="btn grow" data-x>Later</button><button class="btn primary grow" data-ok>Pick the PDF</button></div></div>`;
+    document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-ok]').onclick=()=>{o.remove();this.pick(i)}}
+};
+/* Final report card on the inspection screen */
+async function rptCard(i){if(!RPT.on()||i.example||i.test||EMBEDDED)return '';const p=await RPT.pend(i.id),f=i.finalPdf;
+  const when=t=>new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
+  if(!RPT.ready())return `<div class="card rptcard"><b>&#128196; Final report in Google Drive</b><div class="muted">Connect Google first (Office settings, Google) to keep final PDFs in Drive.</div></div>`;
+  return `<div class="card rptcard"><b>&#128196; Final report in Google Drive</b>
+   ${p?`<div class="muted"><span class="pill warn">Waiting</span> ${esc(p.name)} (${(p.size/1048576).toFixed(1)} MB) goes to Drive when there is signal${RPT.token()?'':' and Google is signed in (tap the sync light)'}.</div>`
+     :f?`<div class="muted"><span class="pill ok">In Drive</span> ${esc(f.name)} · ${(f.size/1048576).toFixed(1)} MB · saved ${esc(when(f.at))}</div>`
+     :`<div class="muted">After proofreading, add the final PDF here. It is kept in Drive for good, even after the photos are removed from this device.</div>`}
+   <div class="row" style="flex-wrap:wrap">${f&&!p?`<button class="btn grow" data-a="rptopen" data-fid="${esc(f.fid)}" data-link="${esc(f.link||'')}">Open</button><button class="btn grow" data-a="rptlink" data-fid="${esc(f.fid)}" data-link="${esc(f.link||'')}">Copy link</button>`:''}
+   ${p?`<button class="btn grow" data-a="rptretry">Send now</button>`:''}<button class="btn ${f||p?'':'primary '}grow" data-a="rptadd">${f||p?'Replace PDF':'&#11014; Add the final PDF'}</button></div></div>`}
+/* Past reports screen: search every report PDF in Drive (needs signal) */
+async function vReports(){return topbar('Past reports','In Google Drive')+`<main>
+  <input type="search" id="rptq" data-rptq value="${esc(S.rptQ||'')}" placeholder="Address, client, or any word in the report" aria-label="Search past reports">
+  <div class="muted">Searches every final PDF the app put in Google Drive, including inspections no longer on this device. Needs signal.</div>
+  <div id="rptres"><div class="empty">Loading…</div></div></main>`}
+let rptT=null,rptN=0;
+async function rptSearch(){const el=document.getElementById('rptres');if(!el)return;const n=++rptN;
+  if(!navigator.onLine){el.innerHTML='<div class="empty">No signal. Past reports are in Google Drive, so this needs signal.</div>';return}
+  if(!RPT.ready()){el.innerHTML='<div class="empty">Connect Google first (Office settings, Google).</div>';return}
+  if(!RPT.token()){el.innerHTML='<div class="empty">Google sign-in needed. Tap the sync light, then come back.</div>';return}
+  let L;try{L=await RPT.find(S.rptQ)}catch(e){if(n===rptN)el.innerHTML=`<div class="empty">${esc(e.message)}</div>`;return}if(n!==rptN)return;
+  el.innerHTML=L.length?`<div class="list">${L.map(f=>{const p=f.appProperties||{};return `<div class="li rptli"><div class="grow"><div class="t">${esc(p.a||f.name.replace(/\.pdf$/i,''))}</div><div class="muted">${esc(fmtDate(p.d||(f.createdTime||'').slice(0,10)))}${p.c?' · '+esc(p.c):''} · ${(+f.size/1048576||0).toFixed(1)} MB</div></div>
+    <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn small" data-a="rptopen" data-fid="${esc(f.id)}" data-link="${esc(f.webViewLink||'')}">Open</button><button class="btn small" data-a="rptlink" data-fid="${esc(f.id)}" data-link="${esc(f.webViewLink||'')}" aria-label="Copy link">Link</button></div></div>`}).join('')}</div>`
+    :`<div class="empty">${S.rptQ?'No report matches. Try a street name, last name or city.':'No reports in Google Drive yet.'}</div>`}
 /* Backup indicator: last local and last cloud backup, shown on the home and inspection screens and refreshed every minute */
 async function bkStatus(){if(EMBEDDED)return '';const chg=await BK.lastChange(),int=BK.mins()*60e3;
   const lvl=t=>!t?'bad':chg<=t?'ok':Date.now()-t<Math.max(2*int,15*60e3)?'ok':Date.now()-t<86400e3?'warn':'bad';
@@ -5980,6 +6079,11 @@ $app.addEventListener('click',async e=>{
       await ARCH.put(S.insp);S.insp=null;S.stack=[];S.view='home';render();toast('Removed from this device. It is still in Google Drive.')}catch(e){toast(e.message)}break}
   case 'unarch':{if(!navigator.onLine){toast('Needs signal to download');break}if(!Sync.on()){toast('Turn on inspection sync first');break}toast('Downloading from Google Drive…');
     const id=b.dataset.id;const i=await ARCH.fetch(id);if(i){S.insp=i;go('insp')}else{toast(Sync.state==='auth'?'Sign in to Google first (tap ⟳), then try again':'Could not download it. Try again with better signal.');await rerender()}break}
+  case 'rptadd':if(S.insp)RPT.pick(S.insp);break;
+  case 'rptretry':{if(!navigator.onLine){toast('Still no signal');break}if(!RPT.token()){toast('Sign in to Google first (tap the sync light)');break}toast('Sending…');try{await RPT.send(S.insp.id);toast('Saved in Google Drive')}catch(e){toast(e.message)}await rerender();break}
+  case 'rptopen':RPT.open(b.dataset.fid,b.dataset.link);break;
+  case 'rptlink':await RPT.copyLink(b.dataset.fid,b.dataset.link);break;
+  case 'reports':S.rptQ='';go('reports');break;
   case 'archmore':OPEN.add(b.dataset.k+'all');await rerender();break;
   case 'freeup':{if(!Sync.on()){toast('Turn on inspection sync first');break}toast('Checking…');if(Sync.waiting)await Sync.run();const d=ARCH.days()||30;const cut=Date.now()-d*864e5;let n=0,skip=0;
     for(const i of await DB.all('inspections')){if(i.example||(i.updatedAt||0)>cut)continue;if(await ARCH.why(i)){skip++;continue}await ARCH.put(i);n++}
@@ -6418,6 +6522,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.netmode!==undefined){localSet('net_'+t.dataset.netmode,t.value);toast(t.value==='wifi'?'Waits for Wi-Fi on this device':'Syncs on Wi-Fi and mobile data');Sync.soon(1500);OS.soon(1500);return}
   if(t.dataset.wake!==undefined){localSet('wake',t.checked?'1':'0');WAKE.sync();toast(t.checked?'Screen stays on during inspections':'Screen locks normally');return}
   if(t.dataset.allinsp!==undefined){localSet('allinsp',t.checked?'1':'');if(t.checked){const m=await ARCH.map();for(const k of Object.keys(m))if(m[k].o)delete m[k];await ARCH.save(m);toast('Other inspectors\' inspections will download at the next sync')}else toast('Other inspectors\' inspections will be removed from this device at the next sync');Sync.soon(1000);return}
+  if(t.dataset.rptdrive!==undefined){OFF.rptDrive=t.checked;await saveOff();toast(t.checked?'On for every device. Add the final PDF from each inspection screen.':'Off. Reports already in Drive stay there.');await rerender();return}
   if(t.dataset.keepdays!==undefined){localSet('keepdays',t.value);toast(+t.value?'Saved. Older inspections are removed after the next sync.':'Saved. Everything stays on this device.');if(+t.value)Sync.soon(1000);return}
   if(t.dataset.walk!==undefined){const D=designFrom(S.tpl);D.walk=t.checked;S.tpl.design=D;OPEN.add('tov');await rerender();return}
   if(t.dataset.docrep!==undefined){S.insp.docs[+t.dataset.docrep].inReport=t.checked;await saveInsp();toast(t.checked?'Will be in the report':'Left out of the report');return}
@@ -6540,7 +6645,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
   render();
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
-  addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('offline',()=>Sync.show());
+  addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
   if(!EMBEDDED){setTimeout(bkTick,4000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})
     if(OG.on()){Sync.loadGIS().catch(()=>{});OS.run()}setInterval(()=>OS.run(),120000);setInterval(()=>{if(!OG.on())ESIGN.poll().then(n=>{if(n&&['sched','home'].includes(S.view))rerender()}).catch(()=>{})},120000);addEventListener('online',()=>OS.soon(1500));addEventListener('offline',()=>OS.show());
