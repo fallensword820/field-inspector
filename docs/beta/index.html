@@ -1359,7 +1359,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.326 test","t":1797426421030};
+const APP_BUILD={"v":"1.401 test","t":1797426424356};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2674,11 +2674,6 @@ async function vChLog(){const L=S.chlog||(S.chlog={who:'',q:''}),all=await DB.al
    ${rows.length>shown.length?`<button class="btn block" data-a="o-lgmore">Show more (${rows.length-shown.length})</button>`:''}</div></main>`}
 
 /* ---------- Google sign-in for the office (company account): Drive app folder + Calendar ---------- */
-/* Google refuses sign-in from github.io, so the app's Google address is the Firebase one. On the old address, point to it. */
-const G_HOME='https://fieldinspector-daa5b.web.app';
-const gWrongHost=()=>/\.github\.io$/i.test(location.hostname);
-const gNewAddr=()=>G_HOME+location.pathname.replace(/^\/field-inspector/,'');
-const gMoveCard=()=>`<div class="muted">Google sign-in does not work at this address (${esc(location.hostname)}). Open the app at its new address and connect there:</div><a class="btn primary block" href="${esc(gNewAddr())}">Open ${esc(gNewAddr().replace('https://',''))}</a>`;
 const OG={
   SCOPES:['https://www.googleapis.com/auth/drive.appdata','https://www.googleapis.com/auth/calendar','https://www.googleapis.com/auth/drive.file'],
   on(){return localGet('ogon')==='1'&&!!Sync.cid()},
@@ -2687,7 +2682,7 @@ const OG={
   /* The first sign-in on a device asks "is this the company account?" and remembers it. Any other account is turned away after that. */
   async whoIs(t){try{const r=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary?fields=id',{headers:{Authorization:'Bearer '+t}});return String((await r.json()).id||'').toLowerCase()}catch(e){return ''}},
   /* A tap on Connect / Sign in always shows Google's account chooser, so the right account can be picked (not the device's default) */
-  async connect(){if(gWrongHost())throw new Error('Google sign-in only works at '+gNewAddr().replace('https://','')+'. Open the app there.');if(!Sync.cid())throw new Error('Paste the Google Client ID first.');await Sync.loadGIS();const want=this.acct().toLowerCase();
+  async connect(){if(!Sync.cid())throw new Error('Paste the Google Client ID first.');await Sync.loadGIS();const want=this.acct().toLowerCase();
     const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:this.SCOPES.join(' '),...(want?{login_hint:want}:{}),
       callback:x=>{if(!x||!x.access_token)return rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed'));
         if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(x,...this.SCOPES))return rej(new Error('On the Google screen, tick every box so scheduling, sync and backups can work.'));res(x)},
@@ -3269,7 +3264,7 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
   </main>`;
   return oTop('Office settings')+`<main>
   <div class="card"><b>Company Google account</b>
-   ${EMBEDDED?'<div class="muted">Google works in the installed app, not this preview.</div>':gWrongHost()&&!OG.on()?gMoveCard():!Sync.cid()?`<div class="muted">Paste the Google Client ID from the one-time Google Cloud setup.</div><div class="row"><input id="gbcid" placeholder="ends in .apps.googleusercontent.com" style="flex:1;min-width:0" autocapitalize="off" spellcheck="false"><button class="btn" data-a="gbcid">Save</button></div>`
+   ${EMBEDDED?'<div class="muted">Google works in the installed app, not this preview.</div>':!Sync.cid()?`<div class="muted">Paste the Google Client ID from the one-time Google Cloud setup.</div><div class="row"><input id="gbcid" placeholder="ends in .apps.googleusercontent.com" style="flex:1;min-width:0" autocapitalize="off" spellcheck="false"><button class="btn" data-a="gbcid">Save</button></div>`
     :OG.on()?`<div class="muted">Connected${OG.acct()?' as <b>'+esc(OG.acct())+'</b>':''}. <span data-ost>${esc(OG.label())}</span></div>${OS.err?`<div style="color:var(--bad)">${esc(OS.err)}</div>`:''}
       <div class="row">${OG.token()?'<button class="btn grow" data-a="o-sync">Sync now</button>':'<button class="btn grow primary" data-a="o-gconnect">Sign in again</button>'}<button class="btn" data-a="o-gdisc">Disconnect</button></div>`
     :`<div class="muted">Sign in with the <b>company</b> Google account on every phone and computer that books jobs. Clients, agents, jobs and these settings then stay the same on all of them, and jobs go on Google Calendar.</div><button class="btn primary block" data-a="o-gconnect">Connect company Google account</button><div class="muted">Google then asks which account to use. If the company account is not in the list, tap <b>Use another account</b> and sign in to it.</div>`}</div>
