@@ -259,7 +259,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
 .bkst{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.bkst button{flex:1;min-width:150px;display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;line-height:1.25}
-.bkst b{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--na)}.bkdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--na)}.bkdot.ok{background:var(--ok)}.bkdot.warn{background:var(--warn)}.bkdot.bad{background:var(--bad)}.bkdot.busy{background:#1f6fd1;animation:bkpulse 1s ease-in-out infinite}@keyframes bkpulse{50%{opacity:.3;transform:scale(.7)}}
+.bkst b{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--na)}.bkdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--na)}.bkdot.ok{background:var(--ok)}.bkdot.warn{background:var(--warn)}.bkdot.bad{background:var(--bad)}.bkdot.busy{background:none;border:2.5px solid #f5b800;border-right-color:transparent;box-sizing:border-box;animation:spin .8s linear infinite}
+.slight{display:inline-flex;align-items:center;justify-content:center}.slight i{display:block;width:14px;height:14px;border-radius:50%;background:#9aa5b1;box-shadow:0 0 0 2px rgba(255,255,255,.9)}.slight.ok i{background:#2fb344}.slight.bad i{background:#e5383b}.slight.busy i{width:16px;height:16px;background:none;box-shadow:none;border:3px solid #ffc61a;border-right-color:transparent;box-sizing:border-box;animation:spin .8s linear infinite}@keyframes bkpulse{50%{opacity:.3;transform:scale(.7)}}
 .banner{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:13px}
 .empty{text-align:center;padding:24px 10px;color:var(--ink-2)}
 /* Report */
@@ -1040,6 +1041,7 @@ const NET={
   ok(k){return this.mode(k)!=='wifi'||!this.cell()||Date.now()-(this.force||0)<60e3},
   forceNow(){this.force=Date.now()}
 };
+addEventListener('online',()=>{try{slRefresh()}catch(e){}});addEventListener('offline',()=>{try{slRefresh()}catch(e){}});
 try{navigator.connection&&navigator.connection.addEventListener('change',()=>{if(typeof Sync!=='undefined'){Sync.soon(3000);OS.soon(3000)}bkStatusSoon()})}catch(e){}
 let bkStT=null;const bkStatusSoon=()=>{clearTimeout(bkStT);bkStT=setTimeout(()=>{try{bkStatusRefresh()}catch(e){}},300)};
 const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total:0,pending:null,
@@ -1060,7 +1062,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   show(st,msg){if(st)this.state=st;if(msg!==undefined)this.msg=msg;
     for(const el of document.querySelectorAll('[data-syncst]'))el.textContent=this.label();
     for(const el of document.querySelectorAll('[data-syncerr]'))el.textContent=this.state==='error'?this.msg:'';
-    for(const b of document.querySelectorAll('.iconbtn[data-a="syncnow"]'))b.classList.toggle('spin',this.state==='busy');bkStatusSoon()},
+    slRefresh();bkStatusSoon()},
   loadGIS(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
     return this._gis||(this._gis=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
       sc.onload=()=>res();sc.onerror=()=>{this._gis=null;rej(new Error('Could not reach Google. Check your signal and try again.'))};document.head.appendChild(sc)}))},
@@ -1394,7 +1396,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.412","t":1797427667166};
+const APP_BUILD={"v":"1.416","t":1797439175412};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -1419,7 +1421,7 @@ async function vHome(){
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.c.D?`<span class="pill bad">${st.c.D} D</span>`:''}</div></button>`}).join('');
-  return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?`<button class="iconbtn${Sync.state==='busy'?' spin':''}" data-a="syncnow" aria-label="Sync now">&#10227;</button>`:''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>').replace('</h1>','</h1>'+verTag())+
+  return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?slBtn('syncnow'):''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>').replace('</h1>','</h1>'+verTag())+
   `<main><input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
@@ -2763,7 +2765,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
   last:()=>+localGet('olast')||0,
   soon(ms=6000){if(EMBEDDED||!OG.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
   async tomb(s,id){const t=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
-  show(){for(const el of document.querySelectorAll('[data-ost]'))el.textContent=OG.label();for(const b of document.querySelectorAll('[data-a="o-sync"]'))b.classList.toggle('spin',this.busy);bkStatusSoon()},
+  show(){for(const el of document.querySelectorAll('[data-ost]'))el.textContent=OG.label();slRefresh();bkStatusSoon()},
   list(){return driveIdx(p=>OG.api('https://www.googleapis.com/'+p),'_oidx',n=>n.startsWith('o/'))},
   async up(name,obj,u,fid){const B='fo'+uid();const meta=fid?{appProperties:{u}}:{name,parents:['appDataFolder'],appProperties:{u}};
     const body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(obj)}\r\n--${B}--`;
@@ -2915,7 +2917,7 @@ function dayTight(list){const out=[],seen=new Set();for(const j of list)for(cons
 
 /* ---------- Views ---------- */
 const oStatus=()=>`<span class="sub" data-ost>${esc(OG.label())}</span>`;
-const oTop=(title,right='')=>topbar(title,'x','back',`${OG.on()&&!EMBEDDED?`<button class="iconbtn${OS.busy?' spin':''}" data-a="o-sync" aria-label="Sync with Google now">&#10227;</button>`:''}${right}`).replace(/<span class="sub">x<\/span>/,oStatus());
+const oTop=(title,right='')=>topbar(title,'x','back',`${OG.on()&&!EMBEDDED?slBtn('o-sync'):''}${right}`).replace(/<span class="sub">x<\/span>/,oStatus());
 function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor(j.insp);
     return `<button class="li jobli offli" data-a="o-off" data-id="${j.id}" style="border-left:6px solid ${col}"><div class="grow"><div class="t">Time off · ${esc(ins?ins.name:'Inspector')}</div><div class="muted">${esc(offWhen(j))}${j.note?' · '+esc(j.note):''}</div></div><span class="pill na">Unavailable</span></button>`}
   const ins=insOf(j),c=j.client||{},cx=j.status==='cancelled',col=cx?CX_GRAY:inspColor(jIns(j)[0]);
@@ -5822,17 +5824,26 @@ async function bkStatus(){if(EMBEDDED)return '';const chg=await BK.lastChange(),
   let cw,cl;if(!Sync.cid()){cw='Not set up yet';cl='na'}else if(!DBK.on()){cw='Off, tap to connect';cl='na'}else if(!DBK.token()){cw='Sign-in needed'+(DBK.last()?' · last '+agoText(DBK.last()):'');cl='warn'}else{cw=DBK.last()?'Drive '+agoText(DBK.last()):'Not saved yet';cl=lvl(DBK.last())}
   const it=(lab,w,l)=>`<button type="button" data-a="menu"><span class="bkdot ${l==='na'?'':l}"></span><span><b>${lab}</b>${esc(w)}</span></button>`;
   return syncTile()+it('Local backup',lw,ll)+it('Cloud backup',cw,cl)}
-/* Sync indicator: green synced, blue pulsing syncing, red failed, amber waiting (offline, Wi-Fi only, sign-in). Tap to sync now. */
+/* Sync light in the top bar: green = synced, yellow spinning circle = syncing, red = out of sync (failed, offline, waiting, sign-in needed). Tap to sync now. */
+function slState(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2||EMBEDDED)return '';
+  if((on1&&Sync.state==='busy')||(on2&&OS.busy))return 'busy';
+  const last=Math.max(on1?Sync.last():0,on2?OS.last():0);
+  const bad=!navigator.onLine||!last||(on1&&(['error','auth','wifi'].includes(Sync.state)||!Sync.token()||Sync.waiting))||(on2&&(OS.err||!OG.token()||(OS.wifi&&!NET.ok('office'))));
+  return bad?'bad':'ok'}
+const slText=st=>st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
+function slBtn(a){const st=slState();if(!st)return '';return `<button class="iconbtn slight ${st}" data-a="${a}" data-slight aria-label="${esc(slText(st))}. Tap to sync now" title="${esc(slText(st))}"><i></i></button>`}
+function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.setAttribute('aria-label',slText(st)+'. Tap to sync now');b.title=slText(st)}}
+/* Sync tile: same colors as the top bar light. */
 function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<button type="button" data-a="menu"><span class="bkdot"></span><span><b>Sync</b>Off · saved on this device</span></button>`;
   let l,w;const busy=(on1&&Sync.state==='busy')||(on2&&OS.busy),err=(on1&&Sync.state==='error')||(on2&&OS.err),wifi=(on1&&!NET.ok('insp'))||(on2&&!NET.ok('office'));
   const auth=(on1&&(Sync.state==='auth'||!Sync.token()))||(on2&&!OG.token()),wt=on1&&Sync.waiting?` · ${Sync.waiting} waiting`:'';
   const last=Math.max(on1?Sync.last():0,on2?OS.last():0);
   if(busy){l='busy';w=on1&&Sync.state==='busy'&&Sync.total?`Syncing ${Sync.done} of ${Sync.total}…`:'Syncing now…'}
   else if(err){l='bad';w='Sync failed · tap to retry'}
-  else if(!navigator.onLine){l='warn';w='Offline · syncs when signal returns'+wt}
-  else if(wifi){l='warn';w='Waiting for Wi-Fi · tap to sync now'+wt}
-  else if(auth){l='warn';w='Sign-in needed · tap to reconnect'}
-  else if(!last){l='warn';w='Not synced yet · tap to sync'}
+  else if(!navigator.onLine){l='bad';w='Offline · syncs when signal returns'+wt}
+  else if(wifi){l='bad';w='Waiting for Wi-Fi · tap to sync now'+wt}
+  else if(auth){l='bad';w='Sign-in needed · tap to reconnect'}
+  else if(!last){l='bad';w='Not synced yet · tap to sync'}
   else{l=Date.now()-last<3600e3&&!wt?'ok':'warn';w='Synced '+agoText(last)+wt}
   return `<button type="button" data-a="${on2?'o-sync':'syncnow'}" aria-label="Sync status: ${esc(w)}"><span class="bkdot ${l}"></span><span><b>Sync</b>${esc(w)}</span></button>`}
 async function bkStatusRefresh(){const els=document.querySelectorAll('[data-bkst]');if(!els.length)return;const h=await bkStatus();for(const el of els)el.innerHTML=h}
