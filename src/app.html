@@ -377,6 +377,22 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .rct{width:100%;border-collapse:collapse;margin-top:12px}.rct th,.rct td{padding:6px 7px;border-bottom:1px solid #d5dbe2;text-align:left}.rct thead th{background:#eef1f4}.rct .rtot td{font-weight:800}
 .rstamp{margin:18px auto 0;width:max-content;border:3px solid;padding:6px 18px;font-weight:800;font-size:1.4em;letter-spacing:.1em;border-radius:6px;transform:rotate(-4deg)}.rstamp.ok{color:#2e7d4f}.rstamp.due{color:#b3261e}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Touch screens (phone, Surface): every tap target at least 44 px (Jacob 2026-12-16). Small photo-corner buttons keep their
+   look but get a bigger invisible tap area. Mouse-only PCs keep the compact sizes. */
+@media (any-pointer:coarse){
+ .qchip{min-height:44px;padding:8px 14px;font-size:14px}
+ .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+ .stylebtn{min-height:44px;padding:8px 12px}
+ .pkplus{min-height:44px;min-width:44px}
+ .chip{min-height:44px}
+ select{min-height:44px}
+ main button:not([class]){min-height:44px}
+ input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:none}
+ .seg button{min-height:44px}
+ .mini{width:36px;height:36px}
+ .mini::before,.hpb::before,.mv::before{content:"";position:absolute;inset:-8px}
+ .linkbtn{position:relative;padding:10px 0}
+}
 </style>
 
 <div id="app"></div>
