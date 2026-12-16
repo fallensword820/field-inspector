@@ -1116,7 +1116,7 @@ function gPlain(status,m,why){const t=String(m||'')+' '+String(why||'');let p;
 /* 6. Anything that fails without its own message gets a short plain one; at most one every 10 seconds */
 let lastErrToast=0;
 function errPlain(e){const m=(e&&(e.message||e.name))||String(e||'');
-  if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))return 'No connection. Try again when you have signal.';
+  if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))return 'No connection. Your work is saved on this device. This step needs signal, so try it again when you have signal.';
   if(e&&e.name==='QuotaExceededError')return 'This device is out of space for the app.';
   return 'Something went wrong ('+m.slice(0,120)+'). Your saved work is safe. Try again.'}
 if(!EMBEDDED){addEventListener('unhandledrejection',ev=>{const e=ev.reason;if(!e||e.name==='AbortError'||e.auth||e.guard||e.bad||SAVEERR.on)return;console.warn('unhandled',e);if(Date.now()-lastErrToast<10000)return;lastErrToast=Date.now();toast(errPlain(e))});
@@ -1595,7 +1595,7 @@ async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp
   UNDO.saved()}
 
 /* Short message at the bottom. Success gets a check mark, problems are red; longer messages stay longer; screen readers read them. */
-function toast(msg){msg=String(msg==null?'':msg);if(/Failed to fetch|NetworkError|Load failed/i.test(msg))msg='No connection. Try again when you have signal.';
+function toast(msg){msg=String(msg==null?'':msg);if(/Failed to fetch|NetworkError|Load failed/i.test(msg))msg='No connection. Your work is saved on this device. This step needs signal, so try it again when you have signal.';
   const bad=/^(could not|couldn't|can't|cannot|failed|not saved|backup failed|something went wrong)|google (error|did not|is having)|no connection|out of space/i.test(msg);
   const ok=!bad&&/^(saved|added|deleted|removed|restored|copied|sent|backed up|backup (saved|restored)|emailed|booked|done|undone|updated|set as|logo added|header photo set|cover photo set|inspection (added|updated|deleted|restored)|file ready|emptied|protected|template|job saved)/i.test(msg);
   document.querySelectorAll('.toast:not(.undobar)').forEach(x=>x.remove());
@@ -3511,6 +3511,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   <div class="card"><b>Inspection and agreement</b>
    ${(REP.agreements||[]).length&&!(j.agree&&j.agree.at)?`<div class="f fld"><span>Agreement to sign</span>${agChips(agIdsForJob(j),'o-jag')}<div class="muted">${j.agreeIds&&j.agreeIds.length?'Picked by hand. <button type="button" class="linkbtn" data-a="o-jagauto">Pick by service again</button>':'Picked from the services on this job.'}</div></div>`:''}
    <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
+   ${!(j.agree&&j.agree.at)&&ESIGN.waiting(j.id)?`<div class="muted"><span class="pill warn">Waiting for signal</span> The agreement emails to ${esc(((j.client||{}).email||'').trim())} by itself when this device has signal.</div>`:''}
    ${!(j.agree&&j.agree.at)&&j.esign?`<div class="muted">Signing link emailed to ${esc(j.esign.to)} ${esc(new Date(j.esign.sentAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}. Waiting for the client to sign.</div>`:''}
    ${j.agree&&j.agree.remote?'<div class="muted">Signed by email link. The signed copy is in the inspection and was emailed to the client and to the company account.</div>':''}
    ${j.agree&&j.agree.at?`<div class="row" style="flex-wrap:wrap">${j.agreeDoc&&j.agreeDoc.pdf?`<a class="btn grow" style="text-decoration:none;text-align:center" href="${esc(j.agreeDoc.pdf)}" target="_blank" rel="noopener">&#128196; Open signed PDF (Google Drive)</a>`:''}${EMBEDDED?'':'<button class="btn grow" data-a="o-agpdf">&#11015; Save signed PDF</button>'}</div>`:''}
@@ -4703,7 +4704,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);
   await putO('jobs',j);if(j.insp)localSet('lastinsp',j.insp);S.jobDirty=false;S.jobNew=false;
   if(j.fromQuote)try{await quoteBooked(j)}catch(e){console.warn('quote',e)}
   {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){
-    if(c.practice!==false)toast('Practice mode: the agreement was not emailed');else try{await ESIGN.send(j);await putO('jobs',j);toast('Agreement emailed to '+j.client.email.trim())}catch(e){toast('Agreement not sent: '+e.message)}}}
+    if(c.practice!==false)toast('Practice mode: the agreement was not emailed');else try{const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Agreement emailed to '+j.client.email.trim())}else toast('No signal. The agreement is saved and emails by itself when signal returns.')}catch(e){toast('Agreement not sent: '+e.message)}}}
   if(j.fromReq&&!j.reqMarked){j.reqMarked=true;await putO('jobs',j);WREQ.mark(j.fromReq,'booked',j.id).catch(()=>{})}
   if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed'}
   OS.soon(800);return true}
@@ -4916,7 +4917,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-gstest':try{await saveOff();const r=await ESIGN.call({action:'ping'});toast('Email signing works. Emails go out from '+(r.account||'the company account'))}catch(err){toast(err.message)}break;
   case 'o-esend':{if(S.jobDirty&&!(await saveJob()))break;const to=((j.client||{}).email||'').trim();if(!/^\S+@\S+\.\S+$/.test(to)){toast('Add the client\'s email first');break}
     if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
-    try{toast('Sending…');await ESIGN.send(j);await putO('jobs',j);toast('Sent. The job updates when the client signs.');await rerender()}catch(err){toast(err.message)}break}
+    try{toast('Sending…');const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Sent. The job updates when the client signs.')}else toast('No signal. Saved: it emails by itself when signal returns.');await rerender()}catch(err){toast(err.message)}break}
   case 'o-echeck':try{const n=await ESIGN.poll(true);if(!n)toast('Not signed yet');await rerender()}catch(err){toast(err.message)}break;
   case 'o-mtest':{const v=(document.getElementById('mtest').value||'').trim();if(!v){toast('Type an address to test');break}
     try{await saveOff();const r=await driveMiles(v);toast(`${r.miles} miles, about ${durText(r.mins)}. Travel fee ${money(travelFee(r.miles))}.`)}catch(err){toast(err.message)}break}
@@ -5014,6 +5015,18 @@ const ESIGN={busy:false,last:0,
     try{j=await r.json()}catch(e){throw new Error('The signing script did not answer. Check it is deployed as a Web app with access for Anyone.')}
     if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
   pending:async()=>(await DB.all('jobs')).filter(j=>j.esign&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'),
+  /* No signal: the agreement waits on this device (localStorage esq) and goes out by itself when signal returns */
+  wq(){try{return JSON.parse(localGet('esq')||'{}')}catch(e){return {}}},
+  waiting(id){return !!this.wq()[id]},
+  hold(j){const q=this.wq();q[j.id]=Date.now();localSet('esq',JSON.stringify(q))},
+  drop(id){const q=this.wq();delete q[id];localSet('esq',JSON.stringify(q))},
+  async sendOrHold(j){if(!navigator.onLine){this.hold(j);return 'queued'}
+    try{await this.send(j);this.drop(j.id);return 'sent'}catch(e){if(!navigator.onLine||/Failed to fetch|NetworkError|Load failed|Could not reach/i.test(e.message)){this.hold(j);return 'queued'}throw e}},
+  async flushWait(){if(EMBEDDED||!navigator.onLine||this.flushing)return 0;const q=this.wq(),ids=Object.keys(q);if(!ids.length)return 0;this.flushing=true;let n=0;
+    try{for(const id of ids){const j=await DB.get('jobs',id),to=((j&&j.client||{}).email||'').trim();
+      if(!j||j.status==='cancelled'||(j.agree&&j.agree.at)||(j.esign&&j.esign.sentAt>q[id])||!/^\S+@\S+\.\S+$/.test(to)){this.drop(id);continue}
+      try{await this.send(j);await putO('jobs',j);this.drop(id);n++;if(S.job&&S.job.id===id&&!S.jobDirty)S.job=j}catch(e){console.warn('agreement wait',e);if(!navigator.onLine)break}}}finally{this.flushing=false}
+    if(n){toast(n===1?'Signal is back: the waiting agreement was emailed':`Signal is back: ${n} waiting agreements were emailed`);if(['job','sched','home'].includes(S.view))rerender()}return n},
   async send(j){const ins=insOf(j),c=j.client||{};
     const text=agreeFill(agText(agIdsForJob(j)),{info:{client:c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
@@ -6311,11 +6324,13 @@ const RPT={ROOT:'Field Inspector Reports',busy:false,
     await DB.del('settings',`_rpq-${iid}-${pid}`,true);return rec},
   async remove(i,pid){const L=this.list(i),x=L.find(y=>y.id===pid);
     await DB.del('settings',`_rpq-${i.id}-${pid}`,true);
-    if(x&&x.fid){if(!navigator.onLine||!this.token())throw new Error('Needs signal and Google sign-in to remove it from Drive.');
-      await DBK.api('drive/v3/files/'+x.fid,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})}
+    if(x&&x.fid){if(!navigator.onLine||!this.token())await DB.put('settings',{id:'_rpdel-'+x.fid,fid:x.fid,at:Date.now()},true);
+      else await this.trash(x.fid)}
     i.pdfs=L.filter(y=>y.id!==pid);delete i.finalPdf;i.updatedAt=Date.now();await DB.put('inspections',i)},
+  trash(fid){return DBK.api('drive/v3/files/'+fid,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})},
   async flush(){if(this.busy||EMBEDDED||!navigator.onLine||!this.token())return 0;this.busy=true;let n=0;
-    try{for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-')){try{await this.send(r.iid,r.pid);n++}catch(e){console.warn('report upload',e);if(e.auth)break}}}finally{this.busy=false}
+    try{for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpdel-')){try{await this.trash(r.fid);await DB.del('settings',r.id,true)}catch(e){console.warn('report remove',e);if(e.auth)break;if(/404|not found/i.test(e.message))await DB.del('settings',r.id,true)}}
+    for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-')){try{await this.send(r.iid,r.pid);n++}catch(e){console.warn('report upload',e);if(e.auth)break}}}finally{this.busy=false}
     if(n&&['insp','home','reports'].includes(S.view))rerender();return n},
   /* Past reports: every PDF the app put in Drive, newest first. A search looks in the file name and the words inside the PDF. iid = one inspection's PDFs. */
   async find(q,iid){q=String(q||'').trim();let s=`appProperties has { key='fi' and value='report' } and trashed=false`;
@@ -6549,7 +6564,7 @@ $app.addEventListener('click',async e=>{
   case 'rptadd':if(S.insp)await RPT.pick(S.insp);break;
   case 'rptrep':if(S.insp)await RPT.pick(S.insp,b.dataset.pid);break;
   case 'rptdel':{const x=RPT.list(S.insp).find(y=>y.id===b.dataset.pid);if(!(await ask(`Remove "${(x&&x.label)||'this PDF'}" from this inspection?${x&&x.fid?' It moves to the Google Drive trash, where it can be brought back for 30 days.':''}`,'Remove')))break;
-    try{await RPT.remove(S.insp,b.dataset.pid);toast('Removed')}catch(e){toast(e.message)}await rerender();break}
+    try{await RPT.remove(S.insp,b.dataset.pid);toast(navigator.onLine&&RPT.token()?'Removed':'Removed. Google Drive is updated when signal returns.')}catch(e){toast(e.message)}await rerender();break}
   case 'rptarch':await RPT.choose(b.dataset.id);break;
   case 'rptretry':{if(!navigator.onLine){toast('Still no signal');break}if(!RPT.token()){toast('Sign in to Google first (tap the sync light)');break}toast('Sending…');const n=await RPT.flush();toast(n?'Saved in Google Drive':'Not sent yet. Try again in a moment.');await rerender();break}
   case 'rptopen':RPT.open(b.dataset.fid,b.dataset.link);break;
@@ -7156,7 +7171,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
   render();
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
-  addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
+  addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));addEventListener('online',()=>setTimeout(()=>ESIGN.flushWait(),5000));setTimeout(()=>ESIGN.flushWait(),9000);setInterval(()=>ESIGN.flushWait(),180000);setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
   if(!EMBEDDED){setTimeout(bkTick,4000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})
     if(OG.on()){Sync.loadGIS().catch(()=>{});OS.run()}setInterval(()=>OS.run(),120000);setInterval(()=>{if(!OG.on())ESIGN.poll().then(n=>{if(n&&['sched','home'].includes(S.view))rerender()}).catch(()=>{})},120000);addEventListener('online',()=>OS.soon(1500));addEventListener('offline',()=>OS.show());
