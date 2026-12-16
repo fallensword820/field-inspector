@@ -1,0 +1,30 @@
+# Copies the app (the docs folder: live app + /beta/ test version) to Firebase Hosting,
+# https://fieldinspector-daa5b.web.app, whenever main changes. GitHub Pages keeps working too.
+# Sign-in to Google is keyless (Workload Identity Federation): Google trusts this repository only.
+name: Copy app to Firebase
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'scripts/firebase-deploy.mjs', '.github/workflows/firebase-hosting.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency: firebase-hosting
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/517101212970/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-deploy@fieldinspector-daa5b.iam.gserviceaccount.com
+          token_format: access_token
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/firebase-deploy.mjs
+        env:
+          GOOGLE_TOKEN: ${{ steps.auth.outputs.access_token }}
