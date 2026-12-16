@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 16, 2026, 5:50 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 16, 2026, 5:56 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -383,6 +383,19 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .rct{width:100%;border-collapse:collapse;margin-top:12px}.rct th,.rct td{padding:6px 7px;border-bottom:1px solid #d5dbe2;text-align:left}.rct thead th{background:#eef1f4}.rct .rtot td{font-weight:800}
 .rstamp{margin:18px auto 0;width:max-content;border:3px solid;padding:6px 18px;font-weight:800;font-size:1.4em;letter-spacing:.1em;border-radius:6px;transform:rotate(-4deg)}.rstamp.ok{color:#2e7d4f}.rstamp.due{color:#b3261e}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Big screens (Surface landscape, PC): the open section gets the section list beside it (Jacob 2026-12-16) */
+.secnav{display:none}
+@media (min-width:1000px){
+ .wide2{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;max-width:1320px;margin:0 auto;padding:0 16px}
+ .wide2>main{max-width:none;margin:0;padding-left:0;padding-right:0}
+ .secnav{display:flex;flex-direction:column;gap:6px;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100vh - 150px);overflow:auto;padding:14px 4px 14px 0}
+ .secnavb{display:flex;gap:10px;align-items:center;text-align:left;font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--sc);border-radius:10px;padding:8px 10px;cursor:pointer;min-height:48px}
+ .secnavb .muted{font-weight:400;font-size:12px}
+ .secnavb.on{background:color-mix(in srgb,var(--sc) 14%,var(--surface));border-color:var(--sc);box-shadow:0 0 0 2px var(--sc) inset}
+ .secnavb:hover{border-color:var(--sc)}
+}
+.undobar{display:flex;gap:14px;align-items:center;padding:8px 8px 8px 16px}
+.undobar button{font:inherit;font-weight:700;background:transparent;color:var(--accent-ink,#fff);border:2px solid currentColor;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;color:inherit}
 /* Touch screens (phone, Surface): every tap target at least 44 px (Jacob 2026-12-16). Small photo-corner buttons keep their
    look but get a bigger invisible tap area. Mouse-only PCs keep the compact sizes. */
 @media (any-pointer:coarse){
@@ -1025,7 +1038,7 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   /* Deletes leave a tombstone so the delete reaches your other devices.
      bin (default: on for your own deletes) keeps a copy in Recently deleted for 30 days (BIN). */
   async del(s,id,keep,bin){if(bin===undefined)bin=!keep;
-    if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
+    if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,bin==='me'?'':keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
     if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
     if(!this.db){this.mem[s].delete(id);return}return this.run(s,'readwrite',o=>o.delete(id))}
 };
@@ -1064,6 +1077,23 @@ const DRIVEQ={get(){try{return JSON.parse(localGet('gdq')||'null')}catch(e){retu
       let o=null;try{o=JSON.parse(localGet('gdq0')||'null')}catch(e){}if(!o||n.usage<o.usage||Date.now()-o.t>45*864e5)localSet('gdq0',JSON.stringify(n))}catch(e){}},
   text(){const q=this.get();if(!q)return '';const d=this.daysLeft();
     return q.limit?`${mb(q.usage)} of ${mb(q.limit)} used (${this.pct()}%).${d?` At the recent pace it is full in about ${d<60?d+' days':Math.round(d/30)+' months'}.`:''}`:`${mb(q.usage)} used. No limit reported for this account.`}};
+/* App text size, per device (Jacob 2026-12-16): Normal / Large / Extra large scales the whole app. Report text size is separate. */
+const TSIZE={opts:[['1','Normal'],['1.15','Large'],['1.3','Extra large']],get:()=>localGet('tsize')||'1',
+  apply(){const z=+this.get()||1;document.documentElement.style.zoom=z===1?'':String(z)},set(v){localSet('tsize',v);this.apply()}};
+/* Undo bar (Jacob 2026-12-16): after removing a comment, item, section, photo or file in an inspection, or deleting
+   an inspection, template, job, client or quote, an Undo button shows for 8 seconds. */
+const UNDO={t:null,pend:null,
+  ACTS:{pkdel:'Comment removed',delitem:'Item removed',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
+  show(msg,fn){clearTimeout(this.t);document.querySelectorAll('.undobar').forEach(e=>e.remove());document.querySelectorAll('.toast').forEach(e=>e.remove());
+    const el=document.createElement('div');el.className='toast undobar';el.setAttribute('role','status');el.innerHTML=`<span>${esc(msg)}</span><button type="button">Undo</button>`;
+    el.querySelector('button').onclick=async()=>{el.remove();clearTimeout(this.t);try{await fn();toast('Undone')}catch(e){toast('Could not undo: '+(e.message||e))}};
+    document.body.appendChild(el);this.t=setTimeout(()=>el.remove(),8000)},
+  /* Before an inspection action: remember the inspection; saveInsp offers Undo once the change is saved */
+  before(a){if(!this.ACTS[a]||!S.insp)return;this.pend={a,id:S.insp.id,json:JSON.stringify(S.insp),t:Date.now()}},
+  async saved(){const p=this.pend;if(!p||!S.insp||S.insp.id!==p.id||Date.now()-p.t>60000)return;this.pend=null;
+    this.show(this.ACTS[p.a],async()=>{const x=JSON.parse(p.json);await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);if(S.insp&&S.insp.id===x.id)S.insp=x;await rerender()})},
+  /* A deleted record went to Recently deleted: offer to bring it back */
+  binned(k,s){if(this.skip||s==='photos')return;clearTimeout(this.bt);this.bt=setTimeout(()=>this.show(`${BIN.KIND[s]||'Item'} deleted`,async()=>{await BIN.restore(k);await rerender()}),300)}};
 const badFile=(key,why)=>Object.assign(new Error('Could not read '+key),{bad:1,key,why});
 /* A record from Drive or a file must at least be an object with the right id */
 function recOK(s,r,id){if(!r||typeof r!=='object'||Array.isArray(r))return false;if(id!==undefined&&String(r.id)!==String(id))return false;
@@ -1078,7 +1108,7 @@ const BADF={q:Promise.resolve(),
 const BIN={STORES:['inspections','templates','photos','jobs','clients','realtors','quotes','expenses','receipts'],DAYS:30,
   KIND:{inspections:'Inspection',templates:'Template',jobs:'Job',clients:'Client',realtors:'Agent',quotes:'Quote',expenses:'Expense',receipts:'Receipt',photos:'Photo'},
   async keep(s,id,by){const r=await DB.get(s,id);if(!r)return;if(s==='photos'&&String(id).startsWith('tst-'))return;
-    const e={id:s+'/'+id,s,rid:String(id),t:Date.now(),by:by||'',rec:r};if(!DB.db){DB.mem.bin.set(e.id,e);return}await DB.run('bin','readwrite',o=>o.put(e))},
+    const e={id:s+'/'+id,s,rid:String(id),t:Date.now(),by:by||'',rec:r};if(!DB.db)DB.mem.bin.set(e.id,e);else await DB.run('bin','readwrite',o=>o.put(e));if(!by)UNDO.binned(e.id,s)},
   async all(){if(!DB.db)return [...DB.mem.bin.values()];return DB.run('bin','readonly',o=>o.getAll())},
   async get(k){if(!DB.db)return DB.mem.bin.get(k);return DB.run('bin','readonly',o=>o.get(k))},
   async drop(k){if(!DB.db){DB.mem.bin.delete(k);return}return DB.run('bin','readwrite',o=>o.delete(k))},
@@ -1508,7 +1538,8 @@ function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;saveTimer=set
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
 async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp))return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();
-  try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000)}}
+  try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
+  UNDO.saved()}
 
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
@@ -1542,7 +1573,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.449 test","t":1797461453114};
+const APP_BUILD={"v":"1.446 test","t":1797461796477};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2084,9 +2115,10 @@ async function vSection(){
   }
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',`<button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
-  `<main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
+  `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${esc(x.name)}<span class="muted" style="display:block">${q.done}/${q.total} done${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span></span></button>`}).join('')}</aside>
+  <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
   ${await secPhCard(s)}
-  <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main>
+  <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main></div>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button>${S.sec>=i.sections.length-1?'<button class="btn primary" data-a="secdone">Done &#10003;</button>':'<button class="btn primary" data-a="next">Next &#8594;</button>'}</nav>`;
 }
 
@@ -2682,6 +2714,7 @@ async function vIHist(){const i=S.insp,cur=JSON.stringify(i.sections)+JSON.strin
        <button class="btn small" data-a="ihrest" data-id="${esc(r.id)}">Restore</button></div>`}).join('')}</div>`
      :'<div class="empty">No earlier versions yet. One is saved after your next change.</div>'}</main>`}
 async function vMenu(){return topbar('More')+`<main><div class="card" style="border-color:#b3261e"><b>Test version</b><div class="muted">Fake inspections, clients, agents and jobs are always kept here for trying things out.</div><button class="btn" data-demoreset>Reset test data</button></div><div class="card" style="border-color:#b3261e"><b>Copy templates from the live app</b><div class="muted">Brings copies of your real templates from the live app on this device into the test version. The live app is only read, never changed.</div><button class="btn primary" data-livecopy>Copy templates from live app</button></div>
+  <div class="card"><b>Text size on this device</b><div class="seg" role="group" aria-label="Text size">${TSIZE.opts.map(([v,l])=>`<button type="button" class="${TSIZE.get()===v?'on':''}" data-a="tsize" data-v="${v}" aria-pressed="${TSIZE.get()===v}">${l}</button>`).join('')}</div><div class="muted">Makes all text and buttons in the app bigger. Each phone and computer has its own setting. Report text size is in Report settings.</div></div>
   <div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
   <button class="btn block" data-a="o-admin">&#128200; Analytics</button>
   <button class="btn block" data-a="o-books">&#128210; Bookkeeping and taxes (year-end package, unpaid, 1099s, sales tax)</button>
@@ -2930,7 +2963,7 @@ function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
 /* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
 async function putO(s,r){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(s==='jobs')try{jLog(await DB.get('jobs',r.id),r,WHO())}catch(e){}await DB.put(s,r);OS.soon()}
 async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
-  await OS.tomb(s,id);await DB.del(s,id,true,true);OS.soon()}
+  await OS.tomb(s,id);await DB.del(s,id,true,'me');OS.soon()}
 /* Who is using this device: office staff ("This is me" under Office staff) or an inspector ("This is me" under Inspectors) */
 const WHO=()=>{const s=(OFF.staff||[]).find(x=>x.id===localGet('mestaff'));if(s)return s.name||'Office staff';const i=localGet('myinsp')&&typeof inspById==='function'&&inspById(localGet('myinsp'));return i?(i.name||'Inspector'):'Unnamed device'};
 /* Change log: each saved change to a job, time off or pickup is written into the record (j.log) as {t, by, w:[lines]}; deleted ones go to OFF.dellog */
@@ -6421,7 +6454,7 @@ async function importFile(f){
 }
 
 $app.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;UNDO.before(a);
   switch(a){
   case 'back':await saveInsp();if(['insp','sec','info','agree'].includes(S.view))Sync.soon(1500);back();break;
   case 'menu':go('menu');break;
@@ -6723,6 +6756,8 @@ $app.addEventListener('click',async e=>{
     for(const p of inspPhotoIds(S.insp))if(!used.has(p))await DB.del('photos',p);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'bin':go('bin');break;
+  case 'tsize':TSIZE.set(b.dataset.v);await rerender();break;
+  case 'secjump':await saveInsp();S.sec=+b.dataset.ix;window.scrollTo(0,0);await rerender();break;
   case 'binrest':try{const {r,ph}=await BIN.restore(b.dataset.id);toast(`${BIN.KIND[r.s]||'Item'} restored${ph&&ph.back?` with ${ph.back} photo${ph.back===1?'':'s'}`:''}${ph&&ph.gone?`. ${ph.gone} photo${ph.gone===1?' was':'s were'} gone for good`:''}`);await rerender()}catch(e){toast(e.message)}break;
   case 'bindrop':if(await ask('Delete this for good? It cannot be brought back after this.','Delete for good')){const k=b.dataset.id,r=await BIN.get(k);await BIN.drop(k);if(r&&r.s==='inspections')for(const p of inspPhotoIds(r.rec))if(!(await DB.get('photos',p)))await BIN.drop('photos/'+p);await rerender()}break;
   case 'binempty':if(await ask('Empty Recently deleted? Everything in it, photos included, is deleted for good.','Empty')){await BIN.purge(true);toast('Emptied');await rerender()}break;
@@ -7191,6 +7226,7 @@ function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subt
     o.querySelector('form').onsubmit=async e=>{e.preventDefault();if(await pinHash(i.value.trim())===PIN_HASH){localSet('pinok',PIN_HASH);o.remove();res()}else{i.value='';o.querySelector('#pin_err').textContent='Wrong PIN. Try again.';i.focus()}}})}
 (async()=>{
   await pinGate();
+  TSIZE.apply();
   await DB.open();
   if(DB.failed)SAVEERR.bar();
   PERSIST.check().then(()=>{if(S.view==='home'&&PERSIST.state==='no')rerender()});SPACE.check().then(()=>{if(S.view==='home'&&SPACE.pct()>=80)rerender()});
