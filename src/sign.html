@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Inspection agreement</title>
+<!-- Field Inspector: the page a client opens from the "please sign" email, on the app's own address.
+     It only shows the agreement and passes the signature on. The company's signing script (src/signing.gs, in the company
+     Google account) keeps the agreement, makes the signed PDF and emails the copies.
+     Link: .../sign/#t=<agreement token>&s=<script deployment id>. The part after # never leaves the client's browser. -->
+<style>
+body{font:16px/1.5 Arial,sans-serif;color:#1b2530;background:#eef1f4;margin:0}main{max-width:680px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid #d5dbe2;border-radius:12px;padding:16px;margin-bottom:14px}h1{font-size:20px;margin:0 0 4px}.muted{color:#55626f;font-size:14px}
+p{margin:0 0 10px}input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:10px;border:1px solid #d5dbe2;border-radius:9px}
+canvas{width:100%;height:170px;border:2px dashed #b8c2cc;border-radius:10px;background:#fff;touch-action:none;display:block}
+button{font:inherit;font-weight:bold;border-radius:10px;padding:12px 16px;border:1px solid #d5dbe2;background:#f6f8fa;color:#1b2530;cursor:pointer;min-height:46px}
+.primary{background:#1f5fa8;border-color:#1f5fa8;color:#fff}.row{display:flex;gap:8px}.row button{flex:1}
+label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color:#b3261e;font-weight:bold;min-height:1em}
+.ck{display:flex;gap:8px;font-weight:normal;font-size:16px;align-items:flex-start}.ck input{width:22px;height:22px;flex:none;margin-top:2px}
+</style></head><body><main id="m"><div class="card"><p class="muted">Loading your agreement…</p></div></main>
+<script>
+(function(){
+  var m=document.getElementById('m'),h=new URLSearchParams(location.hash.slice(1)),T=h.get('t')||'',S=h.get('s')||'';
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function paras(t){return String(t||'').split('\n').filter(function(l){return l.trim()}).map(function(l){return '<p>'+esc(l)+'</p>'}).join('')}
+  function msg(title,text,retry){m.innerHTML='<div class="card"><h1>'+esc(title)+'</h1><p>'+esc(text)+'</p>'+(retry?'<button type="button" class="primary" id="re">Try again</button>':'')+'</div>';if(retry)document.getElementById('re').onclick=load}
+  if(!/^[A-Za-z0-9]{20,64}$/.test(T)||!/^[A-Za-z0-9_-]{20,120}$/.test(S)){msg('Link not complete','This signing link is missing a part. Please open it again from the email, or contact your inspector.');return}
+  function api(body){return fetch('https://script.google.com/macros/s/'+S+'/exec',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)})
+    .then(function(r){return r.json()}).then(function(j){if(j.error)throw Object.assign(new Error(j.error),{server:true});return j})}
+  function done(d){msg('Signed. Thank you!',(d.name?d.name+' signed the agreement'+(d.address?' for '+d.address:'')+(d.at?' on '+d.at:'')+'. ':'')+'A copy of the signed agreement is on its way to your email.')}
+  function load(){m.innerHTML='<div class="card"><p class="muted">Loading your agreement…</p></div>';
+    api({action:'view',token:T}).then(show,function(e){
+      if(e.server)msg('Link not found','This signing link is not valid any more. Please contact your inspector.');
+      else msg('Could not load the agreement','Please check that you have internet, then try again.',true)})}
+  function show(d){if(d.signed){done({name:d.signed.name,at:d.signed.at,address:d.address});return}
+    document.title='Inspection agreement'+(d.company?' · '+d.company:'');
+    m.innerHTML='<div class="card"><h1>'+esc(d.company||'Inspection agreement')+'</h1><div class="muted">'+esc(d.address)+(d.date?' &middot; '+esc(d.date):'')+'</div></div>'+
+      '<div class="card">'+paras(d.text)+'</div>'+
+      '<div class="card"><label for="nm">Your full name</label><input type="text" id="nm" autocomplete="name">'+
+      '<label>Sign with your finger or mouse</label><canvas id="pad"></canvas>'+
+      '<p style="margin-top:12px"><label class="ck"><input type="checkbox" id="ok"> I have read this agreement and agree to sign it electronically.</label></p>'+
+      '<div class="err" id="err"></div><div class="row"><button type="button" id="clr">Clear</button><button type="button" class="primary" id="go">Sign agreement</button></div>'+
+      (d.phone?'<p class="muted" style="margin:12px 0 0">Questions? Call '+esc(d.company||'us')+' at <a href="tel:'+esc(d.phone.replace(/[^\d+]/g,''))+'">'+esc(d.phone)+'</a>.</p>':'')+'</div>';
+    document.getElementById('nm').value=d.client||'';
+    var cv=document.getElementById('pad'),x,ink=false,last=null;
+    function fit(){var r=cv.getBoundingClientRect(),p=window.devicePixelRatio||1;cv.width=r.width*p;cv.height=r.height*p;x=cv.getContext('2d');x.scale(p,p);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0b1d30';ink=false}fit();
+    function pt(e){var b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]}
+    cv.addEventListener('pointerdown',function(e){e.preventDefault();cv.setPointerCapture(e.pointerId);last=pt(e);x.beginPath();x.arc(last[0],last[1],1.1,0,7);x.fillStyle='#0b1d30';x.fill();ink=true});
+    cv.addEventListener('pointermove',function(e){if(!last)return;var q=pt(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(q[0],q[1]);x.stroke();last=q});
+    cv.addEventListener('pointerup',function(){last=null});cv.addEventListener('pointercancel',function(){last=null});
+    document.getElementById('clr').onclick=fit;
+    document.getElementById('go').onclick=function(){var n=document.getElementById('nm').value.trim(),er=document.getElementById('err'),b=this;
+      if(!n){er.textContent='Please type your name.';return}if(!ink){er.textContent='Please sign in the box.';return}if(!document.getElementById('ok').checked){er.textContent='Please tick the box to agree.';return}
+      var o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;var ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,o.width,o.height);ox.drawImage(cv,0,0);
+      b.disabled=true;b.textContent='Saving…';er.textContent='';
+      api({action:'sign',token:T,name:n,sig:o.toDataURL('image/png')}).then(function(){done({name:n,address:d.address})},function(e){
+        b.disabled=false;b.textContent='Sign agreement';er.textContent=e.server?e.message:'Could not save. Please check that you have internet and try again.'})}}
+  load();
+})();
+</script></body></html>

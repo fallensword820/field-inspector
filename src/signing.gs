@@ -25,11 +25,53 @@ function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, functio
 function paras_(text) { return String(text || '').split('\n').filter(function (l) { return l.trim(); }).map(function (l) { return '<p>' + esc_(l) + '</p>'; }).join(''); }
 function when_(iso) { return Utilities.formatDate(new Date(iso), Session.getScriptTimeZone(), "MMMM d, yyyy 'at' h:mm a"); }
 function mail_(o, company) { if (company) o.name = company; for (var k in o) if (o[k] === undefined || o[k] === '') delete o[k]; MailApp.sendEmail(o); }
+/* Reply-To only when it differs from the sending account: a mismatched Reply-To on a plain message is a small spam signal */
+function replyTo_(a) { a = String(a || '').trim(); return a && a.toLowerCase() !== String(Session.getEffectiveUser().getEmail()).toLowerCase() ? a : undefined; }
+
+/* The "please sign" email. The app sends the subject and message (Office settings > Email signing > Email to clients); the fill-ins are done here.
+   A line left empty by a blank fill-in (no phone number, say) is dropped.
+   The plain-text part and the HTML part say the same words (a short or different plain part looks like spam).
+   The link is a button, with the full address under it, so nothing is hidden behind the button. */
+var SUBJ0 = 'Your inspection agreement for {address}';
+var BODY0 = 'Hi {first},\n\nThank you for scheduling your home inspection with {company}. Your inspection at {address} is on {when}.\n\nBefore then, please read and sign the inspection agreement. It takes about a minute on your phone:\n{link}\n\nIf you have any questions, reply to this email or call {phone}.\n\nThank you,\n{company}\n{phone}';
+function letter_(b, url) {
+  var map = { first: String(b.client || '').split(' ')[0] || 'there', client: b.client || '', address: b.address || '', when: b.date || '', company: b.company || '', inspector: b.inspector || '', phone: b.phone || '', email: b.email || '' };
+  var fill = function (t) { return String(t || '').replace(/\{(\w+)\}/g, function (m, k) { return k in map ? map[k] : m; }); };
+  var subject = fill(b.subject || SUBJ0).replace(/\{link\}/g, '').replace(/\s+/g, ' ').trim();
+  var body = String(b.body || BODY0).replace(/\r/g, '').split('\n').map(fill).filter(function (l, i, a) { return l.trim() || !/\{\w+\}/.test(String(b.body || BODY0).replace(/\r/g, '').split('\n')[i]); }).join('\n').replace(/[ \t]+(?:or[ \t]+)?(?:call|at)[ \t]*([.,])/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
+  if (body.indexOf('{link}') < 0) body += '\n\nReview and sign:\n{link}';
+  var text = body.split('{link}').join(url);
+  var btn = '<a href="' + esc_(url) + '" style="display:inline-block;background:#1f5fa8;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px;margin:4px 0">Review and sign</a>' +
+    '<br><span style="font-size:12px;color:#55626f;word-break:break-all">Or open this link: ' + esc_(url) + '</span>';
+  var html = body.split('\n\n').map(function (para) {
+    return '<p style="margin:0 0 14px">' + para.split('\n').map(function (l) { return esc_(l).split('{link}').join(btn); }).join('<br>') + '</p>';
+  }).join('');
+  return { subject: subject, text: text, html: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b2530;max-width:560px">' + html + '</div>' };
+}
+
+/* The link in the email. With "Signing page on the app's own address" on, the app sends its page (https://.../sign/) and the
+   client opens that instead of this script's script.google.com page. Both work for the same agreement. */
+function signLink_(page, token) {
+  var own = ScriptApp.getService().getUrl(), id = (String(own).match(/\/s\/([A-Za-z0-9_-]+)\/(?:exec|dev)/) || [])[1];
+  if (id && /^https:\/\/[^\s#?]+\/$/.test(page || '')) return page + '#t=' + token + '&s=' + id;
+  return own + '?t=' + token;
+}
 
 /* Calls from the Field Inspector app */
 function doPost(e) {
   var b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ error: 'bad request' }); }
+  /* From the signing page on the app's own address (src/sign.html). The agreement's long random token is the key here. */
+  if (b.action === 'view') {
+    var v = read_(b.token);
+    if (!v) return out_({ error: 'not found' });
+    var vd = v.data;
+    return out_({ ok: true, company: vd.company || '', address: vd.address || '', date: vd.date || '', client: vd.client || '', phone: vd.phone || '', text: vd.text || '',
+      signed: vd.signedAt ? { name: vd.name, at: when_(vd.signedAt) } : null });
+  }
+  if (b.action === 'sign') {
+    try { return out_({ ok: true, result: sign(b.token, b.name, b.sig) }); } catch (x) { return out_({ error: x.message || 'Something went wrong. Please try again.' }); }
+  }
   if (b.secret !== SECRET) return out_({ error: 'wrong key' });
   if (b.action === 'ping') return out_({ ok: true, account: Session.getEffectiveUser().getEmail() });
   if (b.action === 'send') {
@@ -38,13 +80,9 @@ function doPost(e) {
     if (f && f.data.signedAt) return out_({ error: 'This agreement is already signed.' });
     var d = { job: b.job, to: b.to, client: b.client, address: b.address, date: b.date, company: b.company, phone: b.phone || '', email: b.email || '', text: b.text, sentAt: new Date().toISOString() };
     save_(b.token, d, f);
-    var url = ScriptApp.getService().getUrl() + '?t=' + b.token;
-    var first = String(b.client || '').split(' ')[0];
-    var html = '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b2530">' +
-      '<p>Hi ' + esc_(first) + ',</p><p>Please review and sign the pre-inspection agreement for <b>' + esc_(b.address) + '</b> before your inspection on ' + esc_(b.date) + '. It takes about a minute on your phone.</p>' +
-      '<p><a href="' + url + '" style="display:inline-block;background:#1f5fa8;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px">Review and sign</a></p>' +
-      '<p>Thank you,<br>' + esc_(b.company) + (b.phone ? '<br>' + esc_(b.phone) : '') + '</p></div>';
-    mail_({ to: b.to, replyTo: b.email || undefined, subject: 'Please sign: inspection agreement for ' + b.address, htmlBody: html, body: 'Please review and sign your inspection agreement: ' + url }, b.company);
+    var url = signLink_(b.page, b.token);
+    var m = letter_(b, url);
+    mail_({ to: b.to, replyTo: replyTo_(b.email), subject: m.subject, body: m.text, htmlBody: m.html }, b.company);
     return out_({ ok: true, url: url });
   }
   if (b.action === 'status') {
@@ -134,6 +172,9 @@ function sign(t, name, sig) {
   } catch (err) { pdf = null; }
   var html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1b2530"><p>Thank you. Here is your signed copy of the agreement.' + (pdf ? ' The signed PDF is attached.' : '') + '</p><hr>' + paras_(d.text) +
     '<p><img src="cid:sig" alt="Signature" style="height:80px"><br><b>' + esc_(d.name) + '</b>, Client<br>Signed electronically ' + esc_(when_(d.signedAt)) + '</p></div>';
-  mail_({ to: d.to, bcc: Session.getEffectiveUser().getEmail(), subject: 'Signed: inspection agreement for ' + d.address, htmlBody: html, inlineImages: { sig: img }, attachments: pdf ? [pdf] : undefined }, d.company);
+  var txt = 'Thank you. Here is your signed copy of the inspection agreement for ' + d.address + '.' + (pdf ? ' The signed PDF is attached.' : '') + '\n\n' + String(d.text || '') +
+    '\n\nSigned electronically by ' + d.name + ', ' + when_(d.signedAt) + '\n\n' + (d.company || '') + (d.phone ? '\n' + d.phone : '');
+  html = html.replace('</div>', '<p>' + esc_(d.company || '') + (d.phone ? '<br>' + esc_(d.phone) : '') + '</p></div>');
+  mail_({ to: d.to, bcc: Session.getEffectiveUser().getEmail(), replyTo: replyTo_(d.email), subject: 'Your signed inspection agreement for ' + d.address, body: txt, htmlBody: html, inlineImages: { sig: img }, attachments: pdf ? [pdf] : undefined }, d.company);
   return 'ok';
 }
