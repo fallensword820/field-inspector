@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 16, 2026, 8:16 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 16, 2026, 8:25 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -319,7 +319,11 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tg .tev{all:unset;box-sizing:border-box;position:absolute;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:left;border-radius:6px;padding:3px 4px;font-size:11px;line-height:1.25;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.6)}
 .tg .tev b{display:block;font-size:11px}.tg .tev.short{padding-top:1px;padding-bottom:0}.tg .tev.short b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tg .tev.cx{text-decoration:line-through}
 .flash{animation:flash 1.2s ease}@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
-.calbody{touch-action:pan-y;will-change:transform}
+.calbody{touch-action:pan-y}
+.tg.tgs{display:flex;align-items:stretch}.tg .tghr{flex:none}.tg .tgh0{height:56px;background:var(--surface-2)}
+.tg .tgvp{flex:1;min-width:0;overflow:hidden}
+.tg .tgstrip{display:grid;width:300%;transform:translateX(-33.3333%);will-change:transform}
+.tg.tgs .tgh{box-sizing:border-box;height:56px}
 .tg.w7 .tev{padding:2px;font-size:10px}.tg.w7 .tev b{font-size:10px}.tg.w7 .tgh b{font-size:16px}.tg.w7 .thr{font-size:9px}
 .evb.off{background:repeating-linear-gradient(135deg,var(--surface-2) 0 4px,color-mix(in srgb,var(--ic) 30%,var(--surface-2)) 4px 8px);color:var(--ink-2);border-left:3px solid var(--ic)}
 .evb.mix,.tg .tev.mix{text-shadow:0 1px 2px rgba(0,0,0,.55)}
@@ -1290,21 +1294,33 @@ function calNav(n,big){const C=S.cal;if(!C)return;const d=parseYmd(C.day);if(C.m
 function weekSnap(C){if(C&&C.mode==='week'){const d=parseYmd(C.day);d.setDate(d.getDate()-d.getDay());C.day=ymd(d)}return C}
 /* Arrow taps slide the calendar: a 1-day step slides one column, a page step slides the whole width */
 let calBusy=false;
+/* Time views draw one page of days before and after the visible page (.tgstrip), so a slide shows real days and lands without a redraw jump */
+const calStrip=()=>document.querySelector('#calbody .tgstrip');
+const stripTo=(st,px,ms)=>{st.style.transition=ms?`transform ${ms}ms cubic-bezier(.25,.8,.3,1)`:'none';st.style.transform=`translateX(calc(-33.3333% + ${px}px))`};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const calMotion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+async function calLand(dir,big){calNav(dir,big);await rerender()}
 async function calGo(dir,big){const C=S.cal;if(!C||calBusy)return;calBusy=true;try{
-  const el=document.getElementById('calbody'),W=(el&&el.offsetWidth)||400,cols=C.mode==='month'||big?1:calSpan(C),dx=W/cols*(C.mode==='month'||big?.6:1);
-  const fade=cols===1;
-  if(el&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.style.transition='transform .14s ease-in'+(fade?',opacity .14s':'');el.style.transform=`translateX(${-dir*dx}px)`;if(fade)el.style.opacity='0';await new Promise(r=>setTimeout(r,140))}
+  const st=calStrip();
+  if(st&&calMotion()){const vw=st.parentNode.offsetWidth,step=big?vw:vw/calSpan(C);stripTo(st,-dir*step,260);await wait(260);return await calLand(dir,big)}
+  const el=document.getElementById('calbody'),W=(el&&el.offsetWidth)||400;
+  if(el&&calMotion()){el.style.transition='transform .14s ease-in,opacity .14s';el.style.transform=`translateX(${-dir*W*.6}px)`;el.style.opacity='0';await wait(140)}
   calNav(dir,big);await rerender();const nb=document.getElementById('calbody');
-  if(nb&&el){nb.style.transition='none';nb.style.transform=`translateX(${dir*dx}px)`;if(fade)nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}
+  if(nb&&el&&calMotion()){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}
  }finally{calBusy=false}}
 let SW=null,swipedAt=0;
-$app.addEventListener('pointerdown',e=>{if(S.view!=='sched'||e.button>0)return;const el=e.target.closest('#calbody');if(!el)return;SW={x:e.clientX,y:e.clientY,el,id:e.pointerId,dx:0,lock:null}});
+$app.addEventListener('pointerdown',e=>{if(S.view!=='sched'||e.button>0||calBusy)return;const el=e.target.closest('#calbody');if(!el)return;SW={x:e.clientX,y:e.clientY,t:Date.now(),el,st:el.querySelector('.tgstrip'),id:e.pointerId,dx:0,lock:null}});
 $app.addEventListener('pointermove',e=>{if(!SW||e.pointerId!==SW.id)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
   if(SW.lock===null&&Math.hypot(dx,dy)>10)SW.lock=Math.abs(dx)>Math.abs(dy)*1.2?'x':'y';
-  if(SW.lock==='x'){SW.dx=dx;SW.el.style.transition='none';SW.el.style.transform=`translateX(${dx}px)`;SW.el.style.opacity=String(1-Math.min(.5,Math.abs(dx)/SW.el.offsetWidth))}});
+  if(SW.lock!=='x')return;SW.dx=dx;
+  if(SW.st){const vw=SW.st.parentNode.offsetWidth;stripTo(SW.st,Math.max(-vw,Math.min(vw,dx)),0)}
+  else{SW.el.style.transition='none';SW.el.style.transform=`translateX(${dx}px)`;SW.el.style.opacity=String(1-Math.min(.5,Math.abs(dx)/SW.el.offsetWidth))}});
 async function swipeEnd(e){if(!SW||e.pointerId!==SW.id)return;const s=SW;SW=null;if(s.lock!=='x')return;swipedAt=Date.now();
-  const W=s.el.offsetWidth||400;if(e.type==='pointercancel'||Math.abs(s.dx)<Math.min(70,W*.18)){s.el.style.transition='transform .2s,opacity .2s';s.el.style.transform='';s.el.style.opacity='';return}
-  const dir=s.dx<0?1:-1;s.el.style.transition='transform .16s ease-in,opacity .16s';s.el.style.transform=`translateX(${-dir*W}px)`;s.el.style.opacity='0';await new Promise(r=>setTimeout(r,160));
+  const W=(s.st?s.st.parentNode.offsetWidth:s.el.offsetWidth)||400,fast=Math.abs(s.dx)>30&&Math.abs(s.dx)/Math.max(1,Date.now()-s.t)>.5;
+  if(e.type==='pointercancel'||(!fast&&Math.abs(s.dx)<Math.min(70,W*.18))){if(s.st)stripTo(s.st,0,220);else{s.el.style.transition='transform .2s,opacity .2s';s.el.style.transform='';s.el.style.opacity=''}return}
+  const dir=s.dx<0?1:-1;
+  if(s.st){calBusy=true;try{const left=Math.abs(-dir*W-s.dx);stripTo(s.st,-dir*W,Math.max(120,Math.min(280,left*.9)));await wait(Math.max(120,Math.min(280,left*.9)));await calLand(dir,true)}finally{calBusy=false}return}
+  s.el.style.transition='transform .16s ease-in,opacity .16s';s.el.style.transform=`translateX(${-dir*W}px)`;s.el.style.opacity='0';await wait(160);
   calNav(dir,true);await render();const nb=document.getElementById('calbody');
   if(nb){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}}
 $app.addEventListener('pointerup',swipeEnd);$app.addEventListener('pointercancel',swipeEnd);
@@ -1377,7 +1393,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.404 test","t":1797427009236};
+const APP_BUILD={"v":"1.408 test","t":1797427504094};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2965,12 +2981,13 @@ async function vSched(){const C=calInit();
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
      <h2 id="daylist">${esc(longDay(C.day))}</h2>${tightBanner(dl)}<div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`}
   else{const wk=C.mode==='week',one=C.mode==='day',s0=new Date(d);
-    const days=Array.from({length:wk?7:one?1:3},(_,k)=>{const x=new Date(s0);x.setDate(s0.getDate()+k);return ymd(x)});
+    const span=wk?7:one?1:3,days=Array.from({length:span},(_,k)=>{const x=new Date(s0);x.setDate(s0.getDate()+k);return ymd(x)});
+    const sdays=Array.from({length:span*3},(_,k)=>{const x=new Date(s0);x.setDate(s0.getDate()+k-span);return ymd(x)});
     const e=parseYmd(days[days.length-1]);hasT=days.includes(t);label=one?(days[0]===t?'Today, ':'')+longDay(days[0]):`${s0.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
     const mins=hm=>{const [h,m]=(hm||'09:00').split(':').map(Number);return h*60+(m||0)};let h0=7,h1=21;
-    for(const k of days)for(const j of by.get(k)||[]){if(j.allDay)continue;const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
+    for(const k of sdays)for(const j of by.get(k)||[]){if(j.allDay)continue;const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
     h1=Math.min(h1,24);const PX=48,H=(h1-h0)*PX;
-    let cols='';for(const k of days){const dayAll=by.get(k)||[],js=dayAll.filter(j=>!isOff(j)),offs=dayAll.filter(isOff),lane=[],ends=[];
+    let cols='';for(const k of sdays){const dayAll=by.get(k)||[],js=dayAll.filter(j=>!isOff(j)),offs=dayAll.filter(isOff),lane=[],ends=[];
       const offHTML=offs.map(o=>{const c=inspColor(o.insp),nm=((inspById(o.insp)||{}).name||'Inspector');const top=o.allDay?0:(mins(o.start)-h0*60)/60*PX,ht=o.allDay?H:Math.max(22,(+o.dur||180)/60*PX);
         return `<button class="toff" data-a="o-off" data-id="${o.id}" title="${esc('Time off: '+nm+(o.note?' – '+o.note:''))}" style="top:${top}px;height:${ht}px;--ic:${c}"><span>Off ${esc(wk?nm.split(' ')[0]:nm)}${!wk&&o.note?' · '+esc(o.note):''}</span></button>`}).join('');
       for(const j of js){const a=mins(j.start);let l=ends.findIndex(x=>x<=a);if(l<0){l=ends.length;ends.push(0)}ends[l]=a+(+j.dur||180);lane.push(l)}
@@ -2981,8 +2998,7 @@ async function vSched(){const C=calInit();
         const top=(a-h0*60)/60*PX+1,over=a+(+j.dur||180)>24*60,ht=Math.max(22,Math.min((+j.dur||180)/60*PX-2,H-top-1));
         return `<button data-a="o-job" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${j.visit?'<b>VISIT</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}</div>`}
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
-    body=`<div class="tg${wk?' w7':''}" style="grid-template-columns:${wk?'32px':'38px'} repeat(${days.length},minmax(0,1fr))"><div style="background:var(--surface-2)"></div>${days.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}">${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}
-     <div>${hrs}</div>${cols}</div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap an empty hour to book it. Tap a job to open it. ${one?'':'Tap a day to see its list. '}Slide left or right for the next or previous ${wk?'week':one?'day':'3 days'}.</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));return `<h2 id="daylist">${dl.length} job${dl.length===1?'':'s'}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`})():''}`}
+    body=`<div class="tg tgs${wk?' w7':''}"><div class="tghr" style="width:${wk?32:38}px"><div class="tgh0"></div><div>${hrs}</div></div><div class="tgvp"><div class="tgstrip" style="grid-template-columns:repeat(${sdays.length},minmax(0,1fr))">${sdays.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}"${days.includes(k)?'':' tabindex="-1"'}>${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}${cols}</div></div></div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap an empty hour to book it. Tap a job to open it. ${one?'':'Tap a day to see its list. '}Slide left or right for the next or previous ${wk?'week':one?'day':'3 days'}.</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));return `<h2 id="daylist">${dl.length} job${dl.length===1?'':'s'}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`})():''}`}
   const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(all.some(j=>!isOff(j)&&!jIns(j).some(inspById))?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
   return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`).replace('</h1>','</h1>'+verTag())+`<main>${await oBanner()}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
    ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.hide.includes(x.id)?'':' on'}" data-a="o-ifilt" data-id="${x.id}" style="${C.hide.includes(x.id)?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
