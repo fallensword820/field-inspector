@@ -274,7 +274,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
 .bkst{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.bkst button{flex:1;min-width:150px;display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;line-height:1.25}
 .bkst b{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--na)}.bkdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--na)}.bkdot.ok{background:var(--ok)}.bkdot.warn{background:var(--warn)}.bkdot.bad{background:var(--bad)}.bkdot.busy{background:none;border:2.5px solid #f5b800;border-right-color:transparent;box-sizing:border-box;animation:spin .8s linear infinite}
-.slight{display:inline-flex;align-items:center;justify-content:center}.slight i{display:block;width:14px;height:14px;border-radius:50%;background:#9aa5b1;box-shadow:0 0 0 2px rgba(255,255,255,.9)}.slight.ok i{background:#2fb344}.slight.bad i{background:#e5383b}.slight.busy i{width:16px;height:16px;background:none;box-shadow:none;border:3px solid #ffc61a;border-right-color:transparent;box-sizing:border-box;animation:spin .8s linear infinite}@keyframes bkpulse{50%{opacity:.3;transform:scale(.7)}}
+.slight{display:inline-flex;align-items:center;justify-content:center}.slight i{display:block;width:14px;height:14px;border-radius:50%;background:#9aa5b1;box-shadow:0 0 0 2px rgba(255,255,255,.9)}.slight.ok i{background:#2fb344}.slight.bad i{background:#e5383b}
+.slight.warn i{background:#ffc61a}.slight.busy i{width:16px;height:16px;background:none;box-shadow:none;border:3px solid #ffc61a;border-right-color:transparent;box-sizing:border-box;animation:spin .8s linear infinite}@keyframes bkpulse{50%{opacity:.3;transform:scale(.7)}}
 #saveerr{position:fixed;left:0;right:0;bottom:0;z-index:10000;background:#b3261e;color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));font-size:14px;line-height:1.35;box-shadow:0 -2px 12px #0005}
 #saveerr .btn{background:#fff;color:#b3261e;border-color:#fff}
 .spacebar{height:10px;margin:4px 0}.spacebar.full>i{background:var(--bad)}
@@ -1334,7 +1335,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(this.state==='busy')return this.total?`Syncing ${this.done} of ${this.total}…`:'Checking Google Drive…';
     if(this.state==='wifi'&&!NET.ok('insp'))return 'Waiting for Wi-Fi'+w;
     if(!navigator.onLine)return 'Offline · will sync when signal returns';
-    if(this.state==='auth'||!this.token())return 'Sync paused · tap ⟳ to reconnect Google';
+    if(this.state==='auth'||!this.token())return OG.on()?OG.label():'Sync paused · tap ⟳ to reconnect Google';
     if(this.state==='error')return 'Sync failed · tap ⟳ to retry';
     const l=this.last(),ph=this.phHeld&&NET.photoWait()?` · ${this.phHeld} photo${this.phHeld===1?'':'s'} wait for Wi-Fi`:'';if(ph&&l&&this.state==='idle')return 'Synced '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+ph;return l?'Synced '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'},
   show(st,msg){if(st)this.state=st;if(msg!==undefined)this.msg=msg;
@@ -1407,7 +1408,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
     if(!navigator.onLine){await this.countWaiting();this.show();return}
     if(!NET.ok('insp')){await this.countWaiting();this.show('wifi');return}
-    if(!this.token()){await this.countWaiting();this.show('auth');return}
+    if(OG.on()&&STAY.ready())await OG.ensure();if(!this.token()){await this.countWaiting();this.show('auth');return}
     if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
     if(!SGUARD.ok('insp'))return;
     this.running=true;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
@@ -2972,7 +2973,7 @@ function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
   <div class="card"><b>How it works</b><div class="muted">
    Turn sync on here on your phone, and again on your PC, signed in to the same Google account. Inspections, photos, templates and settings are kept in a hidden app folder in your own Google Drive that only this app can open. It does not show up in your Drive files and does not touch anything else there.<br><br>
    The app keeps working with no signal. It syncs on its own about 15 seconds after a change, every 5 minutes, and as soon as signal comes back. If one item is changed on both devices before they sync, the most recent save wins.<br><br>
-   Google asks the app to reconnect about once an hour. When the top of the home screen says "tap ⟳", tap it once to continue.</div></div>
+   Google's sign-in lasts an hour. The app renews it by itself while you use it (a Google window may flash for a second). Only if that does not work does the sync light turn red; tap it once and pick the account.</div></div>
   </main>`}
 
 /* ---------- Office: clients, real estate agents, scheduling, fees, payments, Google Calendar and Google Maps ----------
@@ -3286,7 +3287,7 @@ const OG={
       if(!(await ask(`You signed in as ${em}. Is this the company Google account that everyone in the office shares?`,'Yes, it is',false))){drop();throw new Error('Not connected. Tap Connect again and pick the company account.')}
       localSet('oacct',em)}
     localSet('otok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('ogon','1');localSet('orenew',String(Date.now()))},
-  off(){try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('otok','');localSet('ogon','');localSet('oacct','')},
+  off(){STAY.unlink();try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('otok','');localSet('ogon','');localSet('oacct','')},
   async api(url,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in needed'),{auth:1});
     const r=await gFetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.body&&typeof o.body==='string'?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});
     if(r.status===401){localSet('otok','');throw Object.assign(new Error('Google sign-in needed'),{auth:1})}
@@ -3296,24 +3297,69 @@ const OG={
       console.warn('Google error',r.status,what,m,why,url);throw new Error(gPlain(r.status,m,why).replace(/\)$/,', '+what+')'))}
     return r},
   label(){if(EMBEDDED)return 'Preview · saved in this preview only';if(!this.on())return 'Not connected to Google · saved on this device';if(SGUARD.paused())return SGUARD.msg;if(OS.busy)return 'Syncing with Google…';if(OS.wifi&&!NET.ok('office'))return 'Waiting for Wi-Fi to sync';
-    if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return 'Google sign-in needed · tap ⟳';if(OS.err)return 'Sync problem · tap ⟳ to retry';
+    if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return STAY.busy?'Renewing Google sign-in…':STAY.ready()&&!STAY.err?'Google sign-in renews by itself':RENEW.pending()?'Renewing Google sign-in…':RENEW.fail&&this.acct()?'Google sign-in needed · tap the light':'Sign-in will renew on your next tap';if(OS.err)return 'Sync problem · tap ⟳ to retry';
     const l=OS.last();return l?'Synced with Google '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'}
 };
 
 /* Keeps the Google sign-in fresh while the app is in use: when it has under 10 minutes left (or has run out),
    the next tap anywhere renews it. Google may show its window for a moment. Locked to the company account. */
 const RENEW={tc:null,
-  need(){if(!OG.on()||EMBEDDED||!navigator.onLine)return false;try{const t=JSON.parse(localGet('otok')||'null');return !t||t.exp-Date.now()<10*60e3}catch(e){return true}},
+  need(){if(!OG.on()||EMBEDDED||!navigator.onLine||(STAY.ready()&&!STAY.err))return false;try{const t=JSON.parse(localGet('otok')||'null');return !t||t.exp-Date.now()<20*60e3}catch(e){return true}},
+  busy:0,fail:0,
+  /* True while a quiet renewal is under way (Google's window may be open for a moment) */
+  pending(){return Date.now()-this.busy<20e3},
   prep(){if(this.tc||!Sync.cid()||!window.google||!google.accounts||!google.accounts.oauth2)return;
     this.tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:OG.SCOPES.join(' '),...(OG.acct()?{login_hint:OG.acct()}:{}),
-      callback:async x=>{if(!x||!x.access_token)return;const em=await OG.whoIs(x.access_token);
-        if(OG.acct()&&em!==OG.acct().toLowerCase()){try{google.accounts.oauth2.revoke(x.access_token,()=>{})}catch(e){}toast(`That was ${em||'a different account'}. Pick the company account, ${OG.acct()}.`);return}
-        localSet('otok',JSON.stringify({t:x.access_token,exp:Date.now()+(+x.expires_in||3600)*1000}));Sync.show('idle','');OS.show();Sync.soon(500);OS.soon(500)},
-      error_callback:()=>{}})},
-  tap(e){if(!this.need())return;const b=e.target.closest&&e.target.closest('[data-a]');if(b&&['o-gconnect','o-sync','syncnow','syncon','gbconnect','o-gdisc'].includes(b.dataset.a))return;
-    if(Date.now()-(+localGet('orenew')||0)<90e3)return;this.prep();if(!this.tc)return;localSet('orenew',String(Date.now()));try{this.tc.requestAccessToken({prompt:''})}catch(x){}}
+      callback:async x=>{if(!x||!x.access_token){RENEW.busy=0;RENEW.fail=Date.now();if(S.view==='sched')rerender();return OS.show()}const em=await OG.whoIs(x.access_token);
+        if(OG.acct()&&em!==OG.acct().toLowerCase()){RENEW.busy=0;RENEW.fail=Date.now();if(S.view==='sched')rerender();try{google.accounts.oauth2.revoke(x.access_token,()=>{})}catch(e){}toast(`That was ${em||'a different account'}. Pick the company account, ${OG.acct()}.`);return}
+        RENEW.busy=0;RENEW.fail=0;localSet('otok',JSON.stringify({t:x.access_token,exp:Date.now()+(+x.expires_in||3600)*1000}));Sync.show('idle','');OS.show();Sync.soon(500);OS.soon(500)},
+      error_callback:()=>{RENEW.busy=0;RENEW.fail=Date.now();if(S.view==='sched')rerender();OS.show()}})},
+  tap(e){if(!this.need())return;const b=e.target.closest&&e.target.closest('[data-a]');const a=b&&b.dataset.a;if(['o-gconnect','syncon','gbconnect','o-gdisc'].includes(a))return;
+    /* The sync light only falls back to Google's account picker after a quiet renewal has just failed */
+    if((a==='o-sync'||a==='syncnow')&&(this.fail>this.busy||!OG.acct()))return;
+    if(Date.now()-(+localGet('orenew')||0)<90e3)return;this.prep();if(!this.tc)return;localSet('orenew',String(Date.now()));this.busy=Date.now();this.fail=0;
+    try{this.tc.requestAccessToken({prompt:''})}catch(x){this.busy=0;this.fail=Date.now()}setTimeout(()=>OS.show(),0)}
 };
 document.addEventListener('click',e=>RENEW.tap(e),true);
+/* ---------- Stay signed in (Jacob 2026-12-17) ----------
+   Optional helper: the company's own Google Apps Script (src/stay.gs) keeps a long-lived Google key and hands linked
+   devices a fresh 1-hour pass in the background, so nobody signs in again. URL in office settings (synced), a random
+   device key per device (never synced). Without it, RENEW above still renews on the next tap. */
+const STAY_GS=/*STAY_GS*/'';
+const STAY={busy:null,err:'',
+  url:()=>((OFF.stay||{}).url||'').trim(),key:()=>localGet('ostaykey')||'',
+  ready(){return OG.on()&&!EMBEDDED&&!!this.url()&&!!this.key()},
+  async call(body){let r,j;try{r=await fetchT(this.url(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'},30000)}
+    catch(e){throw new Error('Could not reach the stay-signed-in script. Check the Web app URL and signal.')}
+    try{j=await r.json()}catch(e){throw new Error('The stay-signed-in script did not answer. Check it is deployed as a Web app with access for Anyone.')}return j},
+  /* Fills OG's token from the script. Quiet: never opens a Google window. */
+  fetch(){if(!this.ready()||!navigator.onLine)return Promise.resolve(false);if(this.busy)return this.busy;
+    this.busy=(async()=>{try{const j=await this.call({a:'token',key:this.key()});
+        if(j.access_token){localSet('otok',JSON.stringify({t:j.access_token,exp:Date.now()+(+j.expires_in||3600)*1000}));this.err='';RENEW.fail=0;return true}
+        if(j.error==='unknown device'){localSet('ostaykey','');this.err='This device was removed from "Stay signed in". Link it again in Office settings.'}
+        else if(j.error==='relink')this.err='Google ended the long sign-in. Tap "Link this device" in Office settings once to start it again.';
+        else if(j.error==='no secret')this.err='The stay-signed-in script is missing its Client secret.';
+        else this.err=j.error||'Unknown problem';return false}
+      catch(e){this.err=e.message;return false}finally{this.busy=null;OS.show()}})();return this.busy},
+  async link(){if(!this.url())throw new Error('Paste the Web app URL first.');await Sync.loadGIS();
+    const r=await new Promise((res,rej)=>{const cc=google.accounts.oauth2.initCodeClient({client_id:Sync.cid(),scope:OG.SCOPES.join(' '),ux_mode:'popup',...(OG.acct()?{login_hint:OG.acct()}:{}),select_account:true,
+      callback:x=>{if(!x||!x.code)return rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed'));
+        if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(x,...OG.SCOPES))return rej(new Error('On the Google screen, tick every box so scheduling, sync and backups can work.'));res(x)},
+      error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
+      cc.requestCode()});
+    const key=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const j=await this.call({a:'link',code:r.code,key,name:devLabel()});
+    if(j.error==='wrong account')throw new Error(`That was ${j.account||'a different account'}. Pick the company account${j.want?', '+j.want:''}, the one that owns the script.`);
+    if(j.error==='no refresh token')throw new Error('Google did not hand out a long sign-in. Tap Link again and allow access on the Google screen.');
+    if(j.error)throw new Error(j.error==='no secret'?'Paste the Client secret into the script first, save, and deploy a new version.':j.error);
+    if(OG.acct()&&j.account&&j.account!==OG.acct().toLowerCase())throw new Error(`The script belongs to ${j.account}, but this device uses ${OG.acct()}.`);
+    localSet('ostaykey',key);this.err='';RENEW.fail=0;localSet('otok',JSON.stringify({t:j.access_token,exp:Date.now()+(+j.expires_in||3600)*1000}))},
+  async unlink(){const k=this.key();localSet('ostaykey','');if(k&&this.url())try{await this.call({a:'remove',key:k,id:'me'})}catch(e){}}
+};
+/* Before any Google work: if the pass has under 10 minutes left and this device is linked, get a new one quietly */
+OG.ensure=async()=>{try{const t=JSON.parse(localGet('otok')||'null');if(t&&t.exp-Date.now()>10*60e3)return true}catch(e){}if(STAY.ready())await STAY.fetch();return !!OG.token()};
+/* Google sign-in counts as a problem only when it cannot renew by itself on the next tap */
+const gAuthBad=()=>OG.on()?(!OG.token()&&(RENEW.fail||!OG.acct())):(Sync.state==='auth'||!Sync.token());
 /* ---------- Office sync through the company Drive app folder ---------- */
 const OSTORES=['settings','clients','realtors','jobs','quotes','expenses','receipts'];
 const OS={busy:false,again:false,timer:null,err:'',changed:false,
@@ -3351,7 +3397,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     if(dirty||(!tf&&Object.keys(T).length))await this.up('o/deleted.json',T,String(Date.now()),tf&&tf.fid);
     await DB.put('settings',{id:'_otomb',map:T},true)},
   async run(){if(EMBEDDED||!OG.on())return;if(this.busy){this.again=true;return}
-    this.wifi=false;if(!navigator.onLine||!OG.token()){this.show();return}
+    this.wifi=false;if(navigator.onLine&&STAY.ready())await OG.ensure();if(!navigator.onLine||!OG.token()){this.show();return}
     if(!NET.ok('office')){this.wifi=true;this.show();return}
     if(SGUARD.paused()){this.err=SGUARD.msg;this.show();return}
     if(!SGUARD.ok('office'))return;
@@ -3587,7 +3633,8 @@ function tightBanner(list,withDay){const g=dayTight(list.filter(x=>!isOff(x)));
   return g.length?`<div class="banner tight" role="note">${g.map(x=>`&#9201; ${withDay?`<b>${esc(shortDay(x.to.date))}</b> · `:''}${esc(gapText(x))}`).join('<br>')}</div>`:''}
 async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: scheduling works here, but Google Calendar and Maps need the installed app.</div>';
   if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar. <button class="linkbtn" data-a="o-offset" style="font-size:13px">Set it up in Office settings</button></div>`;
-  if(!OG.token())return `<div class="banner row" style="gap:8px"><span class="grow">Google asks the app to sign in again about once an hour.</span><button class="btn small primary" data-a="o-gconnect">Sign in</button></div>`;
+  /* An ran-out sign-in renews quietly on the next tap; only ask for the account picker when that did not work */
+  if(!OG.token()&&gAuthBad())return `<div class="banner row" style="gap:8px"><span class="grow">Google could not renew the sign-in by itself. Pick the company account once to continue.</span><button class="btn small primary" data-a="o-gconnect">Sign in</button></div>`;
   return OS.err?`<div class="banner">Last sync had a problem: ${esc(OS.err)}</div>`:''}
 
 const newJob=date=>({id:'job-'+uid(),date:date||today(),start:OFF.start||'09:00',dur:+OFF.dur||180,insp:OFF.inspectors.length===1?OFF.inspectors[0].id:(localGet('myinsp')&&inspById(localGet('myinsp'))?localGet('myinsp'):''),
@@ -3988,6 +4035,22 @@ async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='te
    <div class="row"><button class="btn primary grow" data-a="o-csave">Save</button>${S.contactNew?'':'<button class="btn danger" data-a="o-cdel">Delete</button>'}</div></main>`}
 
 /* Office settings */
+/* Office settings card: Stay signed in to Google (src/stay.gs) */
+function stayCard(o){const lk=STAY.ready();
+  return `<div class="card" id="st-stay"><b>Stay signed in to Google</b>
+   <div class="muted">${lk?(STAY.err?`<span style="color:var(--bad)">${esc(STAY.err)}</span>`:'On for this device. Google sign-in renews by itself in the background, even after the app was closed.')
+     :STAY.url()?'The script is set up. Tap <b>Link this device</b> on each phone and computer once.':'Without this, Google\'s sign-in lasts an hour and renews on your next tap (a Google window may flash). With it, devices stay signed in for months.'}</div>
+   <details ${STAY.url()?'':'open'}><summary style="font-weight:600;cursor:pointer">${STAY.url()?'Setup steps':'How to set it up (10 minutes, on a computer)'}</summary><ol class="muted" style="margin:6px 0;padding-left:20px;line-height:1.6">
+    <li>Tap <b>Copy setup script</b>. Signed in to the <b>company</b> Google account, go to <b>script.google.com</b>, click <b>New project</b>, delete what is in the editor and paste.</li>
+    <li>In another tab open <b>console.cloud.google.com</b> &gt; <b>APIs &amp; Services</b> &gt; <b>Credentials</b>, click the OAuth client whose ID ends in <b>${esc(Sync.cid().split('-').pop().slice(0,12))}</b>, and copy its <b>Client secret</b>. Paste it between the quotes on the line <b>const CLIENT_SECRET = ''</b>, then click the save icon. Keep the secret private.</li>
+    <li>Click <b>Deploy</b>, <b>New deployment</b>, the gear, <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Click <b>Deploy</b> and allow access (if Google warns, click <b>Advanced</b>, then <b>Go to … (unsafe)</b>; it is your own script).</li>
+    <li>Copy the <b>Web app URL</b>, paste it below and tap <b>Test</b>.</li>
+    <li>On every phone and computer: tap <b>Link this device</b> and pick the company account. Done; it renews by itself from then on.</li>
+    <li>For this to last more than 7 days, the Google sign-in screen must not be in "Testing": in the Cloud console, <b>Google Auth Platform</b> &gt; <b>Audience</b>, it must say <b>Internal</b> or <b>In production</b>.</li></ol></details>
+   <div class="row"><button class="btn grow" data-a="o-stgs">Copy setup script</button><button class="btn" data-a="o-stgsdl">Save as file</button></div>
+   ${o('stay.url','Web app URL','url','https://script.google.com/macros/s/…/exec','autocapitalize="off" spellcheck="false" autocomplete="off"')}
+   <div class="row"><button class="btn" data-a="o-sttest">Test</button>${lk?'<button class="btn grow" data-a="o-stdevs">Linked devices</button><button class="btn" data-a="o-stunlink">Unlink this device</button>':`<button class="btn grow primary" data-a="o-stlink" ${STAY.url()?'':'disabled'}>Link this device</button>`}</div>
+   <div id="stdevs"></div></div>`}
 async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
   const ex=[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');
   const P=S.view==='pricing';
@@ -4028,6 +4091,7 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
     :OG.on()?`<div class="muted">Connected${OG.acct()?' as <b>'+esc(OG.acct())+'</b>':''}. <span data-ost>${esc(OG.label())}</span></div>${OS.err?`<div style="color:var(--bad)">${esc(OS.err)}</div>`:''}
       <div class="row">${OG.token()?'<button class="btn grow" data-a="o-sync">Sync now</button>':'<button class="btn grow primary" data-a="o-gconnect">Sign in again</button>'}<button class="btn" data-a="o-gdisc">Disconnect</button></div>`
     :`<div class="muted">Sign in with the <b>company</b> Google account on every phone and computer that books jobs. Clients, agents, jobs and these settings then stay the same on all of them, and jobs go on Google Calendar.</div><button class="btn primary block" data-a="o-gconnect">Connect company Google account</button><div class="muted">Google then asks which account to use. If the company account is not in the list, tap <b>Use another account</b> and sign in to it.</div>`}</div>
+  ${OG.on()&&!EMBEDDED?stayCard(o):''}
   ${OG.on()&&!EMBEDDED?`<div class="card" id="st-sync"><b>Inspections and photos</b><div class="muted">${Sync.on()?'Synced between every device signed in to the company account. ':'Not synced on this device. '}Inspections, photos, templates and report settings. A phone needs signal to send its photos.</div>
    <div class="seg"><button class="${Sync.on()?'on':''}" data-a="o-isync" data-v="1">Sync inspections</button><button class="${Sync.on()?'':'on'}" data-a="o-isync" data-v="0">Keep on this device only</button></div></div>`:''}
   <div class="card" id="st-sign"><b>Email signing</b>
@@ -5098,8 +5162,24 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     bkSave(B);await saveOff();await rerender();break}
   case 'o-offset':go('offset');break;
   case 'o-pricing':go('pricing');break;
-  case 'o-sync':NET.forceNow();SGUARD.resume();if(!OG.token()){try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
+  case 'o-sync':NET.forceNow();SGUARD.resume();if(!OG.token()&&STAY.ready())await STAY.fetch();if(!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();break}
+    if(!OG.token()){if(RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
   case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();Sync.show('idle','');Sync.soon(500);await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
+  case 'o-stgs':case 'o-stgsdl':{const gs=STAY_GS.replace('__CID__',Sync.cid());
+    if(a==='o-stgs'){try{await navigator.clipboard.writeText(gs);toast('Script copied. Paste it at script.google.com')}catch(err){await saveBlob('field-inspector-stay.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain')}}
+    else await saveBlob('field-inspector-stay.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain');break}
+  case 'o-sttest':try{await saveOff();if(!STAY.url())throw new Error('Paste the Web app URL first.');let j;try{j=await (await fetchT(STAY.url(),{redirect:'follow'},30000)).json()}catch(err){throw new Error('Could not reach the script. Check the Web app URL, and that access is set to Anyone.')}
+    if(j.app!=='field-inspector-stay')throw new Error('That URL is a different script. Copy the Web app URL of the stay-signed-in script.');
+    toast(j.ready?'The script works.'+(j.linked?' A device is linked.':' Now tap Link this device.'):'The script works, but its Client secret is empty. Paste it, save, and deploy a new version.')}catch(err){toast(err.message)}break;
+  case 'o-stlink':try{await saveOff();await STAY.link();toast('This device now stays signed in to Google.');OS.show();OS.soon(500);await rerender()}catch(err){toast(err.message)}break;
+  case 'o-stunlink':if(await ask('Unlink this device? It then signs in to Google for an hour at a time again.','Unlink')){await STAY.unlink();await rerender()}break;
+  case 'o-stdevs':{const box=document.getElementById('stdevs');if(!box)break;box.innerHTML='<div class="muted">Loading…</div>';
+    try{const j=await STAY.call({a:'list',key:STAY.key()});if(j.error)throw new Error(j.error);
+      box.innerHTML=`<div class="list">${(j.devices||[]).map(d=>`<div class="li row"><div class="grow"><b>${esc(d.name||'Device')}</b>${d.me?' (this device)':''}<div class="muted">Linked ${esc(new Date(d.added).toLocaleDateString())} · last used ${esc(agoText(d.last))}</div></div>${d.me?'':`<button class="btn small" data-a="o-strm" data-id="${esc(d.id)}">Remove</button>`}</div>`).join('')}</div>
+       <button class="btn block" data-a="o-stoff" style="color:var(--bad)">Sign out every device</button><div class="muted">Remove a lost or stolen phone here. It can then no longer get a Google sign-in.</div>`}
+    catch(err){box.innerHTML=`<div style="color:var(--bad)">${esc(err.message)}</div>`}break}
+  case 'o-strm':if(await ask('Remove this device? It can no longer get a Google sign-in until it is linked again.','Remove')){try{const j=await STAY.call({a:'remove',key:STAY.key(),id:b.dataset.id});if(j.error)throw new Error(j.error);toast('Removed');document.querySelector('[data-a="o-stdevs"]')?.click()}catch(err){toast(err.message)}}break;
+  case 'o-stoff':if(await ask('Sign out every device? Each one has to sign in again (and be linked again to stay signed in).','Sign out all')){try{const j=await STAY.call({a:'off',key:STAY.key()});if(j.error)throw new Error(j.error);localSet('ostaykey','');toast('Every device was signed out.');await rerender()}catch(err){toast(err.message)}}break;
   case 'o-gdisc':if(await ask('Disconnect this device from the company Google account? Jobs stay on this device but stop syncing and stop going to Google Calendar.','Disconnect')){OG.off();await rerender()}break;
   case 'o-mode':{const t=today(),e=parseYmd(C.day);e.setDate(e.getDate()+calSpan(C)-1);if(C.mode!=='month'&&t>=C.day&&t<=ymd(e))C.day=t;C.mode=b.dataset.v;weekSnap(C);render();break}
   case 'o-today':{if(b.dataset.v)C.mode=b.dataset.v;C.day=today();weekSnap(C);await render();
@@ -6923,17 +7003,19 @@ async function bkStatus(){if(EMBEDDED)return '';const chg=await BK.lastChange(),
 /* Sync light in the top bar: green = synced, yellow spinning circle = syncing, red = out of sync (failed, offline, waiting, sign-in needed). Tap to sync now. */
 function slState(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2||EMBEDDED)return '';
   if(SGUARD.paused())return 'bad';
-  if((on1&&Sync.state==='busy')||(on2&&OS.busy))return 'busy';
+  if((on1&&Sync.state==='busy')||(on2&&(OS.busy||(!OG.token()&&RENEW.pending()))))return 'busy';
+  /* Sign-in ran out while the app was closed: solid yellow, it renews by itself on the next tap */
+  if(on2&&navigator.onLine&&!OG.token()&&!gAuthBad()&&!OS.err)return 'warn';
   const last=Math.max(on1?Sync.last():0,on2?OS.last():0);
-  const bad=!navigator.onLine||!last||(on1&&(['error','auth','wifi'].includes(Sync.state)||!Sync.token()||Sync.waiting))||(on2&&(OS.err||!OG.token()||(OS.wifi&&!NET.ok('office'))));
+  const bad=!navigator.onLine||!last||(on1&&(['error','wifi'].includes(Sync.state)||gAuthBad()||Sync.waiting))||(on2&&(OS.err||(!OG.token()&&(RENEW.fail||!OG.acct()))||(OS.wifi&&!NET.ok('office'))));
   return bad?'bad':'ok'}
-const slText=st=>SGUARD.paused()?SGUARD.msg:st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
+const slText=st=>SGUARD.paused()?SGUARD.msg:st==='warn'?OG.label():st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
 function slBtn(a){const st=slState();if(!st)return '';return `<button class="iconbtn slight ${st}" data-a="${a}" data-slight aria-label="${esc(slText(st))}. Tap to sync now" title="${esc(slText(st))}"><i></i></button>`}
 function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.setAttribute('aria-label',slText(st)+'. Tap to sync now');b.title=slText(st)}}
 /* Sync tile: same colors as the top bar light. */
 function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<button type="button" data-a="menu"><span class="bkdot"></span><span><b>Sync</b>Off · saved on this device</span></button>`;
   let l,w;const busy=(on1&&Sync.state==='busy')||(on2&&OS.busy),err=(on1&&Sync.state==='error')||(on2&&OS.err),wifi=(on1&&!NET.ok('insp'))||(on2&&!NET.ok('office'));
-  const auth=(on1&&(Sync.state==='auth'||!Sync.token()))||(on2&&!OG.token()),wt=on1&&Sync.waiting?` · ${Sync.waiting} waiting`:'';
+  const auth=(on1||on2)&&gAuthBad(),wt=on1&&Sync.waiting?` · ${Sync.waiting} waiting`:'';
   const last=Math.max(on1?Sync.last():0,on2?OS.last():0);
   if(SGUARD.paused()){l='bad';w='Paused · unusually many requests · tap to resume'}
   else if(busy){l='busy';w=on1&&Sync.state==='busy'&&Sync.total?`Syncing ${Sync.done} of ${Sync.total}…`:'Syncing now…'}
@@ -6941,6 +7023,7 @@ function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<butto
   else if(!navigator.onLine){l='bad';w='Offline · syncs when signal returns'+wt}
   else if(wifi){l='bad';w='Waiting for Wi-Fi · tap to sync now'+wt}
   else if(auth){l='bad';w='Sign-in needed · tap to reconnect'}
+  else if(on2&&!OG.token()){l=RENEW.pending()?'busy':'warn';w=RENEW.pending()?'Renewing Google sign-in…':'Sign-in renews on your next tap'+wt}
   else if(!last){l='bad';w='Not synced yet · tap to sync'}
   else{l=Date.now()-last<3600e3&&!wt?'ok':'warn';w='Synced '+agoText(last)+wt}
   return `<button type="button" data-a="${on2?'o-sync':'syncnow'}" aria-label="Sync status: ${esc(w)}"><span class="bkdot ${l}"></span><span><b>Sync</b>${esc(w)}</span></button>`}
@@ -7231,7 +7314,8 @@ $app.addEventListener('click',async e=>{
   case 'photoq':localSet('photoq',b.dataset.v);render();toast(`New photos: ${pq().l}`);break;
   case 'syncon':{const el=document.getElementById('gcid');if(el){const v=el.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');return}localSet('gcid',v)}
     try{await Sync.connect();toast('Google Drive connected');render();Sync.run()}catch(e){toast(e.message)}break}
-  case 'syncnow':NET.forceNow();SGUARD.resume();if(!Sync.token()){try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
+  case 'syncnow':NET.forceNow();SGUARD.resume();if(OG.on()&&!OG.token()&&STAY.ready())await STAY.fetch();if(OG.on()&&!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();return}
+    if(!Sync.token()){if(OG.on()&&RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
   case 'selsty':localSet('selsty',b.dataset.v);applyTheme();await rerender();break;
   case 'cuses':localSet('showuses',b.dataset.v);render();toast(b.dataset.v==='1'?'Times-used count shown on comments':'Times-used count hidden');break;
