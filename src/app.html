@@ -259,6 +259,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .mvpick{display:flex;flex-direction:column;gap:4px;max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
 .mvck{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;font-size:15px;cursor:pointer}.mvck input{width:22px;height:22px;flex:none;margin-top:1px}
 .mvck span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pastedlg{max-height:calc(100vh - 32px);overflow:auto}.pastedlg textarea{width:100%}.pbrow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}.pbrow>input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:3px}.pbrow .grow{display:flex;flex-direction:column;gap:3px;min-width:0}.pbrow .grow input,.pbrow .grow textarea{width:100%}.pbhit{background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:8px;padding:8px}.pbold{font-size:12.5px}.pastebtn{width:100%;margin-bottom:10px}.xperson{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.xadd{width:100%;margin-top:8px}.xsign{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.xsrow{display:flex;gap:8px;align-items:center;padding:6px 0}.rmp{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}.rmp input{width:22px;height:22px;flex:none;margin-top:2px}.pbbar{position:sticky;bottom:-18px;background:var(--surface);padding:10px 0 4px;margin-bottom:-4px;border-top:1px solid var(--line)}
 .overlay{position:fixed;inset:0;background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
@@ -3201,7 +3202,20 @@ async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}
 /* Who is using this device: office staff ("This is me" under Office staff) or an inspector ("This is me" under Inspectors) */
 const WHO=()=>{const s=(OFF.staff||[]).find(x=>x.id===localGet('mestaff'));if(s)return s.name||'Office staff';const i=localGet('myinsp')&&typeof inspById==='function'&&inspById(localGet('myinsp'));return i?(i.name||'Inspector'):'Unnamed device'};
 /* Change log: each saved change to a job, time off or pickup is written into the record (j.log) as {t, by, w:[lines]}; deleted ones go to OFF.dellog */
-const jTitle=j=>{if(isOff(j))return 'Time off'+(inspById(j.insp)?', '+inspById(j.insp).name:'')+(j.note?' ('+j.note+')':'');const c=(j.client||{}).name||'';return [(isPick(j)?'Radon pickup':j.visit?'Property visit':j.hold?'Hold':'')+'',c,[j.address,j.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Job'};
+/* More than one client or agent on a job or quote (Jacob 2026-12-17). j.client / j.realtor stay the first person (everything older keeps working);
+   the extra people live in j.clients2 / j.realtors2 as {name,phone,email,(company),id}. */
+const pOK=p=>!!p&&[p.name,p.phone,p.email].some(v=>String(v||'').trim());
+const jClients=j=>[j.client||{},...(j.clients2||[])].filter(pOK),jAgents=j=>[j.realtor||{},...(j.realtors2||[])].filter(pOK);
+const andList=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const cNames=j=>andList(jClients(j).map(c=>String(c.name||'').trim()).filter(Boolean));
+const cFirsts=j=>andList(jClients(j).map(c=>String(c.name||'').trim().split(/\s+/)[0]).filter(Boolean));
+const pEmails=l=>[...new Set(l.map(p=>String(p.email||'').trim()).filter(Boolean))].join(',');
+const pPhones=l=>[...new Set(l.map(p=>String(p.phone||'').trim()).filter(Boolean))].join(', ');
+function xPeopleHTML(j,f,k,agent){const L=j[k]||[],w=agent?'agent':'client';
+  return L.map((c,i)=>`<div class="xperson"><div class="row" style="gap:8px;align-items:center"><b class="grow">${agent?'Agent':'Client'} ${i+2}</b>${c.id?'<span class="pill ok">Saved</span>':''}<button type="button" class="btn" data-a="o-xdel" data-k="${k}" data-i="${i}" aria-label="Remove ${w} ${i+2}">&times; Remove</button></div>
+    ${f(`${k}.${i}.name`,'Name','text','Full name')}<div class="grid2">${agent?f(`${k}.${i}.email`,'Email','email')+f(`${k}.${i}.phone`,'Phone','tel'):f(`${k}.${i}.phone`,'Phone','tel')+f(`${k}.${i}.email`,'Email','email')}</div>${agent&&j.kind!=='quote'?f(`${k}.${i}.company`,'Brokerage','text','optional'):''}</div>`).join('')+
+   `<button type="button" class="btn xadd" data-a="o-xadd" data-k="${k}">+ Add another ${w}</button>`}
+const jTitle=j=>{if(isOff(j))return 'Time off'+(inspById(j.insp)?', '+inspById(j.insp).name:'')+(j.note?' ('+j.note+')':'');const c=cNames(j);return [(isPick(j)?'Radon pickup':j.visit?'Property visit':j.hold?'Hold':'')+'',c,[j.address,j.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Job'};
 const durTxt=m=>{m=+m||0;const h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r?r+' min':'')||'0 min'};
 function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(x)+'"':'(blank)';
   if(!o)return [isOff(n)?'Time off added':isPick(n)?'Radon pickup added':n.hold?'Saved as a hold':n.visit?'Property visit booked':'Job booked'];
@@ -3376,11 +3390,11 @@ const CAL={
         start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}}
     const ins=insOf(j),c=j.client||{},r=j.realtor||{},p=j.pay||{};
     const svc=jobLines(j).map(x=>`${x.n} ${money(x.v)}`).join(', ');
-    const desc=[c.name&&`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`,r.name&&`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`,
+    const desc=[...jClients(j).map(c=>`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`),...jAgents(j).map(r=>`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`),
       svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
-      j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
+      j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',...(j.esignX||[]).map(x=>x.agree?`Agreement also signed by ${x.agree.name}`:`Agreement sent to ${x.name||x.to}, not signed yet`),j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
     const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
-    return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}${j.visit?'Property visit':'Inspection'}: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
+    return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}${j.visit?'Property visit':'Inspection'}: ${j.address||'(no address)'}${cNames(j)?' ('+cNames(j)+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}},
   /* Extra inspectors on a job each get a copy of the event on their own calendar */
   async pushX(j){const want=j.status!=='cancelled'&&j.date&&!isOff(j)?jIns(j).slice(1).filter(id=>inspById(id)&&inspById(id).calId):[],X=j.evx||{};
@@ -3620,6 +3634,152 @@ async function returnCheck(){const j=S.job;if(!j||j.clientId)return;const c=j.cl
   const past=(await DB.all('jobs')).filter(x=>x.clientId===hit.id&&x.id!==j.id&&!isOff(x)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
   const ok=await ask(`Return client? ${hit.name||''}${hit.phone?' · '+hit.phone:''}${hit.email?' · '+hit.email:''} is already saved${past?`, last inspection ${fmtDate(past.date)} at ${past.address||'(no address)'}`:''}. Use their saved info?`,'Yes, return client',false);
   if(!ok||S.job!==j)return;j.clientId=hit.id;j.client={name:hit.name||c.name||'',phone:hit.phone||c.phone||'',email:hit.email||c.email||''};S.jobDirty=true;await rerender();toast('Linked to return client '+(hit.name||''))}
+/* Paste a text message into a booking (Jacob 2026-12-17). Sorts the text into fields on this device: works offline, nothing is sent anywhere.
+   Returns only what it found: {name,phone,email,address,city,yearBuilt,sqft,date,dateText,start,startText,realtor:{name,phone,email,company},svc:[service ids],notes}. */
+const PB=(()=>{
+  const SUF='st|street|rd|road|ave|av|avenue|dr|drive|ln|lane|ct|court|blvd|boulevard|way|pl|place|cir|circle|hwy|highway|pike|trl|trail|pkwy|parkway|ter|terrace|xing|crossing|cv|cove|holw|hollow|grv|grove|ridge|run|pt|point|loop|bend|sq|square';
+  const DIR='(?:n|s|e|w|ne|nw|se|sw|north|south|east|west)\\.?';
+  const ADDR=new RegExp(`\\b\\d{1,6}[a-z]?[ \\t]+(?:${DIR}[ \\t]+)?(?:(?:county|state|us|co\\.?)[ \\t]+(?:road|rd|hwy|highway|route|rte)[ \\t]*\\d+[a-z]?(?:[ \\t]+${DIR}(?![a-z]))?|(?:cr|sr)[ \\t]*\\d+(?:[ \\t]+${DIR}(?![a-z]))?|[a-z0-9'-]+(?:[ \\t]+[a-z0-9'-]+){0,3}?[ \\t]+(?:${SUF})\\b\\.?(?:[ \\t]+(?:${SUF})\\b\\.?)?(?:[ \\t]+${DIR}(?![a-z]))?)(?:[ \\t]*,?[ \\t]*(?:apt|unit|lot|suite|ste|#)\\.?[ \\t]*#?[ \\t]*[a-z0-9-]+)?`,'gi');
+  const STATES='AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|Indiana|Ohio|Illinois|Kentucky|Michigan';
+  const CITY=new RegExp(`^[ \\t]*[,\\n]?\\s*(?:in[ \\t]+)?([A-Za-z][A-Za-z.' -]{1,28}?),?[ \\t]+(${STATES})\\b(?:,?[ \\t]*(\\d{5})(?:-\\d{4})?)?`,'i');
+  const CITYZIP=/^[ \t]*,?\s*([A-Za-z][A-Za-z.' -]{1,28}?),?[ \t]+(\d{5})(?:-\d{4})?\b/;
+  const PHONE=/(?:\+?1[\s.-]?)?\(?\b(\d{3})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})\b(?:[ \t]*(?:x|ext\.?)[ \t]*\d+)?/gi;
+  const EMAIL=/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+  const NM="(?:[A-Z][a-z'-]+|[A-Z]\\.)",NAME=`([A-Z][a-z'-]+(?:[ \\t]+(?:&|and)[ \\t]+[A-Z][a-z'-]+)?(?:[ \\t]+${NM}){1,2})`;
+  const AGW=/\b(agent|realtor|realty|real estate|broker|brokerage|re\/?max|keller williams|coldwell|century 21|berkshire|exp realty|tucker|homes|properties|realtors)\b/i;
+  const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],WD=['sun','mon','tue','wed','thu','fri','sat'];
+  const FILL=new Set("a an the and or but so to of for at in on is are am be was it its this that i im i'm me my we our us you your can could would will like want wants need needs needed looking please pls thanks thank thx ty hi hey hello good morning afternoon evening also too just get set up schedule book booking do does done work works working with about around time date day see if let know when available availability any some house home inspection inspections inspect property buyer buyers client clients customer name phone cell number email address info ok okay great sure yes yeah there here them they their call text me hope husband wife spouse partner son daughter mom dad".split(' '));
+  const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const cap=s=>s.toLowerCase().replace(/(^|[\s(/-])([a-z])/g,(x,a,b)=>a+b.toUpperCase());
+  const fmtAddr=s=>cap(s.replace(/\s+/g,' ').trim()).replace(/\b(Nw|Ne|Sw|Se|Cr|Sr|Us)\b/g,x=>x.toUpperCase()).replace(/\b(\d+)(St|Nd|Rd|Th)\b/g,(x,n,y)=>n+y.toLowerCase());
+  const fmtPh=(a,b,c)=>`(${a}) ${b}-${c}`;
+  const nameish=s=>{s=s.replace(/[.,!:;\s-]+$/,'').trim();const w=s.split(/\s+/);return w.length>=2&&w.length<=5&&s.length<=40&&new RegExp(`^${NAME}$`).test(s)&&!w.some(x=>FILL.has(x.toLowerCase())&&!/^(and|&)$/i.test(x))};
+  function onDate(m,d,y,now){if(m<1||m>12||d<1||d>31)return '';const yr=y?(y<100?2000+y:y):now.getFullYear();let dt=new Date(yr,m-1,d);
+    if(!y&&dt<new Date(now.getFullYear(),now.getMonth(),now.getDate()))dt=new Date(yr+1,m-1,d);return dt.getMonth()===m-1?ymd(dt):''}
+  return function parse(text,services,now){now=now||new Date();const o={realtor:{}},MK='\u0001',MKG=new RegExp(MK,'g');
+    let t=String(text||'').replace(/\r/g,'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\u00a0/g,' ');
+    t=t.replace(/(^|[\n.!?][ \t]*)(?:[Hh]i|[Hh]ey|[Hh]ello|HI|HEY|[Gg]ood (?:morning|afternoon|evening))\b[ \t]*(?:(?!This\b|I\b|Im\b)[A-Z][a-z]+)?[ \t]*[,!.]?[ \t]*/g,'$1');
+    // 1) Agent: lines (or sentences) about the agent give the agent's name, phone, email and company
+    let agBlock=false,cur=null;const pk=x=>!!(x&&(x.name||x.phone||x.email)),newAg=()=>{const x={};(o.xa=o.xa||[]).push(x);return x};
+    t=t.split('\n').map(line=>{if(!line.trim()){agBlock=false;cur=null;return line}
+      if(/^\s*(?:buyer'?s?|listing|selling)?\s*(?:agent|realtor)(?:\s+info)?\s*:?\s*$/i.test(line)){agBlock=true;cur=pk(o.realtor)?newAg():o.realtor;return MK}
+      if(/^\s*(?:client|buyer|customer|contact)(?:\s+info)?\s*:?\s*$/i.test(line)){agBlock=false;cur=null;return MK}
+      return line.split(/(?<=[.!?;])\s+|\s+(?=and\s+(?:the|my|our|their|his|her)\s+(?:listing\s+|selling\s+|buyer'?s?\s+)?(?:agent|realtor)\b)/i).map(s=>{
+        const lab=s.match(/^\s*(?:buyer'?s?\s+|listing\s+|selling\s+)?(?:agent|realtor)(?:\s+name)?\s*[:\-–]\s*/i);
+        if(!agBlock&&!lab&&!/\b(?:my|our|the|their|buyer'?s?|listing|selling)\s+(?:agent|realtor)\b|\b(?:agent|realtor)\s+is\b|\bagent'?s\b/i.test(s)&&!(AGW.test(s)&&/@|\d{3}[\s.)-]*\d{3}[\s.-]?\d{4}/.test(s)&&!/client|buyer|customer|my (?:cell|phone|email)/i.test(s))&&!(AGW.test(s)&&/\b(?:this is|i'm|i am|my name is)\s+[A-Z]\w+\s+[A-Z]\w+,?\s+(?:with|from|at|of)\b/i.test(s)))return s;
+        const r=agBlock&&cur?cur:!pk(o.realtor)?o.realtor:lab||!cur?(cur=newAg()):cur;let x=s;
+        x=x.replace(EMAIL,m=>{if(r.email)return m;r.email=m.toLowerCase();return MK});
+        x=x.replace(PHONE,(m,a,b,c)=>{if(r.phone)return m;r.phone=fmtPh(a,b,c);return MK});
+        if(lab)x=x.replace(lab[0],MK);
+        const nm=x.match(new RegExp(`(?:^|${MK}|\\b(?:agent|realtor)\\s+(?:is\\s+)?|\\bis\\s+)[ \\t]*${NAME}(?:(?:[ \\t]*,|[ \\t]*,?[ \\t]+(?:with|from|of|at|-|–))[ \\t]+([A-Z][\\w&'/. -]{1,40}?))?(?=[ \\t]*(?:[,.;(${MK}]|\\d|$))`));
+        if(nm&&!r.name){r.name=nm[1].trim();if(nm[2]&&!r.company)r.company=nm[2].trim();x=x.replace(nm[0],m=>m.replace(nm[1],MK).replace(nm[2]||'\u0002',MK))}
+        else if(agBlock&&!r.name&&nameish(x.replace(MKG,' '))){r.name=x.replace(MKG,' ').replace(/[.,!:;\s-]+$/,'').trim();x=MK}
+        else if(agBlock&&r.name&&!r.company&&!/\d/.test(x)&&/\b(realty|real estate|realtors?|group|homes|properties|re\/?max|keller|coldwell|century|berkshire|exp|tucker|brokerage)\b/i.test(x)){r.company=x.replace(MKG,' ').trim();x=MK}
+        const co=x.match(/^\s*(?:company|brokerage|agency|office)\s*[:\-–]\s*(.+)$/i);if(co){if(!r.company)r.company=co[1].trim();x=MK}
+        if(/^[\s\W]*(?:(?:my|our|the)\s+)?(?:agent|realtor)?\s*(?:is)?[\s\W]*$/i.test(x.replace(MKG,'')))x=MK;
+        return x}).join(' ')}).join('\n');
+    // Agents found more than once: a second agent with no name is the same agent (fill in what the first is missing)
+    o.xa=(o.xa||[]).filter(x=>{if(pk(x)&&x.name)return true;for(const k of ['phone','email','company'])if(x[k]&&!o.realtor[k])o.realtor[k]=x[k];return false});
+    // 2) Client email and phone (the first ones left). More phones or emails on another line are another client (named on that line, or "Amy's cell")
+    o.xc=[];
+    t=t.split('\n').map(line=>{let q=null;const get=()=>q||(q={},o.xc.push(q),q);
+      line=line.replace(EMAIL,m=>{m=m.toLowerCase();if(!o.email){o.email=m;return MK}if(m===o.email)return MK;const z=get();if(z.email)return m;z.email=m;return MK});
+      line=line.replace(PHONE,(m,a,b,c)=>{const f=fmtPh(a,b,c);if(!o.phone){o.phone=f;return MK}if(f===o.phone)return MK;const z=get();if(z.phone)return m;z.phone=f;return MK});
+      if(q){const ps=line.match(/\b([A-Z][a-z]+)'s\b/),rest=line.replace(MKG,' ').replace(/^\s*(?:phone|cell|mobile|email|e-mail|tel|ph)\s*[:\-–]?\s*/i,'').replace(/\s+/g,' ').trim();
+        if(nameish(rest)){q.name=rest.replace(/[.,!:;\s-]+$/,'');line=MK}else if(ps){q.name=ps[1];line=line.replace(ps[0],MK)}}
+      return line}).join('\n');
+    // 3) Address, then the city, state and ZIP right after it
+    t=t.replace(/^[ \t]*(?:property(?:\s+address)?|address|addr|location)[ \t]*[:\-–][ \t]*/gim,MK+' ');
+    ADDR.lastIndex=0;let am;while((am=ADDR.exec(t))){const s=am[0];if(/^\d+\s*(?:bed|bath|br|ba|car|acre|year|yr|min|hour|hr|sq|day|week|am|pm)/i.test(s))continue;
+      o.address=fmtAddr(s.replace(/[.,]$/,''));const rest=t.slice(am.index+s.length);let c=rest.match(CITY),cl=0;
+      if(c&&!/\d/.test(c[1])&&c[1].trim().split(/\s+/).length<=3){o.city=`${cap(c[1].trim())}, ${c[2].length===2?c[2].toUpperCase():cap(c[2])}${c[3]?' '+c[3]:''}`;cl=c[0].length}
+      else if((c=rest.match(CITYZIP))&&c[1].trim().split(/\s+/).length<=3){o.city=`${cap(c[1].trim())} ${c[2]}`;cl=c[0].length}
+      else if((c=rest.match(/^[ \t]*,[ \t]*([A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+)?)(?=[ \t]*(?:[.?!;\n]|$))/))){o.city=c[1];cl=c[0].length}
+      t=t.slice(0,am.index)+MK+t.slice(am.index+s.length+cl);break}
+    if(!o.city)t=t.replace(/^\s*city(?:,?\s*state)?(?:,?\s*zip)?\s*[:\-–]\s*(.+)$/im,(m,v)=>{o.city=v.trim();return MK});
+    // 4) Year built and square feet
+    t=t.replace(/\b(?:built(?:\s+in)?|year\s*built|yr\.?\s*built)\s*[:\-]?\s*((?:18|19|20)\d\d)\b|\b((?:18|19|20)\d\d)\s+(?:build|built)\b/i,(m,a,b)=>{o.yearBuilt=a||b;return MK});
+    t=t.replace(/\b(\d{1,2},\d{3}|\d{3,5})\s*(?:sq\.?\s*(?:ft|feet)|square\s*(?:ft|feet|foot)|sf|sqft)(?![a-z])|\b(?:sq\.?\s*ft\.?|square\s*(?:feet|footage)|sqft)\s*[:\-]?\s*(\d{1,2},\d{3}|\d{3,5})\b/i,(m,a,b)=>{o.sqft=(a||b).replace(',','');return MK});
+    // 5) Date and time
+    const day0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    t=t.replace(/\b(?:on\s+)?(?:(?:sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)[a-z]*,?\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b(?!\s*(?:bath|ba)\b)/i,(m,a,b,y)=>{const d=onDate(+a,+b,y?+y:0,now);if(!d)return m;o.date=d;o.dateText=m.trim();return MK});
+    if(!o.date)t=t.replace(/\b(?:on\s+)?(?:(?:sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)[a-z]*,?\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s*(\d{4}))?/i,(m,mo,d,y)=>{const r=onDate(MON.indexOf(mo.slice(0,3).toLowerCase())+1,+d,y?+y:0,now);if(!r)return m;o.date=r;o.dateText=m.trim();return MK});
+    if(!o.date)t=t.replace(/\b(?:on\s+)?(today|tomorrow|(?:this\s+|next\s+)?(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday|s|t|r|rs|urs)?)\b/i,(m,w,wd)=>{const d=new Date(day0);
+      if(/tomorrow/i.test(w))d.setDate(d.getDate()+1);else if(!/today/i.test(w)){let k=(WD.indexOf(wd.toLowerCase())-d.getDay()+7)%7||7;if(/next/i.test(w)&&k<=2)k+=7;d.setDate(d.getDate()+k)}
+      o.date=ymd(d);o.dateText=m.trim();return MK});
+    t=t.replace(/\b(?:at\s+|@\s*|around\s+|by\s+)?(\d{1,2})(?::(\d\d))?\s*(a\.?m\.?|p\.?m\.?)(?![a-z])|\b(?:at|@|around)\s+(\d{1,2}):(\d\d)\b/i,(m,h1,m1,ap,h2,m2)=>{let h=+(h1||h2);const mi=+(m1||m2||0);ap=(ap||'').toLowerCase().replace(/\./g,'');
+      if(!ap&&h<7)h+=12;if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;if(h>23||mi>59)return m;o.start=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;o.startText=m.trim();return MK});
+    if(!o.start)t=t.replace(/\b(?:in\s+the\s+)?(morning|afternoon|evening)\b/i,(m,w)=>{o.start={morning:'09:00',afternoon:'13:00',evening:'16:00'}[w.toLowerCase()];o.startText=w;return MK});
+    // 6) Client name: "Name: ...", "this is ...", "buyer is ...", or a line that is only a name
+    t=t.replace(new RegExp(`^\\s*(?:client|buyer|buyers|customer|name|client name|buyer name|full name)s?\\s*[:\\-–]\\s*${NAME}`,'im'),(m,n)=>{o.name=n;return MK});
+    if(!o.name)t=t.replace(new RegExp(`\\b(?:[Mm]y name is|[Tt]his is|I'?m|I am|[Nn]ame is|[Nn]ame's|[Bb]uyers? (?:is|are|will be)|[Cc]lient (?:is|will be)|[Cc]lient|[Bb]uyers?|[Cc]ustomer(?: is)?|[Ff]or my (?:client|buyer)s?)[ \\t]*[:\\-–]?[ \\t]*${NAME}`),(m,n)=>{o.name=n;return MK});
+    if(!o.name){const L=t.split('\n');out:for(let i=0;i<L.length;i++){const P=L[i].split(/(?<=[.!?])\s+/);for(let k=0;k<P.length;k++){const s=P[k].replace(MKG,' ').trim();if(nameish(s)){o.name=s.replace(/[.,!:;\s-]+$/,'');P[k]=MK;L[i]=P.join(' ');break out}}}t=L.join('\n')}
+    // 7) Services named in the text
+    const T=String(text||'').toLowerCase(),used=new Set();
+    o.svc=(services||[]).filter(s=>{const n=(s.name||'').toLowerCase().trim();if(!n)return false;
+      const w=n.split(/[^a-z]+/).filter(x=>x.length>=4&&!['inspection','inspect','test','testing','home','house','full','standard','residential','basic','fee','service','check','report','sample'].includes(x));
+      const hit=T.includes(n)||(w.length&&w.every(x=>new RegExp('\\b'+x).test(T)));if(hit)n.split(/[^a-z]+/).forEach(x=>x&&used.add(x));return hit}).map(s=>s.id);
+    // 8) Notes: every sentence that still says something (greetings, thanks and the pieces above are left out)
+    [o.name,o.realtor.name,o.realtor.company,o.city,...o.xc.map(x=>x.name),...o.xa.map(x=>[x.name,x.company].join(' '))].forEach(v=>String(v||'').toLowerCase().split(/[^a-z]+/).forEach(x=>x&&used.add(x)));
+    const notes=[];
+    for(const line of t.split('\n'))for(let s of line.split(/(?<=[.!?])\s+/)){
+      s=s.replace(new RegExp(`\\b(?:at|on|in|for|by)[ \\t]*(?=${MK})`,'gi'),'').replace(new RegExp(`[ \\t]*${MK}[ \\t]*`,'g'),' ').replace(/\(\s*\)/g,'').replace(/\s+([,.!?;:])/g,'$1').replace(/([,;:])(?=[,.;:!?])/g,'').replace(/^[\s,;:|\-–.]+|[\s,;:|\-–]+$/g,'').replace(/\s{2,}/g,' ').trim();
+      const words=(s.toLowerCase().match(/[a-z0-9#']+/g)||[]).map(w=>w.replace(/'s$/,''));
+      if(words.some(w=>w.length>=2&&!FILL.has(w)&&!used.has(w)&&!/^(cell|mobile|phone|email|address|addr|agent|agents|realtor|listing|selling|at|on|is)$/.test(w)))notes.push(s)}
+    o.notes=notes.join('\n');
+    // "Rob and Kim Green" plus a line for Kim: Rob Green is client 1, Kim Green client 2. A first name alone ("Mark's cell") gets client 1's last name.
+    const jm=(o.name||'').match(/^(\S+)\s+(?:&|and)\s+(\S+)\s+(.+)$/),last=(o.name||'').trim().split(/\s+/).slice(-1)[0];
+    if(jm){const f=o.xc.find(x=>x.name&&x.name.split(/\s+/)[0].toLowerCase()===jm[2].toLowerCase());if(f)o.name=jm[1]+' '+jm[3]}
+    if(last&&/\s/.test(o.name||''))for(const x of o.xc)if(x.name&&!/\s/.test(x.name.trim()))x.name+=' '+last;
+    return o}})();
+/* Paste dialog: shows what was found, each line can be fixed or unticked, then fills the booking (or quote) */
+async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';let clip='';
+  try{if(navigator.clipboard&&navigator.clipboard.readText)clip=(await navigator.clipboard.readText())||''}catch(e){}
+  const clients=await DB.all('clients').catch(()=>[]),agents=await DB.all('realtors').catch(()=>[]),jobs=await DB.all('jobs').catch(()=>[]);
+  const nl=v=>(v||'').trim().toLowerCase(),dg=s=>(s||'').replace(/\D/g,'').slice(-10),find=(l,ph,em)=>l.find(x=>(em&&(x.email||'').trim().toLowerCase()===em)||(dg(ph).length===10&&dg(x.phone)===dg(ph)));
+  const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog pastedlg" role="dialog" aria-modal="true" aria-label="Paste a text message"><b style="font-size:17px">Paste a text message</b>
+   <textarea id="pbtext" rows="5" placeholder="Long-press here and tap Paste. Name, phone, email, address and the rest get sorted into the booking.">${esc(clip)}</textarea>
+   <div id="pbout"></div>
+   <div class="row pbbar"><button type="button" class="btn grow" data-x="0">Cancel</button><button type="button" class="btn grow primary" data-x="1" disabled>Fill in ${isQ?'quote':'booking'}</button></div></div>`;
+  document.body.appendChild(o);const ta=o.querySelector('#pbtext'),out=o.querySelector('#pbout'),okb=o.querySelector('[data-x="1"]');let R=null,rows=[];
+  const cur=k=>String(k.split('.').reduce((a,x)=>a&&a[x],j)??'');
+  const draw=()=>{R=PB(ta.value,OFF.services,new Date());const r=R,ag=r.realtor,nl=v=>(v||'').trim().toLowerCase();
+    if(r.name&&!ag.name){const a=agents.find(x=>nl(x.name)===nl(r.name));if(a){ag.name=r.name;delete r.name}}
+    const cHit=isQ?null:find(clients,r.phone,r.email),aHit=isQ?null:(ag.phone||ag.email)&&find(agents,ag.phone,ag.email)||(ag.name&&agents.find(x=>nl(x.name)===nl(ag.name)))||null;
+    rows=[['client.name','Client name',r.name||(cHit&&cHit.name)||''],['client.phone','Client phone',r.phone],['client.email','Client email',r.email],
+      ...r.xc.flatMap((x,n)=>{const N=(j.clients2||[]).length+2+n,sv=find(clients,x.phone,x.email);return [['+c'+n+'.name',`Client ${N} name${sv?' (saved client)':''}`,x.name||(sv&&sv.name)||'','','',!x.name&&!sv],['+c'+n+'.phone',`Client ${N} phone`,x.phone,'tel','',!x.name&&!sv],['+c'+n+'.email',`Client ${N} email`,x.email,'email','',!x.name&&!sv]]}),
+      ['address','Address',r.address],['city','City, state, ZIP',r.city],
+      ...(isQ?[]:[['date','Date',r.date,'date',r.dateText],['start','Start time',r.start,'time',r.startText]]),['yearBuilt','Year built',r.yearBuilt],['sqft','Square feet',r.sqft],
+      ['realtor.name','Agent name',ag.name],['realtor.phone','Agent phone',ag.phone],['realtor.email','Agent email',ag.email],...(isQ?[]:[['realtor.company','Agent brokerage',ag.company]]),
+      ...r.xa.flatMap((x,n)=>{const N=(j.realtors2||[]).length+2+n,sv=find(agents,x.phone,x.email)||(x.name&&agents.find(a=>nl(a.name)===nl(x.name)));return [['+a'+n+'.name',`Agent ${N} name${sv?' (saved agent)':''}`,x.name||(sv&&sv.name)||''],['+a'+n+'.phone',`Agent ${N} phone`,x.phone,'tel'],['+a'+n+'.email',`Agent ${N} email`,x.email,'email'],...(isQ?[]:[['+a'+n+'.company',`Agent ${N} brokerage`,x.company||(sv&&sv.company)||'']])]})].filter(x=>x[2]);
+    const last=cHit&&jobs.filter(x=>x.clientId===cHit.id&&x.id!==j.id&&!isOff(x)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+    const svc=r.svc.filter(id=>!(j.services||[]).some(x=>x.id===id)).map(id=>OFF.services.find(s=>s.id===id)).filter(Boolean);
+    out.innerHTML=!ta.value.trim()?'':!rows.length&&!r.notes?'<div class="muted">Nothing found yet.</div>':`<div class="muted" style="margin-bottom:4px">Found these. Fix anything that's wrong, or untick it to leave it out.</div>
+     ${cHit&&!j.clientId?`<label class="pbrow pbhit"><input type="checkbox" data-pb="link" checked><span><b>Saved client: ${esc(cHit.name||'')}</b><br><span class="muted">${esc([cHit.phone,cHit.email].filter(Boolean).join(' · '))}${last?` · ${last.date>today()?'booked':'last job'} ${esc(fmtDate(last.date))}${last.address?' at '+esc(last.address):''}`:''}. Link this booking to them.</span></span></label>`:''}
+     ${rows.map(([k,l,v,t,src,off],i)=>{const c=k[0]==='+'||S.jobNew&&(k==='date'||k==='start')?'':cur(k),same=c.trim()&&c.trim().toLowerCase()===String(v).trim().toLowerCase();return `<label class="pbrow"><input type="checkbox" data-pbi="${i}" ${same||off?'':'checked'}><span class="grow"><span class="muted">${esc(l)}${src?` <i>("${esc(src)}")</i>`:''}</span>
+       <input type="${t||'text'}" data-pbv="${i}" value="${esc(v)}">${c.trim()&&!same?`<span class="muted pbold">Replaces: ${esc(t==='date'?fmtDate(c):c)}</span>`:''}</span></label>`}).join('')}
+     ${aHit&&!j.realtorId?`<label class="pbrow pbhit"><input type="checkbox" data-pb="alink" checked><span><b>Saved agent: ${esc(aHit.name||'')}</b><br><span class="muted">${esc([aHit.company,aHit.phone,aHit.email].filter(Boolean).join(' · '))}. Link this booking to them.</span></span></label>`:''}
+     ${svc.length?`<label class="pbrow"><input type="checkbox" data-pb="svc" checked><span class="grow"><span class="muted">Add services</span>${svc.map(s=>esc(s.name)).join(', ')}</span></label>`:''}
+     ${r.notes?`<label class="pbrow"><input type="checkbox" data-pb="notes" checked><span class="grow"><span class="muted">Everything else goes in ${isQ?'the quote note':'Notes'}</span><textarea data-pb="ntext" rows="${Math.min(5,r.notes.split('\n').length+1)}">${esc(r.notes)}</textarea></span></label>`:''}`;
+    okb.disabled=!rows.length&&!r.notes&&!svc.length;o._x={cHit,aHit,svc}};
+  let tm;ta.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(draw,150)});draw();if(!clip)setTimeout(()=>ta.focus(),50);
+  o.addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;if(!b||b.dataset.x!=='1'){o.remove();return}
+    const q=s=>o.querySelector(s),on=s=>{const x=q(s);return !!(x&&x.checked)},{cHit,aHit,svc}=o._x;let n=0;
+    if(cHit&&on('[data-pb="link"]')){j.clientId=cHit.id;j.client={name:cHit.name||'',phone:cHit.phone||'',email:cHit.email||''};n++}
+    if(aHit&&on('[data-pb="alink"]')){j.realtorId=aHit.id;j.realtor={...(j.realtor||{}),name:aHit.name||'',email:aHit.email||'',phone:aHit.phone||'',company:aHit.company||''};n++}
+    const NP={c:[],a:[]};
+    rows.forEach(([k],i)=>{if(!on(`[data-pbi="${i}"]`))return;const v=q(`[data-pbv="${i}"]`).value.trim();if(!v)return;
+      const xm=k.match(/^\+([ca])(\d+)\.(\w+)$/);if(xm){(NP[xm[1]][+xm[2]]=NP[xm[1]][+xm[2]]||{})[xm[3]]=v;return}const p=k.split('.');let t=j;for(const x of p.slice(0,-1))t=t[x]=t[x]||{};t[p[p.length-1]]=v;n++;
+      if(k==='client.name'&&j.clientId&&!(cHit&&on('[data-pb="link"]')))delete j.clientId;if(k==='realtor.name'&&j.realtorId&&!(aHit&&on('[data-pb="alink"]')))delete j.realtorId});
+    for(const [w,k,L] of [['c','clients2',clients],['a','realtors2',agents]])for(const x of NP[w].filter(Boolean)){const sv=find(L,x.phone,x.email)||(w==='a'&&x.name&&L.find(a=>nl(a.name)===nl(x.name)));
+      const P=w==='a'?{name:'',email:'',phone:'',company:'',...x}:{name:'',phone:'',email:'',...x};if(sv&&(!x.name||nl(sv.name)===nl(x.name)||w==='c'))P.id=sv.id;
+      if(jClients(j).concat(jAgents(j)).some(y=>(P.email&&nl(y.email)===nl(P.email))||(P.phone&&dg(y.phone)===dg(P.phone)&&dg(P.phone).length===10)))continue;(j[k]=j[k]||[]).push(P);n++}
+    if(svc.length&&on('[data-pb="svc"]')){j.services=j.services||[];for(const s of svc)j.services.push({id:s.id,name:s.name,price:s.price});if(j.visit)delete j.visit;n++}
+    if(on('[data-pb="notes"]')){const v=q('[data-pb="ntext"]').value.trim(),nk=isQ?'note':'notes';if(v&&!(j[nk]||'').includes(v)){j[nk]=[j[nk],v].filter(x=>(x||'').trim()).join('\n');n++}}
+    o.remove();if(!n){toast('Nothing filled in');return}S.jobDirty=true;if(isQ)qSaveSoon();await rerender();
+    toast(isQ?'Filled in. Check the quote.':`Filled in. Check it, then tap ${S.jobNew?'Book it':'Save'}.`);
+    if(j.address&&OFF.mapsKey&&!has(j.travelManual)&&(!has(j.miles)||j.milesFor&&j.milesFor!==addrOf(j))&&navigator.onLine)fillMiles(true)})}
 function insChips(j){return `<div class="f fld"><span>Inspectors <span class="muted" style="font-weight:400">(tap more than one if needed${jIns(j).length>1?'; the first is the lead':''})</span></span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>{const on=jIns(j).includes(x.id),lead=on&&jIns(j).length>1&&jIns(j)[0]===x.id;return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jins" data-id="${x.id}" aria-pressed="${on}" style="${on?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${lead?' · lead':''}</button>`}).join('')}</div>`
      :'<div class="muted">Add your inspectors in Office settings so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset">Office settings</button></div>'}</div>`}
 function accCard(j){return `<div class="card" id="jaccess"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
@@ -3632,6 +3792,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
   return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<main>
+  ${j.status!=='cancelled'?`<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message${S.jobNew?' to fill this in':''}</button>`:''}
   ${j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
   ${j.visit?`<label class="card row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-jvisit ${j.visit?'checked':''}> <span><b>Property visit</b><br><span class="muted">For when the client decides what they want on site. Add the services later, then untick this.</span></span></label>`:''}
@@ -3649,10 +3810,12 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   ${accCard(j)}
   <div class="card"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>
-   ${j.clientId?`<div class="muted">Saved client. Changes here also update the client's card. <button class="linkbtn" data-a="o-cunlink">Make this a new client instead</button></div>`:''}</div>
+   ${j.clientId?`<div class="muted">Saved client. Changes here also update the client's card. <button class="linkbtn" data-a="o-cunlink">Make this a new client instead</button></div>`:''}
+   ${xPeopleHTML(j,f,'clients2')}</div>
   <div class="card"><b>Real estate agent</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${f('realtor.company','Brokerage','text','optional')}
    ${j.realtorId?`<div class="muted">Saved agent. <button class="linkbtn" data-a="o-runlink">Make this a new agent instead</button></div>`:''}
+   ${xPeopleHTML(j,f,'realtors2',true)}
    ${(j.realtor||{}).name?`<label class="row" style="gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jchk="agentCopy" ${agCopyOn(j,j.realtorId&&await DB.get('realtors',j.realtorId))?'checked':''}> Send ${esc(j.realtor.name.split(' ')[0])} a copy of the report</label>`:''}
    ${j.repSent?`<div class="muted">&#9993; Report emailed ${esc(new Date(j.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([j.repSent.to,j.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}</div>
   <div class="card"><b>Services and price</b>
@@ -3695,6 +3858,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${j.agree&&j.agree.at?`<div class="row" style="flex-wrap:wrap">${j.agreeDoc&&j.agreeDoc.pdf?`<a class="btn grow" style="text-decoration:none;text-align:center" href="${esc(j.agreeDoc.pdf)}" target="_blank" rel="noopener">&#128196; Open signed PDF (Google Drive)</a>`:''}${EMBEDDED?'':'<button class="btn grow" data-a="o-agpdf">&#11015; Save signed PDF</button>'}</div>`:''}
    ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?(ESIGN.on()?`<div class="row"><button class="btn grow${j.esign?'':' primary'}" data-a="o-esend">${j.esign?'Email the link again':'Email agreement to sign'}</button>${j.esign?'<button class="btn grow" data-a="o-echeck">Check now</button>':''}</div>`
      :'<div class="muted">To have clients sign by email before the inspection, set up Email signing in Office settings.</div>'):''}
+   ${esXHTML(j)}
    ${S.jobNew?'<div class="muted">Save the job first.</div>':insp||more.length?`<div class="row"><button class="btn grow" data-a="o-openinsp" data-id="${insp?insp.id:''}">Open ${esc(insp?insp.templateName:'inspection')}</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>
      ${more.map(m=>m.name?`<button class="btn" data-a="o-openinsp" data-id="${m.id}">Open ${esc(m.name)}</button>`:'<div class="muted">Another inspection for this job was started on another device.</div>').join('')}
      <button class="btn" data-a="o-startmore">+ Start another inspection (for example, septic)</button>`
@@ -3753,12 +3917,15 @@ function clashes(j,all){const ids=jIns(j);if(!ids.length||!j.date||j.status==='c
 /* Email the report: opens the email app with the client in To and the agent in CC (the report file is attached by hand) */
 async function jobOfInsp(i){if(i.jobId){const j=await DB.get('jobs',i.jobId);if(j)return j}return (await DB.all('jobs')).find(j=>j.inspectionId===i.id||(j.moreInsp||[]).includes(i.id))||null}
 async function repMailDlg(i){const j=await jobOfInsp(i),c=(j&&j.client)||{},r=(j&&j.realtor)||{},ag=j&&j.realtorId?await DB.get('realtors',j.realtorId):null,I=i.info||{},sv=v=>Array.isArray(v)?v.join(', '):String(v||'');
-  const to=c.email||sv(I.email),nm=c.name||sv(I.client),addr=j?addrOf(j):[sv(I.address),sv(I.city)].filter(Boolean).join(', '),rEm=r.email||(ag&&ag.email)||'',cc0=j?agCopyOn(j,ag):!!rEm;
-  const body=`${nm?'Hi '+nm.split(/[ ,&]/)[0]:'Hello'},\n\nThank you for choosing ${REP.company||'us'}. Your inspection report for ${addr||'the property'} is attached.\n\nPlease read the whole report, including the Summary, and call me with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
+  const to=(j&&pEmails(jClients(j)))||sv(I.email),nm=(j&&cFirsts(j))||sv(I.client),addr=j?addrOf(j):[sv(I.address),sv(I.city)].filter(Boolean).join(', '),rEm=[r.email||(ag&&ag.email)||'',...(j?(j.realtors2||[]).map(x=>(x.email||'').trim()):[])].filter(Boolean).join(','),cc0=j?agCopyOn(j,ag):!!rEm;
+  const P=j?[...jClients(j).map((x,k)=>({w:'to',name:x.name,email:String(x.email||'').trim(),role:k?'Client '+(k+1):'Client'})),...jAgents(j).map((x,k)=>({w:'cc',name:x.name,company:x.company,email:String(x.email||(k===0&&ag&&ag.email)||'').trim(),role:k?'Agent '+(k+1):'Agent'}))]:[];
+  const body=`${nm?'Hi '+(j?nm:nm.split(/[ ,&]/)[0]):'Hello'},\n\nThank you for choosing ${REP.company||'us'}. Your inspection report for ${addr||'the property'} is attached.\n\nPlease read the whole report, including the Summary, and call me with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
   const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog" style="max-width:560px"><b>Email the report</b>
-    <label class="f">To (client)<input type="email" id="rm_to" value="${esc(to)}" placeholder="client@email.com"></label>
+    ${P.length?`<div><b style="font-size:14px">Who gets it</b>${P.map((x,k)=>`<label class="rmp"><input type="checkbox" data-rp="${k}" ${x.email&&(x.w==='to'||cc0)?'checked':''} ${x.email?'':'disabled'}><span class="grow"><b>${esc(x.name||x.email||'(no name)')}</b> <span class="muted">${esc(x.role)}${x.company?' · '+esc(x.company):''}</span><br><span class="muted">${x.email?esc(x.email)+(x.w==='cc'?' (copy)':''):'No email saved'}</span></span></label>`).join('')}
+     <label class="f" style="margin-top:6px">Someone else (optional)<input type="email" multiple id="rm_more" placeholder="name@email.com"></label></div>`:`
+    <label class="f">To (client)<input type="email" multiple id="rm_to" value="${esc(to)}" placeholder="client@email.com"></label>
     ${r.name||rEm?`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="rm_ccon" ${cc0?'checked':''}> Copy the agent${r.name?', '+esc(r.name):''}${r.company?' ('+esc(r.company)+')':''}</label>
-    <label class="f">Agent email (CC)<input type="email" id="rm_cc" value="${esc(rEm)}" placeholder="agent@email.com"></label>`:'<div class="muted">No agent on this job.</div>'}
+    <label class="f">Agent email (CC)<input type="email" multiple id="rm_cc" value="${esc(rEm)}" placeholder="agent@email.com"></label>`:'<div class="muted">No agent on this job.</div>'}`}
     <label class="f">Subject<input type="text" id="rm_sub" value="${esc('Inspection report: '+(addr||'your property'))}"></label>
     <label class="f">Message<textarea id="rm_body" rows="8">${esc(body)}</textarea></label>
     <div class="muted">Your email app opens with this filled in. Attach the report PDF you saved, then send.</div>
@@ -3766,13 +3933,16 @@ async function repMailDlg(i){const j=await jobOfInsp(i),c=(j&&j.client)||{},r=(j
   document.body.appendChild(o);const q=x=>o.querySelector(x);
   q('[data-x]').onclick=()=>o.remove();
   if(q('[data-pdf]'))q('[data-pdf]').onclick=async()=>{try{await exportPDF(i)}catch(err){toast('PDF failed: '+err.message)}};
-  q('form').onsubmit=async ev=>{ev.preventDefault();const T=q('#rm_to').value.trim(),on=q('#rm_ccon')?q('#rm_ccon').checked:false,C=on&&q('#rm_cc')?q('#rm_cc').value.trim():'';
+  q('form').onsubmit=async ev=>{ev.preventDefault();let T,C,on;
+    if(P.length){const pk=P.filter((x,k)=>{const c=q(`[data-rp="${k}"]`);return c&&c.checked&&x.email});T=[...pk.filter(x=>x.w==='to').map(x=>x.email),...q('#rm_more').value.split(/[,;\s]+/).filter(Boolean)].join(',');C=pk.filter(x=>x.w==='cc').map(x=>x.email).join(',');on=pk.some(x=>x.w==='cc')}
+    else{T=q('#rm_to').value.trim();on=q('#rm_ccon')?q('#rm_ccon').checked:false;C=on&&q('#rm_cc')?q('#rm_cc').value.trim():''}
+    if(!T&&!C){toast(P.length?'Tick someone to send it to':'Type the client\'s email');return}
     if(!T&&!C){toast('Type the client\'s email');return}o.remove();
     location.href=`mailto:${encodeURIComponent(T)}?${C?'cc='+encodeURIComponent(C)+'&':''}subject=${encodeURIComponent(q('#rm_sub').value)}&body=${encodeURIComponent(q('#rm_body').value)}`;
     if(i.test||i.example)return;const rec={at:Date.now(),to:T,cc:C,by:WHO()};
-    if(j){const x=await DB.get('jobs',j.id);if(x){x.repSent=rec;if(q('#rm_ccon'))x.agentCopy=on;await putO('jobs',x)}}
+    if(j){const x=await DB.get('jobs',j.id);if(x){x.repSent=rec;if(q('#rm_ccon')||P.some(p=>p.w==='cc'&&p.email))x.agentCopy=on;await putO('jobs',x)}}
     i.repSent=rec;if(S.insp&&S.insp.id===i.id){S.insp.repSent=rec;await saveInsp();await rerender()}else await DB.put('inspections',i)};
-  setTimeout(()=>q('#rm_to').focus(),50)}
+  setTimeout(()=>{const f=q('#rm_to');if(f)f.focus()},50)}
 /* Does this job's agent get a copy of the report? The job's own tick wins, else the agent card's setting (on by default) */
 const agCopyOn=(j,ag)=>j.agentCopy!==undefined?!!j.agentCopy:!(ag&&ag.noCopy);
 /* Referral numbers for one agent's jobs (cancelled jobs already left out) */
@@ -3781,7 +3951,7 @@ function agStats(js,yr=today().slice(0,4)){const t=today(),done=js.filter(j=>(j.
 async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.all('jobs');
   const list=(await DB.all(tab)).filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   const key=tab==='clients'?'clientId':'realtorId';
-  const byC=new Map();for(const j of jobs)if(j[key]&&j.status!=='cancelled'){if(!byC.has(j[key]))byC.set(j[key],[]);byC.get(j[key]).push(j)}
+  const byC=new Map(),xk=tab==='clients'?'clients2':'realtors2';for(const j of jobs)if(j.status!=='cancelled')for(const id of new Set([j[key],...(j[xk]||[]).map(x=>x.id)].filter(Boolean))){if(!byC.has(id))byC.set(id,[]);byC.get(id).push(j)}
   const AG=tab==='realtors',yr=today().slice(0,4),st=x=>agStats(byC.get(x.id)||[],yr),srt=S.agSort||'jobs';
   if(AG&&srt!=='name')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
   const rows=list.map(x=>{const js=byC.get(x.id)||[],g=st(x);return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
@@ -4231,7 +4401,7 @@ function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f
   if(/^y\d{4}$/.test(A.range)){const yy=+A.range.slice(1);return [f(new Date(yy,0,1)),f(new Date(yy,11,31))]}
   if(A.range==='year')return [f(new Date(y,0,1)),f(new Date(y,11,31))];if(A.range==='lastyear')return [f(new Date(y-1,0,1)),f(new Date(y-1,11,31))];
   if(A.range==='12m')return [f(new Date(y,m-11,1)),f(new Date(y,m+1,0))];if(A.range==='custom')return [A.from||'0000-01-01',A.to||'9999-12-31'];return ['0000-01-01','9999-12-31']}
-const jobText=j=>{const c=j.client||{},r=j.realtor||{};return [c.name,c.email,c.phone,r.name,r.company,r.email,j.address,j.city,j.notes,j.access&&j.access.note,accLbl(j),...(j.services||[]).map(x=>x.name),insOf(j)&&insOf(j).name,(j.pay||{}).method,(j.pay||{}).note].filter(Boolean).join(' ').toLowerCase()};
+const jobText=j=>{return [...jClients(j).flatMap(c=>[c.name,c.email,c.phone]),...jAgents(j).flatMap(r=>[r.name,r.company,r.email]),j.address,j.city,j.notes,j.access&&j.access.note,accLbl(j),...(j.services||[]).map(x=>x.name),insOf(j)&&insOf(j).name,(j.pay||{}).method,(j.pay||{}).note].filter(Boolean).join(' ').toLowerCase()};
 /* Payment state worked out from the money (covers separate invoices too) */
 const jPayState=j=>jobDue(j)<=0?'paid':jobPaid(j)>0?'partial':'unpaid';
 /* The jobs the Analytics filters pick (no time off, no radon pickups). pool = the same filters without the dates, for cash-basis income. */
@@ -4700,7 +4870,7 @@ async function quoteHTML(q){const R=rcOf(),A=R.accent||'#16324f',logo=R.logo&&RE
   return `<div class="paper pdfdoc rcpt" style="font-size:11pt"><div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
     <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&ml(R.addr),R.showContact&&contact,R.extra&&ml(R.extra)].filter(Boolean).join('<br>')}</div></div>
    <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)}">QUOTE</div><div style="white-space:nowrap">No. ${esc(q.no||'')}</div><div>${esc(new Date(q.sentAt||Date.now()).toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
-   <div style="${rcS(R,'cBody')}"><table class="pkv" style="margin-top:14px"><tr><th>Prepared for</th><td>${esc(c.name||'')}${c.phone?'<br>'+esc(c.phone):''}${c.email?'<br>'+esc(c.email):''}</td></tr>
+   <div style="${rcS(R,'cBody')}"><table class="pkv" style="margin-top:14px"><tr><th>Prepared for</th><td>${jClients(q).map(c=>`${esc(c.name||'')}${c.phone?'<br>'+esc(c.phone):''}${c.email?'<br>'+esc(c.email):''}`).join('<br><br>')}</td></tr>
     <tr><th>Property</th><td>${esc(addrOf(q))}${q.yearBuilt||q.sqft?`<br><span class="pmuted" style="margin:0">${[q.yearBuilt&&'Built '+q.yearBuilt,q.sqft&&Number(q.sqft).toLocaleString()+' sq ft'].filter(Boolean).join(' · ')}</span>`:''}</td></tr>
     ${R.showAgent&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}${q.loan?`<tr><th>Buying with</th><td>${esc(q.loan)}${q.loan==='VA'?' (termite inspection free)':''}</td></tr>`:''}</table>
    <table class="rct"><thead><tr><th>Service</th><th style="text-align:right">Price</th></tr></thead><tbody>${jobLines(q).map(l=>`<tr><td>${esc(l.n)}</td><td style="text-align:right">${money(l.v)}</td></tr>`).join('')||'<tr><td colspan="2" class="pmuted">No services picked yet.</td></tr>'}</tbody>
@@ -4719,14 +4889,15 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
   <div class="card"><div class="row" style="gap:8px;align-items:center"><span class="pill ${sc}">${sl}</span><span class="muted grow">${esc(qWhen(q))}</span></div>
    ${st==='follow'?`<div class="banner" style="margin-top:6px">No answer yet. <button class="linkbtn" data-a="q-follow" data-id="${q.id}">Send a follow-up email</button></div>`:''}
    ${st==='booked'&&q.jobId?`<button class="btn" data-a="o-job" data-id="${esc(q.jobId)}">Open the job</button>`:''}</div>
+  ${fin?'':'<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message</button>'}
   <div class="card"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
-   <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div></div>
+   <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>${xPeopleHTML(q,f,'clients2')}</div>
   <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':'Type the miles. The travel fee comes from your Pricing page.'}</div></div>
   <div class="card"><b>Agent (optional, gets a copy of the email)</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
-   <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div></div>
+   <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${xPeopleHTML(q,f,'realtors2',true)}</div>
   <div class="card"><b>How are they buying the home?</b>
    <div class="seg" role="group" aria-label="How are they buying">${QLOAN.map(v=>`<button type="button" class="${q.loan===v?'on':''}" data-a="q-loan" data-v="${v}" aria-pressed="${q.loan===v}">${v}</button>`).join('')}</div>
    ${q.loan==='VA'?'<div class="muted">VA loan: a termite inspection is added free. It shows on the quote at its normal price with the same amount taken off.</div>':''}</div>
@@ -4803,10 +4974,10 @@ async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk)
 
 async function qOpenId(id){const q=await DB.get('quotes',id);if(!q){toast('That quote is gone');return}S.job=qClone(q);S.jobNew=false;S.jobDirty=false;S.qLostPick=false;go('quote')}
 async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{address:q.address||'',city:q.city||'',yearBuilt:q.yearBuilt||'',sqft:q.sqft||'',miles:q.miles||'',mins:q.mins||0,milesFor:q.milesFor||'',
-  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+q.loan,q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});
+  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),clients2:qClone(q.clients2||[]),realtors2:qClone(q.realtors2||[]),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+q.loan,q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});
   if(q.clientId)n.clientId=q.clientId;if(q.realtorId)n.realtorId=q.realtorId;
   S.accNote=false;S.job=n;S.jobNew=true;S.jobDirty=true;go('job');if(S.view==='job')S.stack[S.stack.length-1].job=q;toast('Quote filled in. Pick the date and time, then tap Book it.')}
-function qMail(q,subject,body){const c=q.client||{},r=q.realtor||{};location.href=`mailto:${encodeURIComponent(c.email||'')}?${r.email?'cc='+encodeURIComponent(r.email)+'&':''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
+function qMail(q,subject,body){const cc=pEmails(jAgents(q));location.href=`mailto:${encodeURIComponent(pEmails(jClients(q)))}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
 async function qFollow(q){if(!q)return;qMail(q,'Following up: inspection quote for '+(q.address||'your property'),qFill(qsOf().follow,q)+`\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`);
   (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await putO('quotes',qClone(q));toast('Follow-up written. Send it from your mail app.')}
 /* Home screen: Quotes buttons and the follow-up reminder */
@@ -4857,7 +5028,7 @@ $app.addEventListener('change',async e=>{const t=e.target;if(S.view!=='books')re
   if(t.dataset.bkt!==undefined){const k=t.dataset.bkt;B.tax={...B.tax,[k]:k==='on'?t.checked:k==='rate'?(t.value===''?'':+t.value):t.value};bkSave(B);await saveOff();toast(k==='on'?(t.checked?'Sales tax on for new jobs':'Sales tax off'):'Saved');await rerender()}});
 const OVIEWS={books:vBooks,aulog:vAuLog,wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
-async function upsertContact(store,idKey,snap){if(!snap||!snap.name||!snap.name.trim())return;const j=S.job;
+async function upsertContact(store,idKey,snap,h){if(!snap||!snap.name||!snap.name.trim())return;const j=h||S.job;
   let rec=j[idKey]&&await DB.get(store,j[idKey]);
   if(!rec){const all=await DB.all(store),nm=snap.name.trim().toLowerCase();rec=all.find(x=>(x.name||'').trim().toLowerCase()===nm&&((snap.email&&x.email===snap.email)||(snap.phone&&x.phone===snap.phone)||(!snap.email&&!snap.phone)))}
   if(!rec)rec={id:(store==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()};
@@ -4880,6 +5051,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);
   if(!pk){
     if(j.address&&!has(j.miles)&&OFF.mapsKey&&navigator.onLine)await fillMiles(true);
     await upsertContact('clients','clientId',j.client);await upsertContact('realtors','realtorId',j.realtor);
+    for(const [k,st] of [['clients2','clients'],['realtors2','realtors']]){j[k]=(j[k]||[]).filter(pOK);if(!j[k].length)delete j[k];else for(const x of j[k]){const {id,...snap}=x;await upsertContact(st,'id',snap,x)}}
     j.services=(j.services||[]).filter(x=>(x.name||'').trim()||+x.price||lnManual(x))}
   j.calDirty=true;j.updatedAt=Date.now();if(!pk)await giveInvNo(j);
   await putO('jobs',j);if(j.insp)localSet('lastinsp',j.insp);S.jobDirty=false;S.jobNew=false;
@@ -4959,6 +5131,11 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     const x=await payDlg(k,k==='refund'?billPaid(j,bid)-billRefund(j,bid):billDue(j,bid));if(!x)break;(p.more=payMore(p).slice()).push(x);S.jobDirty=true;await rerender();toast(k==='refund'?'Refund recorded. Tap Save.':'Payment recorded. Tap Save.');break}
   case 'o-pmdel':{const bid=b.dataset.b,p=billPay(j,bid),i=+b.dataset.i;if(!payMore(p)[i]||!(await ask('Remove this entry?','Remove')))break;p.more=payMore(p).filter((_,k)=>k!==i);S.jobDirty=true;await rerender();break}
   case 'o-miles':await fillMiles(false);break;
+  case 'o-paste':await pasteDlg();break;
+  case 'o-xadd':{const k=b.dataset.k;(j[k]=j[k]||[]).push(k==='realtors2'?{name:'',email:'',phone:'',company:''}:{name:'',phone:'',email:''});S.jobDirty=true;if(S.view==='quote')qSaveSoon();await rerender();
+    const el=document.querySelector(`[data-j="${k}.${j[k].length-1}.name"]`);if(el)el.focus();break}
+  case 'o-xdel':{const k=b.dataset.k,i=+b.dataset.i,x=(j[k]||[])[i];if(!x)break;if(pOK(x)&&!(await ask(`Remove ${x.name||'this person'} from this ${S.view==='quote'?'quote':'job'}?`,'Remove')))break;
+    j[k].splice(i,1);if(!j[k].length)delete j[k];S.jobDirty=true;if(S.view==='quote')qSaveSoon();await rerender();break}
   case 'o-zillow':{const a=[j.address,j.city].map(x=>(x||'').trim()).filter(Boolean).join(', ');if(!(j.address||'').trim()){toast('Type the address first');break}
     const w=window.open('https://www.zillow.com/homes/'+encodeURIComponent(a.replace(/,/g,' ').trim().replace(/\s+/g,'-'))+'_rb/','_blank');if(w){try{w.opener=null}catch(e){}}else if(!EMBEDDED)toast('Your browser blocked the new tab. Allow pop-ups for this app and try again.');break}
   case 'o-csel':case 'o-rsel':{const isC=a==='o-csel',r=await DB.get(isC?'clients':'realtors',b.dataset.id);if(!r)break;
@@ -5035,12 +5212,12 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-remail':{const bid=S.rcptBill||'main',to=billTo(j,bid);location.href=`mailto:${encodeURIComponent(to.email||'')}?subject=${encodeURIComponent(`${billIsReceipt(j,bid)?'Receipt':'Invoice'} ${billNo(j,bid)}: inspection at ${j.address||''}`)}&body=${encodeURIComponent(receiptText(j,bid))}`;break}
   case 'o-rshare':{const bid=S.rcptBill||'main';try{await navigator.share({title:(billIsReceipt(j,bid)?'Receipt ':'Invoice ')+billNo(j,bid),text:receiptText(j,bid)})}catch(err){}break}
   case 'o-confirm':{const c=j.client||{},ins=insOf(j),r=j.realtor||{};
-    const body=`Hi ${c.name?c.name.split(' ')[0]:''},\n\nYour home inspection is booked:\n\n  ${longDay(j.date)} at ${t12(j.start)}\n  ${addrOf(j)}${ins?'\n  Inspector: '+ins.name:''}\n\n${jobLines(j).map(x=>`  ${x.n}: ${money(x.v)}`).join('\n')}\n  Total: ${money(jobTotal(j))}\n\nPlease plan to sign the pre-inspection agreement before we start. Reply to this email with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
-    location.href=`mailto:${encodeURIComponent(c.email||'')}?${r.email?'cc='+encodeURIComponent(r.email)+'&':''}subject=${encodeURIComponent('Inspection confirmed: '+(j.address||'')+', '+shortDay(j.date))}&body=${encodeURIComponent(body)}`;break}
+    const body=`Hi ${cFirsts(j)},\n\nYour home inspection is booked:\n\n  ${longDay(j.date)} at ${t12(j.start)}\n  ${addrOf(j)}${ins?'\n  Inspector: '+ins.name:''}\n\n${jobLines(j).map(x=>`  ${x.n}: ${money(x.v)}`).join('\n')}\n  Total: ${money(jobTotal(j))}\n\nPlease plan to sign the pre-inspection agreement before we start. Reply to this email with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
+    const cc=pEmails(jAgents(j));location.href=`mailto:${encodeURIComponent(pEmails(jClients(j)))}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent('Inspection confirmed: '+(j.address||'')+', '+shortDay(j.date))}&body=${encodeURIComponent(body)}`;break}
   case 'o-startinsp':case 'o-signnow':case 'o-startmore':{if(S.jobDirty&&!(await saveJob()))break;
     let insp=a==='o-startmore'?null:j.inspectionId&&await DB.get('inspections',j.inspectionId);
     if(!insp&&j.reOf&&a!=='o-startmore'){const oj=await DB.get('jobs',j.reOf),oi=oj&&oj.inspectionId&&await DB.get('inspections',oj.inspectionId);
-      if(oi){const n=reinspFrom(oi,j.id,await DB.get('templates',RE_TPL));n.info={...n.info,date:j.date,time:t12(j.start),client:(j.client||{}).name||n.info.client,phone:(j.client||{}).phone||n.info.phone,email:(j.client||{}).email||n.info.email,inspector:(insOf(j)||{}).name||n.info.inspector};
+      if(oi){const n=reinspFrom(oi,j.id,await DB.get('templates',RE_TPL));n.info={...n.info,date:j.date,time:t12(j.start),client:cNames(j)||n.info.client,phone:pPhones(jClients(j))||n.info.phone,email:(j.client||{}).email||n.info.email,inspector:(insOf(j)||{}).name||n.info.inspector};
         if(n.sections.length&&await ask(`Start a re-inspection of the ${fmtDate(oi.info.date)} report? It lists its ${n.sections.reduce((k,s)=>k+s.items.length,0)} Defect and Maintenance items.`,'Re-inspection',false)){await DB.put('inspections',n);j.inspectionId=n.id;await putO('jobs',j);insp=await DB.get('inspections',n.id)}}}
     if(!insp){const tpls=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((x,y)=>x.name.localeCompare(y.name));let t=tpls[0];
       if(tpls.length>1){const used=[];for(const id of [j.inspectionId,...(j.moreInsp||[])].filter(Boolean)){const x=await DB.get('inspections',id);if(x)used.push(x.templateName)}
@@ -5049,7 +5226,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
           <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Start</button></div></form>`;document.body.appendChild(o);
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
       if(!t)break;const pk=await askSecs(t,{});if(!pk)break;const ins=insOf(j),c=j.client||{};
-      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:c.name||'',phone:c.phone||'',email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
+      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:cNames(j),phone:pPhones(jClients(j)),email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
         notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:money(jobTotal(j))}};
       await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
@@ -5112,6 +5289,10 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-esend':{if(S.jobDirty&&!(await saveJob()))break;const to=((j.client||{}).email||'').trim();if(!/^\S+@\S+\.\S+$/.test(to)){toast('Add the client\'s email first');break}
     if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
     try{toast('Sending…');const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Sent. The job updates when the client signs.')}else toast('No signal. Saved: it emails by itself when signal returns.');await rerender()}catch(err){toast(err.message)}break}
+  case 'o-esend2':{if(S.jobDirty&&!(await saveJob()))break;const em=b.dataset.e,p=(j.clients2||[]).find(x=>(x.email||'').trim().toLowerCase()===em.toLowerCase());if(!p)break;
+    if(!navigator.onLine){toast('No signal. Try again when you have signal.');break}
+    if(!(await ask(`Email the agreement to ${p.name||em} (${em}) to sign their own copy? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
+    try{toast('Sending…');await ESIGN.sendX(j,p);await putO('jobs',j);toast('Sent. The job updates when they sign.');await rerender()}catch(err){toast(err.message)}break}
   case 'o-echeck':try{const n=await ESIGN.poll(true);if(!n)toast('Not signed yet');await rerender()}catch(err){toast(err.message)}break;
   case 'o-mtest':{const v=(document.getElementById('mtest').value||'').trim();if(!v){toast('Type an address to test');break}
     try{await saveOff();const r=await driveMiles(v);toast(`${r.miles} miles, about ${durText(r.mins)}. Travel fee ${money(travelFee(r.miles))}.`)}catch(err){toast(err.message)}break}
@@ -5125,6 +5306,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.j!==undefined&&S.job){const j=S.job;let v=t.value;if(d.num!==undefined||(t.type==='number'&&!d.j.startsWith('services.')))v=v===''?'':+v;if(d.j==='dur')v=+v;
     if(d.j.endsWith('.price'))v=v===''?'':+v;setPath(j,d.j,v);S.jobDirty=true;
     if(['address','city'].includes(d.j)&&j.milesFor&&j.milesFor!==addrOf(j)){j.miles='';j.mins=0;j.milesFor='';const m=document.querySelector('[data-j="miles"]');if(m)m.value=''}
+    {const m=d.j.match(/^(clients2|realtors2)\.(\d+)\.name$/);if(m&&j[m[1]]&&j[m[1]][+m[2]])delete j[m[1]][+m[2]].id}
     if(d.j==='client.name'){if(j.clientId)delete j.clientId;DB.all('clients').then(l=>{const el=document.getElementById('csugg');if(el)el.innerHTML=sugg(l,t.value,'o-csel')})}
     if(d.j==='realtor.name'){if(j.realtorId)delete j.realtorId;DB.all('realtors').then(l=>{const el=document.getElementById('rsugg');if(el)el.innerHTML=agentList(l,t.value)})}
     if(/^client\.(phone|email)$/.test(d.j)){clearTimeout(S.retT);S.retT=setTimeout(returnCheck,1200)}
@@ -5201,6 +5383,16 @@ function esPrev(){const g=esGS();if(!g.letter)return '<div class="muted">Preview
   const u=OFF.signPage?(esPage()||'https://fieldinspector-daa5b.web.app/sign/')+'#t=Xk7…&s=AKfy…':((OFF.signUrl||'').trim()||'https://script.google.com/macros/s/AKfy…/exec')+'?t=Xk7…';
   const L=g.letter({client:'Pat Client',address:'123 Main St, Anytown',date:`${longDay(ymd(d))} at 9:00 AM`,company:REP.company||REP.inspectorName||'Your Company',inspector:REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body},u);
   return `<div class="eshd"><b>From:</b> ${esc(REP.company||REP.inspectorName||'Your Company')} (the company Gmail)<br><b>To:</b> Pat Client<br><b>Subject:</b> ${esc(L.subject)}</div>${L.html}`}
+/* Agreement for the other clients on a job (Jacob 2026-12-17): client 1 signs as before; each extra client can also be emailed
+   their own signing link (own token, own signed copy). Kept in j.esignX: [{token,to,name,sentAt,url,agree:{name,at},doc:{pdf}}]. */
+const esX=(j,email)=>(j.esignX||[]).find(x=>(x.to||'').toLowerCase()===String(email||'').trim().toLowerCase());
+function esXHTML(j){const L=(j.clients2||[]).filter(pOK);if(!L.length||S.jobNew||j.status==='cancelled')return '';
+  const dt=t=>esc(new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}));
+  return `<div class="xsign"><div class="muted" style="margin-bottom:4px">Other clients (optional: each signs their own copy)</div>${L.map(c=>{const em=(c.email||'').trim(),x=em&&esX(j,em),nm=esc(c.name||em||'Client');
+    if(x&&x.agree)return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="pill ok">Signed</span> <span class="muted">${dt(x.agree.at)}</span></span>${x.doc&&x.doc.pdf?`<a class="btn" style="text-decoration:none" href="${esc(x.doc.pdf)}" target="_blank" rel="noopener">&#128196; PDF</a>`:''}</div>`;
+    if(!ESIGN.on())return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="muted">Set up Email signing in Office settings to send them a copy.</span></span></div>`;
+    if(!/^\S+@\S+\.\S+$/.test(em))return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="muted">Add their email above to send them the agreement.</span></span></div>`;
+    return `<div class="xsrow"><span class="grow"><b>${nm}</b><br>${x?`<span class="pill warn">Waiting</span> <span class="muted">sent ${dt(x.sentAt)}</span>`:'<span class="muted">Not sent</span>'}</span><button class="btn" data-a="o-esend2" data-e="${esc(em)}">${x?'Email again':'Also send to sign'}</button></div>`}).join('')}</div>`}
 const ESIGN={busy:false,last:0,
   on:()=>!!(OFF.signUrl&&OFF.signSecret),
   async call(body){if(!OFF.signUrl)throw new Error('Paste the Web app URL in Office settings first.');if(!OFF.signSecret)throw new Error('Tap Copy setup script first, then deploy it.');
@@ -5208,7 +5400,7 @@ const ESIGN={busy:false,last:0,
     try{r=await fetchT(OFF.signUrl.trim(),{method:'POST',body:JSON.stringify({...body,secret:OFF.signSecret})})}catch(e){throw new Error('Could not reach the signing script. Check the Web app URL, and that access is set to Anyone.')}
     try{j=await r.json()}catch(e){throw new Error('The signing script did not answer. Check it is deployed as a Web app with access for Anyone.')}
     if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
-  pending:async()=>(await DB.all('jobs')).filter(j=>j.esign&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'),
+  pending:async()=>(await DB.all('jobs')).filter(j=>j.status!=='cancelled'&&((j.esign&&!(j.agree&&j.agree.at))||(j.esignX||[]).some(x=>!x.agree))),
   /* No signal: the agreement waits on this device (localStorage esq) and goes out by itself when signal returns */
   wq(){try{return JSON.parse(localGet('esq')||'{}')}catch(e){return {}}},
   waiting(id){return !!this.wq()[id]},
@@ -5221,16 +5413,25 @@ const ESIGN={busy:false,last:0,
       if(!j||j.status==='cancelled'||(j.agree&&j.agree.at)||(j.esign&&j.esign.sentAt>q[id])||!/^\S+@\S+\.\S+$/.test(to)){this.drop(id);continue}
       try{await this.send(j);await putO('jobs',j);this.drop(id);n++;if(S.job&&S.job.id===id&&!S.jobDirty)S.job=j}catch(e){console.warn('agreement wait',e);if(!navigator.onLine)break}}}finally{this.flushing=false}
     if(n){toast(n===1?'Signal is back: the waiting agreement was emailed':`Signal is back: ${n} waiting agreements were emailed`);if(['job','sched','home'].includes(S.view))rerender()}return n},
+  /* Email the agreement to one of the other clients on the job */
+  async sendX(j,p){const ins=insOf(j),em=String(p.email||'').trim(),old=esX(j,em);
+    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j),address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
+    const token=old&&old.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
+    const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:em,client:p.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,page:esPage(),text});
+    const e={token,to:em,name:p.name||'',sentAt:Date.now(),url:r.url||''};j.esignX=(j.esignX||[]).filter(x=>x!==old);j.esignX.push(e)},
   async send(j){const ins=insOf(j),c=j.client||{};
-    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
+    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j)||c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
-    const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,page:esPage(),text});
+    const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:cNames(j)||c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,page:esPage(),text});
     j.esign={token,to:c.email.trim(),sentAt:Date.now(),url:r.url||''};j.calDirty=true},
   /* Returns how many jobs came back signed */
   async poll(force){if(!this.on()||!navigator.onLine||this.busy)return 0;if(!force&&Date.now()-this.last<60000)return 0;
     const list=await this.pending();if(!list.length)return 0;this.busy=true;this.last=Date.now();let n=0;
-    try{const r=await this.call({action:'status',tokens:list.map(j=>j.esign.token)});
-      for(const j0 of list){const st=r.status&&r.status[j0.esign.token];if(!st||!st.at)continue;const j=await DB.get('jobs',j0.id);if(!j||(j.agree&&j.agree.at))continue;
+    try{const r=await this.call({action:'status',tokens:list.flatMap(j=>[j.esign&&!(j.agree&&j.agree.at)?j.esign.token:'',...(j.esignX||[]).filter(x=>!x.agree).map(x=>x.token)]).filter(Boolean)});
+      for(const j0 of list){for(const x0 of (j0.esignX||[]).filter(x=>!x.agree)){const st=r.status&&r.status[x0.token];if(!st||!st.at)continue;const j=await DB.get('jobs',j0.id),x=j&&(j.esignX||[]).find(y=>y.token===x0.token);if(!x||x.agree)continue;
+          x.agree={name:st.name,at:Date.parse(st.at)||Date.now()};x.doc={pdf:st.pdf||''};j.calDirty=true;await putO('jobs',j);n++;if(S.job&&S.job.id===j.id)S.job.esignX=j.esignX;toast(`${st.name} signed the agreement for ${j.address||'the inspection'}`)}
+        if(!j0.esign||(j0.agree&&j0.agree.at))continue;
+        const st=r.status&&r.status[j0.esign.token];if(!st||!st.at)continue;const j=await DB.get('jobs',j0.id);if(!j||(j.agree&&j.agree.at))continue;
         j.agree={name:st.name,at:Date.parse(st.at)||Date.now(),remote:true};j.agreeDoc={text:st.text,sig:st.sig,pdf:st.pdf||''};j.calDirty=true;await putO('jobs',j);n++;
         if(S.job&&S.job.id===j.id){S.job.agree=j.agree;S.job.agreeDoc=j.agreeDoc}
         await linkAgree(j);toast(`${st.name} signed the agreement for ${j.address||'the inspection'}`)}}
