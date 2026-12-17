@@ -3095,7 +3095,7 @@ async function mgIndex(){if(MGIDX)return MGIDX;const out=[],src={m:await menuRaw
   return MGIDX=out}
 async function mgFilter(q){const res=document.getElementById('mgres'),list=document.getElementById('mglist');if(!res||!list)return;q=(q||'').trim().toLowerCase();
   if(!q){res.hidden=true;list.hidden=false;return}
-  const words=q.split(/\s+/),L=(await mgIndex()).filter(x=>words.every(w=>x.w.includes(w))).sort((a,b)=>(b.t.toLowerCase().includes(q)?1:0)-(a.t.toLowerCase().includes(q)?1:0)).slice(0,15);
+  const R=q.split(/\s+/).map(w=>new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))),inT=x=>R.every(r=>r.test(x.t.toLowerCase()))?1:0,L=(await mgIndex()).filter(x=>R.every(r=>r.test(x.w))).sort((a,b)=>inT(b)-inT(a)).slice(0,15);
   if((document.getElementById('mgq')||{}).value?.trim().toLowerCase()!==q)return;
   list.hidden=true;res.hidden=false;
   res.innerHTML=L.length?L.map(x=>`<button type="button" class="mgr" data-a="mg-find" data-g="${x.g}" data-k="${x.k}"><b>${esc(x.t)}</b><span class="muted">${esc(x.gt)}</span></button>`).join(''):'<div class="empty">No setting matches. Try another word.</div>'}
