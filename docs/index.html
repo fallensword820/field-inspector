@@ -167,6 +167,15 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .prevbox{border:1px dashed var(--warn);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--warn-bg)}.prevbox .chip{text-align:left}
 .nextun{align-self:flex-end}
 .card.flash{outline:3px solid var(--accent);outline-offset:2px}
+.stcard .stbar{height:8px;border-radius:4px;background:var(--line);margin:8px 0;overflow:hidden}.stcard .stbar i{display:block;height:100%;background:var(--accent)}
+.stg{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);margin:12px 0 2px}
+.strow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.strow.done b{font-weight:600;opacity:.75}
+.stbox{flex:none;width:30px;height:30px;min-height:30px;border-radius:8px;border:2px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:var(--accent-ink);padding:0;margin-top:2px}
+span.stbox{border-radius:50%;border-style:dashed}span.stbox.on{border-style:solid}
+button.stbox{border-color:var(--accent);cursor:pointer;width:44px;height:44px;min-height:44px;margin-top:-4px}.stbox.on{background:var(--accent);border-color:var(--accent)}
+.stauto{font-size:11px;padding:1px 6px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2);font-weight:600;white-space:nowrap}
+.stbtns{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}.stbtns .linkbtn{font-size:13px}
+
 .rtsum{display:flex;gap:8px;text-align:center}.rtsum>div{flex:1;background:var(--surface-2);border-radius:10px;padding:8px 4px}.rtsum b{display:block;font-size:22px}.rtsum span{font-size:12px;color:var(--ink-2)}
 .rtstop{display:flex;gap:8px;align-items:flex-start}.rtn{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;margin-top:12px}
 .rtleg{font-size:12.5px;color:var(--ink-2);padding:2px 0 2px 34px}
@@ -272,7 +281,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
 .bkst{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.bkst button{flex:1;min-width:150px;display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;line-height:1.25}
 .bkst b{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--na)}.bkdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--na)}.bkdot.ok{background:var(--ok)}.bkdot.warn{background:var(--warn)}.bkdot.bad{background:var(--bad)}.bkdot.busy{background:none;border:2.5px solid #f5b800;border-right-color:transparent;box-sizing:border-box;animation:spin .8s linear infinite}
-.slight{display:inline-flex;align-items:center;justify-content:center}.slight i{display:block;width:14px;height:14px;border-radius:50%;background:#9aa5b1;box-shadow:0 0 0 2px rgba(255,255,255,.9)}.slight.ok i{background:#2fb344}.slight.bad i{background:#e5383b}.slight.busy i{width:16px;height:16px;background:none;box-shadow:none;border:3px solid #ffc61a;border-right-color:transparent;box-sizing:border-box;animation:spin .8s linear infinite}@keyframes bkpulse{50%{opacity:.3;transform:scale(.7)}}
+.slight{display:inline-flex;align-items:center;justify-content:center}.slight i{display:block;width:14px;height:14px;border-radius:50%;background:#9aa5b1;box-shadow:0 0 0 2px rgba(255,255,255,.9)}.slight.ok i{background:#2fb344}.slight.bad i{background:#e5383b}
+.slight.warn i{background:#ffc61a}.slight.busy i{width:16px;height:16px;background:none;box-shadow:none;border:3px solid #ffc61a;border-right-color:transparent;box-sizing:border-box;animation:spin .8s linear infinite}@keyframes bkpulse{50%{opacity:.3;transform:scale(.7)}}
 #saveerr{position:fixed;left:0;right:0;bottom:0;z-index:10000;background:#b3261e;color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));font-size:14px;line-height:1.35;box-shadow:0 -2px 12px #0005}
 #saveerr .btn{background:#fff;color:#b3261e;border-color:#fff}
 .spacebar{height:10px;margin:4px 0}.spacebar.full>i{background:var(--bad)}
@@ -1048,21 +1058,72 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   run(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const req=fn(t.objectStore(store));t.oncomplete=()=>res(req?req.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   async all(s){if(!this.db)return [...this.mem[s].values()];
     /* Photo stamps (_pm-<id>) live in settings but are left out here; PHM reads them */
-    if(s==='settings')return new Promise((res,rej)=>{const t=this.db.transaction('settings','readonly'),o=t.objectStore('settings');const a=o.getAll(IDBKeyRange.upperBound('_pm-',true)),b=o.getAll(IDBKeyRange.lowerBound('_pm-\uffff',true));t.oncomplete=()=>res([...a.result,...b.result]);t.onerror=()=>rej(t.error)});
-    return this.run(s,'readonly',o=>o.getAll())},
-  async get(s,id){if(!this.db)return this.mem[s].get(id);return this.run(s,'readonly',o=>o.get(id))},
+    /* Inspection list rows (_ih-) and shared template copies (_lib-) are left out too (IH and LIB read them) */
+    if(s==='settings')return new Promise((res,rej)=>{const t=this.db.transaction('settings','readonly'),o=t.objectStore('settings'),q=[];let lo=null;
+      for(const p of ['_ih-','_lib-','_pm-']){q.push(o.getAll(lo===null?IDBKeyRange.upperBound(p,true):IDBKeyRange.bound(lo,p,true,true)));lo=p+'\uffff'}q.push(o.getAll(IDBKeyRange.lowerBound(lo,true)));
+      t.oncomplete=()=>res(Promise.all(q.flatMap(x=>x.result).map(v=>LIB.fillSet(v))));t.onerror=()=>rej(t.error)});
+    const a=await this.run(s,'readonly',o=>o.getAll());if(s==='inspections')for(const v of a)await LIB.fill(v);return a},
+  async get(s,id){if(!this.db)return this.mem[s].get(id);const v=await this.run(s,'readonly',o=>o.get(id));
+    return s==='inspections'?LIB.fill(v):s==='settings'?LIB.fillSet(v):v},
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
-  async put(s,v,keep){if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
+  w:0,
+  async put(s,v,keep){this.w=Date.now();if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
     if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();v._by=byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
     /* A failed save is never silent: a red bar says so (SAVEERR) */
-    try{const r=s==='photos'?await PHM.put(v):await this.run(s,'readwrite',o=>o.put(v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
+    try{const r=s==='photos'?await PHM.put(v):s==='inspections'?await IH.put(await LIB.strip(v)):await this.run(s,'readwrite',o=>o.put(s==='settings'?LIB.stripSet(v):v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
   /* Deletes leave a tombstone so the delete reaches your other devices.
      bin (default: on for your own deletes) keeps a copy in Recently deleted for 30 days (BIN). */
-  async del(s,id,keep,bin){if(bin===undefined)bin=!keep;
+  async del(s,id,keep,bin){this.w=Date.now();if(bin===undefined)bin=!keep;
     if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,bin==='me'?'':keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
     if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
-    if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);return this.run(s,'readwrite',o=>o.delete(id))}
+    if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);if(s==='inspections')return IH.del(id);return this.run(s,'readwrite',o=>o.delete(id))}
+};
+/* ---------- Stress-test fix 6: each template copy is stored once ----------
+   Every inspection keeps a copy of the template it was started from (library). Many inspections share the same copy, so it is
+   stored once (settings _lib-<fingerprint>) and the inspection keeps only libRef. Reading an inspection gives it back as
+   library (made on first use, a fresh copy each time, so changing one inspection's copy never changes another's).
+   Google Drive files and backup files still hold the full copy, so older app versions read them as before. */
+const LIB={cache:new Map(),
+  fp(j){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<j.length;i++){const c=j.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+    return (h2>>>0).toString(36)+(h1>>>0).toString(36)+'-'+j.length.toString(36)},
+  /* the record as stored: library replaced by libRef (the caller's object is not changed) */
+  async strip(v){if(!v||!DB.db||!Array.isArray(v.library)||!v.library.length)return v;const j=JSON.stringify(v.library),h=this.fp(j);
+    if(!this.cache.has(h)){const k='_lib-'+h;if(!(await DB.run('settings','readonly',o=>o.getKey(k))))await DB.run('settings','readwrite',o=>o.put({id:k,j}));this.cache.set(h,j)}
+    const o={...v};delete o.library;o.libRef=h;return o},
+  stripNow(v){if(!v||!Array.isArray(v.library)||!v.library.length)return v;const j=JSON.stringify(v.library),h=this.fp(j);if(!this.cache.has(h))return v;const o={...v};delete o.library;o.libRef=h;return o},
+  async fill(v){if(!v||!v.libRef||Object.getOwnPropertyDescriptor(v,'library'))return v;const h=v.libRef;
+    if(!this.cache.has(h)){const r=await DB.run('settings','readonly',o=>o.get('_lib-'+h));this.cache.set(h,r&&r.j||'[]')}
+    const j=this.cache.get(h);let c=null;delete v.libRef;
+    Object.defineProperty(v,'library',{configurable:true,enumerable:true,get(){if(c===null)c=JSON.parse(j);return c},set(x){c=x}});return v},
+  /* settings records that hold inspections: sync base copies (_ib-) and restore points (_snap-) */
+  async fillSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)await this.fill(v.d);else if(id.startsWith('_snap-')&&Array.isArray(v.inspections))for(const i of v.inspections)await this.fill(i);return v},
+  stripSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)return {...v,d:this.stripNow(v.d)};if(id.startsWith('_snap-')&&Array.isArray(v.inspections))return {...v,inspections:v.inspections.map(i=>this.stripNow(i))};return v},
+  /* once per device: older inspections are stored the new, smaller way (in the background, a few at a time) */
+  async compact(){if(!DB.db||localGet('libv1'))return;try{const keys=await DB.run('inspections','readonly',o=>o.getAllKeys());
+    for(const k of keys){const r=await DB.run('inspections','readonly',o=>o.get(k));if(r&&Array.isArray(r.library)&&r.library.length){await IH.put(await this.strip(r))}
+      const b=await DB.run('settings','readonly',o=>o.get('_ib-'+k));if(b&&b.d&&Array.isArray(b.d.library)&&b.d.library.length){await this.strip(b.d);await DB.run('settings','readwrite',o=>o.put(this.stripSet(b)))}
+      await new Promise(r=>setTimeout(r,5))}
+    localSet('libv1','1')}catch(e){console.warn('compact inspections',e)}}};
+/* ---------- Stress-test fix 3: a small row per inspection (settings _ih-<id>) for Home, search and checks ----------
+   Written in the same step as the inspection, so the list never has to read every full inspection. */
+const IH={
+  rec(i){const f=i.info||{};let st={pct:0,done:0,total:0,D:0};try{const x=stats(i);st={pct:x.pct,done:x.done,total:x.total,D:x.c.D||0}}catch(e){st.bad=1}
+    return {id:'_ih-'+i.id,p:i.id,v:2,info:{address:f.address||'',city:f.city||'',client:f.client||'',date:f.date||''},updatedAt:i.updatedAt||0,_u:i._u||0,b:i._base,tmp:String(i.id).startsWith('tmpex')?1:0,example:i.example?1:0,conflictOf:i.conflictOf||'',owner:i.owner||'',who:f.inspector||'',
+      ho:i.handoff&&i.handoff.state==='out'?1:0,st,q:[...Object.values(f).filter(v=>typeof v==='string'),fmtDate(f.date||''),i.templateName||'',i.notes||''].join(' ').slice(0,3000)}},
+  tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['inspections','settings'],'readwrite');const r=fn(t.objectStore('inspections'),t.objectStore('settings'));t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  put(v){const r=this.rec(v);return this.tx((p,m)=>{m.put(r);return p.put(v)}).then(x=>{this.mem=null;return x})},
+  del(id){return this.tx((p,m)=>{m.delete('_ih-'+id);return p.delete(id)}).then(x=>{this.mem=null;return x})},
+  mem:null,
+  /* Every row, newest change first; rebuilt from the inspections once if the counts differ (first run after the update, or after a restore) */
+  async all(){if(!DB.db)return (await DB.all('inspections')).map(i=>({...this.rec(i),id:i.id}));if(this.mem&&Date.now()-this.memT<20000)return this.mem;const R=IDBKeyRange.bound('_ih-','_ih-\uffff');
+    const [n,m]=await new Promise((res,rej)=>{const t=DB.db.transaction(['inspections','settings'],'readonly');const a=t.objectStore('inspections').count(),b=t.objectStore('settings').count(R);t.oncomplete=()=>res([a.result,b.result]);t.onerror=()=>rej(t.error)});
+    if(n!==m)await this.rebuild();
+    let rows=await DB.run('settings','readonly',o=>o.getAll(R));if(rows.some(r=>r.v!==2)){await this.rebuild();rows=await DB.run('settings','readonly',o=>o.getAll(R))}this.memT=Date.now();return this.mem=rows.map(r=>({...r,id:r.p})).sort((a,b)=>b.updatedAt-a.updatedAt)},
+  async rebuild(){const keys=new Set((await DB.run('inspections','readonly',o=>o.getAllKeys())).map(String));
+    for(const k of await DB.run('settings','readonly',o=>o.getAllKeys(IDBKeyRange.bound('_ih-','_ih-\uffff'))))if(!keys.has(String(k).slice(4)))await DB.run('settings','readwrite',o=>o.delete(k));
+    for(const k of keys){const i=await DB.run('inspections','readonly',o=>o.get(k));if(i)await DB.run('settings','readwrite',o=>o.put(this.rec(i)))}}
 };
 /* ---------- Who changed it (sync fix 1, Jacob 2026-12-17): every saved record carries _by {p: person, d: device name} ---------- */
 function devLabel(){const n=localGet('devname');if(n)return n;const u=navigator.userAgent;
@@ -1249,14 +1310,29 @@ function pick(title,msg,opts){return new Promise(res=>{const o=document.createEl
 const GCID_DEFAULT='779867685694-fspkgdahd3a5kefe9j4v1u1um3lobk8b.apps.googleusercontent.com'; /* Google Cloud project "Field Inspector"; works only at fieldinspector-daa5b.web.app */
 /* Drive file index: one full listing every 6 hours, otherwise only files changed in the last few minutes.
    Kept on this device in settings/_gidx (inspections) and settings/_oidx (office). */
-async function driveIdx(api,key,keep){const st=(await DB.get('settings',key))||{id:key,t:0,full:0,map:{}},t0=Date.now();
-  const full=!st.full||t0-st.full>6*3600e3||st.stale;if(full)st.map={};
-  const q=full?'':'&q='+encodeURIComponent(`modifiedTime > '${new Date(st.t-10*60e3).toISOString()}'`);let pt='';
-  do{const j=await (await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties,sha256Checksum)'+q+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
-    for(const f of j.files||[])if(keep(f.name))st.map[f.id]={n:f.name,p:f.appProperties||{},h:f.sha256Checksum||''};pt=j.nextPageToken}while(pt);
-  st.t=t0;if(full)st.full=t0;st.stale=false;await DB.put('settings',st,true);
-  return Object.entries(st.map).map(([id,v])=>({id,name:v.n,appProperties:v.p,h:v.h||''}))}
-async function idxEdit(key,fn){const st=await DB.get('settings',key);if(st){fn(st);await DB.put('settings',st,true)}}
+/* Stress-test fix 4: one list of the Google Drive files, shared by inspection sync and office sync when the company account runs both
+   ('_aidx'), kept in memory and saved a few seconds after a change (not rewritten after every file). A sync that runs right after
+   the other reuses the list (20 s). The whole list is read again once a day (changes in between come from "modified since"). */
+const IDX={c:new Map(),tm:new Map(),
+  k(key){return OG.on()?'_aidx':key},
+  async get(key){key=this.k(key);if(!this.c.has(key)){const st=(await DB.get('settings',key))||{id:key,t:0,full:0,map:{}};if(!this.c.has(key))this.c.set(key,st)}return this.c.get(key)},
+  save(key,now){key=this.k(key);clearTimeout(this.tm.get(key));const f=()=>{const st=this.c.get(key);if(st)return DB.put('settings',{...st,busy:undefined},true).catch(e=>console.warn('drive list',e))};if(now)return f();this.tm.set(key,setTimeout(f,3000))}};
+/* Schedule first (Jacob 2026-12-17): quick=true never reads the whole list (that can be hundreds of requests); it asks only for what
+   changed lately, and on weak signal falls back to the list it already has. A device that never had a full list returns null. */
+async function driveIdx(api,key,keep,quick){const st=await IDX.get(key);if(st.busy)try{await st.busy}catch(e){}
+  const t0=Date.now(),out=()=>Object.entries(st.map).filter(([,v])=>keep(v.n)).map(([id,v])=>({id,name:v.n,appProperties:v.p,h:v.h||''}));
+  if(quick&&!st.full)return null;
+  if(t0-st.t<20000&&!st.stale&&st.full)return out();
+  let done;st.busy=new Promise(r=>done=r);
+  try{const full=!quick&&(!st.full||t0-st.full>24*3600e3||st.stale),map=full?{}:st.map;
+    const q=full?'':'&q='+encodeURIComponent(`modifiedTime > '${new Date(st.t-10*60e3).toISOString()}'`);let pt='';
+    do{const j=await (await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties,sha256Checksum)'+q+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
+      for(const f of j.files||[])map[f.id]={n:f.name,p:f.appProperties||{},h:f.sha256Checksum||''};pt=j.nextPageToken}while(pt);
+    st.map=map;st.t=t0;if(full)st.full=t0;if(!quick)st.stale=false;await IDX.save(key,true)}
+  catch(e){if(!quick||e.auth||e.guard)throw e;console.warn('quick list: using the saved list',e)}
+  finally{st.busy=null;done()}
+  return out()}
+async function idxEdit(key,fn){const st=await IDX.get(key);fn(st);IDX.save(key)}
 const idxDrop=(key,fid)=>idxEdit(key,st=>{delete st.map[fid]});
 const idxStale=key=>idxEdit(key,st=>{st.stale=true});
 /* Inspections that were edited on two devices before syncing: both versions are kept */
@@ -1305,7 +1381,11 @@ const SGUARD={CAP:3000,fails:{},next:{},
   hr:()=>Math.floor(Date.now()/3600e3),
   st(){try{const x=JSON.parse(localGet('greq')||'null');if(x&&x.h===this.hr())return x}catch(e){}return {h:this.hr(),n:0,cap:this.CAP,p:0}},
   paused(){return !!this.st().p},
-  hit(){const x=this.st();if(x.p)throw Object.assign(new Error('Sync paused: unusually many Google requests this hour. Tap the sync light to resume.'),{guard:1});
+  /* Stress-test fix 2: sending or fetching a file for the first time this hour doesn't count, so setting up a new device with
+     thousands of photos isn't paused. A runaway loop sends the same files again and again, and those still count. */
+  seen:{h:0,s:new Set()},
+  hit(k){const x=this.st();if(x.p)throw Object.assign(new Error('Sync paused: unusually many Google requests this hour. Tap the sync light to resume.'),{guard:1});
+    if(k){if(this.seen.h!==x.h)this.seen={h:x.h,s:new Set()};if(!this.seen.s.has(k)){this.seen.s.add(k);return}}
     x.n++;if(x.n>x.cap){x.p=1;localSet('greq',JSON.stringify(x));console.warn('sync safeguard: paused after',x.n-1,'requests this hour');
       try{Sync.show();OS.show();toast('Sync paused: unusually many Google requests this hour. Tap the red light to resume.')}catch(e){}throw Object.assign(new Error('Sync paused: unusually many Google requests this hour. Tap the sync light to resume.'),{guard:1})}
     localSet('greq',JSON.stringify(x))},
@@ -1318,7 +1398,10 @@ const SGUARD={CAP:3000,fails:{},next:{},
 function fetchT(url,o={},ms){const b=o.body,sz=b&&(b.size||b.length)||0;ms=ms||45000+Math.round(sz/20)
   ;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);if(o.signal)o.signal.addEventListener('abort',()=>ac.abort());
   return fetch(url,{...o,signal:ac.signal}).catch(e=>{if(ac.signal.aborted&&!(o.signal&&o.signal.aborted))throw Object.assign(new Error('No answer from the internet after '+Math.round(ms/1000)+' seconds (weak signal). It will try again.'),{timeout:1});throw e}).finally(()=>clearTimeout(t))}
-const gFetch=(url,o)=>{SGUARD.hit();return fetchT(url,o)};
+/* Stress-test fix 5: out of storage space, in plain words */
+const isFull=e=>!!e&&(e.name==='QuotaExceededError'||/quota/i.test(e.message||''));
+const FULLMSG='This device is out of storage space, so sync stopped. Older inspections that are safe in Google Drive are being removed from this device to make room. Also free up space on the device (old photos, videos or apps).';
+const gFetch=(url,o={})=>{SGUARD.hit(o.gk);const {gk,...r}=o;return fetchT(url,r)};
 const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total:0,pending:null,
   cid(){return localGet('gcid')||GCID_DEFAULT},
   on(){return (localGet('gsync')==='1'||(OG.on()&&localGet('isync')!=='0'))&&!!this.cid()},
@@ -1332,7 +1415,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(this.state==='busy')return this.total?`Syncing ${this.done} of ${this.total}…`:'Checking Google Drive…';
     if(this.state==='wifi'&&!NET.ok('insp'))return 'Waiting for Wi-Fi'+w;
     if(!navigator.onLine)return 'Offline · will sync when signal returns';
-    if(this.state==='auth'||!this.token())return 'Sync paused · tap ⟳ to reconnect Google';
+    if(this.state==='auth'||!this.token())return OG.on()?OG.label():'Sync paused · tap ⟳ to reconnect Google';
     if(this.state==='error')return 'Sync failed · tap ⟳ to retry';
     const l=this.last(),ph=this.phHeld&&NET.photoWait()?` · ${this.phHeld} photo${this.phHeld===1?'':'s'} wait for Wi-Fi`:'';if(ph&&l&&this.state==='idle')return 'Synced '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+ph;return l?'Synced '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'},
   show(st,msg){if(st)this.state=st;if(msg!==undefined)this.msg=msg;
@@ -1361,12 +1444,12 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   list(){return driveIdx(p=>this.api(p),'_gidx',n=>!n.startsWith('o/')&&!n.startsWith('dev/'))},
   async up(name,blob,props,fid,again){const B='fi'+uid();const meta=fid?{appProperties:props}:{name,parents:['appDataFolder'],appProperties:props};
     const body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: ${blob.type||'application/octet-stream'}\r\n\r\n`,blob,`\r\n--${B}--`]);
-    const r=await this.api('upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id,sha256Checksum',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
+    const r=await this.api('upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id,sha256Checksum',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body,gk:'up:'+name});
     const j=await r.json(),nid=j.id;
     /* Sync fix 3: Drive's fingerprint of what arrived must match what was sent; else send again once */
     if(j.sha256Checksum){const ok=j.sha256Checksum===await sha256hex(blob);FPR.add(ok,name);if(!ok){if(!again)return this.up(name,blob,props,nid,true);throw new Error('Google Drive received a damaged copy of '+name+'. It will try again.')}}
     await idxEdit('_gidx',st=>{st.map[nid]={n:name,p:props,h:j.sha256Checksum||''}});return nid},
-  async down(fid,h){const get=async()=>(await this.api('drive/v3/files/'+fid+'?alt=media')).blob();let b=await get();
+  async down(fid,h){const get=async()=>(await this.api('drive/v3/files/'+fid+'?alt=media',{gk:'down:'+fid})).blob();let b=await get();
     if(h){let ok=await sha256hex(b)===h;if(!ok){const m=await (await this.api('drive/v3/files/'+fid+'?fields=sha256Checksum')).json();h=m.sha256Checksum||'';if(h){b=await get();ok=await sha256hex(b)===h}else ok=true}
       FPR.add(ok,fid);if(!ok)throw new Error('A file from Google Drive arrived damaged. It will try again.')}
     return b},
@@ -1405,18 +1488,19 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
     if(!navigator.onLine){await this.countWaiting();this.show();return}
     if(!NET.ok('insp')){await this.countWaiting();this.show('wifi');return}
-    if(!this.token()){await this.countWaiting();this.show('auth');return}
+    if(OG.on()&&STAY.ready())await OG.ensure();if(!this.token()){await this.countWaiting();this.show('auth');return}
     if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
     if(!SGUARD.ok('insp'))return;
-    this.running=true;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
-    try{await saveInsp();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','');DEV.beat();CHECK.auto()}
-    catch(e){if(!e.auth&&!e.guard)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',e.message||String(e))}
+    this.running=true;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
+    try{await saveInsp();await OS.qwait();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','');DEV.beat();CHECK.auto()}
+    catch(e){this.full=isFull(e);if(!e.auth&&!e.guard&&!this.full)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',this.full?FULLMSG:e.message||String(e))}
     finally{this.running=false}
     await this.countWaiting();
     if(this.merged)toast(this.flagged?`Combined work from two devices. ${this.flagged} spot${this.flagged===1?' was':'s were'} changed on both; the inspection lists them to check.`:'Combined work from two devices into one inspection.');
     else if(this.conflicts)toast(`An inspection was changed on two devices at once. Both versions are kept. Open it to pick one.`);
     if(this.badNew)setTimeout(()=>toast(`${this.badNew} item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`),2800);
-    try{await ARCH.auto()}catch(e){}
+    /* Stress-test fix 5: a full device still removes inspections that are safe in Google Drive (older than 14 days, even if "keep" is Never), then tries again */
+    try{const n=await ARCH.auto(this.full);if(this.full&&n){toast(`Freed space: removed ${n} older inspection${n===1?'':'s'} from this device (still in Google Drive)`);this.soon(3000)}}catch(e){}
     if(this.changed.size)this.apply();
     if(this.again){this.again=false;this.soon(2000)}},
   async pass(){
@@ -1438,6 +1522,8 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     for(const s of ['settings','templates','photos','inspections']){const jobs=[];
       const loc=new Map();const pm=s==='photos'?await PHM.all():null;
       if(pm)for(const r of pm){if(String(r.p).startsWith('tmpex')||r.x)continue;loc.set(r.p,r.s);base.set(s+'/'+r.p,r.b)}
+      /* inspections: the small rows (IH) carry the stamps, so sync doesn't read every full inspection */
+      else if(s==='inspections'&&DB.db){for(const r of await IH.all()){if(String(r.id).startsWith('_')||r.tmp||r.example)continue;loc.set(r.id,r._u||r.updatedAt||1);base.set(s+'/'+r.id,r.b)}}
       else for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts','palette'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
       const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
       for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=T[key];
@@ -1459,6 +1545,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async countWaiting(){if(!this.on()){this.waiting=0;return 0}let n=0,ph=0;
     for(const s of ['inspections','photos','templates']){const pm=s==='photos'?await PHM.all():null;
       if(pm){for(const r of pm)if(!String(r.p).startsWith('tmpex')&&!r.x&&r.s!==r.b){n++;ph++}continue}
+      if(s==='inspections'&&DB.db){for(const r of await IH.all())if(!r.tmp&&!r.example&&(r._u||r.updatedAt||1)!==r.b)n++;continue}
       for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(this.stamp(r)!==r._base){n++;if(s==='photos')ph++}}}
     this.waiting=n;this.waitingPh=ph;this.show();return n},
   countSoon(){clearTimeout(this._ct);this._ct=setTimeout(()=>this.countWaiting(),1500)},
@@ -1526,13 +1613,15 @@ const ARCH={
   async why(i){if(!Sync.on())return 'Turn on inspection sync first, so it is safe in Google Drive.';if(i.example)return 'This is the example inspection.';
     if(Sync.stamp(i)!==i._base)return 'Some changes are not sent to Google yet. Sync first.';
     for(const pid of inspPhotoIds(i)){const ph=await DB.get('photos',pid);if(ph&&Sync.stamp(ph)!==ph._base)return 'Some photos are not sent to Google yet. Sync first.'}
-    if(i.conflictOf||(await DB.all('inspections')).some(x=>x.conflictOf===i.id))return 'This inspection has two versions. Pick one first.';return ''},
+    if(i.conflictOf||(await IH.all()).some(x=>x.conflictOf===i.id))return 'This inspection has two versions. Pick one first.';return ''},
   async put(i){const why=await this.why(i);if(why)throw new Error(why);
     const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);
     for(const pid of inspPhotoIds(i))if(!used.has(pid)){await DB.del('photos',pid,true);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}}
     await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector);m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(RPT.list(i)[0]&&RPT.list(i)[0].fid?{pdf:RPT.list(i)[0].fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
-  async auto(){const d=this.days();if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;
-    for(const i of await DB.all('inspections')){if(i.example||(S.insp&&S.insp.id===i.id))continue;
+  async auto(full){const d=this.days()||(full?14:0);if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;
+    for(const h of await IH.all()){if(h.example||(S.insp&&S.insp.id===h.id))continue;
+      if((OWN.all()||OWN.mine(h.owner,h.who))&&(!d||Math.max(h.updatedAt||0,pm[h.id]||0)>cut))continue;
+      const i=await DB.get('inspections',h.id);if(!i)continue;
       const mine=OWN.all()||OWN.mine(i.owner,(i.info||{}).inspector);
       /* Mine: removed after the chosen number of days. Someone else's that I downloaded: kept 7 days (or the chosen days, if longer) after the download. */
       if(mine){if(!d||Math.max(i.updatedAt||0,pm[i.id]||0)>cut)continue}else if(pins.has(i.id)&&Date.now()-pm[i.id]<Math.max(d,7)*864e5)continue;if(await this.why(i))continue;await this.put(i);n++}
@@ -1694,18 +1783,18 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.496","t":1797485162861};
+const APP_BUILD={"v":"1.521","t":1797535457672};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
 /* Home search: inspections on this device, ones kept only in Google Drive, scheduled jobs and contacts */
 async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();if(!q)return '<div id="homeres"></div>';const ws=q.split(/\s+/),m=txt=>{txt=txt.toLowerCase();return ws.every(w=>txt.includes(w))};
-  const iText=i=>[...Object.values(i.info||{}).filter(v=>typeof v==='string'),fmtDate(i.info&&i.info.date||''),i.templateName||'',i.notes||''].join(' ');
+  const iText=i=>i.q!==undefined?i.q:[...Object.values(i.info||{}).filter(v=>typeof v==='string'),fmtDate(i.info&&i.info.date||''),i.templateName||'',i.notes||''].join(' ');
   const ins=list.filter(i=>m(iText(i)));const ar=arch.filter(([id,a])=>m([a.address,a.client,a.date,fmtDate(a.date||'')].filter(Boolean).join(' ')));
   let jobs=[],cons=[];try{jobs=(await DB.all('jobs')).filter(j=>isJob(j)&&m(jobText(j)+' '+(j.date||'')+' '+fmtDate(j.date||''))).sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')))}catch(e){}
   for(const k of ['clients','realtors'])try{cons.push(...(await DB.all(k)).filter(c=>m([c.name,c.phone,c.email,c.company].filter(Boolean).join(' '))).map(c=>({...c,_k:k})))}catch(e){}
   const contactLi=c=>`<button class="li" data-a="o-copen" data-k="${c._k}" data-id="${c.id}"><div class="grow"><div class="t">${esc(c.name||'(no name)')}</div><div class="muted">${[c._k==='clients'?'Client':'Agent',c.company,c.phone,c.email].filter(Boolean).map(esc).join(' · ')}</div></div></button>`;
-  const iLi=i=>`<button class="li" data-a="open" data-id="${i.id}"><div class="grow"><div class="t">${esc(i.info.address||'(no address)')}</div><div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}${i.info.city?' · '+esc(i.info.city):''}</div></div><span class="count">${stats(i).pct}%</span></button>`;
+  const iLi=i=>`<button class="li" data-a="open" data-id="${i.id}"><div class="grow"><div class="t">${esc(i.info.address||'(no address)')}</div><div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}${i.info.city?' · '+esc(i.info.city):''}</div></div><span class="count">${i.st?i.st.pct:stats(i).pct}%</span></button>`;
   const sec=(h,html,n)=>n?`<h2>${h} (${n})</h2><div class="list">${html}</div>`:'';
   const out=sec('Inspections',ins.slice(0,50).map(iLi).join(''),ins.length)
     +sec('In Google Drive only',ar.map(([id,a])=>`<button class="li" data-a="unarch" data-id="${esc(id)}"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}</div></div><span class="pill na">&#8681; Download</span></button>`).join(''),ar.length)
@@ -1713,12 +1802,14 @@ async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();
     +sec('Clients & agents',cons.slice(0,30).map(contactLi).join(''),cons.length);
   return `<div id="homeres">${out||'<div class="empty">Nothing matches. Try a street, last name, city or date like 12/4.</div>'}</div>`}
 async function vHome(){
-  const list=(await DB.all('inspections')).sort((a,b)=>b.updatedAt-a.updatedAt),arch=Object.entries(await ARCH.map()).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
-  const items=list.map(i=>{try{const st=stats(i);return `<button class="li" data-a="open" data-id="${i.id}">
-    <div class="grow"><div class="t">${esc(i.info.address||'(no address)')}${i.example?' <span class="pill na">Example</span>':''}${i.conflictOf?' <span class="pill warn">Other device\'s version</span>':list.some(x=>x.conflictOf===i.id)?' <span class="pill warn">2 versions</span>':''}${hoOut(i)?' <span class="pill na">&#128274; On other device</span>':''}</div>
+  /* Stress-test fix 3: Home reads the small rows (IH), not every full inspection, and shows the newest 50 until "Show all" */
+  const list=await IH.all(),arch=Object.entries(await ARCH.map()).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  const two=new Set(list.map(x=>x.conflictOf).filter(Boolean)),allI=OPEN.has('inspall');
+  const items=list.slice(0,allI?1e9:50).map(i=>{try{const st=i.st;if(st.bad)throw new Error('incomplete');return `<button class="li" data-a="open" data-id="${i.id}">
+    <div class="grow"><div class="t">${esc(i.info.address||'(no address)')}${i.example?' <span class="pill na">Example</span>':''}${i.conflictOf?' <span class="pill warn">Other device\'s version</span>':two.has(i.id)?' <span class="pill warn">2 versions</span>':''}${i.ho?' <span class="pill na">&#128274; On other device</span>':''}</div>
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.c.D?`<span class="pill bad">${st.c.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
   return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?slBtn('syncnow'):''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>').replace('</h1>','</h1>'+verTag())+
   `<main><input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
@@ -1732,6 +1823,7 @@ async function vHome(){
   ${Sync.on()&&Sync.waiting&&(!navigator.onLine||Sync.state!=='idle')?`<div class="banner"><b>${Sync.waiting} change${Sync.waiting===1?'':'s'}${Sync.waitingPh?` (${Sync.waitingPh} photo${Sync.waitingPh===1?'':'s'})`:''} only on this device.</b> Keep the app open with signal until the top says Synced, so the office can see them.</div>`:''}
   ${can('inspect')?`<section class="hgrp"><h2>Inspections</h2>
   <div class="list">${items||'<div class="empty">No inspections yet. Tap <b>New inspection</b> to start one.</div>'}</div>
+  ${list.length>50&&!allI?`<button class="btn block" data-a="archmore" data-k="insp">Show all ${list.length} inspections</button>`:''}
   ${RPT.on()?'<button class="btn block" data-a="reports">&#128196; Find a past report (PDF in Google Drive)</button>':''}
   ${arch.length?(()=>{const row=([id,a])=>`<div class="li archli" data-a="unarch" data-id="${esc(id)}" role="button" tabindex="0"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}${a.o&&a.who?' · '+esc(a.who):''}${a.n?' · '+a.n+' photos':''}</div></div>${a.pdf?`<button class="btn small" data-a="rptarch" data-id="${esc(id)}" title="Open the report PDF without downloading the inspection">&#128196; PDF</button>`:''}<span class="pill na">&#8681; Download</span></div>`;
     const mine=arch.filter(([,a])=>!a.o),oth=arch.filter(([,a])=>a.o);
@@ -2730,19 +2822,19 @@ async function vRepSet(){const LB=new Map();for(const l of LBL0())LB.set(l.k,l);
   const SL=REP.sumLbl||{},sumRow=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600">${esc(name)}</span><div class="seg" style="display:flex;flex-direction:row;min-width:220px"><button type="button" class="${SL[k]!==false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="1" style="flex:1">Checked</button><button type="button" class="${SL[k]===false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="0" style="flex:1">Unchecked</button></div></div>`;
   const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
   return topbar('Report settings')+`<main><div class="muted">These appear on the cover and overview page of every Word report.</div>
-  <div class="card"><b>Company logo</b><div class="muted">Prints above the cover photo. Choose its size and the cover layout in Edit templates, then Report design &amp; layout.</div>
+  <div class="card" id="st-logo"><b>Company logo</b><div class="muted">Prints above the cover photo. Choose its size and the cover layout in Edit templates, then Report design &amp; layout.</div>
    <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:60px;max-width:180px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label>${REP.logo?'<button class="btn small" data-a="logodel">Remove</button>':''}</div>
    <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
-  <div class="card"><b>Your business</b>${f('company','Company name')}<div class="muted">Each inspector's name and license number are set under Inspectors in Office settings.</div>
+  <div class="card" id="st-biz"><b>Your business</b>${f('company','Company name')}<div class="muted">Each inspector's name and license number are set under Inspectors in Office settings.</div>
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
-  <div class="card"><b>Delete PIN</b><div class="muted">Deleting an inspection asks for this PIN, on every device.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
+  <div class="card" id="st-delpin"><b>Delete PIN</b><div class="muted">Deleting an inspection asks for this PIN, on every device.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
    <div class="row">${REP.delPin?'<span class="muted" style="align-self:center">&#10003; PIN is set</span><button class="btn grow" data-a="delpinchg">Change PIN</button>':'<button class="btn grow primary" data-a="delpinnew">Create PIN</button>'}</div></div>
   <div class="card"><b>Summary: which comments start checked</b><div class="muted">On each report preview (View report), every comment in the summary has a checkbox. Here you choose how each label starts. You can still check or uncheck any comment on any inspection. Unchecked comments still print in their own section.</div>
    ${[...LB.values()].map(l=>sumRow(l.k,l.name,styleCSS(l))).join('')}${sumRow('none','Comments with no label','')}
    <div class="row" style="align-items:center;gap:8px"><span class="grow" style="padding:6px 8px;font-weight:600">&#9733; Standard (default) comments</span><span class="muted">Never in the summary</span></div></div>
   <div class="card"><b>Overview page</b><label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
   <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label></div>
-  <div class="card"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
+  <div class="card" id="st-agree"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
   <label class="f">Standard agreement${(REP.agreements||[]).length?' (used for any service not tied to another agreement below)':''}<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea></label>
   <label class="btn small" for="agimp_std" style="align-self:flex-start">Replace with a Word file (.docx)…</label><input type="file" id="agimp_std" data-agimp="std" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
   ${(REP.agreements||[]).map((a,k)=>`<div class="card" style="background:var(--surface-2)"><label class="f">Agreement name<input type="text" data-agx="${k}" data-agf="name" value="${esc(a.name||'')}" placeholder="Septic inspection agreement"></label>
@@ -2757,7 +2849,7 @@ async function vRepSet(){const LB=new Map();for(const l of LBL0())LB.set(l.k,l);
   <button class="btn primary block" data-a="back">Done</button></main>`}
 /* More > Final reports in Google Drive (office-wide switch, off by default) */
 async function rptSetCard(){if(EMBEDDED)return '';let n=0;for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-'))n++;
-  return `<div class="card"><label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:flex-start"><input type="checkbox" data-rptdrive ${RPT.on()?'checked':''} style="margin-top:3px"><span><b>&#128196; Keep final report PDFs in Google Drive</b><span class="muted" style="display:block">Each inspection gets an <b>Add the final PDF</b> button, and can hold more PDFs (radon, sewer scope, re-inspection). PDFs go to the folder <b>${esc(RPT.ROOT)}</b>, one folder per year, in the connected Google account, and stays there for good. Removing an old inspection's photos from a phone never removes its report. Only the PDF is kept, not the Word file, since the app can make the Word file again from the inspection. Same setting on every device.</span></span></label>
+  return `<div class="card" id="st-pdf"><label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:flex-start"><input type="checkbox" data-rptdrive ${RPT.on()?'checked':''} style="margin-top:3px"><span><b>&#128196; Keep final report PDFs in Google Drive</b><span class="muted" style="display:block">Each inspection gets an <b>Add the final PDF</b> button, and can hold more PDFs (radon, sewer scope, re-inspection). PDFs go to the folder <b>${esc(RPT.ROOT)}</b>, one folder per year, in the connected Google account, and stays there for good. Removing an old inspection's photos from a phone never removes its report. Only the PDF is kept, not the Word file, since the app can make the Word file again from the inspection. Same setting on every device.</span></span></label>
    ${RPT.on()?`${RPT.ready()?'':'<div class="banner">Connect Google first (Office settings, Google), or the PDFs can\'t go to Drive.</div>'}${n?`<div class="muted">${n} report${n===1?'':'s'} waiting on this device to go to Drive.</div>`:''}<button class="btn" data-a="reports">Find a past report</button>`:''}</div>`}
 async function spaceCard(){let est='';try{const e=await navigator.storage.estimate();est=`This device is using about ${(e.usage/1048576).toFixed(0)} MB for the app. `}catch(e){}
   const d=ARCH.days(),opt=[[0,'Never (keep everything)'],[7,'After 7 days'],[14,'After 14 days'],[30,'After 30 days'],[60,'After 60 days'],[90,'After 90 days'],[180,'After 6 months']];
@@ -2902,6 +2994,7 @@ async function vIHist(){const i=S.insp,cur=JSON.stringify(i.sections)+JSON.strin
        <button class="btn small" data-a="ihrest" data-id="${esc(r.id)}">Restore</button></div>`}).join('')}</div>`
      :'<div class="empty">No earlier versions yet. One is saved after your next change.</div>'}</main>`}
 async function vMenu(){return topbar('More')+`<main>
+  ${setupCard()}
   <div class="card"><b>Text size on this device</b><div class="seg" role="group" aria-label="Text size">${TSIZE.opts.map(([v,l])=>`<button type="button" class="${TSIZE.get()===v?'on':''}" data-a="tsize" data-v="${v}" aria-pressed="${TSIZE.get()===v}">${l}</button>`).join('')}</div><div class="muted">Makes all text and buttons in the app bigger. Each phone and computer has its own setting. Report text size is in Report settings.</div></div>
   <button class="btn block" data-a="devices">&#128241; Devices and sync check</button>
   <button class="btn block" data-a="errlog">&#129520; Error log (${ERRLOG.get().length})</button>
@@ -2969,7 +3062,7 @@ function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
   <div class="card"><b>How it works</b><div class="muted">
    Turn sync on here on your phone, and again on your PC, signed in to the same Google account. Inspections, photos, templates and settings are kept in a hidden app folder in your own Google Drive that only this app can open. It does not show up in your Drive files and does not touch anything else there.<br><br>
    The app keeps working with no signal. It syncs on its own about 15 seconds after a change, every 5 minutes, and as soon as signal comes back. If one item is changed on both devices before they sync, the most recent save wins.<br><br>
-   Google asks the app to reconnect about once an hour. When the top of the home screen says "tap ⟳", tap it once to continue.</div></div>
+   Google's sign-in lasts an hour. The app renews it by itself while you use it (a Google window may flash for a second). Only if that does not work does the sync light turn red; tap it once and pick the account.</div></div>
   </main>`}
 
 /* ---------- Office: clients, real estate agents, scheduling, fees, payments, Google Calendar and Google Maps ----------
@@ -3283,9 +3376,10 @@ const OG={
       if(!(await ask(`You signed in as ${em}. Is this the company Google account that everyone in the office shares?`,'Yes, it is',false))){drop();throw new Error('Not connected. Tap Connect again and pick the company account.')}
       localSet('oacct',em)}
     localSet('otok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('ogon','1');localSet('orenew',String(Date.now()))},
-  off(){try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('otok','');localSet('ogon','');localSet('oacct','')},
+  off(){STAY.unlink();try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('otok','');localSet('ogon','');localSet('oacct','')},
   async api(url,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in needed'),{auth:1});
-    const r=await gFetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.body&&typeof o.body==='string'?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});
+    let r;for(let k=0;;k++){try{r=await gFetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.body&&typeof o.body==='string'?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});break}
+      catch(e){if(!OS.qmode||k>=2||e.guard||!(e.timeout||e instanceof TypeError))throw e;await new Promise(z=>setTimeout(z,3000*(k+1)))}}
     if(r.status===401){localSet('otok','');throw Object.assign(new Error('Google sign-in needed'),{auth:1})}
     if(o.soft&&(r.status===404||r.status===410))return r;
     if(!r.ok){let m='',why='';try{const er=(await r.json()).error||{};m=er.message||'';why=((er.errors||[])[0]||{}).reason||''}catch(e){}
@@ -3293,24 +3387,69 @@ const OG={
       console.warn('Google error',r.status,what,m,why,url);throw new Error(gPlain(r.status,m,why).replace(/\)$/,', '+what+')'))}
     return r},
   label(){if(EMBEDDED)return 'Preview · saved in this preview only';if(!this.on())return 'Not connected to Google · saved on this device';if(SGUARD.paused())return SGUARD.msg;if(OS.busy)return 'Syncing with Google…';if(OS.wifi&&!NET.ok('office'))return 'Waiting for Wi-Fi to sync';
-    if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return 'Google sign-in needed · tap ⟳';if(OS.err)return 'Sync problem · tap ⟳ to retry';
+    if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return STAY.busy?'Renewing Google sign-in…':STAY.ready()&&!STAY.err?'Google sign-in renews by itself':RENEW.pending()?'Renewing Google sign-in…':RENEW.fail&&this.acct()?'Google sign-in needed · tap the light':'Sign-in will renew on your next tap';if(OS.err&&OS.part)return 'Schedule synced '+new Date(OS.qlast()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · the rest syncs when signal improves';if(OS.err)return 'Sync problem · tap ⟳ to retry';
     const l=OS.last();return l?'Synced with Google '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'}
 };
 
 /* Keeps the Google sign-in fresh while the app is in use: when it has under 10 minutes left (or has run out),
    the next tap anywhere renews it. Google may show its window for a moment. Locked to the company account. */
 const RENEW={tc:null,
-  need(){if(!OG.on()||EMBEDDED||!navigator.onLine)return false;try{const t=JSON.parse(localGet('otok')||'null');return !t||t.exp-Date.now()<10*60e3}catch(e){return true}},
+  need(){if(!OG.on()||EMBEDDED||!navigator.onLine||(STAY.ready()&&!STAY.err))return false;try{const t=JSON.parse(localGet('otok')||'null');return !t||t.exp-Date.now()<20*60e3}catch(e){return true}},
+  busy:0,fail:0,
+  /* True while a quiet renewal is under way (Google's window may be open for a moment) */
+  pending(){return Date.now()-this.busy<20e3},
   prep(){if(this.tc||!Sync.cid()||!window.google||!google.accounts||!google.accounts.oauth2)return;
     this.tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:OG.SCOPES.join(' '),...(OG.acct()?{login_hint:OG.acct()}:{}),
-      callback:async x=>{if(!x||!x.access_token)return;const em=await OG.whoIs(x.access_token);
-        if(OG.acct()&&em!==OG.acct().toLowerCase()){try{google.accounts.oauth2.revoke(x.access_token,()=>{})}catch(e){}toast(`That was ${em||'a different account'}. Pick the company account, ${OG.acct()}.`);return}
-        localSet('otok',JSON.stringify({t:x.access_token,exp:Date.now()+(+x.expires_in||3600)*1000}));Sync.show('idle','');OS.show();Sync.soon(500);OS.soon(500)},
-      error_callback:()=>{}})},
-  tap(e){if(!this.need())return;const b=e.target.closest&&e.target.closest('[data-a]');if(b&&['o-gconnect','o-sync','syncnow','syncon','gbconnect','o-gdisc'].includes(b.dataset.a))return;
-    if(Date.now()-(+localGet('orenew')||0)<90e3)return;this.prep();if(!this.tc)return;localSet('orenew',String(Date.now()));try{this.tc.requestAccessToken({prompt:''})}catch(x){}}
+      callback:async x=>{if(!x||!x.access_token){RENEW.busy=0;RENEW.fail=Date.now();if(S.view==='sched')rerender();return OS.show()}const em=await OG.whoIs(x.access_token);
+        if(OG.acct()&&em!==OG.acct().toLowerCase()){RENEW.busy=0;RENEW.fail=Date.now();if(S.view==='sched')rerender();try{google.accounts.oauth2.revoke(x.access_token,()=>{})}catch(e){}toast(`That was ${em||'a different account'}. Pick the company account, ${OG.acct()}.`);return}
+        RENEW.busy=0;RENEW.fail=0;localSet('otok',JSON.stringify({t:x.access_token,exp:Date.now()+(+x.expires_in||3600)*1000}));Sync.show('idle','');OS.show();Sync.soon(500);OS.soon(500)},
+      error_callback:()=>{RENEW.busy=0;RENEW.fail=Date.now();if(S.view==='sched')rerender();OS.show()}})},
+  tap(e){if(!this.need())return;const b=e.target.closest&&e.target.closest('[data-a]');const a=b&&b.dataset.a;if(['o-gconnect','syncon','gbconnect','o-gdisc'].includes(a))return;
+    /* The sync light only falls back to Google's account picker after a quiet renewal has just failed */
+    if((a==='o-sync'||a==='syncnow')&&(this.fail>this.busy||!OG.acct()))return;
+    if(Date.now()-(+localGet('orenew')||0)<90e3)return;this.prep();if(!this.tc)return;localSet('orenew',String(Date.now()));this.busy=Date.now();this.fail=0;
+    try{this.tc.requestAccessToken({prompt:''})}catch(x){this.busy=0;this.fail=Date.now()}setTimeout(()=>OS.show(),0)}
 };
 document.addEventListener('click',e=>RENEW.tap(e),true);
+/* ---------- Stay signed in (Jacob 2026-12-17) ----------
+   Optional helper: the company's own Google Apps Script (src/stay.gs) keeps a long-lived Google key and hands linked
+   devices a fresh 1-hour pass in the background, so nobody signs in again. URL in office settings (synced), a random
+   device key per device (never synced). Without it, RENEW above still renews on the next tap. */
+const STAY_GS="/* Field Inspector: stay signed in to Google.\n   Google only gives the app a 1-hour pass. This script keeps a long-lived key for the company account\n   (a \"refresh token\") and hands each linked phone or computer a fresh 1-hour pass when it asks, so nobody\n   has to sign in again. The key never leaves this script. Only devices that were linked by signing in to the\n   company account can ask, and you can remove any device from the app (Office settings).\n\n   ONE THING TO FILL IN: paste the Client secret between the quotes on the next line.\n   Find it at console.cloud.google.com > APIs & Services > Credentials > the \"Field Inspector\" OAuth client\n   (the one whose Client ID is below) > Client secrets. Keep it private: don't email it or post it. */\nconst CLIENT_SECRET = '';\nconst CLIENT_ID = '__CID__';\n\nfunction doGet() { return out_({ ok: true, app: 'field-inspector-stay', ready: !!CLIENT_SECRET, linked: !!props_().getProperty('rt') }); }\n\nfunction doPost(e) {\n  let p = {};\n  try { p = JSON.parse(e.postData.contents); } catch (x) { return out_({ error: 'bad request' }); }\n  if (!CLIENT_SECRET) return out_({ error: 'no secret' });\n  const lock = LockService.getScriptLock();\n  lock.waitLock(25000);\n  try {\n    if (p.a === 'link') return out_(link_(p));\n    const devs = devs_(), id = hash_(p.key || '');\n    if (!p.key || String(p.key).length < 32 || !devs[id]) { Utilities.sleep(1500); return out_({ error: 'unknown device' }); }\n    devs[id].last = Date.now();\n    saveDevs_(devs);\n    if (p.a === 'token') return out_(token_(false));\n    if (p.a === 'list') return out_({ devices: Object.keys(devs).map(k => ({ id: k.slice(0, 12), name: devs[k].name, added: devs[k].added, last: devs[k].last, me: k === id })) });\n    if (p.a === 'remove') {\n      Object.keys(devs).forEach(k => { if (k.slice(0, 12) === String(p.id || '') || (p.id === 'me' && k === id)) delete devs[k]; });\n      saveDevs_(devs);\n      return out_({ ok: true });\n    }\n    if (p.a === 'off') {   /* sign out everywhere: forget every device and cancel the long-lived key at Google */\n      const rt = props_().getProperty('rt');\n      if (rt) UrlFetchApp.fetch('https://oauth2.googleapis.com/revoke', { method: 'post', payload: { token: rt }, muteHttpExceptions: true });\n      props_().deleteProperty('rt'); props_().deleteProperty('devs'); CacheService.getScriptCache().remove('at');\n      return out_({ ok: true });\n    }\n    return out_({ error: 'bad request' });\n  } finally { lock.releaseLock(); }\n}\n\n/* A device links itself: the app signs in to the company account (Google's own window) and sends the one-time code here. */\nfunction link_(p) {\n  if (!p.code || !p.key || String(p.key).length < 32) return { error: 'bad request' };\n  const r = post_({ code: p.code, client_id: CLIENT_ID, client_secret: CLIENT_SECRET, redirect_uri: 'postmessage', grant_type: 'authorization_code' });\n  if (r.error) return { error: r.error_description || r.error };\n  const me = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(), who = email_(r.access_token);\n  if (!me || who !== me) {\n    UrlFetchApp.fetch('https://oauth2.googleapis.com/revoke', { method: 'post', payload: { token: r.refresh_token || r.access_token }, muteHttpExceptions: true });\n    return { error: 'wrong account', account: who, want: me };\n  }\n  if (r.refresh_token) props_().setProperty('rt', r.refresh_token);\n  else if (!props_().getProperty('rt')) return { error: 'no refresh token' };\n  const devs = devs_();\n  devs[hash_(p.key)] = { name: String(p.name || 'Device').slice(0, 60), added: Date.now(), last: Date.now() };\n  saveDevs_(devs);\n  cache_(r);\n  return { access_token: r.access_token, expires_in: r.expires_in, account: me };\n}\n\n/* A fresh 1-hour pass. Shared by all devices while it has more than 10 minutes left. */\nfunction token_(force) {\n  const c = CacheService.getScriptCache().get('at');\n  if (c && !force) { const t = JSON.parse(c); if (t.exp - Date.now() > 10 * 60e3) return { access_token: t.t, expires_in: Math.floor((t.exp - Date.now()) / 1000) }; }\n  const rt = props_().getProperty('rt');\n  if (!rt) return { error: 'relink' };\n  const r = post_({ refresh_token: rt, client_id: CLIENT_ID, client_secret: CLIENT_SECRET, grant_type: 'refresh_token' });\n  if (r.error === 'invalid_grant') { props_().deleteProperty('rt'); return { error: 'relink' }; }   /* key ran out or was removed at Google */\n  if (r.error) return { error: r.error_description || r.error };\n  cache_(r);\n  return { access_token: r.access_token, expires_in: r.expires_in };\n}\n\nfunction post_(payload) {\n  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', payload: payload, muteHttpExceptions: true });\n  try { return JSON.parse(res.getContentText()); } catch (x) { return { error: 'Google did not answer' }; }\n}\nfunction email_(t) {\n  const res = UrlFetchApp.fetch('https://www.googleapis.com/calendar/v3/calendars/primary?fields=id', { headers: { Authorization: 'Bearer ' + t }, muteHttpExceptions: true });\n  try { return String(JSON.parse(res.getContentText()).id || '').toLowerCase(); } catch (x) { return ''; }\n}\nfunction cache_(r) { CacheService.getScriptCache().put('at', JSON.stringify({ t: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 }), 3000); }\nfunction props_() { return PropertiesService.getScriptProperties(); }\nfunction devs_() { try { return JSON.parse(props_().getProperty('devs') || '{}'); } catch (x) { return {}; } }\nfunction saveDevs_(d) { props_().setProperty('devs', JSON.stringify(d)); }\nfunction hash_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s)).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join(''); }\nfunction out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n\n/* Run this once from the editor (select \"authorize\" above and click Run) if Google did not ask for access when you deployed. */\nfunction authorize() { UrlFetchApp.fetch('https://www.google.com'); CacheService.getScriptCache(); Logger.log(Session.getEffectiveUser().getEmail()); }\n";
+const STAY={busy:null,err:'',
+  url:()=>((OFF.stay||{}).url||'').trim(),key:()=>localGet('ostaykey')||'',
+  ready(){return OG.on()&&!EMBEDDED&&!!this.url()&&!!this.key()},
+  async call(body){let r,j;try{r=await fetchT(this.url(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'},30000)}
+    catch(e){throw new Error('Could not reach the stay-signed-in script. Check the Web app URL and signal.')}
+    try{j=await r.json()}catch(e){throw new Error('The stay-signed-in script did not answer. Check it is deployed as a Web app with access for Anyone.')}return j},
+  /* Fills OG's token from the script. Quiet: never opens a Google window. */
+  fetch(){if(!this.ready()||!navigator.onLine)return Promise.resolve(false);if(this.busy)return this.busy;
+    this.busy=(async()=>{try{const j=await this.call({a:'token',key:this.key()});
+        if(j.access_token){localSet('otok',JSON.stringify({t:j.access_token,exp:Date.now()+(+j.expires_in||3600)*1000}));this.err='';RENEW.fail=0;return true}
+        if(j.error==='unknown device'){localSet('ostaykey','');this.err='This device was removed from "Stay signed in". Link it again in Office settings.'}
+        else if(j.error==='relink')this.err='Google ended the long sign-in. Tap "Link this device" in Office settings once to start it again.';
+        else if(j.error==='no secret')this.err='The stay-signed-in script is missing its Client secret.';
+        else this.err=j.error||'Unknown problem';return false}
+      catch(e){this.err=e.message;return false}finally{this.busy=null;OS.show()}})();return this.busy},
+  async link(){if(!this.url())throw new Error('Paste the Web app URL first.');await Sync.loadGIS();
+    const r=await new Promise((res,rej)=>{const cc=google.accounts.oauth2.initCodeClient({client_id:Sync.cid(),scope:OG.SCOPES.join(' '),ux_mode:'popup',...(OG.acct()?{login_hint:OG.acct()}:{}),select_account:true,
+      callback:x=>{if(!x||!x.code)return rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed'));
+        if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(x,...OG.SCOPES))return rej(new Error('On the Google screen, tick every box so scheduling, sync and backups can work.'));res(x)},
+      error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
+      cc.requestCode()});
+    const key=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const j=await this.call({a:'link',code:r.code,key,name:devLabel()});
+    if(j.error==='wrong account')throw new Error(`That was ${j.account||'a different account'}. Pick the company account${j.want?', '+j.want:''}, the one that owns the script.`);
+    if(j.error==='no refresh token')throw new Error('Google did not hand out a long sign-in. Tap Link again and allow access on the Google screen.');
+    if(j.error)throw new Error(j.error==='no secret'?'Paste the Client secret into the script first, save, and deploy a new version.':j.error);
+    if(OG.acct()&&j.account&&j.account!==OG.acct().toLowerCase())throw new Error(`The script belongs to ${j.account}, but this device uses ${OG.acct()}.`);
+    localSet('ostaykey',key);this.err='';RENEW.fail=0;localSet('otok',JSON.stringify({t:j.access_token,exp:Date.now()+(+j.expires_in||3600)*1000}))},
+  async unlink(){const k=this.key();localSet('ostaykey','');if(k&&this.url())try{await this.call({a:'remove',key:k,id:'me'})}catch(e){}}
+};
+/* Before any Google work: if the pass has under 10 minutes left and this device is linked, get a new one quietly */
+OG.ensure=async()=>{try{const t=JSON.parse(localGet('otok')||'null');if(t&&t.exp-Date.now()>10*60e3)return true}catch(e){}if(STAY.ready())await STAY.fetch();return !!OG.token()};
+/* Google sign-in counts as a problem only when it cannot renew by itself on the next tap */
+const gAuthBad=()=>OG.on()?(!OG.token()&&(RENEW.fail||!OG.acct())):(Sync.state==='auth'||!Sync.token());
 /* ---------- Office sync through the company Drive app folder ---------- */
 const OSTORES=['settings','clients','realtors','jobs','quotes','expenses','receipts'];
 const OS={busy:false,again:false,timer:null,err:'',changed:false,
@@ -3318,49 +3457,108 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
   soon(ms=6000){if(EMBEDDED||!OG.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
   async tomb(s,id){const t=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
   show(){for(const el of document.querySelectorAll('[data-ost]'))el.textContent=OG.label();slRefresh();bkStatusSoon()},
-  list(){return driveIdx(p=>OG.api('https://www.googleapis.com/'+p),'_oidx',n=>n.startsWith('o/'))},
+  list(quick){return driveIdx(p=>OG.api('https://www.googleapis.com/'+p),'_oidx',n=>n.startsWith('o/'),quick)},
   async up(name,obj,u,fid,again){const B='fo'+uid();const meta=fid?{appProperties:{u}}:{name,parents:['appDataFolder'],appProperties:{u}};const data=JSON.stringify(obj);
     const body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${data}\r\n--${B}--`;
-    const r=await OG.api('https://www.googleapis.com/upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id,sha256Checksum',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
+    const r=await OG.api('https://www.googleapis.com/upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id,sha256Checksum',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body,gk:'up:'+name});
     const j=await r.json(),nid=j.id;
     if(j.sha256Checksum){const ok=j.sha256Checksum===await sha256hex(data);FPR.add(ok,name);if(!ok){if(!again)return this.up(name,obj,u,nid,true);throw new Error('Google Drive received a damaged copy of '+name+'. It will try again.')}}
     if(nid)await idxEdit('_oidx',st=>{st.map[nid]={n:name,p:{u},h:j.sha256Checksum||''}})},
-  async down(fid,h){const t=await (await OG.api('https://www.googleapis.com/drive/v3/files/'+fid+'?alt=media')).text();
+  async down(fid,h){const t=await (await OG.api('https://www.googleapis.com/drive/v3/files/'+fid+'?alt=media',{gk:'down:'+fid})).text();
     if(h){const ok=await sha256hex(t)===h;FPR.add(ok,fid);if(!ok){const m=await (await OG.api('https://www.googleapis.com/drive/v3/files/'+fid+'?fields=sha256Checksum')).json();if(m.sha256Checksum&&m.sha256Checksum!==await sha256hex(t))throw new Error('An office file from Google Drive arrived damaged. It will try again.')}}
     return JSON.parse(t)},
   async rm(fid){await OG.api('https://www.googleapis.com/drive/v3/files/'+fid,{method:'DELETE',soft:1});await idxDrop('_oidx',fid)},
+  /* Stress-test fix 2: jobs, clients, agents, quotes, expenses and receipts travel in bundle files (o/b/<kind>/<n>.json, each record
+     always in the same bundle), not one file per record, so a new device needs a few hundred requests instead of thousands.
+     Each record keeps its own change stamp: newer wins, record by record. If two devices write the same bundle at once, the one
+     whose change is missing sees that on its next sync and sends it again. Deletes still go through o/deleted.json.
+     Older single-record files (o/<kind>/<id>) are read once, then removed from Drive a few hundred at a time. */
+  NB:{jobs:32,clients:32,quotes:32,realtors:8,expenses:16,receipts:16},
+  bkt(s,id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619);return 'o/b/'+s+'/'+((h>>>0)%this.NB[s])+'.json'},
   async pass(){const R=new Map();
     for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}R.set(f.name,{fid:f.id,u:+(f.appProperties||{}).u||0,h:f.h||''})}
     const lt=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};let T={};const tf=R.get('o/deleted.json');
     if(tf){try{T=(await this.down(tf.fid))||{}}catch(e){T={}}}
     let dirty=false;for(const [k,v] of Object.entries(lt.map))if(!(T[k]>=v)){T[k]=v;dirty=true}
-    const jobs=[];
-    for(const s of OSTORES){const loc=new Map();for(const r of await DB.all(s)){if(s==='settings'&&r.id!=='office')continue;loc.set(r.id,r._u||1)}
-      const pre='o/'+s+'/',ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(pre))ids.add(n.slice(pre.length));
-      for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get('o/'+key),ru=rf?rf.u:undefined,dt=T[key];
+    const pool=async(jobs)=>{let i=0;await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(i<jobs.length)await jobs[i++]()}))};
+    const bad=async(n,why)=>{if(await BADF.add(n,why))this.badNew=(this.badNew||0)+1};
+    /* 1. the office settings record, and older single-record files: one file per record, as before */
+    const jobs=[],legacy=[];
+    for(const s of OSTORES){const B=!!this.NB[s],pre='o/'+s+'/',loc=new Map();
+      if(!B)for(const r of await DB.all(s)){if(s==='settings'&&r.id!=='office')continue;loc.set(r.id,r._u||1)}
+      const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(pre))ids.add(n.slice(pre.length));
+      for(const id of ids){const key=s+'/'+id,rf=R.get('o/'+key),ru=rf?rf.u:undefined,dt=T[key];
+        if(B){if(!rf)continue;legacy.push(rf.fid);if(dt&&dt>=ru)continue;
+          jobs.push(async()=>{const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad('o/'+key,'damaged or cut off')}
+            if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');rec._u=ru;await DB.put(s,rec,true);this.changed=true});continue}
+        const lu=loc.get(id);
         if(dt&&dt>=Math.max(lu||0,ru||0)){if(lu!==undefined){await DB.del(s,id,true,s!=='settings');this.changed=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(async()=>{const r=await DB.get(s,id);if(r)await this.up('o/'+key,r,String(r._u||1),rf&&rf.fid)});
-        else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;if(await BADF.add('o/'+key,'damaged or cut off'))this.badNew=(this.badNew||0)+1;return}
-          if(!recOK(s,rec,id)){if(await BADF.add('o/'+key,'not a complete record'))this.badNew=(this.badNew||0)+1;return}
+        else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad('o/'+key,'damaged or cut off')}
+          if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');
           const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;
           rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings')loadOff(rec)})}}
-    let i=0;await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(i<jobs.length)await jobs[i++]()}));
+    await pool(jobs);
+    await this.bsync(R,T,Object.keys(this.NB),4);
+    /* 3. tidy up: older single-record files that are now in bundles (a few hundred per sync) */
+    await pool(legacy.slice(0,300).map(fid=>()=>this.rm(fid).catch(e=>console.warn('office tidy',e))));
     if(dirty||(!tf&&Object.keys(T).length))await this.up('o/deleted.json',T,String(Date.now()),tf&&tf.fid);
     await DB.put('settings',{id:'_otomb',map:T},true)},
+  /* 2. bundles: fetch the ones that changed since this device last saw them, then send the ones this device has newer records for */
+  async bsync(R,T,stores,np){const pool=async(jobs)=>{let i=0;await Promise.all(Array.from({length:Math.min(np,jobs.length)},async()=>{while(i<jobs.length)await jobs[i++]()}))};
+    const bad=async(n,why)=>{if(await BADF.add(n,why))this.badNew=(this.badNew||0)+1};
+    const seen=(await DB.get('settings','_obseen'))||{id:'_obseen',map:{}},bj=[],groups=new Map();
+    for(const s of stores){for(const r of await DB.all(s)){const key=s+'/'+r.id;
+        if(T[key]&&T[key]>=(r._u||0)){await DB.del(s,r.id,true,true);this.changed=true;continue}
+        const n=this.bkt(s,r.id);if(!groups.has(n))groups.set(n,{s,recs:[]});groups.get(n).recs.push(r)}
+      for(const n of R.keys())if(n.startsWith('o/b/'+s+'/')&&!groups.has(n))groups.set(n,{s,recs:[]})}
+    for(const [n,g] of groups){const rf=R.get(n),sn=seen.map[n];if(!rf||(sn&&sn.u===rf.u))continue;
+      bj.push(async()=>{let arr;try{arr=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad(n,'damaged or cut off')}
+        if(!Array.isArray(arr))return bad(n,'not a bundle');const ids={},have=new Map(g.recs.map(r=>[r.id,r]));
+        for(const rec of arr){if(!rec||!recOK(g.s,rec,rec.id))continue;ids[rec.id]=rec._u||1;const key=g.s+'/'+rec.id;if(T[key]&&T[key]>=(rec._u||1))continue;
+          const cur=have.get(rec.id);if(cur&&(cur._u||0)>=(rec._u||1))continue;await DB.put(g.s,rec,true);have.set(rec.id,rec);this.changed=true}
+        g.recs=[...have.values()].filter(r=>!(T[g.s+'/'+r.id]>=(r._u||0)));seen.map[n]={u:rf.u,ids};BADF.clear(n)})}
+    await pool(bj);const up=[];
+    for(const [n,g] of groups){const rf=R.get(n),sn=seen.map[n]||{ids:{}},L=g.recs;
+      const need=!rf?L.length>0:L.some(r=>!((sn.ids||{})[r.id]>=(r._u||1)))||Object.keys(sn.ids||{}).some(id=>!L.some(r=>r.id===id));
+      if(!need)continue;
+      up.push(async()=>{const u=String(Date.now());await this.up(n,L,u,rf&&rf.fid);const ids={};for(const r of L)ids[r.id]=r._u||1;seen.map[n]={u:+u,ids}})}
+    await pool(up);await DB.put('settings',seen,true);
+  },
+  /* Schedule first (Jacob 2026-12-17, weak signal in rural areas): before the full office sync, a small step brings over only the
+     schedule: jobs (bundles that changed), deletions, the office settings (inspectors), then Google Calendar. A few small requests,
+     each tried up to 3 times. If the full sync then fails on weak signal, the schedule is still current and the light is yellow. */
+  async quick(){this.qmode=true;
+    try{const L=await this.list(true);if(!L)return false;const R=new Map();for(const f of L)if(!R.has(f.name))R.set(f.name,{fid:f.id,u:+(f.appProperties||{}).u||0,h:f.h||''});
+      const ot=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}},T=ot.map,tf=R.get('o/deleted.json');
+      if(tf&&+localGet('otombu')!==tf.u){const rt=await this.down(tf.fid);let ch=false;for(const [k,v] of Object.entries(rt||{}))if(!(T[k]>=v)){T[k]=v;ch=true}
+        if(ch)await DB.put('settings',ot,true);localSet('otombu',String(tf.u))}
+      const of=R.get('o/settings/office');if(of){const cur=await DB.get('settings','office');if(!cur||(cur._u||0)<of.u){const rec=await this.down(of.fid,of.h);
+        if(recOK('settings',rec,'office')){rec._u=of.u;await DB.put('settings',rec,true);loadOff(rec);this.changed=true}}}
+      await this.bsync(R,T,['jobs'],2);await CAL.flush();await CAL.pull();
+      localSet('oqlast',String(Date.now()));return true}
+    finally{this.qmode=false}},
+  qlast:()=>+localGet('oqlast')||0,
+  /* inspection sync waits for the schedule step, so photos don't take the little signal there is first */
+  async qwait(){if(!OG.on())return;const sl=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<20&&!this.busy;i++)await sl(100);
+    const t=Date.now();while(this.busy&&!this.qdone&&Date.now()-t<120e3)await sl(300)},
   async run(){if(EMBEDDED||!OG.on())return;if(this.busy){this.again=true;return}
-    this.wifi=false;if(!navigator.onLine||!OG.token()){this.show();return}
+    this.wifi=false;if(navigator.onLine&&STAY.ready())await OG.ensure();if(!navigator.onLine||!OG.token()){this.show();return}
     if(!NET.ok('office')){this.wifi=true;this.show();return}
     if(SGUARD.paused()){this.err=SGUARD.msg;this.show();return}
     if(!SGUARD.ok('office'))return;
-    this.busy=true;this.changed=false;this.badNew=0;this.show();
-    try{await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();DEV.beat();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
-    catch(e){this.err=e.message||String(e);if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
+    this.busy=true;this.changed=false;this.badNew=0;this.part=false;this.qdone=false;this.show();let qok=false;
+    try{try{qok=await this.quick()}finally{this.qdone=true}
+      if(qok){this.err='';this.show();if(this.changed)this.redraw()}
+      await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();DEV.beat();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
+    catch(e){this.err=isFull(e)?FULLMSG:e.message||String(e);this.part=qok;if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
     finally{this.busy=false;this.show()}
     if(this.badNew)toast(`${this.badNew} office item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`);
     try{if(await ESIGN.poll())this.changed=true}catch(e){}
-    if(this.changed){const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-      if(!busy&&['sched','crm','home','offset','pricing','admin','quotes','qtrack','expenses'].includes(S.view))rerender()}
-    if(this.again){this.again=false;this.soon(1500)}}
+    if(this.changed)this.redraw();
+    if(this.again){this.again=false;this.soon(1500)}},
+  redraw(){const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    if(!busy&&['sched','crm','home','offset','pricing','admin','quotes','qtrack','expenses'].includes(S.view))rerender()}
 };
 
 /* ---------- Google Calendar: one calendar per inspector, in their color ---------- */
@@ -3584,7 +3782,9 @@ function tightBanner(list,withDay){const g=dayTight(list.filter(x=>!isOff(x)));
   return g.length?`<div class="banner tight" role="note">${g.map(x=>`&#9201; ${withDay?`<b>${esc(shortDay(x.to.date))}</b> · `:''}${esc(gapText(x))}`).join('<br>')}</div>`:''}
 async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: scheduling works here, but Google Calendar and Maps need the installed app.</div>';
   if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar. <button class="linkbtn" data-a="o-offset" style="font-size:13px">Set it up in Office settings</button></div>`;
-  if(!OG.token())return `<div class="banner row" style="gap:8px"><span class="grow">Google asks the app to sign in again about once an hour.</span><button class="btn small primary" data-a="o-gconnect">Sign in</button></div>`;
+  /* An ran-out sign-in renews quietly on the next tap; only ask for the account picker when that did not work */
+  if(!OG.token()&&gAuthBad())return `<div class="banner row" style="gap:8px"><span class="grow">Google could not renew the sign-in by itself. Pick the company account once to continue.</span><button class="btn small primary" data-a="o-gconnect">Sign in</button></div>`;
+  if(OS.err&&OS.part)return `<div class="banner"><b>Weak signal.</b> Schedule synced ${esc(new Date(OS.qlast()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}. Everything else (clients, quotes, inspections, photos) syncs by itself when signal improves.</div>`;
   return OS.err?`<div class="banner">Last sync had a problem: ${esc(OS.err)}</div>`:''}
 
 const newJob=date=>({id:'job-'+uid(),date:date||today(),start:OFF.start||'09:00',dur:+OFF.dur||180,insp:OFF.inspectors.length===1?OFF.inspectors[0].id:(localGet('myinsp')&&inspById(localGet('myinsp'))?localGet('myinsp'):''),
@@ -3985,12 +4185,28 @@ async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='te
    <div class="row"><button class="btn primary grow" data-a="o-csave">Save</button>${S.contactNew?'':'<button class="btn danger" data-a="o-cdel">Delete</button>'}</div></main>`}
 
 /* Office settings */
+/* Office settings card: Stay signed in to Google (src/stay.gs) */
+function stayCard(o){const lk=STAY.ready();
+  return `<div class="card" id="st-stay"><b>Stay signed in to Google</b>
+   <div class="muted">${lk?(STAY.err?`<span style="color:var(--bad)">${esc(STAY.err)}</span>`:'On for this device. Google sign-in renews by itself in the background, even after the app was closed.')
+     :STAY.url()?'The script is set up. Tap <b>Link this device</b> on each phone and computer once.':'Without this, Google\'s sign-in lasts an hour and renews on your next tap (a Google window may flash). With it, devices stay signed in for months.'}</div>
+   <details ${STAY.url()?'':'open'}><summary style="font-weight:600;cursor:pointer">${STAY.url()?'Setup steps':'How to set it up (10 minutes, on a computer)'}</summary><ol class="muted" style="margin:6px 0;padding-left:20px;line-height:1.6">
+    <li>Tap <b>Copy setup script</b>. Signed in to the <b>company</b> Google account, go to <b>script.google.com</b>, click <b>New project</b>, delete what is in the editor and paste.</li>
+    <li>In another tab open <b>console.cloud.google.com</b> &gt; <b>APIs &amp; Services</b> &gt; <b>Credentials</b>, click the OAuth client whose ID ends in <b>${esc(Sync.cid().split('-').pop().slice(0,12))}</b>, and copy its <b>Client secret</b>. Paste it between the quotes on the line <b>const CLIENT_SECRET = ''</b>, then click the save icon. Keep the secret private.</li>
+    <li>Click <b>Deploy</b>, <b>New deployment</b>, the gear, <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Click <b>Deploy</b> and allow access (if Google warns, click <b>Advanced</b>, then <b>Go to … (unsafe)</b>; it is your own script).</li>
+    <li>Copy the <b>Web app URL</b>, paste it below and tap <b>Test</b>.</li>
+    <li>On every phone and computer: tap <b>Link this device</b> and pick the company account. Done; it renews by itself from then on.</li>
+    <li>For this to last more than 7 days, the Google sign-in screen must not be in "Testing": in the Cloud console, <b>Google Auth Platform</b> &gt; <b>Audience</b>, it must say <b>Internal</b> or <b>In production</b>.</li></ol></details>
+   <div class="row"><button class="btn grow" data-a="o-stgs">Copy setup script</button><button class="btn" data-a="o-stgsdl">Save as file</button></div>
+   ${o('stay.url','Web app URL','url','https://script.google.com/macros/s/…/exec','autocapitalize="off" spellcheck="false" autocomplete="off"')}
+   <div class="row"><button class="btn" data-a="o-sttest">Test</button>${lk?'<button class="btn grow" data-a="o-stdevs">Linked devices</button><button class="btn" data-a="o-stunlink">Unlink this device</button>':`<button class="btn grow primary" data-a="o-stlink" ${STAY.url()?'':'disabled'}>Link this device</button>`}</div>
+   <div id="stdevs"></div></div>`}
 async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
   const ex=[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');
   const P=S.view==='pricing';
   if(P)return oTop('Pricing')+`<main>
   <div class="muted">Everything that sets a job's price. Receipt and invoice look is under Receipt design.</div>
-  <div class="card"><b>Services and prices</b><div class="muted">Tap these when booking. You can still change a price on any job.</div>
+  <div class="card" id="st-svc"><b>Services and prices</b><div class="muted">Tap these when booking. You can still change a price on any job.</div>
    ${OFF.services.map((x,ix)=>`<div class="svc"><input type="text" class="grow" data-off="services.${ix}.name" value="${esc(x.name)}" placeholder="Service" aria-label="Service name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-off="services.${ix}.price" data-num value="${esc(x.price)}" style="width:100px" aria-label="Price"><button class="mini" data-a="o-sup" data-ix="${ix}" aria-label="Move up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="o-sdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>
     <label class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px"><input type="checkbox" data-smods="${ix}" ${x.mods!==false?'checked':''}> Add the home age and size add-ons when booked</label>
     <label class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px;align-items:center">Inspection template<select data-off="services.${ix}.tpl" style="width:auto;padding:4px 6px;font-size:13px" aria-label="Template for ${esc(x.name)}"><option value="">Ask when starting</option>${TPLS.map(t=>`<option value="${t.id}" ${x.tpl===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
@@ -4019,15 +4235,16 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
    <div class="muted" id="sqftex">${modEx().sqft}</div></div>
   <button class="btn block" data-a="o-rcset">Receipt design (logo, colors, text on invoices)</button>
   </main>`;
-  return oTop('Office settings')+`<main>${byLine(await DB.get('settings','office'))}
-  <div class="card"><b>Company Google account</b>
+  return oTop('Office settings')+`<main>${byLine(await DB.get('settings','office'))}${setupNudge()}
+  <div class="card" id="st-google"><b>Company Google account</b>
    ${EMBEDDED?'<div class="muted">Google works in the installed app, not this preview.</div>':!Sync.cid()?`<div class="muted">Paste the Google Client ID from the one-time Google Cloud setup.</div><div class="row"><input id="gbcid" placeholder="ends in .apps.googleusercontent.com" style="flex:1;min-width:0" autocapitalize="off" spellcheck="false"><button class="btn" data-a="gbcid">Save</button></div>`
     :OG.on()?`<div class="muted">Connected${OG.acct()?' as <b>'+esc(OG.acct())+'</b>':''}. <span data-ost>${esc(OG.label())}</span></div>${OS.err?`<div style="color:var(--bad)">${esc(OS.err)}</div>`:''}
       <div class="row">${OG.token()?'<button class="btn grow" data-a="o-sync">Sync now</button>':'<button class="btn grow primary" data-a="o-gconnect">Sign in again</button>'}<button class="btn" data-a="o-gdisc">Disconnect</button></div>`
     :`<div class="muted">Sign in with the <b>company</b> Google account on every phone and computer that books jobs. Clients, agents, jobs and these settings then stay the same on all of them, and jobs go on Google Calendar.</div><button class="btn primary block" data-a="o-gconnect">Connect company Google account</button><div class="muted">Google then asks which account to use. If the company account is not in the list, tap <b>Use another account</b> and sign in to it.</div>`}</div>
-  ${OG.on()&&!EMBEDDED?`<div class="card"><b>Inspections and photos</b><div class="muted">${Sync.on()?'Synced between every device signed in to the company account. ':'Not synced on this device. '}Inspections, photos, templates and report settings. A phone needs signal to send its photos.</div>
+  ${OG.on()&&!EMBEDDED?stayCard(o):''}
+  ${OG.on()&&!EMBEDDED?`<div class="card" id="st-sync"><b>Inspections and photos</b><div class="muted">${Sync.on()?'Synced between every device signed in to the company account. ':'Not synced on this device. '}Inspections, photos, templates and report settings. A phone needs signal to send its photos.</div>
    <div class="seg"><button class="${Sync.on()?'on':''}" data-a="o-isync" data-v="1">Sync inspections</button><button class="${Sync.on()?'':'on'}" data-a="o-isync" data-v="0">Keep on this device only</button></div></div>`:''}
-  <div class="card"><b>Email signing</b>
+  <div class="card" id="st-sign"><b>Email signing</b>
    ${OFF.signUrl?`<div class="muted">On. Clients get a "Review and sign" email from the company Gmail. The signed agreement comes back to the job and inspection.</div>`:'<div class="muted">Lets clients sign the agreement on their own phone before the inspection. One-time setup on a computer:</div>'}
    <details ${OFF.signUrl?'':'open'}><summary style="font-weight:600;cursor:pointer">${OFF.signUrl?'Setup steps':'How to set it up (5 minutes)'}</summary><ol class="muted" style="margin:6px 0;padding-left:20px;line-height:1.6">
     <li>Tap <b>Copy setup script</b> below.</li><li>On a computer signed in to the <b>company</b> Google account, go to <b>script.google.com</b> and click <b>New project</b>.</li>
@@ -4048,7 +4265,7 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
      <li>It goes out from the company Gmail, with the same words in the plain and formatted parts and the full link shown under the button.</li>
      <li>Keep the message personal and short. Avoid ALL CAPS, "urgent", extra links and link shorteners.</li>
      <li>The company Gmail is new, so Gmail doesn't know it yet. For the first few weeks, send to yourself first, and ask early clients to reply, add you to contacts or tap "Not spam" if it lands there. Replies build trust fastest.</li></ul></details></div>
-  <div class="card"><b>Website inspection requests</b>
+  <div class="card" id="st-wreq"><b>Website inspection requests</b>
    <label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600"><input type="checkbox" data-wron ${WREQ.on()?'checked':''} style="width:auto;flex:none"><span>Enable "Request an inspection" from our website</span></label>
    ${WREQ.on()?`<div class="muted">People fill in a form on your website. Their request shows up here under Website requests, and one tap books it or turns it into a quote. No Google sign-in is needed in the app.</div>
    <details ${WREQ.url()?'':'open'}><summary style="font-weight:600;cursor:pointer">${WREQ.url()?'Setup steps':'How to set it up (10 minutes, on a computer)'}</summary><ol class="muted" style="margin:6px 0;padding-left:20px;line-height:1.6">
@@ -4065,10 +4282,10 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
    <button class="btn block" data-a="o-wreq">&#128229; Open website requests</button>`:'<div class="muted">Off. Turn it on to put a request form on your website that feeds new requests into the app.</div>'}</div>
   ${autoCard(o)}
   ${pinCard()}${rolesCard()}
-  <div class="card"><b>Office time zone</b><div class="muted">Job times on every device and in Google Calendar use this time zone, even if a phone or computer is set to another one.</div>
+  <div class="card" id="st-tz"><b>Office time zone</b><div class="muted">Job times on every device and in Google Calendar use this time zone, even if a phone or computer is set to another one.</div>
    <label class="f">Time zone<select data-off="tz"><option value="" ${OFF.tz?'':'selected'}>Same as this device (${esc(devTZ()||'unknown')})</option>${[...TZS,...(devTZ()&&!TZS.some(z=>z[0]===devTZ())?[[devTZ(),devTZ()]]:[])].map(([v,l])=>`<option value="${esc(v)}" ${OFF.tz===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
    ${tzOff()?`<div class="banner">This device is set to a different time zone (${esc(devTZ())}). Job times here follow the office time zone.</div>`:''}</div>
-  <div class="card"><b>Inspectors</b><div class="muted">Each inspector gets their own Google Calendar in this color. Add an inspector's own Gmail to have their calendar show on their phone too.</div>
+  <div class="card" id="st-insp"><b>Inspectors</b><div class="muted">Each inspector gets their own Google Calendar in this color. Add an inspector's own Gmail to have their calendar show on their phone too.</div>
    ${OFF.inspectors.map((x,ix)=>`<div class="tplsec"><div class="row"><span class="dot" style="background:${x.color};width:22px;height:22px"></span><input type="text" class="grow" data-off="inspectors.${ix}.name" data-insp value="${esc(x.name)}" placeholder="Inspector name" aria-label="Inspector name"><button class="mini" data-a="o-idel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>
      <input type="text" data-off="inspectors.${ix}.license" value="${esc(x.license||'')}" placeholder="License number" aria-label="${esc(x.name||'Inspector')} license number" style="margin-top:6px">
      <div class="swrow">${ICOL.map(c=>`<button class="sw${x.color===c?' on':''}" style="background:${c}" data-a="o-icol" data-ix="${ix}" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-icolor="${ix}" value="${esc(x.color)}"></label></div>
@@ -4076,14 +4293,14 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
      <div class="muted">${x.calId?'Google Calendar made'+(x.shared?', shared with '+esc(x.shared):''):'Calendar is made at the next sync'}</div>
      <label class="row muted" style="gap:6px"><input type="radio" name="myinsp" data-myinsp="${x.id}" ${localGet('myinsp')===x.id?'checked':''}> This is me on this device (new jobs start with this inspector)</label></div>`).join('')}
    <button class="btn block" data-a="o-iadd">+ Add inspector</button></div>
-  <div class="card"><b>Office staff</b><div class="muted">People who book and change jobs but don't inspect, like whoever answers the phones. On their phone or computer they tap "This is me", so the Change log shows who booked or changed each job.</div>
+  <div class="card" id="st-staff"><b>Office staff</b><div class="muted">People who book and change jobs but don't inspect, like whoever answers the phones. On their phone or computer they tap "This is me", so the Change log shows who booked or changed each job.</div>
    ${(OFF.staff||[]).map((x,ix)=>`<div class="tplsec"><div class="row"><input type="text" class="grow" data-off="staff.${ix}.name" value="${esc(x.name||'')}" placeholder="Name" aria-label="Staff name"><button class="mini" data-a="o-stdel" data-ix="${ix}" aria-label="Remove ${esc(x.name||'staff')}" style="color:var(--bad)">&times;</button></div>
      <input type="text" data-off="staff.${ix}.role" value="${esc(x.role||'')}" placeholder="Job title (optional), e.g. Office" aria-label="Staff job" style="margin-top:6px">
      <label class="row muted" style="gap:6px"><input type="radio" name="myinsp" data-mestaff="${x.id}" ${localGet('mestaff')===x.id?'checked':''}> This is me on this device</label></div>`).join('')}
    <button class="btn block" data-a="o-stadd">+ Add staff</button>
    <div class="muted" style="margin-top:6px">This device is: <b>${esc(WHO())}</b></div></div>
   <button class="btn block" data-a="o-pricing">&#128178; Pricing: services, prices, discounts, travel fee and add-ons</button>
-  <div class="card"><b>Google Maps (driving miles)</b><div class="muted">Paste the Maps key from Google Cloud. Without it, type the miles on each job.</div>
+  <div class="card" id="st-maps"><b>Google Maps (driving miles)</b><div class="muted">Paste the Maps key from Google Cloud. Without it, type the miles on each job.</div>
    ${o('mapsKey','Google Maps key','text','AIza…','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <div class="row"><input type="text" id="mtest" placeholder="Test address" class="grow" style="flex:1"><button class="btn" data-a="o-mtest">Test</button></div></div>
   <div class="card"><b>Booking defaults</b><div class="grid2">${o('start','Usual start time','time')}<label class="f">Usual length<select data-off="dur" data-num>${[60,90,120,150,180,210,240,300].map(m=>`<option value="${m}" ${+OFF.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label></div>
@@ -5095,8 +5312,24 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     bkSave(B);await saveOff();await rerender();break}
   case 'o-offset':go('offset');break;
   case 'o-pricing':go('pricing');break;
-  case 'o-sync':NET.forceNow();SGUARD.resume();if(!OG.token()){try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
+  case 'o-sync':NET.forceNow();SGUARD.resume();if(!OG.token()&&STAY.ready())await STAY.fetch();if(!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();break}
+    if(!OG.token()){if(RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err&&OS.part)toast('Weak signal: your schedule is up to date. Everything else will sync when signal improves.');else if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
   case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();Sync.show('idle','');Sync.soon(500);await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
+  case 'o-stgs':case 'o-stgsdl':{const gs=STAY_GS.replace('__CID__',Sync.cid());
+    if(a==='o-stgs'){try{await navigator.clipboard.writeText(gs);toast('Script copied. Paste it at script.google.com')}catch(err){await saveBlob('field-inspector-stay.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain')}}
+    else await saveBlob('field-inspector-stay.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain');break}
+  case 'o-sttest':try{await saveOff();if(!STAY.url())throw new Error('Paste the Web app URL first.');let j;try{j=await (await fetchT(STAY.url(),{redirect:'follow'},30000)).json()}catch(err){throw new Error('Could not reach the script. Check the Web app URL, and that access is set to Anyone.')}
+    if(j.app!=='field-inspector-stay')throw new Error('That URL is a different script. Copy the Web app URL of the stay-signed-in script.');
+    toast(j.ready?'The script works.'+(j.linked?' A device is linked.':' Now tap Link this device.'):'The script works, but its Client secret is empty. Paste it, save, and deploy a new version.')}catch(err){toast(err.message)}break;
+  case 'o-stlink':try{await saveOff();await STAY.link();toast('This device now stays signed in to Google.');OS.show();OS.soon(500);await rerender()}catch(err){toast(err.message)}break;
+  case 'o-stunlink':if(await ask('Unlink this device? It then signs in to Google for an hour at a time again.','Unlink')){await STAY.unlink();await rerender()}break;
+  case 'o-stdevs':{const box=document.getElementById('stdevs');if(!box)break;box.innerHTML='<div class="muted">Loading…</div>';
+    try{const j=await STAY.call({a:'list',key:STAY.key()});if(j.error)throw new Error(j.error);
+      box.innerHTML=`<div class="list">${(j.devices||[]).map(d=>`<div class="li row"><div class="grow"><b>${esc(d.name||'Device')}</b>${d.me?' (this device)':''}<div class="muted">Linked ${esc(new Date(d.added).toLocaleDateString())} · last used ${esc(agoText(d.last))}</div></div>${d.me?'':`<button class="btn small" data-a="o-strm" data-id="${esc(d.id)}">Remove</button>`}</div>`).join('')}</div>
+       <button class="btn block" data-a="o-stoff" style="color:var(--bad)">Sign out every device</button><div class="muted">Remove a lost or stolen phone here. It can then no longer get a Google sign-in.</div>`}
+    catch(err){box.innerHTML=`<div style="color:var(--bad)">${esc(err.message)}</div>`}break}
+  case 'o-strm':if(await ask('Remove this device? It can no longer get a Google sign-in until it is linked again.','Remove')){try{const j=await STAY.call({a:'remove',key:STAY.key(),id:b.dataset.id});if(j.error)throw new Error(j.error);toast('Removed');document.querySelector('[data-a="o-stdevs"]')?.click()}catch(err){toast(err.message)}}break;
+  case 'o-stoff':if(await ask('Sign out every device? Each one has to sign in again (and be linked again to stay signed in).','Sign out all')){try{const j=await STAY.call({a:'off',key:STAY.key()});if(j.error)throw new Error(j.error);localSet('ostaykey','');toast('Every device was signed out.');await rerender()}catch(err){toast(err.message)}}break;
   case 'o-gdisc':if(await ask('Disconnect this device from the company Google account? Jobs stay on this device but stop syncing and stop going to Google Calendar.','Disconnect')){OG.off();await rerender()}break;
   case 'o-mode':{const t=today(),e=parseYmd(C.day);e.setDate(e.getDate()+calSpan(C)-1);if(C.mode!=='month'&&t>=C.day&&t<=ymd(e))C.day=t;C.mode=b.dataset.v;weekSnap(C);render();break}
   case 'o-today':{if(b.dataset.v)C.mode=b.dataset.v;C.day=today();weekSnap(C);await render();
@@ -6442,10 +6675,11 @@ async function restoreFlow(d,src){
     [['newer','Add missing + newer copies (recommended)','primary'],['missing','Add only what\'s missing',''],['replace','Replace with the backup\'s copies','danger'],['','Cancel','']]);
   if(!c)return false;
   if(c==='replace'&&!(await ask('Replace your copies with the ones in the backup, even where yours are newer?','Replace')))return false;
+  /* counts live outside the try block: they are read after it to say what was restored */
+  let nph=0;const cnt={};let office=false;
   BUSY.on('Restoring the backup…');try{await saveInsp();try{await SNAP.take('Before restoring a backup')}catch(e){}
   const want=(r,ex)=>!ex||c==='replace'||(c==='newer'&&stampOf(r)>stampOf(ex));
-  let nph=0;await src.each(async(id,rec)=>{if(c!=='replace'&&await DB.get('photos',id))return;await DB.put('photos',rec);nph++;const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}});
-  const cnt={};let office=false;
+  await src.each(async(id,rec)=>{if(c!=='replace'&&await DB.get('photos',id))return;await DB.put('photos',rec);nph++;const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}});
   for(const st of d.settings||[])if(st&&BK_SET.includes(st.id)&&want(st,await DB.get('settings',st.id))){await DB.put('settings',st);if(st.id==='office'){loadOff(st);office=true}}
   for(const [k] of BK_KINDS)for(const r of listOf(k)){if(!recOK(k,r))continue;if(!want(r,await DB.get(k,r.id)))continue;await DB.put(k,r);cnt[k]=(cnt[k]||0)+1;if(OSTORES.includes(k))office=true}
   if(office)OS.soon();
@@ -6627,7 +6861,8 @@ function sigPad(){const cv=document.getElementById('agsig');if(!cv||cv._on)retur
 const BK={
   can:()=>!EMBEDDED&&'showDirectoryPicker' in window,
   async dir(){try{const r=await DB.get('settings','_bkdir');return r&&r.h||null}catch(e){return null}},
-  async lastChange(){let t=0;for(const i of await DB.all('inspections'))if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.all(k))t=Math.max(t,x._u||0);return t},
+  /* remembered until something is saved again (DB.w), so Home doesn't read every job and client each time */
+  async lastChange(){if(this._lc!=null&&this._lcAt>DB.w)return this._lc;const at=Date.now();let t=0;for(const i of await IH.all())if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.all(k))t=Math.max(t,x._u||0);this._lc=t;this._lcAt=at;return t},
   last:()=>+localGet('lastbackup')||0,
   mins:()=>+localGet('bkint')||10,
   remH:()=>+localGet('bkrem')||24,
@@ -6658,7 +6893,8 @@ const BK={
 const SNAP={
   last:()=>+localGet('snaplast')||0,
   async list(){return (await DB.all('settings')).filter(r=>String(r.id).startsWith('_snap-')).sort((a,b)=>b.t-a.t)},
-  async take(why=''){const ins=(await DB.all('inspections')).filter(i=>!i.example),tpls=await DB.all('templates');const t=Date.now();
+  /* Stress-test fix 6: a restore point keeps inspections changed in the last 90 days (older ones are safe in Google Drive and backups), not the whole archive each time */
+  async take(why=''){const ins=[];for(const r of await IH.all())if(!r.example&&(r.updatedAt||0)>Date.now()-90*864e5){const i=await DB.get('inspections',r.id);if(i)ins.push(i)}const tpls=await DB.all('templates');const t=Date.now();
     await DB.put('settings',{id:'_snap-'+t,t,why,inspections:ins,templates:tpls},true);localSet('snaplast',String(t));await this.prune()},
   async prune(){const all=await this.list(),keep=new Set(all.slice(0,12).map(r=>r.id)),days=new Set();
     for(const r of all){const d=new Date(r.t).toDateString();if(!days.has(d)&&Date.now()-r.t<7*86400e3){days.add(d);keep.add(r.id)}}
@@ -6708,6 +6944,70 @@ const DBK={
     if(Date.now()-l<BK.mins()*60e3-5000||(await BK.lastChange())<=l)return;this.busy=1;
     try{await this.run()}catch(e){console.warn('drive backup',e)}finally{this.busy=0}}
 };
+/* ---------- Setup to-do list (Jacob 2026-12-17) ----------
+   Top of More. Lists the setup steps still left. Steps the app can check mark themselves done; the rest (verify prices,
+   templates, wording) are ticked by hand. "Not needed" hides an optional step. Hand ticks are kept in OFF.setup, synced
+   with the office settings, and kept per company Google account: a newly linked account (or a sister company later)
+   starts with a fresh list. Ticks made before any account was connected move to the first account that connects. */
+const STK=()=>{try{return OG.on()&&OG.acct()?OG.acct().toLowerCase():'local'}catch(e){return 'local'}};
+function stMarks(){const all=OFF.setup&&typeof OFF.setup==='object'?OFF.setup:(OFF.setup={}),k=STK();
+  if(!all[k]){all[k]=k!=='local'&&all.local&&!all.local._moved?{...all.local}:{};if(k!=='local'&&all.local){all.local._moved=1;delete all[k]._moved}}return all[k]}
+/* g: group, id, t: title, d: what it is, auto(): true when the app can tell it's done (undefined = tick by hand),
+   opt: can be marked "Not needed", show(): only listed when true, go: [action, card id], note(): extra line when not done */
+const SETUP=()=>{const c=autoCfg(),ppl=(()=>{try{return people2().filter(p=>p.name)}catch(e){return []}})();return [
+  {g:'Google',id:'google',t:'Connect the company Google account',d:'Keeps jobs, clients and settings the same on every device and puts jobs on Google Calendar.',auto:()=>OG.on(),go:['o-offset','st-google'],done:()=>OG.acct()?'Connected as '+OG.acct():''},
+  {g:'Google',id:'sync',t:'Sync inspections and photos on this device',d:'Do this once on each phone, tablet and computer.',auto:()=>Sync.on(),go:['o-offset','st-sync'],show:()=>OG.on()},
+  {g:'Google',id:'pdf',t:'Keep final report PDFs in Google Drive',d:'Find any past report from any device.',auto:()=>RPT.on(),opt:1,go:['st-here','st-pdf']},
+  {g:'Company',id:'biz',t:'Company name, phone and email',d:'Printed on reports, invoices and client emails.',auto:()=>!!(REP.company&&REP.phone&&REP.email),go:['repset','st-biz']},
+  {g:'Company',id:'logo',t:'Company logo',d:'On the report cover and invoices.',auto:()=>!!REP.logo,opt:1,go:['repset','st-logo']},
+  {g:'Company',id:'tz',t:'Office time zone',d:'Job times on every device and in Google Calendar.',auto:()=>!!OFF.tz,go:['o-offset','st-tz']},
+  {g:'Company',id:'insp',t:'Add the inspectors',d:'Each gets a color and their own Google Calendar.',auto:()=>(OFF.inspectors||[]).some(x=>(x.name||'').trim()),go:['o-offset','st-insp']},
+  {g:'Company',id:'staff',t:'Add office staff',d:'Whoever answers the phones and books jobs.',auto:()=>(OFF.staff||[]).some(x=>(x.name||'').trim()),opt:1,go:['o-offset','st-staff']},
+  {g:'Company',id:'pin',t:'A PIN for each person',d:'Each person logs in with their own PIN.',auto:()=>ppl.length>0&&ppl.every(p=>p.pinH),opt:1,go:['o-offset','pincard'],note:()=>{const n=ppl.filter(p=>!p.pinH).length;return ppl.length&&n?`${n} of ${ppl.length} ${ppl.length===1?'person has':'people have'} no PIN yet`:''}},
+  {g:'Company',id:'delpin',t:'Delete PIN',d:'Asked before an inspection can be deleted.',auto:()=>!!REP.delPin,go:['repset','st-delpin']},
+  {g:'Company',id:'maps',t:'Google Maps key',d:'Fills in driving miles and the travel fee by itself.',auto:()=>!!(OFF.mapsKey||'').trim(),opt:1,go:['o-offset','st-maps']},
+  {g:'Scripts',id:'sign',t:'Set up email signing',d:'Clients sign the agreement from an email link.',auto:()=>ESIGN.on(),opt:1,go:['o-offset','st-sign']},
+  {g:'Scripts',id:'auto',t:'Set up and enable automations',d:'Agreement reminders, invoices and review requests go out on their own.',auto:()=>AUTO.ready(),opt:1,go:['o-offset','aucard'],note:()=>c.on&&!AUTO.ready()?'Turned on, but the script is not set up yet':''},
+  {g:'Scripts',id:'review',t:'Google review link',d:'The link in the review request email.',auto:()=>!!(c.review.url||'').trim(),opt:1,show:()=>c.on&&c.review.on,go:['o-offset','aucard']},
+  {g:'Scripts',id:'wreq',t:'Enable web booking requests',d:'Your website\'s "Request an inspection" form lands in the app.',auto:()=>WREQ.ready(),opt:1,go:['o-offset','st-wreq'],note:()=>WREQ.on()&&!WREQ.ready()?'Turned on, but the script is not set up yet':''},
+  {g:'Scripts',id:'wform',t:'Put the request form on your website',d:'Tap Copy website form, then paste it into your website.',opt:1,show:()=>WREQ.ready(),go:['o-offset','st-wreq']},
+  {g:'Check over',id:'prices',t:'Verify services and prices',d:'Prices, discounts, travel fee, age and size add-ons.',go:['o-pricing','st-svc']},
+  {g:'Check over',id:'tpls',t:'Verify templates',d:'Sections, items and pre-typed comments.',go:['templates','']},
+  {g:'Check over',id:'agree',t:'Verify the agreement wording',d:'What clients sign before the inspection.',go:['repset','st-agree']},
+  {g:'Check over',id:'rcpt',t:'Verify invoices and receipts',d:'Logo, colors, text and how to pay.',go:['o-rcset','']}
+].filter(x=>!x.show||x.show())};
+/* state of one step: 'auto' done, 'tick' done by hand, 'skip' not needed, '' still to do */
+function stState(x,M){if(x.auto&&x.auto())return 'auto';const m=M[x.id];if(m&&m.skip&&x.opt)return 'skip';if(m&&!m.skip&&!x.auto)return 'tick';return ''}
+function stList(){const M=stMarks(),L=SETUP().map(x=>({...x,st:stState(x,M),m:M[x.id]}));return {L,left:L.filter(x=>!x.st),M}}
+const stDate=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric'});
+function stRow(x){const done=!!x.st,why=x.st==='auto'?(x.done&&x.done())||'Done':x.st==='tick'?`Checked${x.m.by?' by '+esc(x.m.by):''} ${stDate(x.m.at)}`:x.st==='skip'?'Not needed':'',nt=!done&&x.note&&x.note();
+  const box=x.auto?`<span class="stbox${done?' on':''}" aria-hidden="true">${x.st==='skip'?'&ndash;':done?'&#10003;':''}</span>`
+    :`<button type="button" class="stbox${done?' on':''}" data-a="st-tick" data-id="${x.id}" aria-pressed="${x.st==='tick'}" aria-label="${x.st==='tick'?'Checked, tap to undo':'Tap when checked'}">${x.st==='skip'?'&ndash;':done?'&#10003;':''}</button>`;
+  return `<div class="strow${done?' done':''}">${box}<div class="grow"><b>${esc(x.t)}</b>${x.auto&&!done?' <span class="stauto">checks itself</span>':''}<div class="muted">${done?esc(why):esc(x.d)}${nt?`<br><span style="color:var(--warn)">${esc(nt)}</span>`:''}</div></div>
+    <div class="stbtns">${!done?`<button class="btn small" data-a="${x.go[0]}" data-st="${x.go[1]}">Open</button>`:''}${x.opt&&!done?`<button class="linkbtn" data-a="st-skip" data-id="${x.id}">Not needed</button>`:''}${x.st==='skip'?`<button class="linkbtn" data-a="st-skip" data-id="${x.id}" data-undo="1">Undo</button>`:''}</div></div>`}
+function setupCard(){if(!can('office'))return '';const {L,left}=stList(),n=L.length-left.length,pct=Math.round(n/L.length*100),open=S.stOpen,dn=L.filter(x=>x.st);
+  const acct=STK()==='local'?'':` for <b>${esc(OG.acct())}</b>`;
+  if(!left.length&&!open)return `<div class="card stcard" id="stcard"><div class="row" style="align-items:center"><span class="stbox on" aria-hidden="true">&#10003;</span><b class="grow">Setup is complete${acct}</b><button class="linkbtn" data-a="st-open">Show list</button></div></div>`;
+  const grp=list=>{let g='',h='';for(const x of list){if(x.g!==g){g=x.g;h+=`<div class="stg">${esc(g)}</div>`}h+=stRow(x)}return h};
+  return `<div class="card stcard" id="stcard"><div class="row" style="align-items:center"><b class="grow" style="font-size:17px">&#9989; Setup to-do list</b><span class="muted">${n} of ${L.length} done</span></div>
+   <div class="stbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+   <div class="muted">Steps marked <i>checks itself</i> tick on their own when they're set up. Tap the box on the others once you've checked them. Kept${acct||' for this company'}; a newly linked Google account gets its own list.</div>
+   ${left.length?grp(left):'<div class="muted" style="margin-top:8px">Everything is done.</div>'}
+   ${dn.length?`<details data-det="st-done" ${OPEN.has('st-done')||!left.length?'open':''}><summary style="cursor:pointer;font-weight:600;margin-top:10px">Done (${dn.length})</summary>${grp(dn)}</details>`:''}
+   ${!left.length?'<button class="linkbtn" data-a="st-open" style="margin-top:6px">Hide list</button>':''}</div>`}
+function setupNudge(){if(!can('office'))return '';const {left}=stList();if(!left.length)return '';
+  return `<div class="banner">Setup to-do list: <b>${left.length} step${left.length===1?'':'s'} left</b>. <button class="linkbtn" data-a="st-list" style="font-size:13px">Show the list</button></div>`}
+/* "Open" goes to the right screen, then scrolls to the card and flashes it */
+function stJump(id){if(!id)return;let n=0;const f=()=>{const el=document.getElementById(id);if(el&&el.offsetParent){el.scrollIntoView({block:"start"});scrollBy(0,-110);el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300);return}if(++n<30)setTimeout(f,80)};setTimeout(f,60)}
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-st],[data-a^="st-"]');if(!b)return;const a=b.dataset.a;
+  if(b.dataset.st!==undefined&&!a.startsWith('st-')){stJump(b.dataset.st);return}
+  const M=stMarks(),id=b.dataset.id;
+  switch(a){
+  case 'st-here':stJump(b.dataset.st);break;
+  case 'st-tick':{if(M[id]&&!M[id].skip)delete M[id];else M[id]={at:Date.now(),by:WHO()};await saveOff();await rerender();break}
+  case 'st-skip':{if(b.dataset.undo)delete M[id];else M[id]={skip:1,at:Date.now(),by:WHO()};await saveOff();await rerender();break}
+  case 'st-open':S.stOpen=!S.stOpen;await rerender();break;
+  case 'st-list':go('menu');stJump('stcard');break}});
 /* ---------- Report PDFs in Google Drive (off by default: OFF.rptDrive, More > Keep final report PDFs in Google Drive) ----------
    An inspection can hold several PDFs (main report, radon, sewer scope, re-inspection…), each with a label.
    Each goes to a normal, visible Drive folder in the connected Google account: "Field Inspector Reports/<year>/<date> <address> - <label>.pdf".
@@ -6856,24 +7156,29 @@ async function bkStatus(){if(EMBEDDED)return '';const chg=await BK.lastChange(),
 /* Sync light in the top bar: green = synced, yellow spinning circle = syncing, red = out of sync (failed, offline, waiting, sign-in needed). Tap to sync now. */
 function slState(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2||EMBEDDED)return '';
   if(SGUARD.paused())return 'bad';
-  if((on1&&Sync.state==='busy')||(on2&&OS.busy))return 'busy';
+  if((on1&&Sync.state==='busy')||(on2&&(OS.busy||(!OG.token()&&RENEW.pending()))))return 'busy';
+  /* Sign-in ran out while the app was closed: solid yellow, it renews by itself on the next tap */
+  if(on2&&navigator.onLine&&!OG.token()&&!gAuthBad()&&!OS.err)return 'warn';
   const last=Math.max(on1?Sync.last():0,on2?OS.last():0);
-  const bad=!navigator.onLine||!last||(on1&&(['error','auth','wifi'].includes(Sync.state)||!Sync.token()||Sync.waiting))||(on2&&(OS.err||!OG.token()||(OS.wifi&&!NET.ok('office'))));
+  const bad=!navigator.onLine||!last||(on1&&((['error','wifi'].includes(Sync.state)||Sync.waiting)&&!(on2&&OS.part)||gAuthBad()))||(on2&&(OS.err&&!OS.part||(!OG.token()&&(RENEW.fail||!OG.acct()))||(OS.wifi&&!NET.ok('office'))));
+  if(!bad&&on2&&OS.part)return 'warn';
   return bad?'bad':'ok'}
-const slText=st=>SGUARD.paused()?SGUARD.msg:st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
+const slText=st=>SGUARD.paused()?SGUARD.msg:st==='warn'?(OG.on()?OG.label():Sync.label()):st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
 function slBtn(a){const st=slState();if(!st)return '';return `<button class="iconbtn slight ${st}" data-a="${a}" data-slight aria-label="${esc(slText(st))}. Tap to sync now" title="${esc(slText(st))}"><i></i></button>`}
 function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.setAttribute('aria-label',slText(st)+'. Tap to sync now');b.title=slText(st)}}
 /* Sync tile: same colors as the top bar light. */
 function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<button type="button" data-a="menu"><span class="bkdot"></span><span><b>Sync</b>Off · saved on this device</span></button>`;
   let l,w;const busy=(on1&&Sync.state==='busy')||(on2&&OS.busy),err=(on1&&Sync.state==='error')||(on2&&OS.err),wifi=(on1&&!NET.ok('insp'))||(on2&&!NET.ok('office'));
-  const auth=(on1&&(Sync.state==='auth'||!Sync.token()))||(on2&&!OG.token()),wt=on1&&Sync.waiting?` · ${Sync.waiting} waiting`:'';
+  const auth=(on1||on2)&&gAuthBad(),wt=on1&&Sync.waiting?` · ${Sync.waiting} waiting`:'';
   const last=Math.max(on1?Sync.last():0,on2?OS.last():0);
   if(SGUARD.paused()){l='bad';w='Paused · unusually many requests · tap to resume'}
   else if(busy){l='busy';w=on1&&Sync.state==='busy'&&Sync.total?`Syncing ${Sync.done} of ${Sync.total}…`:'Syncing now…'}
+  else if(err&&on2&&OS.part){l='warn';w='Weak signal · schedule synced '+agoText(OS.qlast())+' · the rest will follow'}
   else if(err){l='bad';w='Sync failed · tap to retry'}
   else if(!navigator.onLine){l='bad';w='Offline · syncs when signal returns'+wt}
   else if(wifi){l='bad';w='Waiting for Wi-Fi · tap to sync now'+wt}
   else if(auth){l='bad';w='Sign-in needed · tap to reconnect'}
+  else if(on2&&!OG.token()){l=RENEW.pending()?'busy':'warn';w=RENEW.pending()?'Renewing Google sign-in…':'Sign-in renews on your next tap'+wt}
   else if(!last){l='bad';w='Not synced yet · tap to sync'}
   else{l=Date.now()-last<3600e3&&!wt?'ok':'warn';w='Synced '+agoText(last)+wt}
   return `<button type="button" data-a="${on2?'o-sync':'syncnow'}" aria-label="Sync status: ${esc(w)}"><span class="bkdot ${l}"></span><span><b>Sync</b>${esc(w)}</span></button>`}
@@ -6973,9 +7278,9 @@ $app.addEventListener('click',async e=>{
     const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());
     if(!info.address){toast('Enter the property address first');document.getElementById('i_address').focus();return}
     if(DB.failed){toast('This device is not saving right now. Close the app fully and open it again.');return}
-    {const na=normAddr(info.address),same=(await DB.all('inspections')).filter(x=>!x.example&&!x.conflictOf&&normAddr((x.info||{}).address)===na&&((x.info||{}).date===info.date||Date.now()-(x.createdAt||x.updatedAt||0)<60*864e5)).sort((a,b)=>b.updatedAt-a.updatedAt);
+    {const na=normAddr(info.address),same=(await IH.all()).filter(x=>!x.example&&!x.conflictOf&&normAddr((x.info||{}).address)===na&&((x.info||{}).date===info.date||Date.now()-(x.createdAt||x.updatedAt||0)<60*864e5)).sort((a,b)=>b.updatedAt-a.updatedAt);
      if(same.length){const x=same[0];const c=await pick('Already started?',`There is already an inspection for ${x.info.address}${x.info.date?' on '+fmtDate(x.info.date):''}${x.info.client?' ('+x.info.client+')':''}.`,[['open','Open that one','primary'],['new','Start a new one anyway',''],['','Cancel','']]);
-       if(c==='open'){S.insp=x;S.stack=[{view:'home',sec:0}];S.view='insp';render();break}if(c!=='new')break}}
+       if(c==='open'){S.insp=await DB.get('inspections',x.id);S.stack=[{view:'home',sec:0}];S.view='insp';render();break}if(c!=='new')break}}
     if(info.inspector)localSet('inspector',info.inspector);
     const pk=await askSecs(t,info);if(!pk)break;if(pk.foundation&&!info.foundation)info.foundation=pk.foundation;
     S.insp={id:uid(),dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),
@@ -7164,7 +7469,8 @@ $app.addEventListener('click',async e=>{
   case 'photoq':localSet('photoq',b.dataset.v);render();toast(`New photos: ${pq().l}`);break;
   case 'syncon':{const el=document.getElementById('gcid');if(el){const v=el.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');return}localSet('gcid',v)}
     try{await Sync.connect();toast('Google Drive connected');render();Sync.run()}catch(e){toast(e.message)}break}
-  case 'syncnow':NET.forceNow();SGUARD.resume();if(!Sync.token()){try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
+  case 'syncnow':NET.forceNow();SGUARD.resume();if(OG.on()&&!OG.token()&&STAY.ready())await STAY.fetch();if(OG.on()&&!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();return}
+    if(!Sync.token()){if(OG.on()&&RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
   case 'selsty':localSet('selsty',b.dataset.v);applyTheme();await rerender();break;
   case 'cuses':localSet('showuses',b.dataset.v);render();toast(b.dataset.v==='1'?'Times-used count shown on comments':'Times-used count hidden');break;
@@ -7635,7 +7941,7 @@ async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
   render();
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));addEventListener('online',()=>setTimeout(()=>ESIGN.flushWait(),5000));setTimeout(()=>ESIGN.flushWait(),9000);setInterval(()=>ESIGN.flushWait(),180000);setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
-  if(!EMBEDDED){setTimeout(bkTick,4000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
+  if(!EMBEDDED){setTimeout(bkTick,4000);setTimeout(()=>LIB.compact(),20000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});setTimeout(()=>Sync.run(),OG.on()?300:0)}setInterval(()=>Sync.run(),300000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})
     if(OG.on()){Sync.loadGIS().catch(()=>{});OS.run()}setInterval(()=>OS.run(),120000);setInterval(()=>{if(!OG.on())ESIGN.poll().then(n=>{if(n&&['sched','home'].includes(S.view))rerender()}).catch(()=>{})},120000);addEventListener('online',()=>OS.soon(1500));addEventListener('offline',()=>OS.show());
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')OS.soon(1500)})}
