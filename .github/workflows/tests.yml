@@ -1,0 +1,26 @@
+# Automatic checks on the test version: runs on every change to the staging branch.
+# Builds docs/beta and opens it in Chromium (phone and PC sizes): main screens, every section
+# of an inspection, the Word report, the backup file, photo stamps, time limits, time zone, error log.
+name: Test version checks
+on:
+  push:
+    branches: [staging]
+    paths: ['src/**', 'tests/**', 'build-beta.mjs', '.github/workflows/tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock playwright@1
+      - run: npx playwright install --with-deps chromium
+      - run: node build-beta.mjs
+      - run: node tests/smoke.mjs

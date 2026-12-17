@@ -1032,24 +1032,44 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
         /* An older copy of the app open in another window holds the database until it closes */
         r.onblocked=()=>toast('Close the other Field Inspector windows or tabs to finish updating.');
         r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();toast('Field Inspector was updated in another window. Reopen the app.')};res(d)};r.onerror=()=>rej(r.error);});
-    }catch(e){this.db=null;this.failed=(e&&(e.name||e.message))||'unknown'}
+    }catch(e){
+      /* After a roll back to an older app copy, the database can be newer than this copy expects: open it as it is */
+      if(e&&e.name==='VersionError')try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('field-inspector');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return}catch(e2){e=e2}
+      this.db=null;this.failed=(e&&(e.name||e.message))||'unknown'}
   },
   run(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const req=fn(t.objectStore(store));t.oncomplete=()=>res(req?req.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
-  async all(s){if(!this.db)return [...this.mem[s].values()];return this.run(s,'readonly',o=>o.getAll())},
+  async all(s){if(!this.db)return [...this.mem[s].values()];
+    /* Photo stamps (_pm-<id>) live in settings but are left out here; PHM reads them */
+    if(s==='settings')return new Promise((res,rej)=>{const t=this.db.transaction('settings','readonly'),o=t.objectStore('settings');const a=o.getAll(IDBKeyRange.upperBound('_pm-',true)),b=o.getAll(IDBKeyRange.lowerBound('_pm-\uffff',true));t.oncomplete=()=>res([...a.result,...b.result]);t.onerror=()=>rej(t.error)});
+    return this.run(s,'readonly',o=>o.getAll())},
   async get(s,id){if(!this.db)return this.mem[s].get(id);return this.run(s,'readonly',o=>o.get(id))},
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   async put(s,v,keep){if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
     if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
     /* A failed save is never silent: a red bar says so (SAVEERR) */
-    try{const r=await this.run(s,'readwrite',o=>o.put(v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
+    try{const r=s==='photos'?await PHM.put(v):await this.run(s,'readwrite',o=>o.put(v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
   /* Deletes leave a tombstone so the delete reaches your other devices.
      bin (default: on for your own deletes) keeps a copy in Recently deleted for 30 days (BIN). */
   async del(s,id,keep,bin){if(bin===undefined)bin=!keep;
     if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,bin==='me'?'':keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
     if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
-    if(!this.db){this.mem[s].delete(id);return}return this.run(s,'readwrite',o=>o.delete(id))}
+    if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);return this.run(s,'readwrite',o=>o.delete(id))}
 };
+/* ---------- Photo stamps (tech fix 1): sync reads these small records instead of every photo.
+   Each photo has a settings record _pm-<id> {s: stamp, b: _base, x: example}, written in the same save as the photo so they never drift apart. */
+const PHM={
+  rec(v){return {id:'_pm-'+v.id,p:v.id,s:v._u||v.updatedAt||1,b:v._base,x:v.example?1:0}},
+  tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['photos','settings'],'readwrite');const r=fn(t.objectStore('photos'),t.objectStore('settings'));t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  put(v){return this.tx((p,m)=>{m.put(this.rec(v));return p.put(v)})},
+  del(id){return this.tx((p,m)=>{m.delete('_pm-'+id);return p.delete(id)})},
+  /* All stamps; rebuilt from the photos once if the counts differ (first run after the update, or after a restore) */
+  async all(){if(!DB.db)return null;const R=IDBKeyRange.bound('_pm-','_pm-\uffff');
+    const [n,m]=await new Promise((res,rej)=>{const t=DB.db.transaction(['photos','settings'],'readonly');const a=t.objectStore('photos').count(),b=t.objectStore('settings').count(R);t.oncomplete=()=>res([a.result,b.result]);t.onerror=()=>rej(t.error)});
+    if(n!==m)await this.rebuild();
+    return DB.run('settings','readonly',o=>o.getAll(R))},
+  async rebuild(){await new Promise((res,rej)=>{const t=DB.db.transaction(['photos','settings'],'readwrite'),p=t.objectStore('photos'),m=t.objectStore('settings');
+    m.delete(IDBKeyRange.bound('_pm-','_pm-\uffff'));const c=p.openCursor();c.onsuccess=()=>{const k=c.result;if(!k)return;m.put(PHM.rec(k.value));k.continue()};t.oncomplete=res;t.onerror=()=>rej(t.error)})}};
 
 /* ---------- Data safety (Jacob 2026-12-16) ----------
    SAVEERR: a save that fails (phone full, storage broken) shows a red bar instead of failing silently.
@@ -1119,8 +1139,16 @@ function errPlain(e){const m=(e&&(e.message||e.name))||String(e||'');
   if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))return 'No connection. Your work is saved on this device. This step needs signal, so try it again when you have signal.';
   if(e&&e.name==='QuotaExceededError')return 'This device is out of space for the app.';
   return 'Something went wrong ('+m.slice(0,120)+'). Your saved work is safe. Try again.'}
+/* Tech fix 3: the last 200 errors and warnings are kept on this device (More > Error log), so a problem can be looked at later. Nothing is sent anywhere. */
+const ERRLOG={K:'errlog',MAX:200,
+  get(){try{return JSON.parse(localGet(this.K)||'[]')}catch(e){return []}},
+  add(kind,args){try{const m=[...args].map(a=>a instanceof Error?(a.message||a.name)+(a.stack?'\n'+String(a.stack).split('\n').slice(1,4).join('\n'):''):typeof a==='object'?JSON.stringify(a).slice(0,300):String(a)).join(' ').slice(0,1200);
+    if(!m.trim())return;const L=this.get();const l=L[L.length-1];if(l&&l.m===m&&Date.now()-l.t<60000){l.n=(l.n||1)+1}else L.push({t:Date.now(),k:kind,m,v:(()=>{try{return APP_BUILD.v}catch(e){return ''}})(),w:(()=>{try{return S.view}catch(e){return ''}})()});
+    localSet(this.K,JSON.stringify(L.slice(-this.MAX)))}catch(e){}},
+  text(){return `Field Inspector error log · version ${(()=>{try{return APP_BUILD.v}catch(e){return ''}})()} · ${navigator.userAgent}\n\n`+this.get().slice().reverse().map(e=>`${new Date(e.t).toLocaleString()} [${e.k}${e.w?' · '+e.w:''}${e.v?' · v'+e.v:''}]${e.n>1?' ×'+e.n:''}\n${e.m}`).join('\n\n')}};
+{const w=console.warn.bind(console),er=console.error.bind(console);console.warn=(...a)=>{ERRLOG.add('warning',a);w(...a)};console.error=(...a)=>{ERRLOG.add('error',a);er(...a)}}
 if(!EMBEDDED){addEventListener('unhandledrejection',ev=>{const e=ev.reason;if(!e||e.name==='AbortError'||e.auth||e.guard||e.bad||SAVEERR.on)return;console.warn('unhandled',e);if(Date.now()-lastErrToast<10000)return;lastErrToast=Date.now();toast(errPlain(e))});
-  addEventListener('error',ev=>{if(!ev.error||Date.now()-lastErrToast<10000)return;console.warn('error',ev.error);lastErrToast=Date.now();toast(errPlain(ev.error))})}
+  addEventListener('error',ev=>{if(ev.error)ERRLOG.add('error',[ev.error]);if(!ev.error||Date.now()-lastErrToast<10000)return;console.warn('error',ev.error);lastErrToast=Date.now();toast(errPlain(ev.error))})}
 /* 10. Loading spinner: shows only when something takes longer than a quarter second */
 const BUSY={n:0,t:null,
   on(msg){this.n++;clearTimeout(this.t);this.t=setTimeout(()=>{let el=document.getElementById('busy');if(!el){el=document.createElement('div');el.id='busy';el.setAttribute('role','status');el.setAttribute('aria-live','polite');document.body.appendChild(el)}
@@ -1266,7 +1294,11 @@ const SGUARD={CAP:3000,fails:{},next:{},
   fail(k){const n=this.fails[k]=(this.fails[k]||0)+1;this.next[k]=Date.now()+Math.min(30,2**(n-1))*60e3},
   good(k){this.fails[k]=0;this.next[k]=0},
   msg:'Sync paused · unusually many Google requests · tap to resume'};
-const gFetch=(url,o)=>{SGUARD.hit();return fetch(url,o)};
+/* Tech fix 2: every request to Google or a script gives up after 45 s (plus 1 s per 20 KB sent), so weak signal can't leave sync stuck. Sync then retries on its own. */
+function fetchT(url,o={},ms){const b=o.body,sz=b&&(b.size||b.length)||0;ms=ms||45000+Math.round(sz/20)
+  ;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);if(o.signal)o.signal.addEventListener('abort',()=>ac.abort());
+  return fetch(url,{...o,signal:ac.signal}).catch(e=>{if(ac.signal.aborted&&!(o.signal&&o.signal.aborted))throw Object.assign(new Error('No answer from the internet after '+Math.round(ms/1000)+' seconds (weak signal). It will try again.'),{timeout:1});throw e}).finally(()=>clearTimeout(t))}
+const gFetch=(url,o)=>{SGUARD.hit();return fetchT(url,o)};
 const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total:0,pending:null,
   cid(){return localGet('gcid')||GCID_DEFAULT},
   on(){return (localGet('gsync')==='1'||(OG.on()&&localGet('isync')!=='0'))&&!!this.cid()},
@@ -1378,7 +1410,9 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       if(ch)await ARCH.save(arch)}
     const plan=[],base=new Map(),phWait=NET.photoWait();this.phHeld=0;
     for(const s of ['settings','templates','photos','inspections']){const jobs=[];
-      const loc=new Map();for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts','palette'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
+      const loc=new Map();const pm=s==='photos'?await PHM.all():null;
+      if(pm)for(const r of pm){if(String(r.p).startsWith('tmpex')||r.x)continue;loc.set(r.p,r.s);base.set(s+'/'+r.p,r.b)}
+      else for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts','palette'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
       const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
       for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=T[key];
         if(dt&&dt>=Math.max(lu||0,ru||0)){if(s==='inspections'&&arch[id]){const am=await ARCH.map();delete am[id];await ARCH.save(am);delete arch[id];this.changed.add(s)}if(lu!==undefined){await DB.del(s,id,true,true);if(s==='inspections')await DB.del('settings','_ib-'+id,true);this.changed.add(s);if(S.insp&&S.insp.id===id&&s==='inspections')this.gone=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
@@ -1397,7 +1431,9 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   /* Records changed on this device and not sent yet (fix 4: shown on screen so nobody closes the app too early) */
   waiting:0,
   async countWaiting(){if(!this.on()){this.waiting=0;return 0}let n=0,ph=0;
-    for(const s of ['inspections','photos','templates'])for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(this.stamp(r)!==r._base){n++;if(s==='photos')ph++}}
+    for(const s of ['inspections','photos','templates']){const pm=s==='photos'?await PHM.all():null;
+      if(pm){for(const r of pm)if(!String(r.p).startsWith('tmpex')&&!r.x&&r.s!==r.b){n++;ph++}continue}
+      for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(this.stamp(r)!==r._base){n++;if(s==='photos')ph++}}}
     this.waiting=n;this.waitingPh=ph;this.show();return n},
   countSoon(){clearTimeout(this._ct);this._ct=setTimeout(()=>this.countWaiting(),1500)},
   /* Show what arrived from the other device without interrupting typing */
@@ -1599,7 +1635,7 @@ function toast(msg){msg=String(msg==null?'':msg);if(/Failed to fetch|NetworkErro
   const bad=/^(could not|couldn't|can't|cannot|failed|not saved|backup failed|something went wrong)|google (error|did not|is having)|no connection|out of space/i.test(msg);
   const ok=!bad&&/^(saved|added|deleted|removed|restored|copied|sent|backed up|backup (saved|restored)|emailed|booked|done|undone|updated|set as|logo added|header photo set|cover photo set|inspection (added|updated|deleted|restored)|file ready|emptied|protected|template|job saved)/i.test(msg);
   document.querySelectorAll('.toast:not(.undobar)').forEach(x=>x.remove());
-  const t=document.createElement('div');t.className='toast'+(ok?' tok':bad?' tbad':'');t.setAttribute('role',bad?'alert':'status');t.textContent=(ok?'✓ ':'')+msg;document.body.appendChild(t);
+  const t=document.createElement('div');t.className='toast'+(ok?' tok':bad?' tbad':'');t.setAttribute('role',bad?'alert':'status');if(bad)ERRLOG.add('message',[msg]);t.textContent=(ok?'✓ ':'')+msg;document.body.appendChild(t);
   setTimeout(()=>t.remove(),Math.min(8000,Math.max(2600,1000+msg.length*45)))}
 function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
   const o=document.createElement('div');o.className='overlay';
@@ -1663,7 +1699,7 @@ async function vHome(){
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
   <div class="bkst" data-bkst>${await bkStatus()}</div>
   ${await backupBanner()}
-  ${await safeBanner()}
+  ${await safeBanner()}${browserBanner()}
   ${whoCard()}
   ${can('schedule')||can('clients')||can('quotes')?await todayCard():''}
   ${can('inspect')?'<button class="btn primary block" data-a="new">+ New inspection</button>':''}
@@ -2701,7 +2737,7 @@ async function spaceCard(){let est='';try{const e=await navigator.storage.estima
   return `<div class="card"><b>Space on this device</b><div class="muted">${est}Old inspections can live in Google Drive only, to save space on this phone. They download again when you tap them.${RPT.on()?' Their final report PDFs stay one tap away, without downloading the photos.':''}</div>
    <label class="f">Remove inspections from this device<select data-keepdays>${opt.map(([v,l])=>`<option value="${v}" ${d===v?'selected':''}>${l}</option>`).join('')}</select></label>
    <button class="btn" data-a="freeup">Free up space now${d?'':' (older than 30 days)'}</button>
-   <div class="muted">Only inspections that are fully sent to Google are removed. Each phone and computer has its own setting; keep "Never" on the office PC.</div>
+   <div class="muted">Only inspections that are fully sent to Google are removed. Each phone and computer has its own setting. On the office PC we suggest: download other inspectors' inspections, remove after 6 months, and keep the automatic PC folder backup on, so the PC has the last 6 months, Google Drive has everything, and the backup folder has a full copy.</div>
    <label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:flex-start;margin-top:10px"><input type="checkbox" data-allinsp ${OWN.all()?'checked':''} style="margin-top:3px"><span><b>Download other inspectors' inspections to this device</b><span class="muted" style="display:block">Off: only your own inspections and photos are kept here. Other inspectors' are listed on the home screen and download when you tap one. Turn on for the office PC. The calendar, jobs, templates and report settings always sync either way.</span></span></label>
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Who are you on this device? ${localGet('myinsp')&&typeof inspById==='function'&&inspById(localGet('myinsp'))?'<b>'+esc(inspById(localGet('myinsp')).name)+'</b>':'Pick "This is me" under Inspectors in Office settings, so your phone and PC both know which inspections are yours.'}</span></div></div>`}
 async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}" aria-label="${label}" style="width:auto;padding:6px 8px">${opts.map(([v,l])=>`<option value="${v}" ${+cur===v?'selected':''}>${l}</option>`).join('')}</select>`;
@@ -2730,6 +2766,10 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
     ${snaps.length?snaps.map(r=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow">${whenText(r.t)}<span class="muted" style="display:block">${(r.inspections||[]).length} inspections, ${(r.templates||[]).length} templates${r.why?' · '+esc(r.why):''}</span></span><button class="btn small" data-a="snaprestore" data-id="${r.id}">Restore</button></div>`).join(''):'<div class="muted">None yet. The first one is made after your next change.</div>'}
    </details></div>`}
 /* Home screen warnings: data could be cleared, storage almost full, Drive items that could not be read */
+/* Tech fix 6: the app is made for Chrome and Edge (Android, Windows). Other browsers get a notice once per device. */
+const odd=()=>{const u=navigator.userAgent;return /Firefox|FxiOS/.test(u)||/iPhone|iPad|iPod/.test(u)||(/Safari\//.test(u)&&!/Chrome\/|Chromium|Edg\//.test(u))||/Macintosh/.test(u)&&navigator.maxTouchPoints>1};
+function browserBanner(){if(EMBEDDED||!odd()||localGet('brok'))return '';
+  return `<div class="banner" role="note"><b>Use Chrome or Edge for Field Inspector.</b> This browser can't do some things the app needs, such as backups to a PC folder and saving photos reliably offline. <button class="linkbtn" data-a="brok">OK, hide this</button></div>`}
 async function safeBanner(){if(EMBEDDED)return '';let h='';
   if(PERSIST.state==='no'&&(+localGet('persistx')||0)<Date.now())h+=`<div class="banner row" style="gap:8px"><span class="grow"><b>This phone could clear the app's saved work</b> if it runs low on space. Install the app (Chrome menu &#8942;, then Add to Home screen or Install app) and open it from that icon, then tap Check again.</span><span class="row" style="gap:6px"><button class="btn small primary" data-a="persistchk">Check again</button><button class="btn small" data-a="persistx">Later</button></span></div>`;
   if(DRIVEQ.warn())h+=`<div class="banner row${DRIVEQ.pct()>=90?' bad':''}" style="gap:8px"><span class="grow"><b>Google Drive is ${DRIVEQ.pct()>=90?'almost out of space':DRIVEQ.pct()>=80?'getting full':'filling up'}.</b> ${DRIVEQ.text()} When it is full, sync, backups and report PDFs stop. Delete old files in Drive or buy more Google storage.</span><a class="btn small primary" href="https://drive.google.com/settings/storage" target="_blank" rel="noopener">Drive storage</a></div>`;
@@ -2753,6 +2793,12 @@ async function safeCard(){await SPACE.check();const p=SPACE.pct(),bin=await BIN.
      ${bk.map(([k,v])=>`<div class="muted" style="border-top:1px solid var(--line);padding:4px 0">${esc(BIN.KIND[k.replace(/^o\//,'').split('/')[0]]||k.split('/')[0])} ${esc(k.split('/').pop())} · ${esc(v.why||'')} · ${whenText(v.t)}</div>`).join('')}
      <button class="btn small" data-a="badfclr">Try them again</button></details>`:''}</div>`}
 /* Recently deleted */
+async function vErrLog(){const L=ERRLOG.get().slice().reverse();
+  return topbar('Error log')+`<main>
+   <div class="muted">Problems the app ran into on this device, newest first (last ${ERRLOG.MAX}). Kept only here and never sent anywhere. If something goes wrong, tap Copy and paste it into a message.</div>
+   <div class="row" style="gap:8px"><button class="btn grow primary" data-a="errcopy"${L.length?'':' disabled'}>Copy error log</button><button class="btn grow" data-a="errclear"${L.length?'':' disabled'}>Clear</button></div>
+   ${L.length?`<div class="list">${L.map(e=>`<div class="li" style="cursor:default;display:block"><div class="muted">${esc(new Date(e.t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} · ${esc(e.k)}${e.w?' · '+esc(e.w):''}${e.n>1?' · ×'+e.n:''}</div><div style="white-space:pre-wrap;word-break:break-word;font-size:.9em">${esc(e.m)}</div></div>`).join('')}</div>`:'<div class="empty">No problems logged.</div>'}
+  </main>`}
 async function vBin(){const all=(await BIN.all()).sort((a,b)=>b.t-a.t),L=all.filter(r=>r.s!=='photos'),ph=all.filter(r=>r.s==='photos');
   const sz=ph.reduce((a,r)=>a+((r.rec&&r.rec.blob&&r.rec.blob.size)||0),0),left=r=>Math.max(0,BIN.DAYS-Math.floor((Date.now()-r.t)/864e5));
   return topbar('Recently deleted')+`<main>
@@ -2774,6 +2820,7 @@ async function vIHist(){const i=S.insp,cur=JSON.stringify(i.sections)+JSON.strin
      :'<div class="empty">No earlier versions yet. One is saved after your next change.</div>'}</main>`}
 async function vMenu(){return topbar('More')+`<main>
   <div class="card"><b>Text size on this device</b><div class="seg" role="group" aria-label="Text size">${TSIZE.opts.map(([v,l])=>`<button type="button" class="${TSIZE.get()===v?'on':''}" data-a="tsize" data-v="${v}" aria-pressed="${TSIZE.get()===v}">${l}</button>`).join('')}</div><div class="muted">Makes all text and buttons in the app bigger. Each phone and computer has its own setting. Report text size is in Report settings.</div></div>
+  <button class="btn block" data-a="errlog">&#129520; Error log (${ERRLOG.get().length})</button>
   <button class="btn block kbonly" data-a="keys">&#9000;&#65039; Keyboard shortcuts</button>
   <div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
   <button class="btn block" data-a="o-admin">&#128200; Analytics</button>
@@ -2905,6 +2952,14 @@ const OFFC=new Map();const offDays=j=>{const key=[j.date,j.endDate,j.rep,j.repUn
 const repText=j=>{if(!j.rep)return '';const d=parseYmd(j.date),u=j.repUntil?` until ${shortDay(j.repUntil)}`:'';
   return (j.rep==='weekly'?`Every ${WDN[d.getDay()]}`:j.rep==='monthly'?`Monthly on day ${d.getDate()}`:`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()]}`)+u};
 const offWhen=j=>(j.rep?repText(j)+' · ':'')+(j.allDay?'All day':`${t12(j.start)}–${endT(j)}`)+(j.endDate&&j.endDate>j.date?(j.rep?` · ${offSpan(j).length} days each time`:` · ${shortDay(j.date)} to ${shortDay(j.endDate)}`):'');
+/* Tech fix 7: the office time zone. Calendar events are sent and read in it, so a device set to another zone can't shift job times. */
+const devTZ=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return ''}};
+const offTZ=()=>(typeof OFF!=='undefined'&&OFF.tz)||devTZ()||'America/Indiana/Indianapolis';
+const TZS=[['America/Indiana/Indianapolis','Eastern, Indiana (Indianapolis)'],['America/New_York','Eastern (New York)'],['America/Chicago','Central (Chicago)'],['America/Indiana/Knox','Central, Indiana (Knox)'],['America/Denver','Mountain (Denver)'],['America/Phoenix','Arizona (no daylight time)'],['America/Los_Angeles','Pacific (Los Angeles)'],['America/Anchorage','Alaska'],['Pacific/Honolulu','Hawaii']];
+/* Wall-clock date and time of an instant in the office time zone */
+function tzWall(d,tz){try{const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:tz||offTZ(),year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d))p[x.type]=x.value;
+  return {date:`${p.year}-${p.month}-${p.day}`,time:`${p.hour==='24'?'00':p.hour}:${p.minute}`}}catch(e){return {date:ymd(d),time:`${pad2(d.getHours())}:${pad2(d.getMinutes())}`}}}
+const tzOff=()=>{const d=devTZ(),o=offTZ();if(!d||d===o)return false;const n=new Date();return tzWall(n,d).time!==tzWall(n,o).time||tzWall(n,d).date!==tzWall(n,o).date};
 const localISO=d=>`${ymd(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`;
 const longDay=s=>parseYmd(s).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
 const shortDay=s=>parseYmd(s).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
@@ -3074,7 +3129,7 @@ const OG={
   token(){try{const t=JSON.parse(localGet('otok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
   acct:()=>localGet('oacct')||'',
   /* The first sign-in on a device asks "is this the company account?" and remembers it. Any other account is turned away after that. */
-  async whoIs(t){try{const r=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary?fields=id',{headers:{Authorization:'Bearer '+t}});return String((await r.json()).id||'').toLowerCase()}catch(e){return ''}},
+  async whoIs(t){try{const r=await fetchT('https://www.googleapis.com/calendar/v3/calendars/primary?fields=id',{headers:{Authorization:'Bearer '+t}});return String((await r.json()).id||'').toLowerCase()}catch(e){return ''}},
   /* A tap on Connect / Sign in always shows Google's account chooser, so the right account can be picked (not the device's default) */
   async connect(){if(!Sync.cid())throw new Error('Paste the Google Client ID first.');await Sync.loadGIS();const want=this.acct().toLowerCase();
     const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:this.SCOPES.join(' '),...(want?{login_hint:want}:{}),
@@ -3167,7 +3222,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
 /* ---------- Google Calendar: one calendar per inspector, in their color ---------- */
 const CAL={
   base:'https://www.googleapis.com/calendar/v3/',
-  tz:()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){return 'America/Indiana/Indianapolis'}},
+  tz:()=>offTZ(),
   evURL(cal,id){return this.base+'calendars/'+encodeURIComponent(cal)+'/events'+(id?'/'+encodeURIComponent(id):'')},
   /* Make each inspector's calendar once, and keep its name, color and sharing up to date */
   async inspectors(){let ch=false;
@@ -3234,7 +3289,7 @@ const CAL={
       const o0=JSON.parse(JSON.stringify(j));
       if(ev.status==='cancelled'){if(j.ev&&j.ev.id===ev.id&&j.ev.cal===ins.calId&&j.status!=='cancelled'){j.status='cancelled';jLog(o0,j,'Google Calendar');j.ev=null;if(j.evx)j.calDirty=true;await DB.put('jobs',j);OS.changed=true}continue}
       const s=new Date(ev.start.dateTime||ev.start.date+'T09:00:00'),e=new Date(ev.end.dateTime||ev.end.date+'T12:00:00');
-      const was=jIns(j),when0=j.date+j.start;Object.assign(j,{date:ymd(s),start:`${pad2(s.getHours())}:${pad2(s.getMinutes())}`,dur:Math.max(15,Math.round((e-s)/6e4)),insp:ins.id,ev:{cal:ins.calId,id:ev.id},status:'booked'});
+      const was=jIns(j),when0=j.date+j.start,W=ev.start.dateTime?tzWall(s):{date:ymd(s),time:`${pad2(s.getHours())}:${pad2(s.getMinutes())}`};Object.assign(j,{date:W.date,start:W.time,dur:Math.max(15,Math.round((e-s)/6e4)),insp:ins.id,ev:{cal:ins.calId,id:ev.id},status:'booked'});
       if(was.length>1)j.insps=[ins.id,...was.filter(x=>x!==ins.id)];else delete j.insps;
       if(isPick(j)&&when0!==j.date+j.start)j.auto=false;jLog(o0,j,'Google Calendar');
       await DB.put('jobs',j);OS.changed=true;if(isJob(j)&&when0!==j.date+j.start)await syncPickup(j)}}
@@ -3247,7 +3302,7 @@ async function driveMiles(dest){
   return route(OFF.address,dest)}
 async function route(from,dest){const key=(OFF.mapsKey||'').trim();if(!key)throw new Error('Add the Google Maps key in Office settings first.');
   if(!navigator.onLine)throw new Error('No signal. Type the miles for now.');
-  const r=await fetch('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'routes.distanceMeters,routes.duration'},
+  const r=await fetchT('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'routes.distanceMeters,routes.duration'},
     body:JSON.stringify({origin:{address:from},destination:{address:dest},travelMode:'DRIVE',units:'IMPERIAL'})});
   let j={};try{j=await r.json()}catch(e){}
   if(!r.ok)throw new Error('Google Maps: '+((j.error&&j.error.message)||'error '+r.status));
@@ -3365,7 +3420,7 @@ async function vSched(){const C=calInit();
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
     body=`<div class="tg tgs${wk?' w7':''}"><div class="tghr" style="width:${wk?32:38}px"><div class="tgh0"></div><div>${hrs}</div></div><div class="tgvp"><div class="tgstrip" style="grid-template-columns:repeat(${sdays.length},minmax(0,1fr))">${sdays.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}"${days.includes(k)?'':' tabindex="-1"'}>${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}${cols}</div></div></div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap an empty hour to book it. Tap a job to open it. ${one?'':'Tap a day to see its list. '}Slide left or right for the next or previous ${wk?'week':one?'day':'3 days'}.</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));return `<h2 id="daylist">${dl.length} job${dl.length===1?'':'s'}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`})():''}`}
   const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(all.some(j=>!isOff(j)&&!jIns(j).some(inspById))?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
-  return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`).replace('</h1>','</h1>'+verTag())+`<main>${await oBanner()}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
+  return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`).replace('</h1>','</h1>'+verTag())+`<main>${browserBanner()}${await oBanner()}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
    ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.hide.includes(x.id)?'':' on'}" data-a="o-ifilt" data-id="${x.id}" style="${C.hide.includes(x.id)?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
    <div class="calhead">${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="-1" data-big="1" aria-label="Back ${C.mode==='week'?'a week':'3 days'}" title="Back ${C.mode==='week'?'a week':'3 days'}">${ARW(-1,true)}</button>`:''}<button class="calarw" data-a="o-nav" data-v="-1" aria-label="Back ${C.mode==='month'?'a month':'a day'}" title="Back ${C.mode==='month'?'a month':'a day'}">${ARW(-1)}</button><b class="grow" style="text-align:center">${esc(label)}${hasT?'':` <button class="linkbtn" data-a="o-today" style="font-size:13px">Go to today</button>`}</b><button class="calarw" data-a="o-nav" data-v="1" aria-label="Forward ${C.mode==='month'?'a month':'a day'}" title="Forward ${C.mode==='month'?'a month':'a day'}">${ARW(1)}</button>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="1" data-big="1" aria-label="Forward ${C.mode==='week'?'a week':'3 days'}" title="Forward ${C.mode==='week'?'a week':'3 days'}">${ARW(1,true)}</button>`:''}</div>
    <div class="row"><div class="seg grow">${CAL_MODES.map(([k,l])=>`<button class="${C.mode===k?'on':''}" data-a="${k==='day'?'o-today':'o-mode'}" data-v="${k}">${l}</button>`).join('')}</div></div>
@@ -3709,6 +3764,9 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
    <button class="btn block" data-a="o-wreq">&#128229; Open website requests</button>`:'<div class="muted">Off. Turn it on to put a request form on your website that feeds new requests into the app.</div>'}</div>
   ${autoCard(o)}
   ${rolesCard()}
+  <div class="card"><b>Office time zone</b><div class="muted">Job times on every device and in Google Calendar use this time zone, even if a phone or computer is set to another one.</div>
+   <label class="f">Time zone<select data-off="tz"><option value="" ${OFF.tz?'':'selected'}>Same as this device (${esc(devTZ()||'unknown')})</option>${[...TZS,...(devTZ()&&!TZS.some(z=>z[0]===devTZ())?[[devTZ(),devTZ()]]:[])].map(([v,l])=>`<option value="${esc(v)}" ${OFF.tz===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+   ${tzOff()?`<div class="banner">This device is set to a different time zone (${esc(devTZ())}). Job times here follow the office time zone.</div>`:''}</div>
   <div class="card"><b>Inspectors</b><div class="muted">Each inspector gets their own Google Calendar in this color. Add an inspector's own Gmail to have their calendar show on their phone too.</div>
    ${OFF.inspectors.map((x,ix)=>`<div class="tplsec"><div class="row"><span class="dot" style="background:${x.color};width:22px;height:22px"></span><input type="text" class="grow" data-off="inspectors.${ix}.name" data-insp value="${esc(x.name)}" placeholder="Inspector name" aria-label="Inspector name"><button class="mini" data-a="o-idel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>
      <input type="text" data-off="inspectors.${ix}.license" value="${esc(x.license||'')}" placeholder="License number" aria-label="${esc(x.name||'Inspector')} license number" style="margin-top:6px">
@@ -5011,7 +5069,7 @@ const ESIGN={busy:false,last:0,
   on:()=>!!(OFF.signUrl&&OFF.signSecret),
   async call(body){if(!OFF.signUrl)throw new Error('Paste the Web app URL in Office settings first.');if(!OFF.signSecret)throw new Error('Tap Copy setup script first, then deploy it.');
     if(!navigator.onLine)throw new Error('No signal. Try again when you have signal.');let r,j;
-    try{r=await fetch(OFF.signUrl.trim(),{method:'POST',body:JSON.stringify({...body,secret:OFF.signSecret})})}catch(e){throw new Error('Could not reach the signing script. Check the Web app URL, and that access is set to Anyone.')}
+    try{r=await fetchT(OFF.signUrl.trim(),{method:'POST',body:JSON.stringify({...body,secret:OFF.signSecret})})}catch(e){throw new Error('Could not reach the signing script. Check the Web app URL, and that access is set to Anyone.')}
     try{j=await r.json()}catch(e){throw new Error('The signing script did not answer. Check it is deployed as a Web app with access for Anyone.')}
     if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
   pending:async()=>(await DB.all('jobs')).filter(j=>j.esign&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'),
@@ -5054,7 +5112,7 @@ const WREQ={busy:false,last:0,err:'',
   cache(){try{return JSON.parse(localGet('wreq')||'')||{rows:[]}}catch(e){return {rows:[]}}},
   rows(){return this.cache().rows||[]},fresh(){return this.on()?this.rows().filter(r=>r.status==='new'):[]},
   async api(params){const u=new URL(this.url());u.searchParams.set('key',this.cfg().key);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);let r,j;
-    try{r=await fetch(u.toString(),{redirect:'follow'})}catch(e){throw new Error('Could not reach the request script. Check the Web app URL, and that access is set to Anyone.')}
+    try{r=await fetchT(u.toString(),{redirect:'follow'})}catch(e){throw new Error('Could not reach the request script. Check the Web app URL, and that access is set to Anyone.')}
     try{j=await r.json()}catch(e){throw new Error('The request script did not answer. Check it is deployed as a Web app with access for Anyone.')}
     if(j.error)throw new Error(j.error==='wrong key'?'The request script has a different key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
   q(){try{return JSON.parse(localGet('wreqq')||'[]')}catch(e){return []}},
@@ -5148,7 +5206,7 @@ const autoCfg=()=>{const a=OFF.auto||{};return {...AUTO0,...a,contract:{...AUTO0
 var AUTO={busy:false,err:'',log:null,logAt:0,cfgT:null,flT:null,
   on(){return !!autoCfg().on},ready(){const c=autoCfg();return c.on&&!!(c.url||'').trim()&&!!c.key},
   async call(body){const c=autoCfg();if(!(c.url||'').trim())throw new Error('Paste the automation Web app URL first.');if(!navigator.onLine)throw new Error('No signal. Try again when you have signal.');let r,j;
-    try{r=await fetch(c.url.trim(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,key:c.key})})}catch(e){throw new Error('Could not reach the automation script. Check the Web app URL, and that access is set to Anyone.')}
+    try{r=await fetchT(c.url.trim(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,key:c.key})})}catch(e){throw new Error('Could not reach the automation script. Check the Web app URL, and that access is set to Anyone.')}
     try{j=await r.json()}catch(e){throw new Error('The automation script did not answer. Check it is deployed as a Web app with access for Anyone.')}
     if(j.error)throw new Error(j.error==='wrong key'?'The automation script has a different key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
   /* What the script needs to know about one job (the client's invoice only; separate invoices are not emailed) */
@@ -5245,7 +5303,7 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
-const VIEWS={bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,reports:vReports};Object.assign(VIEWS,OVIEWS);
+const VIEWS={errlog:vErrLog,bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,reports:vReports};Object.assign(VIEWS,OVIEWS);
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
 /* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
@@ -6832,6 +6890,10 @@ $app.addEventListener('click',async e=>{
     for(const p of inspPhotoIds(S.insp))if(!used.has(p))await DB.del('photos',p);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'bin':go('bin');break;
+  case 'errlog':go('errlog');break;
+  case 'brok':localSet('brok','1');await rerender();break;
+  case 'errcopy':{const t=ERRLOG.text();try{await navigator.clipboard.writeText(t);toast('Error log copied')}catch(err){await saveBlob('field-inspector error log.txt',new Blob([t],{type:'text/plain'}),'text/plain')}break}
+  case 'errclear':if(await ask('Clear the error log on this device?','Clear',false)){localSet(ERRLOG.K,'[]');await rerender()}break;
   case 'tsize':TSIZE.set(b.dataset.v);await rerender();break;
   case 'keys':showKeys();break;
   case 'secjump':await saveInsp();S.sec=+b.dataset.ix;window.scrollTo(0,0);await rerender();break;
