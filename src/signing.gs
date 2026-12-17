@@ -20,6 +20,26 @@ function save_(t, data, f) {
   var s = JSON.stringify(data);
   if (f && f.file) f.file.setContent(s); else folder_().createFile(t + '.json', s, 'application/json');
 }
+/* One signature or cancel at a time. A plain message instead of Google's "lock timeout" when it is busy. */
+function locked_(fn) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error('Busy for a moment. Please wait a few seconds and try again.');
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+/* Only a real PNG picture is accepted as a signature: nothing that could add text or code to the signed PDF */
+function sigOk_(sig) { return typeof sig === 'string' && sig.length <= 600000 && /^data:image\/png;base64,[A-Za-z0-9+\/]+={0,2}$/.test(sig); }
+/* Copy-email state for the app: sent, failed, or still going out (a delivery that started over 3 minutes ago and never finished counts as failed) */
+function mailState_(d) {
+  if (d.emailedAt) return 'sent';
+  if (d.mailErr) return 'failed';
+  if (!d.deliverAt) return 'sent'; /* signed before this check existed */
+  return Date.now() - Date.parse(d.deliverAt) < 180000 ? 'pending' : 'failed';
+}
+/* A link the office closed (client signed in person on the inspector's device, or the job was cancelled). Emailing the link again opens it. */
+function closedMsg_(d) {
+  return d.closed && d.closed.why === 'cancelled' ? 'This inspection was cancelled, so there is nothing to sign. Please contact your inspector with any questions.'
+    : 'This agreement was already signed in person with your inspector. There is nothing more to do.';
+}
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function paras_(text) { return String(text || '').split('\n').filter(function (l) { return l.trim(); }).map(function (l) { return '<p>' + esc_(l) + '</p>'; }).join(''); }
@@ -67,12 +87,13 @@ function doPost(e) {
     if (!v) return out_({ error: 'not found' });
     var vd = v.data;
     return out_({ ok: true, company: vd.company || '', address: vd.address || '', date: vd.date || '', client: vd.client || '', phone: vd.phone || '', text: vd.text || '',
-      signed: vd.signedAt ? { name: vd.name, at: when_(vd.signedAt) } : null });
+      signed: vd.signedAt ? { name: vd.name, at: when_(vd.signedAt) } : null, closed: !vd.signedAt && vd.closed ? closedMsg_(vd) : '' });
   }
   if (b.action === 'sign') {
-    try { return out_({ ok: true, result: sign(b.token, b.name, b.sig) }); } catch (x) { return out_({ error: x.message || 'Something went wrong. Please try again.' }); }
+    try { return out_({ ok: true, result: sign(b.token, b.name, b.sig, b.consent) }); } catch (x) { return out_({ error: x.message || 'Something went wrong. Please try again.' }); }
   }
-  if (b.secret !== SECRET) return out_({ error: 'wrong key' });
+  /* SECRET is filled in by the app's Copy script button; an unfilled script refuses everything below */
+  if (SECRET.length < 20 || b.secret !== SECRET) return out_({ error: 'wrong key' });
   if (b.action === 'ping') return out_({ ok: true, account: Session.getEffectiveUser().getEmail() });
   if (b.action === 'send') {
     var f = read_(b.token);
@@ -89,19 +110,55 @@ function doPost(e) {
     var r = {};
     (b.tokens || []).slice(0, 200).forEach(function (t) {
       var f = read_(t);
-      r[t] = f && f.data.signedAt ? { name: f.data.name, at: f.data.signedAt, sig: f.data.sig, text: f.data.text, pdf: f.data.pdfId ? 'https://drive.google.com/file/d/' + f.data.pdfId + '/view' : '' } : f ? { sent: true } : { missing: true };
+      r[t] = f && f.data.signedAt ? done_(f.data) : f ? (f.data.closed ? { sent: true, closed: f.data.closed.why } : { sent: true }) : { missing: true };
     });
     return out_({ ok: true, status: r });
   }
+  /* Office: make the PDF again if it is missing and email the signed copy again */
+  if (b.action === 'resend') {
+    var g;
+    try { g = locked_(function () {
+      var x = read_(b.token);
+      if (!x || !x.data.signedAt) return null;
+      x.data.deliverAt = new Date().toISOString(); delete x.data.emailedAt; delete x.data.mailErr; save_(b.token, x.data, x);
+      return x;
+    }); } catch (x) { return out_({ error: x.message }); }
+    if (!g) return out_({ error: 'This agreement is not signed yet.' });
+    deliver_(b.token, g);
+    return out_({ ok: true, status: done_(g.data) });
+  }
+  /* Office: close the link without deleting the record. why: 'onsite' or 'cancelled'. */
+  if (b.action === 'close') {
+    var res;
+    try {
+      res = locked_(function () {
+        var c = read_(b.token);
+        if (!c) return { ok: true, missing: true };
+        if (c.data.signedAt) return { ok: true, signed: true };
+        c.data.closed = { why: b.why === 'cancelled' ? 'cancelled' : 'onsite', at: new Date().toISOString() };
+        save_(b.token, c.data, c);
+        return { ok: true };
+      });
+    } catch (x) { return out_({ error: x.message }); }
+    return out_(res);
+  }
   if (b.action === 'cancel') {
-    var c = read_(b.token);
-    if (c && !c.data.signedAt) c.file.setTrashed(true);
+    try {
+      locked_(function () {
+        var c = read_(b.token);
+        if (c && !c.data.signedAt) c.file.setTrashed(true);
+      });
+    } catch (x) { return out_({ error: x.message }); }
     return out_({ ok: true });
   }
   return out_({ error: 'unknown action' });
 }
 
 /* The page the client opens from the email */
+function done_(d) {
+  return { name: d.name, at: d.signedAt, sig: d.sig, text: d.text, pdf: d.pdfId ? 'https://drive.google.com/file/d/' + d.pdfId + '/view' : '',
+    pdfErr: d.pdfId ? '' : (d.pdfErr || ''), mail: mailState_(d), mailErr: d.mailErr || '' };
+}
 function doGet(e) {
   var t = (e.parameter || {}).t, f = read_(t);
   return HtmlService.createHtmlOutput(page_(f, t)).setTitle('Inspection agreement').addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -114,6 +171,7 @@ function page_(f, t) {
     '.row{display:flex;gap:8px}.row button{flex:1}label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color:#b3261e;font-weight:bold}</style>';
   if (!f) return css + '<main><div class="card"><h1>Link not found</h1><p>This signing link is not valid any more. Please contact your inspector.</p></div></main>';
   var d = f.data;
+  if (!d.signedAt && d.closed) return css + '<main><div class="card"><h1>' + esc_(d.company || 'Inspection agreement') + '</h1><p>' + esc_(closedMsg_(d)) + '</p></div></main>';
   if (d.signedAt) return css + '<main><div class="card"><h1>Signed. Thank you!</h1><p>' + esc_(d.name) + ' signed the agreement for ' + esc_(d.address) + ' on ' + esc_(when_(d.signedAt)) + '. A copy was emailed to ' + esc_(d.to) + '.</p></div></main>';
   return css + '<main><div class="card"><h1>' + esc_(d.company || 'Inspection agreement') + '</h1><div class="muted">' + esc_(d.address) + ' &middot; ' + esc_(d.date) + '</div></div>' +
     '<div class="card">' + paras_(d.text) + '</div>' +
@@ -132,8 +190,8 @@ function page_(f, t) {
     'if(!n){er.textContent="Please type your name.";return}if(!ink){er.textContent="Please sign in the box.";return}if(!document.getElementById("ok").checked){er.textContent="Please tick the box to agree.";return}' +
     'var o=document.createElement("canvas");o.width=cv.width;o.height=cv.height;var ox=o.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,o.width,o.height);ox.drawImage(cv,0,0);' +
     'var b=this;b.disabled=true;b.textContent="Saving...";er.textContent="";' +
-    'google.script.run.withSuccessHandler(function(){document.querySelector("main").innerHTML="<div class=card><h1>Signed. Thank you!</h1><p>A copy of the signed agreement is on its way to your email.</p></div>"})' +
-    '.withFailureHandler(function(e){b.disabled=false;b.textContent="Sign agreement";er.textContent=e.message||"Something went wrong. Please try again."}).sign(' + JSON.stringify(t) + ',n,o.toDataURL("image/png"))};</script>';
+    'google.script.run.withSuccessHandler(function(r){document.querySelector("main").innerHTML="<div class=card><h1>Signed. Thank you!</h1><p>"+(r==="nomail"?"Your signature is saved. We could not email your copy just now; your inspector will send it to you.":"A copy of the signed agreement is on its way to your email.")+"</p></div>"})' +
+    '.withFailureHandler(function(e){b.disabled=false;b.textContent="Sign agreement";er.textContent=e.message||"Something went wrong. Please try again."}).sign(' + JSON.stringify(t) + ',n,o.toDataURL("image/png"),document.getElementById("ok").checked)};</script>';
 }
 
 /* The signed agreement as a printable page, turned into a PDF by Google */
@@ -144,37 +202,61 @@ function pdfHtml_(d) {
     '.rec{margin-top:16px;border:1px solid #c9d1d9;border-radius:6px;padding:8px 10px;font-size:8.5pt;color:#3d4a57;page-break-inside:avoid}.rec b{color:#1b2530}</style></head><body>' +
     '<div class="co">' + esc_(String(d.company || '').toUpperCase()) + '</div><h1>Pre-Inspection Agreement</h1>' +
     '<div class="meta">Property: <b>' + esc_(d.address) + '</b><br>Inspection: ' + esc_(d.date) + '<br>Client: ' + esc_(d.name) + '</div>' + paras_(d.text) +
-    '<div class="sig"><img src="' + d.sig + '" alt="Signature"><b>' + esc_(d.name) + '</b>, Client<br>Signed electronically ' + esc_(when_(d.signedAt)) + '</div>' +
+    '<div class="sig"><img src="' + (sigOk_(d.sig) ? d.sig : '') + '" alt="Signature"><b>' + esc_(d.name) + '</b>, Client<br>Signed electronically ' + esc_(when_(d.signedAt)) + '</div>' +
     '<div class="rec"><b>Electronic signature record</b><br>Signing link emailed to ' + esc_(d.to) + ' on ' + esc_(when_(d.sentAt)) + '.<br>Signed by ' + esc_(d.name) + ' on ' + esc_(when_(d.signedAt)) +
     ', who ticked: "I have read this agreement and agree to sign it electronically."<br>Record ID: ' + esc_(d.token || '') + '</div></body></html>';
 }
 function pdfName_(d) { return ('Signed agreement ' + String(d.address || '') + ' ' + String(d.signedAt || '').slice(0, 10)).replace(/[^\w ,.#-]+/g, '').trim() + '.pdf'; }
 
-/* Called from the signing page */
-function sign(t, name, sig) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
+/* Called from the signing page. consent must be true: the page sends the "I have read this agreement" tick box.
+   Returns 'ok', 'nomail' (signed, but the copy could not be emailed yet) or 'already'.
+   Tapping Sign again after a failed email tries the email again instead of saying "already signed". */
+function sign(t, name, sig, consent) {
+  var f = locked_(function () {
     var f = read_(t);
     if (!f) throw new Error('This signing link is not valid any more.');
-    if (f.data.signedAt) return 'already';
+    var d = f.data, now = new Date().toISOString();
+    if (d.signedAt) {
+      if (mailState_(d) !== 'failed') return null;
+      d.deliverAt = now; save_(t, d, f); return f;
+    }
+    if (d.closed) throw new Error(closedMsg_(d));
+    if (consent !== true) throw new Error('Please tick the box to agree.');
     name = String(name || '').trim().slice(0, 120);
-    if (!name || !/^data:image\/png;base64,/.test(sig || '') || sig.length > 600000) throw new Error('Please type your name and sign.');
-    f.data.name = name; f.data.sig = sig; f.data.signedAt = new Date().toISOString(); f.data.consent = 'Ticked "I have read this agreement and agree to sign it electronically."';
-    save_(t, f.data, f);
-  } finally { lock.releaseLock(); }
-  var d = f.data, img = Utilities.newBlob(Utilities.base64Decode(sig.split(',')[1]), 'image/png', 'signature.png'), pdf = null;
+    if (!name || !sigOk_(sig)) throw new Error('Please type your name and sign.');
+    d.name = name; d.sig = sig; d.signedAt = now; d.deliverAt = now; d.consent = 'Ticked "I have read this agreement and agree to sign it electronically."';
+    save_(t, d, f);
+    return f;
+  });
+  if (!f) return 'already';
+  return deliver_(t, f) ? 'ok' : 'nomail';
+}
+
+/* Makes the signed PDF (if not made yet) and emails the signed copy to the client, with a copy to the company account.
+   The signature is already saved. A PDF or email failure is written down (pdfErr / mailErr) so the app can show it and resend. */
+function deliver_(t, f) {
+  var d = f.data, pdf = null, img = null;
+  d.token = t;
+  try { img = Utilities.newBlob(Utilities.base64Decode(d.sig.split(',')[1]), 'image/png', 'signature.png'); } catch (err) { img = null; }
   /* Signed PDF: kept next to the record in the Drive folder and attached to both emails. Signing still counts if this fails. */
   try {
-    d.token = t;
-    pdf = Utilities.newBlob(pdfHtml_(d), 'text/html', 'agreement.html').getAs('application/pdf').setName(pdfName_(d));
-    var pf = folder_().createFile(pdf);
-    d.pdfId = pf.getId(); save_(t, d, f);
-  } catch (err) { pdf = null; }
-  var html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1b2530"><p>Thank you. Here is your signed copy of the agreement.' + (pdf ? ' The signed PDF is attached.' : '') + '</p><hr>' + paras_(d.text) +
-    '<p><img src="cid:sig" alt="Signature" style="height:80px"><br><b>' + esc_(d.name) + '</b>, Client<br>Signed electronically ' + esc_(when_(d.signedAt)) + '</p></div>';
-  var txt = 'Thank you. Here is your signed copy of the inspection agreement for ' + d.address + '.' + (pdf ? ' The signed PDF is attached.' : '') + '\n\n' + String(d.text || '') +
-    '\n\nSigned electronically by ' + d.name + ', ' + when_(d.signedAt) + '\n\n' + (d.company || '') + (d.phone ? '\n' + d.phone : '');
-  html = html.replace('</div>', '<p>' + esc_(d.company || '') + (d.phone ? '<br>' + esc_(d.phone) : '') + '</p></div>');
-  mail_({ to: d.to, bcc: Session.getEffectiveUser().getEmail(), replyTo: replyTo_(d.email), subject: 'Your signed inspection agreement for ' + d.address, body: txt, htmlBody: html, inlineImages: { sig: img }, attachments: pdf ? [pdf] : undefined }, d.company);
-  return 'ok';
+    if (d.pdfId) pdf = DriveApp.getFileById(d.pdfId).getBlob().setName(pdfName_(d));
+    else {
+      pdf = Utilities.newBlob(pdfHtml_(d), 'text/html', 'agreement.html').getAs('application/pdf').setName(pdfName_(d));
+      d.pdfId = folder_().createFile(pdf).getId();
+    }
+    delete d.pdfErr;
+  } catch (err) { pdf = null; d.pdfErr = String(err && err.message || err).slice(0, 300); }
+  save_(t, d, f);
+  try {
+    var html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1b2530"><p>Thank you. Here is your signed copy of the agreement.' + (pdf ? ' The signed PDF is attached.' : '') + '</p><hr>' + paras_(d.text) +
+      '<p>' + (img ? '<img src="cid:sig" alt="Signature" style="height:80px"><br>' : '') + '<b>' + esc_(d.name) + '</b>, Client<br>Signed electronically ' + esc_(when_(d.signedAt)) + '</p></div>';
+    var txt = 'Thank you. Here is your signed copy of the inspection agreement for ' + d.address + '.' + (pdf ? ' The signed PDF is attached.' : '') + '\n\n' + String(d.text || '') +
+      '\n\nSigned electronically by ' + d.name + ', ' + when_(d.signedAt) + '\n\n' + (d.company || '') + (d.phone ? '\n' + d.phone : '');
+    html = html.replace('</div>', '<p>' + esc_(d.company || '') + (d.phone ? '<br>' + esc_(d.phone) : '') + '</p></div>');
+    mail_({ to: d.to, bcc: Session.getEffectiveUser().getEmail(), replyTo: replyTo_(d.email), subject: 'Your signed inspection agreement for ' + d.address, body: txt, htmlBody: html, inlineImages: img ? { sig: img } : undefined, attachments: pdf ? [pdf] : undefined }, d.company);
+    d.emailedAt = new Date().toISOString(); delete d.mailErr;
+  } catch (err) { d.mailErr = String(err && err.message || err).slice(0, 300); }
+  save_(t, d, f);
+  return !!d.emailedAt;
 }
