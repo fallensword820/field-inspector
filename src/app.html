@@ -94,6 +94,8 @@ textarea{min-height:70px;resize:vertical}
 .rate.on.na{background:var(--na);border-color:var(--na);color:var(--surface)}
 .cmts summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);padding:4px 0;min-height:32px;display:flex;align-items:center}
 .chips{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+/* Comments never shrink to fit the scroll box (the 44px touch min-height let long ones squash and overlap, Jacob 2026-12-17) */
+.chips>*{flex-shrink:0}
 .cmts>summary.cmtsum{list-style:none;display:flex;gap:10px;align-items:stretch;padding:0;margin:4px 0 6px;color:inherit;font-size:inherit}.cmtsum::-webkit-details-marker{display:none}
 .cmtbtn{flex:none;display:flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:10px;padding:12px 16px;font-weight:700;font-size:17px}.cmts[open] .car{display:inline-block;transform:rotate(180deg)}
 .isrch{flex:1;min-width:0;font-size:15px;margin:0}
