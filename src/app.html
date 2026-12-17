@@ -5468,7 +5468,7 @@ $app.addEventListener('change',async e=>{const t=e.target;if(S.view!=='books')re
 /* ---------- Import contacts from a file (Jacob 2026-12-17) ----------
    CSV from Google Contacts, Outlook, another program or a spreadsheet, or a .vcf (vCard) file from a phone's Contacts app.
    Review screen: pick who to bring in, client or agent, and what to do with people already saved: ignore, merge (fill in blanks), replace, or add as new. */
-function csvParse(txt){txt=txt.replace(/^\uFEFF/,'');const L0=(txt.split(/\r?\n/)[0]||''),cnt=c=>L0.split(c).length;
+function ciCsv(txt){txt=txt.replace(/^\uFEFF/,'');const L0=(txt.split(/\r?\n/)[0]||''),cnt=c=>L0.split(c).length;
   const D=[',',';','\t'].sort((a,b)=>cnt(b)-cnt(a))[0];const rows=[];let row=[],f='',q=false;
   for(let i=0;i<txt.length;i++){const c=txt[i];
     if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
@@ -5522,7 +5522,7 @@ function ciBuild(){const C=S.ci,M=C.map,g=(r,ix)=>{for(const i of ix||[]){const 
 function ciMatchOne(p){const C=S.ci,m=ciMatch(p,C.ex[p.kind]);p.m=m;const o=C.ex[p.kind==='clients'?'realtors':'clients'],m2=!m&&ciMatch(p,o);p.other=m2&&m2.by!=='name'?m2.rec.name:''}
 const ciAct=p=>p.m?(p.act||S.ci.dup):'add';
 async function ciOpen(file){const txt=await file.text();let rows;
-  if(/^\s*BEGIN:VCARD/i.test(txt))rows=vcfParse(txt);else rows=csvParse(txt);
+  if(/^\s*BEGIN:VCARD/i.test(txt))rows=vcfParse(txt);else rows=ciCsv(txt);
   if(!rows||rows.length<2){toast('No contacts found in that file. Use a .csv or .vcf contacts file.');return}
   const head=rows[0].map(x=>String(x).trim()),body=rows.slice(1),map=ciGuess(head);
   if(!map.name.length&&!map.first.length&&!map.last.length){toast('Could not find a name column. Pick the columns on the next screen.')}
