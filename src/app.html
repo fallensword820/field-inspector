@@ -298,6 +298,18 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .sumpick.off>div{opacity:.45;text-decoration:line-through}
 .sumpick.std{cursor:default}.sumpick.std>div{text-decoration:none}.stdmark{width:22px;flex:none;text-align:center;color:var(--ink-2)}
 .report tr.sumout>td:first-child{opacity:.45}
+.pdfdoc.pfsplit .ritem{break-inside:auto}
+.pfmain{max-width:none;padding-left:0;padding-right:0}.pftools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 12px}.pfhint{flex:1 1 260px;font-size:14px;color:var(--muted,#5f6b77)}.pfbtns{display:flex;gap:6px;flex-wrap:wrap}
+.pfwrap{background:#b9c0c9;padding:12px 8px 40px;overflow-x:auto;position:relative}.pfzoom{width:816px;margin:0 auto}
+.pfsheet{width:816px;background:#fff;color:#1b2530;padding:0 67px;box-shadow:0 2px 12px rgba(0,0,0,.3)}.pfsheet .pdfdoc{background:#fff}
+.pfsheet [data-a]{cursor:pointer}.pfsheet .ctext[data-a]:hover,.pfsheet .rhead[data-a]:hover,.pfsheet div[data-a="pfit"]:hover,.pfsheet .rband[data-a]:hover{outline:2px dashed #1f5fa8;outline-offset:2px}.pfsheet img[data-a]:hover{outline:3px solid #1f5fa8}
+.pfgap{display:flex;flex-direction:column;margin:0 -67px}.pfhf{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 67px;color:#5f6b77;font-family:Calibri,Carlito,sans-serif;line-height:1.25}.pfhf span:nth-child(2){text-align:center}.pfhf span:nth-child(3){text-align:right}
+.pfhead{align-items:end;padding-bottom:14px}.pfhead.line{background:linear-gradient(#d5dbe2,#d5dbe2) 67px calc(100% - 11px)/calc(100% - 134px) 1px no-repeat}.pffoot{align-items:start;padding-top:14px}
+.pfbrk{background:#b9c0c9;display:flex;align-items:center;justify-content:center}.pfnp{font-size:12px;padding:2px 10px;border-radius:12px;background:#fff;border:1px solid #8a96a3;color:#b3261e;min-height:0}
+.pfblank{margin:4px 67px;border:1.5px dashed #e0b84a;background:repeating-linear-gradient(45deg,#fffaf0,#fffaf0 8px,#fff3d6 8px,#fff3d6 16px);display:flex;align-items:center;justify-content:center;color:#8a6a00;font:600 12px system-ui,sans-serif;text-align:center;padding:4px}
+.pfwait{position:absolute;top:20px;left:0;right:0;text-align:center}
+.pfdlg{max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.pfprev{max-width:100%;max-height:38vh;object-fit:contain;align-self:center;border-radius:6px;background:#eee}.pfsz{flex-wrap:wrap}.pflbls{display:flex;flex-wrap:wrap;gap:6px}.pflbls .lbl{flex:1 1 40%}
+@media print{.pfmain{display:none}}
 #pdfroot{display:none}
 .cvrow{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:6px}
 .plogo{display:block;margin:0 auto 10px;max-width:60%;object-fit:contain}.pcimg.big{max-height:5.6in}
@@ -1944,7 +1956,7 @@ async function vInspection(){
   ${(()=>{const L=i.docs||[];return `<button class="li" data-a="docs"><div class="grow"><div class="t">Additional information &amp; documents</div>
       <div class="muted">${L.length?esc(L.map(d=>d.title||'Untitled').join(', ')):'Lab results, county records and other documents for the report'}</div></div>${L.length?`<span class="pill na">${L.length}</span>`:''}</button>`})()}
   ${i.kind==='reinsp'?`<div class="banner">Re-inspection of the ${esc(fmtDate(i.reOf))} inspection: ${i.sections.reduce((n,s)=>n+s.items.length,0)} items to check. On each item, pick Repaired, Partially repaired, Not repaired or Could not be verified, and add photos.</div>`:''}
-  <button class="btn block" data-a="report">View report</button>
+  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn grow" data-a="report">View report</button><button class="btn primary grow" data-a="proof">&#9998; Proofread &amp; edit</button></div>
   ${i.kind==='reinsp'||i.test?'':'<button class="btn block" data-a="reinspnew">&#8635; Start a re-inspection of this report (repairs check)</button>'}
   <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><h2>Sections</h2><span class="grow"></span><button class="btn small" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="addsec">+ Add a room or area</button><button class="btn small${S.secEdit?' primary':''}" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
   ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
@@ -2466,7 +2478,7 @@ async function overviewOf(insp){const o=ovFrom(insp._tpl||(await DB.all('templat
     return {...o,intro:t,introR:plainRuns(t),refs:[],walkthrough:''}}
   return o}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
-  return withSecOpts(d,t)}
+  d._phsz=insp.phsz||{};return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
 /* Where a section's always-in-report comments print: top / bottom of the section, or above / below one item (refsPos 'before:Item' / 'after:Item', Jacob 2026-12-06). */
@@ -2506,12 +2518,12 @@ function bandHTML(text,D,h,sec){h=h||D.secHead||H0;if(sec&&isBlankH(h))return ''
   const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
 /* D.runin (Jacob 2026-12-08): the first comment starts on the heading line, right after the item name, and wraps under it. */
 const runIn=(it,D)=>{const L=pkJoin(it);return D.runin&&!D._re&&L.length&&!pkGrouped(it)&&!(L[0].subs||[]).length?L[0]:null};
-function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D);
-  const grid=(u,n)=>u.length?`<div class="rgrid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${u.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
-  const B={head:`<div class="rhead"${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext" style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
-    mat:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).blocks.map(b=>{const R=blkRow(b);return (R.label||R.val?`<div class="ctext" style="margin-top:6px">${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')}).join(''),
-    cmt:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).rest.map(p=>`<div class="ctext" style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
-    notes:it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
+function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D),pc=p=>pfA('pfcm',it.id+':'+p.id);
+  const grid=(u,n)=>u.length?gridHTML(u,D,n):'';
+  const B={head:`<div class="rhead"${pfA('pfit',it.id)}${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext"${pc(ri)} style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
+    mat:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).blocks.map(b=>{const R=blkRow(b);return (R.label||R.val?`<div class="ctext" style="margin-top:6px">${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span${pc(R.first)} style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')}).join(''),
+    cmt:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
+    notes:it.notes?`<div${pfA('pfit',it.id)} style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
     return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:4px"':''}>${top}<div class="rbeside"><div>${left}</div><div>${grid(urls,1)}</div></div></div>`}
   return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:4px"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
@@ -2536,7 +2548,7 @@ async function sectionHTML(s0,D){const s=hpStrip(s0,D);
   const rtop=(await take('top')).replace('<div class="ritem">','<div class="ritem" style="margin-top:0">').replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;'),rbot=await take('bottom');
   const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const head=headRowHTML({l:await U('l'),c:await U('c'),r:await U('r')},D);
   for(const p of s.photos||[])secG.push(await photoURL(p));
-  const sg=secG.length?`<div class="rgrid rsecph" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr));margin-top:10px">${secG.map(x=>`<img src="${x}" alt="">`).join('')}</div>`:'';
+  const sg=secG.length?gridHTML(secG,D,PHOTO[D.photo].per,'rgrid rsecph',';margin-top:10px'):'';
   return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot+sg}
 /* Sample photo for the layout preview */
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
@@ -2614,7 +2626,7 @@ async function vReport(){
     sum+=`<tr class="${out?'sumout':''}"><td><span class="pill ${RMAP[kindOf(it)].cls}">${RMAP[kindOf(it)].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}</b>${out?' <span class="muted">(not in the summary)</span>':''}${rows}</td></tr>`}
   const D=await designOf(i),OV=await overviewOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
+  return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="proof" aria-label="Proofread and edit the report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">&#9998; Edit</button><button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
   ${D.coverOn?`<div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>`:'<div class="muted">No cover page (turned off in this template\'s Report design).</div>'}
   ${D.ovOn?`<h4>${esc(D.ovTitle||'Inspection overview')}</h4>${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
@@ -4667,7 +4679,7 @@ function addMoveBtns(root){for(const b of (root||$app).querySelectorAll('[data-a
    The slots are filled with the template's sections in the template's order, so moving a section here also moves it in the template.
    Without a saved order it starts from the older summary position setting (sumPos). The cover always comes first. */
 /* Each section can start a new page or run on after the one before (D.np[name]); otherwise the template's default (D.newPage) */
-const secNP=(s,D)=>{const m=D.np||{},k=[s.name,baseName(s)].find(x=>m[x]!=null);return k!=null?!!m[k]:!!D.newPage};
+const secNP=(s,D)=>{if(s&&s.np!=null)return !!s.np;const m=D.np||{},k=[s.name,baseName(s)].find(x=>m[x]!=null);return k!=null?!!m[k]:!!D.newPage};
 const FLOWB={overview:'Overview page',summary:'Summary',docs:'Additional information & documents',agree:'Signed agreement'};
 function flowOf(D,names){names=[...new Set(names||[])];let f=Array.isArray(D.flow)?D.flow.filter(k=>FLOWB[k]||k.startsWith('sec:')):null;
   if(!f){f=['overview',...names.map(n=>'sec:'+n),'docs','agree'];const sp=D.sumPos||'overview';const at=sp==='top'?0:sp==='end'?1+names.length:sp.startsWith('sec:')&&names.includes(sp.slice(4))?f.indexOf(sp)+1:1;f.splice(at,0,'summary')}
@@ -6354,7 +6366,7 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
-const VIEWS={devices:vDevices,errlog:vErrLog,bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,reports:vReports};Object.assign(VIEWS,OVIEWS);
+const VIEWS={devices:vDevices,errlog:vErrLog,bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,proof:vProof,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,reports:vReports};Object.assign(VIEWS,OVIEWS);
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
 /* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
@@ -6362,7 +6374,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);saveBar()}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);saveBar()}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -6809,6 +6821,133 @@ async function openCamera(it){
       if(shots.length){await saveInsp();await rerender();toast(`${shots.length} photo${shots.length>1?'s':''} added`)}}
   });
 }
+/* ---------- Proofread & edit (Jacob 2026-12-17): the report laid out in letter-size pages like the PDF, and every part can be tapped and changed.
+   Changes go into the inspection itself (photo turned, sizes in insp.phsz, comment text/labels, section page breaks s.np, insp.split),
+   so the Word report, the PDF and View report all match what is shown here. ---------- */
+let PROOF=false;
+const pfA=(a,k)=>PROOF?` data-a="${a}" data-k="${esc(k)}"`:'';
+const pidOfURL=u=>{for(const [k,v] of urlCache)if(v===u)return k;return ''};
+/* Photo size in the report, in sixths of the page width (0 = the template's normal size) */
+const PHSZ=[[0,'Normal'],[2,'Small (1/3)'],[3,'Half'],[4,'Large (2/3)'],[6,'Full width']];
+const gridHTML=(urls,D,per,cls='rgrid',st='')=>{const Z=D._phsz||{},L=urls.map(u=>{const pid=pidOfURL(u);return {u,pid,n:(pid&&Z[pid])||0}});
+  if(!PROOF&&!L.some(x=>x.n))return `<div class="${cls}" style="grid-template-columns:repeat(${per},minmax(0,1fr))${st}">${urls.map(x=>`<img src="${x}" alt="">`).join('')}</div>`;
+  const d=6/per;return `<div class="${cls}" style="grid-template-columns:repeat(6,minmax(0,1fr))${st}">${L.map(x=>{const n=Math.min(6,x.n||d);return `<img src="${x.u}" alt="" style="grid-column:span ${n}${n>=4?`;max-height:${n>=6?6.2:4.6}in`:''}"${PROOF&&x.pid?` data-a="pfph" data-k="${x.pid}"`:''}>`}).join('')}</div>`};
+/* Turn a photo a quarter turn (deg 90 = right, -90 = left). The markup lines turn with it, so it can still be re-edited. */
+async function rotPhoto(pid,deg){const r=await DB.get('photos',pid);if(!r)return false;
+  const turn=async b=>{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.height;c.height=bm.width;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(bm,-bm.width/2,-bm.height/2);
+    return {b:await new Promise(res=>c.toBlob(res,'image/jpeg',.9)),W:bm.width,H:bm.height}};
+  if(r.orig){const o=await turn(r.orig);r.orig=o.b;r.marks=(r.marks||[]).map(m=>({...m,p:m.p.map(([x,y])=>deg>0?[o.H-y,x]:[y,o.W-x])}))}
+  r.blob=(await turn(r.blob)).b;await DB.put('photos',r);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}return true}
+/* Where a photo lives in this inspection: an item, a section's own photos, a header spot or the cover */
+function pfWhere(pid){const i=S.insp;if(i.cover===pid)return {cover:true};
+  for(const s of i.sections){for(const it of s.items)if((it.photos||[]).includes(pid))return {s,it,list:it.photos};if((s.photos||[]).includes(pid))return {s,it:secPhItem(s),list:s.photos};
+    for(const [,f] of HPK)if(s[f]===pid)return {s,head:f}}return {}}
+async function vProof(){const i=S.insp;let r;PROOF=true;try{r=await pdfHTML(i)}finally{PROOF=false}S.pfHF=r.hf;
+  const fit=localGet('pffit')!=='0';
+  return topbar('Proofread & edit',i.info.address||'','back',`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
+  `<main class="pfmain"><div class="pftools"><span class="pfhint">Tap a photo, comment, item or section heading to change it. Changes save to the inspection, so Word and PDF match.</span>
+   <span class="pfbtns"><button class="btn small" data-a="pftidy" title="Remove empty lines from notes and comments">&#10023; Remove blank lines</button>
+   <button class="btn small${i.split?' primary':''}" data-a="pfsplit" aria-pressed="${!!i.split}" title="Fill the bottom of each page instead of moving a whole item to the next page">${i.split?'&#10003; ':''}Fill pages</button>
+   <button class="btn small" data-a="pfzoom">${fit?'Actual size':'Fit to screen'}</button></span></div>
+   <div class="pfwrap"><div class="pfzoom"><div class="pfsheet" id="pfsheet">${r.html}</div></div><div class="pfwait muted" id="pfwait">Laying out pages…</div></div>
+   <input type="file" id="pf_cam" data-photo="" accept="image/*" capture="environment" hidden><input type="file" id="pf_gal" data-photo="" accept="image/*" multiple hidden></main>`}
+/* Page layout on screen: letter paper, margins .75in top, .7in sides, .85in bottom (same as the PDF). Blocks that don't fit move to the next page. */
+const PFPX={W:816,MT:72,MS:67,MB:82,GAP:22};PFPX.PH=1056-PFPX.MT-PFPX.MB;
+let pfSeq=0;
+async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsheet');if(!sheet)return;const doc=sheet.querySelector('.pdfdoc');if(!doc)return;
+  const zoom=sheet.parentElement;zoom.style.zoom=1;
+  await Promise.all([...sheet.querySelectorAll('img')].map(x=>x.decode().catch(()=>{})));if(n!==pfSeq||!sheet.isConnected)return;
+  const hf=S.pfHF||{head:{l:'',c:'',r:''},foot:{l:'',c:'',r:''}},split=doc.classList.contains('pfsplit'),{MT,MB,GAP,PH}=PFPX;
+  /* Every photo can be tapped (header and cover photos too) */
+  for(const im of sheet.querySelectorAll('img')){const pid=pidOfURL(im.getAttribute('src'));const own=pid&&(pfWhere(pid).it||pfWhere(pid).head||pfWhere(pid).cover);
+    if(own){im.dataset.a='pfph';im.dataset.k=pid}else if(im.dataset.a){delete im.dataset.a;im.title='This picture comes from the template. Change it in Edit templates.'}}
+  for(const sec of sheet.querySelectorAll('section[data-sid]')){const bd=sec.querySelector(':scope > .rband');if(bd){bd.dataset.a='pfsec';bd.dataset.k=sec.dataset.sid}}
+  const hfRow=(o,k)=>['l','c','r'].map(x=>`<span>${esc(o[x]||'').replace(/\n/g,'<br>')}</span>`).join('');
+  const head=`<div class="pfhf pfhead${hf.line&&['l','c','r'].some(k=>(hf.head[k]||'').trim())?' line':''}" style="height:${MT}px;font-size:${hf.sz||8}pt">${hfRow(hf.head)}</div>`;
+  const foot=`<div class="pfhf pffoot" style="height:${MB}px;font-size:${hf.sz||8}pt">${hfRow(hf.foot)}</div>`;
+  const blank=(px,why)=>px>140?`<div class="pfblank" style="flex:1"><span>Blank space${why}</span></div>`:'<div style="flex:1"></div>';
+  const first=document.createElement('div');first.className='pfgap';first.innerHTML=hf.cover?head:`<div class="pfhf" style="height:${MT}px"></div>`;doc.prepend(first);
+  /* The blocks that are kept whole on a page */
+  const A=[];const walk=(el,forced)=>{let f=forced;for(const c of el.children){if(c.classList.contains('pfgap'))continue;
+    const isSec=c.tagName==='SECTION',fb=isSec&&(c.classList.contains('pbreak')||c.classList.contains('pcover'));
+    if(isSec||(c.classList.contains('ritem')&&(split||c.offsetHeight>PH))){walk(c,f||(c.classList.contains('pbreak')?c:null));f=null;continue}
+    A.push({el:c,forced:f});f=null}};walk(doc,null);
+  const top0=()=>sheet.getBoundingClientRect().top,pos=el=>{const r=el.getBoundingClientRect(),t=top0();return [r.top-t,r.bottom-t]};
+  let pageTop=MT,page=1,last=MT;const gaps=[];
+  for(const a of A){if(!a.el.offsetHeight&&!a.el.offsetWidth)continue;let [t,b]=pos(a.el);
+    const brk=a.forced&&t>pageTop+4,over=b>pageTop+PH&&t>pageTop+4;
+    if(brk||over){const rem=Math.max(0,pageTop+PH-t),g=document.createElement('div');g.className='pfgap';
+      const sid=brk&&a.forced.dataset&&a.forced.dataset.sid;
+      g.innerHTML=blank(rem,brk?' (this section starts a new page)':' (the next part is kept whole on the next page)')+foot.replace('pffoot"','pffoot" data-pg="'+page+'"')+
+        `<div class="pfbrk" style="height:${GAP}px">${sid?`<button type="button" class="pfnp" data-a="pfnp" data-k="${sid}">&#10005; Remove this page break</button>`:''}</div>`+head;
+      g.style.height=(rem+MB+GAP+MT)+'px';a.el.before(g);gaps.push(g);page++;[t,b]=pos(a.el);pageTop=t}
+    last=Math.max(last,b)}
+  const end=document.createElement('div');end.className='pfgap';const rem=Math.max(0,pageTop+PH-last);end.style.height=(rem+MB)+'px';end.innerHTML='<div style="flex:1"></div>'+foot.replace('pffoot"','pffoot" data-pg="'+page+'"');doc.append(end);
+  /* Page numbers */
+  const pages=page;for(const f of sheet.querySelectorAll('.pfhf'))f.innerHTML=f.innerHTML.replace(/\{pages\}/g,pages);
+  let hp=1;for(const g of [first,...gaps]){const h=g.querySelector('.pfhead');if(h)h.innerHTML=h.innerHTML.replace(/\{page\}/g,hp);hp++}
+  for(const f of sheet.querySelectorAll('.pffoot[data-pg]'))f.innerHTML=f.innerHTML.replace(/\{page\}/g,f.dataset.pg);
+  pfFit();document.getElementById('pfwait')?.remove();
+  if(S.pfY!=null){scrollTo(0,S.pfY);S.pfY=null}}
+function pfFit(){const z=document.querySelector('.pfzoom'),w=document.querySelector('.pfwrap');if(!z||!w)return;
+  const k=localGet('pffit')==='0'?1:Math.min(1,(w.clientWidth-16)/PFPX.W);z.style.zoom=k}
+addEventListener('resize',()=>{if(S.view==='proof')pfFit()});
+async function pfRedraw(){await saveInsp();S.pfY=scrollY;await render()}
+/* Small sheet that opens from the bottom */
+function pfSheet(html,wire){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="dialog pfdlg" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(o);
+  const close=()=>o.remove();o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))close()});wire(o.firstElementChild,close);return o}
+async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
+  if(a==='pfzoom'){localSet('pffit',localGet('pffit')==='0'?'1':'0');b.textContent=localGet('pffit')==='0'?'Fit to screen':'Actual size';pfFit();return}
+  if(a==='pfsplit'){i.split=!i.split;toast(i.split?'Items can now split across pages, so pages fill up':'Each item is kept whole on one page again');return pfRedraw()}
+  if(a==='pftidy'){let n=0;const t=x=>{const y=String(x||'').replace(/[ \t]+$/gm,'').replace(/\n{2,}/g,'\n').trim();if(y!==String(x||''))n++;return y};
+    for(const s of i.sections)for(const it of s.items){if(it.notes!=null)it.notes=t(it.notes);for(const p of it.picked||[])p.text=t(p.text);const L=(it.picked||[]).length;it.picked=(it.picked||[]).filter(p=>p.text);n+=L-it.picked.length}
+    if(i.notes!=null)i.notes=t(i.notes);toast(n?`Removed blank lines in ${n} place${n===1?'':'s'}`:'No blank lines found');return pfRedraw()}
+  if(a==='pfnp'){const s=i.sections.find(x=>x.id===k);if(!s)return;s.np=false;toast(`${s.name} no longer starts a new page`);return pfRedraw()}
+  if(a==='pfsec'){const s=i.sections.find(x=>x.id===k);if(!s)return;const D=await designOf(i),np=secNP(s,D);
+    pfSheet(`<b>${esc(s.name)}</b><label class="row" style="gap:10px;align-items:center;font-weight:400"><input type="checkbox" data-np ${np?'checked':''} style="width:auto"> Start this section on a new page</label>
+      <div class="muted">Only for this report. The template stays as it is.</div>
+      <label class="btn" for="pf_gal" data-add="sp-${s.id}">+ Add section photos</label>
+      <button type="button" class="btn" data-open>Open this section in the inspection</button><button type="button" class="btn primary" data-x>Done</button>`,(d,close)=>{
+      d.querySelector('[data-np]').onchange=e=>{s.np=e.target.checked;close();pfRedraw()};
+      d.querySelector('[data-add]').onclick=()=>{document.getElementById('pf_gal').dataset.photo='sp-'+s.id;S.pfY=scrollY;close()};
+      d.querySelector('[data-open]').onclick=()=>{close();S.sec=i.sections.indexOf(s);go('sec')}});return}
+  if(a==='pfph'){const W=pfWhere(k),url=await photoURL(k),Z=i.phsz||{},cur=Z[k]||0,inGrid=!!W.list;
+    pfSheet(`<b>Photo${W.it&&W.it.name?': '+esc(W.it.name):W.head?' in the section header':W.cover?' on the cover':''}</b><img src="${url}" alt="" class="pfprev">
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-rot="-90">&#10226; Turn left</button><button type="button" class="btn grow" data-rot="90">Turn right &#10227;</button></div>
+      ${inGrid?`<div class="muted">Size in the report</div><div class="seg pfsz">${PHSZ.map(([v,l])=>`<button type="button" class="${cur===v?'on':''}" data-sz="${v}">${l}</button>`).join('')}</div>
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-mv="-1">&#9664; Move earlier</button><button type="button" class="btn grow" data-mv="1">Move later &#9654;</button></div>`:''}
+      <div class="row" style="gap:8px">${W.it||W.head||W.cover?`<button type="button" class="btn grow" data-mk>&#9998; Mark up</button>`:''}${inGrid?`<button type="button" class="btn grow danger" data-del>Delete photo</button>`:''}</div>
+      <button type="button" class="btn primary" data-x>Done</button>`,(d,close)=>{
+      d.querySelectorAll('[data-rot]').forEach(x=>x.onclick=async()=>{x.disabled=true;await rotPhoto(k,+x.dataset.rot);i.updatedAt=Date.now();d.querySelector('.pfprev').src=await photoURL(k);x.disabled=false;S.pfDirty=1});
+      d.querySelectorAll('[data-sz]').forEach(x=>x.onclick=()=>{const v=+x.dataset.sz;i.phsz={...(i.phsz||{})};if(v)i.phsz[k]=v;else delete i.phsz[k];close();pfRedraw()});
+      d.querySelectorAll('[data-mv]').forEach(x=>x.onclick=()=>{const L=W.list,ix=L.indexOf(k),j=ix+ +x.dataset.mv;if(j<0||j>=L.length){toast(j<0?'Already the first photo':'Already the last photo');return}L.splice(ix,1);L.splice(j,0,k);close();pfRedraw()});
+      const mk=d.querySelector('[data-mk]');if(mk)mk.onclick=async()=>{close();S.pfY=scrollY;await openMarkup(W.it,k)};
+      const del=d.querySelector('[data-del]');if(del)del.onclick=async()=>{close();if(!(await ask('Delete this photo from the inspection?','Delete')))return;W.list.splice(W.list.indexOf(k),1);hpUnlink(k);if(i.phsz)delete i.phsz[k];await DB.del('photos',k);pfRedraw()};
+      d.closest('.overlay').addEventListener('click',e=>{if((e.target===d.parentElement||e.target.closest('[data-x]'))&&S.pfDirty){S.pfDirty=0;pfRedraw()}})});return}
+  if(a==='pfcm'){const [iid,pkid]=k.split(':'),it=findItem(iid),p=it&&(it.picked||[]).find(x=>x.id===pkid);if(!p)return;
+    if(!Array.isArray(REP.labels))await refreshMLbl();const LB=uniLabels();let lab=p.label||'',st=null;
+    pfSheet(`<b>Comment: ${esc(it.name)}</b><textarea rows="${Math.min(10,Math.max(3,Math.ceil(p.text.length/45)))}" style="${styleCSS(p)}" aria-label="Comment text">${esc(p.text)}</textarea>
+      ${LB.length?`<div class="muted">Label (sets the look and whether it goes in the Summary)</div><div class="lbls pflbls">${LB.map(l=>`<button type="button" class="lbl${lab===l.k?' on':''}" style="${styleCSS(l)}" data-lk="${esc(l.k)}">${esc(l.name)}</button>`).join('')}<button type="button" class="lbl${lab?'':' on'}" data-lk="">No label</button></div>`:''}
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-sty>Aa Style</button><button type="button" class="btn grow danger" data-del>Remove from report</button></div>
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save</button></div>`,(d,close)=>{
+      const ta=d.querySelector('textarea');
+      d.querySelectorAll('[data-lk]').forEach(x=>x.onclick=()=>{lab=x.dataset.lk;d.querySelectorAll('[data-lk]').forEach(y=>y.classList.toggle('on',y===x));const l=LB.find(y=>y.k===lab);ta.setAttribute('style',styleCSS(l?sty(l):(st||sty({}))))});
+      d.querySelector('[data-sty]').onclick=async()=>{const r=await styleDialog({...p,...(st||{})},{text:ta.value});if(r){st=sty(r);ta.setAttribute('style',styleCSS(st))}};
+      d.querySelector('[data-del]').onclick=()=>{close();it.picked=it.picked.filter(x=>x.id!==p.id&&x.under!==p.id);pfRedraw()};
+      d.querySelector('[data-ok]').onclick=()=>{const t=ta.value.trim();if(!t){toast('Type the comment, or tap Remove');return}p.text=t;
+        if(lab!==(p.label||'')){const l=LB.find(y=>y.k===lab);if(l){Object.assign(p,sty(l));p.label=l.k}else{Object.assign(p,sty({}));delete p.label}}
+        if(st)Object.assign(p,st);close();pfRedraw()};setTimeout(()=>ta.focus(),50)});return}
+  if(a==='pfit'){const it=findItem(k);if(!it)return;const s=i.sections.find(x=>x.items.includes(it));
+    pfSheet(`<b>${esc((s?s.name+': ':'')+it.name)}</b>
+      <div class="row" style="gap:8px"><label class="btn grow" for="pf_cam" data-add>&#128247; Take photo</label><label class="btn grow" for="pf_gal" data-add>+ Add photos</label></div>
+      <label class="f">Add a comment<textarea rows="3" data-new placeholder="Type a comment to add to this item"></textarea></label>
+      <label class="f">Notes<textarea rows="3" data-notes>${esc(it.notes||'')}</textarea></label>
+      <button type="button" class="btn" data-open>Open this item in the inspection</button>
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save</button></div>`,(d,close)=>{
+      d.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{document.getElementById('pf_cam').dataset.photo=it.id;document.getElementById('pf_gal').dataset.photo=it.id;S.pfY=scrollY;close()});
+      d.querySelector('[data-open]').onclick=()=>{close();S.sec=i.sections.indexOf(s);go('sec')};
+      d.querySelector('[data-ok]').onclick=()=>{const t=d.querySelector('[data-new]').value.trim();if(t){it.picked=it.picked||[];it.picked.push({id:uid(),text:t,...sty({})})}
+        it.notes=d.querySelector('[data-notes]').value;close();pfRedraw()}});return}}
 /* ---------- Photo markup: arrows, circles, boxes, freehand ---------- */
 async function openMarkup(it,pid){
   const rec=await DB.get('photos',pid);if(!rec)return;
@@ -6911,6 +7050,15 @@ async function exportWord(insp){
     const rows=[];for(let k=0;k<list.length;k+=2){const a=list[k],b=list[k+1]||['',''];rows.push(new TableRow({cantSplit:true,children:[L(a[0],22),V(a[1],28),L(b[0],22),V(b[1],28)]}))}
     return new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},rows})};
   const photoGrid=async(ids,captions,per=PH.per,pw=PH.w,phh=PH.h)=>{const cells=[];const cw=Math.floor(100/per);
+    /* Photo sizes picked in Proofread & edit (insp.phsz, in sixths of the page width) */
+    const ZS=D._phsz||{};if(per>=1&&per<=3&&ids.some(p=>ZS[p])){const d=6/per,PW={1:95,2:200,3:300,4:400,5:480,6:600},rows=[];let row=[],used=0;
+      const pad=()=>{if(!row.length)return;if(used<6)row.push(new TableCell({columnSpan:6-used,width:{size:Math.round((6-used)*100/6),type:WidthType.PERCENTAGE},children:[new Paragraph('')]}));rows.push(new TableRow({cantSplit:true,children:row}));row=[];used=0};
+      for(const [n,pid] of ids.entries()){const ph=await DB.get('photos',pid);if(!ph)continue;const k=Math.min(6,ZS[pid]||d);if(used+k>6)pad();
+        const kids=[new Paragraph({alignment:AlignmentType.CENTER,children:[await fit(ph.blob,PW[k],Math.round(PW[k]*(k>=6?.78:.8)))]})];
+        if(captions&&captions[n])kids.push(new Paragraph({spacing:{before:60},children:[new TextRun({text:captions[n],italics:true,size:Z(18),color:MUTED})]}));
+        row.push(new TableCell({...(k>1?{columnSpan:k}:{}),width:{size:Math.round(k*100/6),type:WidthType.PERCENTAGE},margins:{top:80,bottom:80,left:60,right:60},children:kids}));used+=k}
+      pad();if(!rows.length)return [];
+      return [new Table({width:{size:100,type:WidthType.PERCENTAGE},columnWidths:[1,1,1,1,1,1].map(()=>1700),borders:NOB,rows}),new Paragraph({spacing:{after:120},children:[]})]}
     for(const [n,pid] of ids.entries()){const ph=await DB.get('photos',pid);if(!ph)continue;
       const kids=[new Paragraph({alignment:AlignmentType.CENTER,children:[await fit(ph.blob,pw,phh)]})];
       if(captions&&captions[n])kids.push(new Paragraph({spacing:{before:60},children:[new TextRun({text:captions[n],italics:true,size:Z(18),color:MUTED})]}));
@@ -7183,11 +7331,11 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   const agreeH=async()=>insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach?`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`:'';
   const runH=async k=>k==='overview'?await ovH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
   const FP=flowPlan(insp,D);for(const k of FP.start)h+=await runH(k);
-  for(const [six,s] of insp.sections.entries()){h+=`<section class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH();
+  for(const [six,s] of insp.sections.entries()){h+=`<section data-sid="${s.id}" class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH();
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
-  return {html:`<div class="paper pdfdoc" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||'',hf:D.coverOn?hfResolved(D,inf):{...hfResolved(D,inf),cover:true}}}
+  return {html:`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||'',hf:D.coverOn?hfResolved(D,inf):{...hfResolved(D,inf),cover:true}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
@@ -7771,6 +7919,8 @@ $app.addEventListener('click',async e=>{
   case 'mfdone':delete S.insp.mergeFlags;await saveInsp();await rerender();toast('Marked as checked');break;
   case 'info':go('info');break;
   case 'report':go('report');break;
+  case 'proof':await saveInsp();S.pfY=null;go('proof');break;
+  case 'pfph':case 'pfcm':case 'pfit':case 'pfsec':case 'pfnp':case 'pfsplit':case 'pftidy':case 'pfzoom':await pfAct(a,b);break;
   case 'iclsel':{const x=(S.clm||[])[+b.dataset.ix];if(!x)break;
     for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
     if(S.view==='info')saveInspSoon();const el=document.getElementById('clsugg');if(el)el.innerHTML='';toast('Filled in '+x.name);break}
