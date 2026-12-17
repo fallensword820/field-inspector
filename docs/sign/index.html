@@ -27,12 +27,13 @@ label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color
   if(!/^[A-Za-z0-9]{20,64}$/.test(T)||!/^[A-Za-z0-9_-]{20,120}$/.test(S)){msg('Link not complete','This signing link is missing a part. Please open it again from the email, or contact your inspector.');return}
   function api(body){return fetch('https://script.google.com/macros/s/'+S+'/exec',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)})
     .then(function(r){return r.json()}).then(function(j){if(j.error)throw Object.assign(new Error(j.error),{server:true});return j})}
-  function done(d){msg('Signed. Thank you!',(d.name?d.name+' signed the agreement'+(d.address?' for '+d.address:'')+(d.at?' on '+d.at:'')+'. ':'')+'A copy of the signed agreement is on its way to your email.')}
+  function done(d){msg('Signed. Thank you!',(d.name?d.name+' signed the agreement'+(d.address?' for '+d.address:'')+(d.at?' on '+d.at:'')+'. ':'')+(d.nomail?'Your signature is saved. We could not email your copy just now; your inspector will send it to you.':'A copy of the signed agreement is on its way to your email.'))}
   function load(){m.innerHTML='<div class="card"><p class="muted">Loading your agreement…</p></div>';
     api({action:'view',token:T}).then(show,function(e){
       if(e.server)msg('Link not found','This signing link is not valid any more. Please contact your inspector.');
       else msg('Could not load the agreement','Please check that you have internet, then try again.',true)})}
   function show(d){if(d.signed){done({name:d.signed.name,at:d.signed.at,address:d.address});return}
+    if(d.closed){msg(d.company||'Inspection agreement',d.closed);return}
     document.title='Inspection agreement'+(d.company?' · '+d.company:'');
     m.innerHTML='<div class="card"><h1>'+esc(d.company||'Inspection agreement')+'</h1><div class="muted">'+esc(d.address)+(d.date?' &middot; '+esc(d.date):'')+'</div></div>'+
       '<div class="card">'+paras(d.text)+'</div>'+
@@ -53,7 +54,7 @@ label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color
       if(!n){er.textContent='Please type your name.';return}if(!ink){er.textContent='Please sign in the box.';return}if(!document.getElementById('ok').checked){er.textContent='Please tick the box to agree.';return}
       var o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;var ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,o.width,o.height);ox.drawImage(cv,0,0);
       b.disabled=true;b.textContent='Saving…';er.textContent='';
-      api({action:'sign',token:T,name:n,sig:o.toDataURL('image/png')}).then(function(){done({name:n,address:d.address})},function(e){
+      api({action:'sign',token:T,name:n,sig:o.toDataURL('image/png'),consent:document.getElementById('ok').checked}).then(function(r){done({name:n,address:d.address,nomail:r&&r.result==='nomail'})},function(e){
         b.disabled=false;b.textContent='Sign agreement';er.textContent=e.server?e.message:'Could not save. Please check that you have internet and try again.'})}}
   load();
 })();
