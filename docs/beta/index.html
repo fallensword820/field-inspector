@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 5:01 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 5:08 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -313,6 +313,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pfhead{align-items:end;padding-bottom:14px}.pfhead.line{background:linear-gradient(#d5dbe2,#d5dbe2) 67px calc(100% - 11px)/calc(100% - 134px) 1px no-repeat}.pffoot{align-items:start;padding-top:14px}
 .pfbrk{background:#b9c0c9;display:flex;align-items:center;justify-content:center}.pfnp{font-size:12px;padding:2px 10px;border-radius:12px;background:#fff;border:1px solid #8a96a3;color:#b3261e;min-height:0}
 .pfblank{margin:4px 67px;border:1.5px dashed #e0b84a;background:repeating-linear-gradient(45deg,#fffaf0,#fffaf0 8px,#fff3d6 8px,#fff3d6 16px);display:flex;align-items:center;justify-content:center;color:#8a6a00;font:600 12px system-ui,sans-serif;text-align:center;padding:4px}
+.pfsheet mark.pfbad,.pfbad{background:none;color:inherit;text-decoration:underline wavy #d0021b;text-decoration-thickness:1.5px;text-underline-offset:2px;cursor:pointer}.pfsheet mark.pfcur{background:#ffe08a}
+.pfspbar{position:fixed;bottom:0;left:0;right:0;z-index:50;box-shadow:0 -2px 8px rgba(0,0,0,.15);border-top:1px solid #e0b84a;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fff4d6;border-bottom:1px solid #e0b84a;padding:6px 12px;font-size:14px;color:#5a4300}.pfsugs{display:flex;flex-wrap:wrap;gap:6px}.pfsugs .btn{flex:1 1 30%}
 .pfwait{position:absolute;top:20px;left:0;right:0;text-align:center}
 .pfdlg{max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.pfprev{max-width:100%;max-height:38vh;object-fit:contain;align-self:center;border-radius:6px;background:#eee}.pfsz{flex-wrap:wrap}.pflbls{display:flex;flex-wrap:wrap;gap:6px}.pflbls .lbl{flex:1 1 40%}
 @media print{.pfmain{display:none}}
@@ -1809,7 +1811,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.541 test","t":1797544910270};
+const APP_BUILD={"v":"1.543 test","t":1797545324914};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -6827,6 +6829,34 @@ async function openCamera(it){
       if(shots.length){await saveInsp();await rerender();toast(`${shots.length} photo${shots.length>1?'s':''} added`)}}
   });
 }
+/* Spell check for Proofread & edit (Jacob 2026-12-17). Works offline: Hunspell en_US dictionary + Typo.js in vendor/spell, saved with the app.
+   Words added to the dictionary are kept in Report settings (REP.spellWords) so every device knows them. */
+const SPELL_TRADE='GFCI GFCIs AFCI AFCIs HVAC PEX CSST TPR OSB PVC ABS CPVC soffit soffits fascia fascias efflorescence downspout downspouts underlayment flashings drip-edge sheathing joist joists rafter rafters truss trusses subfloor crawlspace crawlspaces sump backflow backdraft backdrafting bonding breaker breakers busbar neutrals unbonded overfused undersized oversized polybutylene galvanized kickout weatherstripping caulking caulked uncaulked grout regrout spalling spalled delaminated delamination wainscoting baluster balusters newel handrail handrails guardrail guardrails stairwell egress radon mildew microbial condensate evaporator furnace flue flues chimney chimneys creosote damper firebox hearth lintel lintels mortar tuckpointing parging rebar footings footer footers sill sills grading regrade downslope upslope septic leach dryer vent vents rangehood dishwasher disposal anti-tip unvented vented wye tee trap traps S-trap P-trap ductwork plenum thermocouple igniter inducer heat-exchanger refrigerant condenser AC A/C kW BTU BTUs amp amps amperage receptacle receptacles wirenut wirenuts romex Romex knob-and-tube aluminum shingles shingle reroof granule granules hail drywall sheetrock Sheetrock ok OK countertop countertops backsplash walkway walkways'.split(' ');
+const SPELL={T:null,p:null,ign:new Set(),
+  load(){if(this.T)return Promise.resolve(this.T);if(this.p)return this.p;
+    this.p=(async()=>{if(!window.Typo)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='vendor/spell/typo.js';sc.onload=res;sc.onerror=()=>{sc.remove();rej(new Error('The spelling dictionary is not on this device yet. Open the app once with signal.'))};document.head.appendChild(sc)});
+      const g=async f=>{const r=await fetch('vendor/spell/'+f);if(!r.ok)throw new Error('The spelling dictionary is not on this device yet. Open the app once with signal.');return r.text()};
+      const [aff,dic]=await Promise.all([g('en_US.aff'),g('en_US.dic')]);this.T=new Typo('en_US',aff,dic);return this.T})();
+    this.p.catch(()=>{this.p=null});return this.p},
+  mine(){return new Set([...SPELL_TRADE,...(REP.spellWords||[])].map(w=>w.toLowerCase()))},
+  ok(w,M){if(w.length<2||/\d/.test(w)||/^[A-Z0-9\/&-]+$/.test(w))return true;const b=w.replace(/['’]s$/i,'').replace(/’/g,"'"),l=b.toLowerCase();
+    if(M.has(l)||this.ign.has(l))return true;if(b.includes('-'))return b.split('-').every(x=>!x||this.ok(x,M));return this.T.check(b)||this.T.check(l)},
+  async add(w){REP.spellWords=[...new Set([...(REP.spellWords||[]),w])];await saveRepNow()}};
+const SPELL_RE=/[A-Za-z][A-Za-z'’\-]*[A-Za-z]|[A-Za-z]/g;
+/* Mark misspelled words in the comments and notes of the laid-out report */
+async function pfSpellMark(sheet){let T;try{T=await SPELL.load()}catch(e){toast(e.message);return -1}if(!sheet.isConnected)return -1;const M=SPELL.mine();let n=0;
+  const els=[...sheet.querySelectorAll('[data-a="pfcm"],[data-a="pfit"]:not(.rhead)')];
+  for(const el of els){const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];while(tw.nextNode()){const t=tw.currentNode;if(t.parentElement.closest('[data-a]')===el)nodes.push(t)}
+    for(const t of nodes){const s=t.data;let m,last=0,frag=null;SPELL_RE.lastIndex=0;
+      while((m=SPELL_RE.exec(s))){const w=m[0].replace(/^['’\-]+|['’\-]+$/g,'');if(SPELL.ok(w,M))continue;frag=frag||document.createDocumentFragment();
+        frag.append(s.slice(last,m.index));const mk=document.createElement('mark');mk.className='pfbad';mk.dataset.a='pfsp';mk.dataset.k=el.dataset.a+'|'+el.dataset.k;mk.dataset.w=w;mk.textContent=m[0];frag.append(mk);last=m.index+m[0].length;n++}
+      if(frag){frag.append(s.slice(last));t.replaceWith(frag)}}}
+  return n}
+/* Replace a word in one comment or notes box, or everywhere in the inspection */
+function spReplace(txt,w,r){return String(txt||'').replace(new RegExp('(^|[^A-Za-z\'’])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z])','g'),(x,a)=>a+r)}
+function spFields(k){const [a,id]=k.split('|');if(a==='pfcm'){const [iid,pid]=id.split(':'),it=findItem(iid),p=it&&(it.picked||[]).find(x=>x.id===pid);return p?[[p,'text']]:[]}
+  const it=findItem(id);return it?[[it,'notes']]:[]}
+function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of s.items){for(const p of it.picked||[])L.push([p,'text']);if(it.notes)L.push([it,'notes'])}if(S.insp.notes)L.push([S.insp,'notes']);return L}
 /* ---------- Proofread & edit (Jacob 2026-12-17): the report laid out in letter-size pages like the PDF, and every part can be tapped and changed.
    Changes go into the inspection itself (photo turned, sizes in insp.phsz, comment text/labels, section page breaks s.np, insp.split),
    so the Word report, the PDF and View report all match what is shown here. ---------- */
@@ -6854,7 +6884,9 @@ async function vProof(){const i=S.insp;let r;PROOF=true;try{r=await pdfHTML(i)}f
   `<main class="pfmain"><div class="pftools"><span class="pfhint">Tap a photo, comment, item or section heading to change it. Changes save to the inspection, so Word and PDF match.</span>
    <span class="pfbtns"><button class="btn small" data-a="pftidy" title="Remove empty lines from notes and comments">&#10023; Remove blank lines</button>
    <button class="btn small${i.split?' primary':''}" data-a="pfsplit" aria-pressed="${!!i.split}" title="Fill the bottom of each page instead of moving a whole item to the next page">${i.split?'&#10003; ':''}Fill pages</button>
+   <button class="btn small${S.pfSpell?' primary':''}" data-a="pfspell" aria-pressed="${!!S.pfSpell}">${S.pfSpell?'&#10003; ':''}abc Spell check</button>
    <button class="btn small" data-a="pfzoom">${fit?'Actual size':'Fit to screen'}</button></span></div>
+   ${S.pfSpell?`<div class="pfspbar" id="pfspbar"><span id="pfspn">Checking spelling…</span><button class="btn small" data-a="pfspnext">Next &#9660;</button></div>`:''}
    <div class="pfwrap"><div class="pfzoom"><div class="pfsheet" id="pfsheet">${r.html}</div></div><div class="pfwait muted" id="pfwait">Laying out pages…</div></div>
    <input type="file" id="pf_cam" data-photo="" accept="image/*" capture="environment" hidden><input type="file" id="pf_gal" data-photo="" accept="image/*" multiple hidden></main>`}
 /* Page layout on screen: letter paper, margins .75in top, .7in sides, .85in bottom (same as the PDF). Blocks that don't fit move to the next page. */
@@ -6894,6 +6926,7 @@ async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsh
   let hp=1;for(const g of [first,...gaps]){const h=g.querySelector('.pfhead');if(h)h.innerHTML=h.innerHTML.replace(/\{page\}/g,hp);hp++}
   for(const f of sheet.querySelectorAll('.pffoot[data-pg]'))f.innerHTML=f.innerHTML.replace(/\{page\}/g,f.dataset.pg);
   pfFit();document.getElementById('pfwait')?.remove();
+  if(S.pfSpell){const c=await pfSpellMark(sheet),el=document.getElementById('pfspn');if(el&&n===pfSeq)el.textContent=c<0?'Spell check could not start':c?`${c} word${c===1?'':'s'} to check. Tap a red word to fix it.`:'No spelling mistakes found.'}
   if(S.pfY!=null){scrollTo(0,S.pfY);S.pfY=null}}
 function pfFit(){const z=document.querySelector('.pfzoom'),w=document.querySelector('.pfwrap');if(!z||!w)return;
   const k=localGet('pffit')==='0'?1:Math.min(1,(w.clientWidth-16)/PFPX.W);z.style.zoom=k}
@@ -6904,6 +6937,23 @@ function pfSheet(html,wire){const o=document.createElement('div');o.className='o
   const close=()=>o.remove();o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))close()});wire(o.firstElementChild,close);return o}
 async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
   if(a==='pfzoom'){localSet('pffit',localGet('pffit')==='0'?'1':'0');b.textContent=localGet('pffit')==='0'?'Fit to screen':'Actual size';pfFit();return}
+  if(a==='pfspell'){S.pfSpell=!S.pfSpell;S.pfSpI=0;return pfRedraw()}
+  if(a==='pfspnext'){const L=[...document.querySelectorAll('mark.pfbad')];if(!L.length){toast('No words left to check');return}const y=scrollY+120;const nx=L.find(x=>x.getBoundingClientRect().top+scrollY>y+4)||L[0];
+    window.scrollTo({top:nx.getBoundingClientRect().top+scrollY-160,behavior:'smooth'});nx.classList.add('pfcur');setTimeout(()=>nx.classList.remove('pfcur'),1500);return}
+  if(a==='pfsp'){const w=b.dataset.w,F=spFields(k);
+    pfSheet(`<b>Spelling: <span class="pfbad" style="font-size:1.1em">${esc(w)}</span></b><div class="muted" data-sg>Finding suggestions…</div><div class="pfsugs" data-sl></div>
+      <label class="f">Or type the right spelling<input type="text" data-own value="${esc(w)}" autocapitalize="off" spellcheck="true"></label>
+      <label class="row" style="gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-all checked style="width:auto"> Fix it everywhere in this report</label>
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-addw>+ Add to dictionary</button><button type="button" class="btn grow" data-ign>Ignore</button></div>
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Fix</button></div>`,(d,close)=>{
+      const fix=r=>{if(!r||r===w)return;const L=d.querySelector('[data-all]').checked?spAllFields():F;let c=0;for(const [o,f] of L){const v=spReplace(o[f],w,r);if(v!==o[f]){o[f]=v;c++}}close();toast(`Changed in ${c} place${c===1?'':'s'}`);pfRedraw()};
+      const own=d.querySelector('[data-own]');
+      setTimeout(()=>{let sg=[];try{sg=SPELL.T?SPELL.T.suggest(w,6):[]}catch(e){}d.querySelector('[data-sg]').textContent=sg.length?'Tap the right word:':'No suggestions. Type the right spelling below.';
+        d.querySelector('[data-sl]').innerHTML=sg.map(x=>`<button type="button" class="btn" data-sug="${esc(x)}">${esc(x)}</button>`).join('');
+        d.querySelectorAll('[data-sug]').forEach(x=>x.onclick=()=>fix(x.dataset.sug))},30);
+      d.querySelector('[data-ok]').onclick=()=>fix(own.value.trim());
+      d.querySelector('[data-addw]').onclick=async()=>{close();await SPELL.add(w);toast(`"${w}" added to the dictionary on every device`);pfRedraw()};
+      d.querySelector('[data-ign]').onclick=()=>{close();SPELL.ign.add(w.toLowerCase().replace(/['’]s$/,''));pfRedraw()}});return}
   if(a==='pfsplit'){i.split=!i.split;toast(i.split?'Items can now split across pages, so pages fill up':'Each item is kept whole on one page again');return pfRedraw()}
   if(a==='pftidy'){let n=0;const t=x=>{const y=String(x||'').replace(/[ \t]+$/gm,'').replace(/\n{2,}/g,'\n').trim();if(y!==String(x||''))n++;return y};
     for(const s of i.sections)for(const it of s.items){if(it.notes!=null)it.notes=t(it.notes);for(const p of it.picked||[])p.text=t(p.text);const L=(it.picked||[]).length;it.picked=(it.picked||[]).filter(p=>p.text);n+=L-it.picked.length}
@@ -7926,7 +7976,7 @@ $app.addEventListener('click',async e=>{
   case 'info':go('info');break;
   case 'report':go('report');break;
   case 'proof':await saveInsp();S.pfY=null;go('proof');break;
-  case 'pfph':case 'pfcm':case 'pfit':case 'pfsec':case 'pfnp':case 'pfsplit':case 'pftidy':case 'pfzoom':await pfAct(a,b);break;
+  case 'pfph':case 'pfcm':case 'pfit':case 'pfsec':case 'pfnp':case 'pfsplit':case 'pftidy':case 'pfzoom':case 'pfspell':case 'pfsp':case 'pfspnext':await pfAct(a,b);break;
   case 'iclsel':{const x=(S.clm||[])[+b.dataset.ix];if(!x)break;
     for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
     if(S.view==='info')saveInspSoon();const el=document.getElementById('clsugg');if(el)el.innerHTML='';toast('Filled in '+x.name);break}
