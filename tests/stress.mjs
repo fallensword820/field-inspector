@@ -120,7 +120,7 @@ async function GEN(o){const t0=performance.now(),D=864e5,NOW=Date.now();let seed
     for(let q=0;q<o.photos;q++){const pid='sim-ph-'+k+'-'+q,blob=full?FULL[q%6]:SMALL[q%6];pids.push(pid);await add('photos',{id:pid,blob,inspectionId:id,...stamp(t+q)});nPh++;
       const bad=items.filter(x=>x.rating==='D'||x.rating==='M'),it=bad.length&&q<bad.length*2?bad[q%bad.length]:items[Math.floor(rnd()*items.length)];(it.photos=it.photos||[]).push(pid)}
     const insp={id,dev:devId(),owner:INS[ii][0],templateName:t2.name,jobId:job.id,cover:pids[0],info,library:JSON.parse(JSON.stringify(t2.sections)),sections,notes:'Fake inspection for the stress test.',createdAt:t,updatedAt:t+3600e3,...stamp(t+3600e3)};
-    const sz=JSON.stringify(insp).length;inspBytes+=sz;if(sz>maxIns){maxIns=sz;biggest=id}if(full&&!recent)recent=id;if(!recent&&!full&&age<60)recent=id;nIns++;await add('inspections',insp)}
+    const sz=JSON.stringify(insp).length;inspBytes+=sz;if(sz>maxIns){maxIns=sz;biggest=id}if(full||(!recent&&age<60))recent=id;nIns++;await add('inspections',insp)}
   /* quotes (about 60% of the month's volume, half booked), expenses (25 a month) */
   for(let k=0;k<Math.round(total*.6);k++){const t=NOW-span+k*span/(total*.6),cl=pk(clients),ag=pk(agents),services=[SV('svc-home'),...(rnd()<.4?[SV('svc-radon')]:[])],st=rnd()<.5?'booked':rnd()<.6?'lost':'open';
     await add('quotes',{id:'sim-q-'+k,kind:'quote',no:'Q-'+(5000+k),address:(200+k)+' '+pk(STREETS),city:pk(CITIES),yearBuilt:1980,sqft:2000,miles:'',travelManual:'',priceManual:'',client:{name:cl.name,phone:cl.phone,email:cl.email},clientId:cl.id,
