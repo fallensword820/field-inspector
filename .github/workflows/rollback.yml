@@ -1,0 +1,65 @@
+# "Roll back live app": puts the previous live version back (or the version you type, e.g. 1.458).
+# Only the live app changes; the test version (/beta/) and everyone's data are not touched.
+# Phones and PCs get it the usual way: the app shows "Update now".
+# Run it from GitHub: Actions > Roll back live app > Run workflow.
+name: Roll back live app
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to go back to, e.g. 1.458. Leave empty for the one before the current live version.'
+        required: false
+        default: ''
+permissions:
+  contents: write
+  id-token: write
+concurrency: firebase-hosting
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Put the older live version back
+        id: pick
+        env:
+          WANT: ${{ inputs.version }}
+        run: |
+          set -e
+          ver(){ git show "$1:docs/index.html" | grep -o '{"v":"1\.[0-9]*"' | head -1 | grep -o '1\.[0-9]*'; }
+          cur=$(ver HEAD)
+          target=''
+          for c in $(git log --first-parent --format=%H -- docs/index.html); do
+            v=$(ver "$c" || true)
+            [ -z "$v" ] && continue
+            if [ -n "$WANT" ]; then [ "$v" = "$WANT" ] && { target=$c; break; }
+            elif [ "$v" != "$cur" ]; then target=$c; break; fi
+          done
+          [ -z "$target" ] && { echo "::error::Version ${WANT:-before $cur} not found"; exit 1; }
+          tv=$(ver "$target")
+          echo "Live now: $cur. Going back to: $tv ($target)"
+          cp -r docs/beta /tmp/beta
+          git rm -rq docs
+          git checkout "$target" -- docs
+          rm -rf docs/beta && cp -r /tmp/beta docs/beta
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898299+github-actions[bot]@users.noreply.github.com'
+          git add -A docs
+          git commit -m "Roll back live app from $cur to $tv"
+          git push origin HEAD:main
+          echo "summary=Live app rolled back from $cur to $tv" >> "$GITHUB_OUTPUT"
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/517101212970/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-deploy@fieldinspector-daa5b.iam.gserviceaccount.com
+          token_format: access_token
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/firebase-deploy.mjs
+        env:
+          GOOGLE_TOKEN: ${{ steps.auth.outputs.access_token }}
+      - run: echo "### ${{ steps.pick.outputs.summary }}" >> "$GITHUB_STEP_SUMMARY"
