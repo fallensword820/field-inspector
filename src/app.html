@@ -1051,21 +1051,71 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   run(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const req=fn(t.objectStore(store));t.oncomplete=()=>res(req?req.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   async all(s){if(!this.db)return [...this.mem[s].values()];
     /* Photo stamps (_pm-<id>) live in settings but are left out here; PHM reads them */
-    if(s==='settings')return new Promise((res,rej)=>{const t=this.db.transaction('settings','readonly'),o=t.objectStore('settings');const a=o.getAll(IDBKeyRange.upperBound('_pm-',true)),b=o.getAll(IDBKeyRange.lowerBound('_pm-\uffff',true));t.oncomplete=()=>res([...a.result,...b.result]);t.onerror=()=>rej(t.error)});
-    return this.run(s,'readonly',o=>o.getAll())},
-  async get(s,id){if(!this.db)return this.mem[s].get(id);return this.run(s,'readonly',o=>o.get(id))},
+    /* Inspection list rows (_ih-) and shared template copies (_lib-) are left out too (IH and LIB read them) */
+    if(s==='settings')return new Promise((res,rej)=>{const t=this.db.transaction('settings','readonly'),o=t.objectStore('settings'),q=[];let lo=null;
+      for(const p of ['_ih-','_lib-','_pm-']){q.push(o.getAll(lo===null?IDBKeyRange.upperBound(p,true):IDBKeyRange.bound(lo,p,true,true)));lo=p+'\uffff'}q.push(o.getAll(IDBKeyRange.lowerBound(lo,true)));
+      t.oncomplete=()=>res(Promise.all(q.flatMap(x=>x.result).map(v=>LIB.fillSet(v))));t.onerror=()=>rej(t.error)});
+    const a=await this.run(s,'readonly',o=>o.getAll());if(s==='inspections')for(const v of a)await LIB.fill(v);return a},
+  async get(s,id){if(!this.db)return this.mem[s].get(id);const v=await this.run(s,'readonly',o=>o.get(id));
+    return s==='inspections'?LIB.fill(v):s==='settings'?LIB.fillSet(v):v},
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   async put(s,v,keep){if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
     if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();v._by=byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
     /* A failed save is never silent: a red bar says so (SAVEERR) */
-    try{const r=s==='photos'?await PHM.put(v):await this.run(s,'readwrite',o=>o.put(v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
+    try{const r=s==='photos'?await PHM.put(v):s==='inspections'?await IH.put(await LIB.strip(v)):await this.run(s,'readwrite',o=>o.put(s==='settings'?LIB.stripSet(v):v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
   /* Deletes leave a tombstone so the delete reaches your other devices.
      bin (default: on for your own deletes) keeps a copy in Recently deleted for 30 days (BIN). */
   async del(s,id,keep,bin){if(bin===undefined)bin=!keep;
     if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,bin==='me'?'':keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
     if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
-    if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);return this.run(s,'readwrite',o=>o.delete(id))}
+    if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);if(s==='inspections')return IH.del(id);return this.run(s,'readwrite',o=>o.delete(id))}
+};
+/* ---------- Stress-test fix 6: each template copy is stored once ----------
+   Every inspection keeps a copy of the template it was started from (library). Many inspections share the same copy, so it is
+   stored once (settings _lib-<fingerprint>) and the inspection keeps only libRef. Reading an inspection gives it back as
+   library (made on first use, a fresh copy each time, so changing one inspection's copy never changes another's).
+   Google Drive files and backup files still hold the full copy, so older app versions read them as before. */
+const LIB={cache:new Map(),
+  fp(j){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<j.length;i++){const c=j.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+    return (h2>>>0).toString(36)+(h1>>>0).toString(36)+'-'+j.length.toString(36)},
+  /* the record as stored: library replaced by libRef (the caller's object is not changed) */
+  async strip(v){if(!v||!DB.db||!Array.isArray(v.library)||!v.library.length)return v;const j=JSON.stringify(v.library),h=this.fp(j);
+    if(!this.cache.has(h)){const k='_lib-'+h;if(!(await DB.run('settings','readonly',o=>o.getKey(k))))await DB.run('settings','readwrite',o=>o.put({id:k,j}));this.cache.set(h,j)}
+    const o={...v};delete o.library;o.libRef=h;return o},
+  stripNow(v){if(!v||!Array.isArray(v.library)||!v.library.length)return v;const j=JSON.stringify(v.library),h=this.fp(j);if(!this.cache.has(h))return v;const o={...v};delete o.library;o.libRef=h;return o},
+  async fill(v){if(!v||!v.libRef||Object.getOwnPropertyDescriptor(v,'library'))return v;const h=v.libRef;
+    if(!this.cache.has(h)){const r=await DB.run('settings','readonly',o=>o.get('_lib-'+h));this.cache.set(h,r&&r.j||'[]')}
+    const j=this.cache.get(h);let c=null;delete v.libRef;
+    Object.defineProperty(v,'library',{configurable:true,enumerable:true,get(){if(c===null)c=JSON.parse(j);return c},set(x){c=x}});return v},
+  /* settings records that hold inspections: sync base copies (_ib-) and restore points (_snap-) */
+  async fillSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)await this.fill(v.d);else if(id.startsWith('_snap-')&&Array.isArray(v.inspections))for(const i of v.inspections)await this.fill(i);return v},
+  stripSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)return {...v,d:this.stripNow(v.d)};if(id.startsWith('_snap-')&&Array.isArray(v.inspections))return {...v,inspections:v.inspections.map(i=>this.stripNow(i))};return v},
+  /* once per device: older inspections are stored the new, smaller way (in the background, a few at a time) */
+  async compact(){if(!DB.db||localGet('libv1'))return;try{const keys=await DB.run('inspections','readonly',o=>o.getAllKeys());
+    for(const k of keys){const r=await DB.run('inspections','readonly',o=>o.get(k));if(r&&Array.isArray(r.library)&&r.library.length){await IH.put(await this.strip(r))}
+      const b=await DB.run('settings','readonly',o=>o.get('_ib-'+k));if(b&&b.d&&Array.isArray(b.d.library)&&b.d.library.length){await this.strip(b.d);await DB.run('settings','readwrite',o=>o.put(this.stripSet(b)))}
+      await new Promise(r=>setTimeout(r,5))}
+    localSet('libv1','1')}catch(e){console.warn('compact inspections',e)}}};
+/* ---------- Stress-test fix 3: a small row per inspection (settings _ih-<id>) for Home, search and checks ----------
+   Written in the same step as the inspection, so the list never has to read every full inspection. */
+const IH={
+  rec(i){const f=i.info||{};let st={pct:0,done:0,total:0,D:0};try{const x=stats(i);st={pct:x.pct,done:x.done,total:x.total,D:x.c.D||0}}catch(e){st.bad=1}
+    return {id:'_ih-'+i.id,p:i.id,info:{address:f.address||'',city:f.city||'',client:f.client||'',date:f.date||''},updatedAt:i.updatedAt||0,_u:i._u||0,example:i.example?1:0,conflictOf:i.conflictOf||'',owner:i.owner||'',who:f.inspector||'',
+      ho:i.handoff&&i.handoff.state==='out'?1:0,st,q:[...Object.values(f).filter(v=>typeof v==='string'),fmtDate(f.date||''),i.templateName||'',i.notes||''].join(' ').slice(0,3000)}},
+  tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['inspections','settings'],'readwrite');const r=fn(t.objectStore('inspections'),t.objectStore('settings'));t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  put(v){const r=this.rec(v);return this.tx((p,m)=>{m.put(r);return p.put(v)}).then(x=>{this.mem=null;return x})},
+  del(id){return this.tx((p,m)=>{m.delete('_ih-'+id);return p.delete(id)}).then(x=>{this.mem=null;return x})},
+  mem:null,
+  /* Every row, newest change first; rebuilt from the inspections once if the counts differ (first run after the update, or after a restore) */
+  async all(){if(!DB.db)return (await DB.all('inspections')).map(i=>({...this.rec(i),id:i.id}));if(this.mem&&Date.now()-this.memT<20000)return this.mem;const R=IDBKeyRange.bound('_ih-','_ih-\uffff');
+    const [n,m]=await new Promise((res,rej)=>{const t=DB.db.transaction(['inspections','settings'],'readonly');const a=t.objectStore('inspections').count(),b=t.objectStore('settings').count(R);t.oncomplete=()=>res([a.result,b.result]);t.onerror=()=>rej(t.error)});
+    if(n!==m)await this.rebuild();
+    const rows=await DB.run('settings','readonly',o=>o.getAll(R));this.memT=Date.now();return this.mem=rows.map(r=>({...r,id:r.p})).sort((a,b)=>b.updatedAt-a.updatedAt)},
+  async rebuild(){const keys=new Set((await DB.run('inspections','readonly',o=>o.getAllKeys())).map(String));
+    for(const k of await DB.run('settings','readonly',o=>o.getAllKeys(IDBKeyRange.bound('_ih-','_ih-\uffff'))))if(!keys.has(String(k).slice(4)))await DB.run('settings','readwrite',o=>o.delete(k));
+    for(const k of keys){const i=await DB.run('inspections','readonly',o=>o.get(k));if(i)await DB.run('settings','readwrite',o=>o.put(this.rec(i)))}}
 };
 /* ---------- Who changed it (sync fix 1, Jacob 2026-12-17): every saved record carries _by {p: person, d: device name} ---------- */
 function devLabel(){const n=localGet('devname');if(n)return n;const u=navigator.userAgent;
@@ -1252,14 +1302,25 @@ function pick(title,msg,opts){return new Promise(res=>{const o=document.createEl
 const GCID_DEFAULT='779867685694-fspkgdahd3a5kefe9j4v1u1um3lobk8b.apps.googleusercontent.com'; /* Google Cloud project "Field Inspector"; works only at fieldinspector-daa5b.web.app */
 /* Drive file index: one full listing every 6 hours, otherwise only files changed in the last few minutes.
    Kept on this device in settings/_gidx (inspections) and settings/_oidx (office). */
-async function driveIdx(api,key,keep){const st=(await DB.get('settings',key))||{id:key,t:0,full:0,map:{}},t0=Date.now();
-  const full=!st.full||t0-st.full>6*3600e3||st.stale;if(full)st.map={};
-  const q=full?'':'&q='+encodeURIComponent(`modifiedTime > '${new Date(st.t-10*60e3).toISOString()}'`);let pt='';
-  do{const j=await (await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties,sha256Checksum)'+q+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
-    for(const f of j.files||[])if(keep(f.name))st.map[f.id]={n:f.name,p:f.appProperties||{},h:f.sha256Checksum||''};pt=j.nextPageToken}while(pt);
-  st.t=t0;if(full)st.full=t0;st.stale=false;await DB.put('settings',st,true);
-  return Object.entries(st.map).map(([id,v])=>({id,name:v.n,appProperties:v.p,h:v.h||''}))}
-async function idxEdit(key,fn){const st=await DB.get('settings',key);if(st){fn(st);await DB.put('settings',st,true)}}
+/* Stress-test fix 4: one list of the Google Drive files, shared by inspection sync and office sync when the company account runs both
+   ('_aidx'), kept in memory and saved a few seconds after a change (not rewritten after every file). A sync that runs right after
+   the other reuses the list (20 s). The whole list is read again once a day (changes in between come from "modified since"). */
+const IDX={c:new Map(),tm:new Map(),
+  k(key){return OG.on()?'_aidx':key},
+  async get(key){key=this.k(key);if(!this.c.has(key)){const st=(await DB.get('settings',key))||{id:key,t:0,full:0,map:{}};if(!this.c.has(key))this.c.set(key,st)}return this.c.get(key)},
+  save(key,now){key=this.k(key);clearTimeout(this.tm.get(key));const f=()=>{const st=this.c.get(key);if(st)return DB.put('settings',{...st,busy:undefined},true).catch(e=>console.warn('drive list',e))};if(now)return f();this.tm.set(key,setTimeout(f,3000))}};
+async function driveIdx(api,key,keep){const st=await IDX.get(key);if(st.busy)try{await st.busy}catch(e){}
+  const t0=Date.now(),out=()=>Object.entries(st.map).filter(([,v])=>keep(v.n)).map(([id,v])=>({id,name:v.n,appProperties:v.p,h:v.h||''}));
+  if(t0-st.t<20000&&!st.stale&&st.full)return out();
+  let done;st.busy=new Promise(r=>done=r);
+  try{const full=!st.full||t0-st.full>24*3600e3||st.stale,map=full?{}:st.map;
+    const q=full?'':'&q='+encodeURIComponent(`modifiedTime > '${new Date(st.t-10*60e3).toISOString()}'`);let pt='';
+    do{const j=await (await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties,sha256Checksum)'+q+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
+      for(const f of j.files||[])map[f.id]={n:f.name,p:f.appProperties||{},h:f.sha256Checksum||''};pt=j.nextPageToken}while(pt);
+    st.map=map;st.t=t0;if(full)st.full=t0;st.stale=false;await IDX.save(key,true)}
+  finally{st.busy=null;done()}
+  return out()}
+async function idxEdit(key,fn){const st=await IDX.get(key);fn(st);IDX.save(key)}
 const idxDrop=(key,fid)=>idxEdit(key,st=>{delete st.map[fid]});
 const idxStale=key=>idxEdit(key,st=>{st.stale=true});
 /* Inspections that were edited on two devices before syncing: both versions are kept */
@@ -1308,7 +1369,11 @@ const SGUARD={CAP:3000,fails:{},next:{},
   hr:()=>Math.floor(Date.now()/3600e3),
   st(){try{const x=JSON.parse(localGet('greq')||'null');if(x&&x.h===this.hr())return x}catch(e){}return {h:this.hr(),n:0,cap:this.CAP,p:0}},
   paused(){return !!this.st().p},
-  hit(){const x=this.st();if(x.p)throw Object.assign(new Error('Sync paused: unusually many Google requests this hour. Tap the sync light to resume.'),{guard:1});
+  /* Stress-test fix 2: sending or fetching a file for the first time this hour doesn't count, so setting up a new device with
+     thousands of photos isn't paused. A runaway loop sends the same files again and again, and those still count. */
+  seen:{h:0,s:new Set()},
+  hit(k){const x=this.st();if(x.p)throw Object.assign(new Error('Sync paused: unusually many Google requests this hour. Tap the sync light to resume.'),{guard:1});
+    if(k){if(this.seen.h!==x.h)this.seen={h:x.h,s:new Set()};if(!this.seen.s.has(k)){this.seen.s.add(k);return}}
     x.n++;if(x.n>x.cap){x.p=1;localSet('greq',JSON.stringify(x));console.warn('sync safeguard: paused after',x.n-1,'requests this hour');
       try{Sync.show();OS.show();toast('Sync paused: unusually many Google requests this hour. Tap the red light to resume.')}catch(e){}throw Object.assign(new Error('Sync paused: unusually many Google requests this hour. Tap the sync light to resume.'),{guard:1})}
     localSet('greq',JSON.stringify(x))},
@@ -1321,7 +1386,10 @@ const SGUARD={CAP:3000,fails:{},next:{},
 function fetchT(url,o={},ms){const b=o.body,sz=b&&(b.size||b.length)||0;ms=ms||45000+Math.round(sz/20)
   ;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);if(o.signal)o.signal.addEventListener('abort',()=>ac.abort());
   return fetch(url,{...o,signal:ac.signal}).catch(e=>{if(ac.signal.aborted&&!(o.signal&&o.signal.aborted))throw Object.assign(new Error('No answer from the internet after '+Math.round(ms/1000)+' seconds (weak signal). It will try again.'),{timeout:1});throw e}).finally(()=>clearTimeout(t))}
-const gFetch=(url,o)=>{SGUARD.hit();return fetchT(url,o)};
+/* Stress-test fix 5: out of storage space, in plain words */
+const isFull=e=>!!e&&(e.name==='QuotaExceededError'||/quota/i.test(e.message||''));
+const FULLMSG='This device is out of storage space, so sync stopped. Older inspections that are safe in Google Drive are being removed from this device to make room. Also free up space on the device (old photos, videos or apps).';
+const gFetch=(url,o={})=>{SGUARD.hit(o.gk);const {gk,...r}=o;return fetchT(url,r)};
 const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total:0,pending:null,
   cid(){return localGet('gcid')||GCID_DEFAULT},
   on(){return (localGet('gsync')==='1'||(OG.on()&&localGet('isync')!=='0'))&&!!this.cid()},
@@ -1364,12 +1432,12 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   list(){return driveIdx(p=>this.api(p),'_gidx',n=>!n.startsWith('o/')&&!n.startsWith('dev/'))},
   async up(name,blob,props,fid,again){const B='fi'+uid();const meta=fid?{appProperties:props}:{name,parents:['appDataFolder'],appProperties:props};
     const body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: ${blob.type||'application/octet-stream'}\r\n\r\n`,blob,`\r\n--${B}--`]);
-    const r=await this.api('upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id,sha256Checksum',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
+    const r=await this.api('upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id,sha256Checksum',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body,gk:'up:'+name});
     const j=await r.json(),nid=j.id;
     /* Sync fix 3: Drive's fingerprint of what arrived must match what was sent; else send again once */
     if(j.sha256Checksum){const ok=j.sha256Checksum===await sha256hex(blob);FPR.add(ok,name);if(!ok){if(!again)return this.up(name,blob,props,nid,true);throw new Error('Google Drive received a damaged copy of '+name+'. It will try again.')}}
     await idxEdit('_gidx',st=>{st.map[nid]={n:name,p:props,h:j.sha256Checksum||''}});return nid},
-  async down(fid,h){const get=async()=>(await this.api('drive/v3/files/'+fid+'?alt=media')).blob();let b=await get();
+  async down(fid,h){const get=async()=>(await this.api('drive/v3/files/'+fid+'?alt=media',{gk:'down:'+fid})).blob();let b=await get();
     if(h){let ok=await sha256hex(b)===h;if(!ok){const m=await (await this.api('drive/v3/files/'+fid+'?fields=sha256Checksum')).json();h=m.sha256Checksum||'';if(h){b=await get();ok=await sha256hex(b)===h}else ok=true}
       FPR.add(ok,fid);if(!ok)throw new Error('A file from Google Drive arrived damaged. It will try again.')}
     return b},
@@ -1411,15 +1479,16 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(OG.on()&&STAY.ready())await OG.ensure();if(!this.token()){await this.countWaiting();this.show('auth');return}
     if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
     if(!SGUARD.ok('insp'))return;
-    this.running=true;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
+    this.running=true;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
     try{await saveInsp();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','');DEV.beat();CHECK.auto()}
-    catch(e){if(!e.auth&&!e.guard)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',e.message||String(e))}
+    catch(e){this.full=isFull(e);if(!e.auth&&!e.guard&&!this.full)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',this.full?FULLMSG:e.message||String(e))}
     finally{this.running=false}
     await this.countWaiting();
     if(this.merged)toast(this.flagged?`Combined work from two devices. ${this.flagged} spot${this.flagged===1?' was':'s were'} changed on both; the inspection lists them to check.`:'Combined work from two devices into one inspection.');
     else if(this.conflicts)toast(`An inspection was changed on two devices at once. Both versions are kept. Open it to pick one.`);
     if(this.badNew)setTimeout(()=>toast(`${this.badNew} item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`),2800);
-    try{await ARCH.auto()}catch(e){}
+    /* Stress-test fix 5: a full device still removes inspections that are safe in Google Drive (older than 14 days, even if "keep" is Never), then tries again */
+    try{const n=await ARCH.auto(this.full);if(this.full&&n){toast(`Freed space: removed ${n} older inspection${n===1?'':'s'} from this device (still in Google Drive)`);this.soon(3000)}}catch(e){}
     if(this.changed.size)this.apply();
     if(this.again){this.again=false;this.soon(2000)}},
   async pass(){
@@ -1529,12 +1598,12 @@ const ARCH={
   async why(i){if(!Sync.on())return 'Turn on inspection sync first, so it is safe in Google Drive.';if(i.example)return 'This is the example inspection.';
     if(Sync.stamp(i)!==i._base)return 'Some changes are not sent to Google yet. Sync first.';
     for(const pid of inspPhotoIds(i)){const ph=await DB.get('photos',pid);if(ph&&Sync.stamp(ph)!==ph._base)return 'Some photos are not sent to Google yet. Sync first.'}
-    if(i.conflictOf||(await DB.all('inspections')).some(x=>x.conflictOf===i.id))return 'This inspection has two versions. Pick one first.';return ''},
+    if(i.conflictOf||(await IH.all()).some(x=>x.conflictOf===i.id))return 'This inspection has two versions. Pick one first.';return ''},
   async put(i){const why=await this.why(i);if(why)throw new Error(why);
     const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);
     for(const pid of inspPhotoIds(i))if(!used.has(pid)){await DB.del('photos',pid,true);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}}
     await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector);m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(RPT.list(i)[0]&&RPT.list(i)[0].fid?{pdf:RPT.list(i)[0].fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
-  async auto(){const d=this.days();if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;
+  async auto(full){const d=this.days()||(full?14:0);if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;
     for(const i of await DB.all('inspections')){if(i.example||(S.insp&&S.insp.id===i.id))continue;
       const mine=OWN.all()||OWN.mine(i.owner,(i.info||{}).inspector);
       /* Mine: removed after the chosen number of days. Someone else's that I downloaded: kept 7 days (or the chosen days, if longer) after the download. */
@@ -1703,12 +1772,12 @@ const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left===
 
 /* Home search: inspections on this device, ones kept only in Google Drive, scheduled jobs and contacts */
 async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();if(!q)return '<div id="homeres"></div>';const ws=q.split(/\s+/),m=txt=>{txt=txt.toLowerCase();return ws.every(w=>txt.includes(w))};
-  const iText=i=>[...Object.values(i.info||{}).filter(v=>typeof v==='string'),fmtDate(i.info&&i.info.date||''),i.templateName||'',i.notes||''].join(' ');
+  const iText=i=>i.q!==undefined?i.q:[...Object.values(i.info||{}).filter(v=>typeof v==='string'),fmtDate(i.info&&i.info.date||''),i.templateName||'',i.notes||''].join(' ');
   const ins=list.filter(i=>m(iText(i)));const ar=arch.filter(([id,a])=>m([a.address,a.client,a.date,fmtDate(a.date||'')].filter(Boolean).join(' ')));
   let jobs=[],cons=[];try{jobs=(await DB.all('jobs')).filter(j=>isJob(j)&&m(jobText(j)+' '+(j.date||'')+' '+fmtDate(j.date||''))).sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')))}catch(e){}
   for(const k of ['clients','realtors'])try{cons.push(...(await DB.all(k)).filter(c=>m([c.name,c.phone,c.email,c.company].filter(Boolean).join(' '))).map(c=>({...c,_k:k})))}catch(e){}
   const contactLi=c=>`<button class="li" data-a="o-copen" data-k="${c._k}" data-id="${c.id}"><div class="grow"><div class="t">${esc(c.name||'(no name)')}</div><div class="muted">${[c._k==='clients'?'Client':'Agent',c.company,c.phone,c.email].filter(Boolean).map(esc).join(' · ')}</div></div></button>`;
-  const iLi=i=>`<button class="li" data-a="open" data-id="${i.id}"><div class="grow"><div class="t">${esc(i.info.address||'(no address)')}</div><div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}${i.info.city?' · '+esc(i.info.city):''}</div></div><span class="count">${stats(i).pct}%</span></button>`;
+  const iLi=i=>`<button class="li" data-a="open" data-id="${i.id}"><div class="grow"><div class="t">${esc(i.info.address||'(no address)')}</div><div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}${i.info.city?' · '+esc(i.info.city):''}</div></div><span class="count">${i.st?i.st.pct:stats(i).pct}%</span></button>`;
   const sec=(h,html,n)=>n?`<h2>${h} (${n})</h2><div class="list">${html}</div>`:'';
   const out=sec('Inspections',ins.slice(0,50).map(iLi).join(''),ins.length)
     +sec('In Google Drive only',ar.map(([id,a])=>`<button class="li" data-a="unarch" data-id="${esc(id)}"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}</div></div><span class="pill na">&#8681; Download</span></button>`).join(''),ar.length)
@@ -1716,12 +1785,14 @@ async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();
     +sec('Clients & agents',cons.slice(0,30).map(contactLi).join(''),cons.length);
   return `<div id="homeres">${out||'<div class="empty">Nothing matches. Try a street, last name, city or date like 12/4.</div>'}</div>`}
 async function vHome(){
-  const list=(await DB.all('inspections')).sort((a,b)=>b.updatedAt-a.updatedAt),arch=Object.entries(await ARCH.map()).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
-  const items=list.map(i=>{try{const st=stats(i);return `<button class="li" data-a="open" data-id="${i.id}">
-    <div class="grow"><div class="t">${esc(i.info.address||'(no address)')}${i.example?' <span class="pill na">Example</span>':''}${i.conflictOf?' <span class="pill warn">Other device\'s version</span>':list.some(x=>x.conflictOf===i.id)?' <span class="pill warn">2 versions</span>':''}${hoOut(i)?' <span class="pill na">&#128274; On other device</span>':''}</div>
+  /* Stress-test fix 3: Home reads the small rows (IH), not every full inspection, and shows the newest 50 until "Show all" */
+  const list=await IH.all(),arch=Object.entries(await ARCH.map()).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  const two=new Set(list.map(x=>x.conflictOf).filter(Boolean)),allI=OPEN.has('inspall');
+  const items=list.slice(0,allI?1e9:50).map(i=>{try{const st=i.st;if(st.bad)throw new Error('incomplete');return `<button class="li" data-a="open" data-id="${i.id}">
+    <div class="grow"><div class="t">${esc(i.info.address||'(no address)')}${i.example?' <span class="pill na">Example</span>':''}${i.conflictOf?' <span class="pill warn">Other device\'s version</span>':two.has(i.id)?' <span class="pill warn">2 versions</span>':''}${i.ho?' <span class="pill na">&#128274; On other device</span>':''}</div>
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.c.D?`<span class="pill bad">${st.c.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
   return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?slBtn('syncnow'):''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>').replace('</h1>','</h1>'+verTag())+
   `<main><input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
@@ -1735,6 +1806,7 @@ async function vHome(){
   ${Sync.on()&&Sync.waiting&&(!navigator.onLine||Sync.state!=='idle')?`<div class="banner"><b>${Sync.waiting} change${Sync.waiting===1?'':'s'}${Sync.waitingPh?` (${Sync.waitingPh} photo${Sync.waitingPh===1?'':'s'})`:''} only on this device.</b> Keep the app open with signal until the top says Synced, so the office can see them.</div>`:''}
   ${can('inspect')?`<section class="hgrp"><h2>Inspections</h2>
   <div class="list">${items||'<div class="empty">No inspections yet. Tap <b>New inspection</b> to start one.</div>'}</div>
+  ${list.length>50&&!allI?`<button class="btn block" data-a="archmore" data-k="insp">Show all ${list.length} inspections</button>`:''}
   ${RPT.on()?'<button class="btn block" data-a="reports">&#128196; Find a past report (PDF in Google Drive)</button>':''}
   ${arch.length?(()=>{const row=([id,a])=>`<div class="li archli" data-a="unarch" data-id="${esc(id)}" role="button" tabindex="0"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}${a.o&&a.who?' · '+esc(a.who):''}${a.n?' · '+a.n+' photos':''}</div></div>${a.pdf?`<button class="btn small" data-a="rptarch" data-id="${esc(id)}" title="Open the report PDF without downloading the inspection">&#128196; PDF</button>`:''}<span class="pill na">&#8681; Download</span></div>`;
     const mine=arch.filter(([,a])=>!a.o),oth=arch.filter(([,a])=>a.o);
@@ -3370,30 +3442,65 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
   list(){return driveIdx(p=>OG.api('https://www.googleapis.com/'+p),'_oidx',n=>n.startsWith('o/'))},
   async up(name,obj,u,fid,again){const B='fo'+uid();const meta=fid?{appProperties:{u}}:{name,parents:['appDataFolder'],appProperties:{u}};const data=JSON.stringify(obj);
     const body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${data}\r\n--${B}--`;
-    const r=await OG.api('https://www.googleapis.com/upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id,sha256Checksum',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
+    const r=await OG.api('https://www.googleapis.com/upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id,sha256Checksum',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body,gk:'up:'+name});
     const j=await r.json(),nid=j.id;
     if(j.sha256Checksum){const ok=j.sha256Checksum===await sha256hex(data);FPR.add(ok,name);if(!ok){if(!again)return this.up(name,obj,u,nid,true);throw new Error('Google Drive received a damaged copy of '+name+'. It will try again.')}}
     if(nid)await idxEdit('_oidx',st=>{st.map[nid]={n:name,p:{u},h:j.sha256Checksum||''}})},
-  async down(fid,h){const t=await (await OG.api('https://www.googleapis.com/drive/v3/files/'+fid+'?alt=media')).text();
+  async down(fid,h){const t=await (await OG.api('https://www.googleapis.com/drive/v3/files/'+fid+'?alt=media',{gk:'down:'+fid})).text();
     if(h){const ok=await sha256hex(t)===h;FPR.add(ok,fid);if(!ok){const m=await (await OG.api('https://www.googleapis.com/drive/v3/files/'+fid+'?fields=sha256Checksum')).json();if(m.sha256Checksum&&m.sha256Checksum!==await sha256hex(t))throw new Error('An office file from Google Drive arrived damaged. It will try again.')}}
     return JSON.parse(t)},
   async rm(fid){await OG.api('https://www.googleapis.com/drive/v3/files/'+fid,{method:'DELETE',soft:1});await idxDrop('_oidx',fid)},
+  /* Stress-test fix 2: jobs, clients, agents, quotes, expenses and receipts travel in bundle files (o/b/<kind>/<n>.json, each record
+     always in the same bundle), not one file per record, so a new device needs a few hundred requests instead of thousands.
+     Each record keeps its own change stamp: newer wins, record by record. If two devices write the same bundle at once, the one
+     whose change is missing sees that on its next sync and sends it again. Deletes still go through o/deleted.json.
+     Older single-record files (o/<kind>/<id>) are read once, then removed from Drive a few hundred at a time. */
+  NB:{jobs:32,clients:32,quotes:32,realtors:8,expenses:16,receipts:16},
+  bkt(s,id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619);return 'o/b/'+s+'/'+((h>>>0)%this.NB[s])+'.json'},
   async pass(){const R=new Map();
     for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}R.set(f.name,{fid:f.id,u:+(f.appProperties||{}).u||0,h:f.h||''})}
     const lt=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};let T={};const tf=R.get('o/deleted.json');
     if(tf){try{T=(await this.down(tf.fid))||{}}catch(e){T={}}}
     let dirty=false;for(const [k,v] of Object.entries(lt.map))if(!(T[k]>=v)){T[k]=v;dirty=true}
-    const jobs=[];
-    for(const s of OSTORES){const loc=new Map();for(const r of await DB.all(s)){if(s==='settings'&&r.id!=='office')continue;loc.set(r.id,r._u||1)}
-      const pre='o/'+s+'/',ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(pre))ids.add(n.slice(pre.length));
-      for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get('o/'+key),ru=rf?rf.u:undefined,dt=T[key];
+    const pool=async(jobs)=>{let i=0;await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(i<jobs.length)await jobs[i++]()}))};
+    const bad=async(n,why)=>{if(await BADF.add(n,why))this.badNew=(this.badNew||0)+1};
+    /* 1. the office settings record, and older single-record files: one file per record, as before */
+    const jobs=[],legacy=[];
+    for(const s of OSTORES){const B=!!this.NB[s],pre='o/'+s+'/',loc=new Map();
+      if(!B)for(const r of await DB.all(s)){if(s==='settings'&&r.id!=='office')continue;loc.set(r.id,r._u||1)}
+      const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(pre))ids.add(n.slice(pre.length));
+      for(const id of ids){const key=s+'/'+id,rf=R.get('o/'+key),ru=rf?rf.u:undefined,dt=T[key];
+        if(B){if(!rf)continue;legacy.push(rf.fid);if(dt&&dt>=ru)continue;
+          jobs.push(async()=>{const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad('o/'+key,'damaged or cut off')}
+            if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');rec._u=ru;await DB.put(s,rec,true);this.changed=true});continue}
+        const lu=loc.get(id);
         if(dt&&dt>=Math.max(lu||0,ru||0)){if(lu!==undefined){await DB.del(s,id,true,s!=='settings');this.changed=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(async()=>{const r=await DB.get(s,id);if(r)await this.up('o/'+key,r,String(r._u||1),rf&&rf.fid)});
-        else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;if(await BADF.add('o/'+key,'damaged or cut off'))this.badNew=(this.badNew||0)+1;return}
-          if(!recOK(s,rec,id)){if(await BADF.add('o/'+key,'not a complete record'))this.badNew=(this.badNew||0)+1;return}
+        else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad('o/'+key,'damaged or cut off')}
+          if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');
           const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;
           rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings')loadOff(rec)})}}
-    let i=0;await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(i<jobs.length)await jobs[i++]()}));
+    await pool(jobs);
+    /* 2. bundles: fetch the ones that changed since this device last saw them, then send the ones this device has newer records for */
+    const seen=(await DB.get('settings','_obseen'))||{id:'_obseen',map:{}},bj=[],groups=new Map();
+    for(const s of Object.keys(this.NB)){for(const r of await DB.all(s)){const key=s+'/'+r.id;
+        if(T[key]&&T[key]>=(r._u||0)){await DB.del(s,r.id,true,true);this.changed=true;continue}
+        const n=this.bkt(s,r.id);if(!groups.has(n))groups.set(n,{s,recs:[]});groups.get(n).recs.push(r)}
+      for(const n of R.keys())if(n.startsWith('o/b/'+s+'/')&&!groups.has(n))groups.set(n,{s,recs:[]})}
+    for(const [n,g] of groups){const rf=R.get(n),sn=seen.map[n];if(!rf||(sn&&sn.u===rf.u))continue;
+      bj.push(async()=>{let arr;try{arr=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad(n,'damaged or cut off')}
+        if(!Array.isArray(arr))return bad(n,'not a bundle');const ids={},have=new Map(g.recs.map(r=>[r.id,r]));
+        for(const rec of arr){if(!rec||!recOK(g.s,rec,rec.id))continue;ids[rec.id]=rec._u||1;const key=g.s+'/'+rec.id;if(T[key]&&T[key]>=(rec._u||1))continue;
+          const cur=have.get(rec.id);if(cur&&(cur._u||0)>=(rec._u||1))continue;await DB.put(g.s,rec,true);have.set(rec.id,rec);this.changed=true}
+        g.recs=[...have.values()].filter(r=>!(T[g.s+'/'+r.id]>=(r._u||0)));seen.map[n]={u:rf.u,ids};BADF.clear(n)})}
+    await pool(bj);const up=[];
+    for(const [n,g] of groups){const rf=R.get(n),sn=seen.map[n]||{ids:{}},L=g.recs;
+      const need=!rf?L.length>0:L.some(r=>!((sn.ids||{})[r.id]>=(r._u||1)))||Object.keys(sn.ids||{}).some(id=>!L.some(r=>r.id===id));
+      if(!need)continue;
+      up.push(async()=>{const u=String(Date.now());await this.up(n,L,u,rf&&rf.fid);const ids={};for(const r of L)ids[r.id]=r._u||1;seen.map[n]={u:+u,ids}})}
+    await pool(up);await DB.put('settings',seen,true);
+    /* 3. tidy up: older single-record files that are now in bundles (a few hundred per sync) */
+    await pool(legacy.slice(0,300).map(fid=>()=>this.rm(fid).catch(e=>console.warn('office tidy',e))));
     if(dirty||(!tf&&Object.keys(T).length))await this.up('o/deleted.json',T,String(Date.now()),tf&&tf.fid);
     await DB.put('settings',{id:'_otomb',map:T},true)},
   async run(){if(EMBEDDED||!OG.on())return;if(this.busy){this.again=true;return}
@@ -3403,7 +3510,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     if(!SGUARD.ok('office'))return;
     this.busy=true;this.changed=false;this.badNew=0;this.show();
     try{await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();DEV.beat();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
-    catch(e){this.err=e.message||String(e);if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
+    catch(e){this.err=isFull(e)?FULLMSG:e.message||String(e);if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
     finally{this.busy=false;this.show()}
     if(this.badNew)toast(`${this.badNew} office item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`);
     try{if(await ESIGN.poll())this.changed=true}catch(e){}
@@ -6525,10 +6632,11 @@ async function restoreFlow(d,src){
     [['newer','Add missing + newer copies (recommended)','primary'],['missing','Add only what\'s missing',''],['replace','Replace with the backup\'s copies','danger'],['','Cancel','']]);
   if(!c)return false;
   if(c==='replace'&&!(await ask('Replace your copies with the ones in the backup, even where yours are newer?','Replace')))return false;
+  /* counts live outside the try block: they are read after it to say what was restored */
+  let nph=0;const cnt={};let office=false;
   BUSY.on('Restoring the backup…');try{await saveInsp();try{await SNAP.take('Before restoring a backup')}catch(e){}
   const want=(r,ex)=>!ex||c==='replace'||(c==='newer'&&stampOf(r)>stampOf(ex));
-  let nph=0;await src.each(async(id,rec)=>{if(c!=='replace'&&await DB.get('photos',id))return;await DB.put('photos',rec);nph++;const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}});
-  const cnt={};let office=false;
+  await src.each(async(id,rec)=>{if(c!=='replace'&&await DB.get('photos',id))return;await DB.put('photos',rec);nph++;const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}});
   for(const st of d.settings||[])if(st&&BK_SET.includes(st.id)&&want(st,await DB.get('settings',st.id))){await DB.put('settings',st);if(st.id==='office'){loadOff(st);office=true}}
   for(const [k] of BK_KINDS)for(const r of listOf(k)){if(!recOK(k,r))continue;if(!want(r,await DB.get(k,r.id)))continue;await DB.put(k,r);cnt[k]=(cnt[k]||0)+1;if(OSTORES.includes(k))office=true}
   if(office)OS.soon();
@@ -6710,7 +6818,7 @@ function sigPad(){const cv=document.getElementById('agsig');if(!cv||cv._on)retur
 const BK={
   can:()=>!EMBEDDED&&'showDirectoryPicker' in window,
   async dir(){try{const r=await DB.get('settings','_bkdir');return r&&r.h||null}catch(e){return null}},
-  async lastChange(){let t=0;for(const i of await DB.all('inspections'))if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.all(k))t=Math.max(t,x._u||0);return t},
+  async lastChange(){let t=0;for(const i of await IH.all())if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.all(k))t=Math.max(t,x._u||0);return t},
   last:()=>+localGet('lastbackup')||0,
   mins:()=>+localGet('bkint')||10,
   remH:()=>+localGet('bkrem')||24,
@@ -6741,7 +6849,8 @@ const BK={
 const SNAP={
   last:()=>+localGet('snaplast')||0,
   async list(){return (await DB.all('settings')).filter(r=>String(r.id).startsWith('_snap-')).sort((a,b)=>b.t-a.t)},
-  async take(why=''){const ins=(await DB.all('inspections')).filter(i=>!i.example),tpls=await DB.all('templates');const t=Date.now();
+  /* Stress-test fix 6: a restore point keeps inspections changed in the last 90 days (older ones are safe in Google Drive and backups), not the whole archive each time */
+  async take(why=''){const ins=[];for(const r of await IH.all())if(!r.example&&(r.updatedAt||0)>Date.now()-90*864e5){const i=await DB.get('inspections',r.id);if(i)ins.push(i)}const tpls=await DB.all('templates');const t=Date.now();
     await DB.put('settings',{id:'_snap-'+t,t,why,inspections:ins,templates:tpls},true);localSet('snaplast',String(t));await this.prune()},
   async prune(){const all=await this.list(),keep=new Set(all.slice(0,12).map(r=>r.id)),days=new Set();
     for(const r of all){const d=new Date(r.t).toDateString();if(!days.has(d)&&Date.now()-r.t<7*86400e3){days.add(d);keep.add(r.id)}}
@@ -7123,9 +7232,9 @@ $app.addEventListener('click',async e=>{
     const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());
     if(!info.address){toast('Enter the property address first');document.getElementById('i_address').focus();return}
     if(DB.failed){toast('This device is not saving right now. Close the app fully and open it again.');return}
-    {const na=normAddr(info.address),same=(await DB.all('inspections')).filter(x=>!x.example&&!x.conflictOf&&normAddr((x.info||{}).address)===na&&((x.info||{}).date===info.date||Date.now()-(x.createdAt||x.updatedAt||0)<60*864e5)).sort((a,b)=>b.updatedAt-a.updatedAt);
+    {const na=normAddr(info.address),same=(await IH.all()).filter(x=>!x.example&&!x.conflictOf&&normAddr((x.info||{}).address)===na&&((x.info||{}).date===info.date||Date.now()-(x.createdAt||x.updatedAt||0)<60*864e5)).sort((a,b)=>b.updatedAt-a.updatedAt);
      if(same.length){const x=same[0];const c=await pick('Already started?',`There is already an inspection for ${x.info.address}${x.info.date?' on '+fmtDate(x.info.date):''}${x.info.client?' ('+x.info.client+')':''}.`,[['open','Open that one','primary'],['new','Start a new one anyway',''],['','Cancel','']]);
-       if(c==='open'){S.insp=x;S.stack=[{view:'home',sec:0}];S.view='insp';render();break}if(c!=='new')break}}
+       if(c==='open'){S.insp=await DB.get('inspections',x.id);S.stack=[{view:'home',sec:0}];S.view='insp';render();break}if(c!=='new')break}}
     if(info.inspector)localSet('inspector',info.inspector);
     const pk=await askSecs(t,info);if(!pk)break;if(pk.foundation&&!info.foundation)info.foundation=pk.foundation;
     S.insp={id:uid(),dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),
@@ -7786,7 +7895,7 @@ async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
   render();
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));addEventListener('online',()=>setTimeout(()=>ESIGN.flushWait(),5000));setTimeout(()=>ESIGN.flushWait(),9000);setInterval(()=>ESIGN.flushWait(),180000);setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
-  if(!EMBEDDED){setTimeout(bkTick,4000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
+  if(!EMBEDDED){setTimeout(bkTick,4000);setTimeout(()=>LIB.compact(),20000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})
     if(OG.on()){Sync.loadGIS().catch(()=>{});OS.run()}setInterval(()=>OS.run(),120000);setInterval(()=>{if(!OG.on())ESIGN.poll().then(n=>{if(n&&['sched','home'].includes(S.view))rerender()}).catch(()=>{})},120000);addEventListener('online',()=>OS.soon(1500));addEventListener('offline',()=>OS.show());
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')OS.soon(1500)})}

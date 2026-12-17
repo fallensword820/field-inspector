@@ -153,3 +153,80 @@ async function liveDiffCard(){let db;try{db=await liveDBOpen();if(!db)return '';
   const st=await liveTplState(tpls),d=tpls.filter(t=>st[t.id]!=='same');
   return d.length?`<div class="card" style="border-color:#b3261e"><b>${d.length} template${d.length===1?' is':'s are'} different from the live app</b><div class="muted">${d.map(t=>esc(t.name)).join(', ')}. Usually because labels, comments or layout were changed in the live app after you copied. Tap to bring the live versions in (the live app is only read).</div><button class="btn primary" data-livecopy>Update from live app</button></div>`
    :`<div class="muted">&#10003; Your templates match the live app on this device.</div>`}catch(e){return ''}finally{try{db&&db.close()}catch(e){}}}
+
+
+/* ---------- TEST VERSION ONLY: big fake data (the stress test's data) ----------
+   More > "Load big fake data" makes the same data the stress test uses: 2 years at about 100 inspections a month for two inspectors,
+   with jobs, clients, agents, quotes and expenses. Dates are counted back from today, so it always looks current. Every record's id
+   starts with "sim-"; "Remove big fake data" takes all of them out again. tests/stress.mjs calls simGen() too, so both stay the same.
+   o: months, perMonth, photos (per inspection), days (only inspections this recent kept on the device; the rest listed as in Google Drive),
+      only (inspector id whose inspections stay on the device), fullDays (photos this recent are full size), synced (mark as already synced) */
+async function simGen(o){const t0=performance.now(),D=864e5,NOW=Date.now();let seed=11;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280,pk=a=>a[Math.floor(rnd()*a.length)];
+  const tpls=await DB.all('templates'),std=tpls.find(t=>t.id==='tpl-standard')||tpls[0],pd=tpls.find(t=>t.id==='tpl-predrywall')||std;
+  const INS=[['demo-ins-1','Alex Carter'],['demo-ins-2','Sam Rivera']];
+  const FIRST=['Dana','Marcus','Priya','Tom','Kevin','Rosa','Jordan','Linda','Chris','Aisha','Ben','Carla','Derek','Emma','Frank','Grace','Hank','Iris','Jake','Kara','Luis','Mona','Nate','Olga','Pete','Quinn','Rita','Seth','Tina','Victor'];
+  const LAST=['Whitfield','Lee','Shah','Brooks','ONeil','Martinez','Hayes','Park','Novak','Grant','Adams','Baker','Clark','Davis','Evans','Fox','Gray','Hill','Irwin','Jones','King','Lopez','Moore','Nash','Owens','Price','Reed','Scott','Turner','Young'];
+  const STREETS=['Maple Ave','Oak St','Elm Ct','Prairie View Ln','Willow Bend','Main St','Sycamore Ct','Lakeview Dr','Union St','County Road 300 N','Hazel Dell Pkwy','Cherry Tree Rd','Pine Hill Dr','River Rd','Meadow Ln'];
+  const CITIES=['Carmel, IN 46032','Fishers, IN 46037','Noblesville, IN 46060','Sheridan, IN 46069','Westfield, IN 46074','Zionsville, IN 46077','Lebanon, IN 46052','Cicero, IN 46034','Arcadia, IN 46030'];
+  const SV=id=>{const s=OFF.services.find(y=>y.id===id)||OFF0.services.find(y=>y.id===id);return s?{id:s.id,name:s.name,price:s.price}:{id,name:id,price:100}};
+  const stamp=t=>o.synced?{_u:t,_base:t}:{_u:t};
+  /* photo blobs: full-size (1280x960, noisy like a real photo) for recent inspections, small placeholders for the archive */
+  const mkBlob=async(w,h,i,q)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=`hsl(${i*47%360},30%,50%)`;x.fillRect(0,0,w,h);
+    if(w>400){const id=x.getImageData(0,0,w,h),d=id.data;for(let k=0;k<d.length;k+=4){const n=(Math.random()*90)|0;d[k]+=n;d[k+1]+=n;d[k+2]+=n}x.putImageData(id,0,0)}
+    x.fillStyle='#fff';x.font=`bold ${w/16}px sans-serif`;x.fillText('Fake photo '+i,w/10,h/2);return new Promise(r=>c.toBlob(r,'image/jpeg',q))};
+  const FULL=[],SMALL=[];for(let i=0;i<6;i++)FULL.push(await mkBlob(1280,960,i,.75));for(let i=0;i<6;i++)SMALL.push(await mkBlob(160,120,i,.6));
+  /* batched writes straight to IndexedDB (photo stamps written with the photo, like the app does) */
+  let buf={},cnt=0;const C={};
+  const add=(s,r)=>{(buf[s]=buf[s]||[]).push(r);if(s==='photos')(buf.settings=buf.settings||[]).push(PHM.rec(r));if(s==='inspections')(buf.settings=buf.settings||[]).push(IH.rec(r));C[s]=(C[s]||0)+1;if(++cnt>=(s==='photos'?200:400))return flush()};
+  const flush=()=>{const st=Object.keys(buf);if(!st.length)return;const b=buf;buf={};cnt=0;return new Promise((res,rej)=>{const t=DB.db.transaction(st,'readwrite');for(const s of st)for(const r of b[s])t.objectStore(s).put(r);t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
+  /* people */
+  const agents=[];for(let k=0;k<120;k++){const n=pk(FIRST)+' '+pk(LAST);agents.push({id:'sim-ag-'+k,name:n,company:pk(['Hoosier','Carmel','Prairie','Northside','Heartland','County Line'])+' Realty',phone:'317-555-'+String(2000+k),email:`agent${k}@example.com`,createdAt:NOW-800*D,...stamp(NOW-800*D)});await add('realtors',agents[k])}
+  const clients=[];const newClient=t=>{const k=clients.length,n=pk(FIRST)+' '+pk(LAST),c={id:'sim-cl-'+k,name:n,phone:'317-555-'+String(3000+k%7000).padStart(4,'0'),email:`client${k}@example.com`,createdAt:t,...stamp(t)};clients.push(c);return c};
+  /* jobs + inspections: PER_MONTH per month for MONTHS, weekdays, split between the two inspectors; plus 2 months booked ahead */
+  const total=o.months*o.perMonth,span=o.months*30.4*D,ahead=Math.round(o.perMonth*1.5),arch={};let nIns=0,nPh=0,inspBytes=0,maxIns=0,biggest='',recent='';
+  for(let k=0;k<total+ahead;k++){const past=k<total,t=past?NOW-span+(k+.5)*span/total:NOW+(k-total+1)*60*D/ahead,dt=new Date(t);if(dt.getDay()===0)dt.setDate(dt.getDate()+1);if(dt.getDay()===6)dt.setDate(dt.getDate()+2);
+    const date=ymd(dt),ii=k%2,cl=rnd()<.3&&clients.length?pk(clients):newClient(t-5*D);if(cl.id==='sim-cl-'+(clients.length-1))await add('clients',cl);
+    const ag=pk(agents),svIds=rnd()<.08?['svc-pd']:['svc-home',...(rnd()<.4?['svc-radon']:[]),...(rnd()<.15?['svc-sewer']:[])],services=svIds.map(SV),tot=services.reduce((a,x)=>a+x.price,0);
+    const pay=!past?{status:'unpaid',method:'',amount:'',date:'',note:''}:rnd()<.93?{status:'paid',method:pk(['Card','Check','Cash']),amount:tot,date,note:''}:{status:'unpaid',method:'',amount:'',date:'',note:''};
+    const job={id:'sim-job-'+k,date,start:pk(['09:00','10:00','13:00','14:00']),dur:svIds.includes('svc-pd')?120:180,insp:INS[ii][0],address:(100+k*7%9000)+' '+pk(STREETS),city:pk(CITIES),yearBuilt:1900+Math.floor(rnd()*124),sqft:1000+Math.floor(rnd()*3000),
+      client:{name:cl.name,phone:cl.phone,email:cl.email},clientId:cl.id,realtor:{name:ag.name,company:ag.company,phone:ag.phone,email:ag.email},realtorId:ag.id,services,miles:String(5+Math.floor(rnd()*40)),travelManual:'',priceManual:'',pay,
+      access:{how:pk(['supra','showing','code']),note:''},notes:rnd()<.2?'Buyer will attend. Gate code at the side door.':'',status:rnd()<.03?'cancelled':'booked',createdAt:t-7*D,...stamp(t-6*D)};
+    await add('jobs',job);if(!past||job.status==='cancelled')continue;
+    const age=(NOW-t)/D,mine=o.only?INS[ii][0]===o.only:true,onDev=mine&&(!o.days||age<=o.days);
+    const id='sim-insp-'+k,info={address:job.address,city:job.city,client:cl.name,phone:cl.phone,email:cl.email,date,time:'9:00 AM',inspector:INS[ii][1],yearBuilt:String(job.yearBuilt),sqft:String(job.sqft),type:'Single family',occupancy:pk(['Vacant','Occupied']),weather:pk(['Clear','Overcast','Light rain']),temp:"50's",foundation:pk(['Basement','Crawlspace','Slab']),utilities:'All on',present:'Buyer'};
+    if(!onDev){if(o.only)arch[id]={address:info.address,city:info.city,client:info.client,date,who:info.inspector,n:o.photos,...(mine?{}:{o:1})};continue}
+    const t2=svIds.includes('svc-pd')?pd:std,sections=t2.sections.map(s=>newSection(s)),items=[];
+    for(const s of sections)for(const it of s.items){items.push(it);const cm=(it.comments||[]).map(x=>typeof x==='string'?{t:x}:x),v=rnd();
+      if(v<.12&&cm.length){it.rating='D';it.picked=[{id:uid(),text:cm[0].t,color:'red',hl:''}]}else if(v<.25&&cm.length){it.rating='M';it.picked=[{id:uid(),text:cm[Math.min(1,cm.length-1)].t,color:'',hl:''}]}
+      else if(v<.9){it.rating='S';const ok=cm.find(x=>/serviceable|functional|appeared|adequate|normal/i.test(x.t));if(ok)it.picked=[{id:uid(),text:ok.t,color:'',hl:''}]}
+      if((it.mats||[]).length&&v<.9)it.mat=[it.mats[0]]}
+    const full=age<=o.fullDays,pids=[];
+    for(let q=0;q<o.photos;q++){const pid='sim-ph-'+k+'-'+q,blob=full?FULL[q%6]:SMALL[q%6];pids.push(pid);await add('photos',{id:pid,blob,inspectionId:id,...stamp(t+q)});nPh++;
+      const bad=items.filter(x=>x.rating==='D'||x.rating==='M'),it=bad.length&&q<bad.length*2?bad[q%bad.length]:items[Math.floor(rnd()*items.length)];(it.photos=it.photos||[]).push(pid)}
+    const insp={id,dev:devId(),owner:INS[ii][0],templateName:t2.name,jobId:job.id,cover:pids[0],info,library:JSON.parse(JSON.stringify(t2.sections)),sections,notes:'Fake inspection for the stress test.',createdAt:t,updatedAt:t+3600e3,...stamp(t+3600e3)};
+    const sz=JSON.stringify(insp).length;inspBytes+=sz;if(sz>maxIns){maxIns=sz;biggest=id}if(full||(!recent&&age<60))recent=id;nIns++;await add('inspections',await LIB.strip(insp))}
+  /* quotes (about 60% of the month's volume, half booked), expenses (25 a month) */
+  for(let k=0;k<Math.round(total*.6);k++){const t=NOW-span+k*span/(total*.6),cl=pk(clients),ag=pk(agents),services=[SV('svc-home'),...(rnd()<.4?[SV('svc-radon')]:[])],st=rnd()<.5?'booked':rnd()<.6?'lost':'open';
+    await add('quotes',{id:'sim-q-'+k,kind:'quote',no:'Q-'+(5000+k),address:(200+k)+' '+pk(STREETS),city:pk(CITIES),yearBuilt:1980,sqft:2000,miles:'',travelManual:'',priceManual:'',client:{name:cl.name,phone:cl.phone,email:cl.email},clientId:cl.id,
+      realtor:{name:ag.name,company:ag.company,phone:ag.phone,email:ag.email},realtorId:ag.id,services,discounts:[],note:'',validDays:30,status:st,follows:[],sentAt:t,createdAt:t-36e5,updatedAt:t,total:services.reduce((a,x)=>a+x.price,0),
+      ...(st==='booked'?{bookedAt:t+D,bookedTotal:services.reduce((a,x)=>a+x.price,0)}:st==='lost'?{lostWhy:pk(['Price','Went with another inspector','Deal fell through']),lostAt:t+3*D}:{}),loan:pk(['Conventional','FHA','VA','Cash']),...stamp(t)})}
+  for(let k=0;k<o.months*25;k++){const t=NOW-span+k*span/(o.months*25),cat=pk(['supplies','fees','adv','office','car','util','equip','meals']);
+    await add('expenses',{id:'sim-exp-'+k,date:ymd(new Date(t)),cat,amt:Math.round(rnd()*30000)/100,note:'Fake expense',insp:pk(INS)[0],createdAt:t,...stamp(t)})}
+  await flush();if(o.only)await ARCH.save(arch);
+  return {seconds:Math.round((performance.now()-t0)/1000),counts:C,inspectionsOnDevice:nIns,photosOnDevice:nPh,archivedListed:Object.keys(arch).length,avgInspectionKB:nIns?Math.round(inspBytes/nIns/1024):0,maxInspectionKB:Math.round(maxIns/1024),biggest,recent,clients:clients.length}}
+async function simClear(){const R=IDBKeyRange.bound('sim-','sim-\uffff');let n=0;
+  for(const s of ['inspections','photos','jobs','clients','realtors','quotes','expenses','receipts']){n+=await DB.run(s,'readonly',o=>o.count(R));await DB.run(s,'readwrite',o=>o.delete(R))}
+  for(const p of ['_ih-sim-','_pm-sim-','_ib-sim-'])await DB.run('settings','readwrite',o=>o.delete(IDBKeyRange.bound(p,p+'\uffff')));
+  const m=await ARCH.map();for(const k of Object.keys(m))if(k.startsWith('sim-'))delete m[k];await ARCH.save(m);IH.mem=null;return n}
+const SIM_SIZES=[['phone','Like a phone: 2 years of office data, my own inspections of the last 30 days (about 50, 60 photos each)','primary'],
+  ['small','Small: 1 month of everything (about 100 inspections, 60 photos each)',''],
+  ['pc','Like the office PC: 2 years of everything (about 2,400 inspections, 140,000 small photos, close to 1 GB). PC only.',''],['','Cancel','']];
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-simload],[data-simclear]');if(!b)return;e.stopPropagation();
+  if(b.dataset.simclear!==undefined){if(!(await ask('Remove all the big fake data (every record whose id starts with sim-)? The small test data and anything you made stay.','Remove',false)))return;
+    const n=await BUSY.wrap('Removing big fake data…',()=>simClear());toast(`Removed ${n} fake records`);render();return}
+  const c=await pick('Load big fake data','Makes a large amount of fake data for testing speed, the same data the stress test uses. Loading again first removes the old big fake data.',SIM_SIZES);if(!c)return;
+  const me=localGet('myinsp')||'demo-ins-1',o=c==='phone'?{months:24,perMonth:100,photos:60,days:30,fullDays:7,only:me}:c==='small'?{months:1,perMonth:100,photos:60,fullDays:7}:{months:24,perMonth:100,photos:60,fullDays:7};
+  try{const r=await BUSY.wrap('Making big fake data… (up to a few minutes)',async()=>{await simClear();return simGen(o)});
+    toast(`Made ${r.inspectionsOnDevice} inspections, ${r.photosOnDevice} photos, ${r.counts.jobs} jobs, ${r.clients} clients in ${r.seconds} s`)}
+  catch(err){await ask('The fake data did not finish: '+(isFull(err)?'this device ran out of storage space.':(err&&err.message||err)),'OK',false)}
+  S.view='home';S.stack=[];render()},true);
