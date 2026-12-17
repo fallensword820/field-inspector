@@ -1045,7 +1045,7 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   async get(s,id){if(!this.db)return this.mem[s].get(id);return this.run(s,'readonly',o=>o.get(id))},
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   async put(s,v,keep){if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
-    if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();Sync.soon();Sync.countSoon()}
+    if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();v._by=byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
     /* A failed save is never silent: a red bar says so (SAVEERR) */
     try{const r=s==='photos'?await PHM.put(v):await this.run(s,'readwrite',o=>o.put(v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
@@ -1056,6 +1056,18 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
     if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);return this.run(s,'readwrite',o=>o.delete(id))}
 };
+/* ---------- Who changed it (sync fix 1, Jacob 2026-12-17): every saved record carries _by {p: person, d: device name} ---------- */
+function devLabel(){const n=localGet('devname');if(n)return n;const u=navigator.userAgent;
+  return /iPad/.test(u)?'iPad':/Android|iPhone/.test(u)?(/Mobile|iPhone/.test(u)?'phone':'tablet'):/Windows/.test(u)?(navigator.maxTouchPoints>0?'Surface / tablet':'Windows PC'):/Mac/.test(u)?'Mac':'computer'}
+function byTag(){let p='';try{p=WHO()}catch(e){}return {p:p&&p!=='Unnamed device'?p:'',d:devLabel()}}
+const byText=b=>b?[b.p,b.d].filter(Boolean).join(' · '):'';
+function byLine(r){if(!r||!r._by)return '';let w='';try{w=whenText(r._u||r.updatedAt)}catch(e){}
+  return `<div class="muted byline" style="font-size:13px">Last changed by <b>${esc(byText(r._by))}</b>${w?', '+esc(w):''}</div>`}
+/* SHA-256 fingerprint of a file, as hex (sync fix 3) */
+async function sha256hex(x){const buf=typeof x==='string'?new TextEncoder().encode(x):new Uint8Array(await x.arrayBuffer());
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(b=>b.toString(16).padStart(2,'0')).join('')}
+const FPR={get(){try{return JSON.parse(localGet('fpr')||'{}')}catch(e){return {}}},
+  add(ok,name){const f=this.get();f.n=(f.n||0)+1;if(!ok){f.bad=(f.bad||0)+1;f.last={t:Date.now(),name};console.warn('fingerprint mismatch',name)}localSet('fpr',JSON.stringify(f))}};
 /* ---------- Photo stamps (tech fix 1): sync reads these small records instead of every photo.
    Each photo has a settings record _pm-<id> {s: stamp, b: _base, x: example}, written in the same save as the photo so they never drift apart. */
 const PHM={
@@ -1232,10 +1244,10 @@ const GCID_DEFAULT='779867685694-fspkgdahd3a5kefe9j4v1u1um3lobk8b.apps.googleuse
 async function driveIdx(api,key,keep){const st=(await DB.get('settings',key))||{id:key,t:0,full:0,map:{}},t0=Date.now();
   const full=!st.full||t0-st.full>6*3600e3||st.stale;if(full)st.map={};
   const q=full?'':'&q='+encodeURIComponent(`modifiedTime > '${new Date(st.t-10*60e3).toISOString()}'`);let pt='';
-  do{const j=await (await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)'+q+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
-    for(const f of j.files||[])if(keep(f.name))st.map[f.id]={n:f.name,p:f.appProperties||{}};pt=j.nextPageToken}while(pt);
+  do{const j=await (await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties,sha256Checksum)'+q+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
+    for(const f of j.files||[])if(keep(f.name))st.map[f.id]={n:f.name,p:f.appProperties||{},h:f.sha256Checksum||''};pt=j.nextPageToken}while(pt);
   st.t=t0;if(full)st.full=t0;st.stale=false;await DB.put('settings',st,true);
-  return Object.entries(st.map).map(([id,v])=>({id,name:v.n,appProperties:v.p}))}
+  return Object.entries(st.map).map(([id,v])=>({id,name:v.n,appProperties:v.p,h:v.h||''}))}
 async function idxEdit(key,fn){const st=await DB.get('settings',key);if(st){fn(st);await DB.put('settings',st,true)}}
 const idxDrop=(key,fid)=>idxEdit(key,st=>{delete st.map[fid]});
 const idxStale=key=>idxEdit(key,st=>{st.stale=true});
@@ -1338,12 +1350,18 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(r.status===404&&o.method==='DELETE')return r;
     if(!r.ok){let m='',why='';try{const er=(await r.json()).error||{};m=er.message||'';why=((er.errors||[])[0]||{}).reason||''}catch(e){}throw new Error(gPlain(r.status,m,why))}
     return r},
-  list(){return driveIdx(p=>this.api(p),'_gidx',n=>!n.startsWith('o/'))},
-  async up(name,blob,props,fid){const B='fi'+uid();const meta=fid?{appProperties:props}:{name,parents:['appDataFolder'],appProperties:props};
+  list(){return driveIdx(p=>this.api(p),'_gidx',n=>!n.startsWith('o/')&&!n.startsWith('dev/'))},
+  async up(name,blob,props,fid,again){const B='fi'+uid();const meta=fid?{appProperties:props}:{name,parents:['appDataFolder'],appProperties:props};
     const body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: ${blob.type||'application/octet-stream'}\r\n\r\n`,blob,`\r\n--${B}--`]);
-    const r=await this.api('upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
-    const nid=(await r.json()).id;await idxEdit('_gidx',st=>{st.map[nid]={n:name,p:props}});return nid},
-  async down(fid){return (await this.api('drive/v3/files/'+fid+'?alt=media')).blob()},
+    const r=await this.api('upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id,sha256Checksum',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
+    const j=await r.json(),nid=j.id;
+    /* Sync fix 3: Drive's fingerprint of what arrived must match what was sent; else send again once */
+    if(j.sha256Checksum){const ok=j.sha256Checksum===await sha256hex(blob);FPR.add(ok,name);if(!ok){if(!again)return this.up(name,blob,props,nid,true);throw new Error('Google Drive received a damaged copy of '+name+'. It will try again.')}}
+    await idxEdit('_gidx',st=>{st.map[nid]={n:name,p:props,h:j.sha256Checksum||''}});return nid},
+  async down(fid,h){const get=async()=>(await this.api('drive/v3/files/'+fid+'?alt=media')).blob();let b=await get();
+    if(h){let ok=await sha256hex(b)===h;if(!ok){const m=await (await this.api('drive/v3/files/'+fid+'?fields=sha256Checksum')).json();h=m.sha256Checksum||'';if(h){b=await get();ok=await sha256hex(b)===h}else ok=true}
+      FPR.add(ok,fid);if(!ok)throw new Error('A file from Google Drive arrived damaged. It will try again.')}
+    return b},
   async rm(fid){await this.api('drive/v3/files/'+fid,{method:'DELETE'});await idxDrop('_gidx',fid)},
   async pool(jobs,n=4){let i=0;const w=async()=>{while(i<jobs.length){const j=jobs[i++];try{await j()}catch(e){if(!e.bad)throw e;if(await BADF.add(e.key,e.why))this.badNew=(this.badNew||0)+1}this.done++;this.show()}};
     await Promise.all(Array.from({length:Math.min(n,jobs.length)},w))},
@@ -1358,17 +1376,17 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   /* The copy both devices agree on, kept so a later clash can be merged piece by piece */
   async snap(id,rec){const d={...rec};for(const k of ['_u','_base','updatedAt'])delete d[k];await DB.put('settings',{id:'_ib-'+id,d},true)},
   /* Both devices changed this inspection: keep the other device's version as a separate copy, then send ours */
-  async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid)).text());
+  async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid,rf.h)).text());
     if(S.insp&&S.insp.id===id)await saveInsp();
     const cur=await DB.get('inspections',id),snap=await DB.get('settings','_ib-'+id);
     if(cur&&snap&&snap.d){const {res,flags}=merge3(snap.d,cur,{...rec,_u:rf.u},this.stamp(cur)>rf.u);
-      res.id=id;res.mergeFlags=[...(res.mergeFlags||[]),...flags];if(!res.mergeFlags.length)delete res.mergeFlags;res._base=rf.u;res.updatedAt=Date.now();
+      res.id=id;if(flags.length&&rec._by)res.mergeFrom=rec._by;res.mergeFlags=[...(res.mergeFlags||[]),...flags];if(!res.mergeFlags.length)delete res.mergeFlags;res._base=rf.u;res.updatedAt=Date.now();
       await DB.put('inspections',res);this.merged=(this.merged||0)+1;this.flagged=(this.flagged||0)+flags.length;
       if(S.insp&&S.insp.id===id)this.pending=res;this.changed.add('inspections');await this.push('inspections',id,rf.fid);return}
     const cid=id+'-v'+rf.u;
     if(!(await DB.get('inspections',cid))){await DB.put('inspections',{...rec,id:cid,conflictOf:id,conflictAt:rf.u,_base:undefined,updatedAt:Date.now()});this.conflicts=(this.conflicts||0)+1}
     this.changed.add('inspections');await this.push('inspections',id,rf.fid)},
-  async pull(s,id,rf){const b=await this.down(rf.fid);const cur=await DB.get(s,id);
+  async pull(s,id,rf){const b=await this.down(rf.fid,rf.h);const cur=await DB.get(s,id);
     if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u){await this.conflict(id,rf);return}
     if(cur&&this.stamp(cur)>=rf.u)return;
     let rec;if(s==='photos'){if(!b||!b.size)throw badFile(s+'/'+id,'empty photo file');rec={id,blob:b.type&&(b.type.startsWith('image/')||b.type==='application/pdf')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
@@ -1383,7 +1401,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
     if(!SGUARD.ok('insp'))return;
     this.running=true;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
-    try{await saveInsp();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','')}
+    try{await saveInsp();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','');DEV.beat();CHECK.auto()}
     catch(e){if(!e.auth&&!e.guard)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',e.message||String(e))}
     finally{this.running=false}
     await this.countWaiting();
@@ -1395,7 +1413,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(this.again){this.again=false;this.soon(2000)}},
   async pass(){
     const R=new Map();
-    for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}const p=f.appProperties||{};R.set(f.name,{fid:f.id,u:+p.u||0,p})}
+    for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}const p=f.appProperties||{};R.set(f.name,{fid:f.id,u:+p.u||0,p,h:f.h||''})}
     /* Merge deletes from every device */
     const lt=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};let T={};const tf=R.get('deleted.json');
     if(tf){try{T=JSON.parse(await (await this.down(tf.fid)).text())||{}}catch(e){T={}}}
@@ -1796,8 +1814,9 @@ async function vInspection(){
    <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.photos?'':'<span class="pill warn" title="No photos in this section">No photos</span>'}${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button><div class="secact"><button class="mini" data-a="seccopy" data-ix="${ix}" aria-label="Add another ${esc(baseName(s))}" title="Add another ${esc(baseName(s))}">&#10697; Copy</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" title="Delete ${esc(s.name)}" style="color:var(--bad)">&#128465; Delete</button></div></div>`}).join('');
   const vers=(await DB.all('inspections')).filter(x=>x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf))));
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
-  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>${hoBanner(i)}
-  ${(i.mergeFlags||[]).length?`<div class="banner" style="display:flex;flex-direction:column;gap:6px"><b>Work from two devices was combined.</b><div>These spots were changed on both devices, and the later change was kept. Check each one:</div>
+  const miss=await PHCHK.html(i);
+  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${byLine(i)}${miss}${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>${hoBanner(i)}
+  ${(i.mergeFlags||[]).length?`<div class="banner" style="display:flex;flex-direction:column;gap:6px"><b>Work from two devices was combined.</b><div>These spots were changed on both devices${i.mergeFrom?` (the other copy came from <b>${esc(byText(i.mergeFrom))}</b>)`:''}, and the later change was kept. Check each one:</div>
    ${i.mergeFlags.map(f=>{const si=i.sections.findIndex(x=>x.id===f.s);return si>=0?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="mfgo" data-ix="${si}" data-item="${esc(f.i)}">${esc(f.label)}</button>`:f.label.startsWith('Property')?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="info">${esc(f.label)}</button>`:`<div>${esc(f.label)}</div>`}).join('')}
    <button class="btn small" data-a="mfdone">All checked</button></div>`:''}
   ${vers.length?`<div class="banner" style="display:flex;flex-direction:column;gap:8px"><b>This inspection was changed on two devices at once.</b>
@@ -2630,7 +2649,7 @@ async function tiPatch(...keys){if(S.view!=='tpl'||!S.tpl)return rerender();cons
   tplPreviewSoon()}
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
-  return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px"><div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
+  return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px">${byLine(t)}<div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
   ${t.locked?`<div class="card"><div class="banner" style="margin:0"><b>&#128274; Locked master template.</b> It can't be changed, so it stays a clean master. Make a working copy to change and use, or unlock it to change the master.</div>
    <div class="row" style="margin-top:8px"><button class="btn primary grow" data-a="tplcopy">Make a working copy</button><button class="btn grow" data-a="tplunlock">Unlock</button></div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="exword">Example Word</button><button class="btn small grow" data-a="expdf">Example PDF</button><button class="btn small grow" data-a="tsttpl">&#9654; Test inspection</button></div></div>`
@@ -2793,6 +2812,62 @@ async function safeCard(){await SPACE.check();const p=SPACE.pct(),bin=await BIN.
      ${bk.map(([k,v])=>`<div class="muted" style="border-top:1px solid var(--line);padding:4px 0">${esc(BIN.KIND[k.replace(/^o\//,'').split('/')[0]]||k.split('/')[0])} ${esc(k.split('/').pop())} · ${esc(v.why||'')} · ${whenText(v.t)}</div>`).join('')}
      <button class="btn small" data-a="badfclr">Try them again</button></details>`:''}</div>`}
 /* Recently deleted */
+/* ---------- Devices list (sync fix 2): each device leaves a small marker in the app's Drive folder after it syncs ---------- */
+const gapi=(path,o)=>OG.on()?OG.api('https://www.googleapis.com/'+path,o):Sync.api(path,o);
+const DEV={last:0,
+  ok(){return !EMBEDDED&&navigator.onLine&&(OG.on()?!!OG.token():Sync.on()&&!!Sync.token())},
+  props(){let w='';try{w=WHO()}catch(e){}return {fiDev:'1',id:devId(),n:devLabel().slice(0,60),w:(w==='Unnamed device'?'':w).slice(0,60),s:String(Date.now()),v:String(APP_BUILD.v),q:String(Sync.waiting||0)}},
+  async beat(force){if(!this.ok()||(!force&&Date.now()-this.last<10*60e3))return;this.last=Date.now();const P=this.props(),fid=localGet('devfid');
+    try{if(fid){const r=await gapi('drive/v3/files/'+fid,{method:'PATCH',body:JSON.stringify({appProperties:P}),headers:{'Content-Type':'application/json'}}).catch(e=>{if(/404/.test(e.message))return null;throw e});if(r)return}
+      const j=await (await gapi('drive/v3/files?fields=id',{method:'POST',body:JSON.stringify({name:'dev/'+devId()+'.json',parents:['appDataFolder'],appProperties:P}),headers:{'Content-Type':'application/json'}})).json();if(j.id)localSet('devfid',j.id)}
+    catch(e){console.warn('device marker',e)}},
+  cache(){try{return JSON.parse(localGet('devcache')||'[]')}catch(e){return []}},
+  async list(){if(!this.ok())return this.cache();
+    const j=await (await gapi('drive/v3/files?spaces=appDataFolder&pageSize=200&fields=files(id,appProperties)&q='+encodeURIComponent("appProperties has { key='fiDev' and value='1' }"))).json();
+    const L=(j.files||[]).map(f=>({fid:f.id,...(f.appProperties||{})})).sort((a,b)=>(+b.s||0)-(+a.s||0));localSet('devcache',JSON.stringify(L));return L},
+  async rm(fid){await gapi('drive/v3/files/'+fid,{method:'DELETE'});localSet('devcache',JSON.stringify(this.cache().filter(x=>x.fid!==fid)))}};
+/* ---------- Missing-photo check (sync fix 4): photos an inspection uses that are neither here nor in Google Drive ---------- */
+const PHCHK={
+  async html(i){try{if(!Sync.on()||!i||i.example||i.test)return '';const st=await DB.get('settings','_gidx');if(!st||!st.full)return '';
+    const inDrive=new Set(Object.values(st.map).map(v=>v.n)),loc=new Set(((await PHM.all())||[]).map(r=>r.p));
+    const miss=[...inspPhotoIds(i)].filter(p=>!loc.has(p)&&!inDrive.has('photos/'+p));if(!miss.length)return '';
+    const who=i._by?byText(i._by):'',d=who&&DEV.cache().find(x=>[x.w,x.n].filter(Boolean).join(' · ')===who);
+    return `<div class="banner" role="note"><b>${miss.length} photo${miss.length===1?' has':'s have'}n't reached Google Drive yet.</b> ${miss.length===1?'It is':'They are'} only on the device that added ${miss.length===1?'it':'them'}${who?`, most likely <b>${esc(who)}</b>${d?` (last synced ${esc(whenText(+d.s))})`:''}`:''}. That device sends ${miss.length===1?'it':'them'} by itself the next time it syncs with signal.</div>`}catch(e){console.warn('photo check',e);return ''}}};
+/* ---------- Weekly check (sync fix 5): compares this device with Google Drive, and fixes what it can ---------- */
+const CHECK={busy:false,
+  last(){try{return JSON.parse(localGet('chk')||'null')}catch(e){return null}},
+  async run(){if(this.busy||!Sync.on()||!navigator.onLine||!Sync.token())return null;this.busy=true;
+    try{await idxStale('_gidx');const files=await Sync.list(),names=new Map(files.map(f=>[f.name,f])),T=((await DB.get('settings','_tomb'))||{}).map||{},arch=await ARCH.map();
+      let up=0,here=0,ph=0;const skip=r=>String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example;
+      /* a) marked as sent, but not in Drive: send again */
+      for(const s0 of ['templates','inspections'])for(const r of await DB.all(s0)){if(skip(r))continue;if(r._base!==undefined&&Sync.stamp(r)===r._base&&!names.has(s0+'/'+r.id)&&!T[s0+'/'+r.id]){delete r._base;await DB.put(s0,r,true);up++}}
+      for(const m of (await PHM.all())||[]){if(m.x||String(m.p).startsWith('tmpex'))continue;if(m.b!==undefined&&m.s===m.b&&!names.has('photos/'+m.p)&&!T['photos/'+m.p]){const r=await DB.get('photos',m.p);if(r){delete r._base;await DB.put('photos',r,true);up++}}}
+      /* b) in Drive, should be here, but isn't: fetch it */
+      const locI=new Set((await DB.all('inspections')).map(x=>x.id)),locT=new Set((await DB.all('templates')).map(x=>x.id)),locP=new Set(((await PHM.all())||[]).map(r=>r.p));
+      for(const [n,f] of names){const [s0,id]=[n.slice(0,n.indexOf('/')),n.slice(n.indexOf('/')+1)];if(T[n])continue;const p=f.appProperties||{};
+        if(s0==='templates'&&!locT.has(id))here++;
+        else if(s0==='inspections'&&!locI.has(id)&&!arch[id]&&(OWN.all()||OWN.mine(p.own,p.i)))here++}
+      for(const i of await DB.all('inspections'))for(const pid of inspPhotoIds(i))if(!locP.has(pid)&&names.has('photos/'+pid))ph++;
+      const f=FPR.get(),res={t:Date.now(),up,here,ph,fn:f.n||0,fbad:f.bad||0,files:files.length};localSet('chk',JSON.stringify(res));
+      if(up||here||ph){console.warn('sync check',JSON.stringify(res));Sync.soon(800)}return res}
+    finally{this.busy=false}},
+  auto(){const l=this.last();if(!l||Date.now()-l.t>7*864e5)this.run().then(r=>{if(r&&(r.up||r.here||r.ph))toast(`Weekly sync check: ${r.up+r.here+r.ph} item${r.up+r.here+r.ph===1?'':'s'} out of step, now being fixed.`)}).catch(e=>console.warn('sync check',e))},
+  text(r){if(!r)return 'Not run yet on this device.';const n=r.up+r.here+r.ph;
+    return `${esc(whenText(r.t))}: ${n?`${n} item${n===1?'':'s'} out of step (${[r.up?r.up+' sent again to Drive':'',r.here?r.here+' downloaded from Drive':'',r.ph?r.ph+' photo'+(r.ph===1?'':'s')+' downloaded':''].filter(Boolean).join(', ')})`:'everything matches Google Drive'} · ${r.files} files checked`}};
+async function vDevices(){let L=DEV.cache(),err='';try{L=await DEV.list()}catch(e){err=errPlain(e)}const me=devId(),c=CHECK.last(),f=FPR.get(),old=x=>Date.now()-(+x.s||0)>2*864e5;
+  return topbar('Devices and sync check')+`<main>
+   <div class="card"><b>This device</b><div class="muted">Shows up to others as <b>${esc([byTag().p,devLabel()].filter(Boolean).join(' · '))}</b>. Every change made here is marked with this name.</div><button class="btn" data-a="devname">Rename this device</button></div>
+   <h2>Phones and computers</h2>
+   ${!DEV.ok()&&!L.length?'<div class="empty">Connect Google sync to see every device.</div>':''}${err?`<div class="anwarn">${esc(err)}</div>`:''}
+   ${L.length?`<div class="list">${L.map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow"><b>${esc([x.w,x.n].filter(Boolean).join(' · ')||'Device')}</b>${x.id===me?' <span class="pill ok">this device</span>':''}<br>
+     <span class="muted" ${old(x)?'style="color:var(--warn)"':''}>Last synced ${esc(whenText(+x.s||0))}${+x.q?` · <b>${esc(x.q)} change${+x.q===1?'':'s'} not sent</b>`:''} · version ${esc(x.v||'?')}</span></span>
+     ${x.id!==me&&canSetPins()?`<button class="btn small" data-a="devrm" data-fid="${esc(x.fid)}" aria-label="Remove from list">Remove</button>`:''}</div>`).join('')}</div>
+     <div class="muted">Orange means more than 2 days since that device last synced. Open the app there with signal so its work reaches everyone.</div>`:''}
+   <h2>Sync check</h2>
+   <div class="card"><div class="muted">Compares this device with Google Drive: anything marked as sent but missing in Drive is sent again, and anything missing here is downloaded. Runs by itself once a week.</div>
+    <div style="margin:6px 0"><b>Last check:</b> ${CHECK.text(c)}</div>
+    <div class="muted">File fingerprints: ${f.n||0} files checked on upload and download${f.bad?`, <b>${f.bad} arrived damaged and were sent again</b>`:', all arrived intact'}.</div>
+    <button class="btn primary" data-a="chknow" ${Sync.on()?'':'disabled'}>Check now</button></div></main>`}
 async function vErrLog(){const L=ERRLOG.get().slice().reverse();
   return topbar('Error log')+`<main>
    <div class="muted">Problems the app ran into on this device, newest first (last ${ERRLOG.MAX}). Kept only here and never sent anywhere. If something goes wrong, tap Copy and paste it into a message.</div>
@@ -2820,6 +2895,7 @@ async function vIHist(){const i=S.insp,cur=JSON.stringify(i.sections)+JSON.strin
      :'<div class="empty">No earlier versions yet. One is saved after your next change.</div>'}</main>`}
 async function vMenu(){return topbar('More')+`<main>
   <div class="card"><b>Text size on this device</b><div class="seg" role="group" aria-label="Text size">${TSIZE.opts.map(([v,l])=>`<button type="button" class="${TSIZE.get()===v?'on':''}" data-a="tsize" data-v="${v}" aria-pressed="${TSIZE.get()===v}">${l}</button>`).join('')}</div><div class="muted">Makes all text and buttons in the app bigger. Each phone and computer has its own setting. Report text size is in Report settings.</div></div>
+  <button class="btn block" data-a="devices">&#128241; Devices and sync check</button>
   <button class="btn block" data-a="errlog">&#129520; Error log (${ERRLOG.get().length})</button>
   <button class="btn block kbonly" data-a="keys">&#9000;&#65039; Keyboard shortcuts</button>
   <div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
@@ -2838,7 +2914,7 @@ async function vMenu(){return topbar('More')+`<main>
    <div class="muted">This device only, so your phone can open on Today and your PC on Week. The back arrow on the Schedule takes you to the Home screen.</div></div>
   <div class="card"><b>Sync over mobile data</b><div class="muted">Choose what may sync on mobile data on this device. Anything set to Wi-Fi only waits for Wi-Fi. Tap the Sync box on the home screen to sync right away anyway.${NET.known()?` Right now: <b>${NET.cell()?'mobile data':esc(NET.type()==='wifi'?'Wi-Fi':NET.type())}</b>.`:' This browser does not say whether it is on Wi-Fi or mobile data, so it always syncs.'}</div>
    ${[['insp','Inspection text, ratings and comments'],['photo','Photos'],['office','Schedule, jobs and clients']].map(([k,l])=>`<label class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="grow">${l}</span><select data-netmode="${k}" style="width:auto" aria-label="${l}"><option value="any" ${NET.mode(k)==='any'?'selected':''}>Wi-Fi and mobile data</option><option value="wifi" ${NET.mode(k)==='wifi'?'selected':''}>Wi-Fi only</option></select></label>`).join('')}<div class="muted" style="margin-top:4px">Photos are Wi-Fi only unless you change it: inspection text syncs on mobile data, and photos follow as soon as you're on Wi-Fi. Until then, another device shows that inspection without those photos.</div></div>
-  ${pinMode()?`<div class="card"><b>&#128274; Logged in as ${esc((mePerson()||{}).name||'(no name)')}</b><div class="muted">This device stays logged in as you until you log out, or until your PIN is changed. The next person logs in with their own PIN. PINs are set in Office settings > PIN login.</div><button class="btn" data-a="pinout">Log out of this device</button></div>`
+  ${pinMode()?`<div class="card"><b>&#128274; Logged in as ${esc((mePerson()||{}).name||'(no name)')}</b><div class="muted">This device stays logged in as you until you log out, or until your PIN is changed. The next person logs in with their own PIN. PINs are set in Office settings > PIN login.</div><button class="btn" data-a="o-pinout">Log out of this device</button></div>`
   :`<div class="card"><b>&#128274; App PIN</b><div class="muted">This device is unlocked. The PIN is asked only once on each phone or computer, and again only if the app's data is cleared or it is reinstalled. Your inspections and jobs stay on your own devices and Google account, not on the website. For a PIN per person, set them in Office settings > PIN login.</div><button class="btn" data-a="pinlock">Lock this device now</button></div>`}
   <button class="btn block" data-a="resettings">Re-inspection report settings (colors, layout, wording)</button>
   <div class="card"><b>Pre-typed comment order</b><div class="row">
@@ -3065,13 +3141,45 @@ async function becomePerson(id){const x=people2().find(p=>p.id===id);if(!x)retur
   if(pinMode()&&x.pinH){pinLoginAs(x);return true}
   if(x.kind==='insp'){localSet('myinsp',id);localSet('mestaff','')}else{localSet('mestaff',id)}return true}
 /* Office settings card: each person's PIN (owner and managers change them) */
+/* PIN vault (Jacob 2026-12-17: the owner and managers can see PINs).
+   Each PIN is also kept encrypted (AES-GCM) with an office key (x.pinE). The office key is stored once per owner/manager,
+   locked with a key made from that person's own PIN (OFF.pinVault.wraps[id]). So only an owner or manager who types their own PIN can see PINs.
+   The unlocked key lives only in memory until the app is closed or "Hide PINs". */
+const VAULT={key:null,plain:{},
+  te:new TextEncoder(),td:new TextDecoder(),
+  b64:u=>btoa(String.fromCharCode(...new Uint8Array(u))),ub64:t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),
+  async kek(id,pin){const base=await crypto.subtle.importKey('raw',this.te.encode(String(pin)),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt:this.te.encode('fi-vault:'+id),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])},
+  async seal(key,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));return {iv:this.b64(iv),ct:this.b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes))}},
+  async open(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:this.ub64(o.iv)},key,this.ub64(o.ct)))},
+  boss:x=>['owner','manager'].includes(personRole(x)),
+  wraps(){OFF.pinVault=OFF.pinVault||{wraps:{}};return OFF.pinVault.wraps},
+  rec(id){return OFF.inspectors.find(i=>i.id===id)||(OFF.staff||[]).find(i=>i.id===id)},
+  /* Unlock with my own PIN. Returns '' or a reason. */
+  async unlock(me,pin){if(!me)return 'Log in first.';if(await personPinHash(me.id,pin)!==me.pinH)return 'Wrong PIN.';
+    const W=this.wraps(),w=W[me.id];let raw;
+    if(w){try{raw=await this.open(await this.kek(me.id,pin),w)}catch(e){return 'Your PIN could not open the PIN list. Ask the other owner or manager to open Show PINs once, so your access is updated.'}}
+    else if(!Object.keys(W).length)raw=crypto.getRandomValues(new Uint8Array(32));
+    else return 'Your access to the PIN list is not set up yet. Ask the other owner or manager to open Show PINs once.';
+    this.key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);this.raw=raw;
+    if(!w){W[me.id]=await this.seal(await this.kek(me.id,pin),raw);const r=this.rec(me.id);if(r)r.pinE=await this.seal(this.key,this.te.encode(pin))}
+    await this.readAll();await this.refresh();return ''},
+  async readAll(){this.plain={};for(const x of people2())if(x.pinE&&x.pinH)try{this.plain[x.id]=this.td.decode(await this.open(this.key,x.pinE))}catch(e){}},
+  /* Give every owner/manager with a known PIN their own lock; take it away from anyone else */
+  async refresh(){if(!this.key)return;const W=this.wraps();
+    for(const x of people2()){const pin=this.plain[x.id];
+      if(this.boss(x)&&pin&&x.pinH&&await personPinHash(x.id,pin)===x.pinH)W[x.id]=await this.seal(await this.kek(x.id,pin),this.raw);else delete W[x.id]}
+    await saveOff()},
+  async setPin(x,pin){const r=this.rec(x.id);if(!r)return;if(this.key){r.pinE=await this.seal(this.key,this.te.encode(pin));this.plain[x.id]=pin}else delete r.pinE},
+  lock(){this.key=null;this.raw=null;this.plain={}}};
 function pinCard(){const L=people2(),ed=canSetPins(),me=mePerson(),on=pinMode();
   return `<div class="card" id="pincard"><b>PIN login</b>
    <div class="muted">${on?`Every phone and computer asks for a PIN when the app opens. The PIN decides who the device is. This device is logged in as <b>${esc(me?me.name||'(no name)':'nobody')}</b>.`:'Give each person a PIN. Once anyone has one, every phone and computer asks for a PIN when the app opens, and the PIN decides who the device is.'}</div>
-   ${L.length?`<div class="list" style="margin-top:6px">${L.map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))} · ${x.pinH?'&#128274; has a PIN':'no PIN yet'}</span></span>
+   ${L.length?`<div class="list" style="margin-top:6px">${L.map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))} · ${x.pinH?(VAULT.key?(VAULT.plain[x.id]?`PIN <b class="pinshow" style="font-size:1.15em;letter-spacing:2px;color:var(--ink)">${esc(VAULT.plain[x.id])}</b>`:'&#128274; PIN hidden (set before PINs could be shown; change it to see it)'):'&#128274; has a PIN'):'no PIN yet'}</span></span>
      ${ed?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}">${x.pinH?'Change PIN':'Set PIN'}</button>${x.pinH?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}" data-rm>Remove</button>`:''}`:''}</div>`).join('')}</div>`:'<div class="empty">Add people under Inspectors and Office staff first.</div>'}
    <div class="muted">${ed?'Use 4 to 12 digits; 6 is safer. Each person needs a different PIN. Changing a person\'s PIN logs them out on every device.':'Only the owner or a manager can set or change PINs.'}</div>
-   ${on?'<button class="btn" data-a="pinout">Log out of this device</button>':''}</div>`}
+   ${on&&ed?`<button class="btn" data-a="${VAULT.key?'o-pinhide':'o-pinshow'}">${VAULT.key?'&#128065; Hide PINs':'&#128065; Show PINs'}</button>${VAULT.key?'<div class="muted">PINs show only on this device, until you tap Hide PINs or close the app.</div>':''}`:''}
+   ${on?'<button class="btn" data-a="o-pinout">Log out of this device</button>':''}</div>`}
 function whoCard(){if(!OFF.rolesOn||mePerson())return '';
   return `<div class="card whocard"><b>Who is using this ${/Android|iPhone/i.test(navigator.userAgent)?'phone':'device'}?</b><div class="muted">Pick your name. What you can see and do depends on your role.</div>
    <div class="list">${people2().map(x=>`<button class="li" data-a="o-iam" data-id="${esc(x.id)}"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))}</span></span>${x.pinH?'<span class="muted">&#128274; PIN</span>':''}</button>`).join('')}</div></div>`}
@@ -3190,14 +3298,18 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
   async tomb(s,id){const t=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
   show(){for(const el of document.querySelectorAll('[data-ost]'))el.textContent=OG.label();slRefresh();bkStatusSoon()},
   list(){return driveIdx(p=>OG.api('https://www.googleapis.com/'+p),'_oidx',n=>n.startsWith('o/'))},
-  async up(name,obj,u,fid){const B='fo'+uid();const meta=fid?{appProperties:{u}}:{name,parents:['appDataFolder'],appProperties:{u}};
-    const body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(obj)}\r\n--${B}--`;
-    const r=await OG.api('https://www.googleapis.com/upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
-    const nid=(await r.json()).id;if(nid)await idxEdit('_oidx',st=>{st.map[nid]={n:name,p:{u}}})},
-  async down(fid){return (await OG.api('https://www.googleapis.com/drive/v3/files/'+fid+'?alt=media')).json()},
+  async up(name,obj,u,fid,again){const B='fo'+uid();const meta=fid?{appProperties:{u}}:{name,parents:['appDataFolder'],appProperties:{u}};const data=JSON.stringify(obj);
+    const body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${data}\r\n--${B}--`;
+    const r=await OG.api('https://www.googleapis.com/upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id,sha256Checksum',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
+    const j=await r.json(),nid=j.id;
+    if(j.sha256Checksum){const ok=j.sha256Checksum===await sha256hex(data);FPR.add(ok,name);if(!ok){if(!again)return this.up(name,obj,u,nid,true);throw new Error('Google Drive received a damaged copy of '+name+'. It will try again.')}}
+    if(nid)await idxEdit('_oidx',st=>{st.map[nid]={n:name,p:{u},h:j.sha256Checksum||''}})},
+  async down(fid,h){const t=await (await OG.api('https://www.googleapis.com/drive/v3/files/'+fid+'?alt=media')).text();
+    if(h){const ok=await sha256hex(t)===h;FPR.add(ok,fid);if(!ok){const m=await (await OG.api('https://www.googleapis.com/drive/v3/files/'+fid+'?fields=sha256Checksum')).json();if(m.sha256Checksum&&m.sha256Checksum!==await sha256hex(t))throw new Error('An office file from Google Drive arrived damaged. It will try again.')}}
+    return JSON.parse(t)},
   async rm(fid){await OG.api('https://www.googleapis.com/drive/v3/files/'+fid,{method:'DELETE',soft:1});await idxDrop('_oidx',fid)},
   async pass(){const R=new Map();
-    for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}R.set(f.name,{fid:f.id,u:+(f.appProperties||{}).u||0})}
+    for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}R.set(f.name,{fid:f.id,u:+(f.appProperties||{}).u||0,h:f.h||''})}
     const lt=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};let T={};const tf=R.get('o/deleted.json');
     if(tf){try{T=(await this.down(tf.fid))||{}}catch(e){T={}}}
     let dirty=false;for(const [k,v] of Object.entries(lt.map))if(!(T[k]>=v)){T[k]=v;dirty=true}
@@ -3207,7 +3319,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
       for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get('o/'+key),ru=rf?rf.u:undefined,dt=T[key];
         if(dt&&dt>=Math.max(lu||0,ru||0)){if(lu!==undefined){await DB.del(s,id,true,s!=='settings');this.changed=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(async()=>{const r=await DB.get(s,id);if(r)await this.up('o/'+key,r,String(r._u||1),rf&&rf.fid)});
-        else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{let rec;try{rec=await this.down(rf.fid)}catch(e){if(!(e instanceof SyntaxError))throw e;if(await BADF.add('o/'+key,'damaged or cut off'))this.badNew=(this.badNew||0)+1;return}
+        else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;if(await BADF.add('o/'+key,'damaged or cut off'))this.badNew=(this.badNew||0)+1;return}
           if(!recOK(s,rec,id)){if(await BADF.add('o/'+key,'not a complete record'))this.badNew=(this.badNew||0)+1;return}
           const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;
           rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings')loadOff(rec)})}}
@@ -3220,7 +3332,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     if(SGUARD.paused()){this.err=SGUARD.msg;this.show();return}
     if(!SGUARD.ok('office'))return;
     this.busy=true;this.changed=false;this.badNew=0;this.show();
-    try{await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
+    try{await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();DEV.beat();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
     catch(e){this.err=e.message||String(e);if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
     finally{this.busy=false;this.show()}
     if(this.badNew)toast(`${this.badNew} office item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`);
@@ -3686,7 +3798,7 @@ async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase()
 async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='text')=>`<label class="f">${l}<input type="${t}" data-ct="${key}" value="${esc(r[key]||'')}"></label>`;
   const js=S.contactNew?[]:(await DB.all('jobs')).filter(j=>j[isC?'clientId':'realtorId']===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const tel=(r.phone||'').replace(/[^\d+]/g,'');
-  return topbar(isC?'Client':'Real estate agent',r.name||'')+`<main><div class="card">${f('name','Name')}<div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${isC?'':f('company','Brokerage')}
+  return topbar(isC?'Client':'Real estate agent',r.name||'')+`<main>${byLine(r)}<div class="card">${f('name','Name')}<div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${isC?'':f('company','Brokerage')}
    <label class="f">Notes<textarea data-ct="notes" rows="3">${esc(r.notes||'')}</textarea></label>
    ${isC?'':`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-ct="noCopy" data-inv ${r.noCopy?'':'checked'}> Send this agent a copy of the report</label><div class="muted" style="margin-top:-4px">When you email a report, this agent is copied (CC) unless you untick it on that job.</div>`}
    ${tel||r.email?`<div class="row">${tel?`<a class="btn grow" href="tel:${esc(tel)}">Call</a><a class="btn grow" href="sms:${esc(tel)}">Text</a>`:''}${r.email?`<a class="btn grow" href="mailto:${esc(r.email)}">Email</a>`:''}</div>`:''}</div>
@@ -3729,7 +3841,7 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
    <div class="muted" id="sqftex">${modEx().sqft}</div></div>
   <button class="btn block" data-a="o-rcset">Receipt design (logo, colors, text on invoices)</button>
   </main>`;
-  return oTop('Office settings')+`<main>
+  return oTop('Office settings')+`<main>${byLine(await DB.get('settings','office'))}
   <div class="card"><b>Company Google account</b>
    ${EMBEDDED?'<div class="muted">Google works in the installed app, not this preview.</div>':!Sync.cid()?`<div class="muted">Paste the Google Client ID from the one-time Google Cloud setup.</div><div class="row"><input id="gbcid" placeholder="ends in .apps.googleusercontent.com" style="flex:1;min-width:0" autocapitalize="off" spellcheck="false"><button class="btn" data-a="gbcid">Save</button></div>`
     :OG.on()?`<div class="muted">Connected${OG.acct()?' as <b>'+esc(OG.acct())+'</b>':''}. <span data-ost>${esc(OG.label())}</span></div>${OS.err?`<div style="color:var(--bad)">${esc(OS.err)}</div>`:''}
@@ -4957,15 +5069,21 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-lgmore':S.chlog.n=(S.chlog.n||100)+100;render();break;
   case 'o-stadd':{if(!Array.isArray(OFF.staff))OFF.staff=[];OFF.staff.push({id:'stf-'+uid(),name:'',role:''});await saveOff();await rerender();const l=[...document.querySelectorAll('[data-off$=".name"][data-off^="staff."]')].pop();if(l)l.focus();break}
   case 'o-iam':{if(await becomePerson(b.dataset.id)){toast('Hi '+(mePerson()||{}).name);await rerender()}break}
-  case 'pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
+  case 'o-pinshow':{if(!canSetPins()){toast('Only the owner or a manager can see PINs.');break}const me=mePerson();if(!me||!me.pinH){toast('Give yourself a PIN first.');break}
+    const v=await pinAsk('Your own PIN','To see everyone\'s PINs.','Show');if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}await rerender();break}
+  case 'o-pinhide':VAULT.lock();await rerender();break;
+  case 'o-pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
   case 'o-ppin':{const x=OFF.inspectors.find(i=>i.id===b.dataset.id)||(OFF.staff||[]).find(i=>i.id===b.dataset.id);if(!x)break;
     if(!canSetPins()){toast('Only the owner or a manager can change PINs.');break}
+    if(!VAULT.key&&pinMode()){const me=mePerson();if(me&&me.pinH){const v=await pinAsk('Your own PIN','Needed to change PINs.','OK');if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}}}
     if(b.dataset.rm!==undefined&&pinMode()&&pinPeople().length===1&&pinPeople()[0].id===x.id&&!(await ask('This is the last PIN. Without it, the app goes back to the shared office PIN. Remove it?','Remove')))break;
-    if(b.dataset.rm!==undefined){if(await ask(`Remove ${x.name||'this person'}'s PIN?`,'Remove')){delete x.pinH;await saveOff();toast('PIN removed');await rerender()}break}
+    if(b.dataset.rm!==undefined){if(await ask(`Remove ${x.name||'this person'}'s PIN?`,'Remove')){delete x.pinH;delete x.pinE;delete VAULT.plain[x.id];await VAULT.refresh();await saveOff();toast('PIN removed');await rerender()}break}
     const a=await pinAsk(`PIN for ${x.name||'this person'}`,'4 to 12 digits. Needed to switch a phone or computer to them.','Next');if(a===null)break;
     const b2=await pinAsk('Type it again','','Save');if(b2===null)break;if(b2!==a){toast("PINs didn't match");break}
     {let dup=false;for(const p of people2())if(p.id!==x.id&&p.pinH&&await personPinHash(p.id,a.trim())===p.pinH){dup=true;break}if(dup){toast('Someone else already has that PIN. Pick another.');break}}
     const first=!pinMode(),me=mePerson();x.pinH=await personPinHash(x.id,a.trim());
+    if(first&&!VAULT.key){VAULT.raw=crypto.getRandomValues(new Uint8Array(32));VAULT.key=await crypto.subtle.importKey('raw',VAULT.raw,'AES-GCM',false,['encrypt','decrypt']);OFF.pinVault={wraps:{}}}
+    await VAULT.setPin(x,a.trim());await VAULT.refresh();
     /* The first PIN, or my own new PIN, keeps this device logged in as me */
     if(me&&me.id===x.id)pinLoginAs({...x,kind:OFF.inspectors.some(i=>i.id===x.id)?'insp':'staff'});
     await saveOff();toast(first?'PIN saved. From now on the app asks for a PIN on every device. Give yourself a PIN too.':'PIN saved');await rerender();break}
@@ -5323,7 +5441,7 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
-const VIEWS={errlog:vErrLog,bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,reports:vReports};Object.assign(VIEWS,OVIEWS);
+const VIEWS={devices:vDevices,errlog:vErrLog,bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,reports:vReports};Object.assign(VIEWS,OVIEWS);
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
 /* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
@@ -6911,6 +7029,10 @@ $app.addEventListener('click',async e=>{
   case 'templates':go('templates');break;
   case 'bin':go('bin');break;
   case 'errlog':go('errlog');break;
+  case 'devices':go('devices');break;
+  case 'devname':{const v=await promptText('Name for this device','e.g. Jacob\'s Surface','Shown in the Devices list and on every change made here.');if(v===null)break;localSet('devname',v.trim().slice(0,40));DEV.beat(true);await rerender();break}
+  case 'devrm':if(await ask('Remove this device from the list? It comes back if that device syncs again.','Remove',false)){try{await DEV.rm(b.dataset.fid)}catch(e){toast(errPlain(e))}await rerender()}break;
+  case 'chknow':{BUSY.on('Checking against Google Drive…');try{const r=await CHECK.run();toast(r?(r.up+r.here+r.ph?'Found items out of step. Fixing them now.':'Everything matches Google Drive'):'Needs signal and Google sync');}catch(e){toast(errPlain(e))}finally{BUSY.off()}await rerender();break}
   case 'brok':localSet('brok','1');await rerender();break;
   case 'errcopy':{const t=ERRLOG.text();try{await navigator.clipboard.writeText(t);toast('Error log copied')}catch(err){await saveBlob('field-inspector error log.txt',new Blob([t],{type:'text/plain'}),'text/plain')}break}
   case 'errclear':if(await ask('Clear the error log on this device?','Clear',false)){localSet(ERRLOG.K,'[]');await rerender()}break;

@@ -1,0 +1,172 @@
+# Field Inspector: handover guide
+
+This guide is for anyone who needs to maintain or change Field Inspector: the owner, a hired web developer, or an AI coding tool (GitHub Copilot, Cursor, ChatGPT, Claude and so on). It contains no passwords, keys or private settings. Those live only in the owner's Google, Firebase and GitHub accounts and inside the app on each device.
+
+---
+
+## Part 1: In plain language (for the owner)
+
+**The app does not depend on any AI service.** It runs from Firebase Hosting (Google) and keeps its data on each phone/PC and in the company Google Drive. If the AI tool you use for changes is unavailable, the app keeps working on every device. Only new changes pause.
+
+**Where things are**
+
+| What | Where |
+|---|---|
+| Live app | https://fieldinspector-daa5b.web.app |
+| Test version (red TEST bar, its own fake data) | https://fieldinspector-daa5b.web.app/beta/ |
+| All the app's code | this GitHub repository (`fallensword820/field-inspector`) |
+| Your data (jobs, clients, inspections, photos, templates) | each device, plus the hidden app folder in the company Google Drive |
+| Report PDFs (if turned on) | a normal folder in the company Google Drive |
+
+**Day-to-day changes need no programming.** Templates, comments, report layout, prices, services, inspectors, automations and PINs are all changed inside the app (Templates, More, Office settings).
+
+**If an update breaks something: roll it back yourself (no code)**
+
+1. Open this repository on github.com and sign in.
+2. Click **Actions**, then **Roll back live app** in the left list.
+3. Click **Run workflow**. Leave the box empty to go back one version, or type a version number (for example `1.458`; the version shows at the top right of the app). Click the green **Run workflow** button.
+4. Wait about 2 minutes for a green check. On each device, open the app and tap **Update now** (or close and reopen it).
+
+Rolling back only changes the live app. Your data and the test version are not touched.
+
+**Your options for getting changes made**
+
+- **An AI coding tool** that can work on a GitHub repository. Point it at this file first ("Read HANDOVER.md, then …").
+- **A freelance web developer** (Upwork, Fiverr, a local developer). Ask for someone who knows plain HTML/JavaScript, IndexedDB, Google Drive API and GitHub Actions. No special server, database or framework knowledge is needed.
+- Either way, give them the rules below.
+
+**The rules every helper must follow**
+
+1. Every change goes to the **test version first** (`/beta/`). You try it on your phone and PC.
+2. **Nothing goes live until you say "go live".**
+3. Never connect the test version to the company Google account (it would mix fake data into real data).
+4. Never put passwords, keys or PINs in the code. The repository is public.
+5. Never link a payment system to the app (payments stay separate).
+
+**Accounts you must keep access to** (write down where the passwords are kept, not the passwords themselves)
+
+- GitHub account that owns this repository.
+- Company Google account: owns the Drive data, the Firebase project `fieldinspector-daa5b`, the Google Cloud project "Field Inspector" (Google sign-in), and the Apps Scripts (email signing, website requests, automations).
+
+---
+
+## Part 2: For developers
+
+### What it is
+
+A single-page, offline-first Progressive Web App. Plain HTML/CSS/JavaScript in one file, no framework, no bundler, no `package.json`. Node.js (22+) is only used for the build scripts and tests. Target browsers: Chrome on Android, Chrome/Edge on Windows (phone, Surface tablet, desktop).
+
+### Repository layout
+
+| Path | What it is |
+|---|---|
+| `src/app.html` | **The whole app** (~7,400 lines: markup, CSS, JS). Edit this. |
+| `src/signing.gs`, `src/requests.gs`, `src/automations.gs` | Google Apps Script sources (email signing, website request form, automations). Embedded into the app at build time; the user copies them from the app into script.google.com. Placeholders `__SECRET__` / `__KEY__` are filled in by the app on the device, never in the repo. |
+| `src/sign.html` | Page clients open from the agreement email (built to `docs/sign/`). |
+| `src/beta-seed.js` | Fake demo data, injected only into the test build. |
+| `src/refs/` | Built-in reference files copied into the app. |
+| `build.mjs` | Builds the **live** app into `docs/` (index.html, service worker, manifest, vendor files). |
+| `build-beta.mjs` | Builds the **test** app into `docs/beta/` (own IndexedDB name, own localStorage prefix `fib_`, own cache, red banner, demo data). |
+| `docs/` | Built output that is served. **Never edit by hand**; rebuild. `docs/beta/` is the test version. |
+| `vendor/` | Third-party libraries, committed (docx.js for Word reports, pdf.js, tesseract OCR for the data-plate reader). |
+| `tests/smoke.mjs` | Playwright smoke tests against `docs/beta/` at phone and PC sizes. |
+| `scripts/firebase-deploy.mjs` | Uploads `docs/` to Firebase Hosting through its REST API. |
+| `.github/workflows/` | `firebase-hosting.yml` (deploy), `tests.yml` (checks), `rollback.yml` (roll back). |
+| `mock.mjs`, `mock/` | Builds a seeded local copy for screenshots. |
+| `README.md`, `RELEASING.md`, `TODO.md` | Feature notes, release notes, parked ideas. Parts of README predate the move to Firebase and Google sync; this guide wins where they differ. |
+
+### Finding your way in `src/app.html`
+
+The file is split by banner comments like `/* ---------- Google Drive sync ---------- */`. List them with:
+
+```
+grep -n '/\* ----------' src/app.html
+```
+
+Main areas: standard template, Storage (`DB`, IndexedDB stores `templates, inspections, photos, settings, clients, realtors, jobs, quotes, expenses, receipts, bin`), Google Drive sync (`merge3` three-way merge), Views (render functions `v…`), Office (schedule, clients, Calendar, Maps), Roles and PIN login, Bookkeeping, Quotes, Email signing, Website requests, Automations, Word report, PDF report, Backups, Boot (bottom of file). App state lives in `S`; screens are drawn by `render()`; clicks are handled by delegated `data-…` attributes.
+
+### Branches and release flow
+
+- `staging`: where all work happens (edit `src/`).
+- `main`: what is served. GitHub Pages serves `docs/` from `main`, and every push to `main` that touches `docs/` is copied to Firebase Hosting automatically.
+
+**Ship to the test version**
+
+1. On `staging` (or a branch from it): first `git fetch --unshallow origin` if the clone is shallow, and `git merge origin/main` (see pitfalls).
+2. Edit `src/app.html`. Run `node build-beta.mjs` then `node tests/smoke.mjs`.
+3. Commit and push `staging` (this runs the test workflow).
+4. Copy **only** `docs/beta/` onto `main`: copy the built folder to a temp folder, check out `main`, replace `docs/beta/` with it, commit, push. Firebase deploy runs by itself.
+5. Show the owner (phone and PC screenshots) and wait.
+
+**Go live (only after the owner says "go live")**
+
+1. Merge `staging` into `main`.
+2. Run `node build.mjs` on `main` (rebuilds `docs/`, leaves `docs/beta/` alone). Commit and push. Firebase deploy runs by itself.
+3. Devices get the new version the next time the app is opened or comes back on screen ("Update now" button).
+
+The version number is `1.` + the commit count of the branch you build on (`git rev-list --count HEAD`). The test build adds " test".
+
+### Deploying (Firebase Hosting)
+
+- Site: `fieldinspector-daa5b` (`https://fieldinspector-daa5b.web.app`). The test version is just the `/beta/` path of the same site.
+- `.github/workflows/firebase-hosting.yml` signs in to Google **without any stored key** (Workload Identity Federation: Google trusts only this repository's workflow, as a deploy-only service account), then runs `scripts/firebase-deploy.mjs`.
+- The company's Google organization blocks service-account JSON keys, and `firebase-tools` cannot use these keyless credentials, which is why deploy uses the REST API script.
+- To redeploy by hand: Actions > Copy app to Firebase > Run workflow.
+- GitHub Pages (`fallensword820.github.io/field-inspector/`) still serves the same files, but Google sign-in does not work there; the app shows a button to move to the web.app address.
+
+### Google sign-in and data sync (basics)
+
+- Sign-in uses Google Identity Services in the browser (no server). The OAuth **Client ID** is set in `GCID_DEFAULT` in `src/app.html`. A Client ID is public by design; it only works from the origins allowed in the Google Cloud project "Field Inspector" (currently the web.app address). Moving to a new web address means adding that origin there.
+- Scopes: `drive.appdata` (hidden app folder), `drive.file` (report PDFs it creates), `calendar` (one calendar per inspector).
+- Every device signs in with the **company** Google account. Data syncs as JSON files in that account's hidden Drive **app data** folder (office data under `o/…`). Each device keeps a full working copy in IndexedDB, so the app works offline and syncs when back online.
+- Conflicts: records carry a base version; when two devices change the same inspection, `merge3` merges field by field and flags true conflicts for the user to check.
+- Safeguards: request time limits, a cap on Google requests per hour per device, retry backoff, a sync light in the top bar, an on-device error log (More > Error log).
+- Data is tied to the web address. Moving devices to a new address needs a one-time backup-file move (More > backup / restore).
+- Apps Script parts (email signing, website requests, automations) are pasted by the owner into script.google.com under the company account; they do not use the Cloud project. Each is off by default and turned on in Office settings.
+
+### Tests
+
+```
+node build-beta.mjs
+node tests/smoke.mjs
+```
+
+Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`, or set `NODE_PATH` to a global install). It serves `docs/` locally, opens `/beta/` at phone and PC sizes, walks the main screens, every inspection section, the Word report, backup file, photo stamps, time limits, time zone and error log. `.github/workflows/tests.yml` runs it on every push to `staging` that touches `src/`, `tests/` or `build-beta.mjs`.
+
+For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and open `/beta/` (it has demo data). Built-in templates are simpler than the owner's real ones, which live only on his devices; the test version has a "Copy templates from live app" button for that.
+
+### Rolling back
+
+`.github/workflows/rollback.yml` (Actions > Roll back live app) finds the previous live version on `main` by reading the version inside `docs/index.html` of earlier commits, restores that `docs/` (keeping the current `docs/beta/`), commits, pushes and deploys to Firebase itself (pushes made by the workflow's own token do not trigger the deploy workflow). Data is never touched. After a rollback, fix the problem on `staging`, then release again.
+
+### Where key settings live
+
+| Setting | Where |
+|---|---|
+| Google sign-in Client ID | `GCID_DEFAULT` in `src/app.html` + allowed origins in the Google Cloud project "Field Inspector" |
+| Firebase site name | `scripts/firebase-deploy.mjs` (`FIREBASE_SITE`, default `fieldinspector-daa5b`) |
+| Deploy identity | `.github/workflows/firebase-hosting.yml` and `rollback.yml` (keyless; no secrets in the repo) |
+| Inspectors, roles, PINs, services, prices, travel fees, office address, time zone, Google Maps key, automations, Apps Script URLs | Inside the app: Office settings / More. Stored per company in the Drive app folder, never in the repo. |
+| Report design and templates | Inside the app (Templates), synced through Drive |
+| Test vs live separation | `build-beta.mjs` (database `field-inspector-beta`, localStorage prefix `fib_`, cache prefix `fib-`) |
+
+### Known pitfalls
+
+- **Shallow clone = wrong version number.** Run `git fetch --unshallow origin` before building.
+- **`staging` can have fewer commits than `main`,** so a test build shows a lower version than live. Merge `origin/main` into `staging` before `node build-beta.mjs`.
+- **Moving `docs/beta/` to `main`:** don't `git stash` / `pop` across branches (conflict markers get committed). Copy the folder through a temp directory, and `grep -r '<<<<<<<' docs` before pushing.
+- **After pushing to `main`, go back to `staging` and merge `origin/staging`** before editing `src/` again, or you'll start from a stale copy.
+- **"The new feature isn't there"** is usually an old cached copy. Ask for the version number at the top right; tapping Update now or reopening the app fixes it.
+- **Never hand-edit `docs/`**; it is overwritten on every build.
+- **The test version must not sign in with the company Google account.** Use a separate test Google account.
+- **Google refuses `github.io` as a sign-in origin.** Use the web.app address.
+- **The app has a PIN screen.** Automated tests get past it by setting the unlock value in localStorage before load (see `tests/smoke.mjs`).
+- **Name clash:** `GUARD` is the unsaved-changes guard; the sync request cap is `SGUARD`.
+
+### Ground rules for changes
+
+- Keep it one file, no framework, no build step beyond the two scripts, so anyone can maintain it.
+- Must keep working offline; queue anything that needs the internet.
+- Touch targets at least 44 px; test at phone width (≈412 px) and PC width (≥1280 px).
+- Escape all user text in HTML (`esc()`).
+- Never commit secrets, real client data or PINs. The repository is public.
