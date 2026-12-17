@@ -171,6 +171,28 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .nextun{align-self:flex-end}
 .card.flash{outline:3px solid var(--accent);outline-offset:2px}
 .stcard .stbar{height:8px;border-radius:4px;background:var(--line);margin:8px 0;overflow:hidden}.stcard .stbar i{display:block;height:100%;background:var(--accent)}
+.stcard .sthead{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:4px 0;min-height:44px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.stcard .stchev{font-size:14px;font-weight:600;color:var(--accent);white-space:nowrap}
+.stcard.stmin{padding-top:6px;padding-bottom:8px}.stcard.stmin .stbar{margin:2px 0 0}
+.mgfind{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 12px;color:var(--ink-2)}
+.mgfind input{border:0;background:none;padding:10px 0;flex:1;min-width:0;font-size:16px;outline:none;box-shadow:none}
+.mgfind:focus-within{outline:3px solid var(--accent);outline-offset:1px}
+.mglist,.mgres{display:flex;flex-direction:column;gap:9px}.mglist[hidden],.mgres[hidden]{display:none}
+.mgg{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:64px;cursor:pointer}
+.mgg b{display:block;font-size:16.5px}.mgg .muted{display:block;font-size:13.5px;line-height:1.3;margin-top:2px}
+.mgg.on{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.mgi{width:40px;height:40px;flex:none;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:21px;background:color-mix(in srgb,var(--mc) 16%,var(--surface))}
+.mgch{color:var(--ink-2);font-size:24px;line-height:1}
+.mgr{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:52px;cursor:pointer}
+.mgr .muted{font-size:13px}
+.mgc{display:flex;flex-direction:column;gap:14px;border-radius:14px}.mgc.flash{outline:3px solid var(--accent);outline-offset:3px}
+.mgpane>h2.mgh{display:flex;align-items:center;gap:12px;margin:2px 0;font-size:22px;text-transform:none;letter-spacing:0;color:var(--ink)}
+@media (min-width:1000px){
+ .mgwrap{display:grid;grid-template-columns:380px minmax(0,1fr);gap:20px;max-width:1400px;margin:0 auto;padding:0 16px}
+ .mgwrap>main{max-width:none;margin:0;padding-left:0;padding-right:0}
+ .mgwrap>.mgnav{position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100vh - 64px);overflow:auto;padding-right:4px;padding-bottom:20px}
+ .mgwrap .mgg .muted{font-size:13px}
+}
 .stg{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);margin:12px 0 2px}
 .strow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.strow.done b{font-weight:600;opacity:.75}
 .stbox{flex:none;width:30px;height:30px;min-height:30px;border-radius:8px;border:2px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:var(--accent-ink);padding:0;margin-top:2px}
@@ -1218,7 +1240,8 @@ const DRIVEQ={get(){try{return JSON.parse(localGet('gdq')||'null')}catch(e){retu
     return q.limit?`${mb(q.usage)} of ${mb(q.limit)} used (${this.pct()}%).${d?` At the recent pace it is full in about ${d<60?d+' days':Math.round(d/30)+' months'}.`:''}`:`${mb(q.usage)} used. No limit reported for this account.`}};
 /* App text size, per device (Jacob 2026-12-16): Normal / Large / Extra large scales the whole app. Report text size is separate. */
 const TSIZE={opts:[['1','Normal'],['1.15','Large'],['1.3','Extra large']],get:()=>localGet('tsize')||'1',
-  apply(){const z=+this.get()||1;document.documentElement.style.zoom=z===1?'':String(z)},set(v){localSet('tsize',v);this.apply()}};
+  /* merged into the one size setting (uizoom) 2026-12-17: an old Large / Extra large choice moves over once */
+  apply(){const z=+this.get()||1;if(z!==1){if(!localGet('uizoom'))localSet('uizoom',z>=1.3?'135':'120');localSet('tsize','1')}applyZoom()},set(v){localSet('tsize',v);this.apply()}};
 /* Undo bar (Jacob 2026-12-16): after removing a comment, item, section, photo or file in an inspection, or deleting
    an inspection, template, job, client or quote, an Undo button shows for 8 seconds. */
 const UNDO={t:null,pend:null,
@@ -1821,7 +1844,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.557","t":1797550651035};
+const APP_BUILD={"v":"1.565","t":1797551948650};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2855,25 +2878,25 @@ function vTplEditSync(){
   ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</fieldset></div>
   <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100vh - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main>`;
 }
-async function vRepSet(){await refreshMLbl();const LB=uniLabels();
+async function vRepSet(raw){await refreshMLbl();const LB=uniLabels();
   const SL=REP.sumLbl||{},sumRow=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600">${esc(name)}</span><div class="seg" style="display:flex;flex-direction:row;min-width:220px"><button type="button" class="${SL[k]!==false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="1" style="flex:1">Checked</button><button type="button" class="${SL[k]===false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="0" style="flex:1">Unchecked</button></div></div>`;
   const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
-  return topbar('Report settings')+`<main><div class="muted">These appear on the cover and overview page of every Word report.</div>
-  <div class="card" id="st-logo"><b>Company logo</b><div class="muted">Prints above the cover photo. Choose its size and the cover layout in Edit templates, then Report design &amp; layout.</div>
+  const H=`
+  <!--§logo--><div class="card" id="st-logo"><b>Company logo</b><div class="muted">Prints above the cover photo. Choose its size and the cover layout in Edit templates, then Report design &amp; layout.</div>
    <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:60px;max-width:180px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label>${REP.logo?'<button class="btn small" data-a="logodel">Remove</button>':''}</div>
    <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
-  <div class="card" id="st-biz"><b>Your business</b>${f('company','Company name')}<div class="muted">Each inspector's name and license number are set under Inspectors in Office settings.</div>
+  <!--§biz--><div class="card" id="st-biz"><b>Your business</b>${f('company','Company name')}<div class="muted">Each inspector's name and license number are set under Inspectors, below.</div>
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
-  <div class="card" id="st-delpin"><b>Delete PIN</b><div class="muted">Deleting an inspection asks for this PIN, on every device.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
+  <!--§delpin--><div class="card" id="st-delpin"><b>Delete PIN</b><div class="muted">Deleting an inspection asks for this PIN, on every device.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
    <div class="row">${REP.delPin?'<span class="muted" style="align-self:center">&#10003; PIN is set</span><button class="btn grow" data-a="delpinchg">Change PIN</button>':'<button class="btn grow primary" data-a="delpinnew">Create PIN</button>'}</div></div>
-  <div class="card" id="st-labels"><b>Comment labels</b><div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's look. Tap Aa to set the look. Changes save right away.</div>
+  <!--§labels--><div class="card" id="st-labels"><b>Comment labels</b><div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's look. Tap Aa to set the look. Changes save right away.</div>
    <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${lblRowsHTML()}</div></div>
-  <div class="card"><b>Summary: which comments start checked</b><div class="muted">On each report preview (View report), every comment in the summary has a checkbox. Here you choose how each label starts. You can still check or uncheck any comment on any inspection. Unchecked comments still print in their own section.</div>
+  <!--§summary--><div class="card"><b>Summary: which comments start checked</b><div class="muted">On each report preview (View report), every comment in the summary has a checkbox. Here you choose how each label starts. You can still check or uncheck any comment on any inspection. Unchecked comments still print in their own section.</div>
    ${LB.map(l=>sumRow(l.k,l.name,styleCSS(l))).join('')}${sumRow('none','Comments with no label','')}
    <div class="row" style="align-items:center;gap:8px"><span class="grow" style="padding:6px 8px;font-weight:600">&#9733; Standard (default) comments</span><span class="muted">Never in the summary</span></div></div>
-  <div class="card"><b>Overview page</b><label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
+  <!--§overview--><div class="card"><b>Overview page</b><label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
   <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label></div>
-  <div class="card" id="st-agree"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
+  <!--§agree--><div class="card" id="st-agree"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
   <label class="f">Standard agreement${(REP.agreements||[]).length?' (used for any service not tied to another agreement below)':''}<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea></label>
   <label class="btn small" for="agimp_std" style="align-self:flex-start">Replace with a Word file (.docx)…</label><input type="file" id="agimp_std" data-agimp="std" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
   ${(REP.agreements||[]).map((a,k)=>`<div class="card" style="background:var(--surface-2)"><label class="f">Agreement name<input type="text" data-agx="${k}" data-agf="name" value="${esc(a.name||'')}" placeholder="Septic inspection agreement"></label>
@@ -2884,8 +2907,10 @@ async function vRepSet(){await refreshMLbl();const LB=uniLabels();
    <button type="button" class="btn danger" data-a="agxdel" data-ix="${k}">Delete this agreement</button></div>`).join('')}
   <div class="row"><button type="button" class="btn grow" data-a="agxadd">+ Add another agreement</button><label class="btn grow" for="agimp_new">+ Add from a Word file…</label></div><input type="file" id="agimp_new" data-agimp="new" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
   <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
-  <div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
-  <button class="btn primary block" data-a="back">Done</button></main>`}
+  <!--§rc--><div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
+  `;
+  if(raw)return H;
+  return topbar('Report settings')+'<main><div class="muted">Comment labels, the summary, the overview page and the agreement, for every report. Company name, logo and the delete PIN are under More &gt; Company and people.</div>'+mgPick(H,['labels','summary','overview','agree'])+'<button class="btn primary block" data-a="back">Done</button></main>'}
 /* More > Final reports in Google Drive (office-wide switch, off by default) */
 async function rptSetCard(){if(EMBEDDED)return '';let n=0;for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-'))n++;
   return `<div class="card" id="st-pdf"><label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:flex-start"><input type="checkbox" data-rptdrive ${RPT.on()?'checked':''} style="margin-top:3px"><span><b>&#128196; Keep final report PDFs in Google Drive</b><span class="muted" style="display:block">Each inspection gets an <b>Add the final PDF</b> button, and can hold more PDFs (radon, sewer scope, re-inspection). PDFs go to the folder <b>${esc(RPT.ROOT)}</b>, one folder per year, in the connected Google account, and stays there for good. Removing an old inspection's photos from a phone never removes its report. Only the PDF is kept, not the Word file, since the app can make the Word file again from the inspection. Same setting on every device.</span></span></label>
@@ -3032,32 +3057,84 @@ async function vIHist(){const i=S.insp,cur=JSON.stringify(i.sections)+JSON.strin
      return `<div class="li" style="cursor:default"><div class="grow"><div class="t">${whenText(r.t)}</div><div class="muted">${st.done} of ${st.total} items done · ${n} photo${n===1?'':'s'}${d?` (${d>0?d+' more':-d+' fewer'} than now)`:''}${gone?` · ${gone} photo${gone===1?' is':'s are'} gone for good`:''}${r.why?' · '+esc(r.why):''}</div></div>
        <button class="btn small" data-a="ihrest" data-id="${esc(r.id)}">Restore</button></div>`}).join('')}</div>`
      :'<div class="empty">No earlier versions yet. One is saved after your next change.</div>'}</main>`}
-async function vMenu(){return topbar('More')+`<main>
-  ${setupCard()}
-  <div class="card"><b>Text size on this device</b><div class="seg" role="group" aria-label="Text size">${TSIZE.opts.map(([v,l])=>`<button type="button" class="${TSIZE.get()===v?'on':''}" data-a="tsize" data-v="${v}" aria-pressed="${TSIZE.get()===v}">${l}</button>`).join('')}</div><div class="muted">Makes all text and buttons in the app bigger. Each phone and computer has its own setting. Report text size is in Report settings.</div></div>
-  <button class="btn block" data-a="devices">&#128241; Devices and sync check</button>
-  <button class="btn block" data-a="errlog">&#129520; Error log (${ERRLOG.get().length})</button>
-  <button class="btn block kbonly" data-a="keys">&#9000;&#65039; Keyboard shortcuts</button>
-  <div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
-  <button class="btn block" data-a="o-admin">&#128200; Analytics</button>
-  <button class="btn block" data-a="o-books">&#128210; Bookkeeping and taxes (year-end package, unpaid, 1099s, sales tax)</button>
-  <button class="btn block" data-a="q-track">&#128172; Quote tracking and automatic follow-ups</button>
-  <button class="btn block" data-a="o-offset">Office settings (inspectors, staff, Google Calendar, booking)</button>
-  <button class="btn block" data-a="o-pricing">&#128178; Pricing (services, prices, discounts, travel fee, add-ons)</button>
-  <button class="btn block" data-a="o-chlog">Change log (who booked or changed what)</button>
-  <button class="btn block" data-a="repset">Report settings (company, cover, overview text)</button>
-  <button class="btn block" data-a="templates">Edit templates</button>
-  <button class="btn block" data-a="cmtlib">Comment library</button>
-  ${edColCard()}
-  <div class="card"><b>&#128197; When the app opens</b><div class="seg"><button type="button" class="${openSched()?'on':''}" data-a="opensched" data-v="1">Schedule</button><button type="button" class="${openSched()?'':'on'}" data-a="opensched" data-v="0">Home screen</button></div>
+/* ---------- More: settings in 7 groups + "Find a setting" (Jacob 2026-12-17) ----------
+   More lists the groups; each opens its own page (mgrp). On a wide screen (PC, Surface landscape) the open group shows
+   beside the list instead. The cards still come from menuRaw(), vOffSet(true) and vRepSet(true), cut at their
+   <!--§key--> markers, so a new card needs a marker there and its key in a group below. "Find a setting" searches the
+   text of every card, so new cards are found with no extra work. */
+const mgChunks=h=>{const o={},p=String(h).split(/<!--§(\w+)-->/);for(let i=1;i<p.length;i+=2)o[p[i]]=p[i+1];return o};
+const mgPick=(h,keys)=>{const c=mgChunks(h);return keys.map(k=>c[k]||'').join('')};
+const MG=[
+ {k:'business',i:'&#128210;',c:'#2e7d4f',t:'Business',d:'Bookkeeping and taxes, analytics, quote tracking, change log',p:'analytics',x:['m.books','m.admin','m.qtrack','m.chlog']},
+ {k:'company',i:'&#128101;',c:'#1f5fa8',t:'Company and people',d:'Company info and logo, time zone, inspectors, office staff, PINs and roles',p:'office',x:['r.biz','r.logo','o.tz','o.insp','o.staff','o.pin','o.roles','r.delpin']},
+ {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, Google Maps, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.maps','o.rcbtn']},
+ {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports and templates',d:'Templates, comment library, labels, summary, overview page, agreement, re-inspection report',x:['m.tpls','m.cmtlib','m.repbtn','m.reins']},
+ {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
+ {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, log out',x:['m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.keys']},
+ {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, error log, start fresh',x:['m.safe','m.space','m.bk','m.openfile','m.devices','m.errlog','m.howkept','m.fresh']}];
+/* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
+const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking'};
+const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
+const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
+async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
+  if(need.has('m'))src.m=await menuRaw();if(need.has('o'))src.o=await vOffSet(true);
+  if(need.has('r')){if(REP.logo&&!S.logoURL)S.logoURL=await photoURL(REP.logo);src.r=await vRepSet(true)}
+  const ch={};for(const k in src)ch[k]=mgChunks(src[k]);
+  return g.x.map(x=>{const [a,k]=x.split('.'),h=ch[a][k];return h&&h.trim()?`<div class="mgc" id="mg-${k}">${h}</div>`:''}).join('')}
+async function mgTop(g){return g.p==='office'?byLine(await DB.get('settings','office')):''}
+const mgIcon=g=>`<span class="mgi" style="--mc:${g.c}" aria-hidden="true">${g.i}</span>`;
+async function vMenu(){MGIDX=null;const G=mgVis(),wide=mgWide(),cur=wide?(G.find(g=>g.k===S.mg)||G[0]):null;
+  return topbar('More')+`<div class="${cur?'mgwrap':''}"><main class="mgnav">${setupCard()}
+  <label class="mgfind"><span aria-hidden="true">&#128269;</span><input type="search" id="mgq" placeholder="Find a setting…" autocomplete="off" enterkeyhint="search" aria-label="Find a setting"></label>
+  <div id="mgres" class="mgres" hidden></div>
+  <div class="mglist" id="mglist">${G.map(g=>`<button type="button" class="mgg${cur&&cur.k===g.k?' on':''}" data-a="mg-open" data-g="${g.k}"${cur&&cur.k===g.k?' aria-current="true"':''}>${mgIcon(g)}<span class="grow"><b>${g.t}</b><span class="muted">${g.d}</span></span><span class="mgch" aria-hidden="true">&#8250;</span></button>`).join('')}</div>
+  <!--BETA_MORE--></main>${cur?`<main class="mgpane"><h2 class="mgh">${mgIcon(cur)}${cur.t}</h2>${await mgTop(cur)}${await mgBody(cur)}</main>`:''}</div>`}
+async function vMgrp(){const G=mgVis(),g=G.find(x=>x.k===S.mg)||G[0];return topbar(g.t)+`<main>${await mgTop(g)}${await mgBody(g)}</main>`}
+async function mgOpen(g,k,keep){S.mg=g;if(mgWide()){if(S.view!=='menu')go('menu');else{await rerender();if(!k&&!keep)scrollTo(0,0)}}else if(S.view==='mgrp'){await rerender();if(!k&&!keep)scrollTo(0,0)}else go('mgrp');if(k)stJump('mg-'+k)}
+/* Find a setting: every card of every group, searched by its words */
+let MGIDX=null;
+async function mgIndex(){if(MGIDX)return MGIDX;const out=[],src={m:await menuRaw(),o:await vOffSet(true),r:await vRepSet(true)},ch={};for(const k in src)ch[k]=mgChunks(src[k]);
+  const d=document.createElement('div');
+  for(const g of mgVis())for(const x of g.x){const [a,k]=x.split('.'),h=ch[a][k];if(!h||!h.trim())continue;d.innerHTML=h;
+    const tEl=d.querySelector('b,button,label'),t=(tEl?tEl.textContent:d.textContent).replace(/\s+/g,' ').trim().replace(/\s*\(\d+\)$/,'');
+    out.push({g:g.k,gt:g.t,k,t,w:(t+' '+d.textContent+' '+[...d.querySelectorAll('input,textarea')].map(e=>e.placeholder||'').join(' ')).toLowerCase().replace(/\s+/g,' ')})}
+  return MGIDX=out}
+async function mgFilter(q){const res=document.getElementById('mgres'),list=document.getElementById('mglist');if(!res||!list)return;q=(q||'').trim().toLowerCase();
+  if(!q){res.hidden=true;list.hidden=false;return}
+  const R=q.split(/\s+/).map(w=>new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))),inT=x=>R.every(r=>r.test(x.t.toLowerCase()))?1:0,L=(await mgIndex()).filter(x=>R.every(r=>r.test(x.w))).sort((a,b)=>inT(b)-inT(a)).slice(0,15);
+  if((document.getElementById('mgq')||{}).value?.trim().toLowerCase()!==q)return;
+  list.hidden=true;res.hidden=false;
+  res.innerHTML=L.length?L.map(x=>`<button type="button" class="mgr" data-a="mg-find" data-g="${x.g}" data-k="${x.k}"><b>${esc(x.t)}</b><span class="muted">${esc(x.gt)}</span></button>`).join(''):'<div class="empty">No setting matches. Try another word.</div>'}
+$app.addEventListener('input',e=>{if(e.target.id==='mgq')mgFilter(e.target.value)});
+$app.addEventListener('click',e=>{const b=e.target.closest('[data-a^="mg-"]');if(!b)return;
+  if(b.dataset.a==='mg-open')mgOpen(b.dataset.g);else if(b.dataset.a==='mg-find')mgOpen(b.dataset.g,b.dataset.k)});
+async function menuRaw(){return `
+  <!--§setup-->${setupCard()}
+  <!--§tsize-->
+  <!--§devices--><button class="btn block" data-a="devices">&#128241; Devices and sync check</button>
+  <!--§errlog--><button class="btn block" data-a="errlog">&#129520; Error log (${ERRLOG.get().length})</button>
+  <!--§keys--><button class="btn block kbonly" data-a="keys">&#9000;&#65039; Keyboard shortcuts</button>
+  <!--§wake--><div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
+  <!--§admin--><button class="btn block" data-a="o-admin">&#128200; Analytics</button>
+  <!--§books--><button class="btn block" data-a="o-books">&#128210; Bookkeeping and taxes (year-end package, unpaid, 1099s, sales tax)</button>
+  <!--§qtrack--><button class="btn block" data-a="q-track">&#128172; Quote tracking and automatic follow-ups</button>
+  <!--§offbtn--><button class="btn block" data-a="o-offset">Office settings (inspectors, staff, Google Calendar, booking)</button>
+  <!--§prbtn--><button class="btn block" data-a="o-pricing">&#128178; Pricing (services, prices, discounts, travel fee, add-ons)</button>
+  <!--§chlog--><button class="btn block" data-a="o-chlog">Change log (who booked or changed what)</button>
+  <!--§repbtn--><button class="btn block" data-a="repset">Report settings (comment labels, summary, overview page, agreement)</button>
+  <!--§tpls--><button class="btn block" data-a="templates">Edit templates</button>
+  <!--§cmtlib--><button class="btn block" data-a="cmtlib">Comment library</button>
+  <!--§edcol-->${edColCard()}
+  <!--§open--><div class="card"><b>&#128197; When the app opens</b><div class="seg"><button type="button" class="${openSched()?'on':''}" data-a="opensched" data-v="1">Schedule</button><button type="button" class="${openSched()?'':'on'}" data-a="opensched" data-v="0">Home screen</button></div>
    <b style="margin-top:8px;font-size:14px">Schedule starts on</b><div class="seg">${CAL_MODES.map(([k,l])=>`<button type="button" class="${calDefault()===k?'on':''}" data-a="calview" data-v="${k}">${l}</button>`).join('')}</div>
    <div class="muted">This device only, so your phone can open on Today and your PC on Week. The back arrow on the Schedule takes you to the Home screen.</div></div>
-  <div class="card"><b>Sync over mobile data</b><div class="muted">Choose what may sync on mobile data on this device. Anything set to Wi-Fi only waits for Wi-Fi. Tap the Sync box on the home screen to sync right away anyway.${NET.known()?` Right now: <b>${NET.cell()?'mobile data':esc(NET.type()==='wifi'?'Wi-Fi':NET.type())}</b>.`:' This browser does not say whether it is on Wi-Fi or mobile data, so it always syncs.'}</div>
+  <!--§net--><div class="card"><b>Sync over mobile data</b><div class="muted">Choose what may sync on mobile data on this device. Anything set to Wi-Fi only waits for Wi-Fi. Tap the Sync box on the home screen to sync right away anyway.${NET.known()?` Right now: <b>${NET.cell()?'mobile data':esc(NET.type()==='wifi'?'Wi-Fi':NET.type())}</b>.`:' This browser does not say whether it is on Wi-Fi or mobile data, so it always syncs.'}</div>
    ${[['insp','Inspection text, ratings and comments'],['photo','Photos'],['office','Schedule, jobs and clients']].map(([k,l])=>`<label class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="grow">${l}</span><select data-netmode="${k}" style="width:auto" aria-label="${l}"><option value="any" ${NET.mode(k)==='any'?'selected':''}>Wi-Fi and mobile data</option><option value="wifi" ${NET.mode(k)==='wifi'?'selected':''}>Wi-Fi only</option></select></label>`).join('')}<div class="muted" style="margin-top:4px">Photos are Wi-Fi only unless you change it: inspection text syncs on mobile data, and photos follow as soon as you're on Wi-Fi. Until then, another device shows that inspection without those photos.</div></div>
-  ${pinMode()?`<div class="card"><b>&#128274; Logged in as ${esc((mePerson()||{}).name||'(no name)')}</b><div class="muted">This device stays logged in as you until you log out, or until your PIN is changed. The next person logs in with their own PIN. PINs are set in Office settings > PIN login.</div><button class="btn" data-a="o-pinout">Log out of this device</button></div>`
-  :`<div class="card"><b>&#128274; App PIN</b><div class="muted">This device is unlocked. The PIN is asked only once on each phone or computer, and again only if the app's data is cleared or it is reinstalled. Your inspections and jobs stay on your own devices and Google account, not on the website. For a PIN per person, set them in Office settings > PIN login.</div><button class="btn" data-a="pinlock">Lock this device now</button></div>`}
-  <button class="btn block" data-a="resettings">Re-inspection report settings (colors, layout, wording)</button>
-  <div class="card"><b>Pre-typed comment order</b><div class="row">
+  <!--§pin-->${pinMode()?`<div class="card"><b>&#128274; Logged in as ${esc((mePerson()||{}).name||'(no name)')}</b><div class="muted">This device stays logged in as you until you log out, or until your PIN is changed. The next person logs in with their own PIN. PINs are set in More > Company and people > PIN login.</div><button class="btn" data-a="o-pinout">Log out of this device</button></div>`
+  :`<div class="card"><b>&#128274; App PIN</b><div class="muted">This device is unlocked. The PIN is asked only once on each phone or computer, and again only if the app's data is cleared or it is reinstalled. Your inspections and jobs stay on your own devices and Google account, not on the website. For a PIN per person, set them in More > Company and people > PIN login.</div><button class="btn" data-a="pinlock">Lock this device now</button></div>`}
+  <!--§reins--><button class="btn block" data-a="resettings">Re-inspection report settings (colors, layout, wording)</button>
+  <!--§corder--><div class="card"><b>Pre-typed comment order</b><div class="row">
    <button class="btn grow ${cmtOrder()==='used'?'primary':''}" data-a="corder" data-v="used">Most used first</button>
    <button class="btn grow ${cmtOrder()==='mine'?'primary':''}" data-a="corder" data-v="mine">My order</button></div>
    <div class="muted">"My order" follows the order you set in Edit templates.</div>
@@ -3068,8 +3145,8 @@ async function vMenu(){return topbar('More')+`<main>
    <b style="margin-top:6px">How picked comments are marked</b><div class="seg selsty">${SELSTY.map(([k,l])=>`<button type="button" class="${selSty()===k?'on':''}" data-a="selsty" data-v="${k}">${l}</button>`).join('')}</div>
    <div class="muted">${esc((SELSTY.find(x=>x[0]===selSty())||[])[2]||'')}. Your comment highlight colors stay the same. This device only.</div>
    <div class="chips" style="margin-top:6px"><button type="button" class="chip on" aria-pressed="true" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: picked comment</button><button type="button" class="chip" aria-pressed="false" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: not picked</button></div></div>
-  ${SYNC_MENU||Sync.on()?`<button class="btn block" data-a="sync">Sync phone and PC (Google Drive)${Sync.on()?' · On':''}</button>`:''}
-  <div class="card"><b>App colors</b><div class="muted">Changes the app's colors on this device. Reports are not affected.</div>
+  <!--§sync-->${SYNC_MENU||Sync.on()?`<button class="btn block" data-a="sync">Sync phone and PC (Google Drive)${Sync.on()?' · On':''}</button>`:''}
+  <!--§colors--><div class="card"><b>App colors</b><div class="muted">Changes the app's colors on this device. Reports are not affected.</div>
    <div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark'],['outdoor','Outdoor']].map(([k,l])=>`<button type="button" class="${uiMode()===k?'on':''}" data-a="uimode" data-v="${k}">${l}</button>`).join('')}</div><div class="muted">Outdoor: black text on white with darker lines and bolder borders, easier to read in bright sunlight.</div>
    <div class="muted">Auto follows your phone or PC's dark mode setting.</div>
    <b style="margin-top:8px;font-size:14px">Comment and label colors in dark mode</b>
@@ -3077,19 +3154,19 @@ async function vMenu(){return topbar('More')+`<main>
    <div class="muted">"Same as the report" shows comments and labels on a light background in the exact colors that print.</div>
    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">${THEMES.map(([k,l,col])=>`<button type="button" class="btn ${uiTheme()===k?'primary':''}" data-a="uitheme" data-v="${k}" style="gap:6px"><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${col};border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)"></span>${l}</button>`).join('')}
     <label class="btn ${uiTheme().startsWith('#')?'primary':''}" style="gap:6px">Custom <input type="color" data-uicolor value="${themeCols().a}" style="width:30px;height:24px;border:0;padding:0;background:none"></label></div></div>
-  <div class="card"><b>App display size</b><div class="muted">Makes icons, menus, buttons and info boxes bigger or smaller on this device. Reports are not affected.</div>
+  <!--§zoom--><div class="card"><b>Size of text and buttons</b><div class="muted">Makes all text, buttons, icons and menus bigger or smaller on this device. Each phone and computer has its own size. Reports are not affected.</div>
    <div class="row" style="align-items:center;gap:8px"><button class="btn" data-a="uiz" data-v="-1" aria-label="Smaller" style="font-size:20px;min-width:52px">A&minus;</button><div class="grow" style="text-align:center;font-weight:700">${uiZoom()}%</div><button class="btn" data-a="uiz" data-v="1" aria-label="Bigger" style="font-size:20px;min-width:52px">A+</button></div>
    <div class="seg">${UIZ.map(z=>`<button type="button" class="${uiZoom()===z?'on':''}" data-a="uiz" data-z="${z}">${z}%</button>`).join('')}</div></div>
-  <div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
+  <!--§photo--><div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
-  ${await rptSetCard()}
-  ${await safeCard()}
-  ${Sync.on()?await spaceCard():''}
-  ${await bkCard()}
-  <label class="btn block" for="importFile">Open an inspection or backup file</label>
-  <div class="card" id="st-fresh"><b>&#129529; Start fresh</b><div class="muted">For going live: clears every job, inspection, photo, invoice, payment, expense, mileage entry and quote on every device and in Google Drive, and starts invoice numbers over. Templates, labels, report design, settings, staff and prices stay. Asks for the delete PIN and saves a backup file first.${+localGet('freshdone')?` Last started fresh ${esc(new Date(+localGet('freshdone')).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}.`:''}</div><button class="btn danger" data-a="freshstart">Start fresh&hellip;</button></div><input type="file" id="importFile" accept=".json,application/json" hidden>
-  <div class="card"><b>How your data is kept</b><div class="muted">Everything is stored inside this browser on this device, and works with no signal. ${Sync.on()?'Sync also keeps a copy in your Google Drive.':"Clearing the browser's site data for this app deletes it, so turn on sync or back up to a file now and then."}</div></div>
-  </main>`}
+  <!--§rptpdf-->${await rptSetCard()}
+  <!--§safe-->${await safeCard()}
+  <!--§space-->${Sync.on()?await spaceCard():''}
+  <!--§bk-->${await bkCard()}
+  <!--§openfile--><label class="btn block" for="importFile">Open an inspection or backup file</label>
+  <!--§fresh--><div class="card" id="st-fresh"><b>&#129529; Start fresh</b><div class="muted">For going live: clears every job, inspection, photo, invoice, payment, expense, mileage entry and quote on every device and in Google Drive, and starts invoice numbers over. Templates, labels, report design, settings, staff and prices stay. Asks for the delete PIN and saves a backup file first.${+localGet('freshdone')?` Last started fresh ${esc(new Date(+localGet('freshdone')).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}.`:''}</div><button class="btn danger" data-a="freshstart">Start fresh&hellip;</button></div><input type="file" id="importFile" accept=".json,application/json" hidden>
+  <!--§howkept--><div class="card"><b>How your data is kept</b><div class="muted">Everything is stored inside this browser on this device, and works with no signal. ${Sync.on()?'Sync also keeps a copy in your Google Drive.':"Clearing the browser's site data for this app deletes it, so turn on sync or back up to a file now and then."}</div></div>
+  `}
 function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
   return topbar('Sync phone and PC')+`<main>
   ${EMBEDDED?'<div class="card"><b>Not available in this preview</b><div class="muted">Sync works in the installed app at fallensword820.github.io/field-inspector. Turn it on there.</div></div>':''}
@@ -3600,7 +3677,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     if(this.changed)this.redraw();
     if(this.again){this.again=false;this.soon(1500)}},
   redraw(){const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-    if(!busy&&['sched','crm','home','offset','pricing','admin','quotes','qtrack','expenses'].includes(S.view))rerender()}
+    if(!busy&&['sched','crm','home','offset','pricing','mgrp','admin','quotes','qtrack','expenses'].includes(S.view))rerender()}
 };
 
 /* ---------- Start fresh (Jacob 2026-12-17: the jobs and bookkeeping on the live app are fake; one office button clears them) ----------
@@ -3907,7 +3984,7 @@ async function calSearch(all){const q=((S.cal&&S.cal.q)||'').trim().toLowerCase(
 function tightBanner(list,withDay){const g=dayTight(list.filter(x=>!isOff(x)));
   return g.length?`<div class="banner tight" role="note">${g.map(x=>`&#9201; ${withDay?`<b>${esc(shortDay(x.to.date))}</b> · `:''}${esc(gapText(x))}`).join('<br>')}</div>`:''}
 async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: scheduling works here, but Google Calendar and Maps need the installed app.</div>';
-  if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar. <button class="linkbtn" data-a="o-offset" style="font-size:13px">Set it up in Office settings</button></div>`;
+  if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-google" style="font-size:13px">Set it up in More &gt; Google and automations</button></div>`;
   /* An ran-out sign-in renews quietly on the next tap; only ask for the account picker when that did not work */
   if(!OG.token()&&gAuthBad())return `<div class="banner row" style="gap:8px"><span class="grow">Google could not renew the sign-in by itself. Pick the company account once to continue.</span><button class="btn small primary" data-a="o-gconnect">Sign in</button></div>`;
   if(OS.err&&OS.part)return `<div class="banner"><b>Weak signal.</b> Schedule synced ${esc(new Date(OS.qlast()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}. Everything else (clients, quotes, inspections, photos) syncs by itself when signal improves.</div>`;
@@ -4114,7 +4191,7 @@ async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';
     toast(isQ?'Filled in. Check the quote.':`Filled in. Check it, then tap ${S.jobNew?'Book it':'Save'}.`);
     if(j.address&&OFF.mapsKey&&!has(j.travelManual)&&(!has(j.miles)||j.milesFor&&j.milesFor!==addrOf(j))&&navigator.onLine)fillMiles(true)})}
 function insChips(j){return `<div class="f fld"><span>Inspectors <span class="muted" style="font-weight:400">(tap more than one if needed${jIns(j).length>1?'; the first is the lead':''})</span></span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>{const on=jIns(j).includes(x.id),lead=on&&jIns(j).length>1&&jIns(j)[0]===x.id;return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jins" data-id="${x.id}" aria-pressed="${on}" style="${on?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${lead?' · lead':''}</button>`}).join('')}</div>`
-     :'<div class="muted">Add your inspectors in Office settings so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset">Office settings</button></div>'}</div>`}
+     :'<div class="muted">Add your inspectors under More &gt; Company and people so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-insp">Add inspectors</button></div>'}</div>`}
 function accCard(j){return `<div class="card" id="jaccess"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
    <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red.</div>
    <div class="seg" role="group" aria-label="Access confirmed by">${ACC.map(([k,l])=>`<button type="button" class="${j.access&&j.access.how===k?'on':''}" data-a="o-acc" data-v="${k}" aria-pressed="${!!(j.access&&j.access.how===k)}">${l}</button>`).join('')}</div>
@@ -4329,50 +4406,50 @@ function stayCard(o){const lk=STAY.ready();
    ${o('stay.url','Web app URL','url','https://script.google.com/macros/s/…/exec','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <div class="row"><button class="btn" data-a="o-sttest">Test</button>${lk?'<button class="btn grow" data-a="o-stdevs">Linked devices</button><button class="btn" data-a="o-stunlink">Unlink this device</button>':`<button class="btn grow primary" data-a="o-stlink" ${STAY.url()?'':'disabled'}>Link this device</button>`}</div>
    <div id="stdevs"></div></div>`}
-async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
+async function vOffSet(raw){const TPLS=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
   const ex=[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');
   const P=S.view==='pricing';
-  if(P)return oTop('Pricing')+`<main>
-  <div class="muted">Everything that sets a job's price. Receipt and invoice look is under Receipt design.</div>
-  <div class="card" id="st-svc"><b>Services and prices</b><div class="muted">Tap these when booking. You can still change a price on any job.</div>
+  const PR=`
+  <!--§prnote--><div class="muted">Everything that sets a job's price. Receipt and invoice look is under Receipt design.</div>
+  <!--§svc--><div class="card" id="st-svc"><b>Services and prices</b><div class="muted">Tap these when booking. You can still change a price on any job.</div>
    ${OFF.services.map((x,ix)=>`<div class="svc"><input type="text" class="grow" data-off="services.${ix}.name" value="${esc(x.name)}" placeholder="Service" aria-label="Service name"><span class="muted">$</span><input type="number" inputmode="decimal" step="any" data-off="services.${ix}.price" data-num value="${esc(x.price)}" style="width:100px" aria-label="Price"><button class="mini" data-a="o-sup" data-ix="${ix}" aria-label="Move up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="o-sdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>
     <label class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px"><input type="checkbox" data-smods="${ix}" ${x.mods!==false?'checked':''}> Add the home age and size add-ons when booked</label>
     <label class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px;align-items:center">Inspection template<select data-off="services.${ix}.tpl" style="width:auto;padding:4px 6px;font-size:13px" aria-label="Template for ${esc(x.name)}"><option value="">Ask when starting</option>${TPLS.map(t=>`<option value="${t.id}" ${x.tpl===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
     <div class="row muted" style="gap:6px;margin:-2px 0 6px 4px;font-size:13px;flex-wrap:wrap"><label class="row" style="gap:6px"><input type="checkbox" data-spick="${ix}" ${svcPick(x)?'checked':''}> Needs a pickup visit</label>${svcPick(x)?`<input type="number" inputmode="numeric" data-off="services.${ix}.pickup" data-num value="${esc(svcPick(x))}" style="width:70px" aria-label="Hours until pickup"> hours after the start`:''}</div>`).join('')}
    <button class="btn block" data-a="o-sadd">+ Add service</button></div>
-  <div class="card"><b>Discounts</b><div class="muted">Tap one on a job to take it off the price. It shows on the receipt and invoice as its own line. Dollars or percent, off the whole job or off one service. You can still change the amount on any job.</div>
+  <!--§disc--><div class="card"><b>Discounts</b><div class="muted">Tap one on a job to take it off the price. It shows on the receipt and invoice as its own line. Dollars or percent, off the whole job or off one service. You can still change the amount on any job.</div>
    ${(OFF.discounts||[]).map((x,ix)=>`<div class="tplsec"><div class="row"><input type="text" class="grow" data-off="discounts.${ix}.name" value="${esc(x.name||'')}" placeholder="Discount name, e.g. Veteran discount" aria-label="Discount name"><button class="mini" data-a="o-ddel" data-ix="${ix}" aria-label="Remove ${esc(x.name||'discount')}" style="color:var(--bad)">&times;</button></div>
      <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center"><select data-off="discounts.${ix}.kind" style="width:auto" aria-label="Dollars or percent"><option value="amt" ${x.kind!=='pct'?'selected':''}>$ off</option><option value="pct" ${x.kind==='pct'?'selected':''}>% off</option></select>
       <input type="number" inputmode="decimal" step="any" data-off="discounts.${ix}.value" data-num value="${esc(x.value)}" style="width:90px" aria-label="Amount">
       <select data-off="discounts.${ix}.on" style="width:auto;max-width:220px" aria-label="Applies to"><option value="job" ${x.on==='job'||!x.on?'selected':''}>the whole job</option><option value="termite" ${x.on==='termite'?'selected':''}>any termite inspection</option>${OFF.services.map(s=>`<option value="${s.id}" ${x.on===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
      <label class="row muted" style="gap:6px;margin-top:4px;font-size:13px"><input type="checkbox" data-dauto="${ix}" ${x.auto==='return'?'checked':''}> Suggest it for return clients</label></div>`).join('')}
    <button class="btn block" data-a="o-dadd">+ Add discount</button></div>
-  <div class="card"><b>Travel fee by distance</b>${o('address','Office address (miles are measured from here)','text','123 Main St, Town, IN 46000')}
+  <!--§travel--><div class="card"><b>Travel fee by distance</b>${o('address','Office address (miles are measured from here)','text','123 Main St, Town, IN 46000')}
    ${OFF.tiers.map((x,ix)=>`<div class="svc"><span class="muted">Up to</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.miles" data-num value="${esc(x.miles)}" style="width:80px" aria-label="Miles"><span class="muted">miles:</span><span class="muted">$</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-tdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
    <button class="btn block" data-a="o-tadd">+ Add a distance</button>
    <div class="svc" style="flex-wrap:wrap"><span class="muted">Past the last distance, add $</span><input type="number" inputmode="decimal" data-off="stepFee" data-num value="${esc(OFF.stepFee)}" style="width:80px" aria-label="Extra fee"><span class="muted">for every</span><input type="number" inputmode="decimal" data-off="stepMiles" data-num value="${esc(OFF.stepMiles)}" style="width:70px" aria-label="Extra miles"><span class="muted">more miles</span></div>
    <div class="muted" id="feeex">Examples: ${ex}</div></div>
-  <div class="card"><b>Home age add-on</b><div class="muted">Added to the price from the job's Year built. The highest age the house reaches is used. Leave empty for no age add-on.</div>
+  <!--§age--><div class="card"><b>Home age add-on</b><div class="muted">Added to the price from the job's Year built. The highest age the house reaches is used. Leave empty for no age add-on.</div>
    ${(OFF.ageTiers||[]).map((x,ix)=>`<div class="svc"><input type="number" inputmode="numeric" data-off="ageTiers.${ix}.age" data-num value="${esc(x.age)}" style="width:80px" aria-label="Years old"><span class="muted">years or older: add $</span><input type="number" inputmode="decimal" data-off="ageTiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-adel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
    <button class="btn block" data-a="o-aadd">+ Add an age</button>
    <div class="muted" id="ageex">${modEx().age}</div></div>
-  <div class="card"><b>Home size add-on (square feet)</b><div class="muted">Added to the price from the job's Square feet. Leave empty for no size add-on.</div>
+  <!--§size--><div class="card"><b>Home size add-on (square feet)</b><div class="muted">Added to the price from the job's Square feet. Leave empty for no size add-on.</div>
    ${(OFF.sqftTiers||[]).map((x,ix)=>`<div class="svc"><span class="muted">Up to</span><input type="number" inputmode="numeric" data-off="sqftTiers.${ix}.sqft" data-num value="${esc(x.sqft)}" style="width:90px" aria-label="Square feet"><span class="muted">sq ft: add $</span><input type="number" inputmode="decimal" data-off="sqftTiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-qdel" data-ix="${ix}" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
    <button class="btn block" data-a="o-qadd">+ Add a size</button>
    ${(OFF.sqftTiers||[]).length?`<div class="svc" style="flex-wrap:wrap"><span class="muted">Past the last size, add $</span><input type="number" inputmode="decimal" data-off="sqftStepFee" data-num value="${esc(OFF.sqftStepFee)}" style="width:80px" aria-label="Extra fee"><span class="muted">for every</span><input type="number" inputmode="numeric" data-off="sqftStepSize" data-num value="${esc(OFF.sqftStepSize)}" style="width:80px" aria-label="Extra square feet"><span class="muted">more sq ft</span></div>`:''}
    <div class="muted" id="sqftex">${modEx().sqft}</div></div>
-  <button class="btn block" data-a="o-rcset">Receipt design (logo, colors, text on invoices)</button>
-  </main>`;
-  return oTop('Office settings')+`<main>${byLine(await DB.get('settings','office'))}${setupNudge()}
-  <div class="card" id="st-google"><b>Company Google account</b>
+  <!--§rcbtn--><button class="btn block" data-a="o-rcset">&#129534; Invoice and receipt design (logo, colors, how to pay)</button>
+  `;
+  const OF=`
+  <!--§google--><div class="card" id="st-google"><b>Company Google account</b>
    ${EMBEDDED?'<div class="muted">Google works in the installed app, not this preview.</div>':!Sync.cid()?`<div class="muted">Paste the Google Client ID from the one-time Google Cloud setup.</div><div class="row"><input id="gbcid" placeholder="ends in .apps.googleusercontent.com" style="flex:1;min-width:0" autocapitalize="off" spellcheck="false"><button class="btn" data-a="gbcid">Save</button></div>`
     :OG.on()?`<div class="muted">Connected${OG.acct()?' as <b>'+esc(OG.acct())+'</b>':''}. <span data-ost>${esc(OG.label())}</span></div>${OS.err?`<div style="color:var(--bad)">${esc(OS.err)}</div>`:''}
       <div class="row">${OG.token()?'<button class="btn grow" data-a="o-sync">Sync now</button>':'<button class="btn grow primary" data-a="o-gconnect">Sign in again</button>'}<button class="btn" data-a="o-gdisc">Disconnect</button></div>`
     :`<div class="muted">Sign in with the <b>company</b> Google account on every phone and computer that books jobs. Clients, agents, jobs and these settings then stay the same on all of them, and jobs go on Google Calendar.</div><button class="btn primary block" data-a="o-gconnect">Connect company Google account</button><div class="muted">Google then asks which account to use. If the company account is not in the list, tap <b>Use another account</b> and sign in to it.</div>`}</div>
-  ${OG.on()&&!EMBEDDED?stayCard(o):''}
-  ${OG.on()&&!EMBEDDED?`<div class="card" id="st-sync"><b>Inspections and photos</b><div class="muted">${Sync.on()?'Synced between every device signed in to the company account. ':'Not synced on this device. '}Inspections, photos, templates and report settings. A phone needs signal to send its photos.</div>
+  <!--§stay-->${OG.on()&&!EMBEDDED?stayCard(o):''}
+  <!--§isync-->${OG.on()&&!EMBEDDED?`<div class="card" id="st-sync"><b>Inspections and photos</b><div class="muted">${Sync.on()?'Synced between every device signed in to the company account. ':'Not synced on this device. '}Inspections, photos, templates and report settings. A phone needs signal to send its photos.</div>
    <div class="seg"><button class="${Sync.on()?'on':''}" data-a="o-isync" data-v="1">Sync inspections</button><button class="${Sync.on()?'':'on'}" data-a="o-isync" data-v="0">Keep on this device only</button></div></div>`:''}
-  <div class="card" id="st-sign"><b>Email signing</b>
+  <!--§sign--><div class="card" id="st-sign"><b>Email signing</b>
    ${OFF.signUrl?`<div class="muted">On. Clients get a "Review and sign" email from the company Gmail. The signed agreement comes back to the job and inspection.</div>`:'<div class="muted">Lets clients sign the agreement on their own phone before the inspection. One-time setup on a computer:</div>'}
    <details ${OFF.signUrl?'':'open'}><summary style="font-weight:600;cursor:pointer">${OFF.signUrl?'Setup steps':'How to set it up (5 minutes)'}</summary><ol class="muted" style="margin:6px 0;padding-left:20px;line-height:1.6">
     <li>Tap <b>Copy setup script</b> below.</li><li>On a computer signed in to the <b>company</b> Google account, go to <b>script.google.com</b> and click <b>New project</b>.</li>
@@ -4393,7 +4470,7 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
      <li>It goes out from the company Gmail, with the same words in the plain and formatted parts and the full link shown under the button.</li>
      <li>Keep the message personal and short. Avoid ALL CAPS, "urgent", extra links and link shorteners.</li>
      <li>The company Gmail is new, so Gmail doesn't know it yet. For the first few weeks, send to yourself first, and ask early clients to reply, add you to contacts or tap "Not spam" if it lands there. Replies build trust fastest.</li></ul></details></div>
-  <div class="card" id="st-wreq"><b>Website inspection requests</b>
+  <!--§wreq--><div class="card" id="st-wreq"><b>Website inspection requests</b>
    <label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600"><input type="checkbox" data-wron ${WREQ.on()?'checked':''} style="width:auto;flex:none"><span>Enable "Request an inspection" from our website</span></label>
    ${WREQ.on()?`<div class="muted">People fill in a form on your website. Their request shows up here under Website requests, and one tap books it or turns it into a quote. No Google sign-in is needed in the app.</div>
    <details ${WREQ.url()?'':'open'}><summary style="font-weight:600;cursor:pointer">${WREQ.url()?'Setup steps':'How to set it up (10 minutes, on a computer)'}</summary><ol class="muted" style="margin:6px 0;padding-left:20px;line-height:1.6">
@@ -4408,12 +4485,12 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
    <button class="btn" data-a="o-wrtest">Test</button>
    <div class="row"><button class="btn grow" data-a="o-wrform">Copy website form</button><button class="btn" data-a="o-wrformdl">Save as file</button></div>
    <button class="btn block" data-a="o-wreq">&#128229; Open website requests</button>`:'<div class="muted">Off. Turn it on to put a request form on your website that feeds new requests into the app.</div>'}</div>
-  ${autoCard(o)}
-  ${pinCard()}${rolesCard()}
-  <div class="card" id="st-tz"><b>Office time zone</b><div class="muted">Job times on every device and in Google Calendar use this time zone, even if a phone or computer is set to another one.</div>
+  <!--§auto-->${autoCard(o)}
+  <!--§pin-->${pinCard()}<!--§roles-->${rolesCard()}
+  <!--§tz--><div class="card" id="st-tz"><b>Office time zone</b><div class="muted">Job times on every device and in Google Calendar use this time zone, even if a phone or computer is set to another one.</div>
    <label class="f">Time zone<select data-off="tz"><option value="" ${OFF.tz?'':'selected'}>Same as this device (${esc(devTZ()||'unknown')})</option>${[...TZS,...(devTZ()&&!TZS.some(z=>z[0]===devTZ())?[[devTZ(),devTZ()]]:[])].map(([v,l])=>`<option value="${esc(v)}" ${OFF.tz===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
    ${tzOff()?`<div class="banner">This device is set to a different time zone (${esc(devTZ())}). Job times here follow the office time zone.</div>`:''}</div>
-  <div class="card" id="st-insp"><b>Inspectors</b><div class="muted">Each inspector gets their own Google Calendar in this color. Add an inspector's own Gmail to have their calendar show on their phone too.</div>
+  <!--§insp--><div class="card" id="st-insp"><b>Inspectors</b><div class="muted">Each inspector gets their own Google Calendar in this color. Add an inspector's own Gmail to have their calendar show on their phone too.</div>
    ${OFF.inspectors.map((x,ix)=>`<div class="tplsec"><div class="row"><span class="dot" style="background:${x.color};width:22px;height:22px"></span><input type="text" class="grow" data-off="inspectors.${ix}.name" data-insp value="${esc(x.name)}" placeholder="Inspector name" aria-label="Inspector name"><button class="mini" data-a="o-idel" data-ix="${ix}" aria-label="Remove ${esc(x.name)}" style="color:var(--bad)">&times;</button></div>
      <input type="text" data-off="inspectors.${ix}.license" value="${esc(x.license||'')}" placeholder="License number" aria-label="${esc(x.name||'Inspector')} license number" style="margin-top:6px">
      <div class="swrow">${ICOL.map(c=>`<button class="sw${x.color===c?' on':''}" style="background:${c}" data-a="o-icol" data-ix="${ix}" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-icolor="${ix}" value="${esc(x.color)}"></label></div>
@@ -4421,20 +4498,22 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
      <div class="muted">${x.calId?'Google Calendar made'+(x.shared?', shared with '+esc(x.shared):''):'Calendar is made at the next sync'}</div>
      <label class="row muted" style="gap:6px"><input type="radio" name="myinsp" data-myinsp="${x.id}" ${localGet('myinsp')===x.id?'checked':''}> This is me on this device (new jobs start with this inspector)</label></div>`).join('')}
    <button class="btn block" data-a="o-iadd">+ Add inspector</button></div>
-  <div class="card" id="st-staff"><b>Office staff</b><div class="muted">People who book and change jobs but don't inspect, like whoever answers the phones. On their phone or computer they tap "This is me", so the Change log shows who booked or changed each job.</div>
+  <!--§staff--><div class="card" id="st-staff"><b>Office staff</b><div class="muted">People who book and change jobs but don't inspect, like whoever answers the phones. On their phone or computer they tap "This is me", so the Change log shows who booked or changed each job.</div>
    ${(OFF.staff||[]).map((x,ix)=>`<div class="tplsec"><div class="row"><input type="text" class="grow" data-off="staff.${ix}.name" value="${esc(x.name||'')}" placeholder="Name" aria-label="Staff name"><button class="mini" data-a="o-stdel" data-ix="${ix}" aria-label="Remove ${esc(x.name||'staff')}" style="color:var(--bad)">&times;</button></div>
      <input type="text" data-off="staff.${ix}.role" value="${esc(x.role||'')}" placeholder="Job title (optional), e.g. Office" aria-label="Staff job" style="margin-top:6px">
      <label class="row muted" style="gap:6px"><input type="radio" name="myinsp" data-mestaff="${x.id}" ${localGet('mestaff')===x.id?'checked':''}> This is me on this device</label></div>`).join('')}
    <button class="btn block" data-a="o-stadd">+ Add staff</button>
    <div class="muted" style="margin-top:6px">This device is: <b>${esc(WHO())}</b></div></div>
-  <button class="btn block" data-a="o-pricing">&#128178; Pricing: services, prices, discounts, travel fee and add-ons</button>
-  <div class="card" id="st-maps"><b>Google Maps (driving miles)</b><div class="muted">Paste the Maps key from Google Cloud. Without it, type the miles on each job.</div>
+  <!--§prbtn--><button class="btn block" data-a="o-pricing">&#128178; Pricing: services, prices, discounts, travel fee and add-ons</button>
+  <!--§maps--><div class="card" id="st-maps"><b>Google Maps (driving miles)</b><div class="muted">Paste the Maps key from Google Cloud. Without it, type the miles on each job.</div>
    ${o('mapsKey','Google Maps key','text','AIza…','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <div class="row"><input type="text" id="mtest" placeholder="Test address" class="grow" style="flex:1"><button class="btn" data-a="o-mtest">Test</button></div></div>
-  <div class="card"><b>Booking defaults</b><div class="grid2">${o('start','Usual start time','time')}<label class="f">Usual length<select data-off="dur" data-num>${[60,90,120,150,180,210,240,300].map(m=>`<option value="${m}" ${+OFF.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label></div>
+  <!--§bookdef--><div class="card"><b>Booking defaults</b><div class="grid2">${o('start','Usual start time','time')}<label class="f">Usual length<select data-off="dur" data-num>${[60,90,120,150,180,210,240,300].map(m=>`<option value="${m}" ${+OFF.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label></div>
    <label class="f">Buffer between jobs (minutes)<input type="number" inputmode="numeric" data-off="buffer" data-num value="${esc(OFF.buffer??15)}" placeholder="15"></label>
    <div class="muted">You get a warning when an inspector has less than the drive time plus this buffer between two visits. ${(OFF.mapsKey||'').trim()?'Drive times come from Google Maps.':'Add a Google Maps key above to count the drive time too; without it only the buffer is checked.'}</div></div>
-  </main>`}
+  `;
+  if(raw)return PR+OF;
+  return P?oTop('Pricing')+'<main>'+PR+'</main>':oTop('Office settings')+'<main>'+byLine(await DB.get('settings','office'))+setupNudge()+OF+'</main>'}
 
 /* Receipt / invoice */
 /* ---------- Invoices and receipts ---------- */
@@ -5772,8 +5851,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-bkcont':{const B=bkOf(),L=[...(B.contractors||[])],c0=L.find(c=>c.id===b.dataset.id);if(!can('office')&&c0)break;const r=await contDlg(c0);if(!r)break;
     if(r==='del'){if(!(await ask(`Remove ${c0.name}? Expenses already paid to them keep their amounts.`,'Remove')))break;B.contractors=L.filter(c=>c.id!==c0.id)}else{const i=L.findIndex(c=>c.id===r.id);if(i>=0)L[i]=r;else L.push(r);B.contractors=L}
     bkSave(B);await saveOff();await rerender();break}
-  case 'o-offset':go('offset');break;
-  case 'o-pricing':go('pricing');break;
+  case 'o-offset':mgOpen(MGID[b.dataset.st]||'company',null,!!b.dataset.st);break;
+  case 'o-pricing':mgOpen('booking',null,!!b.dataset.st);break;
   case 'o-sync':NET.forceNow();SGUARD.resume();if(!OG.token()&&STAY.ready())await STAY.fetch();if(!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();break}
     if(!OG.token()){if(RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err&&OS.part)toast('Weak signal: your schedule is up to date. Everything else will sync when signal improves.');else if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
   case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();Sync.show('idle','');Sync.soon(500);await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
@@ -6229,7 +6308,7 @@ const wrCard=r=>{const st=r.status;return `<div class="card wrcard"><div class="
      :`<div class="row" style="align-items:center"><span class="pill ${st==='booked'?'ok':st==='quoted'?'':'warn'} grow" style="flex:none">${st==='booked'?'Booked':st==='quoted'?'Quoted':'Closed'}${r.handled?' '+esc(fmtDate(String(r.handled).slice(0,10))):''}</span><span class="grow"></span>${st==='booked'&&r.job?`<button class="btn" data-a="o-job" data-id="${esc(r.job)}">Open job</button>`:''}<button class="btn" data-a="o-wropen" data-id="${esc(r.id)}">Reopen</button></div>`}</div>`};
 async function vWReq(){const all=WREQ.rows(),nw=all.filter(r=>r.status==='new'),old=all.filter(r=>r.status!=='new'),c=WREQ.cache();
   return oTop('Website requests')+`<main>
-   ${!WREQ.on()?`<div class="card"><b>Website requests are off.</b><div class="muted">Turn them on in Office settings.</div><button class="btn" data-a="o-offset">Office settings</button></div>`:!WREQ.ready()?`<div class="card"><b>Almost set up.</b><div class="muted">Finish the setup in Office settings: deploy the script and paste its Web app URL.</div><button class="btn" data-a="o-offset">Office settings</button></div>`:''}
+   ${!WREQ.on()?`<div class="card"><b>Website requests are off.</b><div class="muted">Turn them on in More &gt; Google and automations.</div><button class="btn" data-a="o-offset" data-st="st-wreq">Turn on</button></div>`:!WREQ.ready()?`<div class="card"><b>Almost set up.</b><div class="muted">Finish the setup in Office settings: deploy the script and paste its Web app URL.</div><button class="btn" data-a="o-offset">Office settings</button></div>`:''}
    <div class="row" style="align-items:center"><span class="muted grow">${WREQ.busy?'Checking…':c.at?`Checked ${esc(wrAgo(new Date(c.at).toISOString()))}`:'Not checked yet'}${WREQ.q().length?` · ${WREQ.q().length} change${WREQ.q().length===1?'':'s'} waiting for signal`:''}</span><button class="btn" data-a="o-wrcheck">&#10227; Check now</button></div>
    ${WREQ.err?`<div class="anwarn">${esc(WREQ.err)}</div>`:''}
    ${c.overlimit?`<div class="banner"><b>Daily limit reached.</b> ${c.overlimit} more request${c.overlimit===1?' was':'s were'} not saved today (limit ${c.limit} a day). If these are real customers, raise DAILY_LIMIT in the request script.</div>`:''}
@@ -6384,7 +6463,7 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
-const VIEWS={devices:vDevices,errlog:vErrLog,bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,proof:vProof,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,reports:vReports};Object.assign(VIEWS,OVIEWS);
+const VIEWS={devices:vDevices,errlog:vErrLog,bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,proof:vProof,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,mgrp:vMgrp,reports:vReports};Object.assign(VIEWS,OVIEWS);
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
 /* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
@@ -7624,7 +7703,7 @@ function stMarks(){const all=OFF.setup&&typeof OFF.setup==='object'?OFF.setup:(O
 const SETUP=()=>{const c=autoCfg(),ppl=(()=>{try{return people2().filter(p=>p.name)}catch(e){return []}})();return [
   {g:'Google',id:'google',t:'Connect the company Google account',d:'Keeps jobs, clients and settings the same on every device and puts jobs on Google Calendar.',auto:()=>OG.on(),go:['o-offset','st-google'],done:()=>OG.acct()?'Connected as '+OG.acct():''},
   {g:'Google',id:'sync',t:'Sync inspections and photos on this device',d:'Do this once on each phone, tablet and computer.',auto:()=>Sync.on(),go:['o-offset','st-sync'],show:()=>OG.on()},
-  {g:'Google',id:'pdf',t:'Keep final report PDFs in Google Drive',d:'Find any past report from any device.',auto:()=>RPT.on(),opt:1,go:['st-here','st-pdf']},
+  {g:'Google',id:'pdf',t:'Keep final report PDFs in Google Drive',d:'Find any past report from any device.',auto:()=>RPT.on(),opt:1,go:['o-offset','st-pdf']},
   {g:'Company',id:'biz',t:'Company name, phone and email',d:'Printed on reports, invoices and client emails.',auto:()=>!!(REP.company&&REP.phone&&REP.email),go:['repset','st-biz']},
   {g:'Company',id:'logo',t:'Company logo',d:'On the report cover and invoices.',auto:()=>!!REP.logo,opt:1,go:['repset','st-logo']},
   {g:'Company',id:'tz',t:'Office time zone',d:'Job times on every device and in Google Calendar.',auto:()=>!!OFF.tz,go:['o-offset','st-tz']},
@@ -7656,8 +7735,11 @@ function setupCard(){if(!can('office'))return '';const {L,left}=stList(),n=L.len
   const acct=STK()==='local'?'':` for <b>${esc(OG.acct())}</b>`;
   if(!left.length&&!open)return `<div class="card stcard" id="stcard"><div class="row" style="align-items:center"><span class="stbox on" aria-hidden="true">&#10003;</span><b class="grow">Setup is complete${acct}</b><button class="linkbtn" data-a="st-open">Show list</button></div></div>`;
   const grp=list=>{let g='',h='';for(const x of list){if(x.g!==g){g=x.g;h+=`<div class="stg">${esc(g)}</div>`}h+=stRow(x)}return h};
-  return `<div class="card stcard" id="stcard"><div class="row" style="align-items:center"><b class="grow" style="font-size:17px">&#9989; Setup to-do list</b><span class="muted">${n} of ${L.length} done</span></div>
-   <div class="stbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+  const bar=`<div class="stbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`;
+  /* Minimized (Jacob 2026-12-17): just the title, count and bar. Remembered on this device. */
+  if(localGet('stmin')==='1')return `<div class="card stcard stmin" id="stcard"><button type="button" class="sthead" data-a="st-min" aria-expanded="false"><b class="grow" style="font-size:16px">&#9989; Setup to-do list</b><span class="muted">${left.length} step${left.length===1?'':'s'} left</span><span class="stchev" aria-hidden="true">Show &#9662;</span></button>${bar}</div>`;
+  return `<div class="card stcard" id="stcard"><button type="button" class="sthead" data-a="st-min" aria-expanded="true" title="Minimize"><b class="grow" style="font-size:17px">&#9989; Setup to-do list</b><span class="muted">${n} of ${L.length} done</span><span class="stchev" aria-hidden="true">Hide &#9652;</span></button>
+   ${bar}
    <div class="muted">Steps marked <i>checks itself</i> tick on their own when they're set up. Tap the box on the others once you've checked them. Kept${acct||' for this company'}; a newly linked Google account gets its own list.</div>
    ${left.length?grp(left):'<div class="muted" style="margin-top:8px">Everything is done.</div>'}
    ${dn.length?`<details data-det="st-done" ${OPEN.has('st-done')||!left.length?'open':''}><summary style="cursor:pointer;font-weight:600;margin-top:10px">Done (${dn.length})</summary>${grp(dn)}</details>`:''}
@@ -7674,7 +7756,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-st],[dat
   case 'st-tick':{if(M[id]&&!M[id].skip)delete M[id];else M[id]={at:Date.now(),by:WHO()};await saveOff();await rerender();break}
   case 'st-skip':{if(b.dataset.undo)delete M[id];else M[id]={skip:1,at:Date.now(),by:WHO()};await saveOff();await rerender();break}
   case 'st-open':S.stOpen=!S.stOpen;await rerender();break;
-  case 'st-list':go('menu');stJump('stcard');break}});
+  case 'st-min':localSet('stmin',localGet('stmin')==='1'?'0':'1');await rerender();break;
+  case 'st-list':localSet('stmin','0');go('menu');stJump('stcard');break}});
 /* ---------- Report PDFs in Google Drive (off by default: OFF.rptDrive, More > Keep final report PDFs in Google Drive) ----------
    An inspection can hold several PDFs (main report, radon, sewer scope, re-inspection…), each with a label.
    Each goes to a normal, visible Drive folder in the connected Google account: "Field Inspector Reports/<year>/<date> <address> - <label>.pdf".
@@ -8118,7 +8201,7 @@ $app.addEventListener('click',async e=>{
   case 'delcover':if(await ask('Remove the cover photo?','Remove')){await DB.del('photos',S.insp.cover);S.insp.cover=null;await saveInsp();await rerender()}break;
   case 'coverfrom':{const pid=b.dataset.pid;const r=await DB.get('photos',pid);if(!r)break;const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo');break}
-  case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';go('repset');break;
+  case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';if(MGID[b.dataset.st])mgOpen(MGID[b.dataset.st],null,1);else go('repset');break;
   case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';go('design');break;
   case 'hfreset':{const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
   case 'cvup':{const D=designFrom(S.tpl),a=cvOf(D),ix=+b.dataset.ix;[a[ix-1],a[ix]]=[a[ix],a[ix-1]];D.cv=a;S.tpl.design=D;await rerender();break}
