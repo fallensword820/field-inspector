@@ -18,7 +18,7 @@ This guide is for anyone who needs to maintain or change Field Inspector: the ow
 | Your data (jobs, clients, inspections, photos, templates) | each device, plus the hidden app folder in the company Google Drive |
 | Report PDFs (if turned on) | a normal folder in the company Google Drive |
 
-**Day-to-day changes need no programming.** Templates, comments, report layout, prices, services, inspectors, automations and PINs are all changed inside the app (Templates, More, Office settings).
+**Day-to-day changes need no programming.** Templates, comments, report layout, prices, services, inspectors, automations and PINs are all changed inside the app (Templates, and More, which groups settings into Business, Company and people, Booking and prices, Reports and templates, Google and automations, This device, Data and safety, with a "Find a setting" search).
 
 **If an update breaks something: roll it back yourself (no code)**
 
@@ -85,6 +85,10 @@ grep -n '/\* ----------' src/app.html
 
 Main areas: standard template, Storage (`DB`, IndexedDB stores `templates, inspections, photos, settings, clients, realtors, jobs, quotes, expenses, receipts, bin`), Google Drive sync (`merge3` three-way merge), Views (render functions `v…`), Office (schedule, clients, Calendar, Maps), Roles and PIN login, Bookkeeping, Quotes, Email signing, Website requests, Automations, Word report, PDF report, Backups, Boot (bottom of file). App state lives in `S`; screens are drawn by `render()`; clicks are handled by delegated `data-…` attributes.
 
+### Settings screen (More)
+
+More lists 7 groups (`MG` in `src/app.html`); each group opens its own page (`vMgrp`), or shows beside the list on wide screens. The cards are cut from `menuRaw()`, `vOffSet(true)` and `vRepSet(true)` at `<!--§key-->` markers. To add a setting: write its card in one of those with a marker, and add `'m.key'` / `'o.key'` / `'r.key'` to a group's `x` list. "Find a setting" searches every card's text automatically. Screens that jump to a card use `data-a="o-offset" data-st="<card id>"`; `MGID` maps the card id to its group.
+
 ### Branches and release flow
 
 - `staging`: where all work happens (edit `src/`).
@@ -120,10 +124,10 @@ The version number is `1.` + the commit count of the branch you build on (`git r
 - Scopes: `drive.appdata` (hidden app folder), `drive.file` (report PDFs it creates), `calendar` (one calendar per inspector).
 - Every device signs in with the **company** Google account. Data syncs as JSON files in that account's hidden Drive **app data** folder (office data under `o/…`). Each device keeps a full working copy in IndexedDB, so the app works offline and syncs when back online.
 - Conflicts: records carry a base version; when two devices change the same inspection, `merge3` merges field by field and flags true conflicts for the user to check.
-- Safeguards: request time limits, a cap on Google requests per hour per device, retry backoff, a sync light in the top bar, an on-device error log (More > Error log).
+- Safeguards: request time limits, a cap on Google requests per hour per device, retry backoff, a sync light in the top bar, an on-device error log (More > Data and safety > Error log).
 - Schedule first: every office sync starts with a small step (`OS.quick`): only changed job bundles, `o/deleted.json`, the office settings, then Google Calendar, using the saved Drive list (never a full relist) and up to 3 tries per request. Inspection sync waits for it (`OS.qwait`). If the full sync then fails, `OS.part` makes the light yellow and Schedule says "Weak signal. Schedule synced …". Test: `node tests/weak-signal.mjs`.
 - Data is tied to the web address. Moving devices to a new address needs a one-time backup-file move (More > backup / restore).
-- Apps Script parts (email signing, website requests, automations) are pasted by the owner into script.google.com under the company account; they do not use the Cloud project. Each is off by default and turned on in Office settings.
+- Apps Script parts (email signing, website requests, automations) are pasted by the owner into script.google.com under the company account; they do not use the Cloud project. Each is off by default and turned on in More > Google and automations.
 
 ### Tests
 
@@ -147,7 +151,7 @@ For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and ope
 | Google sign-in Client ID | `GCID_DEFAULT` in `src/app.html` + allowed origins in the Google Cloud project "Field Inspector" |
 | Firebase site name | `scripts/firebase-deploy.mjs` (`FIREBASE_SITE`, default `fieldinspector-daa5b`) |
 | Deploy identity | `.github/workflows/firebase-hosting.yml` and `rollback.yml` (keyless; no secrets in the repo) |
-| Inspectors, roles, PINs, services, prices, travel fees, office address, time zone, Google Maps key, automations, Apps Script URLs | Inside the app: Office settings / More. Stored per company in the Drive app folder, never in the repo. |
+| Inspectors, roles, PINs, services, prices, travel fees, office address, time zone, Google Maps key, automations, Apps Script URLs | Inside the app: More (Company and people, Booking and prices, Google and automations). Stored per company in the Drive app folder, never in the repo. |
 | Report design and templates | Inside the app (Templates), synced through Drive |
 | Test vs live separation | `build-beta.mjs` (database `field-inspector-beta`, localStorage prefix `fib_`, cache prefix `fib-`) |
 
