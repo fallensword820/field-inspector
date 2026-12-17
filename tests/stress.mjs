@@ -24,7 +24,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ---------- Fake Google Drive (appDataFolder), kept in this process ---------- */
 class Drive{constructor(){this.f=new Map();this.n=0;this.req={list:0,up:0,down:0,del:0,other:0};this.bytesUp=0;this.bytesDown=0}
-  add(name,props,body){const id='f'+(++this.n);const b=body||Buffer.alloc(0);this.f.set(id,{id,name,props:props||{},body:b,sha:crypto.createHash('sha256').update(b).digest('hex'),t:Date.now()});return id}
+  add(name,props,body,t){const id='f'+(++this.n);const b=body||Buffer.alloc(0);this.f.set(id,{id,name,props:props||{},body:b,sha:crypto.createHash('sha256').update(b).digest('hex'),t:t||Date.now()});return id}
   async handle(route){const q=route.request(),u=new URL(q.url()),m=q.method(),p=u.pathname;if(LAT)await sleep(LAT);
     const json=(o,st=200)=>route.fulfill({status:st,contentType:'application/json',body:JSON.stringify(o)});
     try{
@@ -120,7 +120,7 @@ async function GEN(o){const t0=performance.now(),D=864e5,NOW=Date.now();let seed
     for(let q=0;q<o.photos;q++){const pid='sim-ph-'+k+'-'+q,blob=full?FULL[q%6]:SMALL[q%6];pids.push(pid);await add('photos',{id:pid,blob,inspectionId:id,...stamp(t+q)});nPh++;
       const bad=items.filter(x=>x.rating==='D'||x.rating==='M'),it=bad.length&&q<bad.length*2?bad[q%bad.length]:items[Math.floor(rnd()*items.length)];(it.photos=it.photos||[]).push(pid)}
     const insp={id,dev:devId(),owner:INS[ii][0],templateName:t2.name,jobId:job.id,cover:pids[0],info,library:JSON.parse(JSON.stringify(t2.sections)),sections,notes:'Fake inspection for the stress test.',createdAt:t,updatedAt:t+3600e3,...stamp(t+3600e3)};
-    const sz=JSON.stringify(insp).length;inspBytes+=sz;if(sz>maxIns){maxIns=sz;biggest=id}if(full&&!recent)recent=id;nIns++;await add('inspections',insp)}
+    const sz=JSON.stringify(insp).length;inspBytes+=sz;if(sz>maxIns){maxIns=sz;biggest=id}if(full&&!recent)recent=id;if(!recent&&!full&&age<60)recent=id;nIns++;await add('inspections',insp)}
   /* quotes (about 60% of the month's volume, half booked), expenses (25 a month) */
   for(let k=0;k<Math.round(total*.6);k++){const t=NOW-span+k*span/(total*.6),cl=pk(clients),ag=pk(agents),services=[SV('svc-home'),...(rnd()<.4?[SV('svc-radon')]:[])],st=rnd()<.5?'booked':rnd()<.6?'lost':'open';
     await add('quotes',{id:'sim-q-'+k,kind:'quote',no:'Q-'+(5000+k),address:(200+k)+' '+pk(STREETS),city:pk(CITIES),yearBuilt:1980,sqft:2000,miles:'',travelManual:'',priceManual:'',client:{name:cl.name,phone:cl.phone,email:cl.email},clientId:cl.id,
@@ -158,7 +158,7 @@ const b=await chromium.launch();const T0=Date.now();
 try{
  /* ===== 1. Phone ===== */
  log('PHONE');{const drive=new Drive(),out=R.phone;const p=await open(b,{width:412,height:860},true,drive);p.label='phone';
-  const g=await step(p,out,'make fake data',`(${GEN})(${JSON.stringify({months:MONTHS,perMonth:PER_MONTH,photos:PHOTOS,days:PHONE_DAYS,fullDays:PHONE_DAYS,only:'demo-ins-1'})})`,1800000);
+  const g=await step(p,out,'make fake data',`(${GEN})(${JSON.stringify({months:MONTHS,perMonth:PER_MONTH,photos:PHOTOS,days:PHONE_DAYS,fullDays:+E.FULL_DAYS||7,only:'demo-ins-1'})})`,1800000);
   out.data=g;out.storageMB=await storage(p);
   await cpu(p,4);out.startMs=await boot(p,true);log('  app start',out.startMs);out.heapMB=await mem(p);
   await screens(p,out);await inspection(p,out,g&&g.recent);await cpu(p,1);
@@ -187,7 +187,7 @@ try{
   const names=await p.T(`(async()=>{const a=[];for(const r of await PHM.all())if(String(r.p).startsWith('sim-'))a.push(['photos/'+r.p,{u:String(r.s)}]);
     for(const r of await DB.all('inspections'))if(String(r.id).startsWith('sim-'))a.push(['inspections/'+r.id,{u:String(r._u),own:r.owner}]);
     for(const s of ['clients','realtors','jobs','quotes','expenses'])for(const r of await DB.all(s))if(String(r.id).startsWith('sim-'))a.push(['o/'+s+'/'+r.id,{u:String(r._u)}]);return a})()`);
-  for(const [n,pr] of names)drive.add(n,pr);log('  fake Drive files',drive.f.size);
+  for(const [n,pr] of names)drive.add(n,pr,null,Date.now()-864e5);log('  fake Drive files',drive.f.size);
   await syncOn(p);await p.T(`localSet('allinsp','1');0`);
   const r0=drive.total();await step(p,out,'sync over whole archive, nothing new',`(async()=>{await OS.run();await Sync.run();const g=JSON.parse(localGet('greq')||'{}');return {requests:g.n,paused:!!g.p,syncMsg:Sync.state==='error'?Sync.msg:'',officeErr:OS.err||''}})()`,1800000);
   out.syncNothingNew={driveRequests:drive.total()-r0,listPages:drive.req.list};
@@ -201,7 +201,7 @@ R.minutes=+((Date.now()-T0)/60000).toFixed(1);
 /* ---------- Summary in plain words ---------- */
 const s=ms=>ms==null?'?':ms<1000?ms+' ms':(ms/1000).toFixed(ms<10000?1:0)+' s';
 const lines=[`# Stress test summary`,``,`Fake data: ${MONTHS} months x ${PER_MONTH} inspections/month, ${PHOTOS} photos each, 2 inspectors. Fake Google answers in ${LAT} ms. Run took ${R.minutes} min.`,``];
-for(const [k,lab] of [['phone','Phone (CPU slowed 4x, own inspections of the last '+PHONE_DAYS+' days)'],['office','Office PC (everything)']]){const o=R[k];if(!o.data&&!Object.keys(o).length)continue;
+for(const [k,lab] of [['phone','Phone (CPU slowed 4x, own inspections of the last '+PHONE_DAYS+' days, full-size photos for the last week)'],['office','Office PC (everything)']]){const o=R[k];if(!o.data&&!Object.keys(o).length)continue;
   lines.push(`## ${lab}`);const d=o.data||{};
   lines.push(`- Data: ${d.inspectionsOnDevice??'?'} inspections, ${d.photosOnDevice??'?'} photos, ${(d.counts||{}).jobs??'?'} jobs, ${d.clients??'?'} clients, ${(d.counts||{}).quotes??'?'} quotes${d.archivedListed?`, ${d.archivedListed} archived listed`:''}. Avg inspection record ${d.avgInspectionKB} KB. Storage used ${o.storageMB} MB. Making it took ${d.seconds} s.`);
   lines.push(`- App start ${s(o.startMs)}; memory ${o.heapMB} MB${o.heapAfterMB?` (${o.heapAfterMB} MB at the end)`:''}.`);
