@@ -526,7 +526,15 @@ const LBL0=()=>[{k:'maint',name:'Maintenance',color:'orange',hl:'',b:false,u:fal
   {k:'aoc',name:'Area of concern',color:'blue',hl:'',b:false,u:false},{k:'major',name:'Major concern',color:'darkred',hl:'yellow',b:true,u:true}];
 const edShut=t=>new Set(JSON.parse(localGet('edshut_'+(t&&t.id))||'[]'));
 const edShutSave=(t,set)=>localSet('edshut_'+t.id,JSON.stringify([...set]));
-const labelsOf=t=>(t&&Array.isArray(t.labels)?t.labels:LBL0());
+/* Universal labels (Jacob 2026-12-17): one label list for every template, kept in Report settings (REP.labels, syncs to all devices).
+   Until it is first edited, it is the Master Inspection template's own labels (the master or its newest working copy with labels), else the standard four. */
+let MLBL=null;
+async function refreshMLbl(){try{const ts=(await DB.all('templates')).filter(x=>(x.id==='tpl-master'||x.masterId==='tpl-master')&&Array.isArray(x.labels)&&x.labels.length).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  MLBL=ts.length?ts[0].labels.map(x=>({...x})):null}catch(e){}}
+const uniLabels=()=>Array.isArray(REP.labels)?REP.labels:(MLBL||LBL0());
+const uniEdit=()=>(REP.labels=uniLabels().map(x=>({...x})));
+const labelsOf=t=>uniLabels();
+const lblRowsHTML=()=>uniLabels().map((l,li)=>`<div class="tplitem" style="gap:6px;flex-wrap:wrap"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700;flex:1 1 220px;min-width:0"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS(l)};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" aria-label="Remove label">&times;</button></div>`).join('')+`<button class="btn small" data-a="tladd">+ Add a label</button>`;
 const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,...hlWord(x.hl),bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
 /* Library comments may be plain strings (older) or {t,color,hl,uses} */
 const cm=c=>typeof c==='string'?{t:c,color:'',hl:'',uses:0}:c;
@@ -1783,7 +1791,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.521","t":1797535457672};
+const APP_BUILD={"v":"1.525","t":1797539956369};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2295,7 +2303,7 @@ const inoteHTML=t=>{const L=String(t).split('\n'),out=[];
     out.push(`<div class="inotetb"><table>${rows.map((r,n)=>`<tr>${r.map((c,ci)=>{const tg=n===0||ci===0?'th':'td';return `<${tg}>${esc(c.trim())}</${tg}>`}).join('')}</tr>`).join('')}</table></div>`)}
   return out.join('\n').replace(/<\/div>\n/g,'</div>')};
 async function vSection(){
-  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);S.lbls=labelsOf(T0);
+  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
   const inote=((T0&&(T0.sections||[]).find(x=>x.name===baseName(s)||x.name===s.name))||{}).inote||'';
   const parts=[],HD=await designOf(i),hpIn=hpItemSet(s,HD),hpO=hpOpen(s,HD);
@@ -2768,9 +2776,8 @@ function vTplEditSync(){
    ${(()=>{const D=designFrom(t);return `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)"><b class="grow">Plain comments</b><button class="stylebtn" style="${styleCSS({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU})}" data-a="dzstyle">Aa Change</button></div>`})()}
    <div class="muted">Comments with no label and no color of their own print like this.</div>
    <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Labels</div>
-   <div class="muted">During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
-   ${labelsOf(t).map((l,li)=>`<div class="tplitem" style="gap:6px"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS(l)};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" aria-label="Remove label">&times;</button></div>`).join('')}
-   <div class="row"><button class="btn small grow" data-a="tladd">+ Add a label</button><button class="btn small grow" data-a="tlfrom">&#8646; Copy labels from another template</button>${Array.isArray(t.labels)?'<button class="btn small grow" data-a="tlreset">Use the standard labels</button>':''}</div></div></details>
+   <div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
+   ${lblRowsHTML()}<div class="muted">These labels are the same in every template. Changes here save right away and show everywhere, also in Report settings.</div></div></div></details>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">Select words, then pick a font, a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
    <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
@@ -2818,7 +2825,7 @@ function vTplEditSync(){
   ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</fieldset></div>
   <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100vh - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main>`;
 }
-async function vRepSet(){const LB=new Map();for(const l of LBL0())LB.set(l.k,l);for(const t of await DB.all('templates'))for(const l of labelsOf(t))if(!LB.has(l.k))LB.set(l.k,l);
+async function vRepSet(){await refreshMLbl();const LB=uniLabels();
   const SL=REP.sumLbl||{},sumRow=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600">${esc(name)}</span><div class="seg" style="display:flex;flex-direction:row;min-width:220px"><button type="button" class="${SL[k]!==false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="1" style="flex:1">Checked</button><button type="button" class="${SL[k]===false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="0" style="flex:1">Unchecked</button></div></div>`;
   const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
   return topbar('Report settings')+`<main><div class="muted">These appear on the cover and overview page of every Word report.</div>
@@ -2829,8 +2836,10 @@ async function vRepSet(){const LB=new Map();for(const l of LBL0())LB.set(l.k,l);
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
   <div class="card" id="st-delpin"><b>Delete PIN</b><div class="muted">Deleting an inspection asks for this PIN, on every device.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
    <div class="row">${REP.delPin?'<span class="muted" style="align-self:center">&#10003; PIN is set</span><button class="btn grow" data-a="delpinchg">Change PIN</button>':'<button class="btn grow primary" data-a="delpinnew">Create PIN</button>'}</div></div>
+  <div class="card" id="st-labels"><b>Comment labels</b><div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's look. Tap Aa to set the look. Changes save right away.</div>
+   <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${lblRowsHTML()}</div></div>
   <div class="card"><b>Summary: which comments start checked</b><div class="muted">On each report preview (View report), every comment in the summary has a checkbox. Here you choose how each label starts. You can still check or uncheck any comment on any inspection. Unchecked comments still print in their own section.</div>
-   ${[...LB.values()].map(l=>sumRow(l.k,l.name,styleCSS(l))).join('')}${sumRow('none','Comments with no label','')}
+   ${LB.map(l=>sumRow(l.k,l.name,styleCSS(l))).join('')}${sumRow('none','Comments with no label','')}
    <div class="row" style="align-items:center;gap:8px"><span class="grow" style="padding:6px 8px;font-weight:600">&#9733; Standard (default) comments</span><span class="muted">Never in the summary</span></div></div>
   <div class="card"><b>Overview page</b><label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
   <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label></div>
@@ -4556,7 +4565,7 @@ function mvList(k,ds){const T=S.tpl;
   if(k==='tmrup'){const [si,ii,ri]=ds.k.split(':').map(Number);return {a:T.sections[si].items[ii].mrows,ix:ri,nm:x=>x.name||'Unnamed row',save:async()=>rerender()}}
   if(k==='tiup')return {a:T.sections[+ds.si].items,ix:+ds.ii,nm:x=>x.name,save:async()=>render()};
   if(k==='tcup'){const [si,ii,ci]=ds.k.split(':').map(Number);return {a:T.sections[si].items[ii].comments,ix:ci,nm:x=>(typeof x==='string'?x:x.t||'').slice(0,70),save:async()=>tiPatch(si+':'+ii)}}
-  if(k==='tlup'){const L=T.labels=labelsOf(T).map(x=>({...x}));OPEN.add('tlbl');return {a:L,ix:+ds.li,nm:x=>x.name,save:async()=>rerender()}}
+  if(k==='tlup'){const L=uniEdit();OPEN.add('tlbl');return {a:L,ix:+ds.li,nm:x=>x.name,save:async()=>{await saveRepNow();await rerender()}}}
   if(k==='cvup'){const D=designFrom(T),a=cvOf(D);return {a,ix:+ds.ix,nm:x=>CVK[x.k],save:async()=>{D.cv=a;T.design=D;await rerender()}}}
   if(k==='dzup'){const D=designFrom(T);return {a:D.order,ix:+ds.ix,nm:x=>BLOCKS[x],save:async()=>{T.design=D;await rerender()}}}
   if(k==='flup'){const D=designFrom(T),f=flowOf(D,T.sections.map(x=>x.name));return {a:f,ix:+ds.ix,nm:x=>FLOWB[x]||x.slice(4),save:async()=>{
@@ -7594,7 +7603,7 @@ $app.addEventListener('click',async e=>{
     await saveInsp();await SNAP.take('Before going back to '+whenText(r.t));const x=JSON.parse(JSON.stringify(v)),ph=await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);S.insp=x;
     toast(`Restored the version from ${whenText(r.t)}${ph.back?`, with ${ph.back} photo${ph.back===1?'':'s'} put back`:''}${ph.gone?`. ${ph.gone} photo${ph.gone===1?' is':'s are'} gone for good`:''}`);back();break}
   case 'bkrestore':try{const h=await showDirectoryPicker({id:'fi-backups',mode:'read'});await restoreFromFolder(h)}catch(e){if(e.name!=='AbortError')await pick('Backup not restored',e.message||String(e),[['ok','OK','primary']])}break;
-  case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);S.openCmt=null;go('tpl');break;
+  case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;go('tpl');break;
   case 'tplshare':await tplShare();break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
   case 'tsgo':{S.openCmt=b.dataset.k;const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];await rerender();
@@ -7657,24 +7666,12 @@ $app.addEventListener('click',async e=>{
   case 'tiup':{const x=S.tpl.sections[+b.dataset.si].items,i=+b.dataset.ii;if(i>0){[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
   case 'tsdel':if(await ask(`Delete the section "${S.tpl.sections[+b.dataset.si].name}" and its items?`)){S.tpl.sections.splice(+b.dataset.si,1);render()}break;
   case 'tidel':S.tpl.sections[+b.dataset.si].items.splice(+b.dataset.ii,1);render();break;
-  case 'tlfrom':{const others=(await DB.all('templates')).filter(x=>x.id!==S.tpl.id&&x.id!==RE_TPL).sort((x,y)=>x.name.localeCompare(y.name));if(!others.length){toast('No other templates');break}
-    const pick=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-      o.innerHTML=`<div class="dialog"><b>Copy labels from another template</b><div class="muted">Pick a template. Add puts its labels after yours (labels with the same name are skipped). Replace swaps all of yours for its labels.</div>
-       <div style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto">${others.map((x,xi)=>`<div class="tplsec" style="gap:6px"><b>${esc(x.name)}</b><div class="row" style="gap:4px;flex-wrap:wrap">${labelsOf(x).map(l=>`<span class="lbl" style="${styleCSS(l)};min-height:30px;display:inline-flex;align-items:center;padding:2px 8px">${esc(l.name)}</span>`).join('')}</div>
-        <div class="row"><button type="button" class="btn small grow" data-tf="${xi}" data-m="add">+ Add to mine</button><button type="button" class="btn small grow" data-tf="${xi}" data-m="rep">Replace mine</button></div></div>`).join('')}</div>
-       <button type="button" class="btn" data-x>Cancel</button></div>`;
-      document.body.appendChild(o);o.addEventListener('click',e=>{const t=e.target.closest('[data-tf],[data-x]');if(!t&&e.target!==o)return;o.remove();res(t&&t.dataset.tf!=null?{t:others[+t.dataset.tf],m:t.dataset.m}:null)})});
-    if(!pick)break;const src=labelsOf(pick.t).map(x=>({...x}));OPEN.add('tlbl');
-    if(pick.m==='rep'){if(!(await ask(`Replace all your labels with the ${src.length} labels from "${pick.t.name}"? Comments already labeled keep their look.`,'Replace')))break;S.tpl.labels=src}
-    else{const L=labelsOf(S.tpl).map(x=>({...x})),have=new Set(L.map(x=>x.name.trim().toLowerCase())),ks=new Set(L.map(x=>x.k));let n=0;for(const x of src){if(have.has(x.name.trim().toLowerCase()))continue;if(ks.has(x.k))x.k='l'+uid();L.push(x);n++}S.tpl.labels=L;toast(n?`Added ${n} label${n===1?'':'s'}. Tap Save template to keep them.`:'You already have all of those labels')}
-    await rerender();break}
-  case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':case 'tlreset':{const L=S.tpl.labels=labelsOf(S.tpl).map(x=>({...x})),li=+b.dataset.li;OPEN.add('tlbl');
+  case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':{const L=uniEdit(),li=+b.dataset.li;OPEN.add('tlbl');
     if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;L.push({k:'l'+uid(),name:'New label',...sty(r)})}
     else if(a==='tldel'){if(!(await ask(`Remove the "${L[li].name}" label? Comments already labeled keep their look.`,'Remove')))break;L.splice(li,1)}
     else if(a==='tlup'){if(li>0)[L[li-1],L[li]]=[L[li],L[li-1]]}
     else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name});if(!r)break;Object.assign(L[li],sty(r))}
-    else delete S.tpl.labels;
-    await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
+    await saveRepNow();await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
   case 'armlbl':{S.arm=S.arm||{};const k=b.dataset.k;if(!k||S.arm[b.dataset.item]===k)delete S.arm[b.dataset.item];else S.arm[b.dataset.item]=k;
     const box=b.closest('.lblside');if(box)box.querySelectorAll('[data-a="armlbl"]').forEach(x=>{const on=(x.dataset.k||'')===(S.arm[b.dataset.item]||'');x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});break}
   case 'pklbl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk),l=(S.lbls||[])[+b.dataset.li];if(!p||!l)break;
@@ -7765,7 +7762,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.orc!==undefined){S.tpl.overview.refs[+d.orc].caption=t.value}
   else if(d.trc){const [si,ri]=d.trc.split(':').map(Number);S.tpl.sections[si].refs[ri].caption=t.value}
   else if(d.tplname!==undefined)S.tpl.name=t.value;
-  else if(d.tlbl!==undefined){S.tpl.labels=labelsOf(S.tpl).map(x=>({...x}));S.tpl.labels[+d.tlbl].name=t.value}
+  else if(d.tlbl!==undefined){uniEdit()[+d.tlbl].name=t.value;saveRepSoon()}
   else if(d.tsec)S.tpl.sections[+d.tsec].name=t.value;
   else if(d.tsloc!==undefined){const v=t.value.split(',').map(x=>x.trim()).filter(Boolean);if(v.length)S.tpl.sections[+d.tsloc].locs=v;else delete S.tpl.sections[+d.tsloc].locs}
   else if(d.tiloc){const [si,ii]=d.tiloc.split(':').map(Number),v=t.value.split(',').map(x=>x.trim()).filter(Boolean),ti=S.tpl.sections[si].items[ii];if(v.length)ti.locs=v;else delete ti.locs}
@@ -7932,6 +7929,7 @@ async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
   if(!localGet('master-added')){try{if(!(await DB.get('templates','tpl-master')))await DB.put('templates',{...makeMasterTemplate(),_u:1},true)}catch(e){}localSet('master-added','1')}
   try{await masterCmtPatch()}catch(e){}
   masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).then(()=>masterSecPhPatch()).then(()=>masterDeckNotePatch()).then(()=>masterTidyPatch()).then(()=>masterAgePatch()).catch(e=>console.warn('main panel rows',e));
+  await refreshMLbl();
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();
