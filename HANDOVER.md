@@ -61,7 +61,7 @@ A single-page, offline-first Progressive Web App. Plain HTML/CSS/JavaScript in o
 | Path | What it is |
 |---|---|
 | `src/app.html` | **The whole app** (~7,400 lines: markup, CSS, JS). Edit this. |
-| `src/signing.gs`, `src/requests.gs`, `src/automations.gs` | Google Apps Script sources (email signing, website request form, automations). Embedded into the app at build time; the user copies them from the app into script.google.com. Placeholders `__SECRET__` / `__KEY__` are filled in by the app on the device, never in the repo. |
+| `src/signing.gs`, `src/requests.gs`, `src/automations.gs`, `src/stay.gs` | Google Apps Script sources (email signing, website request form, automations, "Stay signed in to Google" token helper that holds the refresh token and Client secret). Embedded into the app at build time; the user copies them from the app into script.google.com. Placeholders `__SECRET__` / `__KEY__` are filled in by the app on the device, never in the repo. |
 | `src/sign.html` | Page clients open from the agreement email (built to `docs/sign/`). |
 | `src/beta-seed.js` | Fake demo data, injected only into the test build. |
 | `src/refs/` | Built-in reference files copied into the app. |
@@ -121,6 +121,7 @@ The version number is `1.` + the commit count of the branch you build on (`git r
 - Every device signs in with the **company** Google account. Data syncs as JSON files in that account's hidden Drive **app data** folder (office data under `o/…`). Each device keeps a full working copy in IndexedDB, so the app works offline and syncs when back online.
 - Conflicts: records carry a base version; when two devices change the same inspection, `merge3` merges field by field and flags true conflicts for the user to check.
 - Safeguards: request time limits, a cap on Google requests per hour per device, retry backoff, a sync light in the top bar, an on-device error log (More > Error log).
+- Schedule first: every office sync starts with a small step (`OS.quick`): only changed job bundles, `o/deleted.json`, the office settings, then Google Calendar, using the saved Drive list (never a full relist) and up to 3 tries per request. Inspection sync waits for it (`OS.qwait`). If the full sync then fails, `OS.part` makes the light yellow and Schedule says "Weak signal. Schedule synced …". Test: `node tests/weak-signal.mjs`.
 - Data is tied to the web address. Moving devices to a new address needs a one-time backup-file move (More > backup / restore).
 - Apps Script parts (email signing, website requests, automations) are pasted by the owner into script.google.com under the company account; they do not use the Cloud project. Each is off by default and turned on in Office settings.
 
