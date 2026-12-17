@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 5:53 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 6:01 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -179,7 +179,7 @@ button.stbox{border-color:var(--accent);cursor:pointer;width:44px;height:44px;mi
 .rtsum{display:flex;gap:8px;text-align:center}.rtsum>div{flex:1;background:var(--surface-2);border-radius:10px;padding:8px 4px}.rtsum b{display:block;font-size:22px}.rtsum span{font-size:12px;color:var(--ink-2)}
 .rtstop{display:flex;gap:8px;align-items:flex-start}.rtn{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;margin-top:12px}
 .rtleg{font-size:12.5px;color:var(--ink-2);padding:2px 0 2px 34px}
-.ph button.hpb{left:4px;right:auto;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}.ph .hpbs{position:absolute;right:4px;bottom:32px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}.ph .hpbs button.hpb{position:static;height:30px;min-width:76px;font-size:12px;background:#1f5fa8}.ph button.hpb.on{background:#1d7a3a}.ph.inhp{outline:3px solid #1d7a3a;outline-offset:-3px}
+.ph button.hpb{left:4px;right:auto;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}.ph .hpbs{position:absolute;right:4px;bottom:32px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}.ph .hpbs button.hpb{position:relative;height:30px;min-width:76px;font-size:12px;background:#1f5fa8}.ph button.hpb.on{background:#1d7a3a}.ph.inhp{outline:3px solid #1d7a3a;outline-offset:-3px}
 .hprow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}.hps{display:flex;flex-direction:column;gap:4px;min-width:0}
 .hpimg{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--na-bg);border:1px solid var(--line)}.hpimg img{width:100%;height:100%;object-fit:cover;display:block}.hpimg.fixed img{object-fit:contain;background:#fff}
 .hpimg .mini{position:absolute;top:4px;right:4px;width:30px;height:30px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:50%;font-size:17px}
@@ -263,7 +263,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .edsec>.tplitem:nth-child(2) input{font-size:17px;border-color:var(--sc);border-width:2px}
 .tplitem{display:flex;gap:6px;align-items:center}
 .tplitem input{flex:1}
-.mini{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;width:36px;height:36px;font-size:15px;cursor:pointer;flex:none}
+/* position:relative keeps the touch-screen tap halo (.mini::before, inset -8px) around the button itself; without it the halo covered the whole page and the last section's Delete caught taps (Jacob 2026-12-17) */
+.mini{position:relative;appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;width:36px;height:36px;font-size:15px;cursor:pointer;flex:none}
 .mvdlg{max-height:88vh;max-height:88dvh;gap:10px}
 .mvbody{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:auto}
 .mvdlg .mvlist{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
@@ -1817,7 +1818,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.548 test","t":1797548004390};
+const APP_BUILD={"v":"1.120 test","t":1797548506566};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
