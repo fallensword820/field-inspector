@@ -259,6 +259,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .mvpick{display:flex;flex-direction:column;gap:4px;max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
 .mvck{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;font-size:15px;cursor:pointer}.mvck input{width:22px;height:22px;flex:none;margin-top:1px}
 .mvck span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pastedlg{max-height:calc(100vh - 32px);overflow:auto}.pastedlg textarea{width:100%}.pbrow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}.pbrow>input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:3px}.pbrow .grow{display:flex;flex-direction:column;gap:3px;min-width:0}.pbrow .grow input,.pbrow .grow textarea{width:100%}.pbhit{background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:8px;padding:8px}.pbold{font-size:12.5px}.pastebtn{width:100%;margin-bottom:10px}.pbbar{position:sticky;bottom:-18px;background:var(--surface);padding:10px 0 4px;margin-bottom:-4px;border-top:1px solid var(--line)}
 .overlay{position:fixed;inset:0;background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
@@ -3620,6 +3621,132 @@ async function returnCheck(){const j=S.job;if(!j||j.clientId)return;const c=j.cl
   const past=(await DB.all('jobs')).filter(x=>x.clientId===hit.id&&x.id!==j.id&&!isOff(x)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
   const ok=await ask(`Return client? ${hit.name||''}${hit.phone?' · '+hit.phone:''}${hit.email?' · '+hit.email:''} is already saved${past?`, last inspection ${fmtDate(past.date)} at ${past.address||'(no address)'}`:''}. Use their saved info?`,'Yes, return client',false);
   if(!ok||S.job!==j)return;j.clientId=hit.id;j.client={name:hit.name||c.name||'',phone:hit.phone||c.phone||'',email:hit.email||c.email||''};S.jobDirty=true;await rerender();toast('Linked to return client '+(hit.name||''))}
+/* Paste a text message into a booking (Jacob 2026-12-17). Sorts the text into fields on this device: works offline, nothing is sent anywhere.
+   Returns only what it found: {name,phone,email,address,city,yearBuilt,sqft,date,dateText,start,startText,realtor:{name,phone,email,company},svc:[service ids],notes}. */
+const PB=(()=>{
+  const SUF='st|street|rd|road|ave|av|avenue|dr|drive|ln|lane|ct|court|blvd|boulevard|way|pl|place|cir|circle|hwy|highway|pike|trl|trail|pkwy|parkway|ter|terrace|xing|crossing|cv|cove|holw|hollow|grv|grove|ridge|run|pt|point|loop|bend|sq|square';
+  const DIR='(?:n|s|e|w|ne|nw|se|sw|north|south|east|west)\\.?';
+  const ADDR=new RegExp(`\\b\\d{1,6}[a-z]?[ \\t]+(?:${DIR}[ \\t]+)?(?:(?:county|state|us|co\\.?)[ \\t]+(?:road|rd|hwy|highway|route|rte)[ \\t]*\\d+[a-z]?(?:[ \\t]+${DIR}(?![a-z]))?|(?:cr|sr)[ \\t]*\\d+(?:[ \\t]+${DIR}(?![a-z]))?|[a-z0-9'-]+(?:[ \\t]+[a-z0-9'-]+){0,3}?[ \\t]+(?:${SUF})\\b\\.?(?:[ \\t]+(?:${SUF})\\b\\.?)?(?:[ \\t]+${DIR}(?![a-z]))?)(?:[ \\t]*,?[ \\t]*(?:apt|unit|lot|suite|ste|#)\\.?[ \\t]*#?[ \\t]*[a-z0-9-]+)?`,'gi');
+  const STATES='AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|Indiana|Ohio|Illinois|Kentucky|Michigan';
+  const CITY=new RegExp(`^[ \\t]*[,\\n]?\\s*(?:in[ \\t]+)?([A-Za-z][A-Za-z.' -]{1,28}?),?[ \\t]+(${STATES})\\b\\.?(?:,?[ \\t]*(\\d{5})(?:-\\d{4})?)?`,'i');
+  const CITYZIP=/^[ \t]*,?\s*([A-Za-z][A-Za-z.' -]{1,28}?),?[ \t]+(\d{5})(?:-\d{4})?\b/;
+  const PHONE=/(?:\+?1[\s.-]?)?\(?\b(\d{3})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})\b(?:[ \t]*(?:x|ext\.?)[ \t]*\d+)?/gi;
+  const EMAIL=/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+  const NM="(?:[A-Z][a-z'-]+|[A-Z]\\.)",NAME=`([A-Z][a-z'-]+(?:[ \\t]+(?:&|and)[ \\t]+[A-Z][a-z'-]+)?(?:[ \\t]+${NM}){1,2})`;
+  const AGW=/\b(agent|realtor|realty|real estate|broker|brokerage|re\/?max|keller williams|coldwell|century 21|berkshire|exp realty|tucker|homes|properties|realtors)\b/i;
+  const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],WD=['sun','mon','tue','wed','thu','fri','sat'];
+  const FILL=new Set("a an the and or but so to of for at in on is are am be was it its this that i im i'm me my we our us you your can could would will like want wants need needs needed looking please pls thanks thank thx ty hi hey hello good morning afternoon evening also too just get set up schedule book booking do does done work works working with about around time date day see if let know when available availability any some house home inspection inspections inspect property buyer buyers client clients customer name phone cell number email address info ok okay great sure yes yeah there here them they their call text me hope".split(' '));
+  const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const cap=s=>s.toLowerCase().replace(/(^|[\s(/-])([a-z])/g,(x,a,b)=>a+b.toUpperCase());
+  const fmtAddr=s=>cap(s.replace(/\s+/g,' ').trim()).replace(/\b(Nw|Ne|Sw|Se|Cr|Sr|Us)\b/g,x=>x.toUpperCase()).replace(/\b(\d+)(St|Nd|Rd|Th)\b/g,(x,n,y)=>n+y.toLowerCase());
+  const fmtPh=(a,b,c)=>`(${a}) ${b}-${c}`;
+  const nameish=s=>{s=s.replace(/[.,!:;\s-]+$/,'').trim();const w=s.split(/\s+/);return w.length>=2&&w.length<=5&&s.length<=40&&new RegExp(`^${NAME}$`).test(s)&&!w.some(x=>FILL.has(x.toLowerCase())&&!/^(and|&)$/i.test(x))};
+  function onDate(m,d,y,now){if(m<1||m>12||d<1||d>31)return '';const yr=y?(y<100?2000+y:y):now.getFullYear();let dt=new Date(yr,m-1,d);
+    if(!y&&dt<new Date(now.getFullYear(),now.getMonth(),now.getDate()))dt=new Date(yr+1,m-1,d);return dt.getMonth()===m-1?ymd(dt):''}
+  return function parse(text,services,now){now=now||new Date();const o={realtor:{}},MK='\u0001',MKG=new RegExp(MK,'g');
+    let t=String(text||'').replace(/\r/g,'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\u00a0/g,' ');
+    t=t.replace(/(^|[\n.!?][ \t]*)(?:[Hh]i|[Hh]ey|[Hh]ello|HI|HEY|[Gg]ood (?:morning|afternoon|evening))\b[ \t]*(?:(?!This\b|I\b|Im\b)[A-Z][a-z]+)?[ \t]*[,!.]?[ \t]*/g,'$1');
+    // 1) Agent: lines (or sentences) about the agent give the agent's name, phone, email and company
+    let agBlock=false;
+    t=t.split('\n').map(line=>{if(!line.trim()){agBlock=false;return line}
+      if(/^\s*(?:buyer'?s?|listing|selling)?\s*(?:agent|realtor)(?:\s+info)?\s*:?\s*$/i.test(line)){agBlock=true;return MK}
+      if(/^\s*(?:client|buyer|customer|contact)(?:\s+info)?\s*:?\s*$/i.test(line)){agBlock=false;return MK}
+      return line.split(/(?<=[.!?;])\s+/).map(s=>{
+        const lab=s.match(/^\s*(?:buyer'?s?\s+|listing\s+|selling\s+)?(?:agent|realtor)(?:\s+name)?\s*[:\-–]\s*/i);
+        if(!agBlock&&!lab&&!/\b(?:my|our|the|their|buyer'?s?|listing|selling)\s+(?:agent|realtor)\b|\b(?:agent|realtor)\s+is\b|\bagent'?s\b/i.test(s)&&!(AGW.test(s)&&/@|\d{3}[\s.)-]*\d{3}[\s.-]?\d{4}/.test(s)&&!/client|buyer|customer|my (?:cell|phone|email)/i.test(s))&&!(AGW.test(s)&&/\b(?:this is|i'm|i am|my name is)\s+[A-Z]\w+\s+[A-Z]\w+,?\s+(?:with|from|at|of)\b/i.test(s)))return s;
+        const r=o.realtor;let x=s;
+        x=x.replace(EMAIL,m=>{if(r.email)return m;r.email=m.toLowerCase();return MK});
+        x=x.replace(PHONE,(m,a,b,c)=>{if(r.phone)return m;r.phone=fmtPh(a,b,c);return MK});
+        if(lab)x=x.replace(lab[0],MK);
+        const nm=x.match(new RegExp(`(?:^|${MK}|\\b(?:agent|realtor)\\s+(?:is\\s+)?|\\bis\\s+)[ \\t]*${NAME}(?:[ \\t]*,?[ \\t]+(?:with|from|of|at|-|–)[ \\t]+([A-Z][\\w&'/. -]{1,40}?))?(?=[ \\t]*(?:[,.;(${MK}]|\\d|$))`));
+        if(nm&&!r.name){r.name=nm[1].trim();if(nm[2]&&!r.company)r.company=nm[2].trim();x=x.replace(nm[0],m=>m.replace(nm[1],MK).replace(nm[2]||'\u0002',MK))}
+        else if(agBlock&&!r.name&&nameish(x.replace(MKG,' '))){r.name=x.replace(MKG,' ').replace(/[.,!:;\s-]+$/,'').trim();x=MK}
+        else if(agBlock&&r.name&&!r.company&&!/\d/.test(x)&&/\b(realty|real estate|realtors?|group|homes|properties|re\/?max|keller|coldwell|century|berkshire|exp|tucker|brokerage)\b/i.test(x)){r.company=x.replace(MKG,' ').trim();x=MK}
+        const co=x.match(/^\s*(?:company|brokerage|agency|office)\s*[:\-–]\s*(.+)$/i);if(co){if(!r.company)r.company=co[1].trim();x=MK}
+        if(/^[\s\W]*(?:(?:my|our|the)\s+)?(?:agent|realtor)?\s*(?:is)?[\s\W]*$/i.test(x.replace(MKG,'')))x=MK;
+        return x}).join(' ')}).join('\n');
+    // 2) Client email and phone (the first ones left)
+    t=t.replace(EMAIL,m=>{if(o.email)return m;o.email=m.toLowerCase();return MK});
+    t=t.replace(PHONE,(m,a,b,c)=>{if(o.phone)return m;o.phone=fmtPh(a,b,c);return MK});
+    // 3) Address, then the city, state and ZIP right after it
+    t=t.replace(/^[ \t]*(?:property(?:\s+address)?|address|addr|location)[ \t]*[:\-–][ \t]*/gim,MK+' ');
+    ADDR.lastIndex=0;let am;while((am=ADDR.exec(t))){const s=am[0];if(/^\d+\s*(?:bed|bath|br|ba|car|acre|year|yr|min|hour|hr|sq|day|week|am|pm)/i.test(s))continue;
+      o.address=fmtAddr(s.replace(/[.,]$/,''));const rest=t.slice(am.index+s.length);let c=rest.match(CITY),cl=0;
+      if(c&&!/\d/.test(c[1])&&c[1].trim().split(/\s+/).length<=3){o.city=`${cap(c[1].trim())}, ${c[2].length===2?c[2].toUpperCase():cap(c[2])}${c[3]?' '+c[3]:''}`;cl=c[0].length}
+      else if((c=rest.match(CITYZIP))&&c[1].trim().split(/\s+/).length<=3){o.city=`${cap(c[1].trim())} ${c[2]}`;cl=c[0].length}
+      else if((c=rest.match(/^[ \t]*,[ \t]*([A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+)?)(?=[ \t]*(?:[.?!;\n]|$))/))){o.city=c[1];cl=c[0].length}
+      t=t.slice(0,am.index)+MK+t.slice(am.index+s.length+cl);break}
+    if(!o.city)t=t.replace(/^\s*city(?:,?\s*state)?(?:,?\s*zip)?\s*[:\-–]\s*(.+)$/im,(m,v)=>{o.city=v.trim();return MK});
+    // 4) Year built and square feet
+    t=t.replace(/\b(?:built(?:\s+in)?|year\s*built|yr\.?\s*built)\s*[:\-]?\s*((?:18|19|20)\d\d)\b|\b((?:18|19|20)\d\d)\s+(?:build|built)\b/i,(m,a,b)=>{o.yearBuilt=a||b;return MK});
+    t=t.replace(/\b(\d{1,2},\d{3}|\d{3,5})\s*(?:sq\.?\s*(?:ft|feet)|square\s*(?:ft|feet|foot)|sf|sqft)(?![a-z])|\b(?:sq\.?\s*ft\.?|square\s*(?:feet|footage)|sqft)\s*[:\-]?\s*(\d{1,2},\d{3}|\d{3,5})\b/i,(m,a,b)=>{o.sqft=(a||b).replace(',','');return MK});
+    // 5) Date and time
+    const day0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    t=t.replace(/\b(?:on\s+)?(?:(?:sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)[a-z]*,?\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b(?!\s*(?:bath|ba)\b)/i,(m,a,b,y)=>{const d=onDate(+a,+b,y?+y:0,now);if(!d)return m;o.date=d;o.dateText=m.trim();return MK});
+    if(!o.date)t=t.replace(/\b(?:on\s+)?(?:(?:sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)[a-z]*,?\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s*(\d{4}))?/i,(m,mo,d,y)=>{const r=onDate(MON.indexOf(mo.slice(0,3).toLowerCase())+1,+d,y?+y:0,now);if(!r)return m;o.date=r;o.dateText=m.trim();return MK});
+    if(!o.date)t=t.replace(/\b(?:on\s+)?(today|tomorrow|(?:this\s+|next\s+)?(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday|s|t|r|rs|urs)?)\b/i,(m,w,wd)=>{const d=new Date(day0);
+      if(/tomorrow/i.test(w))d.setDate(d.getDate()+1);else if(!/today/i.test(w)){let k=(WD.indexOf(wd.toLowerCase())-d.getDay()+7)%7||7;if(/next/i.test(w)&&k<=2)k+=7;d.setDate(d.getDate()+k)}
+      o.date=ymd(d);o.dateText=m.trim();return MK});
+    t=t.replace(/\b(?:at\s+|@\s*|around\s+|by\s+)?(\d{1,2})(?::(\d\d))?\s*(a\.?m\.?|p\.?m\.?)(?![a-z])|\b(?:at|@|around)\s+(\d{1,2}):(\d\d)\b/i,(m,h1,m1,ap,h2,m2)=>{let h=+(h1||h2);const mi=+(m1||m2||0);ap=(ap||'').toLowerCase().replace(/\./g,'');
+      if(!ap&&h<7)h+=12;if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;if(h>23||mi>59)return m;o.start=`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;o.startText=m.trim();return MK});
+    if(!o.start)t=t.replace(/\b(?:in\s+the\s+)?(morning|afternoon|evening)\b/i,(m,w)=>{o.start={morning:'09:00',afternoon:'13:00',evening:'16:00'}[w.toLowerCase()];o.startText=w;return MK});
+    // 6) Client name: "Name: ...", "this is ...", "buyer is ...", or a line that is only a name
+    t=t.replace(new RegExp(`^\\s*(?:client|buyer|buyers|customer|name|client name|buyer name|full name)s?\\s*[:\\-–]\\s*${NAME}`,'im'),(m,n)=>{o.name=n;return MK});
+    if(!o.name)t=t.replace(new RegExp(`\\b(?:[Mm]y name is|[Tt]his is|I'?m|I am|[Nn]ame is|[Nn]ame's|[Bb]uyers? (?:is|are|will be)|[Cc]lient (?:is|will be)|[Cc]lient|[Bb]uyers?|[Cc]ustomer(?: is)?|[Ff]or my (?:client|buyer)s?)[ \\t]*[:\\-–]?[ \\t]*${NAME}`),(m,n)=>{o.name=n;return MK});
+    if(!o.name){const L=t.split('\n');out:for(let i=0;i<L.length;i++){const P=L[i].split(/(?<=[.!?])\s+/);for(let k=0;k<P.length;k++){const s=P[k].replace(MKG,' ').trim();if(nameish(s)){o.name=s.replace(/[.,!:;\s-]+$/,'');P[k]=MK;L[i]=P.join(' ');break out}}}t=L.join('\n')}
+    // 7) Services named in the text
+    const T=String(text||'').toLowerCase(),used=new Set();
+    o.svc=(services||[]).filter(s=>{const n=(s.name||'').toLowerCase().trim();if(!n)return false;
+      const w=n.split(/[^a-z]+/).filter(x=>x.length>=4&&!['inspection','inspect','test','testing','home','house','full','standard','residential','basic','fee','service','check','report','sample'].includes(x));
+      const hit=T.includes(n)||(w.length&&w.every(x=>new RegExp('\\b'+x).test(T)));if(hit)n.split(/[^a-z]+/).forEach(x=>x&&used.add(x));return hit}).map(s=>s.id);
+    // 8) Notes: every sentence that still says something (greetings, thanks and the pieces above are left out)
+    [o.name,o.realtor.name,o.realtor.company,o.city].forEach(v=>String(v||'').toLowerCase().split(/[^a-z]+/).forEach(x=>x&&used.add(x)));
+    const notes=[];
+    for(const line of t.split('\n'))for(let s of line.split(/(?<=[.!?])\s+/)){
+      s=s.replace(new RegExp(`\\b(?:at|on|in|for|by)[ \\t]*(?=${MK})`,'gi'),'').replace(new RegExp(`[ \\t]*${MK}[ \\t]*`,'g'),' ').replace(/\(\s*\)/g,'').replace(/\s+([,.!?;:])/g,'$1').replace(/([,;:])(?=[,.;:!?])/g,'').replace(/^[\s,;:|\-–.]+|[\s,;:|\-–]+$/g,'').replace(/\s{2,}/g,' ').trim();
+      const words=(s.toLowerCase().match(/[a-z0-9#']+/g)||[]).map(w=>w.replace(/'s$/,''));
+      if(words.some(w=>w.length>=2&&!FILL.has(w)&&!used.has(w)&&!/^(cell|mobile|phone|email|address|addr|agent|realtor|at|on|is)$/.test(w)))notes.push(s)}
+    o.notes=notes.join('\n');return o}})();
+/* Paste dialog: shows what was found, each line can be fixed or unticked, then fills the booking (or quote) */
+async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';let clip='';
+  try{if(navigator.clipboard&&navigator.clipboard.readText)clip=(await navigator.clipboard.readText())||''}catch(e){}
+  const clients=await DB.all('clients').catch(()=>[]),agents=await DB.all('realtors').catch(()=>[]),jobs=await DB.all('jobs').catch(()=>[]);
+  const dg=s=>(s||'').replace(/\D/g,'').slice(-10),find=(l,ph,em)=>l.find(x=>(em&&(x.email||'').trim().toLowerCase()===em)||(dg(ph).length===10&&dg(x.phone)===dg(ph)));
+  const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog pastedlg" role="dialog" aria-modal="true" aria-label="Paste a text message"><b style="font-size:17px">Paste a text message</b>
+   <textarea id="pbtext" rows="5" placeholder="Long-press here and tap Paste. Name, phone, email, address and the rest get sorted into the booking.">${esc(clip)}</textarea>
+   <div id="pbout"></div>
+   <div class="row pbbar"><button type="button" class="btn grow" data-x="0">Cancel</button><button type="button" class="btn grow primary" data-x="1" disabled>Fill in ${isQ?'quote':'booking'}</button></div></div>`;
+  document.body.appendChild(o);const ta=o.querySelector('#pbtext'),out=o.querySelector('#pbout'),okb=o.querySelector('[data-x="1"]');let R=null,rows=[];
+  const cur=k=>String(k.split('.').reduce((a,x)=>a&&a[x],j)??'');
+  const draw=()=>{R=PB(ta.value,OFF.services,new Date());const r=R,ag=r.realtor,nl=v=>(v||'').trim().toLowerCase();
+    if(r.name&&!ag.name){const a=agents.find(x=>nl(x.name)===nl(r.name));if(a){ag.name=r.name;delete r.name}}
+    const cHit=isQ?null:find(clients,r.phone,r.email),aHit=isQ?null:(ag.phone||ag.email)&&find(agents,ag.phone,ag.email)||(ag.name&&agents.find(x=>nl(x.name)===nl(ag.name)))||null;
+    rows=[['client.name','Client name',r.name||(cHit&&cHit.name)||''],['client.phone','Client phone',r.phone],['client.email','Client email',r.email],['address','Address',r.address],['city','City, state, ZIP',r.city],
+      ...(isQ?[]:[['date','Date',r.date,'date',r.dateText],['start','Start time',r.start,'time',r.startText]]),['yearBuilt','Year built',r.yearBuilt],['sqft','Square feet',r.sqft],
+      ['realtor.name','Agent name',ag.name],['realtor.phone','Agent phone',ag.phone],['realtor.email','Agent email',ag.email],...(isQ?[]:[['realtor.company','Agent brokerage',ag.company]])].filter(x=>x[2]);
+    const last=cHit&&jobs.filter(x=>x.clientId===cHit.id&&x.id!==j.id&&!isOff(x)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+    const svc=r.svc.filter(id=>!(j.services||[]).some(x=>x.id===id)).map(id=>OFF.services.find(s=>s.id===id)).filter(Boolean);
+    out.innerHTML=!ta.value.trim()?'':!rows.length&&!r.notes?'<div class="muted">Nothing found yet.</div>':`<div class="muted" style="margin-bottom:4px">Found these. Fix anything that's wrong, or untick it to leave it out.</div>
+     ${cHit&&!j.clientId?`<label class="pbrow pbhit"><input type="checkbox" data-pb="link" checked><span><b>Saved client: ${esc(cHit.name||'')}</b><br><span class="muted">${esc([cHit.phone,cHit.email].filter(Boolean).join(' · '))}${last?` · ${last.date>today()?'booked':'last job'} ${esc(fmtDate(last.date))}${last.address?' at '+esc(last.address):''}`:''}. Link this booking to them.</span></span></label>`:''}
+     ${rows.map(([k,l,v,t,src],i)=>{const c=S.jobNew&&(k==='date'||k==='start')?'':cur(k),same=c.trim()&&c.trim().toLowerCase()===String(v).trim().toLowerCase();return `<label class="pbrow"><input type="checkbox" data-pbi="${i}" ${same?'':'checked'}><span class="grow"><span class="muted">${esc(l)}${src?` <i>("${esc(src)}")</i>`:''}</span>
+       <input type="${t||'text'}" data-pbv="${i}" value="${esc(v)}">${c.trim()&&!same?`<span class="muted pbold">Replaces: ${esc(t==='date'?fmtDate(c):c)}</span>`:''}</span></label>`}).join('')}
+     ${aHit&&!j.realtorId?`<label class="pbrow pbhit"><input type="checkbox" data-pb="alink" checked><span><b>Saved agent: ${esc(aHit.name||'')}</b><br><span class="muted">${esc([aHit.company,aHit.phone,aHit.email].filter(Boolean).join(' · '))}. Link this booking to them.</span></span></label>`:''}
+     ${svc.length?`<label class="pbrow"><input type="checkbox" data-pb="svc" checked><span class="grow"><span class="muted">Add services</span>${svc.map(s=>esc(s.name)).join(', ')}</span></label>`:''}
+     ${r.notes?`<label class="pbrow"><input type="checkbox" data-pb="notes" checked><span class="grow"><span class="muted">Everything else goes in ${isQ?'the quote note':'Notes'}</span><textarea data-pb="ntext" rows="${Math.min(5,r.notes.split('\n').length+1)}">${esc(r.notes)}</textarea></span></label>`:''}`;
+    okb.disabled=!rows.length&&!r.notes&&!svc.length;o._x={cHit,aHit,svc}};
+  let tm;ta.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(draw,150)});draw();if(!clip)setTimeout(()=>ta.focus(),50);
+  o.addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;if(!b||b.dataset.x!=='1'){o.remove();return}
+    const q=s=>o.querySelector(s),on=s=>{const x=q(s);return !!(x&&x.checked)},{cHit,aHit,svc}=o._x;let n=0;
+    if(cHit&&on('[data-pb="link"]')){j.clientId=cHit.id;j.client={name:cHit.name||'',phone:cHit.phone||'',email:cHit.email||''};n++}
+    if(aHit&&on('[data-pb="alink"]')){j.realtorId=aHit.id;j.realtor={...(j.realtor||{}),name:aHit.name||'',email:aHit.email||'',phone:aHit.phone||'',company:aHit.company||''};n++}
+    rows.forEach(([k],i)=>{if(!on(`[data-pbi="${i}"]`))return;const v=q(`[data-pbv="${i}"]`).value.trim();if(!v)return;const p=k.split('.');let t=j;for(const x of p.slice(0,-1))t=t[x]=t[x]||{};t[p[p.length-1]]=v;n++;
+      if(k==='client.name'&&j.clientId&&!(cHit&&on('[data-pb="link"]')))delete j.clientId;if(k==='realtor.name'&&j.realtorId&&!(aHit&&on('[data-pb="alink"]')))delete j.realtorId});
+    if(svc.length&&on('[data-pb="svc"]')){j.services=j.services||[];for(const s of svc)j.services.push({id:s.id,name:s.name,price:s.price});if(j.visit)delete j.visit;n++}
+    if(on('[data-pb="notes"]')){const v=q('[data-pb="ntext"]').value.trim(),nk=isQ?'note':'notes';if(v&&!(j[nk]||'').includes(v)){j[nk]=[j[nk],v].filter(x=>(x||'').trim()).join('\n');n++}}
+    o.remove();if(!n){toast('Nothing filled in');return}S.jobDirty=true;if(isQ)qSaveSoon();await rerender();
+    toast(isQ?'Filled in. Check the quote.':`Filled in. Check it, then tap ${S.jobNew?'Book it':'Save'}.`);
+    if(j.address&&OFF.mapsKey&&!has(j.travelManual)&&(!has(j.miles)||j.milesFor&&j.milesFor!==addrOf(j))&&navigator.onLine)fillMiles(true)})}
 function insChips(j){return `<div class="f fld"><span>Inspectors <span class="muted" style="font-weight:400">(tap more than one if needed${jIns(j).length>1?'; the first is the lead':''})</span></span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>{const on=jIns(j).includes(x.id),lead=on&&jIns(j).length>1&&jIns(j)[0]===x.id;return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jins" data-id="${x.id}" aria-pressed="${on}" style="${on?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${lead?' · lead':''}</button>`}).join('')}</div>`
      :'<div class="muted">Add your inspectors in Office settings so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset">Office settings</button></div>'}</div>`}
 function accCard(j){return `<div class="card" id="jaccess"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
@@ -3632,6 +3759,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
   return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<main>
+  ${j.status!=='cancelled'?`<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message${S.jobNew?' to fill this in':''}</button>`:''}
   ${j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
   ${j.visit?`<label class="card row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-jvisit ${j.visit?'checked':''}> <span><b>Property visit</b><br><span class="muted">For when the client decides what they want on site. Add the services later, then untick this.</span></span></label>`:''}
@@ -4719,6 +4847,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
   <div class="card"><div class="row" style="gap:8px;align-items:center"><span class="pill ${sc}">${sl}</span><span class="muted grow">${esc(qWhen(q))}</span></div>
    ${st==='follow'?`<div class="banner" style="margin-top:6px">No answer yet. <button class="linkbtn" data-a="q-follow" data-id="${q.id}">Send a follow-up email</button></div>`:''}
    ${st==='booked'&&q.jobId?`<button class="btn" data-a="o-job" data-id="${esc(q.jobId)}">Open the job</button>`:''}</div>
+  ${fin?'':'<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message</button>'}
   <div class="card"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div></div>
   <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
@@ -4959,6 +5088,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     const x=await payDlg(k,k==='refund'?billPaid(j,bid)-billRefund(j,bid):billDue(j,bid));if(!x)break;(p.more=payMore(p).slice()).push(x);S.jobDirty=true;await rerender();toast(k==='refund'?'Refund recorded. Tap Save.':'Payment recorded. Tap Save.');break}
   case 'o-pmdel':{const bid=b.dataset.b,p=billPay(j,bid),i=+b.dataset.i;if(!payMore(p)[i]||!(await ask('Remove this entry?','Remove')))break;p.more=payMore(p).filter((_,k)=>k!==i);S.jobDirty=true;await rerender();break}
   case 'o-miles':await fillMiles(false);break;
+  case 'o-paste':await pasteDlg();break;
   case 'o-zillow':{const a=[j.address,j.city].map(x=>(x||'').trim()).filter(Boolean).join(', ');if(!(j.address||'').trim()){toast('Type the address first');break}
     const w=window.open('https://www.zillow.com/homes/'+encodeURIComponent(a.replace(/,/g,' ').trim().replace(/\s+/g,'-'))+'_rb/','_blank');if(w){try{w.opener=null}catch(e){}}else if(!EMBEDDED)toast('Your browser blocked the new tab. Allow pop-ups for this app and try again.');break}
   case 'o-csel':case 'o-rsel':{const isC=a==='o-csel',r=await DB.get(isC?'clients':'realtors',b.dataset.id);if(!r)break;
