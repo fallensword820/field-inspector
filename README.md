@@ -2,7 +2,8 @@
 
 Offline home inspection app (installable web app) for an Android phone and a Windows PC.
 
-- Live app: https://fallensword820.github.io/field-inspector/
+- **Maintaining or changing the app? Start with [HANDOVER.md](HANDOVER.md).**
+- Live app: https://fieldinspector-daa5b.web.app (test version at /beta/)
 - `src/app.html` is the whole app. Edit it, then run `node build.mjs` to rebuild `docs/` (what GitHub Pages serves).
 - Inspections, photos and templates are stored only on each device (IndexedDB). Nothing is uploaded.
 - Move inspections between devices with "Save file for PC" / "Open a file".
