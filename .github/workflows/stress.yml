@@ -1,0 +1,48 @@
+# Stress test with a large load of fake data on the TEST VERSION only (docs/beta, fake Google, never the live app).
+# Runs on GitHub's free minutes. Start it from Actions > "Stress test (fake data)" > Run workflow,
+# or it runs by itself when the stress test files change on a claude/ work branch.
+# Result: a short summary on the run page (and the stress-results artifact).
+name: Stress test (fake data)
+on:
+  workflow_dispatch:
+    inputs:
+      months: {description: 'Months of fake data', default: '24'}
+      per_month: {description: 'Inspections per month', default: '100'}
+      photos: {description: 'Photos per inspection', default: '60'}
+  push:
+    branches: ['claude/**']
+    paths: ['tests/stress.mjs', '.github/workflows/stress.yml']
+permissions:
+  contents: read
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock playwright@1
+      - run: npx playwright install --with-deps chromium
+      - run: node build-beta.mjs
+      - name: Stress run
+        run: node tests/stress.mjs
+        env:
+          MONTHS: ${{ inputs.months || '24' }}
+          PER_MONTH: ${{ inputs.per_month || '100' }}
+          PHOTOS: ${{ inputs.photos || '60' }}
+      - name: Summary on the run page
+        if: always()
+        run: |
+          test -f stress-summary.md || echo "No summary (the run stopped early)" > stress-summary.md
+          echo "::notice title=Stress summary::$(sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' stress-summary.md | cut -c1-60000)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stress-results
+          path: |
+            stress-summary.md
+            stress-results.json
