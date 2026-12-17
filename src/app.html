@@ -2838,7 +2838,7 @@ async function vMenu(){return topbar('More')+`<main>
    <div class="muted">This device only, so your phone can open on Today and your PC on Week. The back arrow on the Schedule takes you to the Home screen.</div></div>
   <div class="card"><b>Sync over mobile data</b><div class="muted">Choose what may sync on mobile data on this device. Anything set to Wi-Fi only waits for Wi-Fi. Tap the Sync box on the home screen to sync right away anyway.${NET.known()?` Right now: <b>${NET.cell()?'mobile data':esc(NET.type()==='wifi'?'Wi-Fi':NET.type())}</b>.`:' This browser does not say whether it is on Wi-Fi or mobile data, so it always syncs.'}</div>
    ${[['insp','Inspection text, ratings and comments'],['photo','Photos'],['office','Schedule, jobs and clients']].map(([k,l])=>`<label class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="grow">${l}</span><select data-netmode="${k}" style="width:auto" aria-label="${l}"><option value="any" ${NET.mode(k)==='any'?'selected':''}>Wi-Fi and mobile data</option><option value="wifi" ${NET.mode(k)==='wifi'?'selected':''}>Wi-Fi only</option></select></label>`).join('')}<div class="muted" style="margin-top:4px">Photos are Wi-Fi only unless you change it: inspection text syncs on mobile data, and photos follow as soon as you're on Wi-Fi. Until then, another device shows that inspection without those photos.</div></div>
-  ${pinMode()?`<div class="card"><b>&#128274; Logged in as ${esc((mePerson()||{}).name||'(no name)')}</b><div class="muted">This device stays logged in as you until you log out, or until your PIN is changed. The next person logs in with their own PIN. PINs are set in Office settings > PIN login.</div><button class="btn" data-a="pinout">Log out of this device</button></div>`
+  ${pinMode()?`<div class="card"><b>&#128274; Logged in as ${esc((mePerson()||{}).name||'(no name)')}</b><div class="muted">This device stays logged in as you until you log out, or until your PIN is changed. The next person logs in with their own PIN. PINs are set in Office settings > PIN login.</div><button class="btn" data-a="o-pinout">Log out of this device</button></div>`
   :`<div class="card"><b>&#128274; App PIN</b><div class="muted">This device is unlocked. The PIN is asked only once on each phone or computer, and again only if the app's data is cleared or it is reinstalled. Your inspections and jobs stay on your own devices and Google account, not on the website. For a PIN per person, set them in Office settings > PIN login.</div><button class="btn" data-a="pinlock">Lock this device now</button></div>`}
   <button class="btn block" data-a="resettings">Re-inspection report settings (colors, layout, wording)</button>
   <div class="card"><b>Pre-typed comment order</b><div class="row">
@@ -3065,13 +3065,45 @@ async function becomePerson(id){const x=people2().find(p=>p.id===id);if(!x)retur
   if(pinMode()&&x.pinH){pinLoginAs(x);return true}
   if(x.kind==='insp'){localSet('myinsp',id);localSet('mestaff','')}else{localSet('mestaff',id)}return true}
 /* Office settings card: each person's PIN (owner and managers change them) */
+/* PIN vault (Jacob 2026-12-17: the owner and managers can see PINs).
+   Each PIN is also kept encrypted (AES-GCM) with an office key (x.pinE). The office key is stored once per owner/manager,
+   locked with a key made from that person's own PIN (OFF.pinVault.wraps[id]). So only an owner or manager who types their own PIN can see PINs.
+   The unlocked key lives only in memory until the app is closed or "Hide PINs". */
+const VAULT={key:null,plain:{},
+  te:new TextEncoder(),td:new TextDecoder(),
+  b64:u=>btoa(String.fromCharCode(...new Uint8Array(u))),ub64:t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),
+  async kek(id,pin){const base=await crypto.subtle.importKey('raw',this.te.encode(String(pin)),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt:this.te.encode('fi-vault:'+id),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])},
+  async seal(key,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));return {iv:this.b64(iv),ct:this.b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes))}},
+  async open(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:this.ub64(o.iv)},key,this.ub64(o.ct)))},
+  boss:x=>['owner','manager'].includes(personRole(x)),
+  wraps(){OFF.pinVault=OFF.pinVault||{wraps:{}};return OFF.pinVault.wraps},
+  rec(id){return OFF.inspectors.find(i=>i.id===id)||(OFF.staff||[]).find(i=>i.id===id)},
+  /* Unlock with my own PIN. Returns '' or a reason. */
+  async unlock(me,pin){if(!me)return 'Log in first.';if(await personPinHash(me.id,pin)!==me.pinH)return 'Wrong PIN.';
+    const W=this.wraps(),w=W[me.id];let raw;
+    if(w){try{raw=await this.open(await this.kek(me.id,pin),w)}catch(e){return 'Your PIN could not open the PIN list. Ask the other owner or manager to open Show PINs once, so your access is updated.'}}
+    else if(!Object.keys(W).length)raw=crypto.getRandomValues(new Uint8Array(32));
+    else return 'Your access to the PIN list is not set up yet. Ask the other owner or manager to open Show PINs once.';
+    this.key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);this.raw=raw;
+    if(!w){W[me.id]=await this.seal(await this.kek(me.id,pin),raw);const r=this.rec(me.id);if(r)r.pinE=await this.seal(this.key,this.te.encode(pin))}
+    await this.readAll();await this.refresh();return ''},
+  async readAll(){this.plain={};for(const x of people2())if(x.pinE&&x.pinH)try{this.plain[x.id]=this.td.decode(await this.open(this.key,x.pinE))}catch(e){}},
+  /* Give every owner/manager with a known PIN their own lock; take it away from anyone else */
+  async refresh(){if(!this.key)return;const W=this.wraps();
+    for(const x of people2()){const pin=this.plain[x.id];
+      if(this.boss(x)&&pin&&x.pinH&&await personPinHash(x.id,pin)===x.pinH)W[x.id]=await this.seal(await this.kek(x.id,pin),this.raw);else delete W[x.id]}
+    await saveOff()},
+  async setPin(x,pin){const r=this.rec(x.id);if(!r)return;if(this.key){r.pinE=await this.seal(this.key,this.te.encode(pin));this.plain[x.id]=pin}else delete r.pinE},
+  lock(){this.key=null;this.raw=null;this.plain={}}};
 function pinCard(){const L=people2(),ed=canSetPins(),me=mePerson(),on=pinMode();
   return `<div class="card" id="pincard"><b>PIN login</b>
    <div class="muted">${on?`Every phone and computer asks for a PIN when the app opens. The PIN decides who the device is. This device is logged in as <b>${esc(me?me.name||'(no name)':'nobody')}</b>.`:'Give each person a PIN. Once anyone has one, every phone and computer asks for a PIN when the app opens, and the PIN decides who the device is.'}</div>
-   ${L.length?`<div class="list" style="margin-top:6px">${L.map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))} · ${x.pinH?'&#128274; has a PIN':'no PIN yet'}</span></span>
+   ${L.length?`<div class="list" style="margin-top:6px">${L.map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))} · ${x.pinH?(VAULT.key?(VAULT.plain[x.id]?`PIN <b class="pinshow" style="font-size:1.15em;letter-spacing:2px;color:var(--ink)">${esc(VAULT.plain[x.id])}</b>`:'&#128274; PIN hidden (set before PINs could be shown; change it to see it)'):'&#128274; has a PIN'):'no PIN yet'}</span></span>
      ${ed?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}">${x.pinH?'Change PIN':'Set PIN'}</button>${x.pinH?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}" data-rm>Remove</button>`:''}`:''}</div>`).join('')}</div>`:'<div class="empty">Add people under Inspectors and Office staff first.</div>'}
    <div class="muted">${ed?'Use 4 to 12 digits; 6 is safer. Each person needs a different PIN. Changing a person\'s PIN logs them out on every device.':'Only the owner or a manager can set or change PINs.'}</div>
-   ${on?'<button class="btn" data-a="pinout">Log out of this device</button>':''}</div>`}
+   ${on&&ed?`<button class="btn" data-a="${VAULT.key?'o-pinhide':'o-pinshow'}">${VAULT.key?'&#128065; Hide PINs':'&#128065; Show PINs'}</button>${VAULT.key?'<div class="muted">PINs show only on this device, until you tap Hide PINs or close the app.</div>':''}`:''}
+   ${on?'<button class="btn" data-a="o-pinout">Log out of this device</button>':''}</div>`}
 function whoCard(){if(!OFF.rolesOn||mePerson())return '';
   return `<div class="card whocard"><b>Who is using this ${/Android|iPhone/i.test(navigator.userAgent)?'phone':'device'}?</b><div class="muted">Pick your name. What you can see and do depends on your role.</div>
    <div class="list">${people2().map(x=>`<button class="li" data-a="o-iam" data-id="${esc(x.id)}"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))}</span></span>${x.pinH?'<span class="muted">&#128274; PIN</span>':''}</button>`).join('')}</div></div>`}
@@ -4957,15 +4989,21 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-lgmore':S.chlog.n=(S.chlog.n||100)+100;render();break;
   case 'o-stadd':{if(!Array.isArray(OFF.staff))OFF.staff=[];OFF.staff.push({id:'stf-'+uid(),name:'',role:''});await saveOff();await rerender();const l=[...document.querySelectorAll('[data-off$=".name"][data-off^="staff."]')].pop();if(l)l.focus();break}
   case 'o-iam':{if(await becomePerson(b.dataset.id)){toast('Hi '+(mePerson()||{}).name);await rerender()}break}
-  case 'pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
+  case 'o-pinshow':{if(!canSetPins()){toast('Only the owner or a manager can see PINs.');break}const me=mePerson();if(!me||!me.pinH){toast('Give yourself a PIN first.');break}
+    const v=await pinAsk('Your own PIN','To see everyone\'s PINs.','Show');if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}await rerender();break}
+  case 'o-pinhide':VAULT.lock();await rerender();break;
+  case 'o-pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
   case 'o-ppin':{const x=OFF.inspectors.find(i=>i.id===b.dataset.id)||(OFF.staff||[]).find(i=>i.id===b.dataset.id);if(!x)break;
     if(!canSetPins()){toast('Only the owner or a manager can change PINs.');break}
+    if(!VAULT.key&&pinMode()){const me=mePerson();if(me&&me.pinH){const v=await pinAsk('Your own PIN','Needed to change PINs.','OK');if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}}}
     if(b.dataset.rm!==undefined&&pinMode()&&pinPeople().length===1&&pinPeople()[0].id===x.id&&!(await ask('This is the last PIN. Without it, the app goes back to the shared office PIN. Remove it?','Remove')))break;
-    if(b.dataset.rm!==undefined){if(await ask(`Remove ${x.name||'this person'}'s PIN?`,'Remove')){delete x.pinH;await saveOff();toast('PIN removed');await rerender()}break}
+    if(b.dataset.rm!==undefined){if(await ask(`Remove ${x.name||'this person'}'s PIN?`,'Remove')){delete x.pinH;delete x.pinE;delete VAULT.plain[x.id];await VAULT.refresh();await saveOff();toast('PIN removed');await rerender()}break}
     const a=await pinAsk(`PIN for ${x.name||'this person'}`,'4 to 12 digits. Needed to switch a phone or computer to them.','Next');if(a===null)break;
     const b2=await pinAsk('Type it again','','Save');if(b2===null)break;if(b2!==a){toast("PINs didn't match");break}
     {let dup=false;for(const p of people2())if(p.id!==x.id&&p.pinH&&await personPinHash(p.id,a.trim())===p.pinH){dup=true;break}if(dup){toast('Someone else already has that PIN. Pick another.');break}}
     const first=!pinMode(),me=mePerson();x.pinH=await personPinHash(x.id,a.trim());
+    if(first&&!VAULT.key){VAULT.raw=crypto.getRandomValues(new Uint8Array(32));VAULT.key=await crypto.subtle.importKey('raw',VAULT.raw,'AES-GCM',false,['encrypt','decrypt']);OFF.pinVault={wraps:{}}}
+    await VAULT.setPin(x,a.trim());await VAULT.refresh();
     /* The first PIN, or my own new PIN, keeps this device logged in as me */
     if(me&&me.id===x.id)pinLoginAs({...x,kind:OFF.inspectors.some(i=>i.id===x.id)?'insp':'staff'});
     await saveOff();toast(first?'PIN saved. From now on the app asks for a PIN on every device. Give yourself a PIN too.':'PIN saved');await rerender();break}
