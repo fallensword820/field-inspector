@@ -33,6 +33,7 @@ label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color
       if(e.server)msg('Link not found','This signing link is not valid any more. Please contact your inspector.');
       else msg('Could not load the agreement','Please check that you have internet, then try again.',true)})}
   function show(d){if(d.signed){done({name:d.signed.name,at:d.signed.at,address:d.address});return}
+    if(d.closed){msg(d.company||'Inspection agreement',d.closed);return}
     document.title='Inspection agreement'+(d.company?' · '+d.company:'');
     m.innerHTML='<div class="card"><h1>'+esc(d.company||'Inspection agreement')+'</h1><div class="muted">'+esc(d.address)+(d.date?' &middot; '+esc(d.date):'')+'</div></div>'+
       '<div class="card">'+paras(d.text)+'</div>'+
