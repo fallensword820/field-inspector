@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 8:45 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 8:52 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1109,7 +1109,7 @@ const LIB={cache:new Map(),
    Written in the same step as the inspection, so the list never has to read every full inspection. */
 const IH={
   rec(i){const f=i.info||{};let st={pct:0,done:0,total:0,D:0};try{const x=stats(i);st={pct:x.pct,done:x.done,total:x.total,D:x.c.D||0}}catch(e){st.bad=1}
-    return {id:'_ih-'+i.id,p:i.id,info:{address:f.address||'',city:f.city||'',client:f.client||'',date:f.date||''},updatedAt:i.updatedAt||0,_u:i._u||0,example:i.example?1:0,conflictOf:i.conflictOf||'',owner:i.owner||'',who:f.inspector||'',
+    return {id:'_ih-'+i.id,p:i.id,v:2,info:{address:f.address||'',city:f.city||'',client:f.client||'',date:f.date||''},updatedAt:i.updatedAt||0,_u:i._u||0,b:i._base,tmp:String(i.id).startsWith('tmpex')?1:0,example:i.example?1:0,conflictOf:i.conflictOf||'',owner:i.owner||'',who:f.inspector||'',
       ho:i.handoff&&i.handoff.state==='out'?1:0,st,q:[...Object.values(f).filter(v=>typeof v==='string'),fmtDate(f.date||''),i.templateName||'',i.notes||''].join(' ').slice(0,3000)}},
   tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['inspections','settings'],'readwrite');const r=fn(t.objectStore('inspections'),t.objectStore('settings'));t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   put(v){const r=this.rec(v);return this.tx((p,m)=>{m.put(r);return p.put(v)}).then(x=>{this.mem=null;return x})},
@@ -1119,7 +1119,7 @@ const IH={
   async all(){if(!DB.db)return (await DB.all('inspections')).map(i=>({...this.rec(i),id:i.id}));if(this.mem&&Date.now()-this.memT<20000)return this.mem;const R=IDBKeyRange.bound('_ih-','_ih-\uffff');
     const [n,m]=await new Promise((res,rej)=>{const t=DB.db.transaction(['inspections','settings'],'readonly');const a=t.objectStore('inspections').count(),b=t.objectStore('settings').count(R);t.oncomplete=()=>res([a.result,b.result]);t.onerror=()=>rej(t.error)});
     if(n!==m)await this.rebuild();
-    const rows=await DB.run('settings','readonly',o=>o.getAll(R));this.memT=Date.now();return this.mem=rows.map(r=>({...r,id:r.p})).sort((a,b)=>b.updatedAt-a.updatedAt)},
+    let rows=await DB.run('settings','readonly',o=>o.getAll(R));if(rows.some(r=>r.v!==2)){await this.rebuild();rows=await DB.run('settings','readonly',o=>o.getAll(R))}this.memT=Date.now();return this.mem=rows.map(r=>({...r,id:r.p})).sort((a,b)=>b.updatedAt-a.updatedAt)},
   async rebuild(){const keys=new Set((await DB.run('inspections','readonly',o=>o.getAllKeys())).map(String));
     for(const k of await DB.run('settings','readonly',o=>o.getAllKeys(IDBKeyRange.bound('_ih-','_ih-\uffff'))))if(!keys.has(String(k).slice(4)))await DB.run('settings','readwrite',o=>o.delete(k));
     for(const k of keys){const i=await DB.run('inspections','readonly',o=>o.get(k));if(i)await DB.run('settings','readwrite',o=>o.put(this.rec(i)))}}
@@ -1517,6 +1517,8 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     for(const s of ['settings','templates','photos','inspections']){const jobs=[];
       const loc=new Map();const pm=s==='photos'?await PHM.all():null;
       if(pm)for(const r of pm){if(String(r.p).startsWith('tmpex')||r.x)continue;loc.set(r.p,r.s);base.set(s+'/'+r.p,r.b)}
+      /* inspections: the small rows (IH) carry the stamps, so sync doesn't read every full inspection */
+      else if(s==='inspections'&&DB.db){for(const r of await IH.all()){if(String(r.id).startsWith('_')||r.tmp||r.example)continue;loc.set(r.id,r._u||r.updatedAt||1);base.set(s+'/'+r.id,r.b)}}
       else for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts','palette'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
       const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
       for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=T[key];
@@ -1538,6 +1540,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async countWaiting(){if(!this.on()){this.waiting=0;return 0}let n=0,ph=0;
     for(const s of ['inspections','photos','templates']){const pm=s==='photos'?await PHM.all():null;
       if(pm){for(const r of pm)if(!String(r.p).startsWith('tmpex')&&!r.x&&r.s!==r.b){n++;ph++}continue}
+      if(s==='inspections'&&DB.db){for(const r of await IH.all())if(!r.tmp&&!r.example&&(r._u||r.updatedAt||1)!==r.b)n++;continue}
       for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(this.stamp(r)!==r._base){n++;if(s==='photos')ph++}}}
     this.waiting=n;this.waitingPh=ph;this.show();return n},
   countSoon(){clearTimeout(this._ct);this._ct=setTimeout(()=>this.countWaiting(),1500)},
@@ -1611,7 +1614,9 @@ const ARCH={
     for(const pid of inspPhotoIds(i))if(!used.has(pid)){await DB.del('photos',pid,true);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}}
     await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector);m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(RPT.list(i)[0]&&RPT.list(i)[0].fid?{pdf:RPT.list(i)[0].fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
   async auto(full){const d=this.days()||(full?14:0);if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;
-    for(const i of await DB.all('inspections')){if(i.example||(S.insp&&S.insp.id===i.id))continue;
+    for(const h of await IH.all()){if(h.example||(S.insp&&S.insp.id===h.id))continue;
+      if((OWN.all()||OWN.mine(h.owner,h.who))&&(!d||Math.max(h.updatedAt||0,pm[h.id]||0)>cut))continue;
+      const i=await DB.get('inspections',h.id);if(!i)continue;
       const mine=OWN.all()||OWN.mine(i.owner,(i.info||{}).inspector);
       /* Mine: removed after the chosen number of days. Someone else's that I downloaded: kept 7 days (or the chosen days, if longer) after the download. */
       if(mine){if(!d||Math.max(i.updatedAt||0,pm[i.id]||0)>cut)continue}else if(pins.has(i.id)&&Date.now()-pm[i.id]<Math.max(d,7)*864e5)continue;if(await this.why(i))continue;await this.put(i);n++}
@@ -1773,7 +1778,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.512 test","t":1797515157179};
+const APP_BUILD={"v":"1.513 test","t":1797515557934};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
