@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 6:25 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 6:44 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -170,6 +170,9 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .nextun{align-self:flex-end}
 .card.flash{outline:3px solid var(--accent);outline-offset:2px}
 .stcard .stbar{height:8px;border-radius:4px;background:var(--line);margin:8px 0;overflow:hidden}.stcard .stbar i{display:block;height:100%;background:var(--accent)}
+.stcard .sthead{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:4px 0;min-height:44px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.stcard .stchev{font-size:14px;font-weight:600;color:var(--accent);white-space:nowrap}
+.stcard.stmin{padding-top:6px;padding-bottom:8px}.stcard.stmin .stbar{margin:2px 0 0}
 .stg{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);margin:12px 0 2px}
 .strow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.strow.done b{font-weight:600;opacity:.75}
 .stbox{flex:none;width:30px;height:30px;min-height:30px;border-radius:8px;border:2px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:var(--accent-ink);padding:0;margin-top:2px}
@@ -1820,7 +1823,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.554 test","t":1797549951131};
+const APP_BUILD={"v":"1.558 test","t":1797551095814};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -7655,8 +7658,11 @@ function setupCard(){if(!can('office'))return '';const {L,left}=stList(),n=L.len
   const acct=STK()==='local'?'':` for <b>${esc(OG.acct())}</b>`;
   if(!left.length&&!open)return `<div class="card stcard" id="stcard"><div class="row" style="align-items:center"><span class="stbox on" aria-hidden="true">&#10003;</span><b class="grow">Setup is complete${acct}</b><button class="linkbtn" data-a="st-open">Show list</button></div></div>`;
   const grp=list=>{let g='',h='';for(const x of list){if(x.g!==g){g=x.g;h+=`<div class="stg">${esc(g)}</div>`}h+=stRow(x)}return h};
-  return `<div class="card stcard" id="stcard"><div class="row" style="align-items:center"><b class="grow" style="font-size:17px">&#9989; Setup to-do list</b><span class="muted">${n} of ${L.length} done</span></div>
-   <div class="stbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+  const bar=`<div class="stbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`;
+  /* Minimized (Jacob 2026-12-17): just the title, count and bar. Remembered on this device. */
+  if(localGet('stmin')==='1')return `<div class="card stcard stmin" id="stcard"><button type="button" class="sthead" data-a="st-min" aria-expanded="false"><b class="grow" style="font-size:16px">&#9989; Setup to-do list</b><span class="muted">${left.length} step${left.length===1?'':'s'} left</span><span class="stchev" aria-hidden="true">Show &#9662;</span></button>${bar}</div>`;
+  return `<div class="card stcard" id="stcard"><button type="button" class="sthead" data-a="st-min" aria-expanded="true" title="Minimize"><b class="grow" style="font-size:17px">&#9989; Setup to-do list</b><span class="muted">${n} of ${L.length} done</span><span class="stchev" aria-hidden="true">Hide &#9652;</span></button>
+   ${bar}
    <div class="muted">Steps marked <i>checks itself</i> tick on their own when they're set up. Tap the box on the others once you've checked them. Kept${acct||' for this company'}; a newly linked Google account gets its own list.</div>
    ${left.length?grp(left):'<div class="muted" style="margin-top:8px">Everything is done.</div>'}
    ${dn.length?`<details data-det="st-done" ${OPEN.has('st-done')||!left.length?'open':''}><summary style="cursor:pointer;font-weight:600;margin-top:10px">Done (${dn.length})</summary>${grp(dn)}</details>`:''}
@@ -7673,7 +7679,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-st],[dat
   case 'st-tick':{if(M[id]&&!M[id].skip)delete M[id];else M[id]={at:Date.now(),by:WHO()};await saveOff();await rerender();break}
   case 'st-skip':{if(b.dataset.undo)delete M[id];else M[id]={skip:1,at:Date.now(),by:WHO()};await saveOff();await rerender();break}
   case 'st-open':S.stOpen=!S.stOpen;await rerender();break;
-  case 'st-list':go('menu');stJump('stcard');break}});
+  case 'st-min':localSet('stmin',localGet('stmin')==='1'?'0':'1');await rerender();break;
+  case 'st-list':localSet('stmin','0');go('menu');stJump('stcard');break}});
 /* ---------- Report PDFs in Google Drive (off by default: OFF.rptDrive, More > Keep final report PDFs in Google Drive) ----------
    An inspection can hold several PDFs (main report, radon, sewer scope, re-inspection…), each with a label.
    Each goes to a normal, visible Drive folder in the connected Google account: "Field Inspector Reports/<year>/<date> <address> - <label>.pdf".
