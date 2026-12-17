@@ -1944,7 +1944,7 @@ async function vInspection(){
   ${i.kind==='reinsp'?`<div class="banner">Re-inspection of the ${esc(fmtDate(i.reOf))} inspection: ${i.sections.reduce((n,s)=>n+s.items.length,0)} items to check. On each item, pick Repaired, Partially repaired, Not repaired or Could not be verified, and add photos.</div>`:''}
   <button class="btn block" data-a="report">View report</button>
   ${i.kind==='reinsp'||i.test?'':'<button class="btn block" data-a="reinspnew">&#8635; Start a re-inspection of this report (repairs check)</button>'}
-  <div class="row" style="justify-content:space-between"><h2>Sections</h2><button class="btn small${S.secEdit?' primary':''}" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
+  <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><h2>Sections</h2><span class="grow"></span><button class="btn small" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="addsec">+ Add a room or area</button><button class="btn small${S.secEdit?' primary':''}" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
   ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
   <button class="btn block" data-a="addsec">+ Add a room or area (Kitchen 2, Bathroom 3…)</button>
   <h2>General notes</h2>
@@ -6374,7 +6374,17 @@ function addCopy(base,unit=''){
   let n=same.length+1;while(secs.some(s=>s.name===`${pre}${base} ${n}`))n++;
   const ns=newSection(src,same.length?`${pre}${base} ${n}`:pre+base);ns.base=base;if(unit){ns.unit=unit;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns)}
   const lastU=unit?secs.map((s,i)=>[s,i]).filter(([s])=>s.unit===unit).pop():null;
-  const at=same.length?same[same.length-1][1]+1:lastU?lastU[1]+1:secs.length;secs.splice(at,0,ns);return at;
+  /* A room type not in the inspection yet (Detached Garage, Bonus Room…) goes where it sits in the template,
+     right after the nearest section that comes before it in the template (Jacob 2026-12-17). Moving it with Edit sections still works. */
+  let at=same.length?same[same.length-1][1]+1:null;
+  if(at===null){const L=S.insp.library||[],li=n=>L.findIndex(x=>x.name===n),me=li(base);
+    if(me>=0){const inU=secs.map((s,i)=>[s,i]).filter(([s])=>(s.unit||'')===unit);
+      const prev=inU.filter(([s])=>{const k=li(baseName(s));return k>=0&&k<me}).pop();
+      const next=inU.find(([s])=>li(baseName(s))>me);
+      at=prev?prev[1]+1:next?next[1]:null;
+      if(prev)while(at<secs.length&&(secs[at].unit||'')===unit&&baseName(secs[at])===baseName(prev[0]))at++}}
+  if(at===null)at=lastU?lastU[1]+1:secs.length;
+  secs.splice(at,0,ns);return at;
 }
 async function exportInspection(insp){
   const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.photos||[]),...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])]),...docPids(insp)].filter(Boolean);
