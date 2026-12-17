@@ -61,7 +61,7 @@ A single-page, offline-first Progressive Web App. Plain HTML/CSS/JavaScript in o
 | Path | What it is |
 |---|---|
 | `src/app.html` | **The whole app** (~7,400 lines: markup, CSS, JS). Edit this. |
-| `src/signing.gs`, `src/requests.gs`, `src/automations.gs` | Google Apps Script sources (email signing, website request form, automations). Embedded into the app at build time; the user copies them from the app into script.google.com. Placeholders `__SECRET__` / `__KEY__` are filled in by the app on the device, never in the repo. |
+| `src/signing.gs`, `src/requests.gs`, `src/automations.gs`, `src/stay.gs` | Google Apps Script sources (email signing, website request form, automations, "Stay signed in to Google" token helper that holds the refresh token and Client secret). Embedded into the app at build time; the user copies them from the app into script.google.com. Placeholders `__SECRET__` / `__KEY__` are filled in by the app on the device, never in the repo. |
 | `src/sign.html` | Page clients open from the agreement email (built to `docs/sign/`). |
 | `src/beta-seed.js` | Fake demo data, injected only into the test build. |
 | `src/refs/` | Built-in reference files copied into the app. |
