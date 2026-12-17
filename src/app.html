@@ -431,6 +431,10 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 :root[data-hc]{--bg:#ffffff;--surface:#ffffff;--surface-2:#f1f3f5;--line:#4d5863;--ink:#000000;--ink-2:#1d2731;--na:#26313b;--na-bg:#e4e8ec;--warn:#6b4200;--ok:#1b5733;--bad:#9c1c15;--accent:#0f4c92}
 :root[data-hc] :is(.card,.btn,.chip,.qchip,.li,input,select,textarea,.hgrp,.banner,.secnavb){border-width:2px}
 :root[data-hc] .muted{font-weight:500}
+.cirow{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;gap:10px;align-items:center}.cirow.off{opacity:.55}.cirow .t{font-weight:600}.cirow .muted{overflow-wrap:anywhere}
+.cichk{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-6px 0 -6px -6px}.cichk input{width:22px;height:22px}
+.cidup{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px}.cidup select{min-height:40px;font-size:15px}.citag{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:2px 8px;font-size:13px}
+.cilist{gap:6px}.cibar{position:sticky;bottom:0;padding:10px 0;background:linear-gradient(transparent,var(--bg) 30%)}
 </style>
 
 <div id="app"></div>
@@ -3225,7 +3229,7 @@ function can(p){if(!OFF.rolesOn)return true;const me=mePerson();if(!me)return fa
 const roleLbl=r=>(ROLES.find(x=>x[0]===r)||['',r||''])[1];
 const VIEW_PERM={books:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',repset:'office',aulog:'office',chlog:'office',sync:'office',
   templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',reports:'inspect',
-  sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
+  sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
 const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office',
   'sync':'office','resettings':'office','backup':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
   'o-openinsp':'inspect','o-signnow':'inspect','o-startinsp':'inspect','o-receipt':'pay','o-billadd':'pay','o-csv':'analytics','o-sched':'schedule','o-newjob':'schedule','o-crm':'clients','q-new':'quotes','q-list':'quotes','o-wreq':'quotes','o-wrbook':'schedule','o-wrquote':'quotes'};
@@ -4172,7 +4176,9 @@ async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase()
    <input type="search" data-crmq value="${esc(S.crmQ||'')}" placeholder="Search by name, phone or email">
    ${AG?`<div class="card"><b>Agent referrals in ${yr}</b><div class="agstats">${[[agAll.yr,'jobs from agents'],[agN,'agents sent jobs'],[money(agAll.yrTot),'from agent jobs']].map(([v,l])=>`<div><div class="v">${v}</div><div class="muted">${l}</div></div>`).join('')}</div></div>
    <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['name','A–Z']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:''}
-   <button class="btn block" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button>
+   <div class="row"><button class="btn grow" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button><label class="btn grow" for="ciFile">Import from a file</label></div>
+   <input type="file" id="ciFile" accept=".csv,.vcf,.txt,text/csv,text/vcard,text/x-vcard,text/comma-separated-values" hidden>
+   ${list.length?'':`<div class="muted">Have a contact list already? Export it as a CSV file (Google Contacts: Export, Google CSV; Outlook: Export contacts) or a .vcf file from your phone's Contacts app, then tap <b>Import from a file</b>.</div>`}
    <div id="crmres"><div class="list">${rows||`<div class="empty">${q?'No match.':tab==='clients'?'No clients yet. They are added when you book an inspection.':'No agents yet. They are added when you book an inspection.'}</div>`}</div>
    ${tab==='realtors'&&list.length?`<div class="muted">The number on the right is how many jobs each agent has sent you, and their total. Cancelled jobs don't count.</div>`:''}</div></main>`}
 async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='text')=>`<label class="f">${l}<input type="${t}" data-ct="${key}" value="${esc(r[key]||'')}"></label>`;
@@ -5253,7 +5259,136 @@ $app.addEventListener('change',async e=>{const t=e.target;if(S.view!=='books')re
   if(t.dataset.bk!==undefined){B[t.dataset.bk]=t.value===''?BK0[t.dataset.bk]:+t.value;bkSave(B);await saveOff();toast('Saved');await rerender()}
   if(t.dataset.bkpfx!==undefined){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);B.invPfx={...(B.invPfx||{}),[t.dataset.bkpfx]:v};if(!v)delete B.invPfx[t.dataset.bkpfx];bkSave(B);await saveOff();toast('Saved');await rerender()}
   if(t.dataset.bkt!==undefined){const k=t.dataset.bkt;B.tax={...B.tax,[k]:k==='on'?t.checked:k==='rate'?(t.value===''?'':+t.value):t.value};bkSave(B);await saveOff();toast(k==='on'?(t.checked?'Sales tax on for new jobs':'Sales tax off'):'Saved');await rerender()}});
-const OVIEWS={books:vBooks,aulog:vAuLog,wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
+/* ---------- Import contacts from a file (Jacob 2026-12-17) ----------
+   CSV from Google Contacts, Outlook, another program or a spreadsheet, or a .vcf (vCard) file from a phone's Contacts app.
+   Review screen: pick who to bring in, client or agent, and what to do with people already saved: ignore, merge (fill in blanks), replace, or add as new. */
+function csvParse(txt){txt=txt.replace(/^\uFEFF/,'');const L0=(txt.split(/\r?\n/)[0]||''),cnt=c=>L0.split(c).length;
+  const D=[',',';','\t'].sort((a,b)=>cnt(b)-cnt(a))[0];const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"'&&f==='')q=true;else if(c===D){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))rows.push(row);row=[]}
+    else f+=c}
+  row.push(f);if(row.some(x=>x.trim()))rows.push(row);return rows}
+function vcfParse(txt){const qp=s=>{try{return new TextDecoder().decode(new Uint8Array((s.replace(/=\r?\n/g,'').match(/=[0-9A-F]{2}|[^=]/gi)||[]).flatMap(x=>x.length===3&&x[0]==='='?[parseInt(x.slice(1),16)]:[...new TextEncoder().encode(x)])))}catch(e){return s}};
+  const lines=txt.replace(/\r\n/g,'\n').replace(/\n[ \t]/g,'').replace(/=\n/g,'=\r\n').split('\n'),out=[];let c=null;
+  const un=v=>v.replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
+  for(let i=0;i<lines.length;i++){let ln=lines[i];
+    if(/^BEGIN:VCARD/i.test(ln)){c={tel:[],email:[]};continue}if(!c)continue;if(/^END:VCARD/i.test(ln)){out.push(c);c=null;continue}
+    while(/ENCODING=QUOTED-PRINTABLE/i.test(ln)&&/=\r?$/.test(ln)&&i+1<lines.length)ln=ln.replace(/=\r?$/,'')+lines[++i];
+    const m=ln.match(/^([^:]+):(.*)$/);if(!m)continue;const pr=m[1].toUpperCase(),key=pr.split(';')[0].replace(/^ITEM\d+\./,'');let v=m[2].replace(/\r$/,'');if(/QUOTED-PRINTABLE/.test(pr))v=qp(v);
+    if(key==='FN')c.fn=un(v);else if(key==='N'){const p=v.split(';').map(un);c.n=[p[1],p[2],p[0]].filter(x=>x&&x.trim()).join(' ')}
+    else if(key==='TEL'){(/CELL|MOBILE/.test(pr)?c.tel.unshift.bind(c.tel):c.tel.push.bind(c.tel))(v.trim())}else if(key==='EMAIL')c.email.push(v.trim());
+    else if(key==='ORG')c.org=un(v).split(';').filter(Boolean).join(', ');else if(key==='NOTE')c.note=un(v);else if(key==='CATEGORIES')c.cat=un(v)}
+  return [['Name','Phone','Other phone','Email','Other email','Company','Notes','Labels'],...out.map(c=>[c.fn||c.n||'',c.tel[0]||'',c.tel.slice(1).join(', '),c.email[0]||'',c.email.slice(1).join(', '),c.org||'',c.note||'',c.cat||''])]}
+/* Which columns hold what. phone and email are lists: the first one filled in wins, the rest are kept as "other". */
+const CI_F=[['name','Full name'],['first','First name'],['last','Last name'],['phone','Phone'],['email','Email'],['company','Brokerage / company'],['notes','Notes'],['labels','Labels / groups']];
+function ciGuess(h){const H=h.map(x=>String(x||'').trim().toLowerCase()),one=(...re)=>{for(const r of re){const i=H.findIndex(x=>r.test(x));if(i>=0)return [i]}return []},
+  all=(ok,bad,pri=[])=>{const ix=H.map((x,i)=>ok.test(x)&&!bad.test(x)?i:-1).filter(i=>i>=0);return ix.sort((a,b)=>{const p=x=>{const k=pri.findIndex(r=>r.test(H[x]));return k<0?99:k};return p(a)-p(b)||a-b})};
+  return {name:one(/^(name|full name|display name|contact name|contact)$/,/^(file as)$/),first:one(/^(first name|given name|first)$/),last:one(/^(last name|family name|surname|last)$/),
+   phone:all(/phone|mobile|cell|tel/,/type|label|fax|pager/,[/mobile|cell/,/^phone 1 - value$|^phone$|primary/]),email:all(/e-?mail/,/type|label|display/),
+   company:one(/^(organization name|organization 1 - name|company|brokerage|company name|business|office|organization)$/),notes:one(/^notes?$/),labels:one(/^(labels|group membership|categories)$/)}}
+const CI_AG=/\b(realty|real estate|realtors?|broker(age)?|re\/?max|remax|keller|kw|coldwell|century ?21|berkshire|exp|tucker|sotheby'?s|compass|howard hanna|carpenter|homes|properties|agent|listing)\b/i;
+const ciD=s=>String(s||'').replace(/\D/g,'').slice(-10),ciN=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' '),ciE=s=>String(s||'').trim().toLowerCase();
+function ciPhoneFmt(p){p=String(p||'').split(':::')[0].trim();const d=p.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:p}
+function ciMatch(p,L){const e=ciE(p.email),d=ciD(p.phone),n=ciN(p.name);
+  let r=e&&L.find(x=>ciE(x.email)===e);if(r)return {rec:r,by:'email'};r=d.length===10&&L.find(x=>ciD(x.phone)===d);if(r)return {rec:r,by:'phone'};
+  r=n&&L.find(x=>ciN(x.name)===n);return r?{rec:r,by:'name'}:null}
+/* What merging (fill in blanks) or replacing would change on a saved card */
+function ciDiff(p,rec,how){const F=['name','phone','email','company','notes'],ch=[];for(const f of F){const v=p[f];if(!v)continue;const o=rec[f]||'';
+    if(f==='notes'){if(!o.includes(v))ch.push(f);continue}
+    if(how==='replace'?o!==v:!o)ch.push(f);else if(how==='merge'&&o&&(f==='phone'?ciD(o)!==ciD(v):f==='email'?ciE(o)!==ciE(v):false))ch.push('other '+f)}
+  if(how==='merge'&&(p.op||[]).some(x=>ciD(x)!==ciD(rec.phone))&&!ch.includes('other phone'))ch.push('other phone');
+  return ch.map(x=>x.replace('company','brokerage').replace(/^other (phone|email)$/,'other $1 (in notes)'))}
+function ciBuild(){const C=S.ci,M=C.map,g=(r,ix)=>{for(const i of ix||[]){const v=String(r[i]||'').split(':::')[0].trim();if(v)return v}return ''},
+   rest=(r,ix,f)=>(ix||[]).flatMap(i=>String(r[i]||'').split(':::')).map(x=>x.trim()).filter(Boolean).filter(x=>f(x));
+  let P=C.rows.map((r,i)=>{const name=g(r,M.name)||[g(r,M.first),g(r,M.last)].filter(Boolean).join(' '),phone=ciPhoneFmt(g(r,M.phone)),email=g(r,M.email),
+     p={i,name,phone,email,company:g(r,M.company),notes:g(r,M.notes),labels:(M.labels||[]).map(i=>String(r[i]||'')).join(' ').split(':::').map(x=>x.replace(/\* ?myContacts|\bmyContacts\b|\* ?starred/gi,'').trim()).filter(Boolean).join(', ').replace(/^[\s:,;]+|[\s:,;]+$/g,'')};
+    p.op=rest(r,M.phone,x=>ciD(x)!==ciD(phone)).map(ciPhoneFmt);p.oe=rest(r,M.email,x=>ciE(x)!==ciE(email));
+    p.ag=CI_AG.test([p.company,p.labels,(email.split('@')[1]||'')].join(' '))||/\b(realtor|agent|broker)\b/i.test(name);return p}).filter(p=>p.name||p.phone||p.email);
+  /* Same person twice in the file (same email or phone): fold into one */
+  const seen=new Map(),out=[];C.inFile=0;
+  for(const p of P){const ks=[ciE(p.email)&&'e'+ciE(p.email),ciD(p.phone).length===10&&'p'+ciD(p.phone)].filter(Boolean),hit=ks.map(k=>seen.get(k)).find(Boolean);
+    if(hit){for(const f of ['name','phone','email','company','notes','labels'])if(!hit[f]&&p[f])hit[f]=p[f];hit.op.push(...p.op);hit.oe.push(...p.oe);hit.ag=hit.ag||p.ag;C.inFile++}
+    else{out.push(p);ks.forEach(k=>seen.set(k,p))}}
+  for(const p of out){if(!p.name)p.name=p.email||p.phone;p.kind=C.as==='auto'?(p.ag?'realtors':'clients'):C.as;p.on=true;ciMatchOne(p)}
+  C.P=out}
+function ciMatchOne(p){const C=S.ci,m=ciMatch(p,C.ex[p.kind]);p.m=m;const o=C.ex[p.kind==='clients'?'realtors':'clients'],m2=!m&&ciMatch(p,o);p.other=m2&&m2.by!=='name'?m2.rec.name:''}
+const ciAct=p=>p.m?(p.act||S.ci.dup):'add';
+async function ciOpen(file){const txt=await file.text();let rows;
+  if(/^\s*BEGIN:VCARD/i.test(txt))rows=vcfParse(txt);else rows=csvParse(txt);
+  if(!rows||rows.length<2){toast('No contacts found in that file. Use a .csv or .vcf contacts file.');return}
+  const head=rows[0].map(x=>String(x).trim()),body=rows.slice(1),map=ciGuess(head);
+  if(!map.name.length&&!map.first.length&&!map.last.length){toast('Could not find a name column. Pick the columns on the next screen.')}
+  S.ci={file:file.name,head,rows:body,map,as:(S.crmTab||'clients')==='realtors'?'realtors':'auto',dup:'skip',show:'all',q:'',n:200,
+    ex:{clients:await DB.all('clients').catch(()=>[]),realtors:await DB.all('realtors').catch(()=>[])}};
+  if(/agent|realtor/i.test(file.name))S.ci.as='realtors';ciBuild();go('cimp')}
+function ciShown(){const C=S.ci,q=ciN(C.q);return C.P.filter(p=>(C.show==='all'||(C.show==='dup'?!!p.m:C.show==='off'?!p.on:p.kind===C.show))&&(!q||ciN([p.name,p.phone,p.email,p.company,p.labels].join(' ')).includes(q)))}
+function ciCounts(){const C=S.ci,on=C.P.filter(p=>p.on),a={add:0,merge:0,replace:0,skip:0,new:0};for(const p of on)a[ciAct(p)]++;return {on:on.length,...a}}
+function ciBtnText(){const k=ciCounts(),n=k.add+k.new,parts=[n&&`add ${n}`,k.merge&&`merge ${k.merge}`,k.replace&&`replace ${k.replace}`].filter(Boolean);
+  return parts.length?'Import: '+parts.join(', ')+(k.skip?` (ignore ${k.skip})`:''):'Nothing to import'}
+function ciRow(p){const C=S.ci,act=ciAct(p),diff=p.m&&act!=='skip'&&act!=='new'?ciDiff(p,p.m.rec,act):[];
+  const bys={email:'same email',phone:'same phone',name:'same name'};
+  return `<div class="cirow${p.on?'':' off'}" data-cirow="${p.i}"><label class="cichk"><input type="checkbox" data-cion="${p.i}" ${p.on?'checked':''} aria-label="Import ${esc(p.name)}"></label>
+   <div class="grow" style="min-width:0"><div class="t">${esc(p.name)}</div><div class="muted">${[p.company,p.phone,p.email].filter(Boolean).map(esc).join(' · ')}${p.labels?` · <i>${esc(p.labels)}</i>`:''}</div>
+   ${p.m?`<div class="cidup"><span class="citag">Already saved (${bys[p.m.by]}): ${esc(p.m.rec.name||'')}</span>
+     <select data-ciact="${p.i}" aria-label="What to do with ${esc(p.name)}">${[['skip','Ignore'],['merge','Merge'],['replace','Replace'],['new','Add as new']].map(([v,l])=>`<option value="${v}" ${act===v?'selected':''}>${l}${!p.act&&C.dup===v?' (default)':''}</option>`).join('')}</select>
+     ${act==='merge'||act==='replace'?`<span class="muted">${diff.length?(act==='merge'?'Fills in ':'Changes ')+diff.join(', '):'Nothing new to add'}</span>`:''}</div>`:''}
+   ${p.other?`<div class="muted" style="color:var(--warn)">Also saved as ${p.kind==='clients'?'an agent':'a client'}: ${esc(p.other)}</div>`:''}</div>
+   <button class="btn small ${p.kind==='realtors'?'primary':''}" data-a="o-cikind" data-i="${p.i}" title="Switch between client and agent">${p.kind==='realtors'?'Agent':'Client'}</button></div>`}
+async function vCImp(){const C=S.ci;if(!C)return oTop('Import contacts')+'<main><div class="empty">Open a file from Clients &amp; agents.</div></main>';
+  if(C.done){const d=C.done;return oTop('Import contacts')+`<main><div class="card"><b>Done</b><div>${[[d.add,'added'],[d.merge,'merged'],[d.replace,'replaced'],[d.skip,'ignored (already saved)']].filter(x=>x[0]).map(([n,l])=>`${n} ${l}`).join(', ')||'Nothing changed'}.</div>
+     <div class="muted">From ${esc(C.file)}. Clients and agents sync to every device like the rest of the office data.</div>
+     <div class="row"><button class="btn primary grow" data-a="o-cidone">Back to Clients &amp; agents</button>${d.undo?'<button class="btn" data-a="o-ciundo">Undo this import</button>':''}</div></div></main>`}
+  const k=ciCounts(),dupN=C.P.filter(p=>p.m).length,agN=C.P.filter(p=>p.kind==='realtors').length,sh=ciShown(),opt=(f,sel)=>`<option value="-1">(none)</option>`+C.head.map((h,i)=>`<option value="${i}" ${sel.includes(i)?'selected':''}>${esc(h||'Column '+(i+1))}</option>`).join('');
+  return oTop('Import contacts')+`<main>
+   <div class="card"><b>${esc(C.file)}</b><div class="muted">${C.P.length} people found${C.inFile?`, ${C.inFile} listed twice in the file were joined`:''}. ${dupN?`${dupN} already saved.`:'None are saved yet.'}</div>
+    <label class="f">Import as<select data-cias>${[['auto','Sort for me'],['realtors','All real estate agents'],['clients','All clients']].map(([v,l])=>`<option value="${v}" ${C.as===v?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="f">When someone is already saved<select data-cidup>${[['skip','Ignore them (keep what is saved)'],['merge','Merge: fill in missing phone, email, brokerage, notes'],['replace','Replace saved details with the file\'s'],['new','Add them again as a new card']].map(([v,l])=>`<option value="${v}" ${C.dup===v?'selected':''}>${l}</option>`).join('')}</select></label>
+    <div class="muted">Sort for me: people whose brokerage, email or Google label says real estate become agents; the rest become clients. Tap Agent or Client on a person to switch. You can change any one person below. A matched person is someone with the same email, phone or name.</div>
+    <details><summary style="font-weight:600;cursor:pointer">Columns in the file</summary><div class="muted">Only change these if names or numbers look wrong below.</div>
+     <div class="grid2">${CI_F.map(([f,l])=>`<label class="f">${l}<select data-cimap="${f}">${(f==='phone'||f==='email')&&C.map[f].length>1?`<option value="auto" selected>Any ${l.toLowerCase()} column (${C.map[f].length})</option>`:''}${opt(f,(f==='phone'||f==='email')&&C.map[f].length>1?[]:C.map[f])}</select></label>`).join('')}</div></details></div>
+   <div class="seg" role="group" aria-label="Show">${[['all',`All ${C.P.length}`],['realtors',`Agents ${agN}`],['clients',`Clients ${C.P.length-agN}`],['dup',`Already saved ${dupN}`],['off',`Unticked ${C.P.length-k.on}`]].map(([v,l])=>`<button class="${C.show===v?'on':''}" data-a="o-cishow" data-v="${v}" aria-pressed="${C.show===v}">${l}</button>`).join('')}</div>
+   <input type="search" data-ciq value="${esc(C.q)}" placeholder="Search the file">
+   <div id="cires"><div class="row"><button class="btn small" data-a="o-ciall" data-v="1">Tick all shown</button><button class="btn small" data-a="o-ciall" data-v="0">Untick all shown</button>${C.show!=='realtors'?`<button class="btn small" data-a="o-ciall" data-v="ag">Agents only</button>`:''}</div>
+    <div class="list cilist">${sh.slice(0,C.n).map(ciRow).join('')||'<div class="empty">No one here.</div>'}</div>
+    ${sh.length>C.n?`<button class="btn block" data-a="o-cimore">Show ${Math.min(200,sh.length-C.n)} more of ${sh.length-C.n}</button>`:''}</div>
+   <div class="cibar"><button class="btn primary block" id="cigo" data-a="o-cigo" ${k.on?'':'disabled'}>${esc(ciBtnText())}</button></div></main>`}
+async function ciGo(){const C=S.ci,k=ciCounts();if(!k.on)return;
+  if(!(await ask(ciBtnText()+'?\nYou can undo it right after.','Import',false)))return;
+  const d={add:0,merge:0,replace:0,skip:0,undo:{made:[],prior:[]}},changed=[];
+  for(const p of C.P){if(!p.on)continue;const act=ciAct(p),st=p.kind;
+    const extra=[p.op.length&&'Other phone: '+[...new Set(p.op)].join(', '),p.oe.length&&'Other email: '+[...new Set(p.oe)].join(', ')].filter(Boolean).join('\n');
+    if(act==='skip'){d.skip++;continue}
+    if(act==='add'||act==='new'){const r={id:(st==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now(),imported:C.file};for(const f of ['name','phone','email','company'])if(p[f])r[f]=p[f];
+      const n=[p.notes,extra].filter(Boolean).join('\n');if(n)r.notes=n;await putO(st,r);C.ex[st].push(r);d.undo.made.push([st,r.id]);d.add++;continue}
+    const r0=await DB.get(st,p.m.rec.id)||p.m.rec,r={...r0};d.undo.prior.push([st,JSON.parse(JSON.stringify(r0))]);
+    const addN=s=>{if(s&&!(r.notes||'').includes(s))r.notes=[r.notes,s].filter(Boolean).join('\n')};
+    if(act==='replace'){for(const f of ['name','phone','email','company'])if(p[f])r[f]=p[f];addN(p.notes);addN(extra);d.replace++}
+    else{for(const f of ['name','phone','email','company'])if(p[f]&&!r[f])r[f]=p[f];
+      if(p.phone&&r.phone&&ciD(r.phone)!==ciD(p.phone))p.op.unshift(p.phone);if(p.email&&r.email&&ciE(r.email)!==ciE(p.email))p.oe.unshift(p.email);
+      addN(p.notes);addN([p.op.filter(x=>ciD(x)!==ciD(r.phone)).length&&'Other phone: '+[...new Set(p.op.filter(x=>ciD(x)!==ciD(r.phone)))].join(', '),p.oe.filter(x=>ciE(x)!==ciE(r.email)).length&&'Other email: '+[...new Set(p.oe.filter(x=>ciE(x)!==ciE(r.email)))].join(', ')].filter(Boolean).join('\n'));d.merge++}
+    if(JSON.stringify(r)!==JSON.stringify(r0)){await putO(st,r);changed.push([st,r])}else d.undo.prior.pop()}
+  await ciJobs(changed);if(!d.undo.made.length&&!d.undo.prior.length)d.undo=null;C.done=d;await rerender();toast('Contacts imported')}
+/* Booked jobs keep a copy of the client's and agent's details: bring merged or replaced details into them, like saving a contact card does */
+async function ciJobs(list){if(!list.length)return;const by=new Map(list.map(([st,r])=>[st+'|'+r.id,[st,r]]));
+  for(const x of await DB.all('jobs')){let ch=false;for(const [st,key,sk] of [['clients','clientId','client'],['realtors','realtorId','realtor']]){const h=x[key]&&by.get(st+'|'+x[key]);if(!h)continue;const r=h[1],snap=x[sk]||{};
+      for(const f of ['name','phone','email','company'])if(r[f]!==undefined&&(f!=='company'||st==='realtors')&&snap[f]!==r[f]){snap[f]=r[f];ch=true}x[sk]=snap}
+    if(ch){x.calDirty=true;await putO('jobs',x)}}}
+async function ciUndo(){const d=S.ci&&S.ci.done;if(!d||!d.undo)return;if(!(await ask('Undo this import? People it added are removed and merged cards go back to how they were.','Undo')))return;
+  for(const [st,id] of d.undo.made)await delO(st,id);const rest=[];for(const [st,r] of d.undo.prior){await putO(st,r);rest.push([st,r])}await ciJobs(rest);
+  d.undo=null;toast('Import undone');S.ci=null;back();}
+$app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+  if(t.id==='ciFile'&&t.files[0]){const f=t.files[0];t.value='';try{await ciOpen(f)}catch(er){toast('Could not read that file.')}return}
+  if(S.view!=='cimp'||!S.ci)return;const C=S.ci,P=i=>C.P.find(p=>p.i===+i);
+  if(d.cion!==undefined){const p=P(d.cion);p.on=t.checked;const row=t.closest('.cirow');if(row)row.classList.toggle('off',!p.on);ciBar();return}
+  if(d.ciact!==undefined){const p=P(d.ciact);p.act=t.value===C.dup?undefined:t.value;await rerender();return}
+  if(d.cias!==undefined){C.as=t.value;ciBuild();await rerender();return}
+  if(d.cidup!==undefined){C.dup=t.value;for(const p of C.P)delete p.act;await rerender();return}
+  if(d.cimap!==undefined){if(t.value!=='auto')C.map[d.cimap]=+t.value<0?[]:[+t.value];ciBuild();await rerender();return}});
+$app.addEventListener('input',e=>{const t=e.target;if(t.dataset.ciq===undefined||!S.ci)return;S.ci.q=t.value;S.ci.n=200;clearTimeout(S.ciT);S.ciT=setTimeout(()=>swapParts(['cires']),200)});
+function ciBar(){const b=document.getElementById('cigo');if(b){b.textContent=ciBtnText();b.disabled=!ciCounts().on}}
+const OVIEWS={books:vBooks,aulog:vAuLog,wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,cimp:vCImp,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
 async function upsertContact(store,idKey,snap,h){if(!snap||!snap.name||!snap.name.trim())return;const j=h||S.job;
   let rec=j[idKey]&&await DB.get(store,j[idKey]);
@@ -5476,6 +5611,13 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
   case 'o-openinsp':{const x=await DB.get('inspections',b.dataset.id||j.inspectionId);if(!x){toast('That inspection is not on this device');break}S.insp=x;go('insp');break}
   case 'o-crmtab':S.crmTab=b.dataset.v;S.crmQ='';render();break;
+  case 'o-cikind':{const C=S.ci,p=C&&C.P.find(x=>x.i===+b.dataset.i);if(!p)break;p.kind=p.kind==='realtors'?'clients':'realtors';delete p.act;ciMatchOne(p);await rerender();break}
+  case 'o-cishow':S.ci.show=b.dataset.v;S.ci.n=200;await rerender();break;
+  case 'o-cimore':S.ci.n+=200;await rerender();break;
+  case 'o-ciall':{const v=b.dataset.v;for(const p of ciShown())p.on=v==='ag'?p.kind==='realtors':v==='1';await rerender();break}
+  case 'o-cigo':await ciGo();break;
+  case 'o-ciundo':await ciUndo();break;
+  case 'o-cidone':S.ci=null;back();break;
   case 'o-agsort':S.agSort=b.dataset.v;render();break;
   case 'o-cadd':S.contact={k:S.crmTab||'clients',r:{id:((S.crmTab||'clients')==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()}};S.contactNew=true;go('contact');break;
   case 'o-copen':S.contact={k:b.dataset.k,r:{...(await DB.get(b.dataset.k,b.dataset.id))}};S.contactNew=false;go('contact');break;
