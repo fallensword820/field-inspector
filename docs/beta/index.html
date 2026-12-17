@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 16, 2026, 9:23 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 16, 2026, 9:36 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -265,7 +265,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .mvpick{display:flex;flex-direction:column;gap:4px;max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
 .mvck{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;font-size:15px;cursor:pointer}.mvck input{width:22px;height:22px;flex:none;margin-top:1px}
 .mvck span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.pastedlg{max-height:calc(100vh - 32px);overflow:auto}.pastedlg textarea{width:100%}.pbrow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}.pbrow>input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:3px}.pbrow .grow{display:flex;flex-direction:column;gap:3px;min-width:0}.pbrow .grow input,.pbrow .grow textarea{width:100%}.pbhit{background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:8px;padding:8px}.pbold{font-size:12.5px}.pastebtn{width:100%;margin-bottom:10px}.xperson{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.xadd{width:100%;margin-top:8px}.pbbar{position:sticky;bottom:-18px;background:var(--surface);padding:10px 0 4px;margin-bottom:-4px;border-top:1px solid var(--line)}
+.pastedlg{max-height:calc(100vh - 32px);overflow:auto}.pastedlg textarea{width:100%}.pbrow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}.pbrow>input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:3px}.pbrow .grow{display:flex;flex-direction:column;gap:3px;min-width:0}.pbrow .grow input,.pbrow .grow textarea{width:100%}.pbhit{background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:8px;padding:8px}.pbold{font-size:12.5px}.pastebtn{width:100%;margin-bottom:10px}.xperson{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.xadd{width:100%;margin-top:8px}.xsign{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.xsrow{display:flex;gap:8px;align-items:center;padding:6px 0}.rmp{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}.rmp input{width:22px;height:22px;flex:none;margin-top:2px}.pbbar{position:sticky;bottom:-18px;background:var(--surface);padding:10px 0 4px;margin-bottom:-4px;border-top:1px solid var(--line)}
 .overlay{position:fixed;inset:0;background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
@@ -1693,7 +1693,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.485 test","t":1797474230736};
+const APP_BUILD={"v":"1.488 test","t":1797474991555};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -3398,7 +3398,7 @@ const CAL={
     const svc=jobLines(j).map(x=>`${x.n} ${money(x.v)}`).join(', ');
     const desc=[...jClients(j).map(c=>`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`),...jAgents(j).map(r=>`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`),
       svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
-      j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
+      j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',...(j.esignX||[]).map(x=>x.agree?`Agreement also signed by ${x.agree.name}`:`Agreement sent to ${x.name||x.to}, not signed yet`),j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
     const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
     return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}${j.visit?'Property visit':'Inspection'}: ${j.address||'(no address)'}${cNames(j)?' ('+cNames(j)+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}},
@@ -3864,6 +3864,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${j.agree&&j.agree.at?`<div class="row" style="flex-wrap:wrap">${j.agreeDoc&&j.agreeDoc.pdf?`<a class="btn grow" style="text-decoration:none;text-align:center" href="${esc(j.agreeDoc.pdf)}" target="_blank" rel="noopener">&#128196; Open signed PDF (Google Drive)</a>`:''}${EMBEDDED?'':'<button class="btn grow" data-a="o-agpdf">&#11015; Save signed PDF</button>'}</div>`:''}
    ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?(ESIGN.on()?`<div class="row"><button class="btn grow${j.esign?'':' primary'}" data-a="o-esend">${j.esign?'Email the link again':'Email agreement to sign'}</button>${j.esign?'<button class="btn grow" data-a="o-echeck">Check now</button>':''}</div>`
      :'<div class="muted">To have clients sign by email before the inspection, set up Email signing in Office settings.</div>'):''}
+   ${esXHTML(j)}
    ${S.jobNew?'<div class="muted">Save the job first.</div>':insp||more.length?`<div class="row"><button class="btn grow" data-a="o-openinsp" data-id="${insp?insp.id:''}">Open ${esc(insp?insp.templateName:'inspection')}</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>
      ${more.map(m=>m.name?`<button class="btn" data-a="o-openinsp" data-id="${m.id}">Open ${esc(m.name)}</button>`:'<div class="muted">Another inspection for this job was started on another device.</div>').join('')}
      <button class="btn" data-a="o-startmore">+ Start another inspection (for example, septic)</button>`
@@ -3923,11 +3924,14 @@ function clashes(j,all){const ids=jIns(j);if(!ids.length||!j.date||j.status==='c
 async function jobOfInsp(i){if(i.jobId){const j=await DB.get('jobs',i.jobId);if(j)return j}return (await DB.all('jobs')).find(j=>j.inspectionId===i.id||(j.moreInsp||[]).includes(i.id))||null}
 async function repMailDlg(i){const j=await jobOfInsp(i),c=(j&&j.client)||{},r=(j&&j.realtor)||{},ag=j&&j.realtorId?await DB.get('realtors',j.realtorId):null,I=i.info||{},sv=v=>Array.isArray(v)?v.join(', '):String(v||'');
   const to=(j&&pEmails(jClients(j)))||sv(I.email),nm=(j&&cFirsts(j))||sv(I.client),addr=j?addrOf(j):[sv(I.address),sv(I.city)].filter(Boolean).join(', '),rEm=[r.email||(ag&&ag.email)||'',...(j?(j.realtors2||[]).map(x=>(x.email||'').trim()):[])].filter(Boolean).join(','),cc0=j?agCopyOn(j,ag):!!rEm;
+  const P=j?[...jClients(j).map((x,k)=>({w:'to',name:x.name,email:String(x.email||'').trim(),role:k?'Client '+(k+1):'Client'})),...jAgents(j).map((x,k)=>({w:'cc',name:x.name,company:x.company,email:String(x.email||(k===0&&ag&&ag.email)||'').trim(),role:k?'Agent '+(k+1):'Agent'}))]:[];
   const body=`${nm?'Hi '+(j?nm:nm.split(/[ ,&]/)[0]):'Hello'},\n\nThank you for choosing ${REP.company||'us'}. Your inspection report for ${addr||'the property'} is attached.\n\nPlease read the whole report, including the Summary, and call me with any questions.\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`;
   const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog" style="max-width:560px"><b>Email the report</b>
+    ${P.length?`<div><b style="font-size:14px">Who gets it</b>${P.map((x,k)=>`<label class="rmp"><input type="checkbox" data-rp="${k}" ${x.email&&(x.w==='to'||cc0)?'checked':''} ${x.email?'':'disabled'}><span class="grow"><b>${esc(x.name||x.email||'(no name)')}</b> <span class="muted">${esc(x.role)}${x.company?' · '+esc(x.company):''}</span><br><span class="muted">${x.email?esc(x.email)+(x.w==='cc'?' (copy)':''):'No email saved'}</span></span></label>`).join('')}
+     <label class="f" style="margin-top:6px">Someone else (optional)<input type="email" multiple id="rm_more" placeholder="name@email.com"></label></div>`:`
     <label class="f">To (client)<input type="email" multiple id="rm_to" value="${esc(to)}" placeholder="client@email.com"></label>
     ${r.name||rEm?`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="rm_ccon" ${cc0?'checked':''}> Copy the agent${r.name?', '+esc(r.name):''}${r.company?' ('+esc(r.company)+')':''}</label>
-    <label class="f">Agent email (CC)<input type="email" multiple id="rm_cc" value="${esc(rEm)}" placeholder="agent@email.com"></label>`:'<div class="muted">No agent on this job.</div>'}
+    <label class="f">Agent email (CC)<input type="email" multiple id="rm_cc" value="${esc(rEm)}" placeholder="agent@email.com"></label>`:'<div class="muted">No agent on this job.</div>'}`}
     <label class="f">Subject<input type="text" id="rm_sub" value="${esc('Inspection report: '+(addr||'your property'))}"></label>
     <label class="f">Message<textarea id="rm_body" rows="8">${esc(body)}</textarea></label>
     <div class="muted">Your email app opens with this filled in. Attach the report PDF you saved, then send.</div>
@@ -3935,13 +3939,16 @@ async function repMailDlg(i){const j=await jobOfInsp(i),c=(j&&j.client)||{},r=(j
   document.body.appendChild(o);const q=x=>o.querySelector(x);
   q('[data-x]').onclick=()=>o.remove();
   if(q('[data-pdf]'))q('[data-pdf]').onclick=async()=>{try{await exportPDF(i)}catch(err){toast('PDF failed: '+err.message)}};
-  q('form').onsubmit=async ev=>{ev.preventDefault();const T=q('#rm_to').value.trim(),on=q('#rm_ccon')?q('#rm_ccon').checked:false,C=on&&q('#rm_cc')?q('#rm_cc').value.trim():'';
+  q('form').onsubmit=async ev=>{ev.preventDefault();let T,C,on;
+    if(P.length){const pk=P.filter((x,k)=>{const c=q(`[data-rp="${k}"]`);return c&&c.checked&&x.email});T=[...pk.filter(x=>x.w==='to').map(x=>x.email),...q('#rm_more').value.split(/[,;\s]+/).filter(Boolean)].join(',');C=pk.filter(x=>x.w==='cc').map(x=>x.email).join(',');on=pk.some(x=>x.w==='cc')}
+    else{T=q('#rm_to').value.trim();on=q('#rm_ccon')?q('#rm_ccon').checked:false;C=on&&q('#rm_cc')?q('#rm_cc').value.trim():''}
+    if(!T&&!C){toast(P.length?'Tick someone to send it to':'Type the client\'s email');return}
     if(!T&&!C){toast('Type the client\'s email');return}o.remove();
     location.href=`mailto:${encodeURIComponent(T)}?${C?'cc='+encodeURIComponent(C)+'&':''}subject=${encodeURIComponent(q('#rm_sub').value)}&body=${encodeURIComponent(q('#rm_body').value)}`;
     if(i.test||i.example)return;const rec={at:Date.now(),to:T,cc:C,by:WHO()};
-    if(j){const x=await DB.get('jobs',j.id);if(x){x.repSent=rec;if(q('#rm_ccon'))x.agentCopy=on;await putO('jobs',x)}}
+    if(j){const x=await DB.get('jobs',j.id);if(x){x.repSent=rec;if(q('#rm_ccon')||P.some(p=>p.w==='cc'&&p.email))x.agentCopy=on;await putO('jobs',x)}}
     i.repSent=rec;if(S.insp&&S.insp.id===i.id){S.insp.repSent=rec;await saveInsp();await rerender()}else await DB.put('inspections',i)};
-  setTimeout(()=>q('#rm_to').focus(),50)}
+  setTimeout(()=>{const f=q('#rm_to');if(f)f.focus()},50)}
 /* Does this job's agent get a copy of the report? The job's own tick wins, else the agent card's setting (on by default) */
 const agCopyOn=(j,ag)=>j.agentCopy!==undefined?!!j.agentCopy:!(ag&&ag.noCopy);
 /* Referral numbers for one agent's jobs (cancelled jobs already left out) */
@@ -5288,6 +5295,10 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-esend':{if(S.jobDirty&&!(await saveJob()))break;const to=((j.client||{}).email||'').trim();if(!/^\S+@\S+\.\S+$/.test(to)){toast('Add the client\'s email first');break}
     if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
     try{toast('Sending…');const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Sent. The job updates when the client signs.')}else toast('No signal. Saved: it emails by itself when signal returns.');await rerender()}catch(err){toast(err.message)}break}
+  case 'o-esend2':{if(S.jobDirty&&!(await saveJob()))break;const em=b.dataset.e,p=(j.clients2||[]).find(x=>(x.email||'').trim().toLowerCase()===em.toLowerCase());if(!p)break;
+    if(!navigator.onLine){toast('No signal. Try again when you have signal.');break}
+    if(!(await ask(`Email the agreement to ${p.name||em} (${em}) to sign their own copy? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
+    try{toast('Sending…');await ESIGN.sendX(j,p);await putO('jobs',j);toast('Sent. The job updates when they sign.');await rerender()}catch(err){toast(err.message)}break}
   case 'o-echeck':try{const n=await ESIGN.poll(true);if(!n)toast('Not signed yet');await rerender()}catch(err){toast(err.message)}break;
   case 'o-mtest':{const v=(document.getElementById('mtest').value||'').trim();if(!v){toast('Type an address to test');break}
     try{await saveOff();const r=await driveMiles(v);toast(`${r.miles} miles, about ${durText(r.mins)}. Travel fee ${money(travelFee(r.miles))}.`)}catch(err){toast(err.message)}break}
@@ -5378,6 +5389,16 @@ function esPrev(){const g=esGS();if(!g.letter)return '<div class="muted">Preview
   const u=OFF.signPage?(esPage()||'https://fieldinspector-daa5b.web.app/sign/')+'#t=Xk7…&s=AKfy…':((OFF.signUrl||'').trim()||'https://script.google.com/macros/s/AKfy…/exec')+'?t=Xk7…';
   const L=g.letter({client:'Pat Client',address:'123 Main St, Anytown',date:`${longDay(ymd(d))} at 9:00 AM`,company:REP.company||REP.inspectorName||'Your Company',inspector:REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body},u);
   return `<div class="eshd"><b>From:</b> ${esc(REP.company||REP.inspectorName||'Your Company')} (the company Gmail)<br><b>To:</b> Pat Client<br><b>Subject:</b> ${esc(L.subject)}</div>${L.html}`}
+/* Agreement for the other clients on a job (Jacob 2026-12-17): client 1 signs as before; each extra client can also be emailed
+   their own signing link (own token, own signed copy). Kept in j.esignX: [{token,to,name,sentAt,url,agree:{name,at},doc:{pdf}}]. */
+const esX=(j,email)=>(j.esignX||[]).find(x=>(x.to||'').toLowerCase()===String(email||'').trim().toLowerCase());
+function esXHTML(j){const L=(j.clients2||[]).filter(pOK);if(!L.length||S.jobNew||j.status==='cancelled')return '';
+  const dt=t=>esc(new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}));
+  return `<div class="xsign"><div class="muted" style="margin-bottom:4px">Other clients (optional: each signs their own copy)</div>${L.map(c=>{const em=(c.email||'').trim(),x=em&&esX(j,em),nm=esc(c.name||em||'Client');
+    if(x&&x.agree)return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="pill ok">Signed</span> <span class="muted">${dt(x.agree.at)}</span></span>${x.doc&&x.doc.pdf?`<a class="btn" style="text-decoration:none" href="${esc(x.doc.pdf)}" target="_blank" rel="noopener">&#128196; PDF</a>`:''}</div>`;
+    if(!ESIGN.on())return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="muted">Set up Email signing in Office settings to send them a copy.</span></span></div>`;
+    if(!/^\S+@\S+\.\S+$/.test(em))return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="muted">Add their email above to send them the agreement.</span></span></div>`;
+    return `<div class="xsrow"><span class="grow"><b>${nm}</b><br>${x?`<span class="pill warn">Waiting</span> <span class="muted">sent ${dt(x.sentAt)}</span>`:'<span class="muted">Not sent</span>'}</span><button class="btn" data-a="o-esend2" data-e="${esc(em)}">${x?'Email again':'Also send to sign'}</button></div>`}).join('')}</div>`}
 const ESIGN={busy:false,last:0,
   on:()=>!!(OFF.signUrl&&OFF.signSecret),
   async call(body){if(!OFF.signUrl)throw new Error('Paste the Web app URL in Office settings first.');if(!OFF.signSecret)throw new Error('Tap Copy setup script first, then deploy it.');
@@ -5385,7 +5406,7 @@ const ESIGN={busy:false,last:0,
     try{r=await fetchT(OFF.signUrl.trim(),{method:'POST',body:JSON.stringify({...body,secret:OFF.signSecret})})}catch(e){throw new Error('Could not reach the signing script. Check the Web app URL, and that access is set to Anyone.')}
     try{j=await r.json()}catch(e){throw new Error('The signing script did not answer. Check it is deployed as a Web app with access for Anyone.')}
     if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
-  pending:async()=>(await DB.all('jobs')).filter(j=>j.esign&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'),
+  pending:async()=>(await DB.all('jobs')).filter(j=>j.status!=='cancelled'&&((j.esign&&!(j.agree&&j.agree.at))||(j.esignX||[]).some(x=>!x.agree))),
   /* No signal: the agreement waits on this device (localStorage esq) and goes out by itself when signal returns */
   wq(){try{return JSON.parse(localGet('esq')||'{}')}catch(e){return {}}},
   waiting(id){return !!this.wq()[id]},
@@ -5398,6 +5419,12 @@ const ESIGN={busy:false,last:0,
       if(!j||j.status==='cancelled'||(j.agree&&j.agree.at)||(j.esign&&j.esign.sentAt>q[id])||!/^\S+@\S+\.\S+$/.test(to)){this.drop(id);continue}
       try{await this.send(j);await putO('jobs',j);this.drop(id);n++;if(S.job&&S.job.id===id&&!S.jobDirty)S.job=j}catch(e){console.warn('agreement wait',e);if(!navigator.onLine)break}}}finally{this.flushing=false}
     if(n){toast(n===1?'Signal is back: the waiting agreement was emailed':`Signal is back: ${n} waiting agreements were emailed`);if(['job','sched','home'].includes(S.view))rerender()}return n},
+  /* Email the agreement to one of the other clients on the job */
+  async sendX(j,p){const ins=insOf(j),em=String(p.email||'').trim(),old=esX(j,em);
+    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j),address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
+    const token=old&&old.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
+    const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:em,client:p.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,page:esPage(),text});
+    const e={token,to:em,name:p.name||'',sentAt:Date.now(),url:r.url||''};j.esignX=(j.esignX||[]).filter(x=>x!==old);j.esignX.push(e)},
   async send(j){const ins=insOf(j),c=j.client||{};
     const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j)||c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
@@ -5406,8 +5433,11 @@ const ESIGN={busy:false,last:0,
   /* Returns how many jobs came back signed */
   async poll(force){if(!this.on()||!navigator.onLine||this.busy)return 0;if(!force&&Date.now()-this.last<60000)return 0;
     const list=await this.pending();if(!list.length)return 0;this.busy=true;this.last=Date.now();let n=0;
-    try{const r=await this.call({action:'status',tokens:list.map(j=>j.esign.token)});
-      for(const j0 of list){const st=r.status&&r.status[j0.esign.token];if(!st||!st.at)continue;const j=await DB.get('jobs',j0.id);if(!j||(j.agree&&j.agree.at))continue;
+    try{const r=await this.call({action:'status',tokens:list.flatMap(j=>[j.esign&&!(j.agree&&j.agree.at)?j.esign.token:'',...(j.esignX||[]).filter(x=>!x.agree).map(x=>x.token)]).filter(Boolean)});
+      for(const j0 of list){for(const x0 of (j0.esignX||[]).filter(x=>!x.agree)){const st=r.status&&r.status[x0.token];if(!st||!st.at)continue;const j=await DB.get('jobs',j0.id),x=j&&(j.esignX||[]).find(y=>y.token===x0.token);if(!x||x.agree)continue;
+          x.agree={name:st.name,at:Date.parse(st.at)||Date.now()};x.doc={pdf:st.pdf||''};j.calDirty=true;await putO('jobs',j);n++;if(S.job&&S.job.id===j.id)S.job.esignX=j.esignX;toast(`${st.name} signed the agreement for ${j.address||'the inspection'}`)}
+        if(!j0.esign||(j0.agree&&j0.agree.at))continue;
+        const st=r.status&&r.status[j0.esign.token];if(!st||!st.at)continue;const j=await DB.get('jobs',j0.id);if(!j||(j.agree&&j.agree.at))continue;
         j.agree={name:st.name,at:Date.parse(st.at)||Date.now(),remote:true};j.agreeDoc={text:st.text,sig:st.sig,pdf:st.pdf||''};j.calDirty=true;await putO('jobs',j);n++;
         if(S.job&&S.job.id===j.id){S.job.agree=j.agree;S.job.agreeDoc=j.agreeDoc}
         await linkAgree(j);toast(`${st.name} signed the agreement for ${j.address||'the inspection'}`)}}
