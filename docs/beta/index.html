@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 8:36 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 8:45 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1065,14 +1065,15 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   async get(s,id){if(!this.db)return this.mem[s].get(id);const v=await this.run(s,'readonly',o=>o.get(id));
     return s==='inspections'?LIB.fill(v):s==='settings'?LIB.fillSet(v):v},
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
-  async put(s,v,keep){if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
+  w:0,
+  async put(s,v,keep){this.w=Date.now();if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
     if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();v._by=byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
     /* A failed save is never silent: a red bar says so (SAVEERR) */
     try{const r=s==='photos'?await PHM.put(v):s==='inspections'?await IH.put(await LIB.strip(v)):await this.run(s,'readwrite',o=>o.put(s==='settings'?LIB.stripSet(v):v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
   /* Deletes leave a tombstone so the delete reaches your other devices.
      bin (default: on for your own deletes) keeps a copy in Recently deleted for 30 days (BIN). */
-  async del(s,id,keep,bin){if(bin===undefined)bin=!keep;
+  async del(s,id,keep,bin){this.w=Date.now();if(bin===undefined)bin=!keep;
     if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,bin==='me'?'':keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
     if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
     if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);if(s==='inspections')return IH.del(id);return this.run(s,'readwrite',o=>o.delete(id))}
@@ -1772,7 +1773,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.511 test","t":1797514612896};
+const APP_BUILD={"v":"1.512 test","t":1797515157179};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -6824,7 +6825,8 @@ function sigPad(){const cv=document.getElementById('agsig');if(!cv||cv._on)retur
 const BK={
   can:()=>!EMBEDDED&&'showDirectoryPicker' in window,
   async dir(){try{const r=await DB.get('settings','_bkdir');return r&&r.h||null}catch(e){return null}},
-  async lastChange(){let t=0;for(const i of await IH.all())if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.all(k))t=Math.max(t,x._u||0);return t},
+  /* remembered until something is saved again (DB.w), so Home doesn't read every job and client each time */
+  async lastChange(){if(this._lc!=null&&this._lcAt>DB.w)return this._lc;const at=Date.now();let t=0;for(const i of await IH.all())if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.all(k))t=Math.max(t,x._u||0);this._lc=t;this._lcAt=at;return t},
   last:()=>+localGet('lastbackup')||0,
   mins:()=>+localGet('bkint')||10,
   remH:()=>+localGet('bkrem')||24,
