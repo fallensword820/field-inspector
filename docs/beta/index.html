@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 9:06 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 9:18 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1316,15 +1316,19 @@ const IDX={c:new Map(),tm:new Map(),
   k(key){return OG.on()?'_aidx':key},
   async get(key){key=this.k(key);if(!this.c.has(key)){const st=(await DB.get('settings',key))||{id:key,t:0,full:0,map:{}};if(!this.c.has(key))this.c.set(key,st)}return this.c.get(key)},
   save(key,now){key=this.k(key);clearTimeout(this.tm.get(key));const f=()=>{const st=this.c.get(key);if(st)return DB.put('settings',{...st,busy:undefined},true).catch(e=>console.warn('drive list',e))};if(now)return f();this.tm.set(key,setTimeout(f,3000))}};
-async function driveIdx(api,key,keep){const st=await IDX.get(key);if(st.busy)try{await st.busy}catch(e){}
+/* Schedule first (Jacob 2026-12-17): quick=true never reads the whole list (that can be hundreds of requests); it asks only for what
+   changed lately, and on weak signal falls back to the list it already has. A device that never had a full list returns null. */
+async function driveIdx(api,key,keep,quick){const st=await IDX.get(key);if(st.busy)try{await st.busy}catch(e){}
   const t0=Date.now(),out=()=>Object.entries(st.map).filter(([,v])=>keep(v.n)).map(([id,v])=>({id,name:v.n,appProperties:v.p,h:v.h||''}));
+  if(quick&&!st.full)return null;
   if(t0-st.t<20000&&!st.stale&&st.full)return out();
   let done;st.busy=new Promise(r=>done=r);
-  try{const full=!st.full||t0-st.full>24*3600e3||st.stale,map=full?{}:st.map;
+  try{const full=!quick&&(!st.full||t0-st.full>24*3600e3||st.stale),map=full?{}:st.map;
     const q=full?'':'&q='+encodeURIComponent(`modifiedTime > '${new Date(st.t-10*60e3).toISOString()}'`);let pt='';
     do{const j=await (await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties,sha256Checksum)'+q+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
       for(const f of j.files||[])map[f.id]={n:f.name,p:f.appProperties||{},h:f.sha256Checksum||''};pt=j.nextPageToken}while(pt);
-    st.map=map;st.t=t0;if(full)st.full=t0;st.stale=false;await IDX.save(key,true)}
+    st.map=map;st.t=t0;if(full)st.full=t0;if(!quick)st.stale=false;await IDX.save(key,true)}
+  catch(e){if(!quick||e.auth||e.guard)throw e;console.warn('quick list: using the saved list',e)}
   finally{st.busy=null;done()}
   return out()}
 async function idxEdit(key,fn){const st=await IDX.get(key);fn(st);IDX.save(key)}
@@ -1487,7 +1491,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
     if(!SGUARD.ok('insp'))return;
     this.running=true;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
-    try{await saveInsp();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','');DEV.beat();CHECK.auto()}
+    try{await saveInsp();await OS.qwait();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','');DEV.beat();CHECK.auto()}
     catch(e){this.full=isFull(e);if(!e.auth&&!e.guard&&!this.full)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',this.full?FULLMSG:e.message||String(e))}
     finally{this.running=false}
     await this.countWaiting();
@@ -1778,7 +1782,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.515 test","t":1797516363460};
+const APP_BUILD={"v":"1.518 test","t":1797517123427};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -3373,7 +3377,8 @@ const OG={
     localSet('otok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('ogon','1');localSet('orenew',String(Date.now()))},
   off(){STAY.unlink();try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('otok','');localSet('ogon','');localSet('oacct','')},
   async api(url,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in needed'),{auth:1});
-    const r=await gFetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.body&&typeof o.body==='string'?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});
+    let r;for(let k=0;;k++){try{r=await gFetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.body&&typeof o.body==='string'?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});break}
+      catch(e){if(!OS.qmode||k>=2||e.guard||!(e.timeout||e instanceof TypeError))throw e;await new Promise(z=>setTimeout(z,3000*(k+1)))}}
     if(r.status===401){localSet('otok','');throw Object.assign(new Error('Google sign-in needed'),{auth:1})}
     if(o.soft&&(r.status===404||r.status===410))return r;
     if(!r.ok){let m='',why='';try{const er=(await r.json()).error||{};m=er.message||'';why=((er.errors||[])[0]||{}).reason||''}catch(e){}
@@ -3381,7 +3386,7 @@ const OG={
       console.warn('Google error',r.status,what,m,why,url);throw new Error(gPlain(r.status,m,why).replace(/\)$/,', '+what+')'))}
     return r},
   label(){if(EMBEDDED)return 'Preview · saved in this preview only';if(!this.on())return 'Not connected to Google · saved on this device';if(SGUARD.paused())return SGUARD.msg;if(OS.busy)return 'Syncing with Google…';if(OS.wifi&&!NET.ok('office'))return 'Waiting for Wi-Fi to sync';
-    if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return STAY.busy?'Renewing Google sign-in…':STAY.ready()&&!STAY.err?'Google sign-in renews by itself':RENEW.pending()?'Renewing Google sign-in…':RENEW.fail&&this.acct()?'Google sign-in needed · tap the light':'Sign-in will renew on your next tap';if(OS.err)return 'Sync problem · tap ⟳ to retry';
+    if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return STAY.busy?'Renewing Google sign-in…':STAY.ready()&&!STAY.err?'Google sign-in renews by itself':RENEW.pending()?'Renewing Google sign-in…':RENEW.fail&&this.acct()?'Google sign-in needed · tap the light':'Sign-in will renew on your next tap';if(OS.err&&OS.part)return 'Schedule synced '+new Date(OS.qlast()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · the rest syncs when signal improves';if(OS.err)return 'Sync problem · tap ⟳ to retry';
     const l=OS.last();return l?'Synced with Google '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'}
 };
 
@@ -3451,7 +3456,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
   soon(ms=6000){if(EMBEDDED||!OG.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
   async tomb(s,id){const t=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
   show(){for(const el of document.querySelectorAll('[data-ost]'))el.textContent=OG.label();slRefresh();bkStatusSoon()},
-  list(){return driveIdx(p=>OG.api('https://www.googleapis.com/'+p),'_oidx',n=>n.startsWith('o/'))},
+  list(quick){return driveIdx(p=>OG.api('https://www.googleapis.com/'+p),'_oidx',n=>n.startsWith('o/'),quick)},
   async up(name,obj,u,fid,again){const B='fo'+uid();const meta=fid?{appProperties:{u}}:{name,parents:['appDataFolder'],appProperties:{u}};const data=JSON.stringify(obj);
     const body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${data}\r\n--${B}--`;
     const r=await OG.api('https://www.googleapis.com/upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id,sha256Checksum',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body,gk:'up:'+name});
@@ -3493,9 +3498,16 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
           const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;
           rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings')loadOff(rec)})}}
     await pool(jobs);
-    /* 2. bundles: fetch the ones that changed since this device last saw them, then send the ones this device has newer records for */
+    await this.bsync(R,T,Object.keys(this.NB),4);
+    /* 3. tidy up: older single-record files that are now in bundles (a few hundred per sync) */
+    await pool(legacy.slice(0,300).map(fid=>()=>this.rm(fid).catch(e=>console.warn('office tidy',e))));
+    if(dirty||(!tf&&Object.keys(T).length))await this.up('o/deleted.json',T,String(Date.now()),tf&&tf.fid);
+    await DB.put('settings',{id:'_otomb',map:T},true)},
+  /* 2. bundles: fetch the ones that changed since this device last saw them, then send the ones this device has newer records for */
+  async bsync(R,T,stores,np){const pool=async(jobs)=>{let i=0;await Promise.all(Array.from({length:Math.min(np,jobs.length)},async()=>{while(i<jobs.length)await jobs[i++]()}))};
+    const bad=async(n,why)=>{if(await BADF.add(n,why))this.badNew=(this.badNew||0)+1};
     const seen=(await DB.get('settings','_obseen'))||{id:'_obseen',map:{}},bj=[],groups=new Map();
-    for(const s of Object.keys(this.NB)){for(const r of await DB.all(s)){const key=s+'/'+r.id;
+    for(const s of stores){for(const r of await DB.all(s)){const key=s+'/'+r.id;
         if(T[key]&&T[key]>=(r._u||0)){await DB.del(s,r.id,true,true);this.changed=true;continue}
         const n=this.bkt(s,r.id);if(!groups.has(n))groups.set(n,{s,recs:[]});groups.get(n).recs.push(r)}
       for(const n of R.keys())if(n.startsWith('o/b/'+s+'/')&&!groups.has(n))groups.set(n,{s,recs:[]})}
@@ -3511,24 +3523,41 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
       if(!need)continue;
       up.push(async()=>{const u=String(Date.now());await this.up(n,L,u,rf&&rf.fid);const ids={};for(const r of L)ids[r.id]=r._u||1;seen.map[n]={u:+u,ids}})}
     await pool(up);await DB.put('settings',seen,true);
-    /* 3. tidy up: older single-record files that are now in bundles (a few hundred per sync) */
-    await pool(legacy.slice(0,300).map(fid=>()=>this.rm(fid).catch(e=>console.warn('office tidy',e))));
-    if(dirty||(!tf&&Object.keys(T).length))await this.up('o/deleted.json',T,String(Date.now()),tf&&tf.fid);
-    await DB.put('settings',{id:'_otomb',map:T},true)},
+  },
+  /* Schedule first (Jacob 2026-12-17, weak signal in rural areas): before the full office sync, a small step brings over only the
+     schedule: jobs (bundles that changed), deletions, the office settings (inspectors), then Google Calendar. A few small requests,
+     each tried up to 3 times. If the full sync then fails on weak signal, the schedule is still current and the light is yellow. */
+  async quick(){this.qmode=true;
+    try{const L=await this.list(true);if(!L)return false;const R=new Map();for(const f of L)if(!R.has(f.name))R.set(f.name,{fid:f.id,u:+(f.appProperties||{}).u||0,h:f.h||''});
+      const ot=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}},T=ot.map,tf=R.get('o/deleted.json');
+      if(tf&&+localGet('otombu')!==tf.u){const rt=await this.down(tf.fid);let ch=false;for(const [k,v] of Object.entries(rt||{}))if(!(T[k]>=v)){T[k]=v;ch=true}
+        if(ch)await DB.put('settings',ot,true);localSet('otombu',String(tf.u))}
+      const of=R.get('o/settings/office');if(of){const cur=await DB.get('settings','office');if(!cur||(cur._u||0)<of.u){const rec=await this.down(of.fid,of.h);
+        if(recOK('settings',rec,'office')){rec._u=of.u;await DB.put('settings',rec,true);loadOff(rec);this.changed=true}}}
+      await this.bsync(R,T,['jobs'],2);await CAL.flush();await CAL.pull();
+      localSet('oqlast',String(Date.now()));return true}
+    finally{this.qmode=false}},
+  qlast:()=>+localGet('oqlast')||0,
+  /* inspection sync waits for the schedule step, so photos don't take the little signal there is first */
+  async qwait(){if(!OG.on())return;const sl=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<20&&!this.busy;i++)await sl(100);
+    const t=Date.now();while(this.busy&&!this.qdone&&Date.now()-t<120e3)await sl(300)},
   async run(){if(EMBEDDED||!OG.on())return;if(this.busy){this.again=true;return}
     this.wifi=false;if(navigator.onLine&&STAY.ready())await OG.ensure();if(!navigator.onLine||!OG.token()){this.show();return}
     if(!NET.ok('office')){this.wifi=true;this.show();return}
     if(SGUARD.paused()){this.err=SGUARD.msg;this.show();return}
     if(!SGUARD.ok('office'))return;
-    this.busy=true;this.changed=false;this.badNew=0;this.show();
-    try{await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();DEV.beat();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
-    catch(e){this.err=isFull(e)?FULLMSG:e.message||String(e);if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
+    this.busy=true;this.changed=false;this.badNew=0;this.part=false;this.qdone=false;this.show();let qok=false;
+    try{try{qok=await this.quick()}finally{this.qdone=true}
+      if(qok){this.err='';this.show();if(this.changed)this.redraw()}
+      await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();DEV.beat();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
+    catch(e){this.err=isFull(e)?FULLMSG:e.message||String(e);this.part=qok;if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
     finally{this.busy=false;this.show()}
     if(this.badNew)toast(`${this.badNew} office item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`);
     try{if(await ESIGN.poll())this.changed=true}catch(e){}
-    if(this.changed){const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-      if(!busy&&['sched','crm','home','offset','pricing','admin','quotes','qtrack','expenses'].includes(S.view))rerender()}
-    if(this.again){this.again=false;this.soon(1500)}}
+    if(this.changed)this.redraw();
+    if(this.again){this.again=false;this.soon(1500)}},
+  redraw(){const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    if(!busy&&['sched','crm','home','offset','pricing','admin','quotes','qtrack','expenses'].includes(S.view))rerender()}
 };
 
 /* ---------- Google Calendar: one calendar per inspector, in their color ---------- */
@@ -3754,6 +3783,7 @@ async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: schedu
   if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar. <button class="linkbtn" data-a="o-offset" style="font-size:13px">Set it up in Office settings</button></div>`;
   /* An ran-out sign-in renews quietly on the next tap; only ask for the account picker when that did not work */
   if(!OG.token()&&gAuthBad())return `<div class="banner row" style="gap:8px"><span class="grow">Google could not renew the sign-in by itself. Pick the company account once to continue.</span><button class="btn small primary" data-a="o-gconnect">Sign in</button></div>`;
+  if(OS.err&&OS.part)return `<div class="banner"><b>Weak signal.</b> Schedule synced ${esc(new Date(OS.qlast()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}. Everything else (clients, quotes, inspections, photos) syncs by itself when signal improves.</div>`;
   return OS.err?`<div class="banner">Last sync had a problem: ${esc(OS.err)}</div>`:''}
 
 const newJob=date=>({id:'job-'+uid(),date:date||today(),start:OFF.start||'09:00',dur:+OFF.dur||180,insp:OFF.inspectors.length===1?OFF.inspectors[0].id:(localGet('myinsp')&&inspById(localGet('myinsp'))?localGet('myinsp'):''),
@@ -5282,7 +5312,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-offset':go('offset');break;
   case 'o-pricing':go('pricing');break;
   case 'o-sync':NET.forceNow();SGUARD.resume();if(!OG.token()&&STAY.ready())await STAY.fetch();if(!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();break}
-    if(!OG.token()){if(RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
+    if(!OG.token()){if(RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err&&OS.part)toast('Weak signal: your schedule is up to date. Everything else will sync when signal improves.');else if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
   case 'o-gconnect':try{await OG.connect();toast('Connected to Google. Syncing…');await rerender();Sync.show('idle','');Sync.soon(500);await OS.run();toast(OS.err||'Synced with Google');await rerender()}catch(err){toast(err.message)}break;
   case 'o-stgs':case 'o-stgsdl':{const gs=STAY_GS.replace('__CID__',Sync.cid());
     if(a==='o-stgs'){try{await navigator.clipboard.writeText(gs);toast('Script copied. Paste it at script.google.com')}catch(err){await saveBlob('field-inspector-stay.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain')}}
@@ -7129,9 +7159,10 @@ function slState(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2||EMBEDDED)retur
   /* Sign-in ran out while the app was closed: solid yellow, it renews by itself on the next tap */
   if(on2&&navigator.onLine&&!OG.token()&&!gAuthBad()&&!OS.err)return 'warn';
   const last=Math.max(on1?Sync.last():0,on2?OS.last():0);
-  const bad=!navigator.onLine||!last||(on1&&(['error','wifi'].includes(Sync.state)||gAuthBad()||Sync.waiting))||(on2&&(OS.err||(!OG.token()&&(RENEW.fail||!OG.acct()))||(OS.wifi&&!NET.ok('office'))));
+  const bad=!navigator.onLine||!last||(on1&&((['error','wifi'].includes(Sync.state)||Sync.waiting)&&!(on2&&OS.part)||gAuthBad()))||(on2&&(OS.err&&!OS.part||(!OG.token()&&(RENEW.fail||!OG.acct()))||(OS.wifi&&!NET.ok('office'))));
+  if(!bad&&on2&&OS.part)return 'warn';
   return bad?'bad':'ok'}
-const slText=st=>SGUARD.paused()?SGUARD.msg:st==='warn'?OG.label():st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
+const slText=st=>SGUARD.paused()?SGUARD.msg:st==='warn'?(OG.on()?OG.label():Sync.label()):st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
 function slBtn(a){const st=slState();if(!st)return '';return `<button class="iconbtn slight ${st}" data-a="${a}" data-slight aria-label="${esc(slText(st))}. Tap to sync now" title="${esc(slText(st))}"><i></i></button>`}
 function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.setAttribute('aria-label',slText(st)+'. Tap to sync now');b.title=slText(st)}}
 /* Sync tile: same colors as the top bar light. */
@@ -7141,6 +7172,7 @@ function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<butto
   const last=Math.max(on1?Sync.last():0,on2?OS.last():0);
   if(SGUARD.paused()){l='bad';w='Paused · unusually many requests · tap to resume'}
   else if(busy){l='busy';w=on1&&Sync.state==='busy'&&Sync.total?`Syncing ${Sync.done} of ${Sync.total}…`:'Syncing now…'}
+  else if(err&&on2&&OS.part){l='warn';w='Weak signal · schedule synced '+agoText(OS.qlast())+' · the rest will follow'}
   else if(err){l='bad';w='Sync failed · tap to retry'}
   else if(!navigator.onLine){l='bad';w='Offline · syncs when signal returns'+wt}
   else if(wifi){l='bad';w='Waiting for Wi-Fi · tap to sync now'+wt}
@@ -8142,7 +8174,7 @@ async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
   render();
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));addEventListener('online',()=>setTimeout(()=>ESIGN.flushWait(),5000));setTimeout(()=>ESIGN.flushWait(),9000);setInterval(()=>ESIGN.flushWait(),180000);setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
-  if(!EMBEDDED){setTimeout(bkTick,4000);setTimeout(()=>LIB.compact(),20000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});Sync.run()}setInterval(()=>Sync.run(),300000);
+  if(!EMBEDDED){setTimeout(bkTick,4000);setTimeout(()=>LIB.compact(),20000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});setTimeout(()=>Sync.run(),OG.on()?300:0)}setInterval(()=>Sync.run(),300000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})
     if(OG.on()){Sync.loadGIS().catch(()=>{});OS.run()}setInterval(()=>OS.run(),120000);setInterval(()=>{if(!OG.on())ESIGN.poll().then(n=>{if(n&&['sched','home'].includes(S.view))rerender()}).catch(()=>{})},120000);addEventListener('online',()=>OS.soon(1500));addEventListener('offline',()=>OS.show());
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')OS.soon(1500)})}
