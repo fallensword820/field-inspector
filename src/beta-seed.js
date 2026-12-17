@@ -90,7 +90,7 @@ async function betaSeed(force){
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-demoreset]');if(!b)return;e.stopPropagation();
   if(!(await ask('Put all the fake test data back as new? Fake inspections, clients, agents and jobs you changed go back to how they started. Anything you made yourself is left alone.','Reset test data',false)))return;
-  await betaSeed(true);toast('Test data reset');S.view='home';S.stack=[];render()},true);
+  localSet('freshdone','');localSet('freshdonec','');await betaSeed(true);toast('Test data reset');S.view='home';S.stack=[];render()},true);
 
 /* ---------- TEST VERSION ONLY: copy templates from the live app ----------
    The live app and the test version share one web address (github.io), so the test version can READ the live app's database

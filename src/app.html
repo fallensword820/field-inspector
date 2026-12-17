@@ -1511,10 +1511,12 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     const lt=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};let T={};const tf=R.get('deleted.json');
     if(tf){try{T=JSON.parse(await (await this.down(tf.fid)).text())||{}}catch(e){T={}}}
     let tDirty=false;for(const [k,v] of Object.entries(lt.map))if(!(T[k]>=v)){T[k]=v;tDirty=true}
+    /* Start fresh: clear this device once, the first time the mark is seen */
+    await FRESH.check(T);const fI=FRESH.at(T,'inspections');
     /* Settings and templates first, then photos, then inspections, so an inspection never arrives before its photos */
     const arch=await ARCH.map();
     if(!OWN.all()){const pins=new Set(await OWN.pinned());let ch=false;
-      for(const [n,rf] of R){if(!n.startsWith('inspections/'))continue;const id=n.slice(12);if(arch[id]||pins.has(id)||T[n]||(await DB.get('inspections',id)))continue;
+      for(const [n,rf] of R){if(!n.startsWith('inspections/'))continue;const id=n.slice(12);if(arch[id]||pins.has(id)||T[n]||(fI&&rf.u<=fI)||(await DB.get('inspections',id)))continue;
         let p=rf.p,rec=null;if(!('own' in p)){try{rec=JSON.parse(await (await this.down(rf.fid)).text())}catch(e){continue}}
         const own=rec?rec.owner:p.own,nm=rec?(rec.info||{}).inspector:p.i;if(OWN.mine(own,nm))continue;
         const m=rec?OWN.meta(rec):p;arch[id]={address:m.a||'',city:m.cy||'',client:m.c||'',date:m.d||'',who:m.i||'',n:+m.n||0,o:1,...(m.pf?{pdf:m.pf}:{})};ch=true}
@@ -1527,7 +1529,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       else if(s==='inspections'&&DB.db){for(const r of await IH.all()){if(String(r.id).startsWith('_')||r.tmp||r.example)continue;loc.set(r.id,r._u||r.updatedAt||1);base.set(s+'/'+r.id,r.b)}}
       else for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts','palette'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
       const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
-      for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=T[key];
+      for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=Math.max(T[key]||0,FRESH.sAt(T,s,rf));
         if(dt&&dt>=Math.max(lu||0,ru||0)){if(s==='inspections'&&arch[id]){const am=await ARCH.map();delete am[id];await ARCH.save(am);delete arch[id];this.changed.add(s)}if(lu!==undefined){await DB.del(s,id,true,true);if(s==='inspections')await DB.del('settings','_ib-'+id,true);this.changed.add(s);if(S.insp&&S.insp.id===id&&s==='inspections')this.gone=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu===undefined&&((s==='inspections'&&arch[id])||(s==='photos'&&rf&&arch[rf.p.insp])))continue;
         if(s==='photos'&&phWait&&lu!==ru){this.phHeld++;continue}
@@ -2946,7 +2948,7 @@ const CHECK={busy:false,
       for(const m of (await PHM.all())||[]){if(m.x||String(m.p).startsWith('tmpex'))continue;if(m.b!==undefined&&m.s===m.b&&!names.has('photos/'+m.p)&&!T['photos/'+m.p]){const r=await DB.get('photos',m.p);if(r){delete r._base;await DB.put('photos',r,true);up++}}}
       /* b) in Drive, should be here, but isn't: fetch it */
       const locI=new Set((await DB.all('inspections')).map(x=>x.id)),locT=new Set((await DB.all('templates')).map(x=>x.id)),locP=new Set(((await PHM.all())||[]).map(r=>r.p));
-      for(const [n,f] of names){const [s0,id]=[n.slice(0,n.indexOf('/')),n.slice(n.indexOf('/')+1)];if(T[n])continue;const p=f.appProperties||{};
+      for(const [n,f] of names){const [s0,id]=[n.slice(0,n.indexOf('/')),n.slice(n.indexOf('/')+1)];const p=f.appProperties||{};if(T[n]||(s0==='inspections'&&+p.u<=FRESH.at(T,s0)))continue;
         if(s0==='templates'&&!locT.has(id))here++;
         else if(s0==='inspections'&&!locI.has(id)&&!arch[id]&&(OWN.all()||OWN.mine(p.own,p.i)))here++}
       for(const i of await DB.all('inspections'))for(const pid of inspPhotoIds(i))if(!locP.has(pid)&&names.has('photos/'+pid))ph++;
@@ -3049,7 +3051,8 @@ async function vMenu(){return topbar('More')+`<main>
   ${await safeCard()}
   ${Sync.on()?await spaceCard():''}
   ${await bkCard()}
-  <label class="btn block" for="importFile">Open an inspection or backup file</label><input type="file" id="importFile" accept=".json,application/json" hidden>
+  <label class="btn block" for="importFile">Open an inspection or backup file</label>
+  <div class="card" id="st-fresh"><b>&#129529; Start fresh</b><div class="muted">For going live: clears every job, inspection, photo, invoice, payment, expense, mileage entry and quote on every device and in Google Drive, and starts invoice numbers over. Templates, labels, report design, settings, staff and prices stay. Asks for the delete PIN and saves a backup file first.${+localGet('freshdone')?` Last started fresh ${esc(new Date(+localGet('freshdone')).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}.`:''}</div><button class="btn danger" data-a="freshstart">Start fresh&hellip;</button></div><input type="file" id="importFile" accept=".json,application/json" hidden>
   <div class="card"><b>How your data is kept</b><div class="muted">Everything is stored inside this browser on this device, and works with no signal. ${Sync.on()?'Sync also keeps a copy in your Google Drive.':"Clearing the browser's site data for this app deletes it, so turn on sync or back up to a file now and then."}</div></div>
   </main>`}
 function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
@@ -3227,7 +3230,7 @@ const VIEW_PERM={books:'analytics',admin:'analytics',qtrack:'analytics',expenses
   templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',reports:'inspect',
   sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
 const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office',
-  'sync':'office','resettings':'office','backup':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
+  'sync':'office','resettings':'office','backup':'office','freshstart':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
   'o-openinsp':'inspect','o-signnow':'inspect','o-startinsp':'inspect','o-receipt':'pay','o-billadd':'pay','o-csv':'analytics','o-sched':'schedule','o-newjob':'schedule','o-crm':'clients','q-new':'quotes','q-list':'quotes','o-wreq':'quotes','o-wrbook':'schedule','o-wrquote':'quotes'};
 const viewOK=v=>!VIEW_PERM[v]||can(VIEW_PERM[v]);
 /* Hide what this device's role can't use (after each render) */
@@ -3482,6 +3485,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     const lt=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};let T={};const tf=R.get('o/deleted.json');
     if(tf){try{T=(await this.down(tf.fid))||{}}catch(e){T={}}}
     let dirty=false;for(const [k,v] of Object.entries(lt.map))if(!(T[k]>=v)){T[k]=v;dirty=true}
+    await FRESH.check(T);
     const pool=async(jobs)=>{let i=0;await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(i<jobs.length)await jobs[i++]()}))};
     const bad=async(n,why)=>{if(await BADF.add(n,why))this.badNew=(this.badNew||0)+1};
     /* 1. the office settings record, and older single-record files: one file per record, as before */
@@ -3492,7 +3496,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
       for(const id of ids){const key=s+'/'+id,rf=R.get('o/'+key),ru=rf?rf.u:undefined,dt=T[key];
         if(B){if(!rf)continue;legacy.push(rf.fid);if(dt&&dt>=ru)continue;
           jobs.push(async()=>{const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad('o/'+key,'damaged or cut off')}
-            if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');rec._u=ru;await DB.put(s,rec,true);this.changed=true});continue}
+            if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');if(FRESH.dead(T,s,id,ru,rec))return;rec._u=ru;await DB.put(s,rec,true);this.changed=true});continue}
         const lu=loc.get(id);
         if(dt&&dt>=Math.max(lu||0,ru||0)){if(lu!==undefined){await DB.del(s,id,true,s!=='settings');this.changed=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(async()=>{const r=await DB.get(s,id);if(r)await this.up('o/'+key,r,String(r._u||1),rf&&rf.fid)});
@@ -3511,15 +3515,15 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     const bad=async(n,why)=>{if(await BADF.add(n,why))this.badNew=(this.badNew||0)+1};
     const seen=(await DB.get('settings','_obseen'))||{id:'_obseen',map:{}},bj=[],groups=new Map();
     for(const s of stores){for(const r of await DB.all(s)){const key=s+'/'+r.id;
-        if(T[key]&&T[key]>=(r._u||0)){await DB.del(s,r.id,true,true);this.changed=true;continue}
+        if(FRESH.dead(T,s,r.id,r._u||0,r)){await DB.del(s,r.id,true,true);this.changed=true;continue}
         const n=this.bkt(s,r.id);if(!groups.has(n))groups.set(n,{s,recs:[]});groups.get(n).recs.push(r)}
       for(const n of R.keys())if(n.startsWith('o/b/'+s+'/')&&!groups.has(n))groups.set(n,{s,recs:[]})}
     for(const [n,g] of groups){const rf=R.get(n),sn=seen.map[n];if(!rf||(sn&&sn.u===rf.u))continue;
       bj.push(async()=>{let arr;try{arr=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad(n,'damaged or cut off')}
         if(!Array.isArray(arr))return bad(n,'not a bundle');const ids={},have=new Map(g.recs.map(r=>[r.id,r]));
-        for(const rec of arr){if(!rec||!recOK(g.s,rec,rec.id))continue;ids[rec.id]=rec._u||1;const key=g.s+'/'+rec.id;if(T[key]&&T[key]>=(rec._u||1))continue;
+        for(const rec of arr){if(!rec||!recOK(g.s,rec,rec.id))continue;ids[rec.id]=rec._u||1;if(FRESH.dead(T,g.s,rec.id,rec._u||1,rec))continue;
           const cur=have.get(rec.id);if(cur&&(cur._u||0)>=(rec._u||1))continue;await DB.put(g.s,rec,true);have.set(rec.id,rec);this.changed=true}
-        g.recs=[...have.values()].filter(r=>!(T[g.s+'/'+r.id]>=(r._u||0)));seen.map[n]={u:rf.u,ids};BADF.clear(n)})}
+        g.recs=[...have.values()].filter(r=>!FRESH.dead(T,g.s,r.id,r._u||0,r));seen.map[n]={u:rf.u,ids};BADF.clear(n)})}
     await pool(bj);const up=[];
     for(const [n,g] of groups){const rf=R.get(n),sn=seen.map[n]||{ids:{}},L=g.recs;
       const need=!rf?L.length>0:L.some(r=>!((sn.ids||{})[r.id]>=(r._u||1)))||Object.keys(sn.ids||{}).some(id=>!L.some(r=>r.id===id));
@@ -3535,6 +3539,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
       const ot=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}},T=ot.map,tf=R.get('o/deleted.json');
       if(tf&&+localGet('otombu')!==tf.u){const rt=await this.down(tf.fid);let ch=false;for(const [k,v] of Object.entries(rt||{}))if(!(T[k]>=v)){T[k]=v;ch=true}
         if(ch)await DB.put('settings',ot,true);localSet('otombu',String(tf.u))}
+      await FRESH.check(T);
       const of=R.get('o/settings/office');if(of){const cur=await DB.get('settings','office');if(!cur||(cur._u||0)<of.u){const rec=await this.down(of.fid,of.h);
         if(recOK('settings',rec,'office')){rec._u=of.u;await DB.put('settings',rec,true);loadOff(rec);this.changed=true}}}
       await this.bsync(R,T,['jobs'],2);await CAL.flush();await CAL.pull();
@@ -3561,6 +3566,90 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     if(this.again){this.again=false;this.soon(1500)}},
   redraw(){const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     if(!busy&&['sched','crm','home','offset','pricing','admin','quotes','qtrack','expenses'].includes(S.view))rerender()}
+};
+
+/* ---------- Start fresh (Jacob 2026-12-17: the jobs and bookkeeping on the live app are fake; one office button clears them) ----------
+   Clears jobs, inspections and their photos, invoices and payments (they live on jobs), quotes, expenses, mileage and receipts,
+   so invoice numbers start over. Keeps templates, labels, report design, settings, staff, prices, scripts and time off.
+   Clients and agents: kept unless the box is ticked.
+   Every device and Google Drive together: the device that starts fresh writes one mark into both deleted lists in Drive
+   ('!fresh' = when, '!freshc' = when, for clients and agents). Sync treats anything saved before that time as deleted, on every
+   device and in Drive, so a phone that was offline can't bring the old jobs back. Each device clears its own copy once,
+   the first time it sees the mark. Anything saved after the mark (a job booked on a phone that was offline) is kept. */
+const FRESH={K:'!fresh',KC:'!freshc',
+  MAIN:['inspections','photos','jobs','quotes','expenses','receipts'],CONT:['clients','realtors'],
+  at(T,s){return this.CONT.includes(s)?+(T&&T[this.KC])||0:this.MAIN.includes(s)?+(T&&T[this.K])||0:0},
+  /* a record stamped u is gone: deleted on its own, or saved before the fresh start (time off is always kept) */
+  dead(T,s,id,u,rec){const t=T[s+'/'+id];if(t&&t>=u)return true;const f=this.at(T,s);return !!f&&(u||0)<=f&&!(s==='jobs'&&isOff(rec))},
+  /* Sync of inspections and photos: the time that counts as deleted for this file (photos: only inspection photos, never template pictures) */
+  sAt(T,s,rf){if(s==='inspections')return this.at(T,s);if(s==='photos')return rf&&rf.p&&rf.p.insp&&!rf.p.ref?this.at(T,s):0;return 0},
+  /* Runs at the start of every sync: clear this device's copy once per mark */
+  async check(T){const f=+(T&&T[this.K])||0,fc=+(T&&T[this.KC])||0,d=+localGet('freshdone')||0,dc=+localGet('freshdonec')||0;
+    if(f<=d&&fc<=dc)return false;
+    const n=await this.clear(f>d?f:0,fc>dc?fc:0);if(f>d)localSet('freshdone',String(f));if(fc>dc)localSet('freshdonec',String(fc));
+    if(n){toast('The office started fresh: old jobs and inspections were cleared from this device.');if(S.insp&&!(await DB.get('inspections',S.insp.id))){S.insp=null;S.stack=[];S.view='home'}setTimeout(()=>rerender(),50)}
+    return true},
+  /* Clears this device's records saved at or before f (main) / fc (clients and agents). No tombstones, nothing kept in Recently deleted. Returns how many. */
+  async clear(f,fc,cal){let n=0;const evs=[];const old=(s,r)=>{const t=this.CONT.includes(s)?fc:f;return !!t&&((r._u||r.updatedAt||0)<=t)};
+    const stores=[...(f?this.MAIN:[]),...(fc?this.CONT:[])];if(!stores.length)return 0;
+    if(!DB.db){for(const s of stores)for(const [id,r] of DB.mem[s]){if(s==='photos'&&(r.ref||!r.inspectionId))continue;if(s==='jobs'&&isOff(r))continue;if(old(s,r)){DB.mem[s].delete(id);n++}}return n}
+    for(const s of stores){
+      if(s==='inspections'){for(const h of await IH.all()){if(h.example||!old(s,h))continue;await IH.del(h.id);await DB.run('settings','readwrite',o=>o.delete('_ib-'+h.id));n++}
+        await ARCH.save({});await DB.run('settings','readwrite',o=>o.delete('_pinned'));continue}
+      if(s==='photos'){const ids=[];await new Promise((res,rej)=>{const t=DB.db.transaction('photos','readonly'),c=t.objectStore('photos').openCursor();
+          c.onsuccess=()=>{const k=c.result;if(!k)return;const v=k.value;if(v&&v.inspectionId&&!v.ref&&!v.example&&old(s,v))ids.push(v.id);k.continue()};t.oncomplete=res;t.onerror=()=>rej(t.error)});
+        for(const id of ids){await PHM.del(id);const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}n++}continue}
+      for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||(s==='jobs'&&isOff(r))||!old(s,r))continue;
+        if(cal&&s==='jobs')evs.push(r.ev,...Object.values(r.evx||{}));await DB.run(s,'readwrite',o=>o.delete(r.id));n++}}
+    /* Google Calendar events of the cleared jobs come off at the next office sync, a few at a time */
+    if(evs.filter(Boolean).length){const t=JSON.parse(localGet('oevdel')||'[]');t.push(...evs.filter(Boolean));localSet('oevdel',JSON.stringify(t))}
+    /* Recently deleted and restore points would bring the old records back: clear those of the kinds cleared */
+    for(const b of await BIN.all())if(stores.includes(b.s))await BIN.drop(b.id);
+    if(f)for(const r of await SNAP.list())await DB.run('settings','readwrite',o=>o.delete(r.id));
+    if(f&&S.insp&&!(await DB.get('inspections',S.insp.id))){S.insp=null;S.stack=[]}
+    DB.w=Date.now();IH.mem=null;return n},
+  async counts(){const c={inspections:0,photos:0,jobs:0,quotes:0,expenses:0,receipts:0,clients:0,realtors:0,arch:0,off:0};
+    for(const h of await IH.all())if(!h.example)c.inspections++;c.arch=Object.keys(await ARCH.map()).length;
+    if(DB.db)await new Promise(res=>{const t=DB.db.transaction('photos','readonly'),q=t.objectStore('photos').openCursor();q.onsuccess=()=>{const k=q.result;if(!k)return;if(k.value&&k.value.inspectionId&&!k.value.ref&&!k.value.example)c.photos++;k.continue()};t.oncomplete=res;t.onerror=res});
+    for(const s of ['jobs','quotes','expenses','receipts','clients','realtors'])for(const r of await DB.all(s)){if(String(r.id).startsWith('_'))continue;if(s==='jobs'&&isOff(r)){c.off++;continue}c[s]++}
+    c.inv=0;for(const j of await DB.all('jobs')){if(j.invNo)c.inv++}return c},
+  /* The office button: PIN, backup file, then clear here and mark Drive so every device clears too */
+  async start(){
+    if(Sync.running||OS.busy){toast('Sync is running. Try again in a moment.');return}
+    const c=await BUSY.wrap('Counting…',()=>this.counts());
+    const contacts=await this.ask(c);if(contacts===null)return;
+    if(!REP.delPin){if(!(await ask('Start fresh needs the delete PIN. Create one now?','Create PIN',false))||!(await delPinNew()))return}
+    else{let ok=false;for(let k=0;k<3&&!ok;k++){const v=await pinAsk('Enter the delete PIN',k?'Wrong PIN. Try again.':'Last step before starting fresh.','Next');if(v===null)return;ok=await delHash(v)===REP.delPin}
+      if(!ok){toast('Wrong PIN. Nothing was cleared.');return}}
+    /* Backup first, so it can be undone with "Open an inspection or backup file" */
+    try{let ph=true;const est=(await photoBytes())*1.37;if(est>350*1048576)ph=false;
+      const blob=await BUSY.wrap('Saving a backup first…',()=>backupBlob(ph));
+      await saveBlob(`field-inspector-backup before start fresh ${today()}${ph?'':' data'}.json`,blob,'application/json',true);localSet('lastbackup',String(Date.now()))}
+    catch(e){toast('The backup could not be saved, so nothing was cleared. '+(e.message||''));return}
+    if(S.insp)await saveInsp();S.insp=null;S.stack=[];
+    const at=Date.now();let n=0;
+    await BUSY.wrap('Starting fresh…',async()=>{
+      n=await this.clear(at,contacts?at:0,true);
+      localSet('freshdone',String(at));if(contacts)localSet('freshdonec',String(at));
+      for(const k of ['_tomb','_otomb']){const t=(await DB.get('settings',k))||{id:k,map:{}};t.map[this.K]=at;if(contacts)t.map[this.KC]=at;await DB.put('settings',t,true)}
+      /* Invoice numbers start over: they count from "Start counting at" when no job has a number */
+      OFF.dellog=[];OFF.bkStart=at;await saveOff();
+      try{await SNAP.take('After starting fresh')}catch(e){}});
+    Sync.soon(800);OS.soon(800);S.view='home';await render();
+    await pick('Started fresh',`${n} old item${n===1?' was':'s were'} cleared from this device.\n\nYour other phones and computers clear their copies the next time they sync, and the old files are taken out of Google Drive.\n\nThe backup file was saved first: field-inspector-backup before start fresh ${today()}. To undo, open it with More > Open an inspection or backup file.`,[['ok','OK','primary']])},
+  /* What will be cleared and kept, with the clients and agents box. Returns true/false for the box, or null on Cancel. */
+  ask(c){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const nn=(k,one,many)=>`${c[k]} ${c[k]===1?one:many}`;
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:88vh;overflow:auto;max-width:520px"><b style="font-size:18px">Start fresh?</b>
+     <div class="muted">For going live when the jobs and numbers so far are only practice. This clears it on <b>every phone and computer and in Google Drive</b>.</div>
+     <b style="margin-top:6px;color:var(--bad)">Clears</b>
+     <ul style="margin:2px 0 0 18px;padding:0;line-height:1.5"><li>${nn('inspections','inspection','inspections')}${c.arch?` (plus ${c.arch} older one${c.arch===1?'':'s'} kept only in Google Drive)`:''}${c.photos?' and '+nn('photos','photo','photos'):''}</li><li>${nn('jobs','job','jobs')} with their invoices, payments and signed agreements${c.inv?` (${c.inv} invoice number${c.inv===1?'':'s'})`:''}</li>${c.quotes?`<li>${nn('quotes','quote','quotes')}</li>`:''}<li>${c.expenses?nn('expenses','expense and mileage entry','expense and mileage entries'):'Expenses and mileage'}${c.receipts?', '+nn('receipts','receipt','receipts'):''}</li><li>Recently deleted, restore points and the deleted-jobs log</li><li>Invoice numbers start over at ${esc(String(bkOf().invStart||1001))}</li></ul>
+     <b style="margin-top:6px;color:var(--ok,#2e7d4f)">Keeps</b>
+     <div class="muted" style="margin-top:2px">Templates, comments and labels, report design, settings, inspectors and staff, prices and discounts, PINs, Google setup and scripts${c.off?`, and ${nn('off','time off entry','time off entries')} on the schedule`:''}.</div>
+     <label class="row" style="gap:10px;align-items:flex-start;min-height:44px;flex-wrap:nowrap;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px"><input type="checkbox" data-fcont style="width:22px;height:22px;flex:none;margin-top:2px"><span class="grow"><b>Also clear saved clients and agents</b><br><span class="muted">${nn('clients','client','clients')} and ${nn('realtors','agent','agents')}. Leave unticked to keep them.</span></span></label>
+     <div class="muted" style="margin-top:6px">Next: your delete PIN, then a backup file of everything is saved to this device first, so it can be undone.</div>
+     <div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow danger" data-x="1">Start fresh</button></div></div>`;
+    o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;const v=b&&b.dataset.x==='1'?!!o.querySelector('[data-fcont]').checked:null;o.remove();res(v)});
+    document.body.appendChild(o)})}
 };
 
 /* ---------- Google Calendar: one calendar per inspector, in their color ---------- */
@@ -7524,6 +7613,7 @@ $app.addEventListener('click',async e=>{
   case 'word':{if(!(await finishCheck(S.insp)))break;await saveInsp();await wordWithProgress(S.insp);break}
   case 'tsttpl':{const t=b.dataset.id?await DB.get('templates',b.dataset.id):S.tpl;if(t)await openTestInsp(t);break}
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
+  case 'freshstart':try{await FRESH.start()}catch(e){toast('Start fresh stopped: '+(e.message||e))}break;
   case 'backup':if(BK.can()&&await BK.dir()){try{await BK.resume()}catch(e){toast('Backup failed: '+e.message)}}else await exportAll();if(S.view==='home'||S.view==='menu')await rerender();break;
   case 'snaprestore':{const r=await DB.get('settings',b.dataset.id);if(!r)break;if(!(await ask(`Restore inspections and templates to ${whenText(r.t)}? Your current version is saved as a restore point first, so you can undo this.`,'Restore',false)))break;
     try{await SNAP.restore(b.dataset.id);toast('Restored to '+whenText(r.t));await rerender()}catch(e){toast('Restore failed: '+e.message)}break}
