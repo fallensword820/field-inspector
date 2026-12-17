@@ -5,6 +5,29 @@
 const KEY = '__KEY__';
 /* Optional: put your email between the quotes to get an email for each new request, e.g. 'you@gmail.com' */
 const NOTIFY = '';
+/* Spam guard: at most this many requests are saved per day (extra ones are counted, not saved) */
+const DAILY_LIMIT = 25;
+
+/* Spam checks. Returns a reason, or '' for a real-looking request. */
+function spam_(p) {
+  if (p.website) return 'trap';                                   /* hidden box real people never fill */
+  const t = Number(p.t || 0);
+  if (t && Date.now() - t < 3000) return 'too fast';              /* filled in under 3 seconds = a robot */
+  const all = [p.name, p.notes, p.address, p.agent].join(' ');
+  if ((all.match(/https?:\/\/|www\./gi) || []).length >= 2) return 'links';
+  if (/<[a-z]/i.test(all)) return 'code';
+  return '';
+}
+function count_(kind) {
+  const p = PropertiesService.getScriptProperties(), d = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const k = kind + '_' + d, n = Number(p.getProperty(k) || 0) + 1;
+  p.setProperty(k, String(n));
+  return n;
+}
+function today_(kind) {
+  const d = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return Number(PropertiesService.getScriptProperties().getProperty(kind + '_' + d) || 0);
+}
 
 const HEAD = ['id','received','status','name','phone','email','address','city','zip','date','time','services','role','agent','agent_phone','notes','job','handled'];
 
@@ -38,7 +61,7 @@ function thanks_(ok) {
 /* The website form posts here */
 function doPost(e) {
   const p = (e && e.parameter) || {};
-  if (p.website) return thanks_(true);                    /* spam trap: real people never fill this hidden box */
+  if (spam_(p)) { count_('blocked'); return thanks_(true); }
   if (!(p.name && (p.phone || p.email) && p.address)) return thanks_(false);
   const id = 'wr-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const row = HEAD.map(function (h) {
@@ -49,7 +72,18 @@ function doPost(e) {
   });
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
-  try { sheet_().appendRow(row); } finally { lock.releaseLock(); }
+  try {
+    if (today_('saved') >= DAILY_LIMIT) { count_('overlimit'); return thanks_(true); }
+    /* Same phone or email for the same address in the last 24 hours: already have it */
+    const sh = sheet_(), v = sh.getDataRange().getValues(), h = v[0], day = Date.now() - 864e5;
+    const norm = function (x) { return String(x || '').toLowerCase().replace(/[^a-z0-9@.]/g, ''); };
+    for (let i = v.length - 1; i > 0; i--) {
+      const r = v[i];
+      if (Date.parse(r[h.indexOf('received')]) < day) break;
+      if (norm(r[h.indexOf('address')]) === norm(p.address) && ((p.phone && norm(r[h.indexOf('phone')]) === norm(p.phone)) || (p.email && norm(r[h.indexOf('email')]) === norm(p.email)))) { count_('dupes'); return thanks_(true); }
+    }
+    sh.appendRow(row); count_('saved');
+  } finally { lock.releaseLock(); }
   if (NOTIFY) {
     try {
       MailApp.sendEmail(NOTIFY, 'New inspection request: ' + (p.address || ''),
@@ -87,5 +121,5 @@ function doGet(e) {
     head.forEach(function (k, i) { o[k] = r[i] instanceof Date ? (k === 'date' ? Utilities.formatDate(r[i], tz, 'yyyy-MM-dd') : r[i].toISOString()) : String(r[i]); });
     return o;
   }).filter(function (o) { return o.id && (o.status === 'new' || Date.parse(o.received) > since); });
-  return json_({ ok: true, rows: rows });
+  return json_({ ok: true, rows: rows, blocked: today_('blocked'), overlimit: today_('overlimit'), dupes: today_('dupes'), limit: DAILY_LIMIT });
 }

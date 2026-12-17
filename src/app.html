@@ -1024,7 +1024,7 @@ const baseName=s=>s.base||s.name.replace(/\s+\d+$/,'');
 
 /* ---------- Storage (IndexedDB, falls back to memory) ---------- */
 const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photos:new Map(),settings:new Map(),clients:new Map(),realtors:new Map(),jobs:new Map(),quotes:new Map(),expenses:new Map(),receipts:new Map(),bin:new Map()},
-  async open(){
+  async open(){if(this.db||this.failed)return;
     try{
       this.db=await new Promise((res,rej)=>{
         const r=indexedDB.open('field-inspector',7);
@@ -2838,7 +2838,8 @@ async function vMenu(){return topbar('More')+`<main>
    <div class="muted">This device only, so your phone can open on Today and your PC on Week. The back arrow on the Schedule takes you to the Home screen.</div></div>
   <div class="card"><b>Sync over mobile data</b><div class="muted">Choose what may sync on mobile data on this device. Anything set to Wi-Fi only waits for Wi-Fi. Tap the Sync box on the home screen to sync right away anyway.${NET.known()?` Right now: <b>${NET.cell()?'mobile data':esc(NET.type()==='wifi'?'Wi-Fi':NET.type())}</b>.`:' This browser does not say whether it is on Wi-Fi or mobile data, so it always syncs.'}</div>
    ${[['insp','Inspection text, ratings and comments'],['photo','Photos'],['office','Schedule, jobs and clients']].map(([k,l])=>`<label class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="grow">${l}</span><select data-netmode="${k}" style="width:auto" aria-label="${l}"><option value="any" ${NET.mode(k)==='any'?'selected':''}>Wi-Fi and mobile data</option><option value="wifi" ${NET.mode(k)==='wifi'?'selected':''}>Wi-Fi only</option></select></label>`).join('')}<div class="muted" style="margin-top:4px">Photos are Wi-Fi only unless you change it: inspection text syncs on mobile data, and photos follow as soon as you're on Wi-Fi. Until then, another device shows that inspection without those photos.</div></div>
-  <div class="card"><b>&#128274; App PIN</b><div class="muted">This device is unlocked. The PIN is asked only once on each phone or computer, and again only if the app's data is cleared or it is reinstalled. Your inspections and jobs stay on your own devices and Google account, not on the website.</div><button class="btn" data-a="pinlock">Lock this device now</button></div>
+  ${pinMode()?`<div class="card"><b>&#128274; Logged in as ${esc((mePerson()||{}).name||'(no name)')}</b><div class="muted">This device stays logged in as you until you log out, or until your PIN is changed. The next person logs in with their own PIN. PINs are set in Office settings > PIN login.</div><button class="btn" data-a="pinout">Log out of this device</button></div>`
+  :`<div class="card"><b>&#128274; App PIN</b><div class="muted">This device is unlocked. The PIN is asked only once on each phone or computer, and again only if the app's data is cleared or it is reinstalled. Your inspections and jobs stay on your own devices and Google account, not on the website. For a PIN per person, set them in Office settings > PIN login.</div><button class="btn" data-a="pinlock">Lock this device now</button></div>`}
   <button class="btn block" data-a="resettings">Re-inspection report settings (colors, layout, wording)</button>
   <div class="card"><b>Pre-typed comment order</b><div class="row">
    <button class="btn grow ${cmtOrder()==='used'?'primary':''}" data-a="corder" data-v="used">Most used first</button>
@@ -3056,11 +3057,21 @@ document.addEventListener('click',e=>{if(!OFF.rolesOn)return;const b=e.target.cl
   if(p&&!can(p)){e.stopPropagation();e.preventDefault();toast(`Your role (${roleLbl(personRole(mePerson()))||'none'}) can't do that. Ask a manager.`)}},true);
 function blockedHTML(){const me=mePerson();return topbar('Not available')+`<main><div class="card"><b>${me?`${esc(me.name||'This person')} (${esc(roleLbl(personRole(me)))}) can't open this screen.`:'Pick who you are first.'}</b>
   <div class="muted">${me?'Ask a manager to change your role in Office settings > Roles and access.':'Each phone or computer acts as one person. Pick your name on the home screen.'}</div><button class="btn" data-a="back">Back</button></div></main>`}
+const canSetPins=()=>{if(!pinMode())return true;const me=mePerson();return !!me&&['owner','manager'].includes(personRole(me))};
 const personPinHash=async(id,p)=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fi-person:'+id+':'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
 /* Switch this device to a person; their PIN is needed when they have one and roles are on */
 async function becomePerson(id){const x=people2().find(p=>p.id===id);if(!x)return false;const cur=mePerson();
-  if(OFF.rolesOn&&x.pinH&&(!cur||cur.id!==id)){let ok=false;for(let n=0;n<3&&!ok;n++){const v=await pinAsk(`${x.name||'This person'}'s PIN`,n?'Wrong PIN. Try again.':'Needed to use this device as them.','OK');if(v===null)return false;ok=await personPinHash(id,v)===x.pinH}if(!ok){toast('Wrong PIN');return false}}
+  if((OFF.rolesOn||pinMode())&&x.pinH&&(!cur||cur.id!==id)){let ok=false;for(let n=0;n<3&&!ok;n++){const v=await pinAsk(`${x.name||'This person'}'s PIN`,n?'Wrong PIN. Try again.':'Needed to use this device as them.','OK');if(v===null)return false;ok=await personPinHash(id,v)===x.pinH}if(!ok){toast('Wrong PIN');return false}}
+  if(pinMode()&&x.pinH){pinLoginAs(x);return true}
   if(x.kind==='insp'){localSet('myinsp',id);localSet('mestaff','')}else{localSet('mestaff',id)}return true}
+/* Office settings card: each person's PIN (owner and managers change them) */
+function pinCard(){const L=people2(),ed=canSetPins(),me=mePerson(),on=pinMode();
+  return `<div class="card" id="pincard"><b>PIN login</b>
+   <div class="muted">${on?`Every phone and computer asks for a PIN when the app opens. The PIN decides who the device is. This device is logged in as <b>${esc(me?me.name||'(no name)':'nobody')}</b>.`:'Give each person a PIN. Once anyone has one, every phone and computer asks for a PIN when the app opens, and the PIN decides who the device is.'}</div>
+   ${L.length?`<div class="list" style="margin-top:6px">${L.map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))} · ${x.pinH?'&#128274; has a PIN':'no PIN yet'}</span></span>
+     ${ed?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}">${x.pinH?'Change PIN':'Set PIN'}</button>${x.pinH?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}" data-rm>Remove</button>`:''}`:''}</div>`).join('')}</div>`:'<div class="empty">Add people under Inspectors and Office staff first.</div>'}
+   <div class="muted">${ed?'Use 4 to 12 digits; 6 is safer. Each person needs a different PIN. Changing a person\'s PIN logs them out on every device.':'Only the owner or a manager can set or change PINs.'}</div>
+   ${on?'<button class="btn" data-a="pinout">Log out of this device</button>':''}</div>`}
 function whoCard(){if(!OFF.rolesOn||mePerson())return '';
   return `<div class="card whocard"><b>Who is using this ${/Android|iPhone/i.test(navigator.userAgent)?'phone':'device'}?</b><div class="muted">Pick your name. What you can see and do depends on your role.</div>
    <div class="list">${people2().map(x=>`<button class="li" data-a="o-iam" data-id="${esc(x.id)}"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))}</span></span>${x.pinH?'<span class="muted">&#128274; PIN</span>':''}</button>`).join('')}</div></div>`}
@@ -3069,8 +3080,8 @@ function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
   return `<div class="card" id="rolecard"><b>Roles and access</b>
    <label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600"><input type="checkbox" data-roleson ${on?'checked':''} ${edit?'':'disabled'} style="width:auto;flex:none"><span>Use roles (each person sees only what their role allows)</span></label>
    <div class="muted">${on?`This device is <b>${esc(me?me.name:'nobody yet')}</b>${me?` (${esc(roleLbl(personRole(me)))})`:''}.`:'Off: everyone can do everything. Set each person\'s role below, then turn it on from a manager\'s device.'}</div>
-   <div class="list" style="margin-top:6px">${people2().map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${x.kind==='insp'?'Inspector':'Office staff'}${x.pinH?' · &#128274; has a PIN':''}</span></span>${rs(x)}${edit?`<button class="btn" data-a="o-ppin" data-id="${esc(x.id)}">${x.pinH?'Change PIN':'Set PIN'}</button>${x.pinH?`<button class="btn" data-a="o-ppin" data-rm data-id="${esc(x.id)}">Remove PIN</button>`:''}`:''}</div>`).join('')}</div>
-   <div class="muted">Add people under Inspectors and Office staff below. A PIN stops someone else's phone from switching to that person.</div>
+   <div class="list" style="margin-top:6px">${people2().map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${x.kind==='insp'?'Inspector':'Office staff'}${x.pinH?' · &#128274; has a PIN':''}</span></span>${rs(x)}</div>`).join('')}</div>
+   <div class="muted">Add people under Inspectors and Office staff below. PINs are set in PIN login above.</div>
    <details data-det="rolegrid" ${OPEN.has('rolegrid')?'open':''}><summary style="font-weight:600;cursor:pointer;margin-top:8px">What each role can do</summary>
     <div style="overflow-x:auto"><table class="pltab rolegrid"><thead><tr><th></th>${ROLES.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
     ${PERMS.map(([p,l])=>`<tr><td>${esc(l)}</td>${ROLES.map(([r])=>`<td><input type="checkbox" data-rperm="${r}.${p}" ${rolePerms(r)[p]?'checked':''} ${r==='manager'||!edit?'disabled':''} aria-label="${esc(roleLbl(r)+': '+l)}" style="width:auto"></td>`).join('')}</tr>`).join('')}
@@ -3763,7 +3774,7 @@ async function vOffSet(){const TPLS=(await DB.all('templates')).sort((a,b)=>a.na
    <div class="row"><button class="btn grow" data-a="o-wrform">Copy website form</button><button class="btn" data-a="o-wrformdl">Save as file</button></div>
    <button class="btn block" data-a="o-wreq">&#128229; Open website requests</button>`:'<div class="muted">Off. Turn it on to put a request form on your website that feeds new requests into the app.</div>'}</div>
   ${autoCard(o)}
-  ${rolesCard()}
+  ${pinCard()}${rolesCard()}
   <div class="card"><b>Office time zone</b><div class="muted">Job times on every device and in Google Calendar use this time zone, even if a phone or computer is set to another one.</div>
    <label class="f">Time zone<select data-off="tz"><option value="" ${OFF.tz?'':'selected'}>Same as this device (${esc(devTZ()||'unknown')})</option>${[...TZS,...(devTZ()&&!TZS.some(z=>z[0]===devTZ())?[[devTZ(),devTZ()]]:[])].map(([v,l])=>`<option value="${esc(v)}" ${OFF.tz===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
    ${tzOff()?`<div class="banner">This device is set to a different time zone (${esc(devTZ())}). Job times here follow the office time zone.</div>`:''}</div>
@@ -4946,11 +4957,18 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-lgmore':S.chlog.n=(S.chlog.n||100)+100;render();break;
   case 'o-stadd':{if(!Array.isArray(OFF.staff))OFF.staff=[];OFF.staff.push({id:'stf-'+uid(),name:'',role:''});await saveOff();await rerender();const l=[...document.querySelectorAll('[data-off$=".name"][data-off^="staff."]')].pop();if(l)l.focus();break}
   case 'o-iam':{if(await becomePerson(b.dataset.id)){toast('Hi '+(mePerson()||{}).name);await rerender()}break}
+  case 'pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
   case 'o-ppin':{const x=OFF.inspectors.find(i=>i.id===b.dataset.id)||(OFF.staff||[]).find(i=>i.id===b.dataset.id);if(!x)break;
+    if(!canSetPins()){toast('Only the owner or a manager can change PINs.');break}
+    if(b.dataset.rm!==undefined&&pinMode()&&pinPeople().length===1&&pinPeople()[0].id===x.id&&!(await ask('This is the last PIN. Without it, the app goes back to the shared office PIN. Remove it?','Remove')))break;
     if(b.dataset.rm!==undefined){if(await ask(`Remove ${x.name||'this person'}'s PIN?`,'Remove')){delete x.pinH;await saveOff();toast('PIN removed');await rerender()}break}
     const a=await pinAsk(`PIN for ${x.name||'this person'}`,'4 to 12 digits. Needed to switch a phone or computer to them.','Next');if(a===null)break;
     const b2=await pinAsk('Type it again','','Save');if(b2===null)break;if(b2!==a){toast("PINs didn't match");break}
-    x.pinH=await personPinHash(x.id,a.trim());await saveOff();toast('PIN saved');await rerender();break}
+    {let dup=false;for(const p of people2())if(p.id!==x.id&&p.pinH&&await personPinHash(p.id,a.trim())===p.pinH){dup=true;break}if(dup){toast('Someone else already has that PIN. Pick another.');break}}
+    const first=!pinMode(),me=mePerson();x.pinH=await personPinHash(x.id,a.trim());
+    /* The first PIN, or my own new PIN, keeps this device logged in as me */
+    if(me&&me.id===x.id)pinLoginAs({...x,kind:OFF.inspectors.some(i=>i.id===x.id)?'insp':'staff'});
+    await saveOff();toast(first?'PIN saved. From now on the app asks for a PIN on every device. Give yourself a PIN too.':'PIN saved');await rerender();break}
   case 'o-roledef':{if(!(await ask('Put every role back to the suggested access?','Reset')))break;delete OFF.roles;await saveOff();await rerender();break}
   case 'o-stdel':{const x=OFF.staff[+b.dataset.ix];if(!(await ask(`Remove ${x.name||'this person'}? The Change log keeps their name on past changes.`,'Remove')))break;OFF.staff.splice(+b.dataset.ix,1);if(localGet('mestaff')===x.id)localSet('mestaff','');await saveOff();await rerender();break}
   case 'o-iadd':{const used=OFF.inspectors.map(x=>x.color);OFF.inspectors.push({id:'ins-'+uid(),name:'',color:ICOL.find(c=>!used.includes(c))||ICOL[0]});await saveOff();await rerender();
@@ -5122,7 +5140,7 @@ const WREQ={busy:false,last:0,err:'',
     this.busy=true;this.last=Date.now();const before=JSON.stringify(this.rows());
     try{await this.flush();const j=await this.api({action:'list'});const pend=new Map(this.q().map(x=>[x.id,x]));
       const rows=(j.rows||[]).map(r=>pend.has(r.id)?{...r,status:pend.get(r.id).status,job:pend.get(r.id).job}:r).sort((a,b)=>String(b.received).localeCompare(String(a.received)));
-      localSet('wreq',JSON.stringify({at:Date.now(),rows}));this.err=''}
+      localSet('wreq',JSON.stringify({at:Date.now(),rows,blocked:j.blocked||0,overlimit:j.overlimit||0,dupes:j.dupes||0,limit:j.limit||0}));this.err=''}
     catch(e){this.err=e.message||String(e)}finally{this.busy=false}
     return JSON.stringify(this.rows())!==before},
   async mark(id,status,job=''){const c=this.cache();const r=(c.rows||[]).find(x=>x.id===id);if(r){r.status=status;r.job=job;r.handled=new Date().toISOString();localSet('wreq',JSON.stringify(c))}
@@ -5153,6 +5171,8 @@ async function vWReq(){const all=WREQ.rows(),nw=all.filter(r=>r.status==='new'),
    ${!WREQ.on()?`<div class="card"><b>Website requests are off.</b><div class="muted">Turn them on in Office settings.</div><button class="btn" data-a="o-offset">Office settings</button></div>`:!WREQ.ready()?`<div class="card"><b>Almost set up.</b><div class="muted">Finish the setup in Office settings: deploy the script and paste its Web app URL.</div><button class="btn" data-a="o-offset">Office settings</button></div>`:''}
    <div class="row" style="align-items:center"><span class="muted grow">${WREQ.busy?'Checking…':c.at?`Checked ${esc(wrAgo(new Date(c.at).toISOString()))}`:'Not checked yet'}${WREQ.q().length?` · ${WREQ.q().length} change${WREQ.q().length===1?'':'s'} waiting for signal`:''}</span><button class="btn" data-a="o-wrcheck">&#10227; Check now</button></div>
    ${WREQ.err?`<div class="anwarn">${esc(WREQ.err)}</div>`:''}
+   ${c.overlimit?`<div class="banner"><b>Daily limit reached.</b> ${c.overlimit} more request${c.overlimit===1?' was':'s were'} not saved today (limit ${c.limit} a day). If these are real customers, raise DAILY_LIMIT in the request script.</div>`:''}
+   ${c.blocked||c.dupes?`<div class="muted">Spam guard today: ${c.blocked||0} blocked as spam${c.dupes?`, ${c.dupes} duplicate${c.dupes===1?'':'s'} skipped`:''}.</div>`:''}
    <h2>New (${nw.length})</h2>${nw.map(wrCard).join('')||'<div class="empty">No new requests.</div>'}
    ${old.length?`<details data-det="wrold" ${OPEN.has('wrold')?'open':''}><summary style="font-weight:700;cursor:pointer;margin:12px 0 6px">Handled in the last 60 days (${old.length})</summary>${old.map(wrCard).join('')}</details>`:''}
   </main>`}
@@ -5175,12 +5195,12 @@ ${svcs.length?`  <fieldset style="border:0;padding:0;margin:0"><legend style="fo
 `:''}  <label>I am the<select name="role"><option>Buyer</option><option>Seller</option><option>Agent</option><option>Homeowner</option></select></label>
   <div class="two"><label>Agent name<input name="agent"></label><label>Agent phone<input name="agent_phone" type="tel"></label></div>
   <label>Anything we should know?<textarea name="notes" rows="3"></textarea></label>
-  <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">
+  <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true"><input type="hidden" name="t">
   <button type="submit">Request inspection</button>
   <p id="fi-req-msg" role="status" style="margin:0"></p>
 </form>
 <scr${''}ipt>
-(function(){var f=document.getElementById('fi-req');f.addEventListener('submit',function(e){e.preventDefault();
+(function(){var f=document.getElementById('fi-req');f.querySelector('[name=t]').value=Date.now();f.addEventListener('submit',function(e){e.preventDefault();
   var s=f.querySelector('[name=services]');if(s)s.value=[].map.call(f.querySelectorAll('.fi-svc:checked'),function(x){return x.value}).join(', ');
   var b=f.querySelector('button');b.disabled=true;b.textContent='Sending…';
   fetch(f.action,{method:'POST',mode:'no-cors',body:new URLSearchParams(new FormData(f))}).then(function(){
@@ -7195,18 +7215,40 @@ async function seedExample(tpl){
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, OH 44000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
     sections:sec,createdAt:Date.now(),updatedAt:Date.now()});
 }
-/* App PIN: asked once on each phone or computer, the first time the app opens there (or after its data is cleared / the app is reinstalled).
-   Only a hash of the PIN is in the code. To change the PIN, change PIN_HASH (sha256 of "field-inspector:" + PIN); every device asks once again. */
+/* PIN login (Jacob 2026-12-17). Once anyone has a personal PIN (Office settings > PIN login), every device asks for a PIN when the app opens,
+   and the PIN decides who the device is (that person's role and calendar). The device stays logged in until "Log out" or until that person's PIN changes.
+   Until anyone has a personal PIN, the old office PIN below is used, asked once per device.
+   Wrong PINs: after 5 tries the screen waits 30 s, doubling each time (up to 15 min). */
 const PIN_HASH='72f00fc45a558eb516abf0b10776799b81c0cdb2fc1aa44aa207d947680e02f4';
 async function pinHash(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('field-inspector:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function pinGate(){if(localGet('pinok')===PIN_HASH||!(window.crypto&&crypto.subtle))return Promise.resolve();
-  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.style.background='var(--bg,#eef1f4)';
-    o.innerHTML=`<form class="dialog" style="max-width:320px;text-align:center" autocomplete="off"><div style="font-size:34px">&#128274;</div><b style="font-size:18px">Field Inspector</b>
-     <div class="muted">Enter the PIN to use the app on this device. You only need it once here.</div>
+const pinPeople=()=>{try{return people2().filter(x=>x.pinH)}catch(e){return []}};
+const pinMode=()=>pinPeople().length>0;
+/* Is this device logged in as someone whose PIN is still the same? */
+function pinSession(){const id=localGet('pinwho'),h=localGet('pinok2');const x=id&&pinPeople().find(p=>p.id===id);return x&&h===x.pinH?x:null}
+function pinLoginAs(x){localSet('pinwho',x.id);localSet('pinok2',x.pinH);if(x.kind==='insp'){localSet('myinsp',x.id);localSet('mestaff','')}else localSet('mestaff',x.id)}
+function pinLogout(){localSet('pinwho','');localSet('pinok2','');location.reload()}
+const PINWAIT={get(){try{return JSON.parse(localGet('pinfail')||'{}')}catch(e){return {}}},
+  left(){const f=this.get();return Math.max(0,Math.ceil(((f.until||0)-Date.now())/1000))},
+  fail(){const f=this.get();f.n=(f.n||0)+1;if(f.n>=5&&f.n%5===0)f.until=Date.now()+Math.min(900,30*2**(f.n/5-1))*1000;localSet('pinfail',JSON.stringify(f))},
+  ok(){localSet('pinfail','')}};
+async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
+  try{await DB.open();const of=await DB.get('settings','office');if(of)loadOff(of)}catch(e){}
+  const per=pinMode();
+  if(per){const x=pinSession();if(x){pinLoginAs(x);return}}
+  else if(localGet('pinok')===PIN_HASH)return;
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay pinlogin';o.style.background='var(--bg,#eef1f4)';
+    o.innerHTML=`<form class="dialog" style="max-width:340px;text-align:center" autocomplete="off"><div style="font-size:34px">&#128274;</div><b style="font-size:18px">Field Inspector</b>
+     <div class="muted">${per?'Enter your PIN. It opens the app as you on this device.':'Enter the office PIN to use the app on this device. You only need it once here.'}</div>
      <input id="pin_in" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" aria-label="PIN" style="text-align:center;font-size:26px;letter-spacing:8px">
-     <div id="pin_err" class="muted" style="color:var(--bad);min-height:1.2em" role="alert"></div><button class="btn primary block">Unlock</button></form>`;
-    document.body.appendChild(o);const i=o.querySelector('#pin_in');setTimeout(()=>i.focus(),50);
-    o.querySelector('form').onsubmit=async e=>{e.preventDefault();if(await pinHash(i.value.trim())===PIN_HASH){localSet('pinok',PIN_HASH);o.remove();res()}else{i.value='';o.querySelector('#pin_err').textContent='Wrong PIN. Try again.';i.focus()}}})}
+     <div id="pin_err" class="muted" style="color:var(--bad);min-height:1.2em" role="alert"></div><button class="btn primary block">Log in</button>
+     ${per?'<div class="muted" style="margin-top:8px">Forgot your PIN? The owner or a manager can set a new one in Office settings > PIN login.</div>':''}</form>`;
+    document.body.appendChild(o);const i=o.querySelector('#pin_in'),er=o.querySelector('#pin_err'),btn=o.querySelector('button');setTimeout(()=>i.focus(),50);
+    let tm=null;const wait=()=>{clearInterval(tm);const t=()=>{const l=PINWAIT.left();btn.disabled=l>0;i.disabled=l>0;er.textContent=l>0?`Too many wrong PINs. Try again in ${l>60?Math.ceil(l/60)+' min':l+' s'}.`:'';if(!l){clearInterval(tm);i.focus()}};t();if(PINWAIT.left())tm=setInterval(t,1000)};wait();
+    o.querySelector('form').onsubmit=async e=>{e.preventDefault();if(PINWAIT.left())return wait();const v=i.value.trim();i.value='';
+      if(per){let who=null;for(const x of pinPeople())if(await personPinHash(x.id,v)===x.pinH){who=x;break}
+        if(who){PINWAIT.ok();pinLoginAs(who);o.remove();res();setTimeout(()=>{try{toast('Hi '+(who.name||''))}catch(e){}},600);return}}
+      else if(await pinHash(v)===PIN_HASH){PINWAIT.ok();localSet('pinok',PIN_HASH);o.remove();res();return}
+      PINWAIT.fail();er.textContent='Wrong PIN. Try again.';wait();i.focus()}})}
 (async()=>{
   await pinGate();
   TSIZE.apply();
