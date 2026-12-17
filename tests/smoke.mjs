@@ -19,7 +19,7 @@ async function open(b,vp,touch){const ctx=await b.newContext({viewport:vp,accept
   p.T=s=>p.evaluate(s=>window.__T(s),s);
   for(let k=0;k<40;k++){if(await p.T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(500)}
   return p}
-const VIEWS=['sched','home','menu','templates','offset','pricing','bin','errlog','rcptset','repset'];
+const VIEWS=['sched','home','menu','templates','offset','pricing','bin','errlog','devices','rcptset','repset'];
 const b=await chromium.launch();
 try{
  for(const [label,vp,touch] of [['Phone',{width:412,height:860},true],['PC',{width:1280,height:860},false]]){
