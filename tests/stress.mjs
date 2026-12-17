@@ -1,5 +1,5 @@
 // Stress test for the TEST VERSION (docs/beta) with a large load of fake data. Never touches the live app or real Google.
-// Run: node build-beta.mjs && node tests/stress.mjs     (GitHub: Actions > "Stress test (fake data)")
+// Run: node build-beta.mjs && node tests/stress.mjs     (GitHub: Actions > "Stress test (fake data)") (A push to a claude/ branch that changes this file starts it too.)
 // Settings (environment): MONTHS=24 PER_MONTH=100 PHOTOS=60 PHONE_DAYS=30 LATENCY=60 (ms per fake Google request)
 // The fake data comes from simGen() in src/beta-seed.js (also More > "Load big fake data" on the test version).
 // What it does:
