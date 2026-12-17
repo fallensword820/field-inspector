@@ -47,3 +47,13 @@ const E2=env('__SECRET__');ok(E2.api.doPost({postData:{contents:JSON.stringify({
 // legacy record (signed before update)
 const T4='Tok4xxxxxxxxxxxxxxxxxxxx';post(E,{action:'send',token:T4,to:'c',text:'T'});const f4=Object.values(E.files).find(f=>f.name===T4+'.json');const d4=JSON.parse(f4.content);d4.signedAt=new Date().toISOString();d4.name='Old';d4.sig=SIG;f4.content=JSON.stringify(d4);
 ok(post(E,{action:'status',tokens:[T4]}).status[T4].mail==='sent','legacy record counts as sent');
+// close the link (signed in person / cancelled)
+const T5='Tok5xxxxxxxxxxxxxxxxxxxx';post(E,{action:'send',token:T5,to:'c@x.com',text:'T',company:'Co'});
+ok(post(E,{action:'close',token:T5,why:'onsite'}).ok,'close ok');
+ok(/in person/.test(post(E,{action:'view',token:T5}).closed),'view says signed in person');
+ok(/in person/.test(post(E,{action:'sign',token:T5,name:'Z',sig:SIG,consent:true}).error),'closed link cannot be signed');
+ok(post(E,{action:'status',tokens:[T5]}).status[T5].closed==='onsite','status shows closed');
+post(E,{action:'send',token:T5,to:'c@x.com',text:'T'});ok(post(E,{action:'sign',token:T5,name:'Z',sig:SIG,consent:true}).result==='ok','emailing again reopens');
+ok(post(E,{action:'close',token:T5,why:'cancelled'}).signed,'close after signing keeps the signature');
+const T6='Tok6xxxxxxxxxxxxxxxxxxxx';post(E,{action:'send',token:T6,to:'c',text:'T'});post(E,{action:'close',token:T6,why:'cancelled'});ok(/cancelled/.test(post(E,{action:'view',token:T6}).closed),'cancelled message');
+ok(post(E,{action:'close',token:'Nope1234567890123456789'}).ok,'close unknown token is fine');

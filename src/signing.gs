@@ -35,6 +35,11 @@ function mailState_(d) {
   if (!d.deliverAt) return 'sent'; /* signed before this check existed */
   return Date.now() - Date.parse(d.deliverAt) < 180000 ? 'pending' : 'failed';
 }
+/* A link the office closed (client signed in person on the inspector's device, or the job was cancelled). Emailing the link again opens it. */
+function closedMsg_(d) {
+  return d.closed && d.closed.why === 'cancelled' ? 'This inspection was cancelled, so there is nothing to sign. Please contact your inspector with any questions.'
+    : 'This agreement was already signed in person with your inspector. There is nothing more to do.';
+}
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function paras_(text) { return String(text || '').split('\n').filter(function (l) { return l.trim(); }).map(function (l) { return '<p>' + esc_(l) + '</p>'; }).join(''); }
@@ -82,7 +87,7 @@ function doPost(e) {
     if (!v) return out_({ error: 'not found' });
     var vd = v.data;
     return out_({ ok: true, company: vd.company || '', address: vd.address || '', date: vd.date || '', client: vd.client || '', phone: vd.phone || '', text: vd.text || '',
-      signed: vd.signedAt ? { name: vd.name, at: when_(vd.signedAt) } : null });
+      signed: vd.signedAt ? { name: vd.name, at: when_(vd.signedAt) } : null, closed: !vd.signedAt && vd.closed ? closedMsg_(vd) : '' });
   }
   if (b.action === 'sign') {
     try { return out_({ ok: true, result: sign(b.token, b.name, b.sig, b.consent) }); } catch (x) { return out_({ error: x.message || 'Something went wrong. Please try again.' }); }
@@ -105,7 +110,7 @@ function doPost(e) {
     var r = {};
     (b.tokens || []).slice(0, 200).forEach(function (t) {
       var f = read_(t);
-      r[t] = f && f.data.signedAt ? done_(f.data) : f ? { sent: true } : { missing: true };
+      r[t] = f && f.data.signedAt ? done_(f.data) : f ? (f.data.closed ? { sent: true, closed: f.data.closed.why } : { sent: true }) : { missing: true };
     });
     return out_({ ok: true, status: r });
   }
@@ -121,6 +126,21 @@ function doPost(e) {
     if (!g) return out_({ error: 'This agreement is not signed yet.' });
     deliver_(b.token, g);
     return out_({ ok: true, status: done_(g.data) });
+  }
+  /* Office: close the link without deleting the record. why: 'onsite' or 'cancelled'. */
+  if (b.action === 'close') {
+    var res;
+    try {
+      res = locked_(function () {
+        var c = read_(b.token);
+        if (!c) return { ok: true, missing: true };
+        if (c.data.signedAt) return { ok: true, signed: true };
+        c.data.closed = { why: b.why === 'cancelled' ? 'cancelled' : 'onsite', at: new Date().toISOString() };
+        save_(b.token, c.data, c);
+        return { ok: true };
+      });
+    } catch (x) { return out_({ error: x.message }); }
+    return out_(res);
   }
   if (b.action === 'cancel') {
     try {
@@ -151,6 +171,7 @@ function page_(f, t) {
     '.row{display:flex;gap:8px}.row button{flex:1}label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color:#b3261e;font-weight:bold}</style>';
   if (!f) return css + '<main><div class="card"><h1>Link not found</h1><p>This signing link is not valid any more. Please contact your inspector.</p></div></main>';
   var d = f.data;
+  if (!d.signedAt && d.closed) return css + '<main><div class="card"><h1>' + esc_(d.company || 'Inspection agreement') + '</h1><p>' + esc_(closedMsg_(d)) + '</p></div></main>';
   if (d.signedAt) return css + '<main><div class="card"><h1>Signed. Thank you!</h1><p>' + esc_(d.name) + ' signed the agreement for ' + esc_(d.address) + ' on ' + esc_(when_(d.signedAt)) + '. A copy was emailed to ' + esc_(d.to) + '.</p></div></main>';
   return css + '<main><div class="card"><h1>' + esc_(d.company || 'Inspection agreement') + '</h1><div class="muted">' + esc_(d.address) + ' &middot; ' + esc_(d.date) + '</div></div>' +
     '<div class="card">' + paras_(d.text) + '</div>' +
@@ -199,6 +220,7 @@ function sign(t, name, sig, consent) {
       if (mailState_(d) !== 'failed') return null;
       d.deliverAt = now; save_(t, d, f); return f;
     }
+    if (d.closed) throw new Error(closedMsg_(d));
     if (consent !== true) throw new Error('Please tick the box to agree.');
     name = String(name || '').trim().slice(0, 120);
     if (!name || !sigOk_(sig)) throw new Error('Please type your name and sign.');
