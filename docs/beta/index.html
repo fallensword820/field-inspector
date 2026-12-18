@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 6:57 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 7:16 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -161,7 +161,8 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .tcrow{display:flex;gap:6px;align-items:flex-start;padding-left:12px}
 .tcbox{display:flex;flex-direction:column;gap:4px;padding:6px 0 8px;border-bottom:1px dashed var(--line)}.tcbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .tclbls{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}.tclbl{min-height:34px;font-size:12.5px;padding:3px 9px}.tclbl.on{outline:3px solid var(--accent);outline-offset:1px}
-@media (max-width:640px){.tclbls{margin-left:0;width:100%;flex-wrap:nowrap}.tclbl{flex:1 1 0;min-width:0;font-size:11.5px;padding:3px 3px;line-height:1.15}}
+/* Phone: label buttons size to their words and wrap to a second line when they do not fit (Jacob 2026-12-18: "Maintenance" was cut off under "Safety") */
+@media (max-width:640px){.tclbls{margin-left:0;width:100%;flex-wrap:wrap}.tclbl{flex:1 1 auto;min-width:0;font-size:11.5px;padding:3px 6px;line-height:1.15}}
 .tcrow textarea{flex:1;min-height:0;font-size:14px;padding:8px}
 .ph .edit{all:unset;display:block;width:100%;height:100%;cursor:pointer}
 .ph button.mv{top:auto;bottom:4px;right:4px;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}
@@ -1843,7 +1844,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.560 test","t":1797551838591};
+const APP_BUILD={"v":"1.566 test","t":1797553016157};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
