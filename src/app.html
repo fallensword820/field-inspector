@@ -155,7 +155,8 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .tcrow{display:flex;gap:6px;align-items:flex-start;padding-left:12px}
 .tcbox{display:flex;flex-direction:column;gap:4px;padding:6px 0 8px;border-bottom:1px dashed var(--line)}.tcbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .tclbls{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}.tclbl{min-height:34px;font-size:12.5px;padding:3px 9px}.tclbl.on{outline:3px solid var(--accent);outline-offset:1px}
-@media (max-width:640px){.tclbls{margin-left:0;width:100%;flex-wrap:nowrap}.tclbl{flex:1 1 0;min-width:0;font-size:11.5px;padding:3px 3px;line-height:1.15}}
+/* Phone: label buttons size to their words and wrap to a second line when they do not fit (Jacob 2026-12-18: "Maintenance" was cut off under "Safety") */
+@media (max-width:640px){.tclbls{margin-left:0;width:100%;flex-wrap:wrap}.tclbl{flex:1 1 auto;min-width:0;font-size:11.5px;padding:3px 6px;line-height:1.15}}
 .tcrow textarea{flex:1;min-height:0;font-size:14px;padding:8px}
 .ph .edit{all:unset;display:block;width:100%;height:100%;cursor:pointer}
 .ph button.mv{top:auto;bottom:4px;right:4px;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}
@@ -186,6 +187,7 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
  .mgwrap>.mgnav{position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100vh - 64px);overflow:auto;padding-right:4px;padding-bottom:20px}
  .mgwrap .mgg .muted{font-size:13px}
 }
+.kprow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.kprow>span{font-size:18px;line-height:1.3;flex:none}
 .stg{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);margin:12px 0 2px}
 .strow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.strow.done b{font-weight:600;opacity:.75}
 .stbox{flex:none;width:30px;height:30px;min-height:30px;border-radius:8px;border:2px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:var(--accent-ink);padding:0;margin-top:2px}
@@ -2916,6 +2918,19 @@ async function spaceCard(){let est='';try{const e=await navigator.storage.estima
    <div class="muted">Only inspections that are fully sent to Google are removed. Each phone and computer has its own setting. On the office PC we suggest: download other inspectors' inspections, remove after 6 months, and keep the automatic PC folder backup on, so the PC has the last 6 months, Google Drive has everything, and the backup folder has a full copy.</div>
    <label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:flex-start;margin-top:10px"><input type="checkbox" data-allinsp ${OWN.all()?'checked':''} style="margin-top:3px"><span><b>Download other inspectors' inspections to this device</b><span class="muted" style="display:block">Off: only your own inspections and photos are kept here. Other inspectors' are listed on the home screen and download when you tap one. Turn on for the office PC. The calendar, jobs, templates and report settings always sync either way.</span></span></label>
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Who are you on this device? ${localGet('myinsp')&&typeof inspById==='function'&&inspById(localGet('myinsp'))?'<b>'+esc(inspById(localGet('myinsp')).name)+'</b>':'Pick "This is me" under Inspectors in Office settings, so your phone and PC both know which inspections are yours.'}</span></div></div>`}
+/* "How your data is kept" (Jacob 2026-12-18): says what THIS device really does right now, one line per kind of data */
+async function keptCard(){const ok='&#9989;',no='&#9898;',warn='&#9888;&#65039;',L=[];const row=(i,t,d)=>L.push(`<div class="kprow"><span aria-hidden="true">${i}</span><div><b>${t}</b><div class="muted">${d}</div></div></div>`);
+  let dir=null;try{dir=BK.can()?await BK.dir():null}catch(e){}const snaps=(await SNAP.list()).length,days=ARCH.days();
+  row(PERSIST.state==='no'?warn:ok,'On this device',`Everything you work on is saved on this device first, so the app works with no signal.${PERSIST.state==='no'?' This browser may clear it if the device runs low on space; install the app to protect it.':PERSIST.state==='yes'?' Protected from being cleared by the browser.':''}`);
+  row(OG.on()?ok:no,'Schedule, jobs, clients and settings',OG.on()?`Synced through the company Google account${OG.acct()?' ('+esc(OG.acct())+')':''}, the same on every device.`:'Only on this device. Connect the company Google account to share them with other devices.');
+  row(Sync.on()?ok:no,'Inspections and photos',Sync.on()?`Synced to Google Drive, so your other devices get them.${OWN.all()?' Other inspectors\' inspections are downloaded to this device too.':' Other inspectors\' inspections stay in Google Drive until you open one.'}`:'Only on this device. Turn on inspection sync to keep a copy in Google Drive.');
+  if(Sync.on())row(days?ok:no,'Older inspections',days?`Your inspections not changed for ${days} days are removed from this device to save space and stay in Google Drive. They come back when you open one.`:'All kept on this device (no automatic clean-up).');
+  row(RPT.on()?ok:no,'Final report PDFs',RPT.on()?`Saved in Google Drive in the “${esc(RPT.ROOT)}” folder, kept for good.`:'Not kept in Google Drive. Turn on "Keep final report PDFs in Google Drive" under Google and automations.');
+  row(DBK.on()?ok:no,'Google Drive backup',DBK.on()?`On. A copy of your data (no photos) in the “${esc(DBK.FOLDER)}” folder, last saved ${agoText(DBK.last())}.`:'Off.');
+  if(BK.can())row(dir?ok:no,'Backup folder on this computer',dir?`“${esc(dir.name)}”, with photos, last saved ${agoText(BK.last())}.`:'Not chosen yet.');
+  else row(BK.last()?ok:no,'Backup file on this phone',BK.last()?`Last saved ${agoText(BK.last())}. Android needs a tap each time, so the home screen reminds you.`:'Never saved yet.');
+  row(snaps?ok:no,'Restore points',`${snaps} cop${snaps===1?'y':'ies'} kept inside the app to undo a bad edit, every ${BK.mins()} minutes while you work.`);
+  return `<div class="card"><b>How your data is kept on this device</b>${L.join('')}<div class="muted">Settings for these are on this page under Backups, and under Google and automations.</div></div>`}
 async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}" aria-label="${label}" style="width:auto;padding:6px 8px">${opts.map(([v,l])=>`<option value="${v}" ${+cur===v?'selected':''}>${l}</option>`).join('')}</select>`;
   const dir=BK.can()?await BK.dir():null,snaps=await SNAP.list();
   return `<div class="card"><b>Backups</b>
@@ -3064,7 +3079,7 @@ const MG=[
  {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports and templates',d:'Templates, comment library, labels, summary, overview page, agreement, re-inspection report',x:['m.tpls','m.cmtlib','m.repbtn','m.reins']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
  {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, log out',x:['m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.keys']},
- {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, error log, start fresh',x:['m.safe','m.space','m.bk','m.openfile','m.devices','m.errlog','m.howkept','m.fresh']}];
+ {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
   'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking'};
@@ -3158,7 +3173,7 @@ async function menuRaw(){return `
   <!--§bk-->${await bkCard()}
   <!--§openfile--><label class="btn block" for="importFile">Open an inspection or backup file</label>
   <!--§fresh--><div class="card" id="st-fresh"><b>&#129529; Start fresh</b><div class="muted">For going live: clears every job, inspection, photo, invoice, payment, expense, mileage entry and quote on every device and in Google Drive, and starts invoice numbers over. Templates, labels, report design, settings, staff and prices stay. Asks for the delete PIN and saves a backup file first.${+localGet('freshdone')?` Last started fresh ${esc(new Date(+localGet('freshdone')).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}.`:''}</div><button class="btn danger" data-a="freshstart">Start fresh&hellip;</button></div><input type="file" id="importFile" accept=".json,application/json" hidden>
-  <!--§howkept--><div class="card"><b>How your data is kept</b><div class="muted">Everything is stored inside this browser on this device, and works with no signal. ${Sync.on()?'Sync also keeps a copy in your Google Drive.':"Clearing the browser's site data for this app deletes it, so turn on sync or back up to a file now and then."}</div></div>
+  <!--§howkept-->${await keptCard()}
   `}
 function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
   return topbar('Sync phone and PC')+`<main>
@@ -8251,7 +8266,7 @@ $app.addEventListener('click',async e=>{
     if(c.label===l.k){Object.assign(c,sty({}));delete c.label}else{Object.assign(c,sty(l));c.label=l.k}const it=S.tpl.sections[si].items[ii];if(!tcRedraw(si,ii,it,ci))await tiPatch(si+':'+ii);break}
   case 'tcdel':case 'tcup':case 'tcstyle':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;
     const it=S.tpl.sections[si].items[ii];
-    if(a==='tcdel'){list.splice(ci,1);if(tcDelFast(si,ii,it,ci))break}
+    if(a==='tcdel'){/* Always ask first (Jacob 2026-12-18) */const tx=String(list[ci].t||'').trim();if(!(await ask(tx?`Delete this comment from the template?\n\n"${tx.length>140?tx.slice(0,137)+'…':tx}"`:'Delete this blank comment from the template?','Delete')))break;list.splice(ci,1);if(tcDelFast(si,ii,it,ci))break}
     else if(a==='tcup'){if(ci<=0)break;[list[ci-1],list[ci]]=[list[ci],list[ci-1]];const b1=tcBox(it,ci-1),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,ci-1,ci)){const nb=tcBox(it,ci-1);if(nb)nb.scrollIntoView({block:'nearest'});break}}
     else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r));S.lastCSt=sty(r);if(tcRedraw(si,ii,it,ci))break}
     await tiPatch(si+':'+ii);break}
