@@ -1904,7 +1904,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.585","t":1797615100862};
+const APP_BUILD={"v":"1.590","t":1797615136745};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2572,7 +2572,14 @@ function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="di
    <div class="paper rte" contenteditable="true" data-rteed="${key}" spellcheck="true">${runsHTML(R)}</div>`}
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
   return {intro,walkthrough,introR:o.intro!=null&&o.introR?o.introR:plainRuns(intro),walkR:o.walkthrough!=null&&o.walkthroughR?o.walkthroughR:plainRuns(walkthrough),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
-async function overviewOf(insp){const o=ovFrom(insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName));
+/* Overviews for inspection types (Report settings > Overview page): REP.ovTypes [{id,name,svcs:[service ids],title,intro,walkthrough}].
+   A report looks at its job's services tied to its template (More > Prices); if none are, at the services tied to no template. The first with an overview wins. Blank fields fall back to the template's text. */
+async function ovTypeOf(insp,t){const L=REP.ovTypes||[];if(!L.length||!insp.jobId||insp.kind==='reinsp')return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
+  const tp=x=>((OFF.services.find(y=>y.id===x.id)||{}).tpl||''),sv=j.services||[],mine=t?sv.filter(x=>tp(x)===t.id):[];
+  for(const x of mine.length?mine:sv.filter(x=>!tp(x))){const r=L.find(r=>(r.svcs||[]).includes(x.id));if(r)return r}return null}
+async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName),o=ovFrom(t);
+  const ty=await ovTypeOf(insp,t);if(ty){const has=v=>String(v||'').trim()!=='';
+    return {...o,type:ty.name||'',title:has(ty.title)?ty.title.trim():'',...(has(ty.intro)?{intro:ty.intro,introR:plainRuns(ty.intro)}:{}),...(has(ty.walkthrough)?{walkthrough:ty.walkthrough,walkR:plainRuns(ty.walkthrough)}:{})}}
   if(insp.kind==='reinsp'&&insp.templateName===((await DB.get('templates',RE_TPL))||{}).name){const dt=fmtDate(insp.reOf)||'an earlier date',sub=x=>String(x||'').replace(/\{date\}/g,dt);
     return {...o,intro:sub(o.intro),introR:o.introR.map(p=>p.map(r=>({...r,t:sub(r.t)})))}}
   if(insp.kind==='reinsp'){const t=`This re-inspection was limited to the items listed below from the inspection on ${fmtDate(insp.reOf)||'an earlier date'}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.`;
@@ -2730,7 +2737,7 @@ async function vReport(){
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="proof" aria-label="Proofread and edit the report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">&#9998; Edit</button><button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
   ${D.coverOn?`<div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>`:'<div class="muted">No cover page (turned off in this template\'s Report design).</div>'}
-  ${D.ovOn?`<h4>${esc(D.ovTitle||'Inspection overview')}</h4>${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
+  ${D.ovOn?`<h4>${esc(OV.title||D.ovTitle||'Inspection overview')}</h4>${OV.type?`<div class="muted" style="font-size:12px">Overview for: ${esc(OV.type)} (Report settings)</div>`:''}${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
   ${D.ovOn&&D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
@@ -2899,6 +2906,7 @@ function vTplEditSync(){
    <label class="row" style="gap:8px;font-size:14px;align-items:center"><input type="checkbox" data-walk ${designFrom(t).walk?'checked':''}> Print the final walk-through note on page 2</label>
    ${designFrom(t).walk?`<div class="f fld"><span>Final walk-through note</span>${rteHTML('walkthrough',ov.walkR)}</div>`:''}
    ${o.intro!=null||o.walkthrough!=null?'<button class="linkbtn" data-a="tovreset">Use the standard text from Report settings instead</button>':'<div class="muted">Starts with the standard text from Report settings. Edit it here to give this template its own.</div>'}
+   ${(REP.ovTypes||[]).length?`<div class="muted">Inspection types can replace this text: ${esc(REP.ovTypes.map(x=>x.name||'(no name)').join(', '))} (Report settings &gt; Overview page).</div>`:''}
    <b style="font-size:14px;margin-top:6px">Always-in-report comments &amp; photos</b><div class="muted" style="margin-top:-6px">Printed on the overview page of every report from this template.</div>
    <div class="reftpl">${R.map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="orefdel" data-ri="${ri}" aria-label="Remove">&times;</button>
      ${r.pid?`<textarea id="orc_${ri}" data-orc="${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML('or:'+ri,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
@@ -2940,7 +2948,7 @@ function vTplEditSync(){
   ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</fieldset></div>
   <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100vh - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main>`;
 }
-async function vRepSet(raw){await refreshMLbl();const LB=uniLabels();
+async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
   const SL=REP.sumLbl||{},sumRow=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600;min-width:min-content;overflow-wrap:break-word">${esc(name).replace(/\//g,'/<wbr>')}</span><div class="seg" style="display:flex;flex-direction:row;min-width:220px"><button type="button" class="${SL[k]!==false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="1" style="flex:1">Checked</button><button type="button" class="${SL[k]===false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="0" style="flex:1">Unchecked</button></div></div>`;
   const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
   const H=`
@@ -2956,8 +2964,20 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels();
   <!--§summary--><div class="card"><b>Summary: which comments start checked</b><div class="muted">On each report preview (View report), every comment in the summary has a checkbox. Here you choose how each label starts. You can still check or uncheck any comment on any inspection. Unchecked comments still print in their own section.</div>
    ${LB.map(l=>sumRow(l.k,l.name,styleCSS(l))).join('')}${sumRow('none','Comments with no label','')}
    <div class="row" style="align-items:center;gap:8px"><span class="grow" style="padding:6px 8px;font-weight:600">&#9733; Standard (default) comments</span><span class="muted">Never in the summary</span></div></div>
-  <!--§overview--><div class="card"><b>Overview page</b><label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
-  <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label></div>
+  <!--§overview--><div class="card" id="st-overview"><b>Overview page</b><div class="muted">Each report uses the first overview that fits: 1. one for its inspection type (below), 2. its template's own overview, 3. the standard overview.</div>
+  <div style="font-weight:700;margin-top:6px">Standard overview</div><div class="muted" style="margin-top:-4px">Used by every template and inspection type that doesn't have its own.</div>
+  <label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
+  <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label>
+  <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Each template</div><div class="muted" style="margin-top:-4px">Tap Edit to give a template its own overview text, colors, title and always-in-report photos.</div>
+  ${TPLS.map(t=>{const o=t.overview||{},own=o.intro!=null||o.walkthrough!=null||(o.refs||[]).length;return `<div class="row" style="align-items:center;gap:8px"><span class="grow" style="min-width:0"><b>${esc(t.name)}</b><br><span class="muted" style="font-size:13px">${esc(designFrom(t).ovOn===false?'Overview page turned off':(own?'Own overview':'Uses the standard overview')+' · title: '+(designFrom(t).ovTitle||'Inspection Overview'))}</span></span><button type="button" class="btn small" data-a="tplovedit" data-id="${esc(t.id)}">${t.locked?'View':'Edit'}</button></div>`}).join('')}
+  <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Inspection types</div><div class="muted" style="margin-top:-4px">For when one template is used for different kinds of inspections (for example buyer's, pre-listing or new construction). A report gets this overview when its job has one of the chosen services. Leave a box blank to use the template's text.</div>
+  ${(REP.ovTypes||[]).map((a,k)=>`<div class="card" style="background:var(--surface-2)"><label class="f">Name<input type="text" data-ovt="${k}" data-ovf="name" value="${esc(a.name||'')}" placeholder="Pre-listing inspection"></label>
+   <div class="f fld"><span>Use it for these services</span><div class="qchips">${OFF.services.map(x=>`<button type="button" class="qchip${(a.svcs||[]).includes(x.id)?' on':''}" data-a="ovtsvc" data-ix="${k}" data-sid="${x.id}">${esc(x.name||'(no name)')}</button>`).join('')||'<span class="muted">Add services under More &gt; Prices and services first.</span>'}</div>${(a.svcs||[]).length?'':'<div class="muted" style="color:var(--bad)">Pick at least one service, or no report will use it.</div>'}</div>
+   <label class="f">Overview page title (blank = the template's title)<input type="text" data-ovt="${k}" data-ovf="title" value="${esc(a.title||'')}" placeholder="Pre-Listing Inspection Overview"></label>
+   <label class="f">What a home inspection is (blank = the template's text)<textarea data-ovt="${k}" data-ovf="intro" rows="9">${esc(a.intro||'')}</textarea></label>
+   <label class="f">Final walk-through note (blank = the template's text)<textarea data-ovt="${k}" data-ovf="walkthrough" rows="3">${esc(a.walkthrough||'')}</textarea></label>
+   <button type="button" class="btn danger" data-a="ovtdel" data-ix="${k}">Delete this overview</button></div>`).join('')}
+  <button type="button" class="btn" data-a="ovtadd">+ Add an overview for an inspection type</button></div>
   <!--§agree--><div class="card" id="st-agree"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
   <label class="f">Standard agreement${(REP.agreements||[]).length?' (used for any service not tied to another agreement below)':''}<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea></label>
   <label class="btn small" for="agimp_std" style="align-self:flex-start">Replace with a Word file (.docx)…</label><input type="file" id="agimp_std" data-agimp="std" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
@@ -7323,7 +7343,7 @@ async function exportWord(insp){
   };
   /* ---- Page 2: overview ---- */
   const OV=await overviewOf(insp);
-  const body=[];const ovBlock=async()=>{if(D.ovOn){body.push(band(D.ovTitle||'Inspection Overview'));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
+  const body=[];const ovBlock=async()=>{if(D.ovOn){body.push(band(OV.title||D.ovTitle||'Inspection Overview'));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
     if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
   if(D.ovProp)body.push(
@@ -7542,7 +7562,7 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   return h};
   const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak">${bandHTML(D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
+  const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak">${bandHTML(OV.title||D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
     ${D.ovProp?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
     ${D.ovRate?`${h2('How items are rated')}${kv4(RATE_DEF)}`:''}
     ${D.walk&&OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
@@ -8378,6 +8398,10 @@ $app.addEventListener('click',async e=>{
   case 'docdel':{const d=S.insp.docs[+b.dataset.ix];if(!(await ask(`Delete "${d.title||'this item'}" and its files?`,'Delete')))break;for(const f of d.files||[])for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);S.insp.docs.splice(+b.dataset.ix,1);await saveInsp();await rerender();break}
   case 'docpages':{const d=S.insp.docs[+b.dataset.ix];let ok=0,bad=0;for(const f of d.files||[])if(/pdf/.test(f.type||'')&&!(f.pages&&f.pages.length)){if(await docMakePages(f))ok++;else bad++}await saveInsp();await rerender();toast(bad?'Could not read this PDF. It may be damaged or password protected.':'PDF pages added to the report');break}
   case 'sumlbl':{REP.sumLbl={...(REP.sumLbl||{})};if(b.dataset.v==='1')delete REP.sumLbl[b.dataset.k];else REP.sumLbl[b.dataset.k]=false;await saveRepNow();await rerender();toast('Saved. New choices apply to comments you haven\'t checked or unchecked by hand.');break}
+  case 'ovtadd':{REP.ovTypes=REP.ovTypes||[];REP.ovTypes.push({id:'ov-'+uid(),name:'',svcs:[],title:'',intro:REP.intro,walkthrough:''});saveRepSoon();await rerender();toast('Added. Its text starts as a copy of the standard overview.');break}
+  case 'ovtsvc':{const a=REP.ovTypes[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.ovTypes)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
+  case 'ovtdel':{const a=REP.ovTypes[+b.dataset.ix];if(!(await ask(`Delete the overview "${a.name||'(no name)'}"? Reports from its services go back to the template's overview.`,'Delete')))break;REP.ovTypes.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
+  case 'tplovedit':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;OPEN.add('tov');go('tpl');{const sc=n=>{const el=document.querySelector('[data-det="tov"]');if(el&&S.view==='tpl')el.scrollIntoView({block:'start'});else if(n)setTimeout(()=>sc(n-1),100)};setTimeout(()=>sc(30),50)}break;
   case 'agxadd':{REP.agreements=REP.agreements||[];REP.agreements.push({id:'ag-'+uid(),name:'',text:REP.agreement,svcs:[]});saveRepSoon();await rerender();toast('Added. It starts as a copy of the standard agreement.');break}
   case 'agxsvc':{const a=REP.agreements[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.agreements)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
   case 'agxdel':{const a=REP.agreements[+b.dataset.ix];if(!(await ask(`Delete "${a.name||'this agreement'}"? Agreements clients already signed keep their wording.`,'Delete')))break;REP.agreements.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
@@ -8574,6 +8598,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.pk){const [iid,pid]=d.pk.split(':');const p=(findItem(iid).picked||[]).find(x=>x.id===pid);if(p){p.text=t.value;saveInspSoon()}}
   else if(d.gnotes!==undefined){S.insp.notes=t.value;saveInspSoon()}
   else if(d.info&&S.view==='info'){S.insp.info[d.info]=t.value;saveInspSoon()}
+  else if(d.ovt!==undefined){const a=(REP.ovTypes||[])[+d.ovt];if(a){a[d.ovf]=t.value;saveRepSoon()}}
   else if(d.agx!==undefined){const a=(REP.agreements||[])[+d.agx];if(a){a[d.agf]=t.value;saveRepSoon()}}
   else if(d.rs){REP[d.rs]=t.value;saveRepSoon()}
   else if(d.tinote!==undefined){S.tpl.sections[+d.tinote].inote=t.value}
