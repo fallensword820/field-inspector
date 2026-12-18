@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 7:19 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 17, 2026, 11:09 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -344,6 +344,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pfspbar{position:fixed;bottom:0;left:0;right:0;z-index:50;box-shadow:0 -2px 8px rgba(0,0,0,.15);border-top:1px solid #e0b84a;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fff4d6;border-bottom:1px solid #e0b84a;padding:6px 12px;font-size:14px;color:#5a4300}.pfsugs{display:flex;flex-wrap:wrap;gap:6px}.pfsugs .btn{flex:1 1 30%}
 .pfwait{position:absolute;top:20px;left:0;right:0;text-align:center}
 .pfdlg{max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.pfprev{max-width:100%;max-height:38vh;object-fit:contain;align-self:center;border-radius:6px;background:#eee}.pfsz{flex-wrap:wrap}.pflbls{display:flex;flex-wrap:wrap;gap:6px}.pflbls .lbl{flex:1 1 40%}
+.aldlg{max-width:760px;max-height:90vh}.allist{overflow:auto;flex:1 1 auto;min-height:120px;display:flex;flex-direction:column;gap:10px;padding-right:4px}.alhd{font-weight:700;font-size:14px;color:var(--ink-2);position:sticky;top:0;background:var(--surface);padding:6px 0 2px;border-bottom:1px solid var(--line);z-index:1}.alrow{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px dashed var(--line)}.alt{white-space:pre-wrap}.alcnt{display:flex;flex-wrap:wrap;gap:6px}.alcnt .lbl{flex:0 1 auto;padding:4px 10px}.alpk .lbl{flex:1 1 auto;font-size:13px;padding:4px 10px}.alskip{color:var(--ink-2)}
 @media print{.pfmain{display:none}}
 #pdfroot{display:none}
 .cvrow{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:6px}
@@ -580,6 +581,63 @@ const uniLabels=()=>Array.isArray(REP.labels)?REP.labels:(MLBL||LBL0());
 const uniEdit=()=>(REP.labels=uniLabels().map(x=>({...x})));
 const labelsOf=t=>uniLabels();
 const lblRowsHTML=()=>uniLabels().map((l,li)=>`<div class="tplitem" style="gap:6px;flex-wrap:wrap"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700;flex:1 1 220px;min-width:0"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS(l)};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" aria-label="Remove label">&times;</button></div>`).join('')+`<button class="btn small" data-a="tladd">+ Add a label</button>`;
+/* Fill in missing labels (Jacob 2026-12-18): suggests a label for every template comment that has none of the current labels.
+   Typical cracking = maintenance/recommendation; broken outlets or electrical = safety; mold or leaks = area of concern;
+   operated / where an item is / plain fact = standard. He reviews every suggestion (tap to change or skip) before it is applied. */
+const ALK={std:/standard|info|general|fyi|note|observ/i,maint:/maint|recommend|repair|minor|monitor/i,safety:/safe|hazard/i,aoc:/area\s*of\s*concern|^concern|attention|evaluat/i,major:/major|significant|serious/i};
+function alKinds(){const L=uniLabels(),m={};for(const k of ['major','safety','aoc','maint','std']){const l=L.find(x=>ALK[k].test(x.name||'')&&!Object.values(m).includes(x.k));if(l)m[k]=l.k}
+  for(const k of Object.keys(ALK))if(!m[k]&&L.some(l=>l.k===k)&&!Object.values(m).includes(k))m[k]=k;return m}
+const alCount=t=>{const L=new Set(uniLabels().map(l=>l.k));let n=0;for(const s of t.sections||[])for(const it of s.items||[])for(const x of it.comments||[]){const c=cm(x);if(String(c.t||'').trim()&&!(c.label&&L.has(c.label)))n++}return n};
+const AL_ELEC=/\b(outlets?|receptacles?|gfci|gfi|afci|wir(e|es|ed|ing)|breakers?|panel|junction|j-?box|electric(al)?|switch(es)?|fixtures?|lights?|cords?|conductors?|ground(ed|ing)?|polarity|neutral|amperage|amps?|fuses?|service drop|meter|splices?|romex|knob and tube|aluminum branch)\b/i;
+const AL_BAD=/\b(broken|damaged?|loose|missing|inoperable|inoperative|not (work|function|operat|respond|trip|reset|grounded|secured|protected)|did not|does not|do not|failed|fail(s|ing)?|defective|faulty|exposed|open (ground|neutral|splice|knockout)|reverse(d)? polarity|double[- ]?tap+(ed|ing)?|ungrounded|scorch|burn(t|ed|ing)|melt|spark|arc(ing)?|overheat|improper(ly)?|incorrect(ly)?|unsafe|hazard(ous)?|no cover|without cover|uncovered|unprotected|undersized|oversized|cracked|worn|corrod|rust|frayed|abandoned|live|energized|tripped|hot)\b/i;
+const AL_SAFE=/\b(safety|hazard(s|ous)?|trip(ping)? hazard|shock|electrocut|fire( hazard| risk|stop|wall| separation| rated)?|smoke (detector|alarm)s?|carbon monoxide|\bco (detector|alarm)s?|gas (leak|odor|smell)|smell(ed)? gas|natural gas odor|back ?draft(ing)?|flue gas|spill(age|ing)|handrails?|guard ?rails?|balusters?|graspable|fall(ing)? (hazard|risk)|egress|tempered|safety glass|t&p|tpr|relief valve|discharge (pipe|tube|line)|scald|anti[- ]?tip|auto[- ]?revers(e|ing)|reverse (feature|mechanism|sensor)|photo ?eyes?|pinch|self[- ]?clos(e|ing)|asbestos|lead paint|radon|knob and tube|extension cords?|space heater)\b/i;
+const AL_AOC=/\b(mold|mould|mildew|microbial|fung(us|al|i)|leak(s|ing|ed|age)?|dripp?ing|drips|moisture|damp(ness)?|wet|water (damage|damaged|stain(s|ed|ing)?|intrusion|entry|penetration|infiltration|marks?|pooling|ponding|standing)|staining|rot(ted|ting)?|decay(ed)?|wood rot|seep(s|ing|age)?|flood(ed|ing)?|sewer gas|sewage|termite (damage|activity|tubes)|wood destroying|infestation|active (leak|water|termite|infestation))\b/i;
+const AL_DEF=/\b(did not|didn'?t|would not|wouldn'?t|does not|doesn'?t|do not|was not|were not|is not|are not|has not|have not|not (operat\w*|work\w*|function\w*|dispens\w*|properly|secured?|attached|connected|sealed|installed|level|plumb|allowed|recommended|lock\w*|latch\w*|clos\w*|open\w*)|no (ground|cover|power|heat|hot water|water pressure|cap)|clogged|slow(ly)? drain\w*|holes?|coming (out|off|loose|apart)|pulling (away|loose)|leaning|stuck|inoperable|failed|failing|needs?|need(ed|s)? to|should|must|install(ed)? (a|an|proper)|have (it|them|an?|the) |recommend\w*|outdated|cap off|not in use|slop(es|ed|ing)|backwards|upside down|dead|take (it|them) (out|off))\b/i;
+const AL_LIMIT=/\b(could not (be )?(test|inspect|access|view|see|determin|verif|operat|evaluat)\w*|cannot (be )?(test|inspect|access|view|determin|verif)\w*|unable to|not (accessible|tested|inspected|visible|evaluated|operated|on)\b|limit(ed|ing)? (the )?(inspection|view|access)|stored items|personal (items|belongings)|furnishings|outside (of )?the scope|beyond the scope|was off|were off|winterized)\b/i;
+const AL_FIX=/\b(recommend\w*|repair\w*|replac\w*|needs?|need(ed|s)? to|should|must|have (it|them|an?|the) |install\w*|evaluat\w*|hazard\w*|safety|unsafe)\b/i;
+/* text without "to prevent …", "can cause …" reasons, so preventive advice ("seal it to prevent water damage") is not read as an active leak */
+const alCore=t=>t.replace(/\b(to (help )?(prevent|avoid|reduce|keep|protect|stop)|prevent(s|ing)?|which (can|could|may|will)|this (can|could|may|will)|it (can|could|may|will)|they (can|could|may|will)|(can|could|may|might|will) (lead|cause|result|allow|let|attract|create|contribute|promote)|risk of|reduce the|minimi[sz]e|extend (the|its)|protect (the|it)|possible|potential(ly)?|if (the|it|they|a|water|left)|in case|caused by|can be caused|so (that )?(water|moisture)|from (getting|entering)|usually|typically|over time|eventually)\b[^.;!?]*/gi,' ');
+const AL_MAINT=/\b(crack(s|ed|ing)?|typical|minor|maintenance|maintain|recommend(ed|s)?|suggest(ed)?|advise[ds]?|consider|repair(s|ed)?|replac(e|ed|ement)|seal(ed|ing|ant)?|caulk(ed|ing)?|clean(ed|ing)?|service(d)?|adjust(ed|ment)?|tighten|secure|monitor(ed|ing)?|settl(ement|ing|ed)|shrinkage|peeling|chipp(ed|ing)|worn|wear|weather(ed|ing)|deteriorat(ed|ing|ion)|aged?|old(er)?|end of (its |their )?(useful )?life|rust(ed|ing|y)?|corro(ded|sion)|loose|missing|damaged?|broken|gaps?|sagg(ing|ed)|bow(ed|ing)|uneven|dent(s|ed)?|scratch(es|ed)?|torn|ripped|sticks?|sticking|rubs?|binding|hard to|difficult|evaluat(e|ion)|further|qualified|contractor|professional|licensed|not (present|installed)|should|needs?|improper(ly)?|inadequate|insufficient|lack(s|ing)?|no (insulation|caulk|seal))\b/i;
+function alGuess(c,K){const t=String(c.t||c.text||'');if(!t.trim())return '';
+  const pick=(...ks)=>{for(const k of ks)if(K[k])return K[k];return ''},core=alCore(t),bad=AL_BAD.test(t)||AL_DEF.test(t)||AL_MAINT.test(t);
+  if(/\b(gas (leak|odor|smell)|smell(ed)? (of )?gas|carbon monoxide)\b/i.test(t))return pick('safety','aoc','maint');
+  if(AL_LIMIT.test(t)&&!AL_FIX.test(t))return pick('std','maint');
+  if(AL_ELEC.test(t)&&bad)return pick('safety','maint');
+  if(/\b(typical|minor|normal|hairline|small|settlement)\b/i.test(t)&&/\bcrack/i.test(t)&&!/\b(hazard|safety|unsafe)\b/i.test(t))return pick('maint','std');
+  if(AL_SAFE.test(t)&&(bad||/\b(hazard|safety|unsafe|shock|scald|asbestos|knob and tube|extension cord)/i.test(t)))return pick('safety','maint');
+  if(AL_AOC.test(core)&&!/\b(no (visible |evidence of |signs? of |active )*(leaks?|moisture|water|mold|stains?|staining)|not (leaking|wet|actively leaking))\b/i.test(t))return pick('aoc','maint');
+  if(bad)return pick('maint','std');
+  if(AL_SAFE.test(t))return pick('safety','maint');
+  return pick('std','maint')}
+function alRows(t){const L=new Set(uniLabels().map(l=>l.k)),K=alKinds(),out=[];
+  (t.sections||[]).forEach((s,si)=>(s.items||[]).forEach((it,ii)=>(it.comments||[]).forEach((x,ci)=>{const c=cm(x);if(c.label&&L.has(c.label))return;if(!String(c.t||'').trim())return;out.push({si,ii,ci,sec:s.name,item:it.name,t:c.t,g:alGuess(c,K)})})));return out}
+async function autoLabelDlg(){const t=S.tpl;if(!t)return;if(t.locked){toast('This master is locked');return}
+  const L=uniLabels(),rows=alRows(t);if(!rows.length){toast('Every comment in this template already has a label');return}
+  let filt=null,shown=100;const PG=100;
+  const pickHTML=(r,i)=>`<div class="alrow" data-i="${i}"><div class="alt">${esc(r.t)}</div><div class="pflbls alpk">${L.map(l=>`<button type="button" class="lbl${r.g===l.k?' on':''}" style="${styleCSS(l)}" data-al="${esc(l.k)}" aria-pressed="${r.g===l.k}">${esc(l.name)}</button>`).join('')}<button type="button" class="lbl alskip${r.g?'':' on'}" data-al="" aria-pressed="${!r.g}">No label</button></div></div>`;
+  const listHTML=()=>{let h='',last='',n=0;const vis=[];rows.forEach((r,i)=>{if(filt===null||r.f===filt)vis.push(i)});
+    for(const i of vis.slice(0,shown)){const r=rows[i],hd=r.sec+' › '+r.item;if(hd!==last){h+=`<div class="alhd">${esc(hd)}</div>`;last=hd}h+=pickHTML(r,i);n++}
+    if(vis.length>shown)h+=`<button type="button" class="btn small" data-almore>Show ${Math.min(PG,vis.length-shown)} more (${vis.length-shown} not shown yet)</button>`;
+    return h||'<div class="muted">None.</div>'};
+  /* r.f = the suggestion it had when the list opened, so changing a label doesn't make the row jump out of the filter */
+  for(const r of rows)r.f=r.g;
+  const cnt=()=>{const m={};for(const r of rows)m[r.f]=(m[r.f]||0)+1;const ch=(k,nm,st,n)=>`<button type="button" class="lbl alf${filt===k?' on':''}" style="${st}" data-alf="${k===null?'*':esc(k)}" aria-pressed="${filt===k}">${esc(nm)} ${n}</button>`;
+    return ch(null,'All','',rows.length)+L.filter(l=>m[l.k]).map(l=>ch(l.k,l.name,styleCSS(l),m[l.k])).join('')+(m['']?ch('','No label','',m['']):'')};
+  const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog aldlg" role="dialog" aria-modal="true" aria-label="Fill in missing labels"><b style="font-size:18px">Fill in missing labels</b>
+   <div class="muted">${rows.length} comment${rows.length===1?'':'s'} in "${esc(t.name)}" have no label. Comments that already have a label are left alone. Each one shows my suggestion: tap another label to change it, or No label to skip it. Tap a count to look through one label at a time.</div>
+   <div class="alcnt"></div><div class="allist"></div>
+   <div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn primary grow" data-x="1">Apply labels</button></div></div>`;
+  const upd=()=>{const n=rows.filter(r=>r.g).length;o.querySelector('[data-x="1"]').textContent=`Apply ${n} label${n===1?'':'s'}`};
+  const redraw=()=>{o.querySelector('.alcnt').innerHTML=cnt();const li=o.querySelector('.allist');li.innerHTML=listHTML();li.scrollTop=0};
+  document.body.appendChild(o);redraw();upd();
+  return new Promise(res=>{o.addEventListener('click',async e=>{const b=e.target.closest('[data-al]');
+    if(b){const row=b.closest('.alrow'),r=rows[+row.dataset.i];r.g=b.dataset.al;row.querySelectorAll('[data-al]').forEach(x=>{const on=x.dataset.al===r.g;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});upd();return}
+    const f=e.target.closest('[data-alf]');if(f){filt=f.dataset.alf==='*'?null:f.dataset.alf;shown=PG;redraw();return}
+    const m=e.target.closest('[data-almore]');if(m){shown+=PG;const li=o.querySelector('.allist'),y=li.scrollTop;li.innerHTML=listHTML();li.scrollTop=y;return}
+    const x=e.target.closest('[data-x]');if(!x)return;o.remove();if(x.dataset.x!=='1')return res(false);
+    let n=0;for(const r of rows){if(!r.g)continue;const l=L.find(z=>z.k===r.g),list=t.sections[r.si].items[r.ii].comments;if(!l)continue;list[r.ci]=cm(list[r.ci]);Object.assign(list[r.ci],sty(l));list[r.ci].label=l.k;n++}
+    await rerender();toast(`${n} comment${n===1?'':'s'} labeled. Tap Save template to keep it.`);res(true)})})}
 const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,...hlWord(x.hl),bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
 /* Library comments may be plain strings (older) or {t,color,hl,uses} */
 const cm=c=>typeof c==='string'?{t:c,color:'',hl:'',uses:0}:c;
@@ -1845,7 +1903,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.569 test","t":1797553191602};
+const APP_BUILD={"v":"1.577 test","t":1797566965666};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2821,6 +2879,7 @@ function vTplEditSync(){
   ${t.id===RE_TPL?`<div class="banner"><b>Re-inspection settings.</b> Everything here applies to re-inspection reports: tap Report design &amp; layout for colors, layout, pages and order. The overview text is in "Inspection overview page" ({date} becomes the original inspection date). The comments on "Each re-inspected item" are the status choices offered on every item.</div>`:''}
   <div class="card"><label class="f">Template name<input type="text" id="tpl_name" data-tplname value="${esc(t.name)}"></label>
    <button class="btn" data-a="design">Report design &amp; layout (colors, text size, summary, preview)</button>
+   ${(()=>{const n=alCount(t);return n&&!t.locked?`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">${n} comment${n===1?' has':'s have'} no label</span><button class="btn small" data-a="autolbl">Fill in missing labels</button></div>`:''})()}
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Example report with sample data, to check the design (not added to your inspections)</span><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button><button class="btn small" data-a="tsttpl">&#9654; Test inspection</button></div>
    <div class="muted" style="margin-top:4px">Heading styles for the whole template (each section can have its own below)</div>
    <div class="row"><button class="stylebtn grow" data-a="hsedit" data-k="secHead" style="${(()=>{const D=designFrom(t),bg=barOf(D.secHead,D);return hsCSS(D.secHead,bg&&!isLight(bg)?'#fff':'')+(bg?`background:#${bg};`:'')})()}">Aa Section headings &amp; background${isBlankH(designFrom(t).secHead)?' (Blank)':''}</button><button class="stylebtn grow" data-a="hsedit" data-k="itemHead" style="${hsCSS(designFrom(t).itemHead,'')}">Aa Item headings</button></div></div>
@@ -2831,6 +2890,7 @@ function vTplEditSync(){
    <div class="muted">Comments with no label and no color of their own print like this.</div>
    <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Labels</div>
    <div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
+   ${alCount(t)&&!t.locked?`<button class="btn small" data-a="autolbl">Fill in missing labels (${alCount(t)} comment${alCount(t)===1?'':'s'} without one)</button>`:''}
    ${lblRowsHTML()}<div class="muted">These labels are the same in every template. Changes here save right away and show everywhere, also in Report settings.</div></div></div></details>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">Select words, then pick a font, a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
@@ -8243,6 +8303,7 @@ $app.addEventListener('click',async e=>{
   case 'opensched':localSet('opensched',b.dataset.v);await rerender();toast(b.dataset.v==='1'?'The app will open on the Schedule':'The app will open on the Home screen');break;
   case 'calview':localSet('calview',b.dataset.v);if(S.cal){S.cal.mode=b.dataset.v;weekSnap(S.cal)}await rerender();toast('Schedule will start on '+CAL_MODES.find(x=>x[0]===b.dataset.v)[1]);break;
   case 'corder':localSet('cmtorder',b.dataset.v);render();toast(b.dataset.v==='used'?'Most used comments will show first':'Comments will follow your template order');break;
+  case 'autolbl':await autoLabelDlg();break;
   case 'tdefsty':{OPEN.add('tlbl');const r=await styleDialog(S.tpl.defStyle||{},{title:'Default comments style',text:'All ★ default comments in this template use this style.'});if(!r)break;S.tpl.defStyle=r;let n=0;
     for(const sc of S.tpl.sections)for(const it of sc.items){const L=it.comments||[];L.forEach((x,k)=>{L[k]=cm(x);if(L[k].def){Object.assign(L[k],defSty(r));n++}})}
     await rerender();toast(`${n} default comment${n===1?'':'s'} restyled. Tap Save template to keep it.`);break}
