@@ -79,6 +79,8 @@
     X(1, -12, 'ins', 189, 'InspectorPro Insurance', 'E&O monthly');
     X(2, -8, 'supplies', 42.17, 'Home Depot', 'Shoe covers and batteries', { insp: 'ins-a', oop: 'ins-a' });
     X(3, -4, 'equip', 129.99, 'Amazon', 'Moisture meter', { insp: 'ins-b', oop: 'ins-b' });
+    X(5, -10, 'offpay', 2500, 'Payroll', 'Owner salary, December');
+    X(6, -9, 'dist', 1500, 'Owner', 'Owner distribution');
     X(4, -20, 'supplies', 18.5, 'Lowe\'s', 'Outlet tester', { insp: 'ins-b', oop: 'ins-b', reimb: { at: day(-15), method: 'Check' } });
     await new Promise((r, j) => { tx.oncomplete = r; tx.onerror = () => j(tx.error); });
     db.close();
