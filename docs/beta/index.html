@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 19, 2026, 10:14 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 19, 2026, 12:36 PM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1904,7 +1904,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.595 test","t":1797693294048};
+const APP_BUILD={"v":"1.598 test","t":1797701799284};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2434,7 +2434,7 @@ async function vSection(){
      ${(it.picked||[]).length?`<div class="picked">${(()=>{let n=0,m=0;return pkOrder(it).map(p=>{const sb=isSub(it,p),ld=isLead(p),LL=!sb&&!ld&&lastLead(it);if(!sb){n++;m=0}else m++;return {p,sb,ld,LL,num:sb?n+'.'+m:''+n}})})().map(({p,sb,ld,LL,num})=>`<div class="pk${sb?' sub':''}${ld?' lead':''}"><span class="pknum">${sb?'&bull; ':''}${num}</span>
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
        ${S.lbls.length&&(S.pkOpen||{})[p.id]?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
-       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}${S.lbls.length?(()=>{const cl=S.lbls.find(l=>l.k===p.label),op=(S.pkOpen||{})[p.id];return `${cl?`<button type="button" class="pklblcur" style="${styleCSS(cl)}" data-a="pklblx" data-pk="${p.id}" title="Change label">${esc(cl.name)}</button>`:''}<button type="button" class="pkplus" data-a="pklblx" data-pk="${p.id}" aria-expanded="${!!op}" aria-label="${op?'Hide labels':'Show labels'}" title="${op?'Hide labels':cl?'Change label':'Add a label'}">${op?'&minus;':'+'}</button>`})():''}<span class="grow"></span>
+       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}${S.lbls.length?(()=>{const cl=S.lbls.find(l=>l.k===p.label),op=(S.pkOpen||{})[p.id];return `${cl?`<button type="button" class="pklblcur" style="${styleCSS(cl)}" data-a="pklblx" data-pk="${p.id}" title="Change label">${esc(cl.name)}</button>`:''}<button type="button" class="pkplus" data-a="pklblx" data-pk="${p.id}" aria-expanded="${!!op}" aria-label="${op?'Hide labels':'Show labels'}" title="${op?'Hide labels':cl?'Change label':'Add a label'}">${op?'&minus;':'+'}</button>`})():''}<button type="button" class="pkmv pktpl" id="pkt_${p.id}" data-a="pktpl" data-item="${it.id}" data-pk="${p.id}" title="Update the template comment or add this one to the template"${pkShowTpl(it,p)?'':' hidden'}>&#128190; Save to template</button><span class="grow"></span>
        ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
        <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
@@ -6634,6 +6634,33 @@ async function libApply(it,text,fn,add=false){
   inSecs(S.insp.library);
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t);
 }
+/* Save an inspection comment back to the template (Jacob 2026-12-19). pkOrig = the template comment a pick came from.
+   The button shows when the text is not in the template: typed comments, and picks edited by hand (p.ed; fill-in picks only once edited). */
+const pkOrig=(it,p)=>{const L=(it.comments||[]).map(cm);return (p.src&&L.find(c=>c.t===p.src))||L.find(c=>c.t===p.text)||null};
+const pkShowTpl=(it,p)=>!!String(p.text||'').trim()&&!(it.comments||[]).some(c=>cm(c).t===p.text)&&(!p.src||!!p.ed);
+/* mode 'upd' replaces the original's text (keeps its style, label, row, star, use count); 'add' puts a new comment right after the original (or at the end).
+   Updates every copy of the item in this inspection (Bedroom 2…), the inspection's template copy and the saved template. Returns the saved template or null. */
+async function tplSaveCmt(it,p,txt,orig,mode){
+  const base=baseName(secOfItem(it)),ib=itemBase(it),ot=orig&&orig.t;
+  const fix=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const k=ot?list.findIndex(c=>c.t===ot):-1,dup=list.some(c=>c.t===txt);
+    if(mode==='upd'&&k>=0){if(dup)list.splice(k,1);else list[k].t=txt;return}
+    if(dup)return;const n={...(k>=0?list[k]:{}),t:txt,...sty(p),uses:1};delete n.def;
+    if(p.label)n.label=p.label;if(p.mg&&!n.mg)n.mg=p.mg;if(p.lead)n.lead=true;list.splice(k>=0?k+1:list.length,0,n)};
+  const inSecs=secs=>{let hit=false;for(const ts of secs||[])if(ts.name===base||baseName(ts)===base)for(const ti of ts.items||[])if(itemBase(ti)===ib){ti.comments=ti.comments||[];fix(ti.comments);hit=true;
+    if(mode==='upd'&&ti.picked)for(const q of ti.picked)if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt}return hit};
+  inSecs(S.insp.sections);inSecs(S.insp.library);
+  p.text=txt;delete p.src;delete p.ed;
+  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){await DB.put('templates',t);return t}return null}
+function tplSaveDlg(it,p){const orig=pkOrig(it,p);return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<form class="dialog"><b>Save to template: ${esc(itemBase(it))}</b>
+   <label class="f">Comment<textarea rows="4" required style="font-weight:400">${esc(p.text)}</textarea></label>
+   ${orig?`<div class="muted" style="font-size:14px">The template now says:<div class="ctext" style="margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--line);${styleCSS(orig)}">${esc(orig.t)}</div></div>`:''}
+   <div class="muted" style="font-size:13px">Saves to the "${esc(S.insp.templateName||'')}" template, so every new inspection has it.</div>
+   ${orig?`<button type="submit" class="btn primary block" data-m="upd">Update the template comment</button><button type="submit" class="btn block" data-m="add">Add as a new comment (keep both)</button>`:`<button type="submit" class="btn primary block" data-m="add">Add to template</button>`}
+   <button type="button" class="btn block" data-x>Cancel</button></form>`;
+  document.body.appendChild(o);const ta=o.querySelector('textarea');let m='add';o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{m=b.dataset.m});
+  o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};
+  o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const t=ta.value.trim();if(!t)return;o.remove();res({t,m,orig})}})}
 /* Color & highlight picker. Resolves {color,hl,save} or null. */
 function styleDialog(cur,{title='Style: size, bold, underline, color & highlight',saveLabel='',text='',fonts=false,bg=false}={}){return new Promise(res=>{let font=cur.font||'',bgc=cur.bg||'';
   let color=cur.color||'',hl=hlKey(cur.hl),bo=!!cur.b,un=!!cur.u,sz=szKey(cur.sz);const o=document.createElement('div');o.className='overlay';
@@ -8302,6 +8329,9 @@ $app.addEventListener('click',async e=>{
     if(b.dataset.a==='pksep'){const L=it.picked.find(x=>x.id===p.under);delete p.under;it.picked=it.picked.filter(x=>x!==p);const last=L?Math.max(...it.picked.map((x,k)=>x===L||x.under===L.id?k:-1)):-1;it.picked.splice(last+1,0,p);toast('Now its own comment')}
     else{const L=lastLead(it);if(!L)break;p.under=L.id;toast('Added to the list')}
     await saveInsp();await rerender();break}
+  case 'pktpl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
+    const r=await tplSaveDlg(it,p);if(!r)break;const t=await tplSaveCmt(it,p,r.t,r.orig,r.m);await saveInsp();await rerender();
+    toast(t?(r.m==='upd'?'Template comment updated':'Added to the template'):'Saved in this inspection only. The template is locked or was not found.');break}
   case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
     const inLib=(it.comments||[]).some(c=>cm(c).t===p.text);
@@ -8639,7 +8669,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.info&&e.isTrusted){const r=document.getElementById('fo_'+d.info);if(r)r.innerHTML=chipRow(d.info,t.value)}
   if(d.info==='client'&&e.isTrusted){clearTimeout(S.clT);S.clT=setTimeout(()=>clientSugg(t.value),150)}
   if(d.note){findItem(d.note).notes=t.value;saveInspSoon()}
-  else if(d.pk){const [iid,pid]=d.pk.split(':');const p=(findItem(iid).picked||[]).find(x=>x.id===pid);if(p){p.text=t.value;saveInspSoon()}}
+  else if(d.pk){const [iid,pid]=d.pk.split(':');const p=(findItem(iid).picked||[]).find(x=>x.id===pid);if(p){const it=findItem(iid);if(!p.src&&p.text!==t.value&&(it.comments||[]).some(c=>cm(c).t===p.text))p.src=p.text;p.text=t.value;p.ed=1;const tb=document.getElementById('pkt_'+pid);if(tb)tb.hidden=!pkShowTpl(it,p);saveInspSoon()}}
   else if(d.gnotes!==undefined){S.insp.notes=t.value;saveInspSoon()}
   else if(d.info&&S.view==='info'){S.insp.info[d.info]=t.value;saveInspSoon()}
   else if(d.ovt!==undefined){const a=(REP.ovTypes||[])[+d.ovt];if(a){a[d.ovf]=t.value;saveRepSoon()}}
