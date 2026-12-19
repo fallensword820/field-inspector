@@ -1,7 +1,7 @@
 /* Mock view: fills a separate test database with fake people, jobs and prices.
    Runs before the app starts. Add #reset to the page address to start over with fresh fake data. */
 (async () => {
-  const DBN = 'field-inspector-mock', VER = 3, STORES = ['templates', 'inspections', 'photos', 'settings', 'clients', 'realtors', 'jobs'];
+  const DBN = 'field-inspector-mock', VER = 3, STORES = ['templates', 'inspections', 'photos', 'settings', 'clients', 'realtors', 'jobs', 'quotes', 'expenses', 'receipts', 'bin'];
   const reset = location.hash === '#reset';
   let mark = null; try { mark = localStorage.getItem('fim_mockseed'); } catch (e) {}
   if (reset) {
@@ -15,7 +15,7 @@
       q.onupgradeneeded = () => { for (const s of STORES) if (!q.result.objectStoreNames.contains(s)) q.result.createObjectStore(s, { keyPath: 'id' }); };
       q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
     });
-    const tx = db.transaction(['settings', 'clients', 'realtors', 'jobs'], 'readwrite');
+    const tx = db.transaction(['settings', 'clients', 'realtors', 'jobs', 'expenses'], 'readwrite');
     const put = (s, v) => tx.objectStore(s).put(v);
     const pad = n => String(n).padStart(2, '0');
     const day = k => { const d = new Date(); d.setDate(d.getDate() + k); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -74,6 +74,12 @@
     P(byId('job-m12'), 8, '09:00', 'ins-b');
     put('jobs', { id: 'off-m1', kind: 'off', insp: 'ins-b', date: day(3), endDate: day(5), allDay: true, start: '08:00', dur: 240, note: 'Vacation', status: 'booked', createdAt: now });
     put('jobs', { id: 'off-m2', kind: 'off', insp: 'ins-a', date: day(2), allDay: false, start: '13:00', dur: 180, note: 'Doctor', status: 'booked', createdAt: now });
+    /* Expenses: a few typed in, two paid out of pocket by inspectors (one still owed, one paid back) */
+    const X = (id, d, cat, amt, vendor, note, o = {}) => put('expenses', { id: 'exp-m' + id, date: day(d), cat, amt, miles: '', vendor, note, insp: o.insp || '', rep: '', repUntil: '', rcpt: [], oopBy: o.oop || '', reimb: o.reimb || null, by: 'Mock', createdAt: now });
+    X(1, -12, 'ins', 189, 'InspectorPro Insurance', 'E&O monthly');
+    X(2, -8, 'supplies', 42.17, 'Home Depot', 'Shoe covers and batteries', { insp: 'ins-a', oop: 'ins-a' });
+    X(3, -4, 'equip', 129.99, 'Amazon', 'Moisture meter', { insp: 'ins-b', oop: 'ins-b' });
+    X(4, -20, 'supplies', 18.5, 'Lowe\'s', 'Outlet tester', { insp: 'ins-b', oop: 'ins-b', reimb: { at: day(-15), method: 'Check' } });
     await new Promise((r, j) => { tx.oncomplete = r; tx.onerror = () => j(tx.error); });
     db.close();
     try { localStorage.setItem('fim_mockseed', String(now)); localStorage.setItem('fim_myinsp', 'ins-a');
