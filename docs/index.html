@@ -60,6 +60,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
 .hgrp{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--cc,var(--line));border-radius:14px;padding:0 12px 12px;margin:14px 0;overflow:hidden}.hgrp>h2{margin:0 -12px 12px -12px;padding:10px 12px;background:var(--cc,var(--line));color:#fff;font-size:15px;text-transform:none;letter-spacing:0;font-weight:700}.hgrp>details.card{margin-top:10px}
 .card.cbar{padding-top:0;overflow:hidden}.cbar>.cbarh{margin:0 -14px;padding:10px 14px;background:var(--cc);color:#fff;font-size:16px;font-weight:700}.cbar>.row.cbarh b{color:#fff}.cbar>.row.cbarh .pill{border:1px solid #fff8}
+.cbar.ck>.cbarh{cursor:pointer;user-select:none;display:flex;align-items:center;gap:10px;min-height:46px;box-sizing:border-box}.cbar.ck>.cbarh .cbchev{margin-left:auto;font-size:18px;flex:none}
+.cbsum{font-weight:600;font-size:15px;opacity:.95;margin-left:10px}.cbsum:empty{display:none}.cbar.ck>b.cbarh{white-space:nowrap}.cbar.ck>b.cbarh>.cbsum{margin-left:0;flex:1 1 auto;min-width:0;white-space:normal}.cbar.ck.min{padding-bottom:0;gap:0}.cbar.ck.min>:not(.cbarh){display:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grow{flex:1;min-width:0}
@@ -1906,7 +1908,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.605","t":1797710583714};
+const APP_BUILD={"v":"1.609","t":1797728281728};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2774,7 +2776,30 @@ function colorCards(root){if(!CBAR_VIEWS.has(S.view))return;const m=(root||$app)
   if(S.view==='home'){for(const g of m.querySelectorAll('section.hgrp'))g.style.setProperty('--cc',edCol(i++));return}
   for(const c of m.querySelectorAll(':scope > .card, :scope > details.card')){const f=c.firstElementChild;if(!f)continue;
     const h=f.tagName==='B'||f.tagName==='SUMMARY'?f:(f.classList.contains('row')&&f.firstElementChild&&f.firstElementChild.tagName==='B'?f:null);
-    if(!h)continue;c.classList.add('cbar');h.classList.add('cbarh');c.style.setProperty('--cc',edCol(i++))}}
+    if(!h)continue;c.classList.add('cbar');h.classList.add('cbarh');c.style.setProperty('--cc',edCol(i++));if(c.dataset.ck)ckSetup(c,h)}}
+/* Minimize job cards (Jacob 2026-12-20): tap a colored heading to fold the card; the heading then shows the key info (date and time, address, client...).
+   Folded cards are remembered per device (localStorage ckmin). A new booking always opens with every card open. */
+const ckMin=()=>{try{return JSON.parse(localGet('ckmin')||'{}')}catch(e){return {}}};
+function ckSum(k,j){const c=j.client||{},a=j.realtor||{},nm=x=>(x||'').trim();
+  switch(k){
+  case 'when':return [j.date?fmtDate(j.date):'No date',j.start?t12(j.start):'',j.dur?durText(+j.dur):'',jIns(j).map(id=>(inspById(id)||{}).name).filter(Boolean).map(n=>n.split(' ')[0]).join(', ')].filter(Boolean).join(' \u00B7 ');
+  case 'prop':return addrOf(j)||'No address';
+  case 'client':return [nm(c.name)||'No client',nm(c.phone),(j.clients2||[]).length?'+'+j.clients2.length+' more':''].filter(Boolean).join(' \u00B7 ');
+  case 'agent':return nm(a.name)?[nm(a.name),nm(a.company)].filter(Boolean).join(' \u00B7 '):'No agent';
+  case 'svc':{const n=(j.services||[]).length;return n?`${n} service${n===1?'':'s'} \u00B7 ${money(jobTotal(j)+jobTax(j))}`:'No services'}
+  case 'pay':{const st=(j.pay||{}).status||'unpaid';return st==='paid'?'Paid':(st==='partial'?'Part paid':'Unpaid')+(jobDue(j)>0?' \u00B7 '+money(jobDue(j))+' due':'')}
+  case 'insp':return j.agree&&j.agree.at?'Agreement signed':'Agreement not signed'}
+  return ''}
+function ckSetup(c,h,on){const k=c.dataset.ck;if(on===undefined)on=!S.jobNew&&!!ckMin()[k];c.classList.add('ck');c.classList.toggle('min',on);
+  h.setAttribute('role','button');h.tabIndex=0;h.dataset.ckh=k;h.setAttribute('aria-expanded',on?'false':'true');h.title=on?'Tap to open':'Tap to minimize';
+  const t=h.tagName==='B'?h:h.firstElementChild;let sm=t.querySelector('.cbsum');if(!sm){sm=document.createElement('span');sm.className='cbsum';t.appendChild(sm)}
+  let v=h.querySelector('.cbchev');if(!v){v=document.createElement('span');v.className='cbchev';v.setAttribute('aria-hidden','true');h.appendChild(v)}
+  v.textContent=on?'\u25B8':'\u25BE';let x=on?ckSum(k,S.job||{}):'';
+  if(on&&k==='when'){const cl=c.querySelector('#jclash');if(cl&&cl.textContent.trim())x='\u26A0 '+x}
+  sm.textContent=x}
+function ckToggle(h){const c=h.closest('.card');if(!c)return;const k=c.dataset.ck,m=ckMin(),on=!c.classList.contains('min');if(on)m[k]=1;else delete m[k];localSet('ckmin',JSON.stringify(m));ckSetup(c,h,on)}
+$app.addEventListener('click',e=>{const h=e.target.closest('[data-ckh]');if(h&&!e.target.closest('button,a,input,select,label'))ckToggle(h)});
+$app.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-ckh]')){e.preventDefault();ckToggle(e.target)}});
 const edCol=si=>edMode()==='plain'?'#8a96a3':edMode()==='one'?edOne():EDPAL[si%EDPAL.length];
 /* Comment library: one shared library of pre-written comments in groups (settings record 'cmtlib'). It can be locked so it stays as it is.
    Comments are copied into a template item from the template editor ("+ From library"), and the copy in the template can always be changed. */
@@ -4298,7 +4323,7 @@ async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';
     if(j.address&&OFF.mapsKey&&!has(j.travelManual)&&(!has(j.miles)||j.milesFor&&j.milesFor!==addrOf(j))&&navigator.onLine)fillMiles(true)})}
 function insChips(j){return `<div class="f fld"><span>Inspectors <span class="muted" style="font-weight:400">(tap more than one if needed${jIns(j).length>1?'; the first is the lead':''})</span></span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>{const on=jIns(j).includes(x.id),lead=on&&jIns(j).length>1&&jIns(j)[0]===x.id;return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jins" data-id="${x.id}" aria-pressed="${on}" style="${on?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${lead?' · lead':''}</button>`}).join('')}</div>`
      :'<div class="muted">Add your inspectors under More &gt; Company and people so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-insp">Add inspectors</button></div>'}</div>`}
-function accCard(j){return `<div class="card" id="jaccess"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
+function accCard(j){return `<div class="card" id="jaccess" data-ck="access"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
    <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red.</div>
    <div class="seg" role="group" aria-label="Access confirmed by">${ACC.map(([k,l])=>`<button type="button" class="${j.access&&j.access.how===k?'on':''}" data-a="o-acc" data-v="${k}" aria-pressed="${!!(j.access&&j.access.how===k)}">${l}</button>`).join('')}</div>
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
@@ -4312,11 +4337,11 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   ${j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
   ${j.visit?`<label class="card row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-jvisit ${j.visit?'checked':''}> <span><b>Property visit</b><br><span class="muted">For when the client decides what they want on site. Add the services later, then untick this.</span></span></label>`:''}
-  <div class="card"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
+  <div class="card" data-ck="when"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}
    <div id="jclash">${await clashHTML(j,all)}</div></div>
-  <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
+  <div class="card" data-ck="prop"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${j.mins?`About ${durText(j.mins)} drive from the office. `:''}${OFF.mapsKey?'Miles fill in from Google Maps when you enter the address.':'Type the miles, or add a Google Maps key in Office settings to fill them in.'}</div>
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
@@ -4324,24 +4349,24 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <button class="btn" data-a="o-zillow" style="width:100%">Look up on Zillow &#8599;</button>
    <div class="muted">Opens Zillow for this address in a new tab. Copy the year built and square feet into the boxes above. They go into the inspection when you tap Start inspection.</div></div>
   ${accCard(j)}
-  <div class="card"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
+  <div class="card" data-ck="client"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>
    ${j.clientId?`<div class="muted">Saved client. Changes here also update the client's card. <button class="linkbtn" data-a="o-cunlink">Make this a new client instead</button></div>`:''}
    ${xPeopleHTML(j,f,'clients2')}</div>
-  <div class="card"><b>Real estate agent</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
+  <div class="card" data-ck="agent"><b>Real estate agent</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${f('realtor.company','Brokerage','text','optional')}
    ${j.realtorId?`<div class="muted">Saved agent. <button class="linkbtn" data-a="o-runlink">Make this a new agent instead</button></div>`:''}
    ${xPeopleHTML(j,f,'realtors2',true)}
    ${(j.realtor||{}).name?`<label class="row" style="gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jchk="agentCopy" ${agCopyOn(j,j.realtorId&&await DB.get('realtors',j.realtorId))?'checked':''}> Send ${esc(j.realtor.name.split(' ')[0])} a copy of the report</label>`:''}
    ${j.repSent?`<div class="muted">&#9993; Report emailed ${esc(new Date(j.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([j.repSent.to,j.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}</div>
-  <div class="card"><b>Services and price</b>
+  <div class="card" data-ck="svc"><b>Services and price</b>
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(j.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
    ${svcRowsHTML(j)}
    ${await dscJobHTML(j)}
    <div class="grid2">${f('travelManual','Travel fee by hand (blank = from the fee table)','number','auto')}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
    ${bkOf().tax.on||taxRateOf(j)?f('taxRate',`${esc(bkOf().tax.name||'Sales tax')} % on this job (blank = none)`,'number',bkOf().tax.rate||'7'):''}
    <div id="jsum" class="jsum">${jobSumHTML(j)}</div></div>
-  ${can('pay')?`  <div class="card"><b>Payment</b>
+  ${can('pay')?`  <div class="card" data-ck="pay"><b>Payment</b>
    ${billsOf(j).length?`<div class="row" style="gap:8px"><b class="grow">Client's invoice</b><span class="price">${money(billTotal(j,'main'))}</span></div>`:''}
    <div class="seg">${[['unpaid','Unpaid'],['partial','Part paid'],['paid','Paid']].map(([k,l])=>`<button class="${p.status===k?'on':''}" data-a="o-pay" data-v="${k}">${l}</button>`).join('')}</div>
    ${p.status!=='unpaid'?`<div class="seg">${PAYM.map(m=>`<button class="${p.method===m?'on':''}" data-a="o-pm" data-v="${m}">${m}</button>`).join('')}</div>
@@ -4364,8 +4389,8 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
      <label class="row muted" style="gap:8px;align-items:center"><input type="checkbox" data-rin="${b.id}" ${b.inReport?'checked':''}> Put this receipt in the inspection report</label>
      <button class="btn" data-a="o-receipt" data-b="${b.id}">${billIsReceipt(j,b.id)?'Receipt':'Invoice / receipt'}</button></div>`}).join('')}
    <button class="btn" data-a="o-billadd" style="margin-top:6px">+ Separate invoice for someone else</button>
-   <div class="muted">For example a termite inspection the seller pays for. Pick what goes on it; it comes off the client's invoice and gets its own receipt.</div></div>`:`<div class="card"><div class="row" style="gap:8px"><b class="grow">Payment</b>${payPill(j)}</div><div class="muted">Your role can't record payments or open invoices.</div></div>`}
-  <div class="card"><b>Inspection and agreement</b>
+   <div class="muted">For example a termite inspection the seller pays for. Pick what goes on it; it comes off the client's invoice and gets its own receipt.</div></div>`:`<div class="card" data-ck="pay"><div class="row" style="gap:8px"><b class="grow">Payment</b>${payPill(j)}</div><div class="muted">Your role can't record payments or open invoices.</div></div>`}
+  <div class="card" data-ck="insp"><b>Inspection and agreement</b>
    ${(REP.agreements||[]).length&&!(j.agree&&j.agree.at)?`<div class="f fld"><span>Agreement to sign</span>${agChips(agIdsForJob(j),'o-jag')}<div class="muted">${j.agreeIds&&j.agreeIds.length?'Picked by hand. <button type="button" class="linkbtn" data-a="o-jagauto">Pick by service again</button>':'Picked from the services on this job.'}</div></div>`:''}
    <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
    ${!(j.agree&&j.agree.at)&&ESIGN.waiting(j.id)?`<div class="muted"><span class="pill warn">Waiting for signal</span> The agreement emails to ${esc(((j.client||{}).email||'').trim())} by itself when this device has signal.</div>`:''}
@@ -4404,7 +4429,7 @@ async function vPick(all){const j=S.job,par=j.parentId&&await DB.get('jobs',j.pa
   const durs=[15,30,45,60,90];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   return topbar('Radon pickup',j.address||'')+`<main>
   ${j.status==='cancelled'?`<div class="banner">This pickup is cancelled${par&&par.status==='cancelled'?' because the inspection job is cancelled':''}. It is not on Google Calendar.</div>`:''}
-  <div class="card"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
+  <div class="card" data-ck="when"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}<div id="jclash">${await clashHTML(j,all)}</div>
    ${j.auto&&par?'<div class="muted">Moves with the inspection job until you change the date or time here.</div>':''}</div>
@@ -5676,7 +5701,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    ${st==='follow'?`<div class="banner" style="margin-top:6px">No answer yet. <button class="linkbtn" data-a="q-follow" data-id="${q.id}">Send a follow-up email</button></div>`:''}
    ${st==='booked'&&q.jobId?`<button class="btn" data-a="o-job" data-id="${esc(q.jobId)}">Open the job</button>`:''}</div>
   ${fin?'':'<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message</button>'}
-  <div class="card"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
+  <div class="card" data-ck="client"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>${xPeopleHTML(q,f,'clients2')}</div>
   <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
