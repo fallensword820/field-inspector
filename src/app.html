@@ -3432,7 +3432,10 @@ const jobCalc=j=>jobGross(j)-jobDisc(j);
 const jobTotal=j=>has(j.priceManual)?+j.priceManual:jobCalc(j);
 /* Paid so far: the client's invoice plus any separate invoices (a termite inspection billed to the seller) */
 const jobPaid=j=>['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billPaid(j,id),0);
-const jobDue=j=>Math.max(0,Math.round((jobTotal(j)+jobTax(j)-jobPaid(j))*100)/100);
+const jobDue=j=>r2(['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billDue(j,id),0));
+/* Paid more than an invoice's total (Jacob 2026-12-20): shown as overpaid so it can be refunded or moved */
+const billOver=(j,bid)=>Math.max(0,r2(billPaid(j,bid)-billRefund(j,bid)-billTotal(j,bid)));
+const jobOver=j=>r2(['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billOver(j,id),0));
 const payPill=j=>{const p=jobTotal(j)+jobTax(j)>0?jPayState(j):(j.pay||{}).status;if(pastDue(j))return '<span class="pill bad">Past due</span>';return p==='paid'?'<span class="pill ok">Paid</span>':p==='partial'?'<span class="pill warn">Part paid</span>':'<span class="pill bad">Unpaid</span>'};
 const addrOf=j=>[j.address,j.city].filter(Boolean).join(', ');
 const rcptNo=j=>j.invNo||'R-'+String(j.date||'').replace(/-/g,'').slice(2)+'-'+String(j.id).slice(-4).toUpperCase();
@@ -3784,7 +3787,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     this.busy=true;this.changed=false;this.badNew=0;this.part=false;this.qdone=false;this.show();let qok=false;
     try{try{qok=await this.quick()}finally{this.qdone=true}
       if(qok){this.err='';this.show();if(this.changed)this.redraw()}
-      await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();DEV.beat();await CAL.pull();if(pushed)await this.pass();localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
+      await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();DEV.beat();await CAL.pull();if(pushed)await this.pass();try{if(await invDupFix())await this.pass()}catch(e){console.warn('inv no',e)}localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
     catch(e){this.err=isFull(e)?FULLMSG:e.message||String(e);this.part=qok;if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
     finally{this.busy=false;this.show()}
     if(this.badNew)toast(`${this.badNew} office item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`);
@@ -5005,13 +5008,18 @@ async function expRows(A,from,to,all){const rows=[];
     for(const r of rows)if(r.oopBy&&!r.reimb&&isSCorp()&&!r.pend){r.pend=true;r.ded=0}
   if(OFF.mileJobs!==false){const tod=today();for(const j of all||await DB.all('jobs')){if(!isJob(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!has(j.miles)||+j.miles<=0)continue;
     if(A.insp&&!jIns(j).includes(A.insp))continue;const mi=r2(+j.miles*2),rate=mileRate(j.date),amount=r2(mi*rate);
-    rows.push({id:'job:'+j.id,jobId:j.id,auto:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:amount,vendor:addrOf(j),note:'Drive to inspection and back'+((j.services||[]).length?' ('+j.services.map(x=>x.name).filter(Boolean).join(', ')+')':''),insp:jIns(j)[0]||''})}}
+    const pd=isSCorp()&&!bkOf().mileReimb;rows.push({id:'job:'+j.id,jobId:j.id,auto:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:addrOf(j),note:'Drive to inspection and back'+((j.services||[]).length?' ('+j.services.map(x=>x.name).filter(Boolean).join(', ')+')':''),insp:jIns(j)[0]||''})}}
   return rows.sort((a,b)=>b.date.localeCompare(a.date)||(a.auto?1:0)-(b.auto?1:0))}
 /* Income in the dates. Cash basis: money counts on the day it was paid (each invoice's payment date). Accrual: the job's price on the job's date. */
-function payEvents(j){if(j.status==='cancelled'&&!jobPaid(j))return [];return rcptIds(j).flatMap(bid=>payList(j,bid).map(x=>({bid,amt:x.kind==='refund'?-x.amt:x.amt,date:x.date||j.date,method:x.method||''})))}
+function payEvents(j){if(j.status==='cancelled'&&!jobPaid(j))return [];return rcptIds(j).flatMap(bid=>{const tot=billTotal(j,bid),tx=billTax(j,bid);return payList(j,bid).map(x=>{const amt=x.kind==='refund'?-x.amt:x.amt;return {bid,amt,tax:tot>0&&tx?r2(amt*tx/tot):0,date:x.date||j.date,method:x.method||''}})})}
 function incomeRows(A,from,to,pool){const out=[];
-  if((A.basis||'cash')==='cash'){for(const j of pool)for(const p of payEvents(j))if(p.date>=from&&p.date<=to)out.push({j,date:p.date,amt:p.amt})}
-  else for(const j of pool)if(j.status!=='cancelled'&&j.date>=from&&j.date<=to)out.push({j,date:j.date,amt:jobTotal(j)});
+  /* Sales tax collected is owed to the state, not income (Jacob 2026-12-20), so each payment's tax share is left out */
+  if((A.basis||'cash')==='cash'){for(const j of pool)for(const p of payEvents(j))if(p.date>=from&&p.date<=to)out.push({j,date:p.date,amt:r2(p.amt-p.tax)})}
+  /* Accrual: the job's price on its date; refunds come off on their own dates; a cancelled job counts the money kept (cancellation fee) */
+  else for(const j of pool){const ev=payEvents(j),refs=ev.filter(p=>p.amt<0);
+    if(j.status==='cancelled'){const kept=r2(ev.reduce((s,p)=>s+p.amt-p.tax,0));if(kept>0&&j.date>=from&&j.date<=to)out.push({j,date:j.date,amt:kept});continue}
+    if(j.date>=from&&j.date<=to)out.push({j,date:j.date,amt:jobTotal(j)});
+    for(const p of refs)if(p.date>=from&&p.date<=to)out.push({j,date:p.date,amt:r2(p.amt-p.tax)})}
   return out}
 /* oth = income not from a job (incRows): line 1 adds to gross receipts, line 6 is other income. gi = gross income (line 7). */
 function schedC(inc,ex,oth=[]){const L=new Map(),T=TF();for(const e of ex){const ln=expLn(e.cat);if(!ln||!e.ded)continue;L.set(ln,r2((L.get(ln)||0)+e.ded))}
@@ -5061,7 +5069,7 @@ const billRefund=(j,bid)=>payExtra(billPay(j,bid),'refund');
 const jobRefund=j=>r2(rcptIds(j).reduce((s,id)=>s+billRefund(j,id),0));
 /* Every payment and refund on one invoice, oldest first */
 function payList(j,bid){const p=billPay(j,bid),out=[],base=billPaid0(j,bid);
-  if(base>0)out.push({kind:'pay',amt:base,date:p.date||'',method:p.method||'',note:p.note||'',first:true});
+  if(base>0)out.push({kind:'pay',amt:base,date:p.date||(p.at?ymd(new Date(p.at)):j.date&&j.date<=today()?j.date:j.updatedAt?ymd(new Date(j.updatedAt)):today()),method:p.method||'',note:p.note||'',first:true});
   for(const [i,x] of payMore(p).entries())if(+x.amt>0)out.push({...x,kind:x.kind||'pay',amt:r2(x.amt),i});
   return out.sort((a,b)=>(a.date||'').localeCompare(b.date||''))}
 const payLbl=x=>`${x.kind==='refund'?'Refunded':'Paid'}${x.method?(x.kind==='refund'?' by ':' by ')+x.method:''}${x.date?' on '+fmtDate(x.date):''}${x.note?' · '+x.note:''}`;
@@ -5078,6 +5086,12 @@ const daysLate=j=>Math.max(0,Math.round((parseYmd(today())-parseYmd(jDueDate(j))
 const meId=()=>localGet('mestaff')&&(OFF.staff||[]).some(x=>x.id===localGet('mestaff'))?localGet('mestaff'):(localGet('myinsp')||'');
 const pfxOf=id=>{const B=bkOf(),x=people().find(p=>p.id===id);return String((B.invPfx||{})[id]||(x&&x.name||'').trim().charAt(0)||'A').toUpperCase().replace(/[^A-Z0-9]/g,'')||'A'};
 function nextInvNo(all,pfx){let n=(+bkOf().invStart||1001)-1;const re=new RegExp('^'+pfx+'(\\d+)$');for(const j of all){const m=re.exec(j.invNo||'');if(m)n=Math.max(n,+m[1])}return pfx+(n+1)}
+/* Two devices of one person booking while offline can hand out the same number. After a sync the later one gets the next free number;
+   the old number is kept in j.invOld (Jacob 2026-12-20). */
+async function invDupFix(){const all=await DB.all('jobs'),by=new Map();for(const j of all)if(j.invNo){const a=by.get(j.invNo)||[];a.push(j);by.set(j.invNo,a)}
+  let n=0;for(const [no,a] of by){if(a.length<2)continue;a.sort((x,y)=>(x.invAt||x.createdAt||0)-(y.invAt||y.createdAt||0)||String(x.id).localeCompare(String(y.id)));
+    const pfx=(/^([A-Z0-9]*?)\d+$/.exec(no)||[])[1]||'A';for(const j of a.slice(1)){j.invOld=[...(j.invOld||[]),no];j.invNo=nextInvNo(all,pfx);j.invAt=Date.now();j.updatedAt=Date.now();await putO('jobs',j);n++}}
+  if(n)toast(`${n} invoice number${n===1?' was':'s were'} used on two devices while offline and ${n===1?'was':'were'} given a new number.`);return n}
 async function giveInvNo(j){const st=bkStart();if(j.invNo||!isJob(j)||j.hold||j.kind==='quote'||(!S.jobNew&&(j.createdAt||0)<st))return;j.invNo=nextInvNo(await DB.all('jobs'),pfxOf(meId()));j.invAt=Date.now()}
 const nextBillNo=j=>Math.max(1,...billsOf(j).map((b,i)=>+b.no||i+2),...(j.voidBills||[]).map(b=>+b.no||0))+1;
 /* Contractors (1099-NEC). Payments by card or PayPal are left out: the card company reports those on a 1099-K. */
@@ -5096,7 +5110,7 @@ function bkInvoices(jobs,from,to){const out=[];for(const j of jobs){if(!isJob(j)
     const paid=billPaid(j,bid),ref=billRefund(j,bid),due=billDue(j,bid);
     out.push({j,bid,no:billNo(j,bid),date:j.date,dueDate:jDueDate(j),to:billTo(j,bid).name||'',kind:bid==='main'?'Client':billToLbl(billsOf(j).find(b=>b.id===bid)),
       sub:r2(tot-billTax(j,bid)),tax:billTax(j,bid),tot,paid,ref,due:vj?0:due,
-      st:j.void?'Void':vj?(paid?'Cancelled (paid)':'Cancelled'):due<=0?'Paid':today()>jDueDate(j)?'Past due':paid?'Part paid':'Unpaid'})}
+      over:billOver(j,bid),st:j.void?'Void':vj?(paid?'Cancelled (paid)':'Cancelled'):billOver(j,bid)>0?'Overpaid':due<=0?'Paid':today()>jDueDate(j)?'Past due':paid?'Part paid':'Unpaid'})}
   for(const b of j.voidBills||[])out.push({j,bid:b.id,no:(j.invNo||rcptNo(j))+'-'+b.no,date:j.date,dueDate:'',to:(b.to||{}).name||'',kind:billToLbl(b),sub:b.total||0,tax:0,tot:b.total||0,paid:0,ref:0,due:0,st:'Void',voidAt:b.voidAt,voidBy:b.voidBy})}
   return out.sort((a,b)=>a.date.localeCompare(b.date)||String(a.no).localeCompare(String(b.no)))}
 /* 1099 totals for a year */
@@ -5146,7 +5160,7 @@ async function bkPackage(y){const from=y+'-01-01',to=y+'-12-31',all=await DB.all
   files.unshift({name:'READ ME.txt',data:`${REP.company||'Field Inspector'}: records for ${y}\r\nMade ${new Date().toLocaleString()} by Field Inspector.\r\n\r\n1 Tax summary: ${T.name} lines, cash basis (income counts on the day it was paid).${T.sc?' Owner pay and distributions are listed under it.':''}\r\n2 Every payment and refund, with its invoice number.\r\n3 Income by month and inspector.\r\n4 Every invoice dated ${y}, voided ones included (numbers are never reused).\r\n5 Invoices still unpaid.\r\n6 Expenses by ${T.short} line; receipt photos are in the Receipts folder.${T.sc?' Expenses an owner or employee paid personally count once the business paid them back (accountable plan).':''}\r\n7 Mileage log: date, start, destination, purpose and miles.\r\n8 Contractors paid, and who needs a 1099-NEC.\r\n${files.some(f=>f.name.startsWith('9'))?'9 Sales tax collected by month.\r\n':''}${oth.length?`10 Income not from inspection jobs (${T.short} line ${T.gross} or ${T.oth}).\r\n`:''}\r\nTotals: income $${n2(C.gi)}, ${T.sc?'deductions':'expenses'} $${n2(C.tot)}, net $${n2(C.net)}, ${mi} business miles, ${rn} receipt photos.\r\nThe spreadsheets open in Excel or Google Sheets and import into QuickBooks.\r\nKeep this file for at least 7 years.\r\nNot tax advice; your tax preparer decides how each item is reported.\r\n`});
   await saveBlob(`${y} records for the accountant.zip`,makeZip(files),'application/zip');localSet('bkpkg',JSON.stringify({...JSON.parse(localGet('bkpkg')||'{}'),[y]:Date.now()}))}
 /* Add a payment or refund */
-function payDlg(kind,amt){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+function payDlg(kind,amt,max){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:400px;text-align:left"><b>${kind==='refund'?'Record a refund':'Record another payment'}</b>
    ${kind==='refund'?'<div class="muted">Money you gave back. It comes off your income on the day you refunded it. The invoice is not owed again.</div>':''}
    <div class="grid2"><label class="f">Amount ($)<input type="number" inputmode="decimal" step="0.01" min="0" name="a" value="${amt>0?r2(amt):''}" required></label><label class="f">Date<input type="date" name="d" value="${today()}" required></label></div>
@@ -5154,10 +5168,10 @@ function payDlg(kind,amt){return new Promise(res=>{const o=document.createElemen
    <label class="f">Note (check or transaction number, reason)<input type="text" name="n" placeholder="optional"></label>
    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn grow primary">Save</button></div></form>`;
   document.body.appendChild(o);const F=o.querySelector('form');setTimeout(()=>F.elements.a.focus(),50);o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};
-  F.onsubmit=ev=>{ev.preventDefault();if(!(+F.elements.a.value>0))return;o.remove();res({id:'pm-'+uid(),kind,amt:r2(F.elements.a.value),date:F.elements.d.value||today(),method:F.elements.m.value,note:F.elements.n.value.trim(),by:WHO(),at:Date.now()})}})}
+  F.onsubmit=ev=>{ev.preventDefault();if(!(+F.elements.a.value>0))return;if(max!=null&&+F.elements.a.value>r2(max)+.004){toast(`A refund can't be more than what was paid (${money(max)}).`);return}o.remove();res({id:'pm-'+uid(),kind,amt:r2(F.elements.a.value),date:F.elements.d.value||today(),method:F.elements.m.value,note:F.elements.n.value.trim(),by:WHO(),at:Date.now()})}})}
 /* The payment list and buttons under an invoice in the job editor */
-function payMoreHTML(j,bid){const p=billPay(j,bid),M=payMore(p),due=billDue(j,bid);
-  return `${M.length?`<div class="list" style="margin:6px 0">${M.map((x,i)=>`<div class="li" style="cursor:default"><span class="grow">${esc(payLbl({...x,kind:x.kind||'pay'}))}</span><b class="${x.kind==='refund'?'neg':''}">${x.kind==='refund'?'-':''}${money(x.amt)}</b><button type="button" class="mini" data-a="o-pmdel" data-b="${bid}" data-i="${i}" aria-label="Remove this entry" style="color:var(--bad)">&times;</button></div>`).join('')}</div>`:''}
+function payMoreHTML(j,bid){const p=billPay(j,bid),M=payMore(p),due=billDue(j,bid),ov=billOver(j,bid);
+  return `${ov>0?`<div class="anwarn">Overpaid by ${money(ov)}. Record a refund, or if it was meant for another invoice on this job, lower this payment and add it there.</div>`:''}${M.length?`<div class="list" style="margin:6px 0">${M.map((x,i)=>`<div class="li" style="cursor:default"><span class="grow">${esc(payLbl({...x,kind:x.kind||'pay'}))}</span><b class="${x.kind==='refund'?'neg':''}">${x.kind==='refund'?'-':''}${money(x.amt)}</b><button type="button" class="mini" data-a="o-pmdel" data-b="${bid}" data-i="${i}" aria-label="Remove this entry" style="color:var(--bad)">&times;</button></div>`).join('')}</div>`:''}
    <div class="row" style="flex-wrap:wrap">${due>0?`<button type="button" class="btn grow" data-a="o-pmore" data-b="${bid}" data-k="pay">+ Another payment</button>`:''}${billPaid(j,bid)>billRefund(j,bid)?`<button type="button" class="btn grow" data-a="o-pmore" data-b="${bid}" data-k="refund">Record a refund</button>`:''}</div>`}
 /* Contractor card */
 function contDlg(c0){return new Promise(res=>{const c=c0?{...c0}:{id:'ct-'+uid(),name:'',biz:'',addr:'',email:'',phone:'',w9:false,w9At:'',tinType:'',tin4:'',note:''},o=document.createElement('div');o.className='overlay';
@@ -5586,6 +5600,7 @@ function bkFormCard(y,ex,ed){const T=TF(),S=scorpSums(ex);
    <ul class="muted" style="margin:6px 0 0 18px;padding:0;line-height:1.5"><li><b>Paying people back</b> (accountable plan): keep the receipt, turn it in within about 60 days, pay back the exact amount. It is not income to them, and it counts as a business expense on the day it is paid back.</li>
     <li><b>Owner pay</b>: record payroll paid to an owner as Officer pay. Money an owner just takes out is an Owner distribution.</li>
     <li><b>Miles in a personal car</b>: pay them back at the IRS rate per mile, as an out-of-pocket expense.</li>
+    <li><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-bkmile ${bkOf().mileReimb?'checked':''} ${ed?'':'disabled'} style="width:auto;flex:none"><span>The business pays us back for miles driven to jobs. Until this is ticked, job miles are listed but not counted as a business expense${S.pend?' ('+money(S.pend)+' paid personally and not paid back is left out this year)':''}.</span></label></li>
     <li><b>Home office</b>: an S corp can pay an owner back for a home office under the same plan. Your accountant figures the amount.</li></ul>`
    :'<div class="muted">Expense categories and the tax summary follow Schedule C. Owner pay and distributions aren\'t expenses on Schedule C.</div>'}</div>`}
 async function bkExpCard(y,from,to,all,ed){const ex=await expRows({},from,to,all),own=ex.filter(e=>!e.auto),tot=r2(ex.reduce((t,e)=>t+e.ded,0)),noR=own.filter(e=>!['mile','offpay','dist'].includes(e.cat)&&!(e.rcpt||[]).length);
@@ -5827,6 +5842,7 @@ $app.addEventListener('change',async e=>{const t=e.target;if(t.dataset.qr!==unde
 $app.addEventListener('change',async e=>{const t=e.target;if(S.view!=='books')return;
   if(t.dataset.bky!==undefined){S.bkY=+t.value;await rerender();return}
   if(!can('office'))return;const B=bkOf();
+  if(t.dataset.bkmile!==undefined){B.mileReimb=t.checked;bkSave(B);await saveOff();toast(t.checked?'Job miles now count as a business expense':'Job miles left out until paid back');await rerender()}
   if(t.dataset.bkform!==undefined){B.form=t.value;bkSave(B);await saveOff();toast(t.value==='scorp'?'Using Form 1120-S (S corp)':'Using Schedule C');await rerender()}
   if(t.dataset.bk!==undefined){B[t.dataset.bk]=t.value===''?BK0[t.dataset.bk]:+t.value;bkSave(B);await saveOff();toast('Saved');await rerender()}
   if(t.dataset.bkpfx!==undefined){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);B.invPfx={...(B.invPfx||{}),[t.dataset.bkpfx]:v};if(!v)delete B.invPfx[t.dataset.bkpfx];bkSave(B);await saveOff();toast('Saved');await rerender()}
@@ -6078,7 +6094,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-pay':{const p=j.pay=j.pay||{};p.status=b.dataset.v;if(p.status==='paid'){if(!has(p.amount))p.amount=billTotal(j,'main');if(!p.date)p.date=today()}if(p.status==='unpaid'){p.amount='';p.date=''}if(p.status==='partial'&&!p.date)p.date=today();S.jobDirty=true;await rerender();break}
   case 'o-pm':j.pay.method=b.dataset.v;S.jobDirty=true;await rerender();break;
   case 'o-pmore':{const bid=b.dataset.b,k=b.dataset.k,p=bid==='main'?(j.pay=j.pay||{}):((billsOf(j).find(x=>x.id===bid)||{}).pay);if(!p)break;
-    const x=await payDlg(k,k==='refund'?billPaid(j,bid)-billRefund(j,bid):billDue(j,bid));if(!x)break;(p.more=payMore(p).slice()).push(x);S.jobDirty=true;await rerender();toast(k==='refund'?'Refund recorded. Tap Save.':'Payment recorded. Tap Save.');break}
+    const rmax=r2(billPaid(j,bid)-billRefund(j,bid));if(k==='refund'&&rmax<=0){toast('Nothing paid on this invoice to refund.');break}const x=await payDlg(k,k==='refund'?Math.min(rmax,billOver(j,bid)||rmax):billDue(j,bid),k==='refund'?rmax:null);if(!x)break;(p.more=payMore(p).slice()).push(x);S.jobDirty=true;await rerender();toast(k==='refund'?'Refund recorded. Tap Save.':'Payment recorded. Tap Save.');break}
   case 'o-pmdel':{const bid=b.dataset.b,p=billPay(j,bid),i=+b.dataset.i;if(!payMore(p)[i]||!(await ask('Remove this entry?','Remove')))break;p.more=payMore(p).filter((_,k)=>k!==i);S.jobDirty=true;await rerender();break}
   case 'o-miles':await fillMiles(false);break;
   case 'o-paste':await pasteDlg();break;
