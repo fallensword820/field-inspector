@@ -5235,14 +5235,13 @@ async function vBooks(){const ty=+today().slice(0,4),y=S.bkY||(+today().slice(5,
   const kpi=(l,v,s='',cls='')=>`<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
   const ro=ed?'':'disabled',oth=await incRows({},from,to),edx=can('expenses'),exC=await bkExpCard(y,from,to,all,edx),exAll=await expRows({},from,to,all),formC=bkFormCard(y,exAll,ed),payC=await bkPayrollCard(y,from,to,can('office'));
   return oTop('Bookkeeping and taxes')+`<main>
-  <div class="card"><label class="f">Tax year<select data-bky>${[ty,ty-1,ty-2,ty-3,ty-4,ty-5,ty-6,ty-7].map(x=>`<option ${x===y?'selected':''}>${x}</option>`).join('')}</select></label></div>
+  ${exC}
   <div class="kpis">${kpi('Payments received',money(Math.round(pays.reduce((s,x)=>s+x.amt,0))),`${pays.length} payment${pays.length===1?'':'s'} in ${y}`)}${kpi('Refunds',money(Math.round(-refs.reduce((s,x)=>s+x.amt,0))),`${refs.length} refund${refs.length===1?'':'s'}`)}
    ${kpi('Still owed',money(Math.round(owed.reduce((s,j)=>s+jobDue(j),0))),`${owed.length} job${owed.length===1?'':'s'}, all years`)}${kpi('Past due',money(Math.round(owed.filter(pastDue).reduce((s,j)=>s+jobDue(j),0))),`${owed.filter(pastDue).length} job${owed.filter(pastDue).length===1?'':'s'}`,owed.some(pastDue)?'neg':'')}${kpi('Income not from jobs',money(Math.round(oth.reduce((s,e)=>s+e.amt,0))),`${oth.length} item${oth.length===1?'':'s'} in ${y}`)}</div>
   <div class="card"><b>Unpaid and past due</b><div class="muted">Every job with money still owed, oldest first. A job is past due ${B.payDays?B.payDays+' days after':'the day after'} the inspection.</div>
    <table class="pltab"><tbody>${age.map(([l,f])=>{const L=owed.filter(f);return `<tr><td>${l}</td><td>${L.length}</td><td>${money(L.reduce((s,j)=>s+jobDue(j),0))}</td></tr>`}).join('')}</tbody></table>
    <div class="list" style="margin-top:6px">${owed.slice(0,40).map(j=>`<button class="li" data-a="o-job" data-id="${esc(j.id)}"><span class="grow"><b>${esc(rcptNo(j))}</b> · ${esc(fmtDate(j.date))} · ${esc(j.address||'')}<br><span class="muted">${esc((j.client||{}).name||'')}${pastDue(j)?` · ${daysLate(j)} day${daysLate(j)===1?'':'s'} late`:` · due ${esc(fmtDate(jDueDate(j)))}`}</span></span><b>${money(jobDue(j))}</b>${pastDue(j)?'<span class="pill bad">Past due</span>':''}</button>`).join('')||'<div class="empty">Nothing owed. Nice.</div>'}</div>
    <label class="f">When is an invoice due?<select data-bk="payDays" ${ro}>${[[0,'On the day of the inspection'],[7,'7 days after'],[15,'15 days after'],[30,'30 days after']].map(([k,l])=>`<option value="${k}" ${+B.payDays===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
-  ${exC}
   ${payC}
   ${bkIncomeCards(y,oth,edx)}
   <h3 class="bkhd" style="margin:22px 4px 4px">End of year and setup</h3>
@@ -5265,6 +5264,7 @@ async function vBooks(){const ty=+today().slice(0,4),y=S.bkY||(+today().slice(5,
    <div class="muted">Collected in ${y}: <b>${money(taxIn)}</b>${taxIn?'. It is money you owe the state, so it is listed on its own in the package.':''}</div></div>
   <div class="card"><b>Keeping records</b><div class="muted">The IRS can ask for records for 3 years, and longer in some cases, so keep them for at least 7. This app never deletes jobs, payments or expenses by itself. Your records here go back to ${esc(oldest||String(ty))}.</div>
    <ul class="muted" style="margin:6px 0 0 18px;padding:0"><li>Each January, download last year's package above and save it on the office PC (and its backup).</li><li>Keep the paper W-9s, bank statements and any receipts not photographed.</li><li>Jobs with invoice numbers are voided, not deleted.</li></ul></div>
+  <div class="card"><label class="f">Tax year<select data-bky>${[ty,ty-1,ty-2,ty-3,ty-4,ty-5,ty-6,ty-7].map(x=>`<option ${x===y?'selected':''}>${x}</option>`).join('')}</select></label></div>
   </main>`}
 /* ---------- Statement import and other income (Jacob 2026-12-17) ----------
    Bank, credit card or Amazon order lists (CSV, or the OFX/QFX "Quicken" download) are read on the device and each line is
