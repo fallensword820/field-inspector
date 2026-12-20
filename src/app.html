@@ -5173,6 +5173,42 @@ function payDlg(kind,amt,max){return new Promise(res=>{const o=document.createEl
 function payMoreHTML(j,bid){const p=billPay(j,bid),M=payMore(p),due=billDue(j,bid),ov=billOver(j,bid);
   return `${ov>0?`<div class="anwarn">Overpaid by ${money(ov)}. Record a refund, or if it was meant for another invoice on this job, lower this payment and add it there.</div>`:''}${M.length?`<div class="list" style="margin:6px 0">${M.map((x,i)=>`<div class="li" style="cursor:default"><span class="grow">${esc(payLbl({...x,kind:x.kind||'pay'}))}</span><b class="${x.kind==='refund'?'neg':''}">${x.kind==='refund'?'-':''}${money(x.amt)}</b><button type="button" class="mini" data-a="o-pmdel" data-b="${bid}" data-i="${i}" aria-label="Remove this entry" style="color:var(--bad)">&times;</button></div>`).join('')}</div>`:''}
    <div class="row" style="flex-wrap:wrap">${due>0?`<button type="button" class="btn grow" data-a="o-pmore" data-b="${bid}" data-k="pay">+ Another payment</button>`:''}${billPaid(j,bid)>billRefund(j,bid)?`<button type="button" class="btn grow" data-a="o-pmore" data-b="${bid}" data-k="refund">Record a refund</button>`:''}</div>`}
+/* ---------- W-2 payroll (Jacob 2026-12-20) ----------
+   Records what the payroll service (Gusto, QuickBooks Payroll, ADP, a bookkeeper) already paid; the app does not figure withholding
+   or file payroll taxes. Each payday is saved as expenses so the tax summary, P&L and year-end package pick it up with no extra code:
+   gross pay -> 'wages' (or 'offpay' for an owner, 1120-S line 7) and the business's own payroll taxes -> 'tax' (line 12).
+   Both records carry pr {run, emp, name, gross, wh, net, er, owner}; wh/net are for the per-person W-2 check only. */
+const prRuns=ex=>{const m=new Map();for(const e of ex)if(e.pr&&e.pr.run){const r=m.get(e.pr.run)||{...e.pr,date:e.date,ids:[]};r.ids.push(e.id);m.set(e.pr.run,r)}return [...m.values()].sort((a,b)=>b.date.localeCompare(a.date))};
+async function bkPayrollCard(y,from,to,ed){const runs=prRuns((await DB.all('expenses')).filter(e=>e.date>=from&&e.date<=to)),by=new Map();
+  for(const r of runs){const k=r.emp||r.name;const g=by.get(k)||{name:r.name,owner:r.owner,gross:0,wh:0,er:0,n:0};g.gross=r2(g.gross+(+r.gross||0));g.wh=r2(g.wh+(+r.wh||0));g.er=r2(g.er+(+r.er||0));g.n++;by.set(k,g)}
+  const G=[...by.values()],tg=r2(G.reduce((s,g)=>s+g.gross,0)),te=r2(G.reduce((s,g)=>s+g.er,0));
+  return `<div class="card"><div class="row" style="align-items:center"><b class="grow">Employee pay (W-2)</b><b>${money(Math.round(tg+te))}</b></div>
+   <div class="muted">Copy each payday from your payroll service's report. The service figures the withholding, pays the payroll taxes and sends the W-2s; this keeps your books and tax summary matching it.</div>
+   ${G.length?`<div style="overflow-x:auto"><table class="pltab"><tbody><tr><th style="text-align:left">${y}</th><th>Gross</th><th>Withheld</th><th>Employer tax</th></tr>${G.map(g=>`<tr><td>${esc(g.name||'Employee')}${g.owner?' <span class="muted">(owner)</span>':''}</td><td>${money(Math.round(g.gross))}</td><td>${money(Math.round(g.wh))}</td><td>${money(Math.round(g.er))}</td></tr>`).join('')}</tbody></table></div>
+   <div class="muted">Gross pay should match box 1 of each W-2 (before pre-tax benefits). Employer tax = the business's share of Social Security and Medicare plus unemployment.</div>
+   <div class="list" style="margin-top:6px">${runs.slice(0,12).map(r=>`<button class="li" data-a="o-prun" data-id="${esc(r.run)}"><span class="grow">${esc(fmtDate(r.date))} · ${esc(r.name||'Employee')}</span><b>${money(+r.gross||0)}</b></button>`).join('')}</div>`:'<div class="muted" style="margin-top:6px">No paydays recorded for '+y+'.</div>'}
+   ${ed?'<button class="btn" data-a="o-prun" style="margin-top:6px">+ Record a payday</button>':''}</div>`}
+async function prDlg(run){const ex=run?(await DB.all('expenses')).filter(e=>e.pr&&e.pr.run===run):[],r0=ex[0]?{...ex[0].pr,date:ex[0].date}:{run:'pr-'+uid(),date:today(),emp:'',name:'',gross:'',wh:'',net:'',er:'',owner:false};
+  const P=people();return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="width:calc(100vw - 24px);box-sizing:border-box;max-width:440px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${run?'Change payday':'Record a payday'}</b>
+   <div class="muted">Numbers from your payroll service's report for this payday.</div>
+   <div class="grid2"><label class="f">Payday<input type="date" name="d" value="${esc(r0.date)}" required></label><label class="f">Employee<select name="p">${P.map(x=>`<option value="${esc(x.id)}" ${x.id===r0.emp?'selected':''}>${esc(x.name)}</option>`).join('')}<option value="" ${r0.emp?'':'selected'}>Someone else</option></select></label></div>
+   <label class="f">Name (if someone else)<input type="text" name="n" value="${esc(r0.emp?'':r0.name||'')}"></label>
+   <label style="display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:600"><input type="checkbox" name="o" ${r0.owner?'checked':''} style="width:auto;flex:none"><span>This person is an owner (officer pay)</span></label>
+   <div class="grid2"><label class="f">Gross pay ($)<input type="number" inputmode="decimal" step="0.01" name="g" value="${esc(r0.gross)}" required></label><label class="f">Withheld from check ($)<input type="number" inputmode="decimal" step="0.01" name="w" value="${esc(r0.wh)}" placeholder="all taxes taken out"></label></div>
+   <div class="grid2"><label class="f">Net pay ($)<input type="number" inputmode="decimal" step="0.01" name="t" value="${esc(r0.net)}" placeholder="optional"></label><label class="f">Business payroll taxes ($)<input type="number" inputmode="decimal" step="0.01" name="e" value="${esc(r0.er)}" placeholder="employer share"></label></div>
+   <div class="row">${run?'<button type="button" class="btn danger" data-x="del">Delete</button>':''}<button type="button" class="btn grow" data-x="no">Cancel</button><button class="btn grow primary">Save</button></div></form>`;
+  document.body.appendChild(o);const F=o.querySelector('form');
+  o.addEventListener('click',async ev=>{const b=ev.target.closest('[data-x]');if(!b)return;o.remove();
+    if(b.dataset.x==='del'){if(await ask('Delete this payday?','Delete')){for(const e of ex)await delO('expenses',e.id);toast('Payday deleted');res('del')}else res(null)}else res(null)});
+  F.onsubmit=async ev=>{ev.preventDefault();const g=r2(F.elements.g.value);if(!(g>0))return;const w=r2(F.elements.w.value),t=has(F.elements.t.value)?r2(F.elements.t.value):'',er=r2(F.elements.e.value);
+    if(w>g){toast("Withheld can't be more than gross pay.");return}if(t!==''&&Math.abs(r2(g-w)-t)>.01&&!(await ask(`Gross ${money(g)} minus withheld ${money(w)} is ${money(r2(g-w))}, not ${money(t)}. Save anyway?`,'Save')))return;
+    const emp=F.elements.p.value,nm=emp?((P.find(x=>x.id===emp)||{}).name||''):F.elements.n.value.trim(),own=F.elements.o.checked,d=F.elements.d.value||today();
+    const pr={run:r0.run,emp,name:nm,gross:g,wh:w,net:t,er,owner:own},old=new Map(ex.map(e=>[e.pr.part,e]));o.remove();
+    const mk=(part,cat,amt,vendor)=>({...(old.get(part)||{}),id:(old.get(part)||{}).id||'exp-'+uid(),date:d,cat,amt,vendor,note:part==='wage'?'W-2 pay':'Employer payroll taxes',pr:{...pr,part},updatedAt:Date.now()});
+    await putO('expenses',mk('wage',own?'offpay':'wages',g,nm||'Employee'));
+    if(er>0)await putO('expenses',mk('er','tax',er,'Payroll taxes'));else if(old.get('er'))await delO('expenses',old.get('er').id);
+    toast('Payday saved');res('ok')}})}
 /* Contractor card */
 function contDlg(c0){return new Promise(res=>{const c=c0?{...c0}:{id:'ct-'+uid(),name:'',biz:'',addr:'',email:'',phone:'',w9:false,w9At:'',tinType:'',tin4:'',note:''},o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${c0?'Change contractor':'Add a contractor'}</b>
@@ -5197,29 +5233,32 @@ async function vBooks(){const ty=+today().slice(0,4),y=S.bkY||(+today().slice(5,
   const N=await bk1099(y),min=nec1099Min(y),need=N.filter(g=>g.nec>=min),taxIn=r2(ev.reduce((s,x)=>s+x.tax,0)),pk=JSON.parse(localGet('bkpkg')||'{}');
   const recs=[...all.map(j=>j.date),...(await DB.all('expenses')).map(e=>e.date)].filter(Boolean).sort(),oldest=recs[0]?recs[0].slice(0,4):'';
   const kpi=(l,v,s='',cls='')=>`<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
-  const ro=ed?'':'disabled',oth=await incRows({},from,to),edx=can('expenses'),exC=await bkExpCard(y,from,to,all,edx);
+  const ro=ed?'':'disabled',oth=await incRows({},from,to),edx=can('expenses'),exC=await bkExpCard(y,from,to,all,edx),exAll=await expRows({},from,to,all),formC=bkFormCard(y,exAll,ed),payC=await bkPayrollCard(y,from,to,can('office'));
   return oTop('Bookkeeping and taxes')+`<main>
   <div class="card"><label class="f">Tax year<select data-bky>${[ty,ty-1,ty-2,ty-3,ty-4,ty-5,ty-6,ty-7].map(x=>`<option ${x===y?'selected':''}>${x}</option>`).join('')}</select></label></div>
-  <div class="card" style="border-left:5px solid var(--accent,#16324f)"><b>Year-end package for your accountant</b>
-   <div class="muted">One .zip file with everything for ${y}: tax summary, every payment and refund, income by month and inspector, every invoice (voided ones too), unpaid invoices, expenses with their receipt photos, the mileage log, 1099 contractors${taxIn?' and sales tax':''}. The spreadsheets open in Excel and import into QuickBooks.</div>
-   <button class="btn primary block" data-a="o-bkpkg" style="margin-top:8px">&#11015; Download ${y} package</button>
-   <div class="muted">${pk[y]?'Last saved '+esc(new Date(pk[y]).toLocaleDateString())+' on this device.':'Not saved yet on this device.'} Save a copy on the office PC each year.</div></div>
   <div class="kpis">${kpi('Payments received',money(Math.round(pays.reduce((s,x)=>s+x.amt,0))),`${pays.length} payment${pays.length===1?'':'s'} in ${y}`)}${kpi('Refunds',money(Math.round(-refs.reduce((s,x)=>s+x.amt,0))),`${refs.length} refund${refs.length===1?'':'s'}`)}
    ${kpi('Still owed',money(Math.round(owed.reduce((s,j)=>s+jobDue(j),0))),`${owed.length} job${owed.length===1?'':'s'}, all years`)}${kpi('Past due',money(Math.round(owed.filter(pastDue).reduce((s,j)=>s+jobDue(j),0))),`${owed.filter(pastDue).length} job${owed.filter(pastDue).length===1?'':'s'}`,owed.some(pastDue)?'neg':'')}${kpi('Income not from jobs',money(Math.round(oth.reduce((s,e)=>s+e.amt,0))),`${oth.length} item${oth.length===1?'':'s'} in ${y}`)}</div>
-  ${exC}
-  ${bkIncomeCards(y,oth,edx)}
   <div class="card"><b>Unpaid and past due</b><div class="muted">Every job with money still owed, oldest first. A job is past due ${B.payDays?B.payDays+' days after':'the day after'} the inspection.</div>
    <table class="pltab"><tbody>${age.map(([l,f])=>{const L=owed.filter(f);return `<tr><td>${l}</td><td>${L.length}</td><td>${money(L.reduce((s,j)=>s+jobDue(j),0))}</td></tr>`}).join('')}</tbody></table>
    <div class="list" style="margin-top:6px">${owed.slice(0,40).map(j=>`<button class="li" data-a="o-job" data-id="${esc(j.id)}"><span class="grow"><b>${esc(rcptNo(j))}</b> · ${esc(fmtDate(j.date))} · ${esc(j.address||'')}<br><span class="muted">${esc((j.client||{}).name||'')}${pastDue(j)?` · ${daysLate(j)} day${daysLate(j)===1?'':'s'} late`:` · due ${esc(fmtDate(jDueDate(j)))}`}</span></span><b>${money(jobDue(j))}</b>${pastDue(j)?'<span class="pill bad">Past due</span>':''}</button>`).join('')||'<div class="empty">Nothing owed. Nice.</div>'}</div>
    <label class="f">When is an invoice due?<select data-bk="payDays" ${ro}>${[[0,'On the day of the inspection'],[7,'7 days after'],[15,'15 days after'],[30,'30 days after']].map(([k,l])=>`<option value="${k}" ${+B.payDays===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
+  ${exC}
+  ${payC}
+  ${bkIncomeCards(y,oth,edx)}
+  <h3 class="bkhd" style="margin:22px 4px 4px">End of year and setup</h3>
+  <div class="card" style="border-left:5px solid var(--accent,#16324f)"><b>Year-end package for your accountant</b>
+   <div class="muted">One .zip file with everything for ${y}: tax summary, every payment and refund, income by month and inspector, every invoice (voided ones too), unpaid invoices, expenses with their receipt photos, the mileage log, 1099 contractors${taxIn?' and sales tax':''}. The spreadsheets open in Excel and import into QuickBooks.</div>
+   <button class="btn primary block" data-a="o-bkpkg" style="margin-top:8px">&#11015; Download ${y} package</button>
+   <div class="muted">${pk[y]?'Last saved '+esc(new Date(pk[y]).toLocaleDateString())+' on this device.':'Not saved yet on this device.'} Save a copy on the office PC each year.</div></div>
+  ${formC}
+  <div class="card"><b>Contractors (1099-NEC)</b><div class="muted">People you pay for work who are not employees. When you add a Contract labor expense, pick the contractor. If you pay one $${min.toLocaleString()} or more in ${y} by check, cash or bank transfer, send them a 1099-NEC and file it by January 31. Card and PayPal payments don't count: the card company reports those.</div>
+   <div class="list" style="margin-top:6px">${N.map(g=>`<button class="li" data-a="o-bkcont" data-id="${esc(g.c.id)}"><span class="grow"><b>${esc(g.c.name||'')}</b>${g.c.biz?' · '+esc(g.c.biz):''}<br><span class="muted">${g.n} payment${g.n===1?'':'s'} · ${money(g.all)} paid${g.all!==g.nec?` · ${money(g.nec)} counts`:''} · ${g.c.w9?'W-9 on file':'No W-9 yet'}</span></span>${g.nec>=min?'<span class="pill warn">Needs 1099</span>':''}${!g.c.w9&&g.nec>0?'<span class="pill bad">Get W-9</span>':''}</button>`).join('')||'<div class="empty">No contractors yet.</div>'}</div>
+   ${ed?'<button class="btn" data-a="o-bkcont">+ Add a contractor</button>':''}${need.length?`<div class="anwarn">${need.length} contractor${need.length===1?' needs':'s need'} a 1099-NEC for ${y}.</div>`:''}</div>
   <div class="card"><b>Invoice numbers</b><div class="muted">Each new job gets its own number when it is saved, and keeps it for good. Numbers are never reused. Each person has their own letter, so phones booking without signal never hand out the same number. Jobs from before ${esc(fmtDate(ymd(new Date(bkStart()))))} keep their old R- numbers.</div>
    <label class="f">Start counting at<input type="number" inputmode="numeric" data-bk="invStart" value="${esc(B.invStart)}" ${ro}></label>
    ${people().map(p=>`<div class="svc"><span class="grow">${esc(p.name)}</span><input type="text" maxlength="3" data-bkpfx="${esc(p.id)}" value="${esc(pfxOf(p.id))}" style="width:70px;text-transform:uppercase" aria-label="Letter for ${esc(p.name)}" ${ro}><span class="muted">next ${esc(nextInvNo(all,pfxOf(p.id)))}</span></div>`).join('')||'<div class="muted">Add inspectors and office staff in Office settings.</div>'}
    <div class="muted" style="margin-top:6px">Removing a separate invoice or deleting a job that has a number voids it instead: it stays in your records marked VOID.</div>
    ${voids.length?`<details data-det="bkvoid" ${OPEN.has('bkvoid')?'open':''}><summary style="font-weight:600;cursor:pointer;margin-top:6px">Voided in ${y} (${voids.length})</summary>${voids.map(x=>`<div class="muted">${esc(x.no)} · ${esc(fmtDate(x.date))} · ${esc(x.to||addrOf(x.j))} · ${money(x.tot)}</div>`).join('')}</details>`:''}</div>
-  <div class="card"><b>Contractors (1099-NEC)</b><div class="muted">People you pay for work who are not employees. When you add a Contract labor expense, pick the contractor. If you pay one $${min.toLocaleString()} or more in ${y} by check, cash or bank transfer, send them a 1099-NEC and file it by January 31. Card and PayPal payments don't count: the card company reports those.</div>
-   <div class="list" style="margin-top:6px">${N.map(g=>`<button class="li" data-a="o-bkcont" data-id="${esc(g.c.id)}"><span class="grow"><b>${esc(g.c.name||'')}</b>${g.c.biz?' · '+esc(g.c.biz):''}<br><span class="muted">${g.n} payment${g.n===1?'':'s'} · ${money(g.all)} paid${g.all!==g.nec?` · ${money(g.nec)} counts`:''} · ${g.c.w9?'W-9 on file':'No W-9 yet'}</span></span>${g.nec>=min?'<span class="pill warn">Needs 1099</span>':''}${!g.c.w9&&g.nec>0?'<span class="pill bad">Get W-9</span>':''}</button>`).join('')||'<div class="empty">No contractors yet.</div>'}</div>
-   ${ed?'<button class="btn" data-a="o-bkcont">+ Add a contractor</button>':''}${need.length?`<div class="anwarn">${need.length} contractor${need.length===1?' needs':'s need'} a 1099-NEC for ${y}.</div>`:''}</div>
   <div class="card"><b>Sales tax</b><div class="muted">Off unless your state taxes your services. When it is on, new jobs add the tax to every invoice as its own line. Jobs already booked keep the rate they were booked with; you can change it on the job.</div>
    <label style="display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:600"><input type="checkbox" data-bkt="on" ${B.tax.on?'checked':''} style="width:auto;flex:none" ${ro}><span>Charge sales tax on new jobs</span></label>
    ${B.tax.on?`<div class="grid2"><label class="f">Rate (%)<input type="number" inputmode="decimal" step="0.001" data-bkt="rate" value="${esc(B.tax.rate)}" placeholder="7" ${ro}></label><label class="f">Name on the invoice<input type="text" data-bkt="name" value="${esc(B.tax.name)}" ${ro}></label></div>`:''}
@@ -5605,7 +5644,7 @@ function bkFormCard(y,ex,ed){const T=TF(),S=scorpSums(ex);
    :'<div class="muted">Expense categories and the tax summary follow Schedule C. Owner pay and distributions aren\'t expenses on Schedule C.</div>'}</div>`}
 async function bkExpCard(y,from,to,all,ed){const ex=await expRows({},from,to,all),own=ex.filter(e=>!e.auto),tot=r2(ex.reduce((t,e)=>t+e.ded,0)),noR=own.filter(e=>!['mile','offpay','dist'].includes(e.cat)&&!(e.rcpt||[]).length);
   const back=own.filter(e=>e.oopBy&&e.reimb),owed=await oopOwed(all);
-  return bkFormCard(y,ex,can('office'))+`<div class="card"><div class="row" style="align-items:center"><b class="grow">Expenses and receipts</b><b>${money(Math.round(tot))}</b></div>
+  return `<div class="card"><div class="row" style="align-items:center"><b class="grow">Expenses and receipts</b><b>${money(Math.round(tot))}</b></div>
    <div class="muted">${own.length} expense${own.length===1?'':'s'} typed in for ${y}${ex.length>own.length?`, plus driving to ${ex.length-own.length} job${ex.length-own.length===1?'':'s'}`:''}.${noR.length?` <b>${noR.length} ${noR.length===1?'has':'have'} no receipt photo.</b>`:''}${back.length?` ${back.length} paid back to your people (${money(r2(back.reduce((t,e)=>t+e.amount,0)))}).`:''}</div>
    ${ed?`<div class="bkxb"><button class="btn primary" data-a="o-expsnap">&#128247; Snap a receipt</button><button class="btn" data-a="o-expadd">+ Add expense</button><button class="btn" data-a="o-expoop">+ Paid with my own money</button></div>`:''}
    <button class="btn block" data-a="o-exp" style="margin-top:6px">See all expenses and miles &rsaquo;</button></div>
@@ -6134,6 +6173,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-stimp':try{if(await stImport())await rerender()}catch(e){console.error(e);toast('Could not read that file: '+e.message)}break;
   case 'o-stundo':if(await stUndo(b.dataset.id))await rerender();break;
   case 'o-incadd':if(await incDlg(null))await rerender();break;
+  case 'o-prun':if(await prDlg(b.dataset.id||''))await rerender();break;
   case 'o-ince':{const x=await DB.get('expenses',b.dataset.id);if(!x){toast('That income is gone');await rerender();break}if(await incDlg(x))await rerender();break}
   case 'o-expadd':case 'o-expmi':case 'o-expsnap':case 'o-expoop':if(await expDlg(null,{'o-expmi':'mile','o-expsnap':'snap','o-expoop':'oop'}[b.dataset.a]||''))await rerender();break;
   case 'o-expe':{const x=await DB.get('expenses',b.dataset.id);if(!x){toast('That expense is gone');await rerender();break}if(await expDlg(x,'',b.dataset.occ||''))await rerender();break}
