@@ -31,13 +31,13 @@ const itemHS=(s,D)=>(D.ih&&D.ih[baseName(s)])||D.itemHead||H0;
 const COVERS={classic:{l:'Classic',sub:'Title, photo, details'},photo:{l:'Photo first',sub:'Big photo on top'},banner:{l:'Color banner',sub:'Title in a color band'}};
 const LOGO={S:{h:70,l:'Small'},M:{h:100,l:'Medium'},L:{h:140,l:'Large'}};
 /* Cover page builder: Jacob's five parts, each with show/hide, order, alignment, size and space above */
-const CVK={logo:'Company logo',photo:'Cover photo',address:'Address',client:'Client name',date:'Inspection date'};
-const CV0=[{k:'logo',on:true,align:'center',size:'M',gap:'0'},{k:'photo',on:true,align:'center',size:'L',gap:'S'},{k:'address',on:true,align:'center',size:'M',gap:'M'},{k:'client',on:true,align:'center',size:'M',gap:'S'},{k:'date',on:true,align:'center',size:'M',gap:'0'}];
+const CVK={logo:'Company logo',title:'Report title',photo:'Cover photo',address:'Address',client:'Client name',date:'Inspection date'};
+const CV0=[{k:'logo',on:true,align:'center',size:'M',gap:'0'},{k:'title',on:false,align:'center',size:'M',gap:'S'},{k:'photo',on:true,align:'center',size:'L',gap:'S'},{k:'address',on:true,align:'center',size:'M',gap:'M'},{k:'client',on:true,align:'center',size:'M',gap:'S'},{k:'date',on:true,align:'center',size:'M',gap:'0'}];
 const CVSZ={S:{l:'Small',k:.75},M:{l:'Medium',k:1},L:{l:'Large',k:1.3},XL:{l:'Extra large',k:1.6}};
 const CVGAP={'0':{l:'None',in:0},S:{l:'Small',in:.15},M:{l:'Medium',in:.4},L:{l:'Large',in:1},XL:{l:'Extra large',in:2}};
 const CVPHOTO={S:3,M:4.5,L:6,XL:7};   /* photo width in inches */
 const CVLOGO={S:.7,M:1,L:1.4,XL:1.9}; /* logo height in inches */
-const CVPT={address:22,client:14,date:13}; /* text size in pt at Medium */
+const CVPT={address:22,client:14,date:13,title:28}; /* text size in pt at Medium */
 const HF0={head:{l:'{address}',c:'',r:'Page {page} of {pages}'},foot:{l:'',c:'This confidential report is prepared exclusively for {client}\n{company}   |   {phone}',r:''},line:true,cover:false,sz:'8'};
 /* License number of the inspector named on an inspection (set per inspector in Office settings); older single license as fallback */
 const licOf=name=>{const n=String(name||'').trim().toLowerCase();const x=n&&typeof OFF!=='undefined'&&(OFF.inspectors||[]).find(y=>(y.name||'').trim().toLowerCase()===n);return (x&&x.license)||REP.license||''};
@@ -220,7 +220,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="card"><b>Cover page (page 1)</b><div class="muted">Only these parts print on the cover. Tick to show, ↑ to move up, and set each one's alignment, size and space above it.</div>
    ${cvOf(D).map((x,ix)=>{const sel=(f,opts)=>`<select data-cv="${ix}:${f}" aria-label="${CVK[x.k]} ${f}" style="width:auto;padding:5px 6px;font-size:13px">${opts.map(([v,l])=>`<option value="${v}" ${String(x[f])===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
      return `<div class="cvrow"><div class="row" style="gap:8px;align-items:center"><label class="row grow" style="gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-cvon="${ix}" ${x.on?'checked':''}> ${ix+1}. ${CVK[x.k]}</label><button class="mini" data-a="cvup" data-ix="${ix}" aria-label="Move ${CVK[x.k]} up" ${ix?'':'disabled'}>&#8593;</button></div>
-       ${x.on?`<div class="row" style="gap:6px;flex-wrap:wrap">${sel('align',[['left','Left'],['center','Center'],['right','Right']])}${sel('size',Object.entries(CVSZ).map(([k,v])=>[k,(x.k==='photo'?'Photo ':x.k==='logo'?'Logo ':'Text ')+v.l.toLowerCase()]))}${sel('gap',Object.entries(CVGAP).map(([k,v])=>[k,'Space above: '+v.l.toLowerCase()]))}</div>`:''}</div>`}).join('')}
+       ${x.on?`<div class="row" style="gap:6px;flex-wrap:wrap">${sel('align',[['left','Left'],['center','Center'],['right','Right']])}${sel('size',Object.entries(CVSZ).map(([k,v])=>[k,(x.k==='photo'?'Photo ':x.k==='logo'?'Logo ':'Text ')+v.l.toLowerCase()]))}${sel('gap',Object.entries(CVGAP).map(([k,v])=>[k,'Space above: '+v.l.toLowerCase()]))}</div>${x.k==='title'?`<input type="text" data-dzt="cvTitle" value="${esc(D.cvTitle||'')}" placeholder="RADON Inspection" aria-label="Report title text">`:''}`:''}</div>`}).join('')}
    <div class="muted" style="margin-top:6px">Company logo (same logo for every template)</div>
    <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:48px;max-width:140px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label>${REP.logo?'<button class="btn small" data-a="logodel">Remove</button>':''}</div>
    <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
@@ -551,6 +551,7 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
   <div class="row"><button type="button" class="btn grow" data-a="agxadd">+ Add another agreement</button><label class="btn grow" for="agimp_new">+ Add from a Word file…</label></div><input type="file" id="agimp_new" data-agimp="new" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
   <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
   <!--§npma-->${npFormsCard()}
+  <!--§radon-->${rnSetCard()}
   <!--§rc--><div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   `;
   if(raw)return H;

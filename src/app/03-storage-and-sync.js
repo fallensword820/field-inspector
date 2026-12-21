@@ -297,7 +297,7 @@ const idxStale=key=>idxEdit(key,st=>{st.stale=true});
 /* Inspections that were edited on two devices before syncing: both versions are kept */
 const inspPhotoIds=i=>{const a=new Set();if(!i)return a;if(i.cover)a.add(i.cover);if(i.agreement&&i.agreement.sig)a.add(i.agreement.sig);
   for(const s of i.sections||[]){for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')a.add(s[f]);for(const p of s.photos||[])a.add(p);for(const it of s.items||[])for(const p of it.photos||[])a.add(p)}
-  for(const p of docPids(i))a.add(p);return a};
+  for(const p of docPids(i))a.add(p);if(i.radon){if(i.radon.pdf)a.add(i.radon.pdf);if(i.radon.chart)a.add(i.radon.chart)}return a};
 const docPids=i=>(i.docs||[]).flatMap(d=>(d.files||[]).flatMap(f=>[f.pid,...(f.pages||[])])).filter(Boolean);
 const SYNC_MENU=true; /* inspection sync; with the company Google account connected it uses that sign-in */
 /* Whose inspection is it? Each device has an id; "This is me" in Office settings adds the inspector id, so the same person on phone and PC match.
@@ -443,6 +443,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
     else{let t='';try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
       if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');rec._u=rf.u}
+    if(s==='settings'&&id==='report'&&RNS.joinLog(cur,rec))RNS.logDirty=true;
     rec._base=rf.u;await DB.put(s,rec,true);BADF.clear(s+'/'+id);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
     if(!navigator.onLine){await this.countWaiting();this.show();return}
@@ -512,7 +513,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   countSoon(){clearTimeout(this._ct);this._ct=setTimeout(()=>this.countWaiting(),1500)},
   /* Show what arrived from the other device without interrupting typing */
   async apply(){
-    if(this.changed.has('settings')){try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}try{const pl=await DB.get('settings','palette');if(pl)for(const k of ['text','hl','bg'])if(Array.isArray(pl[k]))PAL[k]=pl[k]}catch(e){}}
+    if(this.changed.has('settings')){try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs);if(RNS.logDirty){RNS.logDirty=false;saveRepSoon()}}catch(e){}try{const pl=await DB.get('settings','palette');if(pl)for(const k of ['text','hl','bg'])if(Array.isArray(pl[k]))PAL[k]=pl[k]}catch(e){}}
     if(this.gone){this.gone=false;S.insp=null;S.stack=[];S.view='home';render();toast('This inspection was deleted on your other device');return}
     if(this.pending){S.insp=this.pending;this.pending=null}
     const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));

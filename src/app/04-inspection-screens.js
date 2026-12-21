@@ -117,6 +117,7 @@ const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
 async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp))return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();
   try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
+  try{RNS.log(S.insp)}catch(e){}
   UNDO.saved()}
 
 /* Short message at the bottom. Success gets a check mark, problems are red; longer messages stay longer; screen readers read them. */
@@ -185,7 +186,7 @@ async function vHome(){
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
   return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?slBtn('syncnow'):''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>').replace('</h1>','</h1>'+verTag())+
-  `<main><input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
+  `<main>${RNS.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
   <div class="bkst" data-bkst>${await bkStatus()}</div>
@@ -280,6 +281,7 @@ const localGet=k=>{try{return localStorage.getItem('fi_'+k)}catch(e){return null
 const localSet=(k,v)=>{try{localStorage.setItem('fi_'+k,v)}catch(e){}};
 
 async function vInspection(){
+  await RN.refresh();if(RN.is(S.insp)&&S.rnFull!==S.insp.id)return vRadon(); /* Jacob 2026-12-21: a radon test opens as the Radon screen */
   if(NP.isWdi(S.insp)&&S.wdiFull!==S.insp.id)return vNpma(true); /* Jacob 2026-12-21: a WDI inspection is just the NPMA-33 screen */
   const i=S.insp,st=stats(i);
   const secs=S.secEdit?i.sections.map((s,ix)=>`<div class="li" style="cursor:default"><div class="grow t">${esc(s.name)}</div>
@@ -290,7 +292,7 @@ async function vInspection(){
   const vers=(await DB.all('inspections')).filter(x=>x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf))));
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
   const miss=await PHCHK.html(i);
-  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${byLine(i)}${NP.isWdi(i)?'<button class="btn primary block" data-npa="nofull">&#8592; Back to the NPMA-33 screen</button>':''}${miss}${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>${hoBanner(i)}
+  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${byLine(i)}${NP.isWdi(i)?'<button class="btn primary block" data-npa="nofull">&#8592; Back to the NPMA-33 screen</button>':''}${RN.is(i)?'<button class="btn primary block" data-rna="nofull">&#8592; Back to the Radon screen</button>':''}${miss}${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>${hoBanner(i)}
   ${(i.mergeFlags||[]).length?`<div class="banner" style="display:flex;flex-direction:column;gap:6px"><b>Work from two devices was combined.</b><div>These spots were changed on both devices${i.mergeFrom?` (the other copy came from <b>${esc(byText(i.mergeFrom))}</b>)`:''}, and the later change was kept. Check each one:</div>
    ${i.mergeFlags.map(f=>{const si=i.sections.findIndex(x=>x.id===f.s);return si>=0?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="mfgo" data-ix="${si}" data-item="${esc(f.i)}">${esc(f.label)}</button>`:f.label.startsWith('Property')?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="info">${esc(f.label)}</button>`:`<div>${esc(f.label)}</div>`}).join('')}
    <button class="btn small" data-a="mfdone">All checked</button></div>`:''}
@@ -491,6 +493,7 @@ function finishIssues(i){const out=[];let un=0,np=0;const where=[];
   const need=[['address','property address'],['client','client name'],['date','inspection date'],['inspector','inspector']].filter(([k])=>!String(i.info[k]||'').trim()).map(x=>x[1]);
   if(need.length)out.push('Missing '+need.join(', '));
   if(!i.cover)out.push('No cover photo');
+  if(RN.is(i)&&!(i.radon&&String(i.radon.epa||'').trim()))out.push('No radon monitor PDF or EPA average yet');
   if(!(i.agreement&&i.agreement.signedAt))out.push('Pre-inspection agreement not signed');
   return out}
 function finishCheck(i){const L=finishIssues(i);if(!L.length)return Promise.resolve(true);

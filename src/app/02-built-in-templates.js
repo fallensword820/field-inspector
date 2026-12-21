@@ -315,6 +315,10 @@ const PD=[
   'Construction debris in wall or floor cavities. Recommend removal before drywall is installed.',
   'Items shown on the approved plans could not be verified. Recommend the builder confirm before drywall is installed.']]]]
 ];
+/* Radon test (Jacob 2026-12-21): opens as the Radon screen (12b-radon.js). No sections: page 2 comes from the monitor's PDF and the tap buttons. */
+function makeRadonTemplate(){return {id:'tpl-radon',name:'Radon Test',updatedAt:Date.now(),sections:[],
+  design:{radon:true,coverOn:true,cvTitle:'RADON Inspection',cv:[{k:'logo',on:true,align:'center',size:'M',gap:'0'},{k:'title',on:true,align:'center',size:'M',gap:'S'},{k:'date',on:true,align:'center',size:'M',gap:'S'},{k:'address',on:true,align:'center',size:'S',gap:'S'},{k:'client',on:true,align:'center',size:'M',gap:'S'},{k:'photo',on:true,align:'center',size:'L',gap:'S'}],
+    ovOn:false,summary:false,newPage:true,unrated:true,rnTitle:'Radon Test Results',flow:['radon','docs','agree','overview','summary']}}}
 /* Septic inspection, laid out like the company's modified hydraulic load septic test report: one table of questions and answers.
    Answers are comments (tap to pick). Highlighted ones are the things to note. */
 function makeSepticTemplate(){const C=(t,o={})=>({t,...o}),Y={hl:'yellow'},R={color:'red',hl:'yellow'},it=(name,c)=>({id:uid(),name,comments:c});

@@ -727,7 +727,7 @@ $app.addEventListener('click',async e=>{
   case 'delpinnew':await delPinNew();render();break;
   case 'delpinchg':{const v=await pinAsk('Enter the current delete PIN','','Next');if(v===null)break;if(await delHash(v)!==REP.delPin){toast('Wrong PIN. Nothing changed.');break}await delPinNew('Choose the new delete PIN');render();break}
   case 'delinsp':if(await ask(Sync.on()?'Delete this inspection and its photos from every device and Google Drive? You can bring it back for 30 days from More, Recently deleted.':'Delete this inspection and its photos from this device? You can bring it back for 30 days from More, Recently deleted.')&&await delPinCheck()){const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==S.insp.id)for(const p of inspPhotoIds(x))used.add(p);
-    for(const p of inspPhotoIds(S.insp))if(!used.has(p))await DB.del('photos',p);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
+    for(const p of inspPhotoIds(S.insp))if(!used.has(p))await DB.del('photos',p);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);RNS.unlog(S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'bin':go('bin');break;
   case 'errlog':go('errlog');break;
@@ -1012,5 +1012,5 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
     sections,createdAt:Date.now(),updatedAt:Date.now()};
   return {insp,done:()=>{if(pid)setTimeout(()=>DB.del('photos',pid,false,false).catch(()=>{}),15000)}}}
 async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){const hq=headPids(s,DD);n+=[hq.l,hq.c,hq.r].filter(Boolean).length;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
-  n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;WP.open(n);
+  n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;if(RN.is(i))n+=(i.radon&&i.radon.chart?1:0)+RN.cfg().pages.length;WP.open(n);
   try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}}
