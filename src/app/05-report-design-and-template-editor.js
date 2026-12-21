@@ -547,6 +547,7 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
    <button type="button" class="btn danger" data-a="agxdel" data-ix="${k}">Delete this agreement</button></div>`).join('')}
   <div class="row"><button type="button" class="btn grow" data-a="agxadd">+ Add another agreement</button><label class="btn grow" for="agimp_new">+ Add from a Word file…</label></div><input type="file" id="agimp_new" data-agimp="new" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
   <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
+  <!--§npma-->${npFormsCard()}
   <!--§rc--><div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   `;
   if(raw)return H;

@@ -529,6 +529,18 @@ const NP_CK={B1:['B1'],B2:['B2'],B3:['B3'],R0:['R0'],R1:['R1'],V:['prev','V']};
 function npCmtChips(i,k){const tags=NP_CK[k];if(!tags)return '';const L=[];
   for(const tg of tags)for(const it of NP.items(i,tg))(it.comments||[]).map(cm).forEach((c,ci)=>{if(c&&c.t)L.push({id:it.id,ci,t:c.t,on:(it.picked||[]).some(p=>p.text===c.t||p.src===c.t)})});
   if(!L.length)return '';return `<div class="npcm">${L.map(c=>`<button type="button" class="npcmb${c.on?' on':''}" data-npa="cmt" data-k="${k}" data-item="${c.id}" data-ci="${c.ci}">${c.on?'&#10003; ':'+ '}${esc(cmtShow(c.t))}</button>`).join('')}</div>`}
+/* More > Reports and templates (Jacob 2026-12-21): load or replace each inspector's own NPMA-33 Word file, one row per inspector */
+function npFormsCard(){const C=NP.cfg(),names=[...new Set([...(OFF.inspectors||[]).map(x=>(x.name||'').trim()).filter(Boolean),...Object.values(C.forms).map(f=>f.who)])];
+  const row=(nm,k)=>{const F=C.forms[nm.toLowerCase()];return `<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0">
+    <span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(nm)}</b><br><span class="muted">${F?`&#128196; ${esc(F.name)} · loaded ${esc(new Date(F.at).toLocaleDateString())}`:'No form loaded yet'}</span></span>
+    <label class="btn small${F?'':' primary'}" for="npf_${k}">${F?'Replace':'Load'}</label><input type="file" id="npf_${k}" data-npfile2="${esc(nm)}" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+    ${F?`<button type="button" class="btn small danger" data-npform="del" data-who="${esc(nm)}">Remove</button>`:''}</div>`};
+  return `<div class="card" id="st-npma"><b>WDI (NPMA-33) forms</b><div class="muted">Each inspector's own Word copy of the NPMA-33, with their name, license and signature. A WDI inspection fills in the form of the inspector on it. Section I stays exactly as it is in the file, except the date, property address and structures.</div>
+    ${names.length?names.map(row).join(''):'<div class="muted">Add inspectors first (Company and people, Inspectors).</div>'}</div>`}
+$app.addEventListener('change',async e=>{const t=e.target;if(t.dataset.npfile2===undefined)return;const fl=t.files[0];t.value='';if(fl)await NP.load(fl,t.dataset.npfile2)});
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-npform]');if(!b)return;const nm=b.dataset.who;
+  if(!(await ask(`Remove ${nm}'s NPMA-33 form? Their WDI inspections can't make the form until one is loaded again.`,'Remove')))return;
+  delete NP.cfg().forms[nm.toLowerCase()];await saveRepNow();toast('Form removed');rerender()});
 async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=NP.insName(i),F=NP.formOf(i),di=await NP.docInfo(F);
   const field=K=>{const ch=o[K.k]!==undefined,val=v[K.k];
     if(K.chk)return `<label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="${K.k}" ${val?'checked':''}> <span class="grow">${esc(K.l)}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}</label>`;
