@@ -1,0 +1,698 @@
+/* ---------- Actions ---------- */
+async function rerender(){const y=scrollY;await render();scrollTo(0,y)}
+const cmtOrder=()=>localGet('cmtorder')||'used';
+const showUses=()=>localGet('showuses')!=='0';
+function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used')a.sort((x,y)=>(y[0].uses||0)-(x[0].uses||0)||x[1]-y[1]);return a}
+/* Apply fn to the matching comment in this item's list, the inspection's template copy and the saved template.
+   add=true creates it where missing. */
+async function libApply(it,text,fn,add=false){
+  const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
+  const touch=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);let c=list.find(x=>x.t===text);if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c)fn(c);return !!c};
+  it.comments=it.comments||[];touch(it.comments);
+  const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.comments=ti.comments||[];return touch(ti.comments)}};
+  inSecs(S.insp.library);
+  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t);
+}
+/* Save an inspection comment back to the template (Jacob 2026-12-19). pkOrig = the template comment a pick came from.
+   The button shows when the text is not in the template: typed comments, and picks edited by hand (p.ed; fill-in picks only once edited). */
+const pkOrig=(it,p)=>{const L=(it.comments||[]).map(cm);return (p.src&&L.find(c=>c.t===p.src))||L.find(c=>c.t===p.text)||null};
+const pkShowTpl=(it,p)=>!!String(p.text||'').trim()&&!(it.comments||[]).some(c=>cm(c).t===p.text)&&(!p.src||!!p.ed);
+/* mode 'upd' replaces the original's text (keeps its style, label, row, star, use count); 'add' puts a new comment right after the original (or at the end).
+   Updates every copy of the item in this inspection (Bedroom 2…), the inspection's template copy and the saved template. Returns the saved template or null. */
+async function tplSaveCmt(it,p,txt,orig,mode){
+  const base=baseName(secOfItem(it)),ib=itemBase(it),ot=orig&&orig.t;
+  const fix=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const k=ot?list.findIndex(c=>c.t===ot):-1,dup=list.some(c=>c.t===txt);
+    if(mode==='upd'&&k>=0){if(dup)list.splice(k,1);else list[k].t=txt;return}
+    if(dup)return;const n={...(k>=0?list[k]:{}),t:txt,...sty(p),uses:1};delete n.def;
+    if(p.label)n.label=p.label;if(p.mg&&!n.mg)n.mg=p.mg;if(p.lead)n.lead=true;list.splice(k>=0?k+1:list.length,0,n)};
+  const inSecs=secs=>{let hit=false;for(const ts of secs||[])if(ts.name===base||baseName(ts)===base)for(const ti of ts.items||[])if(itemBase(ti)===ib){ti.comments=ti.comments||[];fix(ti.comments);hit=true;
+    if(mode==='upd'&&ti.picked)for(const q of ti.picked)if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt}return hit};
+  inSecs(S.insp.sections);inSecs(S.insp.library);
+  p.text=txt;delete p.src;delete p.ed;
+  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){await DB.put('templates',t);return t}return null}
+function tplSaveDlg(it,p){const orig=pkOrig(it,p);return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<form class="dialog"><b>Save to template: ${esc(itemBase(it))}</b>
+   <label class="f">Comment<textarea rows="4" required style="font-weight:400">${esc(p.text)}</textarea></label>
+   ${orig?`<div class="muted" style="font-size:14px">The template now says:<div class="ctext" style="margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--line);${styleCSS(orig)}">${esc(orig.t)}</div></div>`:''}
+   <div class="muted" style="font-size:13px">Saves to the "${esc(S.insp.templateName||'')}" template, so every new inspection has it.</div>
+   ${orig?`<button type="submit" class="btn primary block" data-m="upd">Update the template comment</button><button type="submit" class="btn block" data-m="add">Add as a new comment (keep both)</button>`:`<button type="submit" class="btn primary block" data-m="add">Add to template</button>`}
+   <button type="button" class="btn block" data-x>Cancel</button></form>`;
+  document.body.appendChild(o);const ta=o.querySelector('textarea');let m='add';o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{m=b.dataset.m});
+  o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};
+  o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const t=ta.value.trim();if(!t)return;o.remove();res({t,m,orig})}})}
+/* Color & highlight picker. Resolves {color,hl,save} or null. */
+function styleDialog(cur,{title='Style: size, bold, underline, color & highlight',saveLabel='',text='',fonts=false,bg=false}={}){return new Promise(res=>{let font=cur.font||'',bgc=cur.bg||'';
+  let color=cur.color||'',hl=hlKey(cur.hl),bo=!!cur.b,un=!!cur.u,sz=szKey(cur.sz);const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<form class="dialog"><b>${esc(title)}</b>
+   <div class="ctext" data-prev style="padding:8px;border-radius:8px;border:1px solid var(--line)">${esc(text||'Sample comment text')}</div>
+   <div class="swrow"><button type="button" class="hlbtn" data-bold style="font-weight:800;min-width:64px">B Bold</button><button type="button" class="hlbtn" data-under style="text-decoration:underline;min-width:64px">U Underline</button></div>
+   ${bg?`<div class="muted">Heading background (the bar behind the heading)</div>${palRow('bg','bg','',`<button type="button" class="hlbtn" data-bg="">Template color</button><button type="button" class="hlbtn" data-bg="none">None</button><button type="button" class="hlbtn" data-bg="blank" title="No heading at all: the section name is not printed and takes no space">Blank</button>`)}<div class="muted" data-blanknote style="font-size:12.5px" hidden>Blank: the section name is not printed and takes no space in the report. Use it when your own header photo shows the section.</div>`:''}
+   ${fonts?`<div class="muted">Font</div><div class="swrow">${FONTS.map(f=>`<button type="button" class="hlbtn" data-font="${esc(f)}" style="${f?`font-family:'${f}'`:''}">${f||'Report default'}</button>`).join('')}</div>`:''}
+   <div class="muted">Text size</div><div class="swrow">${Object.entries(SZ).map(([k,v])=>`<button type="button" class="hlbtn" data-sz="${k}" style="font-size:${Math.round(13*v.k)}px">${v.l}</button>`).join('')}</div>
+   <div class="muted">Text color</div>${palRow('text','col','',`<button type="button" class="sw" style="background:var(--ink)" data-col="" aria-label="Default (black)" title="Default (black)"></button>`)}
+   <div class="muted">Highlight</div>${palRow('hl','hl','',`<button type="button" class="hlbtn" data-hl="">None</button>`)}
+   ${saveLabel?`<label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="stsave" checked> ${esc(saveLabel)}</label>`:''}
+   <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Apply</button></div></form>`;
+  document.body.appendChild(o);
+  const paint=()=>{o.querySelector('[data-prev]').setAttribute('style','padding:8px;border-radius:8px;border:1px solid var(--line);'+styleCSS({color,hl,b:bo,u:un,sz}));
+    o.querySelectorAll('[data-sz]').forEach(x=>x.classList.toggle('on',x.dataset.sz===sz));o.querySelectorAll('[data-font]').forEach(x=>x.classList.toggle('on',x.dataset.font===font));
+    if(fonts)o.querySelector('[data-prev]').style.fontFamily=font?`'${font}',sans-serif`:'';
+    if(bg){o.querySelectorAll('[data-bg]').forEach(x=>x.classList.toggle('on',x.dataset.bg===bgc));const pv=o.querySelector('[data-prev]');const c=bgc==='none'?null:bgc==='blank'?bg:(bgc||bg);o.querySelector('[data-blanknote]').hidden=bgc!=='blank';pv.style.opacity=bgc==='blank'?'.35':'';pv.style.textDecoration=bgc==='blank'?'line-through':'';
+      pv.style.background=c?'#'+c:'';if(!color)pv.style.color=c&&!isLight(c)?'#fff':'';}
+    o.querySelector('[data-bold]').classList.toggle('on',bo);o.querySelector('[data-under]').classList.toggle('on',un);
+    o.querySelectorAll('[data-col]').forEach(x=>x.classList.toggle('on',x.dataset.col===color));o.querySelectorAll('[data-hl]').forEach(x=>x.classList.toggle('on',x.dataset.hl===hl))};paint();
+  o.addEventListener('click',e=>{const c=e.target.closest('[data-col]');if(c){color=c.dataset.col;paint()}const h=e.target.closest('[data-hl]');if(h){hl=h.dataset.hl;paint()}
+    const z=e.target.closest('[data-sz]');if(z){sz=z.dataset.sz;paint()}const fo=e.target.closest('[data-font]');if(fo){font=fo.dataset.font;paint()}const bb=e.target.closest('[data-bg]');if(bb){bgc=bb.dataset.bg;paint()}if(e.target.closest('[data-bold]')){bo=!bo;paint()}if(e.target.closest('[data-under]')){un=!un;paint()}
+    if(e.target.closest('[data-x]')){o.remove();res(null)}});
+  o.querySelector('form').onsubmit=e=>{e.preventDefault();const sv=o.querySelector('#stsave');o.remove();res({color,hl,b:bo,u:un,sz,font,...(bg?{bg:bgc}:{}),save:!!(sv&&sv.checked)})};
+})}
+/* Section photos (Jacob 2026-12-16): any number of photos for the section itself (s.photos), handled through a stand-in item 'sp-<section id>'
+   so the camera, gallery, markup, move and remove work exactly as on items. They print in a grid at the end of the section. */
+const secPhItem=s=>({id:'sp-'+s.id,name:'Section photos',secph:true,get photos(){return s.photos||(s.photos=[])},set photos(v){s.photos=v}});
+function findItem(id){if(String(id).startsWith('sp-')){const s=S.insp.sections.find(x=>'sp-'+x.id===id);if(s)return secPhItem(s)}for(const s of S.insp.sections)for(const it of s.items)if(it.id===id)return it}
+/* Pick the rooms before starting (Jacob 2026-12-14): one screen with a count per area (0 leaves it out, 2+ adds Bedroom 1, Bedroom 2...).
+   Foundation buttons set Basement / Crawl Space. Counts are remembered per template; areas left out can still be added later. Returns {sections,foundation} or null. */
+/* Duplex / triplex (Jacob 2026-12-14): Units 1-4. With 2+, each area is Shared (one copy: roof, exterior...) or Each unit (Unit A - Kitchen, Unit B - Kitchen).
+   Shared areas come first, then each unit's areas. The Shared / Each unit choice is remembered per template. */
+const UNIT_L='ABCD';const SHARED_DEF=['Grounds','Deck, Stoops & Steps','Exterior','Roof','Detached Garage'];
+const SECPICK_OFF=['Boiler','Detached Garage','Media Room','Bonus Room','Loft','Office','Sun Room','Front Room'];
+const FOUND_SECS=[['Basement',{Basement:1,'Crawl Space':0}],['Crawlspace',{Basement:0,'Crawl Space':1}],['Basement & crawlspace',{Basement:1,'Crawl Space':1}],['Slab',{Basement:0,'Crawl Space':0}]];
+function foundCounts(f){f=String(f||'').toLowerCase();if(!f)return null;const b=/basement/.test(f),c=/crawl/.test(f);return {Basement:b?1:0,'Crawl Space':c?1:0}}
+function askSecs(t,info={}){const secs=t.sections||[];if(secs.length<6)return Promise.resolve({sections:secs.map(x=>newSection(x)),foundation:info.foundation||''});
+  return new Promise(res=>{let mem={};try{mem=JSON.parse(localGet('secpick:'+t.id)||'{}')}catch(e){}
+  const isM=t.id==='tpl-master'||t.masterId==='tpl-master';const cnt={};let shared=null;try{shared=JSON.parse(localGet('secshared:'+t.id)||'null')}catch(e){}
+  if(!shared){shared={};for(const x of secs)shared[x.name]=SHARED_DEF.includes(x.name)}
+  const ty=String(info.type||'').toLowerCase();let units=/fourplex|4-?plex/.test(ty)?4:/triplex|3-?plex/.test(ty)?3:/duplex/.test(ty)?2:1;
+  for(const x of secs)cnt[x.name]=x.name in mem?mem[x.name]:(isM&&SECPICK_OFF.includes(x.name)?0:1);
+  let found=info.foundation||'';const fc=foundCounts(found);if(fc)for(const k in fc)if(k in cnt)cnt[k]=fc[k];
+  const o=document.createElement('div');o.className='overlay';
+  const draw=()=>{const n=secs.reduce((a,x)=>a+(cnt[x.name]||0)*(units>1&&!shared[x.name]?units:1),0);
+    o.innerHTML=`<div class="dialog secpick" role="dialog" aria-modal="true"><b style="font-size:18px">What does this house have?</b>
+    <div class="muted">Tap &minus; or + for each area. 0 leaves it out. You can still add any area later.</div>
+    ${secs.some(x=>x.name==='Basement'||x.name==='Crawl Space')?`<div class="muted" style="margin-top:4px">Foundation</div><div class="seg">${FOUND_SECS.map(([l])=>`<button type="button" class="${found===l?'on':''}" data-f="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}
+    <div class="muted" style="margin-top:4px">Units (duplex, triplex)</div><div class="seg">${[1,2,3,4].map(u=>`<button type="button" class="${units===u?'on':''}" data-units="${u}">${u===1?'1 (house)':u+' units'}</button>`).join('')}</div>
+    ${units>1?`<div class="muted">Tap Shared or Each unit under an area. Each unit areas are named Unit A, Unit B${units>2?', Unit C':''}${units>3?', Unit D':''}.</div>`:''}
+    <div class="splist">${secs.map((x,i)=>`<div class="sprow${cnt[x.name]?'':' off'}"><span class="grow">${esc(x.name)}${units>1?`<br><button type="button" class="spsh${shared[x.name]?'':' each'}" data-sh="${i}">${shared[x.name]?'Shared':'Each unit'}</button>`:''}</span><button type="button" class="mini" data-d="${i}" aria-label="One less ${esc(x.name)}" ${cnt[x.name]?'':'disabled'}>&minus;</button><b class="spn">${cnt[x.name]}</b><button type="button" class="mini" data-u="${i}" aria-label="One more ${esc(x.name)}">+</button></div>`).join('')}</div>
+    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-go ${n?'':'disabled'}>Start (${n} area${n===1?'':'s'})</button></div></div>`};
+  draw();o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===o){o.remove();res(null)}return}
+    if(b.hasAttribute('data-x')){o.remove();res(null);return}
+    if(b.dataset.units){units=+b.dataset.units}
+    else if(b.dataset.sh){const k=secs[+b.dataset.sh].name;shared[k]=!shared[k]}
+    else if(b.dataset.f){found=b.dataset.f;const m=FOUND_SECS.find(([l])=>l===found)[1];for(const k in m)if(k in cnt)cnt[k]=m[k]}
+    else if(b.dataset.d){const k=secs[+b.dataset.d].name;cnt[k]=Math.max(0,cnt[k]-1)}
+    else if(b.dataset.u){const k=secs[+b.dataset.u].name;cnt[k]=Math.min(9,cnt[k]+1)}
+    else if(b.hasAttribute('data-go')){localSet('secpick:'+t.id,JSON.stringify(cnt));if(units>1)localSet('secshared:'+t.id,JSON.stringify(shared));o.remove();const out=[];
+      const add=(x,u)=>{const n=cnt[x.name]||0,pre=u?`Unit ${u} - `:'';for(let k=1;k<=n;k++){const ns=newSection(x,pre+x.name+(n>1?' '+k:''));if(u){ns.unit=u;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns)}out.push(ns)}};
+      if(units<2)for(const x of secs)add(x,'');
+      else{for(const x of secs)if(shared[x.name])add(x,'');for(const u of UNIT_L.slice(0,units))for(const x of secs)if(!shared[x.name])add(x,u)}
+      res({sections:out,foundation:found,units:units>1?[...UNIT_L.slice(0,units)]:null});return}
+    const sc=o.querySelector('.splist').scrollTop;draw();o.querySelector('.splist').scrollTop=sc});
+  document.body.appendChild(o)})}
+/* Add another copy of a room/area (Kitchen -> Kitchen 2). Returns the new section's index. */
+function addCopy(base,unit=''){
+  unit=unit||'';const secs=S.insp.sections;const pre=unit?`Unit ${unit} - `:'';const same=secs.map((s,i)=>[s,i]).filter(([s])=>baseName(s)===base&&(s.unit||'')===unit);
+  const lib=(S.insp.library||[]).find(s=>s.name===base);
+  const src=lib||(same.length?{name:base,items:same[0][0].items.map(i=>({name:i.name,comments:i.comments,mats:i.mats,mrows:i.mrows,matName:i.matName,locs:i.locs})),locs:same[0][0].locs}:{name:base,items:[]});
+  if(same.length===1&&same[0][0].name===pre+base){same[0][0].name=pre+base+' 1';for(const it of same[0][0].items)for(const p of it.picked||[])if(p.src&&/\{room\}/.test(p.src))p.text=fillRoom(p.src,same[0][0])}
+  let n=same.length+1;while(secs.some(s=>s.name===`${pre}${base} ${n}`))n++;
+  const ns=newSection(src,same.length?`${pre}${base} ${n}`:pre+base);ns.base=base;if(unit){ns.unit=unit;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns)}
+  const lastU=unit?secs.map((s,i)=>[s,i]).filter(([s])=>s.unit===unit).pop():null;
+  /* A room type not in the inspection yet (Detached Garage, Bonus Room…) goes where it sits in the template,
+     right after the nearest section that comes before it in the template (Jacob 2026-12-17). Moving it with Edit sections still works. */
+  let at=same.length?same[same.length-1][1]+1:null;
+  if(at===null){const L=S.insp.library||[],li=n=>L.findIndex(x=>x.name===n),me=li(base);
+    if(me>=0){const inU=secs.map((s,i)=>[s,i]).filter(([s])=>(s.unit||'')===unit);
+      const prev=inU.filter(([s])=>{const k=li(baseName(s));return k>=0&&k<me}).pop();
+      const next=inU.find(([s])=>li(baseName(s))>me);
+      at=prev?prev[1]+1:next?next[1]:null;
+      if(prev)while(at<secs.length&&(secs[at].unit||'')===unit&&baseName(secs[at])===baseName(prev[0]))at++}}
+  if(at===null)at=lastU?lastU[1]+1:secs.length;
+  secs.splice(at,0,ns);return at;
+}
+async function exportInspection(insp){
+  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,...(s.photos||[]),...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])]),...docPids(insp)].filter(Boolean);
+  const photos={};for(const p of ids){const r=await DB.get('photos',p);if(r)photos[p]=await photoOut(r)}
+  const name=`${insp.info.date||today()} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()}.inspection.json`;
+  await saveFile(name,{format:'field-inspector/inspection',version:1,exportedAt:new Date().toISOString(),inspection:insp,photos});
+}
+
+/* ---------- Hand off an inspection to another device over a cable (Jacob 2026-12-11) ----------
+   Exterior on the phone, interior on the Surface: "Hand off" saves one file with the inspection, its photos and its job.
+   The file is copied over the USB-C cable (the phone shows up as a drive in Windows) and opened on the other device.
+   The device that handed it off keeps a read-only copy (insp.handoff.state 'out'), so the two copies can't drift apart.
+   "Hand back" does the same in the other direction. Each hand-off has a number (n); an older file never overwrites newer work,
+   and if both copies were changed anyway, both are kept and the inspection asks which one to keep. */
+const HO_VIEWS=['insp','sec','info','agree','docs'];
+const HO_OK=new Set(['back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','syncnow','photo','viewphoto','zoom']);
+const hoOut=i=>!!(i&&i.handoff&&i.handoff.state==='out');
+const hoWhen=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
+const hoDevName=()=>{const m=WHO(),ua=navigator.userAgent;return (m&&m!=='Unnamed device'?m+"'s ":'')+(/Android|iPhone/i.test(ua)?'phone':/Windows/i.test(ua)?'Windows tablet or PC':'computer')};
+async function hoFile(insp,h){
+  const ids=[insp.cover,insp.agreement&&insp.agreement.sig,...insp.sections.flatMap(s=>[typeof s.hphoto==='string'?s.hphoto:null,s.hpL,s.hpR,...(s.photos||[]),...(s.refs||[]).map(r=>r.pid),...s.items.flatMap(it=>it.photos||[])]),...docPids(insp)].filter(x=>typeof x==='string');
+  const photos={};for(const p of ids){const r=await DB.get('photos',p);if(r)photos[p]=await photoOut(r)}
+  const job=insp.jobId?await DB.get('jobs',insp.jobId):null;
+  const name=`${insp.info.date||today()} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} hand-off ${h.n}.inspection.json`;
+  /* Straight to the Download folder (not the share sheet), where Windows finds it over the cable */
+  await saveBlob(name,new Blob([JSON.stringify({format:'field-inspector/inspection',version:1,exportedAt:new Date().toISOString(),handoff:h,inspection:{...insp,handoff:{...h,state:'in'}},photos,job})],{type:'application/json'}),'application/json',true);
+  return Object.keys(photos).length}
+/* Hand off (or hand back): save the file, then lock this copy */
+async function hoSend(){const i=S.insp;if(!i)return;await saveInsp();const back=i.handoff&&i.handoff.state==='in';
+  if(!(await ask(`${back?'Hand this inspection back':'Hand this inspection off'} to your other device?\n\n1. This saves one file with the inspection and all its photos${i.jobId?' and the job':''}.\n2. Plug the phone into the Surface with the USB-C cable. On the phone, allow "File transfer". In Windows File Explorer, open the phone, then Download (or Internal storage > Download), and copy the file to the Surface.\n3. On the other device, open Field Inspector and tap "Open a file" on the home screen.\n\nThis copy becomes read-only so the two copies can't drift apart.`,back?'Save hand-back file':'Save hand-off file',false)))return;
+  const h={hid:(i.handoff&&i.handoff.hid)||uid(),n:((i.handoff&&i.handoff.n)||0)+1,at:Date.now(),from:devId(),fromName:hoDevName()};
+  toast('Making the file…');const np=await hoFile(i,h);
+  i.handoff={...h,state:'out',u:i.updatedAt};await DB.put('inspections',i);
+  toast(`File saved with ${np} photo${np===1?'':'s'}. Copy it to the other device and open it there.`);await rerender()}
+/* Open a hand-off file (from the home screen's Open a file, or the button on a locked inspection) */
+async function hoImport(d){const inc=d.inspection,h=d.handoff,ex=await DB.get('inspections',inc.id);
+  const putJob=async()=>{const j=d.job;if(!j)return;const ej=await DB.get('jobs',j.id);if(!ej||(ej._u||0)<(j._u||0))await DB.put('jobs',j)};
+  const fin=async(rec,msg)=>{await d.putPhotos(d.photos);await putJob();await DB.put('inspections',rec);toast(msg)};
+  if(!ex){await fin(inc,`Inspection received from ${h.fromName||'your other device'}. When you're done here, tap Hand back.`);return}
+  const eh=ex.handoff||{};
+  if(eh.hid===h.hid&&(eh.n||0)>=h.n){
+    if(eh.state==='out'&&eh.n===h.n){toast('That is the file this device sent. Open it on the other device.');return}
+    if(sameRec({...ex,handoff:0},{...inc,handoff:0})){toast('This device already has that hand-off. Nothing changed.');return}
+    toast(`That file is an older hand-off (number ${h.n}). This device already has number ${eh.n}. Nothing changed.`);return}
+  /* Normal hand back: this copy was locked and nothing changed since */
+  if(eh.state==='out'&&ex.updatedAt<=(eh.u||ex.updatedAt)){await fin(inc,`Inspection is back from ${h.fromName||'your other device'} and unlocked here.`);return}
+  /* An older copy that never took part in a hand-off (from a backup or an earlier PC file): the newer one wins, as with Save file for PC */
+  if(!ex.handoff&&ex.updatedAt<=inc.updatedAt){await fin(inc,`Inspection received from ${h.fromName||'your other device'}. When you're done here, tap Hand back.`);return}
+  /* Both copies were changed: never overwrite, keep both */
+  if(sameRec({...ex,handoff:0},{...inc,handoff:0})){await fin(inc,'Inspection received.');return}
+  await d.putPhotos(d.photos);await putJob();
+  await DB.put('inspections',{...inc,id:inc.id+'-ho'+h.n,conflictOf:inc.id,conflictAt:h.at,handoff:undefined,updatedAt:Date.now()});
+  if(hoOut(ex)){ex.handoff={...eh,state:'active'};await DB.put('inspections',ex)}
+  toast('This inspection was changed on both devices. Both copies are kept; open it to compare and keep one.')}
+/* Banner on a locked or received inspection */
+function hoBanner(i){const h=i.handoff;if(!h||h.state==='active')return '';
+  if(h.state==='out')return `<div class="banner hoban" style="display:flex;flex-direction:column;gap:8px;border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>&#128274; Handed off ${esc(hoWhen(h.at))}. Read-only on this device.</b>
+   <div>The other device has the working copy, so the two can't drift apart. When it taps <b>Hand back</b>, copy that file here and open it.</div>
+   <label class="btn small primary" style="text-align:center">Open the hand-back file<input type="file" id="hoFile" accept=".json,application/json" hidden></label>
+   <div class="row" style="flex-wrap:wrap"><button class="btn small grow" data-a="ho-again">Save the hand-off file again</button><button class="btn small grow" data-a="ho-unlock">Unlock here anyway</button></div></div>`;
+  return `<div class="banner hoban" style="display:flex;flex-direction:column;gap:6px"><b>Received from ${esc(h.fromName||'your other device')} ${esc(hoWhen(h.at))}.</b><div>Work here. When you're done, tap <b>Hand back</b> to send it back with all photos.</div><button class="btn small primary" data-a="ho-out">Hand back</button></div>`}
+/* Read-only: after each render, turn off every field on a locked inspection's screens */
+function hoLock(){if(!HO_VIEWS.includes(S.view)||!hoOut(S.insp))return;
+  for(const el of $app.querySelectorAll('main input,main textarea,main select,main button,main [contenteditable]')){if(el.closest('.hoban'))continue;
+    if(el.tagName==='BUTTON'){if(!HO_OK.has(el.dataset.a))el.disabled=true}else if(el.isContentEditable)el.contentEditable='false';else el.disabled=true}
+  if(S.view!=='insp'&&!$app.querySelector('.hoban'))($app.querySelector('main')||$app).insertAdjacentHTML('afterbegin',`<div class="banner hoban"><b>&#128274; Read-only.</b> This inspection was handed off to another device ${esc(hoWhen(S.insp.handoff.at))}.</div>`)}
+document.addEventListener('click',e=>{if(!HO_VIEWS.includes(S.view)||!hoOut(S.insp))return;const b=e.target.closest('[data-a]');if(!b||b.closest('.hoban'))return;
+  if(!HO_OK.has(b.dataset.a)){e.stopPropagation();e.preventDefault();toast('Read-only: this inspection is on your other device. Hand it back first.')}},true);
+
+/* ---------- Data plate reader (Jacob 2026-12-12) ----------
+   Photo of a water heater, furnace or A/C data plate -> brand, model, serial, size and age, read on the device (Tesseract,
+   bundled in vendor/ocr, works offline, no outside service). The age comes from a date printed on the plate, or else from
+   the brand's serial number date code. Everything is shown to check and fix before it goes in the report. */
+/* PLATE-PARSE START */
+const PLATE_BRANDS=[['American Standard',/AMERICAN\s*STANDARD/],['A.O. Smith',/A\.?\s?O\.?\s?SMITH|\bAOSMITH\b/],['Bradford White',/BRADFORD|B\s*R\s*A\s*D\s*F\s*O\s*R\s*D/],['Rheem',/RHEEM/],['Ruud',/\bRUUD\b/],
+  ['Richmond',/RICHMOND/],['State',/\bSTATE\s+(?:WATER|INDUSTRIES|SELECT|PROLINE|PREMIER)|STATE\s*WATER\s*HEATERS/],['Reliance',/RELIANCE/],['American',/AMERICAN\s+(?:WATER|PROLINE)/],['GE',/GENERAL\s+ELECTRIC|\bGE\s+(?:APPLIANCES|SMARTWATER)/],
+  ['Whirlpool',/WHIRLPOOL/],['Kenmore',/KENMORE|\bSEARS\b/],['Rinnai',/RINNAI/],['Navien',/NAVIEN/],['Bosch',/BOSCH/],['Noritz',/NORITZ/],['Takagi',/TAKAGI/],['Lochinvar',/LOCHINVAR/],['John Wood',/JOHN\s*WOOD|\bGSW\b/],['US/Craftmaster',/CRAFTMASTER/],['Marathon',/MARATHON/],['EcoSmart',/ECOSMART/],
+  ['Carrier',/CARRIER/],['Bryant',/BRYANT/],['Payne',/\bPAYNE\b/],['Trane',/\bTRANE\b/],['Lennox',/LENNOX/],['Goodman',/GOODMAN/],['Amana',/\bAMANA\b/],['Janitrol',/JANITROL/],['Daikin',/DAIKIN/],
+  ['York',/\bYORK\b|JOHNSON\s+CONTROLS/],['Coleman',/COLEMAN/],['Luxaire',/LUXAIRE/],['Champion',/\bCHAMPION\b/],['Heil',/\bHEIL\b/],['TempStar',/TEMPSTAR/],['Comfortmaker',/COMFORTMAKER/],['Arcoaire',/ARCOAIRE/],['KeepRite',/KEEP\s*RITE/],['Day & Night',/DAY\s*(?:&|AND)\s*NIGHT/],
+  ['Ducane',/DUCANE/],['AirEase',/AIR\s*EASE/],['Concord',/CONCORD/],['Armstrong Air',/ARMSTRONG/],['Allied Air',/ALLIED\s+AIR/],['WeatherKing',/WEATHER\s*KING/],
+  ['Frigidaire',/FRIGIDAIRE/],['Maytag',/MAYTAG/],['Nordyne',/NORDYNE|NORTEK/],['Intertherm',/INTERTHERM/],['Gibson',/GIBSON/],['Miller',/\bMILLER\b/],['Tappan',/TAPPAN/],['Westinghouse',/WESTINGHOUSE/],['Kelvinator',/KELVINATOR/],['Broan',/\bBROAN\b/],
+  ['Weil-McLain',/WEIL.?MCLAIN/],['Burnham',/BURNHAM/],['Mitsubishi',/MITSUBISHI/],['Fujitsu',/FUJITSU/],['LG',/\bLG\s+ELECTRONICS/],['Ameristar',/AMERISTAR/]];
+const PLATE_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const PLATE_ML='ABCDEFGHJKLM';/* month letters A=Jan ... M=Dec, no I (Bradford White, Lennox/Allied, A.O. Smith, State, Rinnai) */
+const PLATE_YM='ABCDEFGHKLMN';/* York/Coleman/Luxaire month letters: no I or J, so K=Sep, N=Dec */
+const PLATE_YY='ABCDEFGHJKLMNPRSTVWXY';/* York/Coleman/Luxaire year letters before Oct 2004: A=1971 or 1992, 21-year cycle */
+const PLATE_TY={W:1983,X:1984,Y:1985,Z:1986,B:1987,C:1988,D:1989,E:1990,F:1991,G:1992,H:1993,J:1994,K:1995,L:1996,M:1997,N:1998,P:1999,R:2000,S:2001};/* Trane 1983-2001 */
+/* Letters OCR mistakes for digits, only where a digit must be */
+const pDig=s=>String(s).replace(/[OQD]/g,'0').replace(/[IL|]/g,'1').replace(/Z/g,'2').replace(/S/g,'5').replace(/B/g,'8').replace(/G/g,'6');
+/* Digits OCR mistakes for letters, only where a letter must be (8 for B, 6 for G, 0 for D, 4 for A) */
+const pLet=c=>({8:'B',6:'G',0:'D',4:'A'})[c]||c;
+const pYY=(yy,now)=>{yy=+yy;const c=now.getFullYear()%100;return yy<=c?2000+yy:1900+yy};
+const pWeekMon=w=>Math.min(12,Math.max(1,Math.ceil((+w)*12/52.18)));
+const pWk=(w,y,now)=>{w=+w;return w>=1&&w<=53?{y:typeof y==='number'?y:pYY(y,now),m:pWeekMon(w)}:null};
+const pMo=(m,y,now)=>{m=+m;return m>=1&&m<=12?{y:typeof y==='number'?y:pYY(y,now),m}:null};
+const D4='[0-9OIL]';const rx=s=>new RegExp(s.replace(/#/g,D4));
+/* Date codes, checked from published serial guides (building-center.org, Energy Trust, InspectAPedia, NACHI, PICKHVAC; Dec 2026).
+   Each f returns one reading, a list of readings (the code can mean more than one date), or null. kinds: wh / heat / cool */
+const HV=['heat','cool'],WH=['wh'],ALL=['wh','heat','cool'];
+const PLATE_CODES=[
+  {brands:['Rheem','Ruud','Richmond','GE','Marathon','Intertherm'],kinds:WH,how:'Rheem water heater serial: month and year are the first 4 digits (MMYY)',
+    f:(s,now)=>{const m=s.match(rx('^[A-Z]{0,4}(##)(##)'));return m&&pMo(pDig(m[1]),pDig(m[2]),now)}},
+  {brands:['Rheem','Ruud','WeatherKing','Richmond'],kinds:HV,how:'Rheem/Ruud serial: week and year follow the first letter (WWYY)',
+    f:(s,now)=>{const m=s.match(rx('^[A-Z](##)(##)\\d{5,}$'));return m&&pWk(pDig(m[1]),pDig(m[2]),now)}},
+  {brands:['Rheem','Ruud','WeatherKing','Richmond','Nordyne','Frigidaire','Maytag','Intertherm','Gibson','Miller','Tappan','Westinghouse','Kelvinator','Broan'],kinds:HV,how:'Rheem-style serial: week and year follow the factory letter (F, M, G, N or W) in the middle (WWYY)',
+    f:(s,now)=>{const m=s.match(/^[A-Z0-9]{3,8}?[FMGNW](\d{2})(\d{2})\d{3,6}$/);return m&&pWk(m[1],m[2],now)}},
+  {brands:['Rheem','Ruud','Richmond'],kinds:HV,how:'Older Rheem/Ruud serial: month and year are the first 4 digits (MMYY)',
+    f:(s,now)=>{const m=s.match(/^(\d{2})(\d{2})[A-Z]\d{5}$/);return m&&pMo(m[1],m[2],now)}},
+  {brands:['A.O. Smith','State','Reliance','American','Whirlpool','US/Craftmaster','Kenmore','EcoSmart'],kinds:ALL,how:'A.O. Smith / State / American serial (2008 and newer): year and week are the first 4 digits (YYWW)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)'));return m&&pWk(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['A.O. Smith'],kinds:ALL,how:'Older A.O. Smith serial: the 2nd letter is the month, then a 2-digit year',
+    f:(s,now)=>{const m=s.match(/^[A-Z]([A-HJ-M])(\d{2})/);return m&&pMo(PLATE_ML.indexOf(m[1])+1,m[2],now)}},
+  {brands:['A.O. Smith','State','Reliance','Kenmore'],kinds:ALL,how:'Older A.O. Smith / State serial: a month letter, then a 2-digit year',
+    f:(s,now)=>{const m=s.match(/^([A-HJ-M])(\d{2})/);return m&&pMo(PLATE_ML.indexOf(m[1])+1,m[2],now)}},
+  {brands:['Bradford White','Lochinvar'],kinds:ALL,how:'Bradford White serial: 1st letter is the year, 2nd letter the month (the letters repeat every 20 years)',
+    f:(s,now)=>{s=pLet(s[0])+pLet(s[1])+s.slice(2);const m=s.match(/^([A-HJ-NPSTW-Z])([A-HJ-M])/);if(!m)return null;const i='ABCDEFGHJKLMNPSTWXYZ'.indexOf(m[1]),mm=PLATE_ML.indexOf(m[2])+1;let y=2004+i;while(y>now.getFullYear()||(y===now.getFullYear()&&mm>now.getMonth()+1))y-=20;return [{y,m:mm},{y:y-20,m:mm}]}},
+  {brands:['John Wood'],kinds:WH,how:'John Wood / GSW serial: year and month are the first 4 digits (YYMM)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)'));return m&&pMo(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['Navien'],kinds:ALL,how:'Navien serial: positions 6-7 are the year, position 8 the month (X, Y, Z = Oct, Nov, Dec)',
+    f:(s,now)=>{let m=s.match(/^[0-9A-Z]{4}(20\d{2})(\d{2})\d{2}/);if(m)return pMo(m[2],+m[1],now);m=s.match(/^[0-9A-Z]{5}(\d{2})([1-9XYZ])\d/);return m&&pMo('123456789XYZ'.indexOf(m[2])+1,m[1],now)}},
+  {brands:['Rinnai'],kinds:ALL,how:'Rinnai serial (2009 and newer): 1st letter is the year (A = 2009), 2nd letter the month',
+    f:(s,now)=>{const m=s.match(/^([A-HJ-NP-Z])([A-HJ-M])/);if(!m)return null;const y='ABCDEFGHJKLMNPQRSTUVWXYZ'.indexOf(m[1])+2009,mm=PLATE_ML.indexOf(m[2])+1;return m[1]<='H'?{y,m:mm}:[{y,m:mm,note:'Rinnai skips some year letters after H, so check this against the plate'}]}},
+  {brands:['Rinnai'],kinds:ALL,how:'Older Rinnai serial (before 2009): year and month are the first 4 digits (YYMM)',
+    f:(s,now)=>{const m=s.match(/^(\d{2})(\d{2})\d{2}/);return m&&+m[1]<=9?pMo(m[2],m[1],now):null}},
+  {brands:['Carrier','Bryant','Payne','Day & Night'],kinds:ALL,how:'Carrier / Bryant / Payne serial: week and year are the first 4 digits (WWYY)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)[A-Z]'));return m&&pWk(pDig(m[1]),pDig(m[2]),now)}},
+  {brands:['Heil','TempStar','Comfortmaker','Arcoaire','KeepRite','Day & Night'],kinds:HV,how:'Heil / Tempstar / Comfortmaker (ICP) serial: year and week follow the first letter (YYWW)',
+    f:(s,now)=>{const m=s.match(rx('^[A-Z](##)(##)\\d'));return m&&pWk(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['Trane','American Standard'],kinds:HV,how:'Trane / American Standard serial (2010 and newer): year and week are the first 4 digits (YYWW)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)[0-9A-Z]{6}$'));if(!m)return null;const yy=+pDig(m[1]);return yy>=10?pWk(pDig(m[2]),pDig(m[1]),now):null}},
+  {brands:['Trane','American Standard'],kinds:HV,how:'Trane / American Standard serial (2002-2009): 1st digit is the year, then the week',
+    f:(s,now)=>{const m=s.match(/^([2-9])(\d{2})[0-9A-Z]{6}$/);return m&&pWk(m[2],2000+ +m[1],now)}},
+  {brands:['Trane','American Standard'],kinds:HV,how:'Trane / American Standard serial (1983-2001): the first letter is the year, then the week',
+    f:(s,now)=>{const m=s.match(/^([B-HJ-NPRSW-Z])(\d{2})[0-9A-Z]{6}$/);return m&&PLATE_TY[m[1]]?pWk(m[2],PLATE_TY[m[1]],now):null}},
+  {brands:['Lennox','Armstrong Air','Ducane','AirEase','Concord','Allied Air'],kinds:HV,how:'Lennox / Allied (Armstrong, Ducane, AirEase, Concord) serial: digits 3-4 are the year, then a letter for the month',
+    f:(s,now)=>{let fix='';if(/^\d{10}$/.test(s)&&!/[A-HJ-M]/.test(s[4])&&/[A-HJ-M]/.test(pLet(s[4]))){fix=s.slice(0,4)+pLet(s[4])+s.slice(5);s=fix}const m=s.match(rx('^##(##)([A-HJ-M])'));const r=m&&pMo(PLATE_ML.indexOf(m[2])+1,pDig(m[1]),now);return r&&fix?{...r,fix,note:`Read the 5th character as ${fix[4]}`}:r}},
+  {brands:['Ducane','AirEase','Armstrong Air','Concord','Allied Air'],kinds:HV,how:'Older all-number Ducane / Allied serial: digits 7-8 are the year, 9-10 the week',
+    f:(s,now)=>{const m=s.match(/^\d{6}(\d{2})(\d{2})$/);return m&&pWk(m[2],m[1],now)}},
+  {brands:['Goodman','Amana','Janitrol','Daikin'],kinds:HV,how:'Goodman / Amana / Janitrol / Daikin serial: year and month are the first 4 digits (YYMM)',
+    f:(s,now)=>{const m=s.match(rx('^(##)(##)\\d{4,}'));return m&&pMo(pDig(m[2]),pDig(m[1]),now)}},
+  {brands:['Daikin'],kinds:HV,how:'Daikin serial: characters 5-6 are the year, 7-8 the month',
+    f:(s,now)=>{const m=s.match(/^[A-Z]{4}(\d{2})(\d{2})/);return m&&pMo(m[2],m[1],now)}},
+  {brands:['York','Coleman','Luxaire','Champion'],kinds:HV,how:'York / Coleman / Luxaire serial (Oct 2004 and newer): 2nd and 4th digits are the year, the 3rd letter is the month',
+    f:(s,now)=>{const m=s.match(/^[A-Z]([0-9OIL])([A-HK-N])([0-9OIL])\d{5,}/);return m&&pMo(PLATE_YM.indexOf(m[2])+1,pDig(m[1]+m[3]),now)}},
+  {brands:['York','Coleman','Luxaire','Champion'],kinds:HV,how:'Older York / Coleman / Luxaire serial (before Oct 2004): 2nd letter is the month, 3rd letter the year (the letters repeat every 21 years)',
+    f:(s,now)=>{const m=s.match(/^[A-Z]([A-HK-N])([A-HJ-NPRSTV-Y])[A-Z]?\d{4,}/);if(!m)return null;const mm=PLATE_YM.indexOf(m[1])+1,i=PLATE_YY.indexOf(m[2]);return [{y:1992+i,m:mm},{y:1971+i,m:mm}].filter(r=>r.y<2004||(r.y===2004&&mm<10))}},
+  {brands:['Coleman','Luxaire'],kinds:HV,how:'All-number Coleman / Luxaire serial: year then month (1992-2004), or month then year (before 1992)',
+    f:(s,now)=>{const m=s.match(/^(\d{2})(\d{2})\d{4,}$/);if(!m)return null;const a=+m[1]<=12?pMo(m[1],m[2],now):null,b=pMo(m[2],m[1],now);const L=[];if(b&&b.y>=1992&&b.y<=2004)L.push(b);if(a&&a.y<1992)L.push(a);return L.length?L:null}},
+  {brands:['Nordyne','Frigidaire','Maytag','Intertherm','Gibson','Miller','Tappan','Westinghouse','Kelvinator','Broan'],kinds:HV,how:'Nordyne-family serial (Frigidaire, Gibson, Intertherm, Maytag, Miller, Tappan, Westinghouse): after the first 3 letters, year then month (YYMM)',
+    f:(s,now)=>{const m=s.match(/^[A-Z]{3}(\d{2})(\d{2})\d/);return m&&pMo(m[2],m[1],now)}},
+  {brands:['Mitsubishi'],kinds:HV,how:'Mitsubishi serial: 1st digit is the last digit of the (April-to-March) year, 2nd the month (X, Y, Z = Oct, Nov, Dec); the decade is not in the code',
+    f:(s,now)=>{const m=s.match(/^(\d)([1-9XYZ])/);if(!m)return null;const mm='123456789XYZ'.indexOf(m[2])+1;let y=now.getFullYear()-(now.getFullYear()%10)+ +m[1]+(mm<=3?1:0);while(y>now.getFullYear()||(y===now.getFullYear()&&mm>now.getMonth()+1))y-=10;return [{y,m:mm},{y:y-10,m:mm}]}}
+];
+/* Every reading of this serial for this brand: the first is the best guess, the rest are other dates the same code can mean */
+function plateDecode(brand,serial,kind,now=new Date()){const s=String(serial||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s||!brand)return null;
+  const ok=r=>r&&r.y>=1965&&(r.y<now.getFullYear()||(r.y===now.getFullYear()&&(r.m||1)<=now.getMonth()+1));const out=[];
+  for(const c of PLATE_CODES){if(!c.brands.includes(brand)||!c.kinds.includes(kind||'wh'))continue;let r;try{r=c.f(s,now)}catch(e){r=null}
+    for(const x of [].concat(r||[]))if(ok(x)&&!out.some(o=>o.y===x.y&&o.m===x.m))out.push({...x,how:c.how})}
+  if(!out.length)return null;return {...out[0],alts:out.slice(1)}}
+const plateCovered=()=>[...new Set(PLATE_CODES.flatMap(c=>c.brands))].sort((a,b)=>a.localeCompare(b));
+function plateParse(text,kind,now=new Date()){const U=String(text||'').toUpperCase().replace(/[“”"]/g,'').replace(/\r/g,'');const lines=U.split('\n').map(x=>x.trim()).filter(Boolean);
+  const out={brand:'',model:'',serial:'',y:0,m:0,how:'',size:'',fuel:''};
+  for(const [n,re] of PLATE_BRANDS)if(re.test(U)){out.brand=n;break}
+  const val=(labelRe,minLen)=>{for(let i=0;i<lines.length;i++){const m=lines[i].match(labelRe);if(!m)continue;
+      let rest=lines[i].slice(m.index+m[0].length).replace(/^[\s.:#\-_=)]+/,'');let tok=(rest.match(/^[A-Z0-9][A-Z0-9\-\/]*/)||[''])[0];
+      if(tok.length<minLen||/^(NO|NUMBER|NUM)$/.test(tok)){const nx=(lines[i+1]||'').match(/^[A-Z0-9][A-Z0-9\-\/]*/);tok=nx?nx[0]:tok}
+      tok=tok.replace(/[\-\/]+$/,'');if(tok.length>=minLen&&/\d/.test(tok))return tok}return ''};
+  out.model=val(/\b(?:MODEL|MOD|M\/N|MDL)\b(?:\s*(?:NO|NUMBER|NUM|#)\b\.?)?/,4);
+  out.serial=val(/\b(?:SERIAL|SER|S\/N|SN)\b(?:\s*(?:NO|NUMBER|NUM|#)\b\.?)?/,5);
+  /* A date printed on the plate wins over the serial number */
+  const mn='JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|SEPT|OCT|NOV|DEC';let dm;
+  if((dm=U.match(new RegExp(`(?:MFG|MFD|MANUF\\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?(${mn})\\w*[\\s.,\\-\\/]*(\\d{4}|\\d{2})\\b`)))){const mi=mn.split('|').indexOf(dm[1]);out.m=[0,1,2,3,4,5,6,7,8,8,9,10,11][mi]+1;out.y=dm[2].length===2?pYY(dm[2],now):+dm[2];out.how='Manufacture date printed on the plate'}
+  else if((dm=U.match(/(?:MFG|MFD|MANUF\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?(\d{1,2})[\/\-.](\d{4}|\d{2})\b/))){const mm=+dm[1];if(mm>=1&&mm<=12){out.m=mm;out.y=dm[2].length===2?pYY(dm[2],now):+dm[2];out.how='Manufacture date printed on the plate'}}
+  else if((dm=U.match(/(?:MFG|MFD|MANUF\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?((?:19|20)\d{2})[\/\-.](\d{1,2})\b/))){const mm=+dm[2];if(mm>=1&&mm<=12){out.y=+dm[1];out.m=mm;out.how='Manufacture date printed on the plate'}}
+  if(out.y&&(out.y<1965||out.y>now.getFullYear())){out.y=0;out.m=0;out.how=''}
+  if(!out.y){const d=plateDecode(out.brand,out.serial,kind,now);if(d){out.y=d.y;out.m=d.m||0;out.how=d.how+(d.note?'. '+d.note:'');out.alts=d.alts;if(d.fix)out.serial=d.fix}}
+  /* Size */
+  let g;if(kind==='wh'&&((g=U.match(/(\d{2,3})\s*(?:U\.?\s?S\.?\s*)?GAL/))||(g=U.match(/GAL(?:LONS|\.)?\s*(?:CAP\w*)?[^0-9]{0,6}(\d{2,3})\b/)))&&+g[1]>=10&&+g[1]<=120)out.size=g[1]+' gallons';
+  if(kind==='heat'&&(g=U.match(/INPUT[^0-9]{0,24}(\d{2,3}[,.]?\d{3})/)||U.match(/(\d{2,3}[,.]\d{3})\s*BTU/)))out.size=g[1].replace(/[.]/,',').replace(/^(\d+)(\d{3})$/,'$1,$2')+' BTU input';
+  if(kind==='cool'&&out.model){const t=out.model.match(/(018|024|030|036|042|048|060)/);if(t)out.size=(+t[1]/12)+' ton'}
+  /* Type (Jacob 2026-12-12): water heater Gas / Electric; furnace Gas / Electric / Heat pump with electric or gas backup */
+  {const gas=/NATURAL\s*GAS|\bNAT\.?\s*GAS|\bLP\b|PROPANE|L\.P\.\s*GAS|GAS[\s-]*FIRED|\bGAS\b/.test(U),hp=/HEAT\s*PUMP/.test(U),el=/VOLTS|\bWATTS|ELEMENT|\bKW\b|ELECTRIC\s+(?:FURNACE|HEAT)|HEATER\s+KIT|HEAT\s+KIT/.test(U);
+   if(kind==='wh')out.fuel=gas?'Gas':el?'Electric':'';
+   else if(kind==='heat')out.fuel=hp?(gas?'Heat pump with gas backup':'Heat pump with electric backup'):gas?'Gas':/ELECTRIC\s+(?:FURNACE|HEAT)|\bKW\b|HEATER\s+KIT|HEAT\s+KIT/.test(U)?'Electric':'';
+   else out.fuel=gas?'Gas':'';}
+  return out}
+function plateAge(y,m,ref=new Date()){if(!y)return '';const mo=(ref.getFullYear()-y)*12+(ref.getMonth()+1-(m||6));const yrs=Math.floor(mo/12);return yrs<1?'less than 1 year old':yrs===1?'about 1 year old':`about ${yrs} years old`}
+/* PLATE-PARSE END */
+function plateKind(it){const n=(it.name||'').toLowerCase();if(/water heater/.test(n))return 'wh';if(/heating (system|equipment|unit)|furnace|boiler/.test(n))return 'heat';
+  if(/cooling (system|equipment|unit)|a\/c unit|air condition|condenser|condensing unit|heat pump/.test(n))return 'cool';return ''}
+/* The reader: loaded on first use, kept for a couple of minutes */
+const OCR={w:null,t:null,
+  async get(onp){clearTimeout(this.t);this.t=setTimeout(()=>this.stop(),180e3);if(this.w)return this.w;
+    if(!window.Tesseract)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='vendor/ocr/tesseract.min.js';sc.onload=res;sc.onerror=()=>rej(new Error('The data plate reader is not downloaded on this device yet. Open the app once on Wi-Fi.'));document.head.appendChild(sc)});
+    const u=f=>new URL('vendor/ocr/'+f,location.href).href;
+    this.w=await Tesseract.createWorker('eng',1,{workerPath:u('worker.min.js'),corePath:u('tesseract-core-simd-lstm.wasm.js'),langPath:new URL('vendor/ocr',location.href).href,workerBlobURL:false,cacheMethod:'none',gzip:true,logger:m=>{try{onp&&onp(m)}catch(e){}}});
+    return this.w},
+  async stop(){const w=this.w;this.w=null;if(w)try{await w.terminate()}catch(e){}},
+  async read(canvas,onp){this.onp=onp;const w=await this.get(onp);clearTimeout(this.t);this.t=setTimeout(()=>this.stop(),180e3);const r=await w.recognize(canvas);return (r&&r.data&&r.data.text)||''}};
+/* Grayscale, stretch the contrast and scale the photo so the text reads better */
+async function plateCanvas(blob,rot=0){const img=await createImageBitmap(blob);const sc=Math.min(1,2200/Math.max(img.width,img.height)),w=Math.round(img.width*sc),h=Math.round(img.height*sc);
+  const c=document.createElement('canvas'),sw=rot%180?h:w,sh=rot%180?w:h;c.width=sw;c.height=sh;const x=c.getContext('2d');x.translate(sw/2,sh/2);x.rotate(rot*Math.PI/180);x.drawImage(img,-w/2,-h/2,w,h);
+  const d=x.getImageData(0,0,sw,sh),p=d.data,hist=new Uint32Array(256);for(let i=0;i<p.length;i+=4){const v=(p[i]*299+p[i+1]*587+p[i+2]*114)/1000|0;p[i]=v;hist[v]++}
+  let lo=0,hi=255,n=0,cut=p.length/4*0.01;while(lo<255&&(n+=hist[lo])<cut)lo++;n=0;while(hi>0&&(n+=hist[hi])<cut)hi--;const k=hi>lo?255/(hi-lo):1;
+  for(let i=0;i<p.length;i+=4){const v=Math.max(0,Math.min(255,(p[i]-lo)*k));p[i]=p[i+1]=p[i+2]=v}x.putImageData(d,0,0);return c}
+/* What the reader fills in, per template item (Jacob 2026-12-12): ti.pcfg = {on, f:{brand,age,serial,model,size,fuel}}.
+   Items with no setting: on for water heaters, furnaces and A/C units, pulling brand, age and serial. Read live from the template. */
+const PLATE_F=[['brand','Manufacturer (brand)'],['age','Age'],['serial','Serial number'],['model','Model number'],['size','Size (gallons, BTU, tons)'],['fuel','Type (gas, electric, heat pump)']];
+/* Jacob's defaults (2026-12-12): A/C manufacturer, serial, age; furnace and water heater also the type */
+const plateDef=it=>{const k=plateKind(it);return k?{on:true,f:{brand:true,serial:true,age:true,...(k==='cool'?{}:{fuel:true})}}:{on:false,f:{}}};
+const PLATE_TYPES={wh:['Gas','Electric'],heat:['Gas','Electric','Heat pump with electric backup','Heat pump with gas backup'],cool:['Gas','Electric']};
+function plateTplItem(T,sec,it){if(!T||!sec)return null;const ts=(T.sections||[]).find(x=>x.name===baseName(sec))||(T.sections||[]).find(x=>x.name===sec.name);return ts&&(ts.items.find(x=>x.name===itemBase(it))||ts.items.find(x=>x.name===it.name))||null}
+function plateCfgT(T,sec,it){const ti=plateTplItem(T,sec,it);return (ti&&ti.pcfg)||plateDef(it)}
+async function plateCfg(it){const sec=S.insp.sections.find(s=>s.items.includes(it));const T=S.insp._tpl||(await DB.all('templates')).find(x=>x.name===S.insp.templateName);return plateCfgT(T,sec,it)}
+/* The item's own age buttons: "Less than 1 year old", "At least 5 or more years old", "10+ Years"... -> [comment, years] */
+const plateAgeBtns=it=>(it.comments||[]).map(cm).map(c=>{const t=c.t||'';if(/less\s+th[ae]n\s+(1|one)\s+year/i.test(t))return [c,0];const m=t.match(/at\s+least\s+(\d+)(?:\s*\+|\s+or\s+more)?\s+years?/i)||t.match(/^\s*(\d+)\s*\+\s*years?\b/i);return m?[c,+m[1]]:null}).filter(Boolean);
+const plateYears=(y,m,ref)=>Math.floor(((ref.getFullYear()-y)*12+(ref.getMonth()+1-(m||6)))/12);
+const pNorm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+/* Turn what was read into button taps and data plate lines. Returns steps [{k, how, label, val, opt?, cmt?, add?}] */
+function platePlan(it,cfg,r,ref){const f=cfg.f||{},opts=matsOf(it),find=v=>v&&opts.find(x=>pNorm(x)===pNorm(v)),steps=[];
+  if(f.brand&&r.brand){const o=find(r.brand);steps.push(o?{k:'brand',how:'btn',label:'Manufacturer button',val:o,opt:o}:{k:'brand',how:'newbtn',label:'New manufacturer button',val:r.brand,opt:r.brand})}
+  if(f.age&&r.y){const yrs=plateYears(r.y,r.m,ref),B=plateAgeBtns(it),made=`${r.m?PLATE_MON[r.m-1]+' ':''}${r.y}`;let best=null;for(const [c,n] of B)if(n<=Math.max(0,yrs)&&(!best||n>best[1]))best=[c,n];
+    steps.push(best?{k:'age',how:'cmt',label:'Age button',val:best[0].t,cmt:best[0],note:`made ${made}, ${plateAge(r.y,r.m,ref)}`}:{k:'age',how:'line',label:'Age line',val:`${plateAge(r.y,r.m,ref).replace(/^about /,'About ')} (made ${made})`,row:'Age'})}
+  if(f.serial&&r.serial)steps.push({k:'serial',how:'line',label:'Serial line',val:r.serial,row:'Serial number'});
+  if(f.model&&r.model)steps.push({k:'model',how:'line',label:'Model line',val:r.model,row:'Model number'});
+  if(f.size&&r.size){const g=(r.size.match(/^(\d+)\s*gallons/)||[])[1],o=find(r.size)||(g&&find(g));steps.push(o?{k:'size',how:'btn',label:'Size button',val:o,opt:o}:{k:'size',how:'line',label:'Size line',val:r.size,row:'Size'})}
+  if(f.fuel&&r.fuel){const kind=plateKind(it)||'wh',tr=mrowsOf(it).find(x=>/^(type|fuel)\b/i.test(x.name||'')),ro=tr&&(tr.opts||[]).find(x=>pNorm(x)===pNorm(r.fuel)),o=!ro&&find(r.fuel);
+    steps.push(ro?{k:'fuel',how:'rowbtn',label:(tr.name||'Type')+' button',val:ro,opt:ro,rid:tr.id}:o?{k:'fuel',how:'btn',label:'Type button',val:o,opt:o}
+      :{k:'fuel',how:'newrow',label:'New Type button',val:r.fuel,opt:r.fuel,rid:tr?tr.id:'rtype',rowName:tr?tr.name:'Type',opts:PLATE_TYPES[kind]||[r.fuel]})}
+  return steps}
+/* Data plate lines live in the item's material rows (id pl_*), so they print in Word and PDF like Material / type */
+function plateSetRow(it,k,name,val){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id==='pl_'+k);if(!row){row={id:'pl_'+k,name,opts:[]};it.mrows.push(row)}it.msel={...(it.msel||{}),['pl_'+k]:[val]}}
+/* The check-and-fix screen */
+async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&&S.insp.info&&/^\d{4}-\d\d-\d\d$/.test(S.insp.info.date||''))?new Date(S.insp.info.date+'T12:00'):new Date(),f=cfg.f||{};
+  const blob=await shrinkImage(file),url=URL.createObjectURL(blob);let rot=0,raw='';
+  const brands=[...new Set([...matsOf(it).filter(x=>!/^\d|unknown|uknown|electric|gas|oil|heat pump|on demand|propane|tankless/i.test(x)),...PLATE_BRANDS.map(b=>b[0])])].sort((a,b)=>a.localeCompare(b));
+  const yrs=[];for(let y=ref.getFullYear();y>=1965;y--)yrs.push(y);const hide=k=>f[k]?'':' style="display:none"';
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog plate" role="dialog" aria-modal="true" aria-label="Read data plate" style="max-width:560px;max-height:92vh;overflow:auto">
+     <b>Data plate: ${esc(it.name)}</b>
+     <div class="plimg"><img alt="Data plate photo" src="${url}"></div>
+     <div class="plst" aria-live="polite"><span data-st>Getting the reader ready…</span><div class="prog"><i data-pg style="width:5%"></i></div></div>
+     <label class="f"${hide('brand')}>Manufacturer<input type="text" name="brand" list="plbr" autocomplete="off"><datalist id="plbr">${brands.map(b=>`<option value="${esc(b)}">`).join('')}</datalist></label>
+     <label class="f"${hide('serial')}>Serial number<input type="text" name="serial" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+     <label class="f"${hide('model')}>Model number<input type="text" name="model" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+     <div class="grid2"${f.age||f.brand||f.serial?'':' style="display:none"'}><label class="f">Month made<select name="m"><option value="0">Not known</option>${PLATE_MON.map((x,i)=>`<option value="${i+1}">${x}</option>`).join('')}</select></label>
+      <label class="f">Year made<select name="y"><option value="0">Not known</option>${yrs.map(y=>`<option>${y}</option>`).join('')}</select></label></div>
+     <div class="muted" data-age></div>
+     <div class="grid2"><label class="f"${hide('size')}>Size<input type="text" name="size" placeholder="${kind==='wh'?'40 gallons':kind==='cool'?'3 ton':'80,000 BTU input'}"></label><label class="f"${hide('fuel')}>Type<select name="fuel"><option value="">Not known</option>${(PLATE_TYPES[kind]||[]).map(x=>`<option>${esc(x)}</option>`).join('')}</select></label></div>
+     <div class="plplan"><b>What will be tapped on ${esc(it.name)}</b><div data-plan class="muted">Nothing yet.</div></div>
+     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="addph" checked style="width:auto"> Add the photo to this item</label>
+     <details><summary class="muted" style="cursor:pointer">Text the reader saw</summary><pre data-raw style="white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto"></pre></details>
+     <div class="row plfoot" style="flex-wrap:wrap"><button type="button" class="btn" data-x="rot">&#8635; Turn photo, read again</button><span class="grow"></span><button type="button" class="btn" data-x="0">Cancel</button><button class="btn primary" data-x="1">Tap these</button></div></form>`;
+    document.body.appendChild(o);const F=o.querySelector('form'),E=F.elements,st=o.querySelector('[data-st]'),pg=o.querySelector('[data-pg]');
+    const cur=()=>({brand:E.brand.value.trim(),model:E.model.value.trim().toUpperCase(),serial:E.serial.value.trim().toUpperCase(),y:+E.y.value,m:+E.m.value,size:E.size.value.trim(),fuel:E.fuel.value.trim()});
+    let how='',alts=[];const mlab=x=>`${x.m?PLATE_MON[x.m-1]+' ':''}${x.y}`;const ICON={btn:'&#9673;',newbtn:'&#10133;',cmt:'&#9673;',line:'&#9998;',rowbtn:'&#9673;',newrow:'&#10133;'};
+    const upd=()=>{const r=cur(),cov=plateCovered().includes(r.brand);o.querySelector('[data-age]').innerHTML=r.y?`${esc(mlab(r))}: ${esc(plateAge(r.y,r.m,ref))} on the inspection date.${how?' '+esc(how)+'.':''}${alts.length?`<div class="plalt"><b>&#9888; This serial code can also mean:</b> ${alts.map((x,i)=>`<button type="button" class="btn small" data-x="alt" data-i="${i}">${esc(mlab(x))} (${esc(plateAge(x.y,x.m,ref))})</button>`).join(' ')}<div>Check the unit's condition, refrigerant or a date sticker, and tap the right one.</div></div>`:''}`:esc(r.serial&&r.brand?(cov?'This serial did not match '+r.brand+"'s date code. Check the serial against the photo, or pick the year from the plate.":'No serial date code for '+r.brand+'. Look for a manufacture date on the plate and pick the year.'):'');
+      const P=platePlan(it,cfg,r,ref);o.querySelector('[data-plan]').innerHTML=P.length?P.map(s=>`<div class="plstep"><span>${ICON[s.how]}</span><span><b>${esc(s.label)}:</b> ${esc(s.val)}${s.note?` <span class="muted">(${esc(s.note)})</span>`:''}${s.how==='newbtn'||s.how==='newrow'?' <span class="muted">(not on this item yet: it is added as a button here and in the template)</span>':''}${s.how==='line'&&s.k==='age'?' <span class="muted">(this item has no age buttons)</span>':''}</span></div>`).join(''):'Nothing found to tap yet. Fix the fields above, or Cancel.'};
+    F.addEventListener('input',e=>{if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,kind,ref);alts=d?d.alts||[]:[];if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how+(d.note?'. '+d.note:'')}}if(['y','m'].includes(e.target.name)){how='';alts=[]}upd()});
+    F.addEventListener('change',upd);
+    const score=r=>(r.brand?1:0)+(r.model?1:0)+(r.serial?2:0)+(r.y?1:0);
+    const run=async auto=>{st.textContent='Reading the plate…';pg.style.width='10%';
+      try{const prog=m=>{if(m.status==='recognizing text'){pg.style.width=(10+m.progress*90)+'%';st.textContent='Reading the plate… '+Math.round(m.progress*100)+'%'}else if(/load|initializ/.test(m.status||'')){st.textContent='Getting the reader ready…'}};
+        raw=await OCR.read(await plateCanvas(blob,rot),prog);let r=plateParse(raw,kind,ref);
+        /* Sideways or upside-down photo: try the other turns and keep the best */
+        if(auto&&score(r)<3)for(const t of [90,270,180]){st.textContent='Turning the photo and trying again…';const x=await OCR.read(await plateCanvas(blob,t),prog),rr=plateParse(x,kind,ref);if(score(rr)>score(r)){r=rr;raw=x;rot=t}if(score(r)>=4)break}
+        o.querySelector('.plimg img').style.transform=`rotate(${rot}deg)`;
+        o.querySelector('[data-raw]').textContent=raw||'(no text found)';
+        const b=r.brand&&(brands.find(x=>pNorm(x)===pNorm(r.brand))||r.brand);
+        if(b)E.brand.value=b;if(r.model)E.model.value=r.model;if(r.serial)E.serial.value=r.serial;if(r.y){E.y.value=r.y;E.m.value=r.m||0}if(r.size)E.size.value=r.size;if(r.fuel)E.fuel.value=r.fuel;how=r.how||'';alts=r.alts||[];
+        const want=PLATE_F.map(x=>x[0]).filter(k=>f[k]),got=want.filter(k=>k==='age'?r.y:r[k]),lbl={brand:'manufacturer',age:'age',serial:'serial',model:'model',size:'size',fuel:'type'};
+        st.textContent=got.length?`Found ${got.map(k=>lbl[k]).join(', ')}${got.length<want.length?`; not ${want.filter(k=>!got.includes(k)).map(k=>lbl[k]).join(', ')}`:''}. Check each against the photo.`:'Could not read the plate. Try "Turn photo", get closer with less glare, or type it in.';pg.style.width='100%';upd()}
+      catch(e){st.textContent=(e&&e.message)||'The reader did not work on this device. Type the details in.';pg.style.width='0'}};
+    const close=v=>{o.remove();URL.revokeObjectURL(url);res(v)};
+    o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||b.dataset.x==='1')return;e.preventDefault();if(b.dataset.x==='alt'){const x=alts[+b.dataset.i],c={y:+E.y.value,m:+E.m.value};E.y.value=x.y;E.m.value=x.m||0;alts[+b.dataset.i]=c;upd();return}if(b.dataset.x==='rot'){rot=(rot+90)%360;run();return}if(b.dataset.x==='0')close(null)});
+    F.addEventListener('submit',e=>{e.preventDefault();close({steps:platePlan(it,cfg,cur(),ref),addph:E.addph.checked,blob})});
+    upd();run(true)})}
+/* Tap the buttons: manufacturer/size/fuel material buttons, the age comment, and data plate lines for serial and model */
+async function plateApply(it,r){if(!r)return;
+  if(r.addph){const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});it.photos.push(id)}
+  it.mat=it.mat||[];const newOpts=[],newRows=[];
+  for(const s of r.steps){
+    if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
+    else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text));if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
+      it.picked.push({id:uid(),text:s.cmt.t,...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
+    else if(s.how==='line')plateSetRow(it,s.k,s.row,s.val);
+    else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
+      it.msel={...(it.msel||{}),[s.rid]:[s.opt]}}
+    if(s.k==='fuel'&&s.how==='btn'){const T=new Set(Object.values(PLATE_TYPES).flat().map(pNorm));it.mat=it.mat.filter(x=>x===s.opt||!T.has(pNorm(x)))}}
+  /* A new Type row goes into the template too */
+  if(newRows.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(!ti)return false;for(const s of newRows){ti.mrows=mrowsOf(ti).slice();let row=ti.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};ti.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])]}return true};
+    add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections))await DB.put('templates',t)}
+  /* A new manufacturer button goes into the template too, so it is there next time */
+  if(newOpts.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(ti){ti.mats=[...new Set([...(ti.mats||MATS[ti.name]||[]),...newOpts])];return true}};
+    add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections))await DB.put('templates',t)}
+  await saveInsp();toast(`${r.steps.length} thing${r.steps.length===1?'':'s'} filled in on ${it.name}`)}
+/* Data plate lines on screen: editable, with a remove button */
+function plateLinesHTML(it){const R=mrowsOf(it).filter(x=>String(x.id).startsWith('pl_'));if(!R.length)return '';
+  return `<div class="pllines">${R.map(x=>`<label class="pll"><span>${esc(x.name)}</span><input type="text" data-plrow="${it.id}:${x.id}" value="${esc(((it.msel||{})[x.id]||[])[0]||'')}" spellcheck="false"><button type="button" class="mini" data-a="plrowdel" data-item="${it.id}" data-r="${x.id}" aria-label="Remove ${esc(x.name)}">&times;</button></label>`).join('')}</div>`}
+/* Template editor: which data plate fields this item pulls */
+function plateTplHTML(it,si,ii){const c=it.pcfg||plateDef(it),f=c.f||{};
+  return `<div class="tmrow"><b style="font-size:13px">&#128269; Data plate reader</b>
+   <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-tpcfg="${si}:${ii}:on" ${c.on?'checked':''} style="width:auto;flex:none"> Show "Read data plate" on this item</label>
+   ${c.on?`<div class="muted" style="font-size:13px">Pull these from the plate:</div><div class="qchips">${PLATE_F.map(([k,l])=>`<label class="qchip${f[k]?' on':''}" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-tpcfg="${si}:${ii}:${k}" ${f[k]?'checked':''} style="width:auto;flex:none">${esc(l)}</label>`).join('')}</div>
+   <div class="muted" style="font-size:13px">Manufacturer, type and size tap this item's buttons (a missing one is added as a new button, here and in the template). Age taps the matching age comment (for example "At least 5 or more years old"). Serial and model have no buttons, so they go on their own line under the item, like Material / type, and print in the report.</div>`:''}</div>`}
+
+
+/* ---------- In-app camera: take several photos in a row ---------- */
+async function openCamera(it){
+  const fallback=()=>document.getElementById('cam_'+it.id).click();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fallback();return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false})}
+  catch(e){toast('Camera not available here, opening your phone camera');fallback();return}
+  const track=stream.getVideoTracks()[0];let torch=false;const caps=track.getCapabilities?track.getCapabilities():{};
+  const shots=[];const o=document.createElement('div');o.className='mk';o.setAttribute('role','dialog');o.setAttribute('aria-label','Camera');
+  o.innerHTML=`<div class="mkbar"><b style="flex:1;padding-left:6px">${esc(it.name)}</b>${caps.torch?'<button data-torch>Light off</button>':''}<button data-native>Phone camera</button></div>
+   <div class="mkstage" style="position:relative"><video playsinline muted autoplay style="max-width:100%;max-height:100%"></video><div data-flash style="position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s"></div></div>
+   <div class="mkbar" data-strip style="justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;min-height:64px"></div>
+   <div class="mkbar"><button data-cancel style="flex:1">Cancel</button><button data-shoot aria-label="Take photo" style="width:72px;height:72px;border-radius:50%;background:#f2f6fa;border:5px solid #3a4652;padding:0"></button><button data-done class="save" style="flex:1">Done (0)</button></div>`;
+  document.body.appendChild(o);const v=o.querySelector('video');v.srcObject=stream;
+  const stop=()=>{stream.getTracks().forEach(t=>t.stop());o.remove()};
+  const strip=o.querySelector('[data-strip]'),done=o.querySelector('[data-done]');
+  const refresh=()=>{done.textContent=`Done (${shots.length})`;strip.innerHTML=shots.map((sh,i)=>`<div style="position:relative;flex:none"><img src="${sh.url}" alt="" style="height:56px;border-radius:6px;display:block"><button data-rm="${i}" aria-label="Remove" style="position:absolute;top:-6px;right:-6px;min-height:0;width:24px;height:24px;padding:0;border-radius:50%">&times;</button></div>`).join('');strip.scrollLeft=strip.scrollWidth};
+  o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.hasAttribute('data-shoot')){if(!v.videoWidth)return;const sc=Math.min(1,pq().px/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',pq().q));shots.push({blob,url:URL.createObjectURL(blob)});
+      const f=o.querySelector('[data-flash]');f.style.opacity=.7;setTimeout(()=>f.style.opacity=0,120);refresh()}
+    else if(b.dataset.rm!==undefined){URL.revokeObjectURL(shots[+b.dataset.rm].url);shots.splice(+b.dataset.rm,1);refresh()}
+    else if(b.hasAttribute('data-torch')){torch=!torch;try{await track.applyConstraints({advanced:[{torch}]});b.textContent=torch?'Light on':'Light off'}catch(err){}}
+    else if(b.hasAttribute('data-native')){stop();fallback()}
+    else if(b.hasAttribute('data-cancel')){if(shots.length&&!(await ask(`Discard ${shots.length} photo${shots.length>1?'s':''}?`,'Discard')))return;shots.forEach(x=>URL.revokeObjectURL(x.url));stop()}
+    else if(b.hasAttribute('data-done')){stop();for(const sh of shots){const id=uid();await DB.put('photos',{id,blob:sh.blob,inspectionId:S.insp.id});it.photos.push(id);URL.revokeObjectURL(sh.url)}
+      if(shots.length){await saveInsp();await rerender();toast(`${shots.length} photo${shots.length>1?'s':''} added`)}}
+  });
+}
+/* Spell check for Proofread & edit (Jacob 2026-12-17). Works offline: Hunspell en_US dictionary + Typo.js in vendor/spell, saved with the app.
+   Words added to the dictionary are kept in Report settings (REP.spellWords) so every device knows them. */
+const SPELL_TRADE='GFCI GFCIs AFCI AFCIs HVAC PEX CSST TPR OSB PVC ABS CPVC soffit soffits fascia fascias efflorescence downspout downspouts underlayment flashings drip-edge sheathing joist joists rafter rafters truss trusses subfloor crawlspace crawlspaces sump backflow backdraft backdrafting bonding breaker breakers busbar neutrals unbonded overfused undersized oversized polybutylene galvanized kickout weatherstripping caulking caulked uncaulked grout regrout spalling spalled delaminated delamination wainscoting baluster balusters newel handrail handrails guardrail guardrails stairwell egress radon mildew microbial condensate evaporator furnace flue flues chimney chimneys creosote damper firebox hearth lintel lintels mortar tuckpointing parging rebar footings footer footers sill sills grading regrade downslope upslope septic leach dryer vent vents rangehood dishwasher disposal anti-tip unvented vented wye tee trap traps S-trap P-trap ductwork plenum thermocouple igniter inducer heat-exchanger refrigerant condenser AC A/C kW BTU BTUs amp amps amperage receptacle receptacles wirenut wirenuts romex Romex knob-and-tube aluminum shingles shingle reroof granule granules hail drywall sheetrock Sheetrock ok OK countertop countertops backsplash walkway walkways'.split(' ');
+const SPELL={T:null,p:null,ign:new Set(),
+  load(){if(this.T)return Promise.resolve(this.T);if(this.p)return this.p;
+    this.p=(async()=>{if(!window.Typo)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='vendor/spell/typo.js';sc.onload=res;sc.onerror=()=>{sc.remove();rej(new Error('The spelling dictionary is not on this device yet. Open the app once with signal.'))};document.head.appendChild(sc)});
+      const g=async f=>{const r=await fetch('vendor/spell/'+f);if(!r.ok)throw new Error('The spelling dictionary is not on this device yet. Open the app once with signal.');return r.text()};
+      const [aff,dic]=await Promise.all([g('en_US.aff'),g('en_US.dic')]);this.T=new Typo('en_US',aff,dic);return this.T})();
+    this.p.catch(()=>{this.p=null});return this.p},
+  mine(){return new Set([...SPELL_TRADE,...(REP.spellWords||[])].map(w=>w.toLowerCase()))},
+  ok(w,M){if(w.length<2||/\d/.test(w)||/^[A-Z0-9\/&-]+$/.test(w))return true;const b=w.replace(/['’]s$/i,'').replace(/’/g,"'"),l=b.toLowerCase();
+    if(M.has(l)||this.ign.has(l))return true;if(b.includes('-'))return b.split('-').every(x=>!x||this.ok(x,M));return this.T.check(b)||this.T.check(l)},
+  async add(w){REP.spellWords=[...new Set([...(REP.spellWords||[]),w])];await saveRepNow()}};
+const SPELL_RE=/[A-Za-z][A-Za-z'’\-]*[A-Za-z]|[A-Za-z]/g;
+/* Mark misspelled words in the comments and notes of the laid-out report */
+async function pfSpellMark(sheet){let T;try{T=await SPELL.load()}catch(e){toast(e.message);return -1}if(!sheet.isConnected)return -1;const M=SPELL.mine();let n=0;
+  const els=[...sheet.querySelectorAll('[data-a="pfcm"],[data-a="pfit"]:not(.rhead)')];
+  for(const el of els){const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];while(tw.nextNode()){const t=tw.currentNode;if(t.parentElement.closest('[data-a]')===el)nodes.push(t)}
+    for(const t of nodes){const s=t.data;let m,last=0,frag=null;SPELL_RE.lastIndex=0;
+      while((m=SPELL_RE.exec(s))){const w=m[0].replace(/^['’\-]+|['’\-]+$/g,'');if(SPELL.ok(w,M))continue;frag=frag||document.createDocumentFragment();
+        frag.append(s.slice(last,m.index));const mk=document.createElement('mark');mk.className='pfbad';mk.dataset.a='pfsp';mk.dataset.k=el.dataset.a+'|'+el.dataset.k;mk.dataset.w=w;mk.textContent=m[0];frag.append(mk);last=m.index+m[0].length;n++}
+      if(frag){frag.append(s.slice(last));t.replaceWith(frag)}}}
+  return n}
+/* Replace a word in one comment or notes box, or everywhere in the inspection */
+function spReplace(txt,w,r){return String(txt||'').replace(new RegExp('(^|[^A-Za-z\'’])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z])','g'),(x,a)=>a+r)}
+function spFields(k){const [a,id]=k.split('|');if(a==='pfcm'){const [iid,pid]=id.split(':'),it=findItem(iid),p=it&&(it.picked||[]).find(x=>x.id===pid);return p?[[p,'text']]:[]}
+  const it=findItem(id);return it?[[it,'notes']]:[]}
+function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of s.items){for(const p of it.picked||[])L.push([p,'text']);if(it.notes)L.push([it,'notes'])}if(S.insp.notes)L.push([S.insp,'notes']);return L}
+/* ---------- Proofread & edit (Jacob 2026-12-17): the report laid out in letter-size pages like the PDF, and every part can be tapped and changed.
+   Changes go into the inspection itself (photo turned, sizes in insp.phsz, comment text/labels, section page breaks s.np, insp.split),
+   so the Word report, the PDF and View report all match what is shown here. ---------- */
+let PROOF=false;
+const pfA=(a,k)=>PROOF?` data-a="${a}" data-k="${esc(k)}"`:'';
+const pidOfURL=u=>{for(const [k,v] of urlCache)if(v===u)return k;return ''};
+/* Photo size in the report, in sixths of the page width (0 = the template's normal size) */
+const PHSZ=[[0,'Normal'],[2,'Small (1/3)'],[3,'Half'],[4,'Large (2/3)'],[6,'Full width']];
+const gridHTML=(urls,D,per,cls='rgrid',st='')=>{const Z=D._phsz||{},L=urls.map(u=>{const pid=pidOfURL(u);return {u,pid,n:(pid&&Z[pid])||0}});
+  if(!PROOF&&!L.some(x=>x.n))return `<div class="${cls}" style="grid-template-columns:repeat(${per},minmax(0,1fr))${st}">${urls.map(x=>`<img src="${x}" alt="">`).join('')}</div>`;
+  const d=6/per;return `<div class="${cls}" style="grid-template-columns:repeat(6,minmax(0,1fr))${st}">${L.map(x=>{const n=Math.min(6,x.n||d);return `<img src="${x.u}" alt="" style="grid-column:span ${n}${n>=4?`;max-height:${n>=6?6.2:4.6}in`:''}"${PROOF&&x.pid?` data-a="pfph" data-k="${x.pid}"`:''}>`}).join('')}</div>`};
+/* Turn a photo a quarter turn (deg 90 = right, -90 = left). The markup lines turn with it, so it can still be re-edited. */
+async function rotPhoto(pid,deg){const r=await DB.get('photos',pid);if(!r)return false;
+  const turn=async b=>{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.height;c.height=bm.width;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(bm,-bm.width/2,-bm.height/2);
+    return {b:await new Promise(res=>c.toBlob(res,'image/jpeg',.9)),W:bm.width,H:bm.height}};
+  if(r.orig){const o=await turn(r.orig);r.orig=o.b;r.marks=(r.marks||[]).map(m=>({...m,p:m.p.map(([x,y])=>deg>0?[o.H-y,x]:[y,o.W-x])}))}
+  r.blob=(await turn(r.blob)).b;await DB.put('photos',r);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}return true}
+/* Where a photo lives in this inspection: an item, a section's own photos, a header spot or the cover */
+function pfWhere(pid){const i=S.insp;if(i.cover===pid)return {cover:true};
+  for(const s of i.sections){for(const it of s.items)if((it.photos||[]).includes(pid))return {s,it,list:it.photos};if((s.photos||[]).includes(pid))return {s,it:secPhItem(s),list:s.photos};
+    for(const [,f] of HPK)if(s[f]===pid)return {s,head:f}}return {}}
+async function vProof(){const i=S.insp;let r;PROOF=true;try{r=await pdfHTML(i)}finally{PROOF=false}S.pfHF=r.hf;
+  const fit=localGet('pffit')!=='0';
+  return topbar('Proofread & edit',i.info.address||'','back',`<button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
+  `<main class="pfmain"><div class="pftools"><span class="pfhint">Tap a photo, comment, item or section heading to change it. Changes save to the inspection, so Word and PDF match.</span>
+   <span class="pfbtns"><button class="btn small" data-a="pftidy" title="Remove empty lines from notes and comments">&#10023; Remove blank lines</button>
+   <button class="btn small${i.split?' primary':''}" data-a="pfsplit" aria-pressed="${!!i.split}" title="Fill the bottom of each page instead of moving a whole item to the next page">${i.split?'&#10003; ':''}Fill pages</button>
+   <button class="btn small${S.pfSpell?' primary':''}" data-a="pfspell" aria-pressed="${!!S.pfSpell}">${S.pfSpell?'&#10003; ':''}abc Spell check</button>
+   <button class="btn small" data-a="pfzoom">${fit?'Actual size':'Fit to screen'}</button></span></div>
+   ${S.pfSpell?`<div class="pfspbar" id="pfspbar"><span id="pfspn">Checking spelling…</span><button class="btn small" data-a="pfspnext">Next &#9660;</button></div>`:''}
+   <div class="pfwrap"><div class="pfzoom"><div class="pfsheet" id="pfsheet">${r.html}</div></div><div class="pfwait muted" id="pfwait">Laying out pages…</div></div>
+   <input type="file" id="pf_cam" data-photo="" accept="image/*" capture="environment" hidden><input type="file" id="pf_gal" data-photo="" accept="image/*" multiple hidden></main>`}
+/* Page layout on screen: letter paper, margins .75in top, .7in sides, .85in bottom (same as the PDF). Blocks that don't fit move to the next page. */
+const PFPX={W:816,MT:72,MS:67,MB:82,GAP:22};PFPX.PH=1056-PFPX.MT-PFPX.MB;
+let pfSeq=0;
+async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsheet');if(!sheet)return;const doc=sheet.querySelector('.pdfdoc');if(!doc)return;
+  const zoom=sheet.parentElement;zoom.style.zoom=1;
+  await Promise.all([...sheet.querySelectorAll('img')].map(x=>x.decode().catch(()=>{})));if(n!==pfSeq||!sheet.isConnected)return;
+  const hf=S.pfHF||{head:{l:'',c:'',r:''},foot:{l:'',c:'',r:''}},split=doc.classList.contains('pfsplit'),{MT,MB,GAP,PH}=PFPX;
+  /* Every photo can be tapped (header and cover photos too) */
+  for(const im of sheet.querySelectorAll('img')){const pid=pidOfURL(im.getAttribute('src'));const own=pid&&(pfWhere(pid).it||pfWhere(pid).head||pfWhere(pid).cover);
+    if(own){im.dataset.a='pfph';im.dataset.k=pid}else if(im.dataset.a){delete im.dataset.a;im.title='This picture comes from the template. Change it in Edit templates.'}}
+  for(const sec of sheet.querySelectorAll('section[data-sid]')){const bd=sec.querySelector(':scope > .rband');if(bd){bd.dataset.a='pfsec';bd.dataset.k=sec.dataset.sid}}
+  const hfRow=(o,k)=>['l','c','r'].map(x=>`<span>${esc(o[x]||'').replace(/\n/g,'<br>')}</span>`).join('');
+  const head=`<div class="pfhf pfhead${hf.line&&['l','c','r'].some(k=>(hf.head[k]||'').trim())?' line':''}" style="height:${MT}px;font-size:${hf.sz||8}pt">${hfRow(hf.head)}</div>`;
+  const foot=`<div class="pfhf pffoot" style="height:${MB}px;font-size:${hf.sz||8}pt">${hfRow(hf.foot)}</div>`;
+  const blank=(px,why)=>px>140?`<div class="pfblank" style="flex:1"><span>Blank space${why}</span></div>`:'<div style="flex:1"></div>';
+  const first=document.createElement('div');first.className='pfgap';first.innerHTML=hf.cover?head:`<div class="pfhf" style="height:${MT}px"></div>`;doc.prepend(first);
+  /* The blocks that are kept whole on a page */
+  const A=[];const walk=(el,forced)=>{let f=forced;for(const c of el.children){if(c.classList.contains('pfgap'))continue;
+    const isSec=c.tagName==='SECTION',fb=isSec&&(c.classList.contains('pbreak')||c.classList.contains('pcover'));
+    if(isSec||(c.classList.contains('ritem')&&(split||c.offsetHeight>PH))){walk(c,f||(c.classList.contains('pbreak')?c:null));f=null;continue}
+    A.push({el:c,forced:f});f=null}};walk(doc,null);
+  const top0=()=>sheet.getBoundingClientRect().top,pos=el=>{const r=el.getBoundingClientRect(),t=top0();return [r.top-t,r.bottom-t]};
+  let pageTop=MT,page=1,last=MT;const gaps=[];
+  for(const a of A){if(!a.el.offsetHeight&&!a.el.offsetWidth)continue;let [t,b]=pos(a.el);
+    const brk=a.forced&&t>pageTop+4,over=b>pageTop+PH&&t>pageTop+4;
+    if(brk||over){const rem=Math.max(0,pageTop+PH-t),g=document.createElement('div');g.className='pfgap';
+      const sid=brk&&a.forced.dataset&&a.forced.dataset.sid;
+      g.innerHTML=blank(rem,brk?' (this section starts a new page)':' (the next part is kept whole on the next page)')+foot.replace('pffoot"','pffoot" data-pg="'+page+'"')+
+        `<div class="pfbrk" style="height:${GAP}px">${sid?`<button type="button" class="pfnp" data-a="pfnp" data-k="${sid}">&#10005; Remove this page break</button>`:''}</div>`+head;
+      g.style.height=(rem+MB+GAP+MT)+'px';a.el.before(g);gaps.push(g);page++;[t,b]=pos(a.el);pageTop=t}
+    last=Math.max(last,b)}
+  const end=document.createElement('div');end.className='pfgap';const rem=Math.max(0,pageTop+PH-last);end.style.height=(rem+MB)+'px';end.innerHTML='<div style="flex:1"></div>'+foot.replace('pffoot"','pffoot" data-pg="'+page+'"');doc.append(end);
+  /* Page numbers */
+  const pages=page;for(const f of sheet.querySelectorAll('.pfhf'))f.innerHTML=f.innerHTML.replace(/\{pages\}/g,pages);
+  let hp=1;for(const g of [first,...gaps]){const h=g.querySelector('.pfhead');if(h)h.innerHTML=h.innerHTML.replace(/\{page\}/g,hp);hp++}
+  for(const f of sheet.querySelectorAll('.pffoot[data-pg]'))f.innerHTML=f.innerHTML.replace(/\{page\}/g,f.dataset.pg);
+  pfFit();document.getElementById('pfwait')?.remove();
+  if(S.pfSpell){const c=await pfSpellMark(sheet),el=document.getElementById('pfspn');if(el&&n===pfSeq)el.textContent=c<0?'Spell check could not start':c?`${c} word${c===1?'':'s'} to check. Tap a red word to fix it.`:'No spelling mistakes found.'}
+  if(S.pfY!=null){scrollTo(0,S.pfY);S.pfY=null}}
+function pfFit(){const z=document.querySelector('.pfzoom'),w=document.querySelector('.pfwrap');if(!z||!w)return;
+  const k=localGet('pffit')==='0'?1:Math.min(1,(w.clientWidth-16)/PFPX.W);z.style.zoom=k}
+addEventListener('resize',()=>{if(S.view==='proof')pfFit()});
+async function pfRedraw(){await saveInsp();S.pfY=scrollY;await render()}
+/* Small sheet that opens from the bottom */
+function pfSheet(html,wire){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="dialog pfdlg" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(o);
+  const close=()=>o.remove();o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))close()});wire(o.firstElementChild,close);return o}
+async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
+  if(a==='pfzoom'){localSet('pffit',localGet('pffit')==='0'?'1':'0');b.textContent=localGet('pffit')==='0'?'Fit to screen':'Actual size';pfFit();return}
+  if(a==='pfspell'){S.pfSpell=!S.pfSpell;S.pfSpI=0;return pfRedraw()}
+  if(a==='pfspnext'){const L=[...document.querySelectorAll('mark.pfbad')];if(!L.length){toast('No words left to check');return}const y=scrollY+120;const nx=L.find(x=>x.getBoundingClientRect().top+scrollY>y+4)||L[0];
+    window.scrollTo({top:nx.getBoundingClientRect().top+scrollY-160,behavior:'smooth'});nx.classList.add('pfcur');setTimeout(()=>nx.classList.remove('pfcur'),1500);return}
+  if(a==='pfsp'){const w=b.dataset.w,F=spFields(k);
+    pfSheet(`<b>Spelling: <span class="pfbad" style="font-size:1.1em">${esc(w)}</span></b><div class="muted" data-sg>Finding suggestions…</div><div class="pfsugs" data-sl></div>
+      <label class="f">Or type the right spelling<input type="text" data-own value="${esc(w)}" autocapitalize="off" spellcheck="true"></label>
+      <label class="row" style="gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-all checked style="width:auto"> Fix it everywhere in this report</label>
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-addw>+ Add to dictionary</button><button type="button" class="btn grow" data-ign>Ignore</button></div>
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Fix</button></div>`,(d,close)=>{
+      const fix=r=>{if(!r||r===w)return;const L=d.querySelector('[data-all]').checked?spAllFields():F;let c=0;for(const [o,f] of L){const v=spReplace(o[f],w,r);if(v!==o[f]){o[f]=v;c++}}close();toast(`Changed in ${c} place${c===1?'':'s'}`);pfRedraw()};
+      const own=d.querySelector('[data-own]');
+      setTimeout(()=>{let sg=[];try{sg=SPELL.T?SPELL.T.suggest(w,6):[]}catch(e){}d.querySelector('[data-sg]').textContent=sg.length?'Tap the right word:':'No suggestions. Type the right spelling below.';
+        d.querySelector('[data-sl]').innerHTML=sg.map(x=>`<button type="button" class="btn" data-sug="${esc(x)}">${esc(x)}</button>`).join('');
+        d.querySelectorAll('[data-sug]').forEach(x=>x.onclick=()=>fix(x.dataset.sug))},30);
+      d.querySelector('[data-ok]').onclick=()=>fix(own.value.trim());
+      d.querySelector('[data-addw]').onclick=async()=>{close();await SPELL.add(w);toast(`"${w}" added to the dictionary on every device`);pfRedraw()};
+      d.querySelector('[data-ign]').onclick=()=>{close();SPELL.ign.add(w.toLowerCase().replace(/['’]s$/,''));pfRedraw()}});return}
+  if(a==='pfsplit'){i.split=!i.split;toast(i.split?'Items can now split across pages, so pages fill up':'Each item is kept whole on one page again');return pfRedraw()}
+  if(a==='pftidy'){let n=0;const t=x=>{const y=String(x||'').replace(/[ \t]+$/gm,'').replace(/\n{2,}/g,'\n').trim();if(y!==String(x||''))n++;return y};
+    for(const s of i.sections)for(const it of s.items){if(it.notes!=null)it.notes=t(it.notes);for(const p of it.picked||[])p.text=t(p.text);const L=(it.picked||[]).length;it.picked=(it.picked||[]).filter(p=>p.text);n+=L-it.picked.length}
+    if(i.notes!=null)i.notes=t(i.notes);toast(n?`Removed blank lines in ${n} place${n===1?'':'s'}`:'No blank lines found');return pfRedraw()}
+  if(a==='pfnp'){const s=i.sections.find(x=>x.id===k);if(!s)return;s.np=false;toast(`${s.name} no longer starts a new page`);return pfRedraw()}
+  if(a==='pfsec'){const s=i.sections.find(x=>x.id===k);if(!s)return;const D=await designOf(i),np=secNP(s,D);
+    pfSheet(`<b>${esc(s.name)}</b><label class="row" style="gap:10px;align-items:center;font-weight:400"><input type="checkbox" data-np ${np?'checked':''} style="width:auto"> Start this section on a new page</label>
+      <div class="muted">Only for this report. The template stays as it is.</div>
+      <label class="btn" for="pf_gal" data-add="sp-${s.id}">+ Add section photos</label>
+      <button type="button" class="btn" data-open>Open this section in the inspection</button><button type="button" class="btn primary" data-x>Done</button>`,(d,close)=>{
+      d.querySelector('[data-np]').onchange=e=>{s.np=e.target.checked;close();pfRedraw()};
+      d.querySelector('[data-add]').onclick=()=>{document.getElementById('pf_gal').dataset.photo='sp-'+s.id;S.pfY=scrollY;close()};
+      d.querySelector('[data-open]').onclick=()=>{close();S.sec=i.sections.indexOf(s);go('sec')}});return}
+  if(a==='pfph'){const W=pfWhere(k),url=await photoURL(k),Z=i.phsz||{},cur=Z[k]||0,inGrid=!!W.list;
+    pfSheet(`<b>Photo${W.it&&W.it.name?': '+esc(W.it.name):W.head?' in the section header':W.cover?' on the cover':''}</b><img src="${url}" alt="" class="pfprev">
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-rot="-90">&#10226; Turn left</button><button type="button" class="btn grow" data-rot="90">Turn right &#10227;</button></div>
+      ${inGrid?`<div class="muted">Size in the report</div><div class="seg pfsz">${PHSZ.map(([v,l])=>`<button type="button" class="${cur===v?'on':''}" data-sz="${v}">${l}</button>`).join('')}</div>
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-mv="-1">&#9664; Move earlier</button><button type="button" class="btn grow" data-mv="1">Move later &#9654;</button></div>`:''}
+      <div class="row" style="gap:8px">${W.it||W.head||W.cover?`<button type="button" class="btn grow" data-mk>&#9998; Mark up</button>`:''}${inGrid?`<button type="button" class="btn grow danger" data-del>Delete photo</button>`:''}</div>
+      <button type="button" class="btn primary" data-x>Done</button>`,(d,close)=>{
+      d.querySelectorAll('[data-rot]').forEach(x=>x.onclick=async()=>{x.disabled=true;await rotPhoto(k,+x.dataset.rot);i.updatedAt=Date.now();d.querySelector('.pfprev').src=await photoURL(k);x.disabled=false;S.pfDirty=1});
+      d.querySelectorAll('[data-sz]').forEach(x=>x.onclick=()=>{const v=+x.dataset.sz;i.phsz={...(i.phsz||{})};if(v)i.phsz[k]=v;else delete i.phsz[k];close();pfRedraw()});
+      d.querySelectorAll('[data-mv]').forEach(x=>x.onclick=()=>{const L=W.list,ix=L.indexOf(k),j=ix+ +x.dataset.mv;if(j<0||j>=L.length){toast(j<0?'Already the first photo':'Already the last photo');return}L.splice(ix,1);L.splice(j,0,k);close();pfRedraw()});
+      const mk=d.querySelector('[data-mk]');if(mk)mk.onclick=async()=>{close();S.pfY=scrollY;await openMarkup(W.it,k)};
+      const del=d.querySelector('[data-del]');if(del)del.onclick=async()=>{close();if(!(await ask('Delete this photo from the inspection?','Delete')))return;W.list.splice(W.list.indexOf(k),1);hpUnlink(k);if(i.phsz)delete i.phsz[k];await DB.del('photos',k);pfRedraw()};
+      d.closest('.overlay').addEventListener('click',e=>{if((e.target===d.parentElement||e.target.closest('[data-x]'))&&S.pfDirty){S.pfDirty=0;pfRedraw()}})});return}
+  if(a==='pfcm'){const [iid,pkid]=k.split(':'),it=findItem(iid),p=it&&(it.picked||[]).find(x=>x.id===pkid);if(!p)return;
+    if(!Array.isArray(REP.labels))await refreshMLbl();const LB=uniLabels();let lab=p.label||'',st=null;
+    pfSheet(`<b>Comment: ${esc(it.name)}</b><textarea rows="${Math.min(10,Math.max(3,Math.ceil(p.text.length/45)))}" style="${styleCSS(p)}" aria-label="Comment text">${esc(p.text)}</textarea>
+      ${LB.length?`<div class="muted">Label (sets the look and whether it goes in the Summary)</div><div class="lbls pflbls">${LB.map(l=>`<button type="button" class="lbl${lab===l.k?' on':''}" style="${styleCSS(l)}" data-lk="${esc(l.k)}">${esc(l.name)}</button>`).join('')}<button type="button" class="lbl${lab?'':' on'}" data-lk="">No label</button></div>`:''}
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-sty>Aa Style</button><button type="button" class="btn grow danger" data-del>Remove from report</button></div>
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save</button></div>`,(d,close)=>{
+      const ta=d.querySelector('textarea');
+      d.querySelectorAll('[data-lk]').forEach(x=>x.onclick=()=>{lab=x.dataset.lk;d.querySelectorAll('[data-lk]').forEach(y=>y.classList.toggle('on',y===x));const l=LB.find(y=>y.k===lab);ta.setAttribute('style',styleCSS(l?sty(l):(st||sty({}))))});
+      d.querySelector('[data-sty]').onclick=async()=>{const r=await styleDialog({...p,...(st||{})},{text:ta.value});if(r){st=sty(r);ta.setAttribute('style',styleCSS(st))}};
+      d.querySelector('[data-del]').onclick=()=>{close();it.picked=it.picked.filter(x=>x.id!==p.id&&x.under!==p.id);pfRedraw()};
+      d.querySelector('[data-ok]').onclick=()=>{const t=ta.value.trim();if(!t){toast('Type the comment, or tap Remove');return}p.text=t;
+        if(lab!==(p.label||'')){const l=LB.find(y=>y.k===lab);if(l){Object.assign(p,sty(l));p.label=l.k}else{Object.assign(p,sty({}));delete p.label}}
+        if(st)Object.assign(p,st);close();pfRedraw()};setTimeout(()=>ta.focus(),50)});return}
+  if(a==='pfit'){const it=findItem(k);if(!it)return;const s=i.sections.find(x=>x.items.includes(it));
+    pfSheet(`<b>${esc((s?s.name+': ':'')+it.name)}</b>
+      <div class="row" style="gap:8px"><label class="btn grow" for="pf_cam" data-add>&#128247; Take photo</label><label class="btn grow" for="pf_gal" data-add>+ Add photos</label></div>
+      <label class="f">Add a comment<textarea rows="3" data-new placeholder="Type a comment to add to this item"></textarea></label>
+      <label class="f">Notes<textarea rows="3" data-notes>${esc(it.notes||'')}</textarea></label>
+      <button type="button" class="btn" data-open>Open this item in the inspection</button>
+      <div class="row" style="gap:8px"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save</button></div>`,(d,close)=>{
+      d.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{document.getElementById('pf_cam').dataset.photo=it.id;document.getElementById('pf_gal').dataset.photo=it.id;S.pfY=scrollY;close()});
+      d.querySelector('[data-open]').onclick=()=>{close();S.sec=i.sections.indexOf(s);go('sec')};
+      d.querySelector('[data-ok]').onclick=()=>{const t=d.querySelector('[data-new]').value.trim();if(t){it.picked=it.picked||[];it.picked.push({id:uid(),text:t,...sty({})})}
+        it.notes=d.querySelector('[data-notes]').value;close();pfRedraw()}});return}}
+/* ---------- Photo markup: arrows, circles, boxes, freehand ---------- */
+async function openMarkup(it,pid){
+  const rec=await DB.get('photos',pid);if(!rec)return;
+  let base;try{base=await createImageBitmap(rec.orig||rec.blob)}catch(e){toast('Could not open this photo');return}
+  const W=base.width,H=base.height,LW=Math.max(4,Math.round(Math.max(W,H)/160));
+  let marks=JSON.parse(JSON.stringify(rec.marks||[])),tool='arrow',color='#ff2d2d',cur=null;
+  const TOOLS=[['arrow','Arrow'],['circle','Circle'],['box','Box'],['pen','Draw'],['text','Text']];
+  const COLS=[['#ff2d2d','Red'],['#ffd400','Yellow'],['#ffffff','White'],['#2f8cff','Blue'],['#000000','Black']];
+  const o=document.createElement('div');o.className='mk';o.setAttribute('role','dialog');o.setAttribute('aria-label','Mark up photo');
+  o.innerHTML=`<div class="mkbar">${TOOLS.map(([k,l])=>`<button data-tool="${k}" class="${k===tool?'on':''}">${l}</button>`).join('')}</div>
+   <div class="mkstage"><canvas width="${W}" height="${H}"></canvas></div>
+   <div class="mkbar">${COLS.map(([c,l])=>`<button class="sw${c===color?' on':''}" data-col="${c}" style="background:${c};min-height:0;padding:0" aria-label="${l}"></button>`).join('')}
+   <button data-undo>Undo</button><button data-clear>Clear</button></div>
+   <div class="mkbar"><button data-cancel style="flex:1">Cancel</button><button data-cover>Use as cover</button><button data-save class="save" style="flex:1">Save</button></div>`;
+  document.body.appendChild(o);
+  const cv=o.querySelector('canvas'),ctx=cv.getContext('2d'),stage=o.querySelector('.mkstage');
+  const fit=()=>{const r=stage.getBoundingClientRect();const k=Math.min(r.width/W,r.height/H);cv.style.width=W*k+'px';cv.style.height=H*k+'px'};fit();
+  addEventListener('resize',fit);
+  const drawMark=m=>{const [a,b]=[m.p[0],m.p[m.p.length-1]];ctx.save();ctx.strokeStyle=m.c;ctx.fillStyle=m.c;ctx.lineWidth=m.w;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.shadowColor=m.c==='#000000'?'rgba(255,255,255,.6)':'rgba(0,0,0,.55)';ctx.shadowBlur=m.w*.8;ctx.beginPath();
+    if(m.t==='text'){const fs=m.w*7;ctx.shadowBlur=0;ctx.font=`700 ${fs}px system-ui,Arial,sans-serif`;ctx.textBaseline='middle';
+      const lines=String(m.s).split('\n'),tw=Math.max(...lines.map(l=>ctx.measureText(l).width)),pad=fs*.3,lh=fs*1.2,x=a[0],y=a[1];
+      ctx.fillStyle=m.c==='#ffffff'||m.c==='#ffd400'?'rgba(0,0,0,.72)':'rgba(255,255,255,.88)';ctx.fillRect(x-pad,y-lh/2-pad,tw+pad*2,lh*lines.length+pad*2-lh*.2);
+      ctx.fillStyle=m.c;lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));ctx.restore();return}
+    if(m.t==='pen'){ctx.moveTo(m.p[0][0],m.p[0][1]);for(const q of m.p)ctx.lineTo(q[0],q[1]);ctx.stroke()}
+    else if(m.t==='box'){ctx.strokeRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))}
+    else if(m.t==='circle'){ctx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2||1,Math.abs(b[1]-a[1])/2||1,0,0,Math.PI*2);ctx.stroke()}
+    else if(m.t==='arrow'){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h=m.w*4.5;
+      ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0]-Math.cos(ang)*h*.6,b[1]-Math.sin(ang)*h*.6);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-h*Math.cos(ang-.45),b[1]-h*Math.sin(ang-.45));ctx.lineTo(b[0]-h*Math.cos(ang+.45),b[1]-h*Math.sin(ang+.45));ctx.closePath();ctx.fill()}
+    ctx.restore()};
+  const draw=()=>{ctx.drawImage(base,0,0);for(const m of marks)drawMark(m);if(cur)drawMark(cur)};draw();
+  const pt=e=>{const r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)*W/r.width),Math.round((e.clientY-r.top)*H/r.height)]};
+  const askText=()=>new Promise(res=>{const d=document.createElement('div');d.className='overlay';d.style.zIndex=1001;
+    d.innerHTML=`<form class="dialog"><b>Label text</b><textarea rows="2" placeholder="e.g. Missing flashing" required></textarea><div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add label</button></div></form>`;
+    document.body.appendChild(d);const ta=d.querySelector('textarea');ta.focus();d.querySelector('[data-x]').onclick=()=>{d.remove();res(null)};d.querySelector('form').onsubmit=ev=>{ev.preventDefault();d.remove();res(ta.value.trim()||null)}});
+  cv.addEventListener('pointerdown',async e=>{e.preventDefault();const q=pt(e);
+    if(tool==='text'){const t=await askText();if(t){marks.push({t:'text',c:color,w:LW,p:[q],s:t});draw()}return}
+    cv.setPointerCapture(e.pointerId);cur={t:tool,c:color,w:LW,p:[q,q]};draw()});
+  cv.addEventListener('pointermove',e=>{if(!cur)return;const q=pt(e);if(cur.t==='pen')cur.p.push(q);else cur.p[1]=q;draw()});
+  const end=()=>{if(!cur)return;const [a,b]=[cur.p[0],cur.p[cur.p.length-1]];if(cur.t==='pen'?cur.p.length>2:Math.hypot(b[0]-a[0],b[1]-a[1])>LW*2)marks.push(cur);cur=null;draw()};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  const close=()=>{removeEventListener('resize',fit);o.remove()};
+  o.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.tool){tool=t.dataset.tool;o.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===t))}
+    else if(t.dataset.col){color=t.dataset.col;o.querySelectorAll('[data-col]').forEach(x=>x.classList.toggle('on',x===t))}
+    else if(t.hasAttribute('data-undo')){marks.pop();draw()}
+    else if(t.hasAttribute('data-clear')){marks=[];draw()}
+    else if(t.hasAttribute('data-cancel'))close();
+    else if(t.hasAttribute('data-cover')){const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85));const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
+      if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo')}
+    else if(t.hasAttribute('data-save')){
+      rec.orig=rec.orig||rec.blob;rec.marks=marks;
+      rec.blob=marks.length?await new Promise(r=>cv.toBlob(r,'image/jpeg',0.8)):rec.orig;
+      await DB.put('photos',rec);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}
+      S.insp.updatedAt=Date.now();await saveInsp();close();await rerender();toast('Photo saved')}
+  });
+}

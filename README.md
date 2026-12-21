@@ -4,7 +4,7 @@ Offline home inspection app (installable web app) for an Android phone and a Win
 
 - **Maintaining or changing the app? Start with [HANDOVER.md](HANDOVER.md).**
 - Live app: https://fieldinspector-daa5b.web.app (test version at /beta/)
-- `src/app.html` is the whole app. Edit it, then run `node build.mjs` to rebuild `docs/` (what GitHub Pages serves).
+- `src/app/` is the whole app, split by area (see HANDOVER.md for which file holds what). Edit those files, then run `node build-beta.mjs` (test version) or, after approval, `node build.mjs` (live). The build glues the parts back into one page.
 - Inspections, photos and templates are stored only on each device (IndexedDB). Nothing is uploaded.
 - Move inspections between devices with "Save file for PC" / "Open a file".
 - `vendor/docx.js` is the [docx](https://github.com/dolanmiu/docx) library v9.5.1 (MIT) used for the Word report.
@@ -26,7 +26,7 @@ Offline home inspection app (installable web app) for an Android phone and a Win
 
 - An inspection is only saved when something in it changed, so opening one on another device never makes that copy "newer".
 - Each record remembers the version it last sent or received (`_base`). Each device also keeps a copy of every inspection as it was at its last sync (`settings/_ib-<id>`).
-- If two devices both change the same inspection before syncing, the two are **merged piece by piece** against that copy (`merge3` in `src/app.html`). Ratings, notes and comments on different items, photos, rooms and property fields from both sides are all kept. Deletes made on one side are applied, unless the other side changed that piece. If both sides changed the very same value, the later save wins, and the spot is listed in `mergeFlags`. The inspection screen links to each one, and the item shows a "Check" note with an OK button.
+- If two devices both change the same inspection before syncing, the two are **merged piece by piece** against that copy (`merge3` in `src/app/03-storage-and-sync.js`). Ratings, notes and comments on different items, photos, rooms and property fields from both sides are all kept. Deletes made on one side are applied, unless the other side changed that piece. If both sides changed the very same value, the later save wins, and the spot is listed in `mergeFlags`. The inspection screen links to each one, and the item shows a "Check" note with an OK button.
 - If no merge copy exists yet (inspections from before this feature), the other device's version is kept as a separate copy ("Other device's version"), so the user can pick one.
 - Each device is locked to the company Google account. The first sign-in asks "is this the company account?", and any other account is turned away after that.
 - The Google sign-in is renewed on the next tap when it has under 10 minutes left.

@@ -54,13 +54,14 @@ Rolling back only changes the live app. Your data and the test version are not t
 
 ### What it is
 
-A single-page, offline-first Progressive Web App. Plain HTML/CSS/JavaScript in one file, no framework, no bundler, no `package.json`. Node.js (22+) is only used for the build scripts and tests. Target browsers: Chrome on Android, Chrome/Edge on Windows (phone, Surface tablet, desktop).
+A single-page, offline-first Progressive Web App. Plain HTML/CSS/JavaScript, split by area into files in `src/app/` that the build glues back into one page; no framework, no bundler, no `package.json`. Node.js (22+) is only used for the build scripts and tests. Target browsers: Chrome on Android, Chrome/Edge on Windows (phone, Surface tablet, desktop).
 
 ### Repository layout
 
 | Path | What it is |
 |---|---|
-| `src/app.html` | **The whole app** (~7,400 lines: markup, CSS, JS). Edit this. |
+| `src/app/` | **The whole app** (~9,200 lines: markup, CSS, JS), split by area into numbered files. Edit these. The build glues them together in file-name order (`appsrc.mjs`) into one page, exactly as before. |
+| `appsrc.mjs` | `readApp()`: joins the files in `src/app/`. Used by both builds, `mock.mjs` and the tests. |
 | `src/signing.gs`, `src/requests.gs`, `src/automations.gs`, `src/stay.gs` | Google Apps Script sources (email signing, website request form, automations, "Stay signed in to Google" token helper that holds the refresh token and Client secret). Embedded into the app at build time; the user copies them from the app into script.google.com. Placeholders `__SECRET__` / `__KEY__` are filled in by the app on the device, never in the repo. |
 | `src/sign.html` | Page clients open from the agreement email (built to `docs/sign/`). |
 | `src/beta-seed.js` | Fake demo data, injected only into the test build. |
@@ -75,19 +76,40 @@ A single-page, offline-first Progressive Web App. Plain HTML/CSS/JavaScript in o
 | `mock.mjs`, `mock/` | Builds a seeded local copy for screenshots. |
 | `README.md`, `RELEASING.md`, `TODO.md` | Feature notes, release notes, parked ideas. Parts of README predate the move to Firebase and Google sync; this guide wins where they differ. |
 
-### Finding your way in `src/app.html`
+### Finding your way in `src/app/`
 
-The file is split by banner comments like `/* ---------- Google Drive sync ---------- */`. List them with:
+The parts are pieces of **one** page, not standalone files: the main script opens at the end of `00-page.html`, and one wrapper `(()=>{ 'use strict'; ... })()` starts in `01-helpers.js` and closes in `14-boot.js`. Everything shares one scope, so a function in one file can be used from any other. Don't run `node --check` on a single part; build and run the tests instead.
+
+| File | What's in it |
+|---|---|
+| `00-page.html` | Page title, all CSS, the `#app` element, opening `<script>` |
+| `01-helpers.js` | Colors/theme, display size, comment labels, small helpers (`esc`, `uid`, `today`) |
+| `02-built-in-templates.js` | Standard, septic, WDI and pre-drywall templates; template item helpers |
+| `03-storage-and-sync.js` | IndexedDB (`DB`), data safety, Google Drive sync (`merge3`), device space, Client ID (`GCID_DEFAULT`) |
+| `04-inspection-screens.js` | Photos, app state (`S`), calendar swipes, unsaved-changes guard, Home, New, Inspection and Section screens |
+| `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
+| `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, Google sign-in, office sync, Start fresh, Calendar, Maps |
+| `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
+| `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
+| `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
+| `10-apps-script-features.js` | Email signing, website requests, automations |
+| `11-comment-tools-camera-proofread.js` | Comment library tools, find, copy sections, cable hand-off, data plate reader, camera, Proofread & edit, photo markup |
+| `12-reports-and-forms.js` | Word report, backup files v2, PDF report, extra documents, NPMA-33, pre-inspection agreement |
+| `13-backups-setup-main-taps.js` | Backups, setup to-do list, report PDFs in Drive, templates file, the main tap handler (`case '...'`), example report |
+| `14-boot.js` | Start-up (`PIN_HASH`, first render, timers) |
+| `99-end.html` | Closing `</script>` |
+
+To add a new area, make a new file whose number puts it in the right place (for example `08b-payroll.js`). Inside each file, banner comments like `/* ---------- Google Drive sync ---------- */` still mark the sections. List them with:
 
 ```
-grep -n '/\* ----------' src/app.html
+grep -n '/\* ----------' src/app/*
 ```
 
 Main areas: standard template, Storage (`DB`, IndexedDB stores `templates, inspections, photos, settings, clients, realtors, jobs, quotes, expenses, receipts, bin`), Google Drive sync (`merge3` three-way merge), Views (render functions `v…`), Office (schedule, clients, Calendar, Maps), Roles and PIN login, Bookkeeping, Quotes, Email signing, Website requests, Automations, Word report, PDF report, Backups, Boot (bottom of file). App state lives in `S`; screens are drawn by `render()`; clicks are handled by delegated `data-…` attributes.
 
 ### Settings screen (More)
 
-More lists 7 groups (`MG` in `src/app.html`); each group opens its own page (`vMgrp`), or shows beside the list on wide screens. The cards are cut from `menuRaw()`, `vOffSet(true)` and `vRepSet(true)` at `<!--§key-->` markers. To add a setting: write its card in one of those with a marker, and add `'m.key'` / `'o.key'` / `'r.key'` to a group's `x` list. "Find a setting" searches every card's text automatically. Screens that jump to a card use `data-a="o-offset" data-st="<card id>"`; `MGID` maps the card id to its group.
+More lists 7 groups (`MG` in `src/app/06-more-office-roles-google.js`); each group opens its own page (`vMgrp`), or shows beside the list on wide screens. The cards are cut from `menuRaw()`, `vOffSet(true)` and `vRepSet(true)` at `<!--§key-->` markers. To add a setting: write its card in one of those with a marker, and add `'m.key'` / `'o.key'` / `'r.key'` to a group's `x` list. "Find a setting" searches every card's text automatically. Screens that jump to a card use `data-a="o-offset" data-st="<card id>"`; `MGID` maps the card id to its group.
 
 ### Branches and release flow
 
@@ -97,7 +119,7 @@ More lists 7 groups (`MG` in `src/app.html`); each group opens its own page (`vM
 **Ship to the test version**
 
 1. On `staging` (or a branch from it): first `git fetch --unshallow origin` if the clone is shallow, and `git merge origin/main` (see pitfalls).
-2. Edit `src/app.html`. Run `node build-beta.mjs` then `node tests/smoke.mjs`.
+2. Edit the files in `src/app/`. Run `node build-beta.mjs` then `node tests/smoke.mjs`.
 3. Commit and push `staging` (this runs the test workflow).
 4. Copy **only** `docs/beta/` onto `main`: copy the built folder to a temp folder, check out `main`, replace `docs/beta/` with it, commit, push. Firebase deploy runs by itself.
 5. Show the owner (phone and PC screenshots) and wait.
@@ -120,7 +142,7 @@ The version number is `1.` + the commit count of the branch you build on (`git r
 
 ### Google sign-in and data sync (basics)
 
-- Sign-in uses Google Identity Services in the browser (no server). The OAuth **Client ID** is set in `GCID_DEFAULT` in `src/app.html`. A Client ID is public by design; it only works from the origins allowed in the Google Cloud project "Field Inspector" (currently the web.app address). Moving to a new web address means adding that origin there.
+- Sign-in uses Google Identity Services in the browser (no server). The OAuth **Client ID** is set in `GCID_DEFAULT` in `src/app/03-storage-and-sync.js`. A Client ID is public by design; it only works from the origins allowed in the Google Cloud project "Field Inspector" (currently the web.app address). Moving to a new web address means adding that origin there.
 - Scopes: `drive.appdata` (hidden app folder), `drive.file` (report PDFs it creates), `calendar` (one calendar per inspector).
 - Every device signs in with the **company** Google account. Data syncs as JSON files in that account's hidden Drive **app data** folder (office data under `o/…`). Each device keeps a full working copy in IndexedDB, so the app works offline and syncs when back online.
 - Conflicts: records carry a base version; when two devices change the same inspection, `merge3` merges field by field and flags true conflicts for the user to check.
@@ -148,7 +170,7 @@ For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and ope
 
 | Setting | Where |
 |---|---|
-| Google sign-in Client ID | `GCID_DEFAULT` in `src/app.html` + allowed origins in the Google Cloud project "Field Inspector" |
+| Google sign-in Client ID | `GCID_DEFAULT` in `src/app/03-storage-and-sync.js` + allowed origins in the Google Cloud project "Field Inspector" |
 | Firebase site name | `scripts/firebase-deploy.mjs` (`FIREBASE_SITE`, default `fieldinspector-daa5b`) |
 | Deploy identity | `.github/workflows/firebase-hosting.yml` and `rollback.yml` (keyless; no secrets in the repo) |
 | Inspectors, roles, PINs, services, prices, travel fees, office address, time zone, Google Maps key, automations, Apps Script URLs | Inside the app: More (Company and people, Booking and prices, Google and automations). Stored per company in the Drive app folder, never in the repo. |
@@ -170,7 +192,8 @@ For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and ope
 
 ### Ground rules for changes
 
-- Keep it one file, no framework, no build step beyond the two scripts, so anyone can maintain it.
+- Keep it plain: no framework, no packages, no build step beyond the two scripts gluing `src/app/` together, so anyone can maintain it.
+- `src/app.html` no longer exists. The builds stop with a message if it comes back (for example from an old branch); move such a change into the matching file in `src/app/`.
 - Must keep working offline; queue anything that needs the internet.
 - Touch targets at least 44 px; test at phone width (≈412 px) and PC width (≥1280 px).
 - Escape all user text in HTML (`esc()`).

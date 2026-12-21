@@ -5,6 +5,7 @@
 // Expected: the new job reaches the phone (schedule step), the light is yellow, the label says the rest waits for signal;
 // when signal returns, everything syncs and the light is green.
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {createRequire} from 'node:module';
+import {readApp} from '../appsrc.mjs';
 const require=createRequire(import.meta.url);let chromium;
 try{({chromium}=require('playwright'))}catch(e){({chromium}=await import('playwright'))}
 const LAT=20,ROOT=path.resolve('docs'),PORT=8799,R={errors:[]};
@@ -12,7 +13,7 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.json':'application/js
 const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(ROOT,p);
   if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':TYPES[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 await new Promise(r=>srv.listen(PORT,r));
-const PIN=(fs.readFileSync('src/app.html','utf8').match(/const PIN_HASH='([0-9a-f]+)'/)||[])[1]||'';
+const PIN=(readApp().match(/const PIN_HASH='([0-9a-f]+)'/)||[])[1]||'';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* ---------- Fake Google Drive (appDataFolder), kept in this process ---------- */
 class Drive{constructor(){this.f=new Map();this.n=0;this.req={list:0,up:0,down:0,del:0,other:0};this.bytesUp=0;this.bytesDown=0}
