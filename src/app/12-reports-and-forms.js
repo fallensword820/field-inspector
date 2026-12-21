@@ -523,15 +523,21 @@ function npObsCard(i,v,o){const leg=WDI_OBS.map((t,k)=>`<li><b>${k+1}</b> ${esc(
     ${rows}
     <label class="f npk">Other obstructions (written out)<textarea data-npv="Oc:Other" rows="2" placeholder="Blank">${esc(v['Oc:Other']||'')}</textarea></label>
     <button type="button" class="btn small" data-npa="obsusual">Make these my usual (new WDI inspections start with them)</button></div>`}
-async function vNpma(){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=NP.insName(i),F=NP.formOf(i),di=await NP.docInfo(F);
+/* Ready-made comments under a box (Jacob 2026-12-21: the NPMA-33 screen is the whole WDI inspection). They come from the WDI template's
+   items (Edit template changes them); a tap adds the comment to that item, so the report and the form agree. */
+const NP_CK={B1:['B1'],B2:['B2'],B3:['B3'],R0:['R0'],R1:['R1'],V:['prev','V']};
+function npCmtChips(i,k){const tags=NP_CK[k];if(!tags)return '';const L=[];
+  for(const tg of tags)for(const it of NP.items(i,tg))(it.comments||[]).map(cm).forEach((c,ci)=>{if(c&&c.t)L.push({id:it.id,ci,t:c.t,on:(it.picked||[]).some(p=>p.text===c.t||p.src===c.t)})});
+  if(!L.length)return '';return `<div class="npcm">${L.map(c=>`<button type="button" class="npcmb${c.on?' on':''}" data-npa="cmt" data-k="${k}" data-item="${c.id}" data-ci="${c.ci}">${c.on?'&#10003; ':'+ '}${esc(cmtShow(c.t))}</button>`).join('')}</div>`}
+async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=NP.insName(i),F=NP.formOf(i),di=await NP.docInfo(F);
   const field=K=>{const ch=o[K.k]!==undefined,val=v[K.k];
     if(K.chk)return `<label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="${K.k}" ${val?'checked':''}> <span class="grow">${esc(K.l)}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}</label>`;
     return `<label class="f npk">${esc(K.l)}${ch?` <button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}
-      <textarea data-npv="${K.k}" rows="${K.big?3:1}" placeholder="Blank">${esc(val||'')}</textarea></label>${K.k==='struct'?npStructChips(val):''}`};
+      <textarea data-npv="${K.k}" rows="${K.big?3:1}" placeholder="Blank">${esc(val||'')}</textarea></label>${K.k==='struct'?npStructChips(val):npCmtChips(i,K.k)}`};
   const others=Object.values(C.forms).filter(f=>f!==F).map(f=>f.who);
   const pick=`<input type="file" id="npfile" data-npfile accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>`;
   const secs=Object.keys(NP.SECT).map(s=>s==='IV'?npObsCard(i,v,o):`<div class="card"><b>${NP.SECT[s]}</b>${s==='I'?'<div class="muted">The rest of Section I (company, business license, your name, license and signature) prints exactly as it is in your Word file.</div>':''}${NP.KEYS.filter(K=>K.s===s).map(field).join('')}</div>`).join('');
-  return topbar('NPMA-33 form',i.info.address||'')+`<main class="npmain">
+  return topbar(asInsp?'WDI inspection':'NPMA-33 form',[i.info.address,i.info.client].filter(Boolean).join(' · '))+`<main class="npmain">
    ${!nm?`<div class="banner">Put the inspector's name on this inspection (Property &amp; client) first. Each inspector's own NPMA-33 is used.</div>`
     :F?`<div class="card"><b>&#128196; ${esc(F.who)}'s NPMA-33 form</b><div class="row" style="gap:8px;align-items:center"><span class="grow">${esc(F.name)}<br><span class="muted">${di&&di.line?esc(di.line)+' · ':''}loaded ${esc(new Date(F.at).toLocaleDateString())}</span></span>
       <label class="btn small" for="npfile">Replace</label></div>${pick}
@@ -539,12 +545,25 @@ async function vNpma(){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=
     :`<div class="card"><b>Load ${esc(nm)}'s NPMA-33 Word file</b><div class="muted">Each inspector loads their own copy, with their own name, license and signature. Section I stays exactly as it is in the file; the app fills in only the date, property address and structures there, plus Sections II to V. Load it once; it goes to the other devices.</div>
       <label class="btn primary" for="npfile" style="text-align:center">Choose ${esc(nm)}'s NPMA-33 Word file</label>${pick}</div>`}
    ${others.length?`<div class="muted">Forms also loaded for: ${esc(others.join(', '))}.</div>`:''}
-   <div class="muted">These answers come from the WDI sections. Change any of them here for this inspection only. "Undo my change" goes back to what the sections say.</div>
+   ${asInsp?`<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div><div class="muted">${esc([i.info.client,i.info.inspector&&'Inspector: '+i.info.inspector].filter(Boolean).join(' · ')||'Client, inspector, date')}</div></div></button>`:''}
+   <div class="muted">Type in any box, or tap a ready-made comment under it to add it. Check boxes tick themselves from what you fill in; tap one to change it.</div>
    ${secs}
-   ${F?'<button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button>':''}</main>`}
+   ${F?'<button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button>':''}
+   ${asInsp?`<button class="btn block" data-a="agree">Pre-inspection agreement${i.agreement&&i.agreement.signedAt?' (signed)':''}</button>
+     <button class="btn block" data-npa="full">Show the full inspection screen (sections, photos, reports)</button>
+     <button class="btn danger" data-a="delinsp">Delete inspection</button>`:''}</main>`}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');if(!b)return;const a=b.dataset.npa,i=S.insp;if(!i)return;
   if(a==='make'){await saveInsp();try{await NP.make(i)}catch(err){console.error(err);toast('Could not make the form: '+err.message)}return}
   if(a==='reset'){if(i.npma)delete i.npma[b.dataset.k];await saveInsp();rerender();return}
+  if(a==='full'){S.wdiFull=i.id;scrollTo(0,0);render();return}
+  if(a==='nofull'){S.wdiFull='';scrollTo(0,0);render();return}
+  if(a==='cmt'){const it=i.sections.flatMap(s=>s.items).find(x=>x.id===b.dataset.item),sec=i.sections.find(s=>s.items.includes(it));if(!it)return;const c=cm((it.comments||[])[+b.dataset.ci]);if(!c)return;
+    const k=b.dataset.k,had=(it.picked||[]).findIndex(p=>p.text===c.t||p.src===c.t);
+    if(had>=0){it.picked.splice(had,1);await saveInsp();rerender();return}
+    const t=await fillAsk(c.t,sec);if(t===null)return;
+    if(i.npma&&i.npma[k]!==undefined){i.npma[k]=[i.npma[k],t].filter(x=>String(x).trim()).join(' ')}
+    else{dropAuto(it);it.picked=it.picked||[];it.picked.push({id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c)})}
+    await saveInsp();rerender();return}
   if(a==='reset2'){if(i.npma){delete i.npma['O:'+b.dataset.k];delete i.npma['Oc:'+b.dataset.k]}await saveInsp();rerender();return}
   if(a==='obs'){const ar=b.dataset.k,n=+b.dataset.n,it=NP.items(i,'O:'+ar)[0];if(!it)return;const opt=obsOpt(WDI_OBS[n-1],n-1);it.mat=it.mat||[];
     const k=it.mat.findIndex(m=>parseInt(m,10)===n);if(k>=0)it.mat.splice(k,1);else it.mat.push(opt);it.mat.sort((x,y)=>parseInt(x,10)-parseInt(y,10));
