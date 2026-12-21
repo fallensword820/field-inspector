@@ -1998,7 +1998,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.657","t":1797867458677};
+const APP_BUILD={"v":"1.661","t":1797868411940};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2600,6 +2600,7 @@ const CVSZ={S:{l:'Small',k:.75},M:{l:'Medium',k:1},L:{l:'Large',k:1.3},XL:{l:'Ex
 const CVGAP={'0':{l:'None',in:0},S:{l:'Small',in:.15},M:{l:'Medium',in:.4},L:{l:'Large',in:1},XL:{l:'Extra large',in:2}};
 const CVPHOTO={S:3,M:4.5,L:6,XL:7};   /* photo width in inches */
 const CVLOGO={S:.7,M:1,L:1.4,XL:1.9}; /* logo height in inches */
+const CVTIMG={S:.5,M:.8,L:1.2,XL:1.7}; /* title picture height in inches (Jacob 2026-12-21: a picture can be the report title) */
 const CVPT={address:22,client:14,date:13,title:28}; /* text size in pt at Medium */
 const HF0={head:{l:'{address}',c:'',r:'Page {page} of {pages}'},foot:{l:'',c:'This confidential report is prepared exclusively for {client}\n{company}   |   {phone}',r:''},line:true,cover:false,sz:'8'};
 /* License number of the inspector named on an inspection (set per inspector in Office settings); older single license as fallback */
@@ -2783,7 +2784,10 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="card"><b>Cover page (page 1)</b><div class="muted">Only these parts print on the cover. Tick to show, ↑ to move up, and set each one's alignment, size and space above it.</div>
    ${cvOf(D).map((x,ix)=>{const sel=(f,opts)=>`<select data-cv="${ix}:${f}" aria-label="${CVK[x.k]} ${f}" style="width:auto;padding:5px 6px;font-size:13px">${opts.map(([v,l])=>`<option value="${v}" ${String(x[f])===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
      return `<div class="cvrow"><div class="row" style="gap:8px;align-items:center"><label class="row grow" style="gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-cvon="${ix}" ${x.on?'checked':''}> ${ix+1}. ${CVK[x.k]}</label><button class="mini" data-a="cvup" data-ix="${ix}" aria-label="Move ${CVK[x.k]} up" ${ix?'':'disabled'}>&#8593;</button></div>
-       ${x.on?`<div class="row" style="gap:6px;flex-wrap:wrap">${sel('align',[['left','Left'],['center','Center'],['right','Right']])}${sel('size',Object.entries(CVSZ).map(([k,v])=>[k,(x.k==='photo'?'Photo ':x.k==='logo'?'Logo ':'Text ')+v.l.toLowerCase()]))}${sel('gap',Object.entries(CVGAP).map(([k,v])=>[k,'Space above: '+v.l.toLowerCase()]))}</div>${x.k==='title'?`<input type="text" data-dzt="cvTitle" value="${esc(D.cvTitle||'')}" placeholder="RADON Inspection" aria-label="Report title text">`:''}`:''}</div>`}).join('')}
+       ${x.on&&ix>0?`<label class="row" style="gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-cvjoin="${ix}" ${x.join?'checked':''}> Same line as the part above</label>`:''}
+       ${x.on?`<div class="row" style="gap:6px;flex-wrap:wrap">${sel('align',[['left','Left'],['center','Center'],['right','Right']])}${sel('size',Object.entries(CVSZ).map(([k,v])=>[k,(x.k==='photo'?'Photo ':x.k==='logo'||(x.k==='title'&&D.cvTitleImg)?'Picture ':'Text ')+v.l.toLowerCase()]))}${x.join&&ix>0?'':sel('gap',Object.entries(CVGAP).map(([k,v])=>[k,'Space above: '+v.l.toLowerCase()]))}</div>${x.k==='title'?(D.cvTitleImg?`<div class="row" style="gap:8px;align-items:center"><img src="${S.cvTitleURL||''}" alt="Title picture" style="max-height:56px;max-width:60%;background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px"><span class="grow muted" style="font-size:13px">This picture is the title. Size sets its height.</span></div>
+       <div class="row" style="gap:8px"><label class="btn small" for="cvtimg">Change picture</label><button type="button" class="btn small" data-a="cvtimgdel">Use typed text instead</button></div>`
+      :`<input type="text" data-dzt="cvTitle" value="${esc(D.cvTitle||'')}" placeholder="RADON Inspection" aria-label="Report title text"><label class="btn small" for="cvtimg" style="align-self:flex-start">Use a picture instead…</label>`)+'<input type="file" id="cvtimg" data-cvtimg accept="image/*" hidden>':''}`:''}</div>`}).join('')}
    <div class="muted" style="margin-top:6px">Company logo (same logo for every template)</div>
    <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:48px;max-width:140px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label>${REP.logo?'<button class="btn small" data-a="logodel">Remove</button>':''}</div>
    <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
@@ -7573,16 +7577,25 @@ async function exportWord(insp){
   const inspectorName=inf.inspector||REP.inspectorName;
 
   /* ---- Page 1: cover (parts, order, alignment and sizes from Report design) ---- */
-  const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT};const cover=[];
-  for(const x of cvOf(D)){if(!x.on)continue;const o={alignment:AL[x.align]||AlignmentType.CENTER,spacing:{before:Math.round((CVGAP[x.gap]?.in||0)*1440),after:80}};
-    if(x.k==='logo'&&REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let h=Math.round((CVLOGO[x.size]||1)*96),w=h*2;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>650){h=Math.round(h*650/w);w=650}}catch(e){}
+  const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT};let cover=[];const CP=[];
+  const VIS=cvOf(D).filter(x=>x.on),INROW=new Set(VIS.filter((x,k)=>x.join&&k>0||(VIS[k+1]&&VIS[k+1].join)).map(x=>x.k));
+  for(const x of cvOf(D)){if(!x.on)continue;CP.push({x,n0:cover.length});const MW=INROW.has(x.k)?(x.align==='center'?320:160):650;const o={alignment:AL[x.align]||AlignmentType.CENTER,spacing:{before:Math.round((CVGAP[x.gap]?.in||0)*1440),after:80}};
+    if(x.k==='logo'&&REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let h=Math.round((CVLOGO[x.size]||1)*96),w=h*2;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>MW){h=Math.round(h*MW/w);w=MW}}catch(e){}
       cover.push(new Paragraph({...o,children:[new ImageRun({type:/png/.test(lg.blob.type)?'png':'jpg',data:await lg.blob.arrayBuffer(),transformation:{width:w,height:h}})]}))}}
+    else if(x.k==='title'&&D.cvTitleImg){const ti=await DB.get('photos',D.cvTitleImg);if(ti){let h=Math.round((CVTIMG[x.size]||.8)*96),w=h*3;try{const bm=await createImageBitmap(ti.blob);w=Math.round(bm.width*h/bm.height);if(w>MW){h=Math.round(h*MW/w);w=MW}}catch(e){}
+      cover.push(new Paragraph({...o,children:[new ImageRun({type:/png/.test(ti.blob.type)?'png':'jpg',data:await ti.blob.arrayBuffer(),transformation:{width:w,height:h}})]}))}}
     else if(x.k==='title'){if(D.cvTitle)cover.push(new Paragraph({...o,children:[new TextRun({text:D.cvTitle,bold:true,font:'Times New Roman',size:Math.round(CVPT.title*2*(CVSZ[x.size]?.k||1)),color:INK})]}))}
     else if(x.k==='photo'&&insp.cover){const ph=await DB.get('photos',insp.cover);if(ph)cover.push(new Paragraph({...o,children:[await fit(ph.blob,Math.round((CVPHOTO[x.size]||6)*96),Math.round(7*96))]}))}
     else if(['address','client','date'].includes(x.k)){const sz=Math.round(CVPT[x.k]*2*(CVSZ[x.size]?.k||1));
       if(x.k==='address'&&(inf.address||inf.city))cover.push(new Paragraph({...o,children:[new TextRun({text:inf.address||'',bold:true,size:sz,color:INK}),...(inf.city?[new TextRun({text:inf.city,bold:true,size:sz,color:INK,break:inf.address?1:0})]:[])]}));
       if(x.k==='client'&&inf.client)cover.push(new Paragraph({...o,children:[new TextRun({text:'Prepared for ',size:sz,color:MUTED}),new TextRun({text:inf.client,bold:true,size:sz,color:INK})]}));
       if(x.k==='date'&&inf.date)cover.push(new Paragraph({...o,children:[new TextRun({text:'Inspection date ',size:sz,color:MUTED}),new TextRun({text:fmtDate(inf.date),bold:true,size:sz,color:INK})]}))}}
+  /* Parts ticked "Same line as the part above" share a row: a borderless 3-column table, each part in the column of its alignment (Jacob 2026-12-21) */
+  {const G=[];CP.forEach((c,k)=>{c.ps=cover.slice(c.n0,k+1<CP.length?CP[k+1].n0:cover.length);if(!c.ps.length)return;if(c.x.join&&G.length)G[G.length-1].push(c);else G.push([c])});
+    const out=[];for(const g of G){if(g.length===1){out.push(...g[0].ps);continue}const gap=CVGAP[g[0].x.gap]?.in||0;if(gap)out.push(new Paragraph({spacing:{before:Math.round(gap*1440),after:0},children:[]}));
+      out.push(new Table({width:{size:10080,type:WidthType.DXA},columnWidths:[2520,5040,2520],layout:'fixed',borders:NOB,rows:[new TableRow({children:['left','center','right'].map(a=>{const ps=g.filter(c=>(c.x.align||'center')===a).flatMap(c=>c.ps);
+        return new TableCell({width:{size:a==='center'?5040:2520,type:WidthType.DXA},margins:{left:0,right:0},verticalAlign:VerticalAlign.CENTER,children:ps.length?ps:[new Paragraph('')]})})})]}))}
+    cover=out}
   if(!cover.length)cover.push(new Paragraph(''));
 
   /* ---- Receipt pages (Report design says where) ---- */
@@ -7815,14 +7828,18 @@ async function restoreFromFolder(h){const files=[];for await(const [n,e] of h.en
   let src=phFromV1(d);if(d.version===2){src=await phFromFile(f);if(d.photos==='folder')src=await phFromFolder(h,d.photoIds)}
   await restoreFlow(d,src)}
 /* ---------- PDF report: a print layout that mirrors the Word report; the phone/PC print screen saves it as PDF (works offline) ---------- */
-async function coverHTML(inf,coverPid,D,{sample}={}){let h='';
-  for(const x of cvOf(D)){if(!x.on)continue;const st=`text-align:${x.align};margin-top:${CVGAP[x.gap]?.in||0}in`;
+async function coverHTML(inf,coverPid,D,{sample}={}){let h='';const CP=[];
+  for(const x of cvOf(D)){if(!x.on)continue;CP.push({x,n0:h.length});const st=`text-align:${x.align};margin-top:${CVGAP[x.gap]?.in||0}in`;
     if(x.k==='logo'){if(REP.logo)h+=`<div style="${st}"><img src="${await photoURL(REP.logo)}" alt="Company logo" style="height:${CVLOGO[x.size]||1}in;max-width:100%;object-fit:contain;display:inline-block"></div>`}
+    else if(x.k==='title'&&D.cvTitleImg){h+=`<div style="${st}"><img src="${await photoURL(D.cvTitleImg)}" alt="${esc(D.cvTitle||'Report title')}" style="height:${CVTIMG[x.size]||.8}in;max-width:100%;object-fit:contain;display:inline-block"></div>`}
     else if(x.k==='title'){if(D.cvTitle)h+=`<div style="${st};font-size:${(CVPT.title*(CVSZ[x.size]?.k||1)).toFixed(1)}pt;line-height:1.2;font-weight:700;font-family:Georgia,'Times New Roman',serif">${esc(D.cvTitle)}</div>`}
     else if(x.k==='photo'){const src=coverPid?await photoURL(coverPid):sample?SAMPLE_PH:'';if(src)h+=`<div style="${st}"><img src="${src}" alt="" style="width:${CVPHOTO[x.size]||6}in;max-width:100%;max-height:7in;object-fit:contain;display:inline-block"></div>`}
     else{const v=x.k==='address'?[inf.address,inf.city].filter(Boolean).join('<br>'):x.k==='client'?(inf.client||''):fmtDate(inf.date);const pt=CVPT[x.k]*(CVSZ[x.size]?.k||1);
       const lab=x.k==='client'?'Prepared for ':x.k==='date'?'Inspection date ':'';
       if(v)h+=`<div style="${st};font-size:${pt.toFixed(1)}pt;line-height:1.25">${lab?`<span style="color:#5f6b77">${lab}</span>`:''}<b>${x.k==='address'?v.split('<br>').map(esc).join('<br>'):esc(v)}</b></div>`}}
+  /* "Same line as the part above": one row, each part in the column of its alignment */
+  const G=[];CP.forEach((c,k)=>{c.h=h.slice(c.n0,k+1<CP.length?CP[k+1].n0:h.length);if(!c.h)return;if(c.x.join&&G.length)G[G.length-1].push(c);else G.push([c])});
+  h=G.map(g=>g.length===1?g[0].h:`<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:.15in;margin-top:${CVGAP[g[0].x.gap]?.in||0}in">${['left','center','right'].map((a,j)=>`<div style="grid-column:${j+1};justify-self:${a==='left'?'start':a==='right'?'end':'center'};text-align:${a}">${g.filter(c=>(c.x.align||'center')===a).map(c=>c.h.replace(/margin-top:[\d.]+in/,'margin-top:0in')).join('')}</div>`).join('')}</div>`).join('');
   return `<section class="pcover">${h}</section>`}
 const RATE_DEF=[['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.']];
 async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
@@ -9149,7 +9166,8 @@ $app.addEventListener('click',async e=>{
   case 'coverfrom':{const pid=b.dataset.pid;const r=await DB.get('photos',pid);if(!r)break;const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo');break}
   case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';if(MGID[b.dataset.st])mgOpen(MGID[b.dataset.st],null,1);else go('repset');break;
-  case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';go('design');break;
+  case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';{const ti=designFrom(S.tpl).cvTitleImg;S.cvTitleURL=ti?await photoURL(ti):''}go('design');break;
+  case 'cvtimgdel':{const D=designFrom(S.tpl);delete D.cvTitleImg;S.tpl.design=D;S.cvTitleURL='';await rerender();toast('Title uses the typed text');break}
   case 'hfreset':{const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
   case 'cvup':{const D=designFrom(S.tpl),a=cvOf(D),ix=+b.dataset.ix;[a[ix-1],a[ix]]=[a[ix],a[ix-1]];D.cv=a;S.tpl.design=D;await rerender();break}
   case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
@@ -9473,11 +9491,16 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
 $app.addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset.cvtimg!==undefined&&t.files.length&&S.tpl){const f=t.files[0];let blob=f;
+    try{const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+      const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}
+    const id='ref-ttl-'+uid();await DB.put('photos',{id,blob,ref:true});const D=designFrom(S.tpl);D.cvTitleImg=id;S.tpl.design=D;S.cvTitleURL=await photoURL(id);t.value='';await rerender();toast('Title picture set');return}
   if(t.dataset.logo!==undefined&&t.files.length){const f=t.files[0];let blob=f;
     try{const bm=await createImageBitmap(f);const k=Math.min(1,800/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}
     const id='logo-'+uid();await DB.put('photos',{id,blob,ref:true});if(REP.logo)await DB.del('photos',REP.logo);REP.logo=id;saveRepSoon();S.logoURL=await photoURL(id);t.value='';await rerender();toast('Logo added');return}
   if(t.dataset.dzsel!==undefined){const D=designFrom(S.tpl);D[t.dataset.dzsel]=t.value;S.tpl.design=D;await rerender();return}
+  if(t.dataset.cvjoin!==undefined){const D=designFrom(S.tpl),a=cvOf(D),x=a[+t.dataset.cvjoin];x.join=t.checked;if(t.checked){x.gap='0';if(x.align===a[+t.dataset.cvjoin-1].align)x.align=a[+t.dataset.cvjoin-1].align==='center'?'right':'center'}D.cv=a;S.tpl.design=D;await rerender();return}
   if(t.dataset.cvon!==undefined||t.dataset.cv!==undefined){const D=designFrom(S.tpl),a=cvOf(D);if(t.dataset.cvon!==undefined)a[+t.dataset.cvon].on=t.checked;else{const [ix,f]=t.dataset.cv.split(':');a[+ix][f]=t.value}D.cv=a;S.tpl.design=D;await rerender();return}
   if(t.dataset.hf!==undefined||t.dataset.hfo!==undefined){const D=designFrom(S.tpl),H=hfOf(D);if(t.dataset.hf!==undefined){const [p,k]=t.dataset.hf.split(':');H[p][k]=t.value}else{const k=t.dataset.hfo;H[k]=t.type==='checkbox'?t.checked:t.value}D.hf=H;S.tpl.design=D;await rerender();return}
   if(t.dataset.bkset!==undefined){localSet(t.dataset.bkset,t.value);toast('Saved');return}
