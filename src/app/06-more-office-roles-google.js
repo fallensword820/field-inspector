@@ -172,26 +172,28 @@ const isOff=j=>j&&j.kind==='off';
    A service makes one when its pickup hours are set in Office settings (radon tests: 48 hours unless changed). */
 const isPick=j=>!!j&&j.kind==='pickup';
 /* Work appointment (Jacob 2026-12-21): a drive that is not an inspection, like the supply store or an agent meeting (kind 'work').
-   what = business purpose, place = where, address, rtMiles = ROUND TRIP miles (a job's miles are one way; 0 = no driving). expRows puts it in the mileage log. */
+   what = business purpose, place = where, address, rtMiles = ROUND TRIP miles (a job's miles are one way; 0 = no driving). expRows puts it in the mileage log.
+   Repeats are separate records that share j.series, so each date keeps its own miles and can be moved or removed by itself (see workDialog). */
 const isWork=j=>!!j&&j.kind==='work';
 const workName=j=>[j.what||'Work appointment',j.place].filter(Boolean).join(' · ');
 const workNoMi=j=>isWork(j)&&j.status!=='cancelled'&&!has(j.rtMiles);
 const isJob=j=>!!j&&!isOff(j)&&!isPick(j)&&!isWork(j);
 const svcPick=s=>!s?0:(s.pickup!==undefined&&s.pickup!=='')?(+s.pickup||0):(/radon/i.test(s.name||'')?48:0);
 const pkHours=j=>Math.max(0,...(j.services||[]).map(x=>svcPick(OFF.services.find(y=>y.id===x.id)||{name:x.name})));const offSpan=j=>{const out=[],e=parseYmd(j.endDate&&j.endDate>=j.date?j.endDate:j.date);for(let x=parseYmd(j.date);x<=e&&out.length<62;x.setDate(x.getDate()+1))out.push(ymd(x));return out};
-/* Repeating time off: j.rep is '' (once), 'weekly', 'monthly' (same date each month) or 'monthlyNth' (e.g. 2nd Tuesday; 5th means last).
+/* Repeating time off: j.rep is '' (once), 'weekly', 'biweekly' (work appointments only), 'monthly' (same date each month) or 'monthlyNth' (e.g. 2nd Tuesday; 5th means last).
    Repeats until j.repUntil, or for 2 years if no end is set. Months without that date are skipped, like Google Calendar. */
 const WDN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],ORD=['','1st','2nd','3rd','4th','last'];
 const nthOf=d=>{const n=Math.ceil(d.getDate()/7),ml=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()+7>ml?5:n};
 const offStarts=j=>{if(!j.rep)return [j.date];const s=parseYmd(j.date),lim=parseYmd(j.repUntil&&j.repUntil>=j.date?j.repUntil:ymd(new Date(s.getFullYear()+2,s.getMonth(),s.getDate()))),out=[];
-  if(j.rep==='weekly'){for(let x=new Date(s);x<=lim&&out.length<120;x.setDate(x.getDate()+7))out.push(ymd(x));return out}
+  if(j.rep==='weekly'||j.rep==='biweekly'){for(let x=new Date(s);x<=lim&&out.length<120;x.setDate(x.getDate()+(j.rep==='weekly'?7:14)))out.push(ymd(x));return out}
   for(let k=0;k<30;k++){let d;if(j.rep==='monthly'){d=new Date(s.getFullYear(),s.getMonth()+k,s.getDate());if(d.getDate()!==s.getDate())continue}
     else{const n=nthOf(s),wd=s.getDay(),f=new Date(s.getFullYear(),s.getMonth()+k,1);d=new Date(f);d.setDate(1+((wd-f.getDay()+7)%7));if(n===5){while(new Date(d.getFullYear(),d.getMonth(),d.getDate()+7).getMonth()===d.getMonth())d.setDate(d.getDate()+7)}else d.setDate(d.getDate()+7*(n-1));if(d.getMonth()!==f.getMonth())continue}
     if(d>lim)break;out.push(ymd(d))}return out};
 const OFFC=new Map();const offDays=j=>{const key=[j.date,j.endDate,j.rep,j.repUntil].join('|');let h=OFFC.get(j.id);if(h&&h.key===key)return h.days;
   const len=offSpan(j).length,days=[];for(const st of offStarts(j)){const x=parseYmd(st);for(let i=0;i<len;i++){days.push(ymd(x));x.setDate(x.getDate()+1)}}OFFC.set(j.id,{key,days});return days};
 const repText=j=>{if(!j.rep)return '';const d=parseYmd(j.date),u=j.repUntil?` until ${shortDay(j.repUntil)}`:'';
-  return (j.rep==='weekly'?`Every ${WDN[d.getDay()]}`:j.rep==='monthly'?`Monthly on day ${d.getDate()}`:`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()]}`)+u};
+  return (j.rep==='weekly'?`Every ${WDN[d.getDay()]}`:j.rep==='biweekly'?`Every other ${WDN[d.getDay()]}`:j.rep==='monthly'?`Monthly on day ${d.getDate()}`:`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()]}`)+u};
+const repShort=j=>j.rep==='weekly'?'every week':j.rep==='biweekly'?'every 2 weeks':'monthly';
 const offWhen=j=>(j.rep?repText(j)+' · ':'')+(j.allDay?'All day':`${t12(j.start)}–${endT(j)}`)+(j.endDate&&j.endDate>j.date?(j.rep?` · ${offSpan(j).length} days each time`:` · ${shortDay(j.date)} to ${shortDay(j.endDate)}`):'');
 /* Tech fix 7: the office time zone. Calendar events are sent and read in it, so a device set to another zone can't shift job times. */
 const devTZ=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return ''}};
@@ -387,7 +389,7 @@ function xPeopleHTML(j,f,k,agent){const L=j[k]||[],w=agent?'agent':'client';
 const jTitle=j=>{if(isOff(j))return 'Time off'+(inspById(j.insp)?', '+inspById(j.insp).name:'')+(j.note?' ('+j.note+')':'');if(isWork(j))return 'Work: '+workName(j);const c=cNames(j);return [(isPick(j)?'Radon pickup':j.visit?'Property visit':j.hold?'Hold':'')+'',c,[j.address,j.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Job'};
 const durTxt=m=>{m=+m||0;const h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r?r+' min':'')||'0 min'};
 function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(x)+'"':'(blank)';
-  if(!o)return [isOff(n)?'Time off added':isPick(n)?'Radon pickup added':isWork(n)?'Work appointment added':n.hold?'Saved as a hold':n.visit?'Property visit booked':'Job booked'];
+  if(!o)return [isOff(n)?'Time off added':isPick(n)?'Radon pickup added':isWork(n)?'Work appointment added'+(n.rep?', repeats: '+repText(n):''):n.hold?'Saved as a hold':n.visit?'Property visit booked':'Job booked'];
   const when=j=>(isOff(j)&&j.allDay?shortDay(j.date)+(j.endDate&&j.endDate!==j.date?' to '+shortDay(j.endDate):''):shortDay(j.date)+' at '+t12(j.start));
   if(o.date!==n.date||(o.start!==n.start&&!(isOff(n)&&n.allDay))||(o.endDate||'')!==(n.endDate||'')||!!o.allDay!==!!n.allDay)c.push(`Moved from ${when(o)} to ${when(n)}`);
   if(+o.dur!==+n.dur&&!(isOff(n)&&n.allDay))c.push(`Length ${durTxt(o.dur)} to ${durTxt(n.dur)}`);

@@ -6,7 +6,7 @@ function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor
   const ins=insOf(j),c=j.client||{},cx=j.status==='cancelled',col=cx?CX_GRAY:inspColor(jIns(j)[0]);
   if(isWork(j))return `<button class="li jobli${cx?' cx':''}" data-a="o-work" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(workName(j))}</div>
-   <div class="muted">${[addrOf(j),ins?ins.name:'No inspector',+j.rtMiles>0?j.rtMiles+' mi round trip':has(j.rtMiles)?'No driving':''].filter(Boolean).map(esc).join(' · ')}</div></div>
+   <div class="muted">${[addrOf(j),ins?ins.name:'No inspector',+j.rtMiles>0?j.rtMiles+' mi round trip':has(j.rtMiles)?'No driving':'',j.rep?'Repeats '+repShort(j):''].filter(Boolean).map(esc).join(' · ')}</div></div>
    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="pill na">${cx?'Cancelled':'Work'}</span>${workNoMi(j)?'<span class="pill warn">Add miles</span>':''}</div></button>`;
   if(isPick(j))return `<button class="li jobli${cx?' cx':''}" data-a="o-job" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · Radon pickup · ${esc(j.address||'(no address)')}</div>
@@ -99,7 +99,7 @@ async function vSched(){const C=calInit();
    <input type="search" data-calq value="${esc(C.q||'')}" placeholder="Search past and upcoming jobs: client, address, agent, phone…" aria-label="Search jobs">
    ${await calSearch(all)}
    ${calLegend(C)}<div id="calbody" class="calbody"${(C.q||'').trim()?' hidden':''}>${body}</div></main>
-   <nav class="stickybar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn" data-a="o-newjob" data-visit="1" style="flex:0 0 auto">+ Visit</button><button class="btn" data-a="o-work" data-id="" aria-label="Add a work appointment" style="flex:0 0 auto">+ Work</button><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
+   <nav class="stickybar schedbar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn" data-a="o-newjob" data-visit="1" style="flex:0 0 auto">+ Visit</button><button class="btn" data-a="o-work" data-id="" aria-label="Add a work appointment" style="flex:0 0 auto">+ Work</button><button class="btn primary" data-a="o-newjob" aria-label="Book inspection">+ <span class="wd">Book </span>Inspection</button></nav>`}
 /* Small color key above the calendar (Jacob 2026-12-19). Inspector colors are the name chips at the top. */
 function calLegend(C){const ic=OFF.inspectors.map(x=>x.color).filter(Boolean),a=ic[0]||'#2f6fb0',b=ic[1]||'#e0892b';
   const sw=(bg,extra='')=>`<span class="lgsw" style="background:${bg};${extra}"></span>`;

@@ -489,7 +489,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-csv':await exportCSV();break;
   case 'o-taxcsv':await exportTaxCSV();break;
   case 'o-expcsv':await exportExpCSV();break;
-  case 'o-milecsv':await exportMileCSV();break;
+  case 'o-milecsv':await exportMileCSV(b.dataset.id);break;
   case 'o-exp':go('expenses');break;
   case 'o-stimp':try{if(await stImport())await rerender()}catch(e){console.error(e);toast('Could not read that file: '+e.message)}break;
   case 'o-stundo':if(await stUndo(b.dataset.id))await rerender();break;
