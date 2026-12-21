@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 10:21 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 10:23 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1995,7 +1995,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.649 test","t":1797866493986};
+const APP_BUILD={"v":"1.650 test","t":1797866638661};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -8237,13 +8237,13 @@ function sigPad(){const cv=document.getElementById('agsig');if(!cv||cv._on)retur
 const RN={
   F:[{k:'occ',l:'Occupancy',o:'occ'},{k:'found',l:'Foundation',o:'found'},{k:'loc',l:'Test location',o:'loc'},
      {k:'unit',l:'Unit #',num:1,from:'serial number in the PDF'},
-     {k:'t0',l:'Indoor temp at drop off',num:1,from:'first reading in the PDF'},{k:'t1',l:'Indoor temp at pick up',num:1,from:'last reading in the PDF'},
+     {k:'t0',l:'Indoor temp at drop off',num:1,from:'first reading in the PDF',o:'itemp',noPdf:1},{k:'t1',l:'Indoor temp at pick up',num:1,from:'last reading in the PDF',o:'itemp',noPdf:1},
      {k:'w0',l:'Weather at drop off',o:'w'},{k:'o0',l:'Outdoor temp at drop off',num:1,o:'otemp'},
      {k:'w1',l:'Weather at pick up',o:'w'},{k:'o1',l:'Outdoor temp at pick up',num:1,o:'otemp'},
      {k:'cb0',l:'Closed building conditions at drop off',o:'cb'},{k:'cb1',l:'Closed building conditions at pick up',o:'cb'},
      {k:'mit',l:'Mitigation system',o:'mit',big:1},{k:'notes',l:'Notes',o:'notes',big:1}],
   OPTS0:{occ:['Vacant','Occupied'],found:['Basement','Crawlspace','Slab','Concrete Block','Poured Concrete','Basement & Crawlspace'],loc:['Basement','First Floor','Lower Level','Crawlspace'],
-    w:['Sunny','Partly Cloudy','Cloudy','Rain','Snow','Windy'],otemp:[],cb:['Yes','No'],
+    itemp:['60','62','64','65','66','67','68','69','70','72','74'],w:['Sunny','Partly Cloudy','Cloudy','Rain','Snow','Windy'],otemp:[],cb:['Yes','No'],
     mit:['There was not a mitigation system installed in the home.','There was a mitigation system installed in the home. The fan was operating at the time of the test.','There was a mitigation system installed in the home. The fan was not operating at the time of the test.'],
     notes:['The radon monitor was moved during the test.','The home was occupied during the test.']},
   names:new Set(),
@@ -8300,12 +8300,14 @@ const RN={
     if(sum){const near=p1.items.filter(x=>x.y>sum.y-2&&x.y<sum.y+50),d=near.filter(x=>/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(x.s)).sort((a,b)=>a.x-b.x),t=near.filter(x=>/^\d{1,2}:\d{2}\s*[AP]M$/i.test(x.s)).sort((a,b)=>a.x-b.x),du=near.filter(x=>/^\d+(\.\d+)?\s*(hr|hours?)\b/i.test(x.s)).sort((a,b)=>b.x-a.x)[0];
       if(d[0])o.start=d[0].s+(t[0]?' '+t[0].s:'');if(d[1])o.stop=d[1].s+(t[1]?' '+t[1].s:'');if(du)o.dur=du.s}
     else if(ds.length>=2){o.start=ds[0].s;o.stop=ds[1].s}
-    /* Hourly readings: date time radon temp pressure humidity */
-    const tc=/Temp\s*\(\s*C\s*\)/i.test(all)&&!/Temp\s*\(\s*F\s*\)/i.test(all),rows=[];
-    for(const p of P)for(const l of p.lines){const m=l.t.match(/^(\d{1,2}\/\d{1,2}\/\d{2,4})\s+(\d{1,2}:\d{2}\s*[AP]M)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)/i);
-      if(m){let t=+m[4];if(tc)t=t*9/5+32;rows.push({date:m[1],time:m[2],rn:+m[3],t})}}
-    o.rows=rows.length;
-    if(rows.length){o.t0=String(Math.round(rows[0].t));o.t1=String(Math.round(rows[rows.length-1].t));const ts=rows.map(r=>r.t);o.tmin=Math.min(...ts).toFixed(1);o.tmax=Math.max(...ts).toFixed(1);o.tavg=(ts.reduce((a,b)=>a+b,0)/ts.length).toFixed(1)}
+    /* Hourly readings: date, time, then the columns named in the table's header (Radon, Temp, Pres, Humidity…). Some monitors record no temperature
+       (Jacob 2026-12-21): then the temperatures stay blank and the Radon screen shows tap buttons for them. */
+    const hdr=P.flatMap(p=>p.lines).find(l=>/date/i.test(l.t)&&/radon/i.test(l.t)),cols=hdr?hdr.a.map(x=>x.s).filter(x=>!/date|time|flag/i.test(x)):[];
+    const ri=Math.max(0,cols.findIndex(x=>/radon/i.test(x))),ti=hdr?cols.findIndex(x=>/temp/i.test(x)):1,tc=ti>=0&&/\(\s*C\s*\)|°\s*C/i.test(cols[ti]||''),rows=[];
+    for(const p of P)for(const l of p.lines){const m=l.t.match(/^(\d{1,2}\/\d{1,2}\/\d{2,4})\s+(\d{1,2}:\d{2}\s*[AP]M)\s+(.*)$/i);if(!m)continue;
+      const n=(m[3].match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);if(!n.length||n[ri]==null)continue;let t=ti>=0&&n[ti]!=null?n[ti]:null;if(t!=null&&tc)t=t*9/5+32;rows.push({date:m[1],time:m[2],rn:n[ri],t})}
+    o.rows=rows.length;const tr=rows.filter(r=>r.t!=null);
+    if(tr.length){o.t0=String(Math.round(tr[0].t));o.t1=String(Math.round(tr[tr.length-1].t));const ts=tr.map(r=>r.t);o.tmin=Math.min(...ts).toFixed(1);o.tmax=Math.max(...ts).toFixed(1);o.tavg=(ts.reduce((a,b)=>a+b,0)/ts.length).toFixed(1)}
     /* Chart: the biggest picture on the page titled "...Chart", else on any page; else drawn from the readings */
     let chart=null;const cp=[...P.filter(p=>p.lines.some(l=>/chart/i.test(l.t))),...P];
     for(const p of cp){const b=await RN.bigImage(p);if(b){chart=await RN.renderCrop(p,b);o.chartFrom='pdf';break}}
@@ -8319,7 +8321,7 @@ const RN={
     R.chart=null;if(chart){const cid=uid();await DB.put('photos',{id:cid,blob:chart,inspectionId:i.id});R.chart=cid}
     for(const k of ['epa','avg','result','start','stop','dur','tmin','tmax','tavg','chartFrom','model','cal','calDue'])R[k]=o[k]||'';
     {const d=RNS.bySerial(o.unit);if(d)R.dev=d.id}if(!R.zip)R.zip=RNS.zip(i);
-    for(const k of ['unit','t0','t1'])if(o[k])R[k]=o[k];
+    if(!o.t0&&R.tPdf){R.t0='';R.t1=''}for(const k of ['unit','t0','t1'])if(o[k])R[k]=o[k];R.tPdf=!!o.t0;
     R.rows=o.rows||0;R.readAt=Date.now();await saveInsp();await rerender();
     const miss=[!o.epa&&'EPA average',!chart&&'chart',!o.t0&&'temperatures'].filter(Boolean);
     toast(miss.length?'Read the PDF, but could not find: '+miss.join(', ')+'. Type it in below.':'Chart, EPA average and temperatures filled in')},
@@ -8365,13 +8367,13 @@ async function rnPageHTML(insp,D){const R=insp.radon||{},A='#'+D.accent,C=RN.cfg
   return h}
 /* ---------- The Radon screen ---------- */
 function rnChips(i,F){const C=RN.cfg(),L=C.opts[F.o]||[],ed=S.rnEdit,cur=String((i.radon||{})[F.k]||'');
-  if(!F.o)return '';
+  if(!F.o)return '';if(F.noPdf&&(i.radon||{}).tPdf&&!ed)return '';
   return `<div class="qchips" role="group" aria-label="${esc(F.l)}">${L.map((o,k)=>`<button type="button" class="qchip${!ed&&cur===o?' on':''}" data-rna="${ed?'odel':'pick'}" data-k="${F.k}" data-ix="${k}" aria-pressed="${!ed&&cur===o}">${esc(o)}${ed?' &times;':''}</button>`).join('')}
     ${ed?`<button type="button" class="qchip add" data-rna="oadd" data-k="${F.k}" aria-label="Add a button to ${esc(F.l)}">+ Add</button>`:''}</div>
     ${S.rnAdd===F.k?`<div class="row" style="gap:6px"><input type="text" id="rnnew" class="grow" placeholder="New button" aria-label="New button for ${esc(F.l)}"><button type="button" class="btn small primary" data-rna="osave" data-k="${F.k}">Add</button><button type="button" class="btn small" data-rna="ocancel">Cancel</button></div>`:''}`}
 async function vRadon(){const i=S.insp,R=RN.r(i),C=RN.cfg();
   const chart=R.chart?await photoURL(R.chart):'';
-  const field=F=>`<label class="f">${esc(F.l)}${F.big?`<textarea data-rnv="${F.k}" rows="2" placeholder="Blank">${esc(R[F.k]||'')}</textarea>`:`<input type="text" data-rnv="${F.k}" value="${esc(R[F.k]||'')}" ${F.num?'inputmode="decimal"':''} placeholder="${F.from?'From the '+esc(F.from):'Blank'}">`}</label>${rnChips(i,F)}`;
+  const field=F=>`<label class="f">${esc(F.l)}${F.noPdf&&R.pdf&&!R.tPdf?' <span class="pill warn">Not in this PDF: tap or type</span>':''}${F.big?`<textarea data-rnv="${F.k}" rows="2" placeholder="Blank">${esc(R[F.k]||'')}</textarea>`:`<input type="text" data-rnv="${F.k}" value="${esc(R[F.k]||'')}" ${F.num?'inputmode="decimal"':''} placeholder="${F.noPdf&&R.pdf&&!R.tPdf?'Tap a button or type':F.from?'From the '+esc(F.from):'Blank'}">`}</label>${rnChips(i,F)}`;
   const pick=`<input type="file" id="rnfile" data-rnfile accept=".pdf,application/pdf" hidden>`;
   return topbar('Radon test',[i.info.address,i.info.client].filter(Boolean).join(' · '))+`<main class="rnmain">
    <button class="li" data-a="info"><div class="grow"><div class="t">Property, client &amp; cover photo</div><div class="muted">${esc([i.info.client,fmtDate(i.info.date),i.cover?'Cover photo set':'No cover photo yet'].filter(Boolean).join(' · '))}</div></div>${i.cover?'<span class="pill ok">Photo</span>':'<span class="pill warn">No photo</span>'}</button>
