@@ -543,13 +543,17 @@ function npStructChips(val){const on=new Set(npStSplit(val).map(x=>x.toLowerCase
     ${S.npStAdd?`<div class="row" style="gap:6px"><input type="text" id="npstnew" class="grow" placeholder="Pole barn" aria-label="New structure"><button type="button" class="btn small primary" data-npa="stsave">Add</button><button type="button" class="btn small" data-npa="stcancel">Cancel</button></div>`:''}`}
 /* Section IV on the NPMA-33 screen (Jacob 2026-12-21): the 1-26 key, and per area its number buttons (they tick the inspection's own
    obstruction items, so the report and the form agree). "Make these my usual" saves them as the WDI template's starting ticks (ti.defMat). */
-function npObsCard(i,v,o){const leg=WDI_OBS.map((t,k)=>`<li><b>${k+1}</b> ${esc(t)}</li>`).join('');
+function npObsCard(i,v,o){const leg=WDI_OBS.map((t,k)=>`<li><b>${k+1}</b> ${esc(t)}</li>`).join('');S.npObsOpen=S.npObsOpen||new Set();
+  /* Jacob 2026-12-21 (phone): the key scrolled away. Each number button now carries its words, and an area with numbers folds to a list of
+     what is ticked ("Change" opens its buttons again), so the meaning is always next to the number. */
   const rows=WDI_OBS_AREAS.map(a=>{const it=NP.items(i,'O:'+a)[0],on=!!v['O:'+a],codes=new Set(((it&&it.mat)||[]).map(m=>parseInt(m,10))),ch=o['O:'+a]!==undefined||o['Oc:'+a]!==undefined;
+    const open=on&&it&&(!codes.size||S.npObsOpen.has(a)),picked=[...codes].sort((x,y)=>x-y).filter(n=>WDI_OBS[n-1]);
     return `<div class="npobs${on?' on':''}"><label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="O:${esc(a)}" ${on?'checked':''}> <span class="grow">${esc(a)}${on&&v['Oc:'+a]?`: <span class="npcodes">${esc(v['Oc:'+a])}</span>`:''}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset2" data-k="${esc(a)}">Undo my change</button>`:''}</label>
-      ${on&&it?`<div class="npnums" role="group" aria-label="${esc(a)} obstructions">${WDI_OBS.map((t,k)=>`<button type="button" class="npn${codes.has(k+1)?' on':''}" data-npa="obs" data-k="${esc(a)}" data-n="${k+1}" title="${esc(t)}" aria-pressed="${codes.has(k+1)}" aria-label="${k+1} ${esc(t)}">${k+1}</button>`).join('')}</div>`:''}</div>`}).join('');
+      ${on&&it&&!open&&picked.length?`<div class="npsel">${picked.map(n=>`<span class="npsi"><b>${n}</b> ${esc(WDI_OBS[n-1])}</span>`).join('')}<button type="button" class="btn small" data-npa="obsopen" data-k="${esc(a)}">Change</button></div>`:''}
+      ${open?`<div class="npnums" role="group" aria-label="${esc(a)} obstructions">${WDI_OBS.map((t,k)=>`<button type="button" class="npn${codes.has(k+1)?' on':''}" data-npa="obs" data-k="${esc(a)}" data-n="${k+1}" aria-pressed="${codes.has(k+1)}"><b>${k+1}</b> ${esc(t)}</button>`).join('')}</div>${codes.size?`<button type="button" class="btn small" data-npa="obsclose" data-k="${esc(a)}">Done with ${esc(a)}</button>`:''}`:''}</div>`}).join('');
   return `<div class="card"><b>${NP.SECT.IV}</b>
-    <details class="npleg" open><summary>Key: what the numbers mean</summary><ol class="npkey">${leg}</ol></details>
-    <div class="muted">Tick an area, then tap its numbers. Your usual ones start ticked on every new WDI inspection; change them for this house here.</div>
+    <details class="npleg" data-det="npleg"${OPEN.has('npleg')?' open':''}><summary>Key: what the numbers mean</summary><ol class="npkey">${leg}</ol></details>
+    <div class="muted">Tick an area, then tap what blocked your view. Each button shows its number and words. Your usual ones start ticked on every new WDI inspection; tap Change to adjust them for this house.</div>
     ${rows}
     <label class="f npk">Other obstructions (written out)<textarea data-npv="Oc:Other" rows="2" placeholder="Blank">${esc(v['Oc:Other']||'')}</textarea></label>
     <button type="button" class="btn small" data-npa="obsusual">Make these my usual (new WDI inspections start with them)</button></div>`}
@@ -651,6 +655,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');i
   if(a==='obs'){const ar=b.dataset.k,n=+b.dataset.n,it=NP.items(i,'O:'+ar)[0];if(!it)return;const opt=obsOpt(WDI_OBS[n-1],n-1);it.mat=it.mat||[];
     const k=it.mat.findIndex(m=>parseInt(m,10)===n);if(k>=0)it.mat.splice(k,1);else it.mat.push(opt);it.mat.sort((x,y)=>parseInt(x,10)-parseInt(y,10));
     if(i.npma){delete i.npma['Oc:'+ar];if(it.mat.length)delete i.npma['O:'+ar]}await saveInsp();rerender();return}
+  if(a==='obsopen'){S.npObsOpen=S.npObsOpen||new Set();S.npObsOpen.add(b.dataset.k);rerender();return}
+  if(a==='obsclose'){S.npObsOpen&&S.npObsOpen.delete(b.dataset.k);rerender();return}
   if(a==='obsusual'){const t=(await DB.all('templates')).find(x=>x.name===i.templateName);if(!t){toast('Template not found on this device');return}
     if(!(await ask('Save the numbers ticked here as your usual obstructions? New WDI inspections will start with them. Inspections already started are not changed.','Save')))return;
     const put=secs=>{for(const x of secs||[])for(const ti of x.items||[]){const tg=NP.tagIn(x,ti);if(!/^O:/.test(tg))continue;const it=NP.items(i,tg)[0];ti.defMat=it&&NP.vals(i).v[tg]?[...(it.mat||[])]:[]}};
