@@ -63,7 +63,7 @@ async function open(b,vp,touch,drive,label){const ctx=await b.newContext({viewpo
   await ctx.route('**/beta/',async r=>{const res=await r.fetch();let t=await res.text();t=t.replace("(async()=>{\n  await pinGate();","window.__T=s=>eval(s);(async()=>{\n  await pinGate();");r.fulfill({response:res,body:t})});
   const p=await ctx.newPage();p.on('pageerror',e=>R.errors.push(label+' page error: '+e.message));
   await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});p.T=s=>p.evaluate(s=>window.__T(s),s);
-  for(let k=0;k<120;k++){if(await p.T(`!!document.querySelector('main')`))break;await sleep(500)}
+  for(let k=0;k<120;k++){if(await p.T(`(async()=>!!(await DB.get('inspections','demo-insp-2'))&&!!document.querySelector('main'))()`))break;await sleep(500)}await sleep(1500);   // the test version ends any old Google connection once its fake data is in
   await p.T(`ask=async()=>true;0`);
   await p.T(`localSet('ogon','1');localSet('oacct','test@example.com');const tk=JSON.stringify({t:'fake-token',exp:Date.now()+864e5});localSet('otok',tk);localSet('gtok',tk);localSet('isync','1');localSet('net_photo','any');0`);
   return p}
@@ -79,7 +79,7 @@ const jid=await pc.T(`(async()=>{const js=(await DB.all('jobs')).filter(j=>!isOf
   await new Promise(r=>setTimeout(r,1200));await OS.run();return j.id})()`);
 await pc.T(`(async()=>{const d=new Date();d.setDate(d.getDate()+1);const ins=(await DB.all('inspections'))[0];if(ins){ins.info.notes='pc';ins.updatedAt=Date.now();await DB.put('inspections',ins)}await Sync.run();0})()`);
 console.log('drive files',[...drive.f.values()].map(x=>x.name).filter(n=>n.startsWith('o/')).join(' '));console.log('pc has job',await pc.T(`(async()=>!!(await DB.get('jobs','${jid}')))()`),jid);weak=true;
-const r1=await phone.T(`(async()=>{(await IDX.get('_oidx')).t-=60000;NET.forceNow();await OS.run();await Sync.run();return {job:!!(await DB.get('jobs','${jid}')),err:OS.err,part:!!OS.part,light:slState(),label:OG.label()}})()`);
+const r1=await phone.T(`(async()=>{(await IDX.get('_oidx')).t-=60000;NET.forceNow();await OS.run();await Sync.run();for(let k=0;k<100&&(OS.busy||Sync.running);k++)await new Promise(r=>setTimeout(r,200));return {job:!!(await DB.get('jobs','${jid}')),err:OS.err,part:!!OS.part,light:slState(),label:OG.label()}})()`);
 console.log('weak signal:',JSON.stringify(r1));
 ok(r1.job,'new job reached the phone on weak signal');ok(r1.part&&r1.err,'full office sync failed, schedule step succeeded');
 ok(r1.light==='warn','sync light is yellow, not red');ok(/Schedule synced/.test(r1.label),'label says the schedule synced');

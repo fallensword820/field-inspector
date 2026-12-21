@@ -157,7 +157,7 @@ const ACC=[['supra','Supra'],['showing','Showing time'],['code','Code']];
 const accOK=j=>!!(j.access&&j.access.how);
 const accLbl=j=>accOK(j)?(ACC.find(x=>x[0]===j.access.how)||['',''])[1]:'';
 const ACC_RED='#c62828';
-const accWarn=j=>!isOff(j)&&!j.hold&&!accOK(j)&&j.status!=='cancelled'&&j.date>=today();
+const accWarn=j=>!isOff(j)&&!isWork(j)&&!j.hold&&!accOK(j)&&j.status!=='cancelled'&&j.date>=today();
 /* Calendar color: inspectors side by side (lead on the left). Upcoming jobs without confirmed access: inspector colors on the top half, red on the bottom half.
    Cancelled jobs: gray. */
 const CX_GRAY='#a7b0ba';
@@ -171,22 +171,29 @@ const isOff=j=>j&&j.kind==='off';
 /* Radon pickup: its own calendar visit (kind 'pickup') tied to the inspection job, with its own inspector and access.
    A service makes one when its pickup hours are set in Office settings (radon tests: 48 hours unless changed). */
 const isPick=j=>!!j&&j.kind==='pickup';
-const isJob=j=>!!j&&!isOff(j)&&!isPick(j);
+/* Work appointment (Jacob 2026-12-21): a drive that is not an inspection, like the supply store or an agent meeting (kind 'work').
+   what = business purpose, place = where, address, rtMiles = ROUND TRIP miles (a job's miles are one way; 0 = no driving). expRows puts it in the mileage log.
+   Repeats are separate records that share j.series, so each date keeps its own miles and can be moved or removed by itself (see workDialog). */
+const isWork=j=>!!j&&j.kind==='work';
+const workName=j=>[j.what||'Work appointment',j.place].filter(Boolean).join(' · ');
+const workNoMi=j=>isWork(j)&&j.status!=='cancelled'&&!has(j.rtMiles);
+const isJob=j=>!!j&&!isOff(j)&&!isPick(j)&&!isWork(j);
 const svcPick=s=>!s?0:(s.pickup!==undefined&&s.pickup!=='')?(+s.pickup||0):(/radon/i.test(s.name||'')?48:0);
 const pkHours=j=>Math.max(0,...(j.services||[]).map(x=>svcPick(OFF.services.find(y=>y.id===x.id)||{name:x.name})));const offSpan=j=>{const out=[],e=parseYmd(j.endDate&&j.endDate>=j.date?j.endDate:j.date);for(let x=parseYmd(j.date);x<=e&&out.length<62;x.setDate(x.getDate()+1))out.push(ymd(x));return out};
-/* Repeating time off: j.rep is '' (once), 'weekly', 'monthly' (same date each month) or 'monthlyNth' (e.g. 2nd Tuesday; 5th means last).
+/* Repeating time off: j.rep is '' (once), 'weekly', 'biweekly' (work appointments only), 'monthly' (same date each month) or 'monthlyNth' (e.g. 2nd Tuesday; 5th means last).
    Repeats until j.repUntil, or for 2 years if no end is set. Months without that date are skipped, like Google Calendar. */
 const WDN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],ORD=['','1st','2nd','3rd','4th','last'];
 const nthOf=d=>{const n=Math.ceil(d.getDate()/7),ml=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()+7>ml?5:n};
 const offStarts=j=>{if(!j.rep)return [j.date];const s=parseYmd(j.date),lim=parseYmd(j.repUntil&&j.repUntil>=j.date?j.repUntil:ymd(new Date(s.getFullYear()+2,s.getMonth(),s.getDate()))),out=[];
-  if(j.rep==='weekly'){for(let x=new Date(s);x<=lim&&out.length<120;x.setDate(x.getDate()+7))out.push(ymd(x));return out}
+  if(j.rep==='weekly'||j.rep==='biweekly'){for(let x=new Date(s);x<=lim&&out.length<120;x.setDate(x.getDate()+(j.rep==='weekly'?7:14)))out.push(ymd(x));return out}
   for(let k=0;k<30;k++){let d;if(j.rep==='monthly'){d=new Date(s.getFullYear(),s.getMonth()+k,s.getDate());if(d.getDate()!==s.getDate())continue}
     else{const n=nthOf(s),wd=s.getDay(),f=new Date(s.getFullYear(),s.getMonth()+k,1);d=new Date(f);d.setDate(1+((wd-f.getDay()+7)%7));if(n===5){while(new Date(d.getFullYear(),d.getMonth(),d.getDate()+7).getMonth()===d.getMonth())d.setDate(d.getDate()+7)}else d.setDate(d.getDate()+7*(n-1));if(d.getMonth()!==f.getMonth())continue}
     if(d>lim)break;out.push(ymd(d))}return out};
 const OFFC=new Map();const offDays=j=>{const key=[j.date,j.endDate,j.rep,j.repUntil].join('|');let h=OFFC.get(j.id);if(h&&h.key===key)return h.days;
   const len=offSpan(j).length,days=[];for(const st of offStarts(j)){const x=parseYmd(st);for(let i=0;i<len;i++){days.push(ymd(x));x.setDate(x.getDate()+1)}}OFFC.set(j.id,{key,days});return days};
 const repText=j=>{if(!j.rep)return '';const d=parseYmd(j.date),u=j.repUntil?` until ${shortDay(j.repUntil)}`:'';
-  return (j.rep==='weekly'?`Every ${WDN[d.getDay()]}`:j.rep==='monthly'?`Monthly on day ${d.getDate()}`:`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()]}`)+u};
+  return (j.rep==='weekly'?`Every ${WDN[d.getDay()]}`:j.rep==='biweekly'?`Every other ${WDN[d.getDay()]}`:j.rep==='monthly'?`Monthly on day ${d.getDate()}`:`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()]}`)+u};
+const repShort=j=>j.rep==='weekly'?'every week':j.rep==='biweekly'?'every 2 weeks':'monthly';
 const offWhen=j=>(j.rep?repText(j)+' · ':'')+(j.allDay?'All day':`${t12(j.start)}–${endT(j)}`)+(j.endDate&&j.endDate>j.date?(j.rep?` · ${offSpan(j).length} days each time`:` · ${shortDay(j.date)} to ${shortDay(j.endDate)}`):'');
 /* Tech fix 7: the office time zone. Calendar events are sent and read in it, so a device set to another zone can't shift job times. */
 const devTZ=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return ''}};
@@ -248,8 +255,11 @@ const jobGross=j=>jobSub(j)+jobTravel(j)+jobAgeFee(j)+jobSizeFee(j);
 const DSC_TERM=/termite|wdi|wdo|wood.?destroy/i;
 const dscSvcs=(j,d)=>(j.services||[]).filter(x=>d.on==='termite'?DSC_TERM.test(x.name||''):x.id===d.on);
 const dscBase=(j,d)=>d.on==='job'||!d.on?jobGross(j):dscSvcs(j,d).reduce((t,x)=>t+lnTot(j,j.services.indexOf(x)),0);
-const dscAmt=(j,d)=>{const b=dscBase(j,d),v=+d.value||0;return Math.round(Math.max(0,Math.min(b,d.kind==='pct'?b*v/100:v))*100)/100};
-const jobDisc=j=>(j.discounts||[]).reduce((t,d)=>t+dscAmt(j,d),0);
+/* Discounts together never take off more than there is: each one only gets what the ones before it left, on its service and on the job (Jacob 2026-12-21) */
+function dscAmts(j){let left=Math.max(0,r2(jobGross(j)));const by=new Map();return (j.discounts||[]).map(d=>{const b=dscBase(j,d),v=+d.value||0,k=d.on||'job',l=by.has(k)?by.get(k):b;
+  const a=r2(Math.max(0,Math.min(l,left,d.kind==='pct'?b*v/100:v)));by.set(k,l-a);left=r2(left-a);return a})}
+const dscAmt=(j,d)=>{const i=(j.discounts||[]).indexOf(d);return i<0?0:dscAmts(j)[i]};
+const jobDisc=j=>r2(dscAmts(j).reduce((t,a)=>t+a,0));
 const dscOnLbl=on=>on==='job'||!on?'whole job':on==='termite'?'termite inspection':((OFF.services.find(x=>x.id===on)||{}).name||'a removed service');
 const dscVal=d=>d.kind==='pct'?(+d.value||0)+'%':money(d.value);
 const dscName=d=>(d.name||'Discount');
@@ -287,7 +297,7 @@ const VIEW_PERM={books:'analytics',admin:'analytics',qtrack:'analytics',expenses
   sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
 const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expsnap':'expenses','o-expoop':'expenses','o-reimb':'expenses','o-stimp':'expenses','o-stundo':'expenses','o-incadd':'expenses','o-ince':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office',
   'sync':'office','resettings':'office','backup':'office','freshstart':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
-  'o-openinsp':'inspect','o-signnow':'inspect','o-startinsp':'inspect','o-receipt':'pay','o-billadd':'pay','o-csv':'analytics','o-sched':'schedule','o-newjob':'schedule','o-crm':'clients','q-new':'quotes','q-list':'quotes','o-wreq':'quotes','o-wrbook':'schedule','o-wrquote':'quotes'};
+  'o-openinsp':'inspect','o-signnow':'inspect','o-startinsp':'inspect','o-receipt':'pay','o-billadd':'pay','o-csv':'analytics','o-sched':'schedule','o-newjob':'schedule','o-work':'schedule','o-crm':'clients','q-new':'quotes','q-list':'quotes','o-wreq':'quotes','o-wrbook':'schedule','o-wrquote':'quotes'};
 const viewOK=v=>!VIEW_PERM[v]||can(VIEW_PERM[v]);
 /* Hide what this device's role can't use (after each render) */
 function roleHide(root){if(!OFF.rolesOn)return;for(const el of (root||$app).querySelectorAll('[data-a]')){const p=ACT_PERM[el.dataset.a];if(p&&!can(p))el.style.display='none'}}
@@ -357,7 +367,7 @@ function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
     ${PERMS.map(([p,l])=>`<tr><td>${esc(l)}</td>${ROLES.map(([r])=>`<td><input type="checkbox" data-rperm="${r}.${p}" ${rolePerms(r)[p]?'checked':''} ${r==='manager'||!edit?'disabled':''} aria-label="${esc(roleLbl(r)+': '+l)}" style="width:auto"></td>`).join('')}</tr>`).join('')}
     </tbody></table></div><div class="muted">Manager always has everything, so nobody gets locked out.</div>${edit?'<button class="btn" data-a="o-roledef">Back to the suggested roles</button>':''}</details></div>`}
 /* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
-async function putO(s,r){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(s==='jobs')try{jLog(await DB.get('jobs',r.id),r,WHO())}catch(e){}await DB.put(s,r);OS.soon()}
+async function putO(s,r){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs')jLog(o,r,WHO())}catch(e){console.warn('combine',e)}await DB.put(s,r);OS.soon()}
 async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
   await OS.tomb(s,id);await DB.del(s,id,true,'me');OS.soon()}
 /* Who is using this device: office staff ("This is me" under Office staff) or an inspector ("This is me" under Inspectors) */
@@ -376,10 +386,10 @@ function xPeopleHTML(j,f,k,agent){const L=j[k]||[],w=agent?'agent':'client';
   return L.map((c,i)=>`<div class="xperson"><div class="row" style="gap:8px;align-items:center"><b class="grow">${agent?'Agent':'Client'} ${i+2}</b>${c.id?'<span class="pill ok">Saved</span>':''}<button type="button" class="btn" data-a="o-xdel" data-k="${k}" data-i="${i}" aria-label="Remove ${w} ${i+2}">&times; Remove</button></div>
     ${f(`${k}.${i}.name`,'Name','text','Full name')}<div class="grid2">${agent?f(`${k}.${i}.email`,'Email','email')+f(`${k}.${i}.phone`,'Phone','tel'):f(`${k}.${i}.phone`,'Phone','tel')+f(`${k}.${i}.email`,'Email','email')}</div>${agent&&j.kind!=='quote'?f(`${k}.${i}.company`,'Brokerage','text','optional'):''}</div>`).join('')+
    `<button type="button" class="btn xadd" data-a="o-xadd" data-k="${k}">+ Add another ${w}</button>`}
-const jTitle=j=>{if(isOff(j))return 'Time off'+(inspById(j.insp)?', '+inspById(j.insp).name:'')+(j.note?' ('+j.note+')':'');const c=cNames(j);return [(isPick(j)?'Radon pickup':j.visit?'Property visit':j.hold?'Hold':'')+'',c,[j.address,j.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Job'};
+const jTitle=j=>{if(isOff(j))return 'Time off'+(inspById(j.insp)?', '+inspById(j.insp).name:'')+(j.note?' ('+j.note+')':'');if(isWork(j))return 'Work: '+workName(j);const c=cNames(j);return [(isPick(j)?'Radon pickup':j.visit?'Property visit':j.hold?'Hold':'')+'',c,[j.address,j.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Job'};
 const durTxt=m=>{m=+m||0;const h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r?r+' min':'')||'0 min'};
 function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(x)+'"':'(blank)';
-  if(!o)return [isOff(n)?'Time off added':isPick(n)?'Radon pickup added':n.hold?'Saved as a hold':n.visit?'Property visit booked':'Job booked'];
+  if(!o)return [isOff(n)?'Time off added':isPick(n)?'Radon pickup added':isWork(n)?'Work appointment added'+(n.rep?', repeats: '+repText(n):''):n.hold?'Saved as a hold':n.visit?'Property visit booked':'Job booked'];
   const when=j=>(isOff(j)&&j.allDay?shortDay(j.date)+(j.endDate&&j.endDate!==j.date?' to '+shortDay(j.endDate):''):shortDay(j.date)+' at '+t12(j.start));
   if(o.date!==n.date||(o.start!==n.start&&!(isOff(n)&&n.allDay))||(o.endDate||'')!==(n.endDate||'')||!!o.allDay!==!!n.allDay)c.push(`Moved from ${when(o)} to ${when(n)}`);
   if(+o.dur!==+n.dur&&!(isOff(n)&&n.allDay))c.push(`Length ${durTxt(o.dur)} to ${durTxt(n.dur)}`);
@@ -391,7 +401,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   const ad=j=>[j.address,j.city].filter(x=>t(x)).join(', ');if(ad(o)!==ad(n))c.push(`Address ${q(ad(o))} to ${q(ad(n))}`);
   for(const [k,l] of [['client','Client'],['realtor','Agent']])for(const f of ['name','phone','email','company'])if(t((o[k]||{})[f])!==t((n[k]||{})[f]))c.push(`${l} ${f} ${q((o[k]||{})[f])} to ${q((n[k]||{})[f])}`);
   const sv=j=>(j.services||[]).map(x=>(x.name||'Service')+(lnManual(x)?' $'+x.manual+' by hand':t(x.price)?' $'+x.price:'')).join(', ')||'none';if(sv(o)!==sv(n))c.push(`Services ${sv(o)} to ${sv(n)}`);
-  for(const [k,l] of [['yearBuilt','Year built'],['sqft','Square feet'],['miles','Miles'],['travelManual','Travel fee'],['priceManual','Price']])if(t(o[k])!==t(n[k]))c.push(`${l} ${q(o[k])} to ${q(n[k])}`);
+  for(const [k,l] of [['yearBuilt','Year built'],['sqft','Square feet'],['miles','Miles'],['travelManual','Travel fee'],['priceManual','Price'],['what','What for'],['place','Place'],['rtMiles','Round trip miles']])if(t(o[k])!==t(n[k]))c.push(`${l} ${q(o[k])} to ${q(n[k])}`);
   const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how))c.push(`Access ${ac(n).how?'confirmed: '+accLbl(n):'not confirmed'}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
   {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
   if(t(o.notes)!==t(n.notes))c.push(`Notes changed to ${q(n.notes)}`);if(t(o.note)!==t(n.note))c.push(`Note changed to ${q(n.note)}`);
@@ -552,7 +562,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
       for(const id of ids){const key=s+'/'+id,rf=R.get('o/'+key),ru=rf?rf.u:undefined,dt=T[key];
         if(B){if(!rf)continue;legacy.push(rf.fid);if(dt&&dt>=ru)continue;
           jobs.push(async()=>{const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad('o/'+key,'damaged or cut off')}
-            if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');if(FRESH.dead(T,s,id,ru,rec))return;rec._u=ru;await DB.put(s,rec,true);this.changed=true});continue}
+            if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');if(FRESH.dead(T,s,id,ru,rec))return;rec._u=ru;if(OM.S.has(s)&&DB.db)await OM.pull(s,rec);else await DB.put(s,rec,true);this.changed=true});continue}
         const lu=loc.get(id);
         if(dt&&dt>=Math.max(lu||0,ru||0)){if(lu!==undefined){await DB.del(s,id,true,s!=='settings');this.changed=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(async()=>{const r=await DB.get(s,id);if(r)await this.up('o/'+key,r,String(r._u||1),rf&&rf.fid)});
@@ -578,13 +588,14 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
       bj.push(async()=>{let arr;try{arr=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad(n,'damaged or cut off')}
         if(!Array.isArray(arr))return bad(n,'not a bundle');const ids={},have=new Map(g.recs.map(r=>[r.id,r]));
         for(const rec of arr){if(!rec||!recOK(g.s,rec,rec.id))continue;ids[rec.id]=rec._u||1;if(FRESH.dead(T,g.s,rec.id,rec._u||1,rec))continue;
+          if(OM.S.has(g.s)&&DB.db){const x=await OM.pull(g.s,rec,have.has(rec.id));if(x.r)have.set(rec.id,x.r);else have.delete(rec.id);if(x.ch){DB.w=Date.now();this.changed=true}continue}
           const cur=have.get(rec.id);if(cur&&(cur._u||0)>=(rec._u||1))continue;await DB.put(g.s,rec,true);have.set(rec.id,rec);this.changed=true}
         g.recs=[...have.values()].filter(r=>!FRESH.dead(T,g.s,r.id,r._u||0,r));seen.map[n]={u:rf.u,ids};BADF.clear(n)})}
     await pool(bj);const up=[];
     for(const [n,g] of groups){const rf=R.get(n),sn=seen.map[n]||{ids:{}},L=g.recs;
       const need=!rf?L.length>0:L.some(r=>!((sn.ids||{})[r.id]>=(r._u||1)))||Object.keys(sn.ids||{}).some(id=>!L.some(r=>r.id===id));
       if(!need)continue;
-      up.push(async()=>{const u=String(Date.now());await this.up(n,L,u,rf&&rf.fid);const ids={};for(const r of L)ids[r.id]=r._u||1;seen.map[n]={u:+u,ids}})}
+      up.push(async()=>{const u=String(Date.now()),X=OM.S.has(g.s)&&DB.db;await this.up(n,X?L.map(r=>OM.strip(r)):L,u,rf&&rf.fid);if(X)await OM.sent(g.s,L);const ids={};for(const r of L)ids[r.id]=r._u||1;seen.map[n]={u:+u,ids}})}
     await pool(up);await DB.put('settings',seen,true);
   },
   /* Schedule first (Jacob 2026-12-17, weak signal in rural areas): before the full office sync, a small step brings over only the
@@ -735,6 +746,8 @@ const CAL={
         return [j.rep==='weekly'?`RRULE:FREQ=WEEKLY${u}`:j.rep==='monthly'?`RRULE:FREQ=MONTHLY;BYMONTHDAY=${d.getDate()}${u}`:`RRULE:FREQ=MONTHLY;BYDAY=${n===5?-1:n}${bd}${u}`]})():null;
       if(j.allDay){const e=parseYmd(last);e.setDate(e.getDate()+1);return {...b,start:{date:j.date},end:{date:ymd(e)},...(rr?{recurrence:rr}:{})}}
       return {...b,start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},...(rr?{recurrence:rr}:days.length>1?{recurrence:[`RRULE:FREQ=DAILY;COUNT=${days.length}`]}:{})}}
+    if(isWork(j)){const ins=insOf(j);return {summary:'Work: '+workName(j),description:[has(j.rtMiles)&&`Round trip: ${j.rtMiles} mi`,j.notes&&`Notes: ${j.notes}`,ins&&`Inspector: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean).join('\n'),location:addrOf(j),
+      start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}}
     if(isPick(j)){const ins=insOf(j),c=j.client||{};
       const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
       return {summary:`${accWarn(j)?'⚠ Access? · ':''}Radon pickup: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,
@@ -763,6 +776,8 @@ const CAL={
       if(!j.ev){const f=await (await OG.api(this.evURL(cal)+'?privateExtendedProperty='+encodeURIComponent('fiJob='+j.id))).json();const ex=(f.items||[])[0];
         if(ex){await OG.api(this.evURL(cal,ex.id),{method:'PATCH',body:JSON.stringify(this.body(j))});j.ev={cal,id:ex.id}}
         else{const e=await (await OG.api(this.evURL(cal),{method:'POST',body:JSON.stringify(this.body(j))})).json();j.ev={cal,id:e.id}}}}
+    /* deleted while the event was being sent: don't bring it back, take the event off again. Changed meanwhile: DB.put combines both, and it goes out again */
+    if(!(await DB.get('jobs',j.id))){dropEvents(j);return}
     j.calDirty=false;await DB.put('jobs',j)},
   async flush(){let n=0;for(const j of await DB.all('jobs'))if(j.calDirty){const ins=inspById(isOff(j)?j.insp:jIns(j)[0]);if(ins&&!ins.calId&&j.status!=='cancelled')continue;await this.push(j);n++}if(n)OS.changed=true;return n},
   /* Bring back changes made in Google Calendar: a job dragged to a new time or calendar, or deleted */
@@ -814,7 +829,7 @@ function tightGaps(j,all){const out=[];
   for(const v of nearVisits(j,all)){const gap=Math.round((jobStart(v.to)-jobEnd(v.from))/6e4),drive=dtGet(addrOf(v.from),addrOf(v.to)),need=(drive||0)+bufMin();
     if(gap<need)out.push({...v,gap,drive,need})}
   return out}
-const visitName=j=>isPick(j)?'the radon pickup at '+(j.address||'(no address)'):(j.address||'(no address)');
+const visitName=j=>isWork(j)?workName(j):isPick(j)?'the radon pickup at '+(j.address||'(no address)'):(j.address||'(no address)');
 function gapText(g){const buf=bufMin();
   return `${g.who.map(y=>(inspById(y)||{}).name||'Inspector').join(' & ')}: ${g.gap>0?'only '+durText(g.gap):'no time'} between ${visitName(g.from)} (ends ${endT(g.from)}) and ${visitName(g.to)} (starts ${t12(g.to.start)}). `+
     (g.drive!=null?`The drive is about ${durText(g.drive)}${buf?`, plus your ${buf} min buffer`:''}.`:`Your buffer is ${buf} min${(OFF.mapsKey||'').trim()?'':'. Add a Google Maps key in Office settings to count the drive too'}.`)}

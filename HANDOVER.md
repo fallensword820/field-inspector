@@ -140,12 +140,17 @@ The version number is `1.` + the commit count of the branch you build on (`git r
 - To redeploy by hand: Actions > Copy app to Firebase > Run workflow.
 - GitHub Pages (`fallensword820.github.io/field-inspector/`) still serves the same files, but Google sign-in does not work there; the app shows a button to move to the web.app address.
 
+### Work appointments
+
+A drive that is not an inspection (supply store, agent meeting) is a record in the `jobs` store with `kind:'work'`: `what`, `place`, `address`, `rtMiles` (**round trip** miles; a job's `miles` are one way). `isJob()` leaves it out, so it never gets an invoice, agreement or income. `workDialog` in `10-apps-script-features.js` edits it; `expRows` in `08-bookkeeping.js` puts its miles in the mileage log from its day on. Each person has their own mileage log (`mileByPerson`); a job's drive belongs to its lead inspector. Repeats are separate records sharing `series`, so each date keeps its own miles. "Paste a text or email" is `workParse` (it reuses the booking reader `PB`). Test: `node tests/work.mjs`.
+
 ### Google sign-in and data sync (basics)
 
 - Sign-in uses Google Identity Services in the browser (no server). The OAuth **Client ID** is set in `GCID_DEFAULT` in `src/app/03-storage-and-sync.js`. A Client ID is public by design; it only works from the origins allowed in the Google Cloud project "Field Inspector" (currently the web.app address). Moving to a new web address means adding that origin there.
 - Scopes: `drive.appdata` (hidden app folder), `drive.file` (report PDFs it creates), `calendar` (one calendar per inspector).
 - Every device signs in with the **company** Google account. Data syncs as JSON files in that account's hidden Drive **app data** folder (office data under `o/…`). Each device keeps a full working copy in IndexedDB, so the app works offline and syncs when back online.
 - Conflicts: records carry a base version; when two devices change the same inspection, `merge3` merges field by field and flags true conflicts for the user to check.
+- Office records (jobs, quotes, clients, agents, expenses) changed in two places are combined by `OM` in `03-storage-and-sync.js`: between devices and also when a screen saves an older copy. Always save them with `DB.put` / `putO` and keep the record's `_u`; to put back an old copy on purpose, delete `_u` first. Test: `node tests/combine.mjs`.
 - Safeguards: request time limits, a cap on Google requests per hour per device, retry backoff, a sync light in the top bar, an on-device error log (More > Data and safety > Error log).
 - Schedule first: every office sync starts with a small step (`OS.quick`): only changed job bundles, `o/deleted.json`, the office settings, then Google Calendar, using the saved Drive list (never a full relist) and up to 3 tries per request. Inspection sync waits for it (`OS.qwait`). If the full sync then fails, `OS.part` makes the light yellow and Schedule says "Weak signal. Schedule synced …". Test: `node tests/weak-signal.mjs`.
 - Data is tied to the web address. Moving devices to a new address needs a one-time backup-file move (More > backup / restore).
@@ -158,7 +163,7 @@ node build-beta.mjs
 node tests/smoke.mjs
 ```
 
-Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`, or set `NODE_PATH` to a global install). It serves `docs/` locally, opens `/beta/` at phone and PC sizes, walks the main screens, every inspection section, the Word report, backup file, photo stamps, time limits, time zone and error log. `.github/workflows/tests.yml` runs it on every push to `staging` that touches `src/`, `tests/` or `build-beta.mjs`.
+Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`, or set `NODE_PATH` to a global install). It serves `docs/` locally, opens `/beta/` at phone and PC sizes, walks the main screens, every inspection section, the Word report, backup file, photo stamps, time limits, time zone and error log. `.github/workflows/tests.yml` runs it, `tests/combine.mjs` and `tests/weak-signal.mjs` on every push to `staging` that touches `src/`, `tests/` or `build-beta.mjs`.
 
 For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and open `/beta/` (it has demo data). Built-in templates are simpler than the owner's real ones, which live only on his devices; the test version has a "Copy templates from live app" button for that.
 

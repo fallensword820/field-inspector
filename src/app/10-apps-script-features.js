@@ -285,6 +285,129 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
   o.addEventListener('change',e=>{if(e.target.id==='of_all'){read();r.allDay=e.target.checked;draw()}if(e.target.id==='of_d'&&r.rep){read();draw()}});
   o.addEventListener('submit',async e=>{e.preventDefault();read();if(!r.insp){toast('Pick who is unavailable');return}if(!r.allDay&&!(r.dur>0)){toast('The end time must be after the start');return}
     r.calDirty=true;o.remove();await putO('jobs',r);OS.soon(800);toast('Time off saved');res(true)})})}
+/* Work appointment: somewhere to be for the business that is not an inspection. Its round trip miles go in the mileage log by themselves. */
+const WORKFOR=['Supply store','Meet an agent','Client meeting','Bank or post office','Vehicle service','Training or class','Office errand'];
+/* Paste a text or email into a work appointment (Jacob 2026-12-21). Uses the booking paste reader (PB) for the address, date and start time, and adds
+   what a meeting text needs: an end time, the place's name and what it is for. Works offline, nothing is sent anywhere. */
+function workParse(text,now){let t=String(text||'').replace(/\r/g,'').replace(/\u00a0|\u202f/g,' ').replace(/[\u2018\u2019]/g,"'"),subj='',end='';const p2=n=>String(n).padStart(2,'0');
+  /* Email headers and "On Monday ... wrote:" hold the day it was SENT, not the day to meet */
+  const mail=/^[ \t>]*(?:from|sent|to)[ \t]*:.*(?:@|\d{4})/im.test(t);
+  t=t.replace(/^[ \t>]*(?:subject|re|title)[ \t]*:[ \t]*(.+)$/gim,(m,v)=>{if(!subj)subj=v.replace(/^(?:(?:re|fwd?|updated invitation|invitation)\s*:\s*)+/i,'').trim();return v+'.'});
+  t=t.replace(/^[ \t>]*(?:from|sent|to|cc|bcc|reply-to)[ \t]*:.*$/gim,'').replace(/^[ \t>]*on\b.{5,140}\bwrote:[ \t]*$/gim,'');if(mail)t=t.replace(/^[ \t>]*date[ \t]*:.*$/gim,'');
+  t=t.replace(/^[ \t]*>+[ \t]?/gm,'').replace(/^[ \t]*(?:when|time|date)[ \t]*:[ \t]*/gim,'').replace(/\b(?:12[ \t]+)?noon\b/gi,'12:00 pm');
+  /* 2-3:30pm, 11 am to 1 pm, 2:00 - 3:00 */
+  t=t.replace(/\b(?:from[ \t]+|at[ \t]+|between[ \t]+)?(\d{1,2})(?::(\d\d))?[ \t]*([ap])?\.?(?:m\b\.?)?[ \t]*(?:-|\u2013|\u2014|to|till|until|and)[ \t]*(\d{1,2})(?::(\d\d))?[ \t]*(?:([ap])\.?m\b\.?)?(?![\d\/-])/i,(m,h1,m1,a1,h2,m2,a2)=>{
+    if(!a2&&!(m1&&m2))return m;let a=+h1,b=+h2;if(a>12||b>12||!a||!b)return m;const pm=(h,x)=>h%12+(x==='p'?12:0);a2=(a2||'').toLowerCase();a1=(a1||'').toLowerCase();
+    b=a2?pm(b,a2):b<7||b===12?pm(b,'p'):b;let A=a1?pm(a,a1):a2?pm(a,a2):a<7||a===12?pm(a,'p'):a;const M=(h,x)=>h*60+(+x||0);if(!a1&&a2&&M(A,m1)>=M(b,m2))A-=12;if(A<0||M(b,m2)<=M(A,m1))return m;
+    end=p2(b)+':'+(m2||'00');return ` at ${A%12||12}:${m1||'00'} ${A<12?'am':'pm'} `});
+  const o=PB(t,[],now),ag=o.realtor||{},out={date:o.date||'',dateText:o.dateText||'',start:o.start||'',startText:o.startText||'',end:'',address:[o.address,o.city].filter(Boolean).join(', '),place:'',what:'',notes:o.notes||''};
+  if(!out.start){const m=t.match(/\b(?:at|@|around)[ \t]+(\d{1,2})(?=[ \t]*(?:[.,!?;\n]|$|on\b|today|tomorrow|this\b|next\b|mon|tue|wed|thu|fri|sat|sun))/i),h=m?+m[1]:0;if(h>=1&&h<=12){out.start=p2(h<7?h+12:h)+':00';out.startText=m[0].trim()}}
+  if(end&&out.start&&end>out.start)out.end=end;
+  /* The place's name: a "Where:" line, or the capitalized words after "at" */
+  const bad=/^(?:noon|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|i|the|your|my|our)\b/i;
+  const tidy=v=>v.replace(/\b\d{1,6}[a-z]?[ \t]+\S.*$/i,'').replace(/^the\s+/i,'').replace(/[\s,.;:!?@(-]+$/,'').trim();
+  const w=t.match(/^[ \t]*(?:where|location|place|venue)[ \t]*:[ \t]*(.+)$/im);let pl=w?tidy(w[1]):'';
+  if(!pl)for(const m of t.matchAll(/\b(?:at|@)[ \t]+(?:the[ \t]+)?([A-Z][\w&'-]*(?:[ \t]+(?:(?:of|and|&|the)[ \t]+)?[A-Z][\w&'-]*){0,4})/g))if(!bad.test(m[1])){pl=tidy(m[1]);break}
+  if(pl&&pl.length<=60)out.place=pl;
+  const K=[['Training or class',/\b(?:training|class|course|seminar|webinar|continuing education|lunch and learn|conference)\b/i],['Vehicle service',/\b(?:oil change|tires?|mechanic|dealership|vehicle|truck|brakes?|body shop)\b/i],['Bank or post office',/\b(?:bank|deposit|post office|usps|notary)\b/i],
+    ['Supply store',/\b(?:home depot|lowe'?s|menards|hardware|supply|order is ready|ready for pickup|pick ?up your order)\b/i],['Meet an agent',/\b(?:agent|realtor|realty|broker|brokerage|real estate|listing)\b/i],['Client meeting',/\b(?:client|buyers?|homeowner|sellers?|customer)\b/i]];
+  const hit=K.find(x=>x[1].test(t))||(ag.name||ag.company?K[4]:null);out.what=hit?hit[0]:subj&&subj.length<=60?subj:'';
+  /* Who to call goes in the notes; the place and the subject are not repeated there */
+  const ppl=[ag,...(o.xa||[]),{name:o.name,phone:o.phone,email:o.email},...(o.xc||[])].map(x=>[x.name,x.company,x.phone,x.email].filter(Boolean).join(', ')).filter(Boolean),low=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  out.notes=[...ppl.length?['Contact: '+[...new Set(ppl)].join('; ')]:[],...out.notes.split('\n').map(x=>x.replace(/^\s*(?:where|location|place|venue)\s*:?\s*/i,'')).filter(x=>low(x)&&low(x)!==low(out.place)&&low(x)!==low(out.what))].join('. ').replace(/\.\. /g,'. ');
+  return out}
+/* Shows what was found; each line can be fixed or unticked. Gives back the ticked values, or null. */
+async function workPasteDlg(r,isNew){let clip='';try{if(navigator.clipboard&&navigator.clipboard.readText)clip=(await navigator.clipboard.readText())||''}catch(e){}
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';let rows=[];
+  o.innerHTML=`<div class="dialog pastedlg" role="dialog" aria-modal="true" aria-label="Paste a text or email" style="text-align:left"><b style="font-size:17px">Paste a text or email</b>
+   <textarea id="wptext" rows="5" placeholder="Long-press here and tap Paste. The address, date, time and place get pulled out.">${esc(clip)}</textarea><div id="wpout"></div>
+   <div class="row pbbar"><button type="button" class="btn grow" data-x="0">Cancel</button><button type="button" class="btn grow primary" data-x="1" disabled>Fill in</button></div></div>`;
+  document.body.appendChild(o);const ta=o.querySelector('#wptext'),was={...r,end:localISO(jobEnd(r)).slice(11,16)};
+  const draw=()=>{const p=workParse(ta.value,new Date());rows=[['what','What for',p.what],['date','Date',p.date,'date',p.dateText],['start','Start',p.start,'time',p.startText],['end','End',p.end,'time'],['place','Where',p.place],['address','Address',p.address],['notes','Notes',p.notes]].filter(x=>x[2]);
+    o.querySelector('#wpout').innerHTML=!ta.value.trim()?'':!rows.length?'<div class="muted">Nothing found yet.</div>':`<div class="muted" style="margin-bottom:4px">Found these. Fix anything that's wrong, or untick it to leave it out.</div>${rows.map(([k,l,v,t,src],i)=>{const c=isNew&&/^(date|start|end)$/.test(k)?'':String(was[k]||'');
+      return `<label class="pbrow"><input type="checkbox" data-wpi="${i}" ${c.toLowerCase()===v.toLowerCase()?'':'checked'}><span class="grow"><span class="muted">${esc(l)}${src?` <i>("${esc(src)}")</i>`:''}</span><input type="${t||'text'}" data-wpv="${i}" value="${esc(v)}">${c&&c.toLowerCase()!==v.toLowerCase()?`<span class="muted pbold">Replaces: ${esc(t==='date'?fmtDate(c):t==='time'?t12(c):c)}</span>`:''}</span></label>`}).join('')}`;
+    o.querySelector('[data-x="1"]').disabled=!rows.length};
+  let tm;ta.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(draw,150)});draw();if(!clip)setTimeout(()=>ta.focus(),50);
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;const v={};if(b&&b.dataset.x==='1')rows.forEach(([k],i)=>{const x=o.querySelector(`[data-wpv="${i}"]`).value.trim();if(x&&o.querySelector(`[data-wpi="${i}"]`).checked)v[k]=x});
+    o.remove();res(b&&b.dataset.x==='1'&&Object.keys(v).length?v:null)})})}
+const WORKREP=d=>[['','Does not repeat'],['weekly',`Weekly on ${WDN[d.getDay()]}`],['biweekly',`Every other ${WDN[d.getDay()]}`],['monthly',`Monthly on day ${d.getDate()}`],['monthlyNth',`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()].slice(0,3)}`]];
+const WORKKEEP=['kind','insp','start','dur','what','place','address','rtMiles','rtFor','notes','status','rep','repUntil','series'];
+/* The dates after the first one. With no end date it repeats for a year; never more than 2 years. */
+function workDates(r){if(!r.rep)return [];const s=parseYmd(r.date),y=n=>ymd(new Date(s.getFullYear()+n,s.getMonth(),s.getDate())),end=!r.repUntil?y(1):r.repUntil>y(2)?y(2):r.repUntil;return end>r.date?offStarts({...r,repUntil:end}).filter(d=>d>r.date):[]}
+const workCopies=r=>workDates(r).map(date=>({...Object.fromEntries(WORKKEEP.map(k=>[k,r[k]])),id:r.series+'-'+date,date,createdAt:Date.now(),updatedAt:Date.now(),calDirty:true}));
+/* Later dates are removed together (bin 'me' = with Undo and Recently deleted, false = replaced by new ones): one line in the change log (from the caller), and calendar events come off at the next sync */
+async function workDrop(list,bin){const evs=[];for(const x of list){await OS.tomb('jobs',x.id);await DB.del('jobs',x.id,true,bin);evs.push(x.ev,...Object.values(x.evx||{}))}
+  const E=evs.filter(Boolean);if(E.length){const t=JSON.parse(localGet('oevdel')||'[]');t.push(...E);localSet('oevdel',JSON.stringify(t))}}
+/* Only this one, or this and the later ones? */
+const workScope=(msg,one,later,danger)=>pick('Repeating appointment',msg,[['one',one,danger?'danger':'primary'],['later',later,danger?'danger':'']]);
+async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.all('jobs');
+  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'wk-'+uid(),kind:'work',insp:inspById(localGet('myinsp'))?localGet('myinsp'):OFF.inspectors.length===1?OFF.inspectors[0].id:'',date:C.day&&C.day>=today()?C.day:today(),start:OFF.start||'09:00',dur:60,what:'',place:'',address:'',rtMiles:'',rtFor:'',notes:'',rep:'',repUntil:'',series:'',status:'booked',createdAt:Date.now(),...(preset||{})};
+  /* Places already used, newest first, so a regular stop is one tap */
+  const past=[...new Map(all.filter(j=>isWork(j)&&j.place&&j.id!==r.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(j=>[(j.place+'|'+(j.address||'')).toLowerCase(),j])).values()].reverse().slice(0,6);
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const q=id=>o.querySelector(id);
+  const draw=()=>{const y=(q('form')||{}).scrollTop||0,maps=!!(OFF.mapsKey||'').trim();
+    o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Work appointment" style="text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${isNew?'Add a work appointment':'Work appointment'}</b>
+     <button type="button" class="btn pastebtn" data-wpaste style="margin-bottom:0">&#128203; Paste a text or email${isNew?' to fill this in':''}</button>
+     ${r.status==='cancelled'?'<div class="banner">This was cancelled in Google Calendar, so its miles do not count. Saving puts it back.</div>':''}
+     ${OFF.inspectors.length?`<div class="f fld"><span>Whose appointment is it</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>`:''}
+     <label class="f">What for<input type="text" id="wk_w" value="${esc(r.what)}" placeholder="e.g. Supply store" required></label>
+     <div class="qchips">${WORKFOR.map(x=>`<button type="button" class="qchip${r.what===x?' on':''}" data-wfor="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+     <label class="f">Date<input type="date" id="wk_d" value="${esc(r.date)}" required></label>
+     <div class="grid2"><label class="f">Start<input type="time" id="wk_s" value="${esc(r.start)}" required></label><label class="f">End<input type="time" id="wk_t" value="${esc(localISO(jobEnd(r)).slice(11,16))}" required></label></div>
+     <div class="f fld"><span>Repeats</span><div class="qchips">${WORKREP(parseYmd(r.date)).map(([k,l])=>`<button type="button" class="qchip${(r.rep||'')===k?' on':''}" data-rep="${k}">${l}</button>`).join('')}</div></div>
+     ${r.rep?`<label class="f">Repeat until (optional)<input type="date" id="wk_u" value="${esc(r.repUntil||'')}"></label><div class="muted">With no end date it repeats for a year. Each date logs its own miles, so delete a date if you did not make that trip.</div>`:''}
+     ${past.length?`<div class="f fld"><span>Places used before</span><div class="qchips">${past.map((j,i)=>`<button type="button" class="qchip" data-wpast="${i}">${esc(j.place)}${+j.rtMiles>0?` · ${esc(j.rtMiles)} mi`:''}</button>`).join('')}</div></div>`:''}
+     <label class="f">Where<input type="text" id="wk_p" value="${esc(r.place)}" placeholder="e.g. Home Depot"></label>
+     <label class="f">Address (for directions and miles)<input type="text" id="wk_a" value="${esc(r.address)}" placeholder="Street, town"></label>
+     <div class="row" style="align-items:flex-end"><label class="f grow">Miles, round trip<input type="number" inputmode="decimal" step="0.1" min="0" id="wk_m" value="${esc(r.rtMiles)}" placeholder="e.g. 18"></label>${maps?'<button type="button" class="btn" data-wmaps>&#128205; From Maps</button>':''}</div>
+     <div class="muted">Goes in that person's own mileage log on that day. Leave blank to fill in later, or type 0 if there is no driving. Stopping on the way to an inspection? Type only the extra miles, because the job already counts its own drive.</div>
+     <label class="f">Notes (optional)<input type="text" id="wk_n" value="${esc(r.notes||'')}"></label>
+     <div class="row">${isNew?'':'<button type="button" class="btn danger" data-del>Delete</button>'}<button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save</button></div></form>`;q('form').scrollTop=y};
+  const read=()=>{r.what=q('#wk_w').value.trim();r.date=q('#wk_d').value||r.date;r.start=q('#wk_s').value||r.start;r.place=q('#wk_p').value.trim();r.address=q('#wk_a').value.trim();r.notes=q('#wk_n').value.trim();if(q('#wk_u'))r.repUntil=q('#wk_u').value;
+    const m=q('#wk_m').value;r.rtMiles=m===''?'':r2(m);
+    const [h,mm]=(q('#wk_t').value||'').split(':').map(Number),[sh,sm]=r.start.split(':').map(Number);if(!isNaN(h))r.dur=(h*60+mm)-(sh*60+sm)};
+  const later=()=>rec&&rec.series?all.filter(x=>isWork(x)&&x.series===rec.series&&x.id!==rec.id&&x.date>rec.date):[];
+  /* Miles from Maps belong to the address they were looked up for */
+  const lookup=async()=>{const a=r.address,x=await driveMiles(a);r.rtMiles=r2(x.miles*2);r.rtFor=a};
+  draw();document.body.appendChild(o);
+  o.addEventListener('click',async e=>{const t=s=>e.target.closest(s);let b;
+    if(b=t('[data-wfor]')){read();r.what=b.dataset.wfor;draw();return}
+    if(b=t('[data-ins]')){read();r.insp=b.dataset.ins;draw();return}
+    if(b=t('[data-rep]')){read();r.rep=b.dataset.rep;if(!r.rep)r.repUntil='';draw();return}
+    if(b=t('[data-wpast]')){read();const j=past[+b.dataset.wpast];Object.assign(r,{place:j.place,address:j.address||'',rtMiles:has(j.rtMiles)?j.rtMiles:'',rtFor:j.rtFor||'',what:r.what||j.what||''});draw();return}
+    if(t('[data-wpaste]')){read();const v=await workPasteDlg(r,isNew);if(!v||!o.isConnected)return;const {end,...f}=v,a0=r.address;if(f.notes&&r.notes&&!f.notes.includes(r.notes))f.notes=r.notes+'. '+f.notes;Object.assign(r,f);
+      if(end){const n=x=>{const [h,m]=x.split(':').map(Number);return h*60+m};if(n(end)>n(r.start))r.dur=n(end)-n(r.start)}
+      if(r.address!==a0&&r.rtFor){r.rtFor='';r.rtMiles=''}draw();toast('Filled in. Check it, then tap Save.');
+      if(r.address&&!has(r.rtMiles)&&(OFF.mapsKey||'').trim()&&navigator.onLine){const a=r.address;try{const x=await driveMiles(a);if(!o.isConnected)return;read();if(r.address===a&&!has(r.rtMiles)){r.rtMiles=r2(x.miles*2);r.rtFor=a;draw()}}catch(err){}}return}
+    if(t('[data-wmaps]')){read();if(!r.address){toast('Enter the address first');return}toast('Asking Google Maps…');const a=r.address;try{const x=await driveMiles(a);if(!o.isConnected)return;read();if(r.address!==a)return;r.rtMiles=r2(x.miles*2);r.rtFor=a;draw()}catch(err){toast(err.message)}return}
+    if(t('[data-x]')){o.remove();res(false);return}
+    if(t('[data-del]')){const L=later();let sc='one';if(L.length){sc=await workScope(`This appointment repeats. ${L.length} later date${L.length===1?' is':'s are'} on the calendar.`,'Delete only this one','Delete this and all later ones',true);if(!sc)return}
+      else if(!(await ask('Delete this work appointment? Its miles come out of the mileage log, and it also comes off Google Calendar.','Delete')))return;
+      o.remove();const gone=[rec,...(sc==='later'?L:[])],evOf=x=>[x.ev,...Object.values(x.evx||{})].filter(Boolean);UNDO.skip=true;
+      try{await workDrop(gone.slice(1),'me');await delO('jobs',r.id);if(gone.length>1&&OFF.dellog.length){OFF.dellog[OFF.dellog.length-1].title+=` and ${gone.length-1} later repeat${gone.length===2?'':'s'}`;await DB.put('settings',OFF)}}finally{UNDO.skip=false}
+      dropEvents(rec);OS.soon(800);res(true);
+      /* One Undo brings all of them back, and keeps their calendar events if those were not taken off yet */
+      UNDO.show(gone.length>1?`${gone.length} work appointments deleted`:'Work appointment deleted',async()=>{const ids=new Set(gone.flatMap(evOf).map(e=>e.id)),t=JSON.parse(localGet('oevdel')||'[]').filter(e=>!ids.has(e.id));localSet('oevdel',JSON.stringify(t));for(const x of gone)await BIN.restore('jobs/'+x.id);await rerender()})}});
+  o.addEventListener('change',e=>{if(e.target.id==='wk_a'&&r.rtFor&&e.target.value.trim()!==r.rtFor){read();r.rtFor='';r.rtMiles='';q('#wk_m').value=''}
+    /* A new start keeps the length */
+    if(e.target.id==='wk_s'&&e.target.value&&r.dur>0)q('#wk_t').value=localISO(jobEnd({...r,start:e.target.value})).slice(11,16);if(e.target.id==='wk_t')read();if(e.target.id==='wk_d'){read();draw()}});
+  let busy=false;o.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;try{read();if(!r.what){toast('Say what it is for. The mileage log needs a reason.');return}if(!(r.dur>0)){toast('The end time must be after the start');return}
+    if(!r.insp&&OFF.inspectors.length){toast('Pick whose appointment it is. Each person has their own mileage log.');return}
+    if(r.rep&&r.repUntil&&r.repUntil<=r.date){toast('The repeat end date must be after the first date');return}
+    /* A changed date or repeat, for this and later ones, lays the later dates out again; other changes are copied onto them. Earlier dates never change. */
+    const LT=later(),repCh=!!rec&&((r.rep||'')!==(rec.rep||'')||(r.repUntil||'')!==(rec.repUntil||'')),dateCh=!!rec&&r.date!==rec.date,edit=['insp','start','dur','what','place','address','rtMiles','rtFor','notes'].filter(k=>rec&&String(r[k]??'')!==String(rec[k]??''));
+    let sc='one';if(LT.length&&repCh){if(!(await ask(r.rep?`This changes the repeat from here on. The ${LT.length} later date${LT.length===1?' is':'s are'} set up again to match. Earlier ones stay.`:`Stop repeating? The ${LT.length} later date${LT.length===1?' is':'s are'} removed. Earlier ones stay.`,r.rep?'Change':'Stop repeating',false)))return;sc='later'}
+    else if(LT.length&&(dateCh||edit.length)){sc=await workScope(`This appointment repeats. ${LT.length} later date${LT.length===1?' is':'s are'} on the calendar.`,'Change only this one','Change this and all later ones');if(!sc)return}
+    const remake=repCh||(sc==='later'&&dateCh)||(!rec&&!!r.rep),pool=remake?all.filter(x=>!LT.includes(x)):all;
+    const L=[...clashes({...r,status:'booked'},pool),...tightGaps({...r,status:'booked'},pool).map(gapText)];
+    {const chk=remake?workCopies({...r,series:'x',status:'booked'}):sc==='later'&&edit.some(k=>['insp','start','dur'].includes(k))?LT.map(x=>({...x,insp:r.insp,start:r.start,dur:r.dur})):[],bad=chk.filter(x=>clashes(x,pool).length);
+      if(bad.length)L.push(`${bad.length} of the repeats overlap${bad.length===1?'s':''} another booking or time off: ${bad.slice(0,5).map(x=>shortDay(x.date)).join('; ')}${bad.length>5?' and more':''}.`)}if(L.length&&!(await ask(L.join(' ')+' Save it anyway?','Save anyway',false)))return;
+    if(r.address&&!has(r.rtMiles)&&(OFF.mapsKey||'').trim()&&navigator.onLine)try{await lookup()}catch(err){}
+    r.status='booked';r.calDirty=true;r.updatedAt=Date.now();o.remove();let n=0;
+    if(remake){await workDrop(LT,false);r.series=r.rep?'ws-'+uid():''}await putO('jobs',r);
+    if(remake){for(const x of workCopies(r)){await DB.put('jobs',x);n++}}
+    else if(sc==='later')for(const {id} of LT){const x=await DB.get('jobs',id);if(!x)continue;for(const k of [...edit,...(edit.includes('address')||edit.includes('rtMiles')?['address','rtMiles','rtFor']:[])])x[k]=r[k];x.calDirty=true;x.updatedAt=Date.now();await DB.put('jobs',x);n++}
+    OS.soon(800);toast(n?`Saved, with ${n} later date${n===1?'':'s'}`:has(r.rtMiles)?'Work appointment saved':'Saved. Add the miles when you know them.');res(true)}finally{busy=false}})})}
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
