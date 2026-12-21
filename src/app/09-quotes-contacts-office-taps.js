@@ -34,10 +34,13 @@ async function newQuote(){return {id:'q-'+uid(),kind:'quote',no:await qNextNo(),
 const qWorth=q=>!!(((q.client||{}).name||'').trim()||((q.client||{}).email||'').trim()||((q.client||{}).phone||'').trim()||(q.address||'').trim());
 let qTimer=null;
 function qSaveSoon(){const q=S.job;if(!q||q.kind!=='quote')return;clearTimeout(qTimer);qTimer=setTimeout(()=>qSave(q),500)}
-async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;if(q.fromReq&&!q.reqMarked){q.reqMarked=true;WREQ.mark(q.fromReq,'quoted',q.id).catch(()=>{})}clearTimeout(qTimer);q.total=jobTotal(q);q.updatedAt=Date.now();await putO('quotes',qClone(q));if(S.job===q)S.jobDirty=false;return true}
+async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;if(q.fromReq&&!q.reqMarked){q.reqMarked=true;WREQ.mark(q.fromReq,'quoted',q.id).catch(()=>{})}clearTimeout(qTimer);q.total=jobTotal(q);q.updatedAt=Date.now();await qPut(q);if(S.job===q)S.jobDirty=false;return true}
+/* Saves a copy; the open quote then carries on from what was stored, unless more was typed meanwhile (then the next save combines them) */
+async function qPut(q){const c=qClone(q),was=JSON.stringify(q);await putO('quotes',c);if(JSON.stringify(q)===was)OM.into(q,qClone(c))}
 /* Called after a job made from a quote is saved: the quote counts as booked */
 async function quoteBooked(j){const q=await DB.get('quotes',j.fromQuote);if(!q)return;const was=q.status;
-  q.status='booked';q.jobId=j.id;q.bookedAt=q.bookedAt||Date.now();q.bookedTotal=jobTotal(j);q.updatedAt=Date.now();if(was!=='booked'||q.bookedTotal!==jobTotal(j))await putO('quotes',q)}
+  const tot=jobTotal(j),same=was==='booked'&&q.bookedTotal===tot;if(same)return;
+  q.status='booked';q.jobId=j.id;q.bookedAt=q.bookedAt||Date.now();q.bookedTotal=tot;q.updatedAt=Date.now();await putO('quotes',q)}
 function quoteText(q){const Qs=qsOf();
   return `Hi ${qFill('{first}',q)},\n\n${qFill(Qs.intro,q)}\n\n${jobLines(q).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(jobTotal(q))}\n\n${q.loan?`Buying with: ${q.loan}${q.loan==='VA'?'. The termite inspection is free with a VA loan.':''}\n\n`:''}${q.note?q.note.trim()+'\n\n':''}This quote is good until ${qFill('{expires}',q)}.\n\n${qFill(Qs.closing,q)}\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`}
 async function quoteHTML(q){const R=rcOf(),A=R.accent||'#16324f',logo=R.logo&&REP.logo?await photoURL(REP.logo):'',c=q.client||{},r=q.realtor||{};
@@ -154,7 +157,7 @@ async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{
   S.accNote=false;S.job=n;S.jobNew=true;S.jobDirty=true;go('job');if(S.view==='job')S.stack[S.stack.length-1].job=q;toast('Quote filled in. Pick the date and time, then tap Book it.')}
 function qMail(q,subject,body){const cc=pEmails(jAgents(q));location.href=`mailto:${encodeURIComponent(pEmails(jClients(q)))}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
 async function qFollow(q){if(!q)return;qMail(q,'Following up: inspection quote for '+(q.address||'your property'),qFill(qsOf().follow,q)+`\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`);
-  (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await putO('quotes',qClone(q));toast('Follow-up written. Send it from your mail app.')}
+  (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await qPut(q);toast('Follow-up written. Send it from your mail app.')}
 /* Home screen: Quotes buttons and the follow-up reminder */
 async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[];
   return `<div class="row"><button class="btn grow" data-a="q-new">+ Quote</button><button class="btn grow" data-a="q-list">&#128172; Quotes${open?` (${open} open)`:''}</button></div>
@@ -320,7 +323,7 @@ async function ciJobs(list){if(!list.length)return;const by=new Map(list.map(([s
       for(const f of ['name','phone','email','company'])if(r[f]!==undefined&&(f!=='company'||st==='realtors')&&snap[f]!==r[f]){snap[f]=r[f];ch=true}x[sk]=snap}
     if(ch){x.calDirty=true;await putO('jobs',x)}}}
 async function ciUndo(){const d=S.ci&&S.ci.done;if(!d||!d.undo)return;if(!(await ask('Undo this import? People it added are removed and merged cards go back to how they were.','Undo')))return;
-  for(const [st,id] of d.undo.made)await delO(st,id);const rest=[];for(const [st,r] of d.undo.prior){await putO(st,r);rest.push([st,r])}await ciJobs(rest);
+  for(const [st,id] of d.undo.made)await delO(st,id);const rest=[];for(const [st,r] of d.undo.prior){delete r._u;/* put back as it was, not combined with the import */await putO(st,r);rest.push([st,r])}await ciJobs(rest);
   d.undo=null;toast('Import undone');S.ci=null;back();}
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(t.id==='ciFile'&&t.files[0]){const f=t.files[0];t.value='';try{await ciOpen(f)}catch(er){toast('Could not read that file.')}return}

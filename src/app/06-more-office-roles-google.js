@@ -248,8 +248,11 @@ const jobGross=j=>jobSub(j)+jobTravel(j)+jobAgeFee(j)+jobSizeFee(j);
 const DSC_TERM=/termite|wdi|wdo|wood.?destroy/i;
 const dscSvcs=(j,d)=>(j.services||[]).filter(x=>d.on==='termite'?DSC_TERM.test(x.name||''):x.id===d.on);
 const dscBase=(j,d)=>d.on==='job'||!d.on?jobGross(j):dscSvcs(j,d).reduce((t,x)=>t+lnTot(j,j.services.indexOf(x)),0);
-const dscAmt=(j,d)=>{const b=dscBase(j,d),v=+d.value||0;return Math.round(Math.max(0,Math.min(b,d.kind==='pct'?b*v/100:v))*100)/100};
-const jobDisc=j=>(j.discounts||[]).reduce((t,d)=>t+dscAmt(j,d),0);
+/* Discounts together never take off more than there is: each one only gets what the ones before it left, on its service and on the job (Jacob 2026-12-21) */
+function dscAmts(j){let left=Math.max(0,r2(jobGross(j)));const by=new Map();return (j.discounts||[]).map(d=>{const b=dscBase(j,d),v=+d.value||0,k=d.on||'job',l=by.has(k)?by.get(k):b;
+  const a=r2(Math.max(0,Math.min(l,left,d.kind==='pct'?b*v/100:v)));by.set(k,l-a);left=r2(left-a);return a})}
+const dscAmt=(j,d)=>{const i=(j.discounts||[]).indexOf(d);return i<0?0:dscAmts(j)[i]};
+const jobDisc=j=>r2(dscAmts(j).reduce((t,a)=>t+a,0));
 const dscOnLbl=on=>on==='job'||!on?'whole job':on==='termite'?'termite inspection':((OFF.services.find(x=>x.id===on)||{}).name||'a removed service');
 const dscVal=d=>d.kind==='pct'?(+d.value||0)+'%':money(d.value);
 const dscName=d=>(d.name||'Discount');
@@ -357,7 +360,7 @@ function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
     ${PERMS.map(([p,l])=>`<tr><td>${esc(l)}</td>${ROLES.map(([r])=>`<td><input type="checkbox" data-rperm="${r}.${p}" ${rolePerms(r)[p]?'checked':''} ${r==='manager'||!edit?'disabled':''} aria-label="${esc(roleLbl(r)+': '+l)}" style="width:auto"></td>`).join('')}</tr>`).join('')}
     </tbody></table></div><div class="muted">Manager always has everything, so nobody gets locked out.</div>${edit?'<button class="btn" data-a="o-roledef">Back to the suggested roles</button>':''}</details></div>`}
 /* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
-async function putO(s,r){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(s==='jobs')try{jLog(await DB.get('jobs',r.id),r,WHO())}catch(e){}await DB.put(s,r);OS.soon()}
+async function putO(s,r){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs')jLog(o,r,WHO())}catch(e){console.warn('combine',e)}await DB.put(s,r);OS.soon()}
 async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
   await OS.tomb(s,id);await DB.del(s,id,true,'me');OS.soon()}
 /* Who is using this device: office staff ("This is me" under Office staff) or an inspector ("This is me" under Inspectors) */
@@ -552,7 +555,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
       for(const id of ids){const key=s+'/'+id,rf=R.get('o/'+key),ru=rf?rf.u:undefined,dt=T[key];
         if(B){if(!rf)continue;legacy.push(rf.fid);if(dt&&dt>=ru)continue;
           jobs.push(async()=>{const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad('o/'+key,'damaged or cut off')}
-            if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');if(FRESH.dead(T,s,id,ru,rec))return;rec._u=ru;await DB.put(s,rec,true);this.changed=true});continue}
+            if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');if(FRESH.dead(T,s,id,ru,rec))return;rec._u=ru;if(OM.S.has(s)&&DB.db)await OM.pull(s,rec);else await DB.put(s,rec,true);this.changed=true});continue}
         const lu=loc.get(id);
         if(dt&&dt>=Math.max(lu||0,ru||0)){if(lu!==undefined){await DB.del(s,id,true,s!=='settings');this.changed=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(async()=>{const r=await DB.get(s,id);if(r)await this.up('o/'+key,r,String(r._u||1),rf&&rf.fid)});
@@ -578,13 +581,14 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
       bj.push(async()=>{let arr;try{arr=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad(n,'damaged or cut off')}
         if(!Array.isArray(arr))return bad(n,'not a bundle');const ids={},have=new Map(g.recs.map(r=>[r.id,r]));
         for(const rec of arr){if(!rec||!recOK(g.s,rec,rec.id))continue;ids[rec.id]=rec._u||1;if(FRESH.dead(T,g.s,rec.id,rec._u||1,rec))continue;
+          if(OM.S.has(g.s)&&DB.db){const x=await OM.pull(g.s,rec,have.has(rec.id));if(x.r)have.set(rec.id,x.r);else have.delete(rec.id);if(x.ch){DB.w=Date.now();this.changed=true}continue}
           const cur=have.get(rec.id);if(cur&&(cur._u||0)>=(rec._u||1))continue;await DB.put(g.s,rec,true);have.set(rec.id,rec);this.changed=true}
         g.recs=[...have.values()].filter(r=>!FRESH.dead(T,g.s,r.id,r._u||0,r));seen.map[n]={u:rf.u,ids};BADF.clear(n)})}
     await pool(bj);const up=[];
     for(const [n,g] of groups){const rf=R.get(n),sn=seen.map[n]||{ids:{}},L=g.recs;
       const need=!rf?L.length>0:L.some(r=>!((sn.ids||{})[r.id]>=(r._u||1)))||Object.keys(sn.ids||{}).some(id=>!L.some(r=>r.id===id));
       if(!need)continue;
-      up.push(async()=>{const u=String(Date.now());await this.up(n,L,u,rf&&rf.fid);const ids={};for(const r of L)ids[r.id]=r._u||1;seen.map[n]={u:+u,ids}})}
+      up.push(async()=>{const u=String(Date.now()),X=OM.S.has(g.s)&&DB.db;await this.up(n,X?L.map(r=>OM.strip(r)):L,u,rf&&rf.fid);if(X)await OM.sent(g.s,L);const ids={};for(const r of L)ids[r.id]=r._u||1;seen.map[n]={u:+u,ids}})}
     await pool(up);await DB.put('settings',seen,true);
   },
   /* Schedule first (Jacob 2026-12-17, weak signal in rural areas): before the full office sync, a small step brings over only the
@@ -763,6 +767,8 @@ const CAL={
       if(!j.ev){const f=await (await OG.api(this.evURL(cal)+'?privateExtendedProperty='+encodeURIComponent('fiJob='+j.id))).json();const ex=(f.items||[])[0];
         if(ex){await OG.api(this.evURL(cal,ex.id),{method:'PATCH',body:JSON.stringify(this.body(j))});j.ev={cal,id:ex.id}}
         else{const e=await (await OG.api(this.evURL(cal),{method:'POST',body:JSON.stringify(this.body(j))})).json();j.ev={cal,id:e.id}}}}
+    /* deleted while the event was being sent: don't bring it back, take the event off again. Changed meanwhile: DB.put combines both, and it goes out again */
+    if(!(await DB.get('jobs',j.id))){dropEvents(j);return}
     j.calDirty=false;await DB.put('jobs',j)},
   async flush(){let n=0;for(const j of await DB.all('jobs'))if(j.calDirty){const ins=inspById(isOff(j)?j.insp:jIns(j)[0]);if(ins&&!ins.calId&&j.status!=='cancelled')continue;await this.push(j);n++}if(n)OS.changed=true;return n},
   /* Bring back changes made in Google Calendar: a job dragged to a new time or calendar, or deleted */

@@ -26,8 +26,9 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   w:0,
   async put(s,v,keep){this.w=Date.now();if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
-    if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();v._by=byTag();Sync.soon();Sync.countSoon()}
+    if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=Date.now();/* OM.save stamps those itself: it needs the version this copy was read at */v._by=byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
+    if(!keep&&OM.S.has(s))try{const r=await OM.save(s,v);SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}
     /* A failed save is never silent: a red bar says so (SAVEERR) */
     try{const r=s==='photos'?await PHM.put(v):s==='inspections'?await IH.put(await LIB.strip(v)):await this.run(s,'readwrite',o=>o.put(s==='settings'?LIB.stripSet(v):v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
   /* Deletes leave a tombstone so the delete reaches your other devices.
@@ -426,9 +427,12 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   /* The copy both devices agree on, kept so a later clash can be merged piece by piece */
   async snap(id,rec){const d={...rec};for(const k of ['_u','_base','updatedAt'])delete d[k];await DB.put('settings',{id:'_ib-'+id,d},true)},
   /* Both devices changed this inspection: keep the other device's version as a separate copy, then send ours */
+  /* The open inspection is about to be replaced by a synced copy: remember the copy it came from, so whatever is typed before the
+     screen switches over is combined with the new copy instead of lost (Jacob 2026-12-21; used by saveInsp) */
+  openBase:null,keepOpen(id,cur){const i=S.insp;if(!i||i.id!==id||!cur)return;const o=this.openBase;if(o&&o.id===id&&i._u!==cur._u)return;this.openBase={id,rec:cur}},
   async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid,rf.h)).text());
     if(S.insp&&S.insp.id===id)await saveInsp();
-    const cur=await DB.get('inspections',id),snap=await DB.get('settings','_ib-'+id);
+    const cur=await DB.get('inspections',id);this.keepOpen(id,cur);const snap=await DB.get('settings','_ib-'+id);
     if(cur&&snap&&snap.d){const {res,flags}=merge3(snap.d,cur,{...rec,_u:rf.u},this.stamp(cur)>rf.u);
       res.id=id;if(flags.length&&rec._by)res.mergeFrom=rec._by;res.mergeFlags=[...(res.mergeFlags||[]),...flags];if(!res.mergeFlags.length)delete res.mergeFlags;res._base=rf.u;res.updatedAt=Date.now();
       await DB.put('inspections',res);this.merged=(this.merged||0)+1;this.flagged=(this.flagged||0)+flags.length;
@@ -444,6 +448,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     else{let t='';try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
       if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');rec._u=rf.u}
     if(s==='settings'&&id==='report'&&RNS.joinLog(cur,rec))RNS.logDirty=true;
+    if(s==='inspections')this.keepOpen(id,cur);
     rec._base=rf.u;await DB.put(s,rec,true);BADF.clear(s+'/'+id);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
     if(!navigator.onLine){await this.countWaiting();this.show();return}
@@ -515,7 +520,9 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async apply(){
     if(this.changed.has('settings')){try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs);if(RNS.logDirty){RNS.logDirty=false;saveRepSoon()}}catch(e){}try{const pl=await DB.get('settings','palette');if(pl)for(const k of ['text','hl','bg'])if(Array.isArray(pl[k]))PAL[k]=pl[k]}catch(e){}}
     if(this.gone){this.gone=false;S.insp=null;S.stack=[];S.view='home';render();toast('This inspection was deleted on your other device');return}
-    if(this.pending){S.insp=this.pending;this.pending=null}
+    /* a box is open on top of the inspection: switch to the synced copy once it is closed */
+    if(this.pending&&S.insp&&S.insp.id===this.pending.id&&document.querySelector('.overlay')){clearTimeout(this._ap);this._ap=setTimeout(()=>this.apply(),1500);return}
+    if(this.pending){const p=this.pending;this.pending=null;if(S.insp&&S.insp.id===p.id){await saveInsp();if(S.insp&&S.insp.id===p.id&&this.openBase){this.openBase=null;S.insp=p}}}
     const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     if(!busy&&!['tpl','design','repset','rcptset'].includes(S.view))render()}
 };
@@ -567,6 +574,69 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
     return out}
   return {res:obj(base||{},mine,theirs,{top:true}),flags}}
 /* MERGE END */
+/* ---------- Office records changed in two places (Jacob 2026-12-21) ----------
+   Jobs, quotes, clients, agents and expenses used to be replaced whole by the newest save, so a payment typed on the phone
+   disappeared when the PC moved the job's time. Now the two changes are combined with merge3, like inspections:
+   - between devices: _b is the copy both devices last agreed on, kept in the record only while this device has changes to combine.
+     _h lists the versions a record was built from, so a newer copy that already contains ours is simply taken. _s = the version sent.
+   - on one device: a screen or a calendar push that saves an older copy (its _u is not the stored one) is combined with what was
+     stored meanwhile. old keeps the replaced versions of this session for that.
+   _b and _s never leave the device. Things that belong together (a payment, date and time, who the client is) move as one. */
+const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new Map(),
+  keepOld(s,r){const k=s+'/'+r.id+'/'+r._u;this.old.delete(k);this.old.set(k,r);while(this.old.size>60)this.old.delete(this.old.keys().next().value)},
+  strip(r){const x={...r};delete x._b;delete x._s;return x},
+  core(r){const x={...r};for(const k of ['_b','_s','_h','_u'])delete x[k];return x},
+  into(v,r){for(const k of Object.keys(v))if(!(k in r))delete v[k];return Object.assign(v,r)},
+  GROUPS:[['date','start'],['insp','insps'],['miles','mins','milesFor'],['status','void','cxSelf'],['agree'],['agreeDoc'],['esign'],['ev'],['evx'],['access']],
+  /* b = the copy both started from, m = this copy, t = the other copy. later: m was saved last */
+  merge(b,m,t,later){b=this.core(b||{});m=this.core(m);t=this.core(t);const out=merge3(b,m,t,later).res;
+    const take=(ks,x)=>{for(const k of ks){if(x[k]===undefined)delete out[k];else out[k]=x[k]}},sub=(x,ks)=>ks.map(k=>x[k]??null);
+    const side=(B,M,T)=>meq(M,T)||meq(B,T)?m:meq(B,M)?t:null;
+    for(const ks of this.GROUPS){let x=side(sub(b,ks),sub(m,ks),sub(t,ks));
+      if(!x){x=later?m:t;if(ks[0]==='agree'||ks[0]==='agreeDoc')x=x[ks[0]]?x:x===m?t:m}take(ks,x)}
+    /* a different person was picked: take that person whole, not half of each */
+    for(const [k,id] of [['client','clientId'],['realtor','realtorId']]){const nm=x=>[((x[k]||{}).name||'').trim(),x[id]||''];if(!meq(nm(m),nm(b))||!meq(nm(t),nm(b)))take([k,id],side(nm(b),nm(m),nm(t))||(later?m:t));if(meq(nm(m),nm(t))&&isObj(m[k])&&isObj(t[k]))out[k]=merge3(b[k]||{},m[k],t[k],later).res}
+    /* lists that hold the same id twice can't be matched entry by entry */
+    for(const k of ['services','discounts','bills'])if([m,t].some(x=>Array.isArray(x[k])&&new Set(x[k].map(y=>y&&y.id)).size<x[k].length))take([k],side(b[k]??null,m[k]??null,t[k]??null)||(later?m:t));
+    if(out.pay||m.pay||t.pay)out.pay=this.pay(b.pay,m.pay,t.pay,later);
+    if(Array.isArray(out.bills)){const by=x=>new Map((Array.isArray(x.bills)?x.bills:[]).map(y=>[y.id,y])),B=by(b),M=by(m),T=by(t);
+      out.bills=out.bills.map(x=>M.has(x.id)&&T.has(x.id)?{...x,pay:this.pay((B.get(x.id)||{}).pay,M.get(x.id).pay,T.get(x.id).pay,later)}:x)}
+    if(m.log||t.log){const L=new Map();for(const x of [...(t.log||[]),...(m.log||[])])L.set(x.t+JSON.stringify(x.w),x);out.log=[...L.values()].sort((x,y)=>x.t-y.t).slice(-100)}
+    if(m.esignX||t.esignX){const by=x=>new Map((x.esignX||[]).map(y=>[y.token,y])),B=by(b),M=by(m),T=by(t),L=[];
+      for(const k of new Set([...T.keys(),...M.keys()])){const x=M.get(k),y=T.get(k);if(x&&y)L.push(meq(x,y)||meq(B.get(k),y)?x:meq(B.get(k),x)?y:x.agree?x:y.agree?y:later?x:y);else if(!B.has(k)||!meq(B.get(k),x||y))L.push(x||y)}
+      if(L.length)out.esignX=L;else delete out.esignX}
+    if(m.calDirty||t.calDirty)out.calDirty=true;
+    if(out.kind==='quote')out.total=jobTotal(out);
+    return out},
+  /* the first payment (status, method, amount, date, note) is one thing; further payments and refunds are combined one by one */
+  pay(b,m,t,later){b=b||{};m=m||{};t=t||{};const c=x=>{const {more,...r}=x;return r},B=c(b),M=c(m),T=c(t);
+    const has0=x=>!!x.status&&x.status!=='unpaid';
+    const p=meq(M,T)||meq(B,T)?M:meq(B,M)?T:has0(M)!==has0(T)&&!has0(B)?(has0(M)?M:T):later?M:T;
+    const more=merge3({more:b.more||[]},{more:m.more||[]},{more:t.more||[]},later).res.more;return {...p,...(more&&more.length?{more}:{})}},
+  /* read, combine and write in one step, so nothing can slip in between */
+  tx(s,id,fn){return new Promise((res,rej)=>{let out;const t=DB.db.transaction(s,'readwrite'),o=t.objectStore(s),g=o.get(id);
+    g.onsuccess=()=>{try{out=fn(g.result);if(out&&out!==g.result)o.put(out)}catch(e){rej(e);t.abort()}};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  /* v was read at v._u, but something newer is stored now: bring that in */
+  fresh(s,v,old){if(!old||!v._u||v._u===old._u)return false;const b=this.old.get(s+'/'+v.id+'/'+v._u);if(!b)return false;
+    this.into(v,{...this.merge(b,v,old,true),_u:old._u});return true},
+  save(s,v){return this.tx(s,v.id,old=>{const by=v._by;this.fresh(s,v,old);for(const k of ['_b','_h','_s'])delete v[k];v._by=by;v._u=Date.now();
+    if(old){v._u=Math.max(v._u,(old._u||0)+1);this.keepOld(s,old);const unsent=old._b&&old._s!==old._u;
+      v._h=unsent?old._h||[]:[...(old._h||[]),old._u||1].slice(-20);if(OG.on())v._b=unsent?old._b:this.strip(old);else if(old._b){v._b=old._b;v._s=old._s}}
+    return v})},
+  /* A copy from Drive. had: this device held the record when the sync began (gone now = deleted here meanwhile). Returns what is stored after. */
+  pull(s,rec,had){let ch=false;rec=this.strip(rec);return this.tx(s,rec.id,cur=>{const ru=rec._u||1;
+      if(!cur){if(had)return undefined;ch=true;return rec}const cu=cur._u||0;
+      if(cu===ru||(cur._h||[]).includes(ru))return cur;
+      const take=()=>{ch=true;this.keepOld(s,cur);return rec};
+      if((rec._h||[]).includes(cu))return take();
+      if(!cur._b)return cu>=ru?cur:take();
+      if(cur._b._u===ru)return cur;
+      const m=this.merge(cur._b,cur,rec,cu>ru);if(meq(this.core(rec),m))return take();
+      ch=true;this.keepOld(s,cur);return {...m,_u:Math.max(Date.now(),cu+1,ru+1),_h:[...new Set([...(cur._h||[]),...(rec._h||[]),cu,ru])].sort((a,b)=>a-b).slice(-20),_b:rec}}).then(r=>({r,ch}))},
+  /* after a bundle went up: remember which version of each record was sent */
+  async sent(s,L){for(const x of L)if(x._b)await this.tx(s,x.id,cur=>{if(!cur||!cur._b)return cur;if(cur._u===x._u)return {...cur,_s:cur._u};
+      return cur._s===x._u?cur:{...cur,_b:this.strip(x),_h:[...(cur._h||[]),x._u].slice(-20),_s:undefined}})}
+};
 /* ---------- Space on this device (fix 5): finished inspections can live in Google Drive only, and come back when opened ---------- */
 const ARCH={
   async map(){return ((await DB.get('settings','_archived'))||{}).map||{}},
