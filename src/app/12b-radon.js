@@ -242,11 +242,25 @@ const RNS={
   locCode(R){const v=String(R.locCode||R.loc||'');if(R.locCode)return R.locCode;return /basement|lower/i.test(v)?RNS.LOC[0]:/first|main|1st|ground/i.test(v)?RNS.LOC[1]:/second|2nd|upper/i.test(v)?RNS.LOC[2]:RNS.LOC[3]},
   durCode(R){const h=parseFloat(R.dur)||48;return h>90*24?RNS.DUR[1]:RNS.DUR[0]},
   mdY:d=>{const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?`${m[2]}/${m[3]}/${m[1]}`:String(d||'')},
-  row(i){const R=i.radon||{},nm=String(i.info.inspector||'').trim().split(/\s+/),d=RNS.dev(R.dev)||RNS.bySerial(R.unit),yr=String(i.info.date||'').slice(0,4);
-    return [RNS.RESULT,+yr||'',RNS.lic(i.info.inspector),nm.length>1?nm[nm.length-1]:'',nm.length>1?nm.slice(0,-1).join(' '):nm[0]||'',REP.company||'',String(i.info.address||'').trim(),RNS.city(i),String(R.county||'').trim().toUpperCase(),
-      +(R.zip||RNS.zip(i))||'',RNS.durCode(R),R.purpose||RNS.PURPOSE[0],RNS.locCode(R),R.ptype||RNS.PTYPE[0],R.epa!==undefined&&R.epa!==''?+R.epa:'',d&&d.cal?RNS.mdY(d.cal):'',String((d&&d.serial)||R.unit||'').trim()]},
-  async tests(year){const out=[];for(const i of await DB.all('inspections')){if(i.test||i.example||i.conflictOf||!RN.is(i))continue;if(String(i.info.date||'').slice(0,4)!==String(year))continue;out.push(i)}
-    return out.sort((a,b)=>(a.info.date||'').localeCompare(b.info.date||''))},
+  /* The yearly radon log (Jacob 2026-12-21: "after every radon inspection start building that yearly database"). Every save of a radon test
+     with a result writes its row to REP.radon.log[inspection id], so the year's list survives after inspections leave the device.
+     Rows keep named fields (not the state's column order) so the export can follow whatever template the state uses that year.
+     Deleted tests leave {del:true}. Sync joins both devices' rows (Sync.pull > RNS.joinLog). */
+  entry(i){const R=i.radon||{},d=RNS.dev(R.dev)||RNS.bySerial(R.unit);
+    return {date:i.info.date||'',year:String(i.info.date||'').slice(0,4),inspector:String(i.info.inspector||'').trim(),address:String(i.info.address||'').trim(),city:RNS.city(i),
+      county:String(R.county||'').trim(),zip:String(R.zip||RNS.zip(i)).trim(),dur:RNS.durCode(R),purpose:R.purpose||RNS.PURPOSE[0],loc:RNS.locCode(R),ptype:R.ptype||RNS.PTYPE[0],
+      result:R.epa!==undefined&&R.epa!==''?String(R.epa):'',pass:R.result||'',serial:String((d&&d.serial)||R.unit||'').trim(),cal:(d&&d.cal)||R.cal||'',device:d?RNS.label(d):''}},
+  log(i){if(!i||i.test||i.example||i.conflictOf||!RN.is(i)||!(i.radon&&String(i.radon.epa||'').trim()))return;const C=RN.cfg();C.log=C.log||{};
+    const e=RNS.entry(i),old=C.log[i.id],same=old&&!old.del&&JSON.stringify({...old,at:0})===JSON.stringify({...e,at:0});if(same)return;C.log[i.id]={...e,at:Date.now()};saveRepSoon()},
+  unlog(id){const C=RN.cfg();if(C.log&&C.log[id]){C.log[id]={del:true,at:Date.now()};saveRepSoon()}},
+  /* Sync: keep the newest row of each test from both copies of Report settings */
+  joinLog(cur,rec){const a=cur&&cur.radon&&cur.radon.log;if(!a)return false;rec.radon=rec.radon||{};const b=rec.radon.log=rec.radon.log||{};let more=false;
+    for(const k in a)if(!b[k]||(a[k].at||0)>(b[k].at||0)){b[k]=a[k];more=true}return more},
+  row(e){const nm=String(e.inspector||'').split(/\s+/).filter(Boolean);
+    return [RNS.RESULT,+e.year||'',RNS.lic(e.inspector),nm.length>1?nm[nm.length-1]:'',nm.length>1?nm.slice(0,-1).join(' '):nm[0]||'',REP.company||'',e.address||'',e.city||'',String(e.county||'').toUpperCase(),
+      +e.zip||'',e.dur||RNS.DUR[0],e.purpose||RNS.PURPOSE[0],e.loc||RNS.LOC[3],e.ptype||RNS.PTYPE[0],e.result!==''&&e.result!=null?+e.result:'',e.cal?RNS.mdY(e.cal):'',e.serial||'']},
+  async tests(year){for(const i of await DB.all('inspections'))RNS.log(i);const L=RN.cfg().log||{};
+    return Object.entries(L).filter(([k,e])=>!e.del&&String(e.year)===String(year)).map(([k,e])=>({id:k,...e})).sort((a,b)=>(a.date||'').localeCompare(b.date||''))},
   missing(r){const need=[[2,'radon license'],[8,'county'],[9,'zip'],[14,'test result'],[15,'calibration date'],[16,'monitor serial']];return need.filter(([k])=>r[k]===''||r[k]==null).map(x=>x[1])},
   xlsx(rows){const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     const col=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
@@ -260,13 +274,13 @@ const RNS={
      {name:'xl/styles.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs></styleSheet>'},
      {name:'xl/worksheets/sheet1.xml',data:sheet}];
     return makeZip(files)},
-  async annual(year){const L=await RNS.tests(year);if(!L.length){toast(`No radon tests dated ${year} on this device`);return}
-    const rows=L.map(RNS.row),miss=L.map((i,k)=>({i,m:RNS.missing(rows[k])})).filter(x=>x.m.length);
+  async annual(year){const L=await RNS.tests(year);if(!L.length){toast(`No radon tests in the ${year} log yet`);return}
+    const rows=L.map(RNS.row),miss=L.map((e,k)=>({e,m:RNS.missing(rows[k])})).filter(x=>x.m.length);
     const go=async()=>{const b=RNS.xlsx([RNS.HEAD,...rows]);await saveBlob(`Radon Annual Report for ${year}.xlsx`,new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast(`${rows.length} radon test${rows.length>1?'s':''} in the annual report`)};
     if(!miss.length)return go();
     const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${miss.length} of ${rows.length} tests are missing something</b><div class="muted">The state needs these. Fill them in on each radon test (or the radon license under More &gt; Reports and templates &gt; Radon monitors), or make the file now and fix it in Excel.</div>
-      <ul style="margin:4px 0 4px 18px;padding:0;line-height:1.45;max-height:40vh;overflow:auto">${miss.map(x=>`<li>${esc(fmtDate(x.i.info.date))} ${esc(x.i.info.address||'(no address)')}: ${esc(x.m.join(', '))}</li>`).join('')}</ul>
+      <ul style="margin:4px 0 4px 18px;padding:0;line-height:1.45;max-height:40vh;overflow:auto">${miss.map(x=>`<li>${esc(fmtDate(x.e.date))} ${esc(x.e.address||'(no address)')}: ${esc(x.m.join(', '))}</li>`).join('')}</ul>
       <div class="row"><button class="btn grow" data-x>Go back</button><button class="btn primary grow" data-ok>Make it anyway</button></div></div>`;
     document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-ok]').onclick=async()=>{o.remove();await go()}}};
 /* More > Reports and templates > Radon monitors and annual report */
@@ -284,6 +298,9 @@ function rnSetCard(){const C=RN.cfg(),D=RNS.devs(),y=new Date().getFullYear(),ty
    <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Indiana radon license</div><div class="muted" style="margin-top:-4px">For the annual report (RTP, RTS or RTM number).</div>
    ${ins.length?ins.map(n=>`<label class="f">${esc(n)}<input type="text" data-rnlic="${esc(n.toLowerCase())}" value="${esc(RNS.lic(n))}" placeholder="RTP00000" autocapitalize="characters"></label>`).join(''):'<div class="muted">Add inspectors under Company and people first.</div>'}
    <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Annual report for the state</div><div class="muted" style="margin-top:-4px">An Excel file with the state's columns, one row per radon test: address, county, zip, result, monitor serial and calibration date, license and name.</div>
+   ${(()=>{const L=Object.values(C.log||{}).filter(e=>!e.del&&String(e.year)===String(y)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+     return `<details class="card" style="background:var(--surface-2)"${OPEN.has('rnlog')?' open':''} data-det="rnlog"><summary><b>${y} radon log: ${L.length} test${L.length===1?'':'s'}</b></summary><div class="muted">Each radon test is added here when its result is filled in, and kept even after the inspection leaves the device.</div>
+       ${L.length?`<div style="overflow-x:auto"><table class="pkv" style="font-size:13px;min-width:460px"><tr><th>Date</th><th>Address</th><th>County</th><th>pCi/L</th><th>Monitor</th></tr>${L.map(e=>`<tr><td>${esc(fmtDate(e.date))}</td><td>${esc([e.address,e.city].filter(Boolean).join(', '))}</td><td>${esc(e.county||'?')}</td><td>${esc(e.result)}</td><td>${esc(e.serial||'?')}</td></tr>`).join('')}</table></div>`:''}</details>`})()}
    <div class="row" style="gap:8px;align-items:center"><select id="rnyear" aria-label="Year" style="width:auto">${[y,y-1,y-2].map(v=>`<option value="${v}">${v}</option>`).join('')}</select><button type="button" class="btn primary grow" data-rna="annual">Make the annual report (Excel)</button></div></div>`}
 /* Radon screen: which monitor did this test use */
 function rnDevCard(i,R){const D=RNS.devs(),d=RNS.dev(R.dev),testDay=(String(R.stop||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/)||[]),day=testDay.length?`${testDay[3]}-${testDay[1].padStart(2,'0')}-${testDay[2].padStart(2,'0')}`:(i.info.date||today());

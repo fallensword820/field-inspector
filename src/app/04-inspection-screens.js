@@ -117,6 +117,7 @@ const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
 async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp))return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();
   try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
+  try{RNS.log(S.insp)}catch(e){}
   UNDO.saved()}
 
 /* Short message at the bottom. Success gets a check mark, problems are red; longer messages stay longer; screen readers read them. */
