@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 9:41 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 9:47 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1987,7 +1987,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.636 test","t":1797864074831};
+const APP_BUILD={"v":"1.637 test","t":1797864457481};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -8043,12 +8043,12 @@ async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||
   const pick=`<input type="file" id="npfile" data-npfile accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>`;
   const secs=Object.keys(NP.SECT).map(s=>s==='IV'?npObsCard(i,v,o):`<div class="card"><b>${NP.SECT[s]}</b>${s==='I'?'<div class="muted">The rest of Section I (company, business license, your name, license and signature) prints exactly as it is in your Word file.</div>':''}${NP.KEYS.filter(K=>K.s===s).map(field).join('')}</div>`).join('');
   return topbar(asInsp?'WDI inspection':'NPMA-33 form',[i.info.address,i.info.client].filter(Boolean).join(' · '))+`<main class="npmain">
-   ${!nm?`<div class="banner">Put the inspector's name on this inspection (Property &amp; client) first. Each inspector's own NPMA-33 is used.</div>`
+   ${!nm?`<div class="banner">Pick the inspector for this inspection. Each inspector's own NPMA-33 is used. <button type="button" class="btn small primary" data-npa="switch">Pick inspector</button></div>`
     :F?`<div class="card"><b>&#128196; ${esc(F.who)}'s NPMA-33 form</b><div class="row" style="gap:8px;align-items:center"><span class="grow">${esc(F.name)}<br><span class="muted">${di&&di.line?esc(di.line)+' · ':''}loaded ${esc(new Date(F.at).toLocaleDateString())}</span></span>
-      <label class="btn small" for="npfile">Replace</label></div>${pick}
+      </div><div class="row" style="gap:8px"><button type="button" class="btn grow" data-npa="switch">Switch inspector</button><label class="btn grow" for="npfile" style="text-align:center">Replace Word file</label></div>${pick}
       <button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button><div class="muted">Opens in Word like your report: proofread it, then File &gt; Save As &gt; PDF.</div></div>`
     :`<div class="card"><b>Load ${esc(nm)}'s NPMA-33 Word file</b><div class="muted">Each inspector loads their own copy, with their own name, license and signature. Section I stays exactly as it is in the file; the app fills in only the date, property address and structures there, plus Sections II to V. Load it once; it goes to the other devices.</div>
-      <label class="btn primary" for="npfile" style="text-align:center">Choose ${esc(nm)}'s NPMA-33 Word file</label>${pick}</div>`}
+      <label class="btn primary" for="npfile" style="text-align:center">Choose ${esc(nm)}'s NPMA-33 Word file</label>${pick}<button type="button" class="btn" data-npa="switch">Switch inspector</button></div>`}
    ${others.length?`<div class="muted">Forms also loaded for: ${esc(others.join(', '))}.</div>`:''}
    ${asInsp?`<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div><div class="muted">${esc([i.info.client,i.info.inspector&&'Inspector: '+i.info.inspector].filter(Boolean).join(' · ')||'Client, inspector, date')}</div></div></button>`:''}
    <div class="muted">Type in any box, or tap a ready-made comment under it to add it. Check boxes tick themselves from what you fill in; tap one to change it.</div>
@@ -8060,6 +8060,15 @@ async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');if(!b)return;const a=b.dataset.npa,i=S.insp;if(!i)return;
   if(a==='make'){await saveInsp();try{await NP.make(i)}catch(err){console.error(err);toast('Could not make the form: '+err.message)}return}
   if(a==='reset'){if(i.npma)delete i.npma[b.dataset.k];await saveInsp();rerender();return}
+  if(a==='switch'){const C=NP.cfg(),cur=NP.insName(i).toLowerCase(),names=[...new Set([...(OFF.inspectors||[]).map(x=>(x.name||'').trim()).filter(Boolean),...Object.values(C.forms).map(f=>f.who)])];
+    if(!names.length){toast('Add inspectors first (More, Company and people)');return}
+    const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Which inspector did this WDI inspection?</b><div class="muted">Their own NPMA-33 form (name, license, signature) is used.</div>
+      ${names.map((n,k)=>{const F=C.forms[n.toLowerCase()];return `<button type="button" class="btn${n.toLowerCase()===cur?' primary':''}" data-k="${k}" style="text-align:left">${n.toLowerCase()===cur?'&#10003; ':''}${esc(n)}<br><span style="font-weight:400;font-size:13px;opacity:.85">${F?'Form: '+esc(F.name):'No form loaded yet'}</span></button>`}).join('')}
+      <button type="button" class="btn" data-x>Cancel</button></div>`;
+    o.addEventListener('click',async ev=>{if(ev.target===o||ev.target.closest('[data-x]')){o.remove();return}const bb=ev.target.closest('[data-k]');if(!bb)return;o.remove();
+      i.info.inspector=names[+bb.dataset.k];await saveInsp();toast('Inspector: '+i.info.inspector);rerender()});
+    document.body.appendChild(o);return}
   if(a==='full'){S.wdiFull=i.id;scrollTo(0,0);render();return}
   if(a==='nofull'){S.wdiFull='';scrollTo(0,0);render();return}
   if(a==='cmt'){const it=i.sections.flatMap(s=>s.items).find(x=>x.id===b.dataset.item),sec=i.sections.find(s=>s.items.includes(it));if(!it)return;const c=cm((it.comments||[])[+b.dataset.ci]);if(!c)return;
