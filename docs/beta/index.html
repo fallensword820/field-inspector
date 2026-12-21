@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 6:42 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 6:45 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -298,7 +298,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .stickybar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
   padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
 .stickybar .btn{flex:1}
-@media (max-width:480px){.schedbar{gap:6px;padding-left:10px;padding-right:10px}.schedbar .btn{padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14px}.schedbar .wd{display:none}}
+@media (max-width:480px){.schedbar{gap:6px;padding-left:10px;padding-right:10px}.schedbar .btn{padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14px}.schedbar .wd{display:none}}@media (max-width:380px){.schedbar{gap:4px;padding-left:6px;padding-right:6px}.schedbar .btn{padding-left:5px;padding-right:5px;font-size:13px;letter-spacing:-.2px}}
 .tplsec{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface-2)}
 .secrow{display:flex;gap:6px;align-items:stretch}.secrow>.secli{flex:1;min-width:0}.secact{display:flex;flex-direction:column;gap:4px;flex:none}.secact .mini{width:auto;flex:1;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap}
 @media (max-width:640px){.secact .mini{padding:0 6px;font-size:12px}}
@@ -2075,7 +2075,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.687 test","t":1797896540001};
+const APP_BUILD={"v":"1.689 test","t":1797896726359};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
