@@ -51,7 +51,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   ok((await mi()).n===m0.n+1&&!(await p.locator('text=Work appointments missing miles').count()),name+': adding the miles later puts it in the log');
   await T(`S.route={day:today(),who:''};go('route')`);await p.waitForTimeout(500);
   await T(`go('sched');S.cal.mode='day';S.cal.day=today();rerender()`);await p.waitForTimeout(500);
-  await p.locator('.tcol.today').first().click({position:{x:4,y:14*48-180}}).catch(()=>{});await p.waitForTimeout(400);
+  await p.evaluate(()=>{const c=document.querySelector('.tcol.today'),r=c.getBoundingClientRect();c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+5,clientY:r.top+20}))});await p.waitForTimeout(400);
   ok(await p.locator('[data-k="work"]').count()===1,name+': tapping an empty hour offers a work appointment');
   if(await p.locator('[data-k="work"]').count()){await p.click('[data-k="work"]');await p.waitForSelector('[data-wpast]');await p.locator('[data-wpast]',{hasText:'Home Depot'}).click();ok(await p.inputValue('#wk_m')==='18.4',name+': a past place fills in its miles')}
   await ctx.close()}
