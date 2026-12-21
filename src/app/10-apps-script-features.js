@@ -1,0 +1,307 @@
+/* ---------- Email signing through the company's own Google Apps Script web app (src/signing.gs) ---------- */
+const SIGN_GS=/*SIGN_GS*/'';
+/* The "please sign" email (Jacob 2026-12-16, keep it out of spam). The words are set in Office settings > Email signing > Email to clients;
+   the preview runs the very same letter_() from signing.gs that sends it, so what he sees is what the client gets. */
+const esGS=(()=>{let g=null;return()=>{if(g)return g;try{g=new Function('Session',SIGN_GS.replace('__SECRET__','')+';return {letter:letter_,subj:SUBJ0,body:BODY0}')({getEffectiveUser:()=>({getEmail:()=>''})})}catch(e){g={letter:null,subj:'',body:''}}return g}})();
+/* Signing page on the app's own address (docs/sign/, from src/sign.html) instead of script.google.com. Built 2026-12-16 "for later use": off until switched on. */
+const esPage=()=>OFF.signPage&&!EMBEDDED&&location.protocol==='https:'?new URL('sign/',location.href).href:'';
+const esMail=()=>{const m=OFF.esMail||{},g=esGS();return {subj:(m.subj||'').trim()?m.subj:g.subj,body:(m.body||'').trim()?m.body:g.body}};
+function esPrev(){const g=esGS();if(!g.letter)return '<div class="muted">Preview not available here.</div>';const m=esMail(),d=new Date(Date.now()+2*864e5);d.setHours(9,0,0,0);
+  const u=OFF.signPage?(esPage()||'https://fieldinspector-daa5b.web.app/sign/')+'#t=Xk7…&s=AKfy…':((OFF.signUrl||'').trim()||'https://script.google.com/macros/s/AKfy…/exec')+'?t=Xk7…';
+  const L=g.letter({client:'Pat Client',address:'123 Main St, Anytown',date:`${longDay(ymd(d))} at 9:00 AM`,company:REP.company||REP.inspectorName||'Your Company',inspector:REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body},u);
+  return `<div class="eshd"><b>From:</b> ${esc(REP.company||REP.inspectorName||'Your Company')} (the company Gmail)<br><b>To:</b> Pat Client<br><b>Subject:</b> ${esc(L.subject)}</div>${L.html}`}
+/* Agreement for the other clients on a job (Jacob 2026-12-17): client 1 signs as before; each extra client can also be emailed
+   their own signing link (own token, own signed copy). Kept in j.esignX: [{token,to,name,sentAt,url,agree:{name,at},doc:{pdf}}]. */
+const esX=(j,email)=>(j.esignX||[]).find(x=>(x.to||'').toLowerCase()===String(email||'').trim().toLowerCase());
+function esXHTML(j){const L=(j.clients2||[]).filter(pOK);if(!L.length||S.jobNew||j.status==='cancelled')return '';
+  const dt=t=>esc(new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}));
+  return `<div class="xsign"><div class="muted" style="margin-bottom:4px">Other clients (optional: each signs their own copy)</div>${L.map(c=>{const em=(c.email||'').trim(),x=em&&esX(j,em),nm=esc(c.name||em||'Client');
+    if(x&&x.agree)return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="pill ok">Signed</span> <span class="muted">${dt(x.agree.at)}</span></span>${x.doc&&x.doc.pdf?`<a class="btn" style="text-decoration:none" href="${esc(x.doc.pdf)}" target="_blank" rel="noopener">&#128196; PDF</a>`:''}</div>${esDelivHTML(x.doc,x.token,x.to)}`;
+    if(!ESIGN.on())return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="muted">Set up Email signing in Office settings to send them a copy.</span></span></div>`;
+    if(!/^\S+@\S+\.\S+$/.test(em))return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="muted">Add their email above to send them the agreement.</span></span></div>`;
+    return `<div class="xsrow"><span class="grow"><b>${nm}</b><br>${x?`<span class="pill warn">Waiting</span> <span class="muted">sent ${dt(x.sentAt)}</span>`:'<span class="muted">Not sent</span>'}</span><button class="btn" data-a="o-esend2" data-e="${esc(em)}">${x?'Email again':'Also send to sign'}</button></div>`}).join('')}</div>`}
+/* Signing script 2026-12-17: the signed copy email or PDF can fail after the client signed. The status says so (mail 'failed',
+   mailErr, pdfErr); the job shows it with a Resend button (script action 'resend' makes a missing PDF and emails the copy again). */
+const esWhy=m=>/too many times|quota|limit/i.test(m||'')?'Google\'s daily email limit was reached. Try again tomorrow':/invalid email|recipient/i.test(m||'')?'the client\'s email address was refused. Check it, then resend':(m||'unknown reason');
+const esDeliv=st=>st.mail==='failed'||st.pdfErr?{mailFail:st.mail==='failed'?esWhy(st.mailErr):'',pdfErr:st.pdf?'':(st.pdfErr||'')}:{};
+function esDelivHTML(doc,tok,to){if(!doc||!(doc.mailFail||doc.pdfErr))return '';
+  return `<div class="esfail"><span class="pill warn">Needs attention</span> ${doc.mailFail?`The signed copy was <b>not emailed</b>${to?' to '+esc(to):''} (${esc(doc.mailFail)}).`:''}${doc.pdfErr?` The signed PDF was <b>not made</b> (${esc(doc.pdfErr)}).`:''} The signature itself is saved.
+    ${ESIGN.on()?`<div class="row" style="margin-top:6px"><button class="btn grow" data-a="o-eresend" data-t="${esc(tok)}">Resend signed copy</button></div>`:''}</div>`}
+/* Close emailed signing links (Jacob 2026-12-17): when the client signs in person on the device, or the job is cancelled, voided
+   or deleted, the script is told to close the link, so a later tap on the emailed link says "already signed in person" / "cancelled"
+   instead of taking a second signature. Kept in a small queue on this device (localStorage escq) until there is signal.
+   Emailing the link again opens it. Other clients' own links (esignX) close only on cancel. */
+const esOpenToks=(j,all)=>[j.esign&&!(j.agree&&j.agree.at&&j.agree.remote)?j.esign.token:'',...(all?(j.esignX||[]).filter(x=>!x.agree).map(x=>x.token):[])].filter(Boolean);
+const ESQC={get(){try{return JSON.parse(localGet('escq')||'[]')}catch(e){return []}},put(L){localSet('escq',JSON.stringify(L))},
+  add(toks,why){if(!toks.length)return;this.put([...this.get().filter(x=>!toks.includes(x.token)),...toks.map(token=>({token,why}))]);this.flush()},
+  drop(toks){if(toks.length)this.put(this.get().filter(x=>!toks.includes(x.token)))},
+  busy:false,async flush(){if(this.busy||!ESIGN.on()||!navigator.onLine)return;const L=this.get();if(!L.length)return;this.busy=true;
+    try{for(const x of L){try{await ESIGN.call({action:'close',token:x.token,why:x.why});this.drop([x.token])}catch(e){break}}}finally{this.busy=false}}};
+const ESIGN={busy:false,last:0,
+  on:()=>!!(OFF.signUrl&&OFF.signSecret),
+  async call(body){if(!OFF.signUrl)throw new Error('Paste the Web app URL in Office settings first.');if(!OFF.signSecret)throw new Error('Tap Copy setup script first, then deploy it.');
+    if(!navigator.onLine)throw new Error('No signal. Try again when you have signal.');let r,j;
+    try{r=await fetchT(OFF.signUrl.trim(),{method:'POST',body:JSON.stringify({...body,secret:OFF.signSecret})})}catch(e){throw new Error('Could not reach the signing script. Check the Web app URL, and that access is set to Anyone.')}
+    try{j=await r.json()}catch(e){throw new Error('The signing script did not answer. Check it is deployed as a Web app with access for Anyone.')}
+    if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
+  pending:async()=>(await DB.all('jobs')).filter(j=>j.status!=='cancelled'&&((j.esign&&!(j.agree&&j.agree.at))||(j.esignX||[]).some(x=>!x.agree))),
+  /* No signal: the agreement waits on this device (localStorage esq) and goes out by itself when signal returns */
+  wq(){try{return JSON.parse(localGet('esq')||'{}')}catch(e){return {}}},
+  waiting(id){return !!this.wq()[id]},
+  hold(j){const q=this.wq();q[j.id]=Date.now();localSet('esq',JSON.stringify(q))},
+  drop(id){const q=this.wq();delete q[id];localSet('esq',JSON.stringify(q))},
+  async sendOrHold(j){if(!navigator.onLine){this.hold(j);return 'queued'}
+    try{await this.send(j);this.drop(j.id);return 'sent'}catch(e){if(!navigator.onLine||/Failed to fetch|NetworkError|Load failed|Could not reach/i.test(e.message)){this.hold(j);return 'queued'}throw e}},
+  async flushWait(){if(EMBEDDED||!navigator.onLine||this.flushing)return 0;const q=this.wq(),ids=Object.keys(q);if(!ids.length)return 0;this.flushing=true;let n=0;
+    try{for(const id of ids){const j=await DB.get('jobs',id),to=((j&&j.client||{}).email||'').trim();
+      if(!j||j.status==='cancelled'||(j.agree&&j.agree.at)||(j.esign&&j.esign.sentAt>q[id])||!/^\S+@\S+\.\S+$/.test(to)){this.drop(id);continue}
+      try{await this.send(j);await putO('jobs',j);this.drop(id);n++;if(S.job&&S.job.id===id&&!S.jobDirty)S.job=j}catch(e){console.warn('agreement wait',e);if(!navigator.onLine)break}}}finally{this.flushing=false}
+    if(n){toast(n===1?'Signal is back: the waiting agreement was emailed':`Signal is back: ${n} waiting agreements were emailed`);if(['job','sched','home'].includes(S.view))rerender()}return n},
+  /* Email the agreement to one of the other clients on the job */
+  async sendX(j,p){const ins=insOf(j),em=String(p.email||'').trim(),old=esX(j,em);
+    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j),address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
+    const token=old&&old.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
+    ESQC.drop([token]);
+    const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:em,client:p.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,page:esPage(),text});
+    const e={token,to:em,name:p.name||'',sentAt:Date.now(),url:r.url||''};j.esignX=(j.esignX||[]).filter(x=>x!==old);j.esignX.push(e)},
+  async send(j){const ins=insOf(j),c=j.client||{};
+    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j)||c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
+    const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
+    ESQC.drop([token]);
+    const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:cNames(j)||c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,page:esPage(),text});
+    j.esign={token,to:c.email.trim(),sentAt:Date.now(),url:r.url||''};j.calDirty=true},
+  /* Returns how many jobs came back signed */
+  async poll(force){if(!this.on()||!navigator.onLine||this.busy)return 0;await ESQC.flush();if(!force&&Date.now()-this.last<60000)return 0;
+    const list=await this.pending();if(!list.length)return 0;this.busy=true;this.last=Date.now();let n=0;
+    try{const r=await this.call({action:'status',tokens:list.flatMap(j=>[j.esign&&!(j.agree&&j.agree.at)?j.esign.token:'',...(j.esignX||[]).filter(x=>!x.agree).map(x=>x.token)]).filter(Boolean)});
+      for(const j0 of list){for(const x0 of (j0.esignX||[]).filter(x=>!x.agree)){const st=r.status&&r.status[x0.token];if(!st||!st.at||st.mail==='pending')continue;const j=await DB.get('jobs',j0.id),x=j&&(j.esignX||[]).find(y=>y.token===x0.token);if(!x||x.agree)continue;
+          x.agree={name:st.name,at:Date.parse(st.at)||Date.now()};x.doc={pdf:st.pdf||'',...esDeliv(st)};j.calDirty=true;await putO('jobs',j);n++;if(S.job&&S.job.id===j.id)S.job.esignX=j.esignX;toast(`${st.name} signed the agreement for ${j.address||'the inspection'}`)}
+        if(!j0.esign||(j0.agree&&j0.agree.at))continue;
+        const st=r.status&&r.status[j0.esign.token];if(!st||!st.at||st.mail==='pending')continue;const j=await DB.get('jobs',j0.id);if(!j||(j.agree&&j.agree.at))continue;
+        j.agree={name:st.name,at:Date.parse(st.at)||Date.now(),remote:true};j.agreeDoc={text:st.text,sig:st.sig,pdf:st.pdf||'',...esDeliv(st)};j.calDirty=true;await putO('jobs',j);n++;
+        if(S.job&&S.job.id===j.id){S.job.agree=j.agree;S.job.agreeDoc=j.agreeDoc}
+        await linkAgree(j);toast(`${st.name} signed the agreement for ${j.address||'the inspection'}`)}}
+    finally{this.busy=false}
+    return n}
+};
+/* ---------- Website inspection requests (Jacob 2026-12-11) ----------
+   The company website's "Request an inspection" form posts to a Google Apps Script web app (src/requests.gs) that the
+   company account deploys once; it saves each request as a row in a Google Sheet. The app reads new requests from that
+   script with a secret key (OFF.webReq.key, never in the public code), lists them in an inbox, and books or quotes them in
+   one tap. Booking marks the row booked. Works with no Google sign-in in the app. Off until "Enable" is on in Office settings. */
+const REQ_GS=/*REQ_GS*/'';
+const WREQ={busy:false,last:0,err:'',
+  cfg:()=>OFF.webReq||{},on(){return !!this.cfg().on},url(){return (this.cfg().url||'').trim()},ready(){return this.on()&&!!this.url()&&!!this.cfg().key},
+  cache(){try{return JSON.parse(localGet('wreq')||'')||{rows:[]}}catch(e){return {rows:[]}}},
+  rows(){return this.cache().rows||[]},fresh(){return this.on()?this.rows().filter(r=>r.status==='new'):[]},
+  async api(params){const u=new URL(this.url());u.searchParams.set('key',this.cfg().key);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);let r,j;
+    try{r=await fetchT(u.toString(),{redirect:'follow'})}catch(e){throw new Error('Could not reach the request script. Check the Web app URL, and that access is set to Anyone.')}
+    try{j=await r.json()}catch(e){throw new Error('The request script did not answer. Check it is deployed as a Web app with access for Anyone.')}
+    if(j.error)throw new Error(j.error==='wrong key'?'The request script has a different key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
+  q(){try{return JSON.parse(localGet('wreqq')||'[]')}catch(e){return []}},
+  async flush(){let q=this.q();while(q.length){await this.api({action:'mark',...q[0]});q=this.q().slice(1);localSet('wreqq',JSON.stringify(q))}},
+  /* Returns true when the list changed */
+  async poll(force){if(!this.ready()||EMBEDDED||!navigator.onLine||this.busy)return false;if(!force&&Date.now()-this.last<120000)return false;
+    this.busy=true;this.last=Date.now();const before=JSON.stringify(this.rows());
+    try{await this.flush();const j=await this.api({action:'list'});const pend=new Map(this.q().map(x=>[x.id,x]));
+      const rows=(j.rows||[]).map(r=>pend.has(r.id)?{...r,status:pend.get(r.id).status,job:pend.get(r.id).job}:r).sort((a,b)=>String(b.received).localeCompare(String(a.received)));
+      localSet('wreq',JSON.stringify({at:Date.now(),rows,blocked:j.blocked||0,overlimit:j.overlimit||0,dupes:j.dupes||0,limit:j.limit||0}));this.err=''}
+    catch(e){this.err=e.message||String(e)}finally{this.busy=false}
+    return JSON.stringify(this.rows())!==before},
+  async mark(id,status,job=''){const c=this.cache();const r=(c.rows||[]).find(x=>x.id===id);if(r){r.status=status;r.job=job;r.handled=new Date().toISOString();localSet('wreq',JSON.stringify(c))}
+    const q=this.q().filter(x=>x.id!==id);q.push({id,status,job});localSet('wreqq',JSON.stringify(q));
+    if(navigator.onLine&&this.ready())try{await this.flush()}catch(e){this.err=e.message}}
+};
+/* Check for new requests every minute while the app is open */
+setTimeout(function wrTick(){if(!document.hidden)WREQ.poll().then(ch=>{if(ch&&['home','sched','wreq'].includes(S.view)&&!document.querySelector('.overlay')&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))rerender()});setTimeout(wrTick,60000)},4000);
+const wrWhen=r=>{const tl={morning:'morning',afternoon:'afternoon',evening:'evening'}[String(r.time||'').toLowerCase()]||r.time||'';return [r.date&&/^\d{4}-\d\d-\d\d$/.test(r.date)?longDay(r.date):r.date,tl].filter(Boolean).join(', ')||'Any day'};
+const wrAgo=t=>{const m=Math.round((Date.now()-Date.parse(t))/6e4);return isNaN(m)?'':m<60?`${Math.max(1,m)} min ago`:m<1440?`${Math.round(m/60)} hr ago`:`${Math.round(m/1440)} day${Math.round(m/1440)===1?'':'s'} ago`};
+/* Fill a new job or quote from a request */
+function wrFill(x,r){x.client={...(x.client||{}),name:r.name||'',phone:r.phone||'',email:r.email||''};x.address=r.address||'';x.city=[r.city,r.zip].filter(Boolean).join(' ');
+  if(r.agent||r.agent_phone)x.realtor={...(x.realtor||{}),name:r.agent||'',phone:r.agent_phone||''};
+  const want=String(r.services||'').split(/[,;\n]/).map(s=>s.trim().toLowerCase()).filter(Boolean),svc=OFF.services.filter(s=>want.includes((s.name||'').trim().toLowerCase()));
+  if(svc.length)x.services=svc.map(s=>({...s}));
+  if(/^\d{4}-\d\d-\d\d$/.test(r.date||'')&&r.date>=today())x.date=r.date;
+  const t=String(r.time||'').toLowerCase();if(/^\d\d:\d\d$/.test(t))x.start=t;else if(t==='morning')x.start='09:00';else if(t==='afternoon')x.start='13:00';else if(t==='evening')x.start='16:00';
+  x.notes=[x.notes,'Website request'+(r.role?' from the '+String(r.role).toLowerCase():'')+(r.notes?': '+r.notes:'')].filter(Boolean).join('\n');x.fromReq=r.id;return x}
+const wrCard=r=>{const st=r.status;return `<div class="card wrcard"><div class="row" style="align-items:baseline"><b class="grow" style="font-size:17px">${esc(r.name||'(no name)')}</b><span class="muted">${esc(wrAgo(r.received))}</span></div>
+   <div><b>${esc(r.address||'')}</b>${r.city||r.zip?`, ${esc([r.city,r.zip].filter(Boolean).join(' '))}`:''}</div>
+   <div class="muted">Wants: ${esc(wrWhen(r))}${r.services?` · ${esc(r.services)}`:''}${r.role?` · ${esc(r.role)}`:''}</div>
+   ${r.agent||r.agent_phone?`<div class="muted">Agent: ${esc([r.agent,r.agent_phone].filter(Boolean).join(', '))}</div>`:''}${r.notes?`<div style="white-space:pre-wrap">“${esc(r.notes)}”</div>`:''}
+   <div class="row" style="flex-wrap:wrap;gap:6px">${r.phone?`<a class="btn" href="tel:${esc(r.phone)}">&#128222; ${esc(r.phone)}</a>`:''}${r.email?`<a class="btn" href="mailto:${esc(r.email)}">&#9993; Email</a>`:''}</div>
+   ${st==='new'?`<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn primary grow" data-a="o-wrbook" data-id="${esc(r.id)}">Book inspection</button><button class="btn grow" data-a="o-wrquote" data-id="${esc(r.id)}">Make a quote</button><button class="btn" data-a="o-wrclose" data-id="${esc(r.id)}">Close</button></div>`
+     :`<div class="row" style="align-items:center"><span class="pill ${st==='booked'?'ok':st==='quoted'?'':'warn'} grow" style="flex:none">${st==='booked'?'Booked':st==='quoted'?'Quoted':'Closed'}${r.handled?' '+esc(fmtDate(String(r.handled).slice(0,10))):''}</span><span class="grow"></span>${st==='booked'&&r.job?`<button class="btn" data-a="o-job" data-id="${esc(r.job)}">Open job</button>`:''}<button class="btn" data-a="o-wropen" data-id="${esc(r.id)}">Reopen</button></div>`}</div>`};
+async function vWReq(){const all=WREQ.rows(),nw=all.filter(r=>r.status==='new'),old=all.filter(r=>r.status!=='new'),c=WREQ.cache();
+  return oTop('Website requests')+`<main>
+   ${!WREQ.on()?`<div class="card"><b>Website requests are off.</b><div class="muted">Turn them on in More &gt; Google and automations.</div><button class="btn" data-a="o-offset" data-st="st-wreq">Turn on</button></div>`:!WREQ.ready()?`<div class="card"><b>Almost set up.</b><div class="muted">Finish the setup in Office settings: deploy the script and paste its Web app URL.</div><button class="btn" data-a="o-offset">Office settings</button></div>`:''}
+   <div class="row" style="align-items:center"><span class="muted grow">${WREQ.busy?'Checking…':c.at?`Checked ${esc(wrAgo(new Date(c.at).toISOString()))}`:'Not checked yet'}${WREQ.q().length?` · ${WREQ.q().length} change${WREQ.q().length===1?'':'s'} waiting for signal`:''}</span><button class="btn" data-a="o-wrcheck">&#10227; Check now</button></div>
+   ${WREQ.err?`<div class="anwarn">${esc(WREQ.err)}</div>`:''}
+   ${c.overlimit?`<div class="banner"><b>Daily limit reached.</b> ${c.overlimit} more request${c.overlimit===1?' was':'s were'} not saved today (limit ${c.limit} a day). If these are real customers, raise DAILY_LIMIT in the request script.</div>`:''}
+   ${c.blocked||c.dupes?`<div class="muted">Spam guard today: ${c.blocked||0} blocked as spam${c.dupes?`, ${c.dupes} duplicate${c.dupes===1?'':'s'} skipped`:''}.</div>`:''}
+   <h2>New (${nw.length})</h2>${nw.map(wrCard).join('')||'<div class="empty">No new requests.</div>'}
+   ${old.length?`<details data-det="wrold" ${OPEN.has('wrold')?'open':''}><summary style="font-weight:700;cursor:pointer;margin:12px 0 6px">Handled in the last 60 days (${old.length})</summary>${old.map(wrCard).join('')}</details>`:''}
+  </main>`}
+async function wrHome(){if(!WREQ.on())return '';const nw=WREQ.fresh();if(!nw.length)return '';
+  return `<section class="hgrp"><h2>Website requests (${nw.length} new)</h2><div class="list">${nw.slice(0,3).map(r=>`<button class="li" data-a="o-wreq"><span class="grow"><b>${esc(r.name||'(no name)')}</b> <span class="muted">· ${esc(wrAgo(r.received))}</span><br><span class="muted">${esc(r.address||'')} · ${esc(wrWhen(r))}</span></span><span class="pill warn">New</span></button>`).join('')}</div>${nw.length>3?`<button class="btn block" data-a="o-wreq">See all ${nw.length}</button>`:''}</section>`}
+/* The form for the company website. It posts to the script and shows a thank-you without leaving the page. */
+function wrFormHTML(){const u=WREQ.url()||'PASTE-YOUR-WEB-APP-URL-HERE',co=REP.company||'us',svcs=OFF.services.filter(s=>(s.name||'').trim());
+  return `<!-- Field Inspector: Request an inspection form. Paste this where the form should appear on your website. -->
+<form id="fi-req" action="${u}" method="post" target="_blank" style="max-width:520px;font-family:inherit;display:grid;gap:10px">
+  <style>#fi-req label{display:grid;gap:4px;font-weight:600}#fi-req input,#fi-req select,#fi-req textarea{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;font-weight:400}
+  #fi-req .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#fi-req button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:8px;background:#1f5fa8;color:#fff;cursor:pointer}
+  #fi-req .svc{display:flex;flex-wrap:wrap;gap:6px 16px;font-weight:400}#fi-req .svc label{display:flex;gap:6px;align-items:center;font-weight:400}</style>
+  <label>Your name *<input name="name" required autocomplete="name"></label>
+  <div class="two"><label>Phone *<input name="phone" type="tel" required autocomplete="tel"></label><label>Email<input name="email" type="email" autocomplete="email"></label></div>
+  <label>Property address *<input name="address" required autocomplete="street-address"></label>
+  <div class="two"><label>City<input name="city" autocomplete="address-level2"></label><label>ZIP<input name="zip" inputmode="numeric" autocomplete="postal-code"></label></div>
+  <div class="two"><label>Preferred date<input name="date" type="date"></label><label>Time of day<select name="time"><option value="">Any time</option><option>Morning</option><option>Afternoon</option></select></label></div>
+${svcs.length?`  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:4px">Services</legend><div class="svc">${svcs.map(s=>`<label><input type="checkbox" class="fi-svc" value="${esc(s.name)}"> ${esc(s.name)}</label>`).join('')}</div></fieldset>
+  <input type="hidden" name="services">
+`:''}  <label>I am the<select name="role"><option>Buyer</option><option>Seller</option><option>Agent</option><option>Homeowner</option></select></label>
+  <div class="two"><label>Agent name<input name="agent"></label><label>Agent phone<input name="agent_phone" type="tel"></label></div>
+  <label>Anything we should know?<textarea name="notes" rows="3"></textarea></label>
+  <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true"><input type="hidden" name="t">
+  <button type="submit">Request inspection</button>
+  <p id="fi-req-msg" role="status" style="margin:0"></p>
+</form>
+<scr${''}ipt>
+(function(){var f=document.getElementById('fi-req');f.querySelector('[name=t]').value=Date.now();f.addEventListener('submit',function(e){e.preventDefault();
+  var s=f.querySelector('[name=services]');if(s)s.value=[].map.call(f.querySelectorAll('.fi-svc:checked'),function(x){return x.value}).join(', ');
+  var b=f.querySelector('button');b.disabled=true;b.textContent='Sending…';
+  fetch(f.action,{method:'POST',mode:'no-cors',body:new URLSearchParams(new FormData(f))}).then(function(){
+    f.innerHTML='<p style="font-size:18px">Thank you. ${esc(co).replace(/'/g,'&#39;')} got your request and will contact you soon to confirm a time.</p>';
+  }).catch(function(){b.disabled=false;b.textContent='Request inspection';document.getElementById('fi-req-msg').textContent='Could not send. Please call us instead.'});});})();
+<\/script>`}
+const wrKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
+async function wrCopy(text,file,msg){try{await navigator.clipboard.writeText(text);toast(msg)}catch(err){await saveBlob(file,new Blob([text],{type:'text/plain'}),'text/plain');toast('Saved as a file instead. Open it and copy everything.')}}
+/* ---------- Automations (Jacob 2026-12-11): agreement reminders, invoice emails, Google review requests ----------
+   A Google Apps Script in the company account (src/automations.gs, deployed once) runs every 30 minutes and sends
+   the emails from the company Gmail, even when the app is closed. The app sends it the jobs it needs (client, times,
+   invoice lines, signing link) and these settings. No payment system: the invoice email carries the "How to pay" text.
+   Off until Office settings > Automations is turned on; each automation has its own switch; practice mode logs only. */
+const AUTO_GS=/*AUTO_GS*/'';
+const AUTO0={on:false,url:'',key:'',practice:true,
+  contract:{on:false,onBook:false,hours:48,subj:'Reminder: please sign your inspection agreement for {address}',
+    body:'Hi {first},\n\nJust a reminder that your inspection at {address} is {when}. We still need the signed inspection agreement before then. It takes about a minute on your phone:\n{link}\n\nIf you have any questions, reply to this email or call {phone}.\n\nThank you,\n{company}\n{phone}'},
+  invoice:{on:false,hours:2,unpaidOnly:false,pay:'',subj:'Invoice {invoice}: inspection at {address}',
+    body:'Hi {first},\n\nThank you for choosing {company} for your inspection at {address}. Here is your invoice:\n\n{lines}\n\n{pay}\n\nQuestions? Reply to this email or call {phone}.\n{company}'},
+  review:{on:false,days:2,url:'',subj:'How did we do, {first}?',
+    body:'Hi {first},\n\nThank you for trusting {company} with your inspection at {address}. If you have a minute, a Google review helps other home buyers find us:\n{link}\n\nThank you!\n{company}'}};
+const autoCfg=()=>{const a=OFF.auto||{};return {...AUTO0,...a,contract:{...AUTO0.contract,...(a.contract||{})},invoice:{...AUTO0.invoice,...(a.invoice||{})},review:{...AUTO0.review,...(a.review||{})}}};
+var AUTO={busy:false,err:'',log:null,logAt:0,cfgT:null,flT:null,
+  on(){return !!autoCfg().on},ready(){const c=autoCfg();return c.on&&!!(c.url||'').trim()&&!!c.key},
+  async call(body){const c=autoCfg();if(!(c.url||'').trim())throw new Error('Paste the automation Web app URL first.');if(!navigator.onLine)throw new Error('No signal. Try again when you have signal.');let r,j;
+    try{r=await fetchT(c.url.trim(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,key:c.key})})}catch(e){throw new Error('Could not reach the automation script. Check the Web app URL, and that access is set to Anyone.')}
+    try{j=await r.json()}catch(e){throw new Error('The automation script did not answer. Check it is deployed as a Web app with access for Anyone.')}
+    if(j.error)throw new Error(j.error==='wrong key'?'The automation script has a different key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
+  /* What the script needs to know about one job (the client's invoice only; separate invoices are not emailed) */
+  pay(j){const st=jobStart(j),c=j.client||{};return {id:j.id,status:j.status==='cancelled'||!isJob(j)||j.visit?'cancelled':'booked',hold:!!j.hold,startMs:st.getTime(),endMs:st.getTime()+(+j.dur||180)*6e4,
+    when:`${longDay(j.date)} at ${t12(j.start)}`,name:c.name||'',email:(c.email||'').trim(),address:addrOf(j),invoice:rcptNo(j),
+    lines:billLines(j,'main').map(l=>[l.n,l.v]),total:billTotal(j,'main'),paid:billPaid(j,'main'),due:billDue(j,'main'),
+    esignToken:(j.esign||{}).token||'',esignUrl:(j.esign||{}).url||'',signed:!!(j.agree&&j.agree.at),noReview:!!j.noReview}},
+  q(){try{return JSON.parse(localGet('autoq')||'{}')}catch(e){return {}}},
+  touch(id,gone){if(!this.on())return;const q=this.q();q[id]=gone?'del':'up';localSet('autoq',JSON.stringify(q));clearTimeout(this.flT);this.flT=setTimeout(()=>this.flush().catch(()=>{}),3000)},
+  async flush(){if(!this.ready()||EMBEDDED||!navigator.onLine||this.busy)return;const q=this.q(),ids=Object.keys(q);if(!ids.length)return;this.busy=true;
+    try{const jobs=[],remove=[];for(const id of ids.slice(0,100)){const j=q[id]==='del'?null:await DB.get('jobs',id);if(j&&isJob(j))jobs.push(this.pay(j));else remove.push(id)}
+      await this.call({action:'jobs',jobs,remove});const q2=this.q();for(const id of ids.slice(0,100))if(q2[id]===q[id])delete q2[id];localSet('autoq',JSON.stringify(q2));this.err=''}
+    catch(e){this.err=e.message}finally{this.busy=false}},
+  /* Queue every job from 30 days ago on (first setup, or the "Send jobs now" button) */
+  async all(){const from=ymd(new Date(Date.now()-30*864e5)),q=this.q();for(const j of await DB.all('jobs'))if(isJob(j)&&j.date>=from)q[j.id]='up';localSet('autoq',JSON.stringify(q));await this.flush()},
+  cfgSoon(){if(!this.ready()||EMBEDDED)return;clearTimeout(this.cfgT);this.cfgT=setTimeout(()=>this.sendCfg().catch(e=>{this.err=e.message}),1500)},
+  async sendCfg(){const c=autoCfg();await this.call({action:'config',config:{on:c.on,practice:c.practice!==false,contract:c.contract,invoice:c.invoice,review:c.review,
+    company:REP.company||REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',signUrl:(OFF.signUrl||'').trim(),signSecret:OFF.signSecret||''}})}
+};
+setTimeout(function autoTick(){if(!document.hidden&&AUTO.ready())AUTO.flush().catch(()=>{});setTimeout(autoTick,90000)},8000);
+const auBox=(k,title,on,inner)=>`<div class="tplsec aubox"><label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" data-auck="${k}.on" ${on?'checked':''} style="width:auto;flex:none"><span>${title}</span></label>${on?inner:''}</div>`;
+const auNum=(k,v,w='70px')=>`<input type="number" inputmode="numeric" min="0" data-off="auto.${k}" data-num value="${esc(v)}" style="width:${w};display:inline-block;padding:6px" aria-label="${esc(k)}">`;
+const auText=(k,c)=>`<details data-det="au-${k}" ${OPEN.has('au-'+k)?'open':''}><summary style="cursor:pointer;font-weight:600;margin-top:6px">Email text</summary>
+   <label class="f">Subject<input type="text" data-off="auto.${k}.subj" value="${esc(c[k].subj)}"></label><label class="f">Message<textarea data-off="auto.${k}.body" rows="8">${esc(c[k].body)}</textarea></label>
+   <div class="muted">Fill-ins: {first} {client} {address} {when} {company} {phone}${k==='invoice'?' {invoice} {lines} {total} {paid} {due} {pay}':' {link}'}</div><button class="btn" data-a="o-aureset" data-k="${k}">Back to the original text</button></details>`;
+function autoCard(o){const c=autoCfg();
+  return `<div class="card" id="aucard"><b>Automations</b>
+   <label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600"><input type="checkbox" data-auck="on" ${c.on?'checked':''} style="width:auto;flex:none"><span>Enable automations (agreement reminders, invoices, review requests)</span></label>
+   ${!c.on?'<div class="muted">Off. Turn it on to have emails go out on their own, from the company Gmail, even when the app is closed. No server or payment system is needed: a free Google script in the company account does it.</div></div>':`
+   <div class="muted">A Google script in the company account checks every 30 minutes and sends these from the company Gmail. Each one has its own switch. Payments stay separate: the invoice email only says what is owed and how to pay.</div>
+   <label style="display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:600" class="aupractice"><input type="checkbox" data-auck="practice" ${c.practice!==false?'checked':''} style="width:auto;flex:none"><span>Practice mode: nothing is emailed; each email is only written to the Sent log</span></label>
+   ${auBox('contract','Agreement',c.contract.on,`
+    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-auck="contract.onBook" ${c.contract.onBook?'checked':''} style="width:auto;flex:none"><span>Email the agreement to sign as soon as a job is booked</span></label>
+    <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><span>Remind clients who haven't signed</span>${auNum('contract.hours',c.contract.hours)}<span>hours before the inspection</span></div>
+    ${OFF.signUrl?'':'<div class="anwarn">Needs Email signing (above) set up first: the reminder links to the signing page.</div>'}${auText('contract',c)}`)}
+   ${auBox('invoice','Invoice',c.invoice.on,`
+    <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><span>Email the invoice</span>${auNum('invoice.hours',c.invoice.hours)}<span>hours after the inspection ends</span></div>
+    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-auck="invoice.unpaidOnly" ${c.invoice.unpaidOnly?'checked':''} style="width:auto;flex:none"><span>Only when something is still owed (paid jobs get nothing)</span></label>
+    <label class="f">How to pay (goes in the email when money is owed)<textarea data-off="auto.invoice.pay" rows="2" placeholder="e.g. Pay by check to Company Name, or by card at the inspection.">${esc(c.invoice.pay||'')}</textarea></label>${auText('invoice',c)}`)}
+   ${auBox('review','Google review request',c.review.on,`
+    <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><span>Ask</span>${auNum('review.days',c.review.days)}<span>days after the inspection</span></div>
+    ${o('auto.review.url','Your Google review link','url','https://g.page/r/…/review','autocapitalize="off" spellcheck="false"')}
+    <div class="muted">Find it in your Google Business Profile: "Ask for reviews". To skip a client, tick "Don't ask for a Google review" on their job.</div>${auText('review',c)}`)}
+   <div class="muted" style="margin-top:6px">Only jobs that end after you turn an automation on get its email, so old clients never get a surprise.</div>
+   <details ${c.url?'':'open'}><summary style="font-weight:600;cursor:pointer;margin-top:8px">${c.url?'Setup steps':'How to set it up (10 minutes, on a computer)'}</summary><ol class="muted" style="margin:6px 0;padding-left:20px;line-height:1.6">
+    <li>Tap <b>Copy setup script</b>.</li><li>Signed in to the <b>company</b> Google account, go to <b>script.google.com</b>, click <b>New project</b>, delete what is in the editor, paste, and click the save icon.</li>
+    <li>Click <b>Deploy</b>, <b>New deployment</b>, the gear, <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Click <b>Deploy</b> and allow access (if Google warns, click <b>Advanced</b>, then <b>Go to … (unsafe)</b>; it is your own script).</li>
+    <li>Copy the <b>Web app URL</b>, paste it below and tap <b>Test</b>. Leave <b>Practice mode</b> on until the Sent log looks right.</li></ol></details>
+   <div class="row"><button class="btn grow" data-a="o-augs">Copy setup script</button><button class="btn" data-a="o-augsdl">Save as file</button></div>
+   ${o('auto.url','Web app URL','url','https://script.google.com/macros/s/…/exec','autocapitalize="off" spellcheck="false" autocomplete="off"')}
+   ${o('auto.key','Key (the script has it too; type the same key on your other devices until Google sync is on)','text','','autocapitalize="off" spellcheck="false" autocomplete="off"')}
+   ${AUTO.err?`<div class="anwarn">${esc(AUTO.err)}</div>`:''}
+   <div class="row" style="flex-wrap:wrap"><button class="btn" data-a="o-autest">Test</button><button class="btn grow" data-a="o-auall">Send jobs to the script now</button><button class="btn grow" data-a="o-aulog">Sent log</button></div></div>`}`}
+async function vAuLog(){const L=AUTO.log;
+  return oTop('Automation log')+`<main><div class="row" style="align-items:center"><span class="muted grow">${AUTO.busy?'Loading…':AUTO.logAt?`Loaded ${esc(wrAgo(new Date(AUTO.logAt).toISOString()))}`:''}${autoCfg().practice!==false?' · Practice mode is on: nothing is emailed':''}</span><button class="btn" data-a="o-aulog">&#10227; Refresh</button><button class="btn" data-a="o-aurun">Run now</button></div>
+   ${AUTO.err?`<div class="anwarn">${esc(AUTO.err)}</div>`:''}
+   <div class="list">${(L||[]).map(r=>`<div class="li" style="cursor:default"><span class="grow"><b>${esc(r.what)}</b> <span class="muted">· ${esc(r.to)}</span><br><span class="muted">${esc(r.subject)}</span></span><span style="text-align:right"><span class="pill ${r.mode==='sent'?'ok':''}">${r.mode==='sent'?'Sent':'Practice'}</span><br><span class="muted">${esc(new Date(r.time).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</span></span></div>`).join('')||`<div class="empty">${L?'Nothing sent yet.':'Tap Refresh to load the log from the script.'}</div>`}</div></main>`}
+/* Put a signature that came back by email into the job's inspection (same photo id on every device) */
+async function linkAgree(j){if(!j.agreeDoc||!j.agreeDoc.sig||!j.inspectionId||!j.esign)return;const insp=await DB.get('inspections',j.inspectionId);if(!insp||(insp.agreement&&insp.agreement.signedAt)||(insp.dev&&insp.dev!==devId()))return;
+  const id='sig-'+j.esign.token;if(!(await DB.get('photos',id)))await DB.put('photos',{id,blob:await dataURLToBlob(j.agreeDoc.sig),inspectionId:insp.id});
+  insp.agreement={text:j.agreeDoc.text,name:j.agree.name,fee:money(jobTotal(j)),sig:id,signedAt:j.agree.at,attach:true,remote:true};insp.updatedAt=Date.now();await DB.put('inspections',insp);
+  if(S.insp&&S.insp.id===insp.id)S.insp=insp}
+/* Deletes that happened offline reach Google Calendar at the next sync */
+/* Take a deleted job's or time off's events off Google Calendar now, or at the next sync when offline */
+function dropEvents(j){const evs=[j.ev,...Object.values(j.evx||{})].filter(Boolean);if(!evs.length)return;
+  if(OG.token())for(const ev of evs)OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1}).catch(()=>{});
+  else{const t=JSON.parse(localGet('oevdel')||'[]');t.push(...evs);localSet('oevdel',JSON.stringify(t))}}
+/* Time off / unavailable: one inspector, one day or a range, all day or set hours */
+function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!rec;
+  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'off-'+uid(),kind:'off',insp:(localGet('myinsp')&&inspById(localGet('myinsp')))?localGet('myinsp'):((OFF.inspectors[0]||{}).id||''),date:C.day&&C.day>=today()?C.day:today(),endDate:'',allDay:true,start:'08:00',dur:240,note:'',status:'booked',createdAt:Date.now()};
+  if(!OFF.inspectors.length){toast('Add your inspectors in Office settings first');res(false);return}
+  const o=document.createElement('div');o.className='overlay';
+  const draw=()=>{const end=localISO(jobEnd(r)).slice(11,16);
+    o.innerHTML=`<form class="dialog"><b>${isNew?'Mark time off':'Time off'}</b>
+     <div class="f fld"><span>Who is unavailable</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>
+     <div class="grid2"><label class="f">From<input type="date" id="of_d" value="${esc(r.date)}" required></label><label class="f">Through (optional)<input type="date" id="of_e" value="${esc(r.endDate||'')}"></label></div>
+     <label class="row" style="gap:8px"><input type="checkbox" id="of_all" ${r.allDay?'checked':''}> All day</label>
+     <div class="f fld"><span>Repeats</span><div class="qchips">${(()=>{const d=parseYmd(r.date);return [['','Does not repeat'],['weekly',`Weekly on ${WDN[d.getDay()]}`],['monthly',`Monthly on day ${d.getDate()}`],['monthlyNth',`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()].slice(0,3)}`]]})().map(([k,l])=>`<button type="button" class="qchip${(r.rep||'')===k?' on':''}" data-rep="${k}">${l}</button>`).join('')}</div></div>
+     ${r.rep?`<label class="f">Repeat until (optional)<input type="date" id="of_u" value="${esc(r.repUntil||'')}"></label><div class="muted">With no end date it repeats for 2 years.</div>`:''}
+     ${r.allDay?'':`<div class="grid2"><label class="f">Start<input type="time" id="of_s" value="${esc(r.start)}"></label><label class="f">End<input type="time" id="of_t" value="${esc(end)}"></label></div>`}
+     <label class="f">Note (optional)<input type="text" id="of_n" value="${esc(r.note||'')}" placeholder="Vacation, doctor, training…"></label>
+     <div class="muted">Shows on the calendar and on their Google Calendar. Booking them during this time gives a warning.</div>
+     <div class="row">${isNew?'':'<button type="button" class="btn danger" data-del>Delete</button>'}<button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save</button></div></form>`};
+  const read=()=>{const q=id=>o.querySelector(id);r.date=q('#of_d').value||r.date;if(q('#of_u'))r.repUntil=q('#of_u').value&&q('#of_u').value>=r.date?q('#of_u').value:'';r.endDate=q('#of_e').value&&q('#of_e').value>r.date?q('#of_e').value:'';r.note=q('#of_n').value.trim();
+    if(q('#of_s')){r.start=q('#of_s').value||r.start;const [h,m]=(q('#of_t').value||'').split(':').map(Number),[sh,sm]=r.start.split(':').map(Number);if(!isNaN(h))r.dur=Math.max(15,(h*60+m)-(sh*60+sm))}};
+  draw();document.body.appendChild(o);
+  o.addEventListener('click',async e=>{const ib=e.target.closest('[data-ins]');if(ib){read();r.insp=ib.dataset.ins;draw();return}
+    const rb=e.target.closest('[data-rep]');if(rb){read();r.rep=rb.dataset.rep;if(!r.rep)r.repUntil='';draw();return}
+    if(e.target.closest('[data-x]')){o.remove();res(false);return}
+    if(e.target.closest('[data-del]')){if(!(await ask(r.rep?'Delete this repeating time off? Every repeat is removed, and it also comes off Google Calendar.':'Delete this time off? It also comes off Google Calendar.','Delete')))return;o.remove();await delO('jobs',r.id);dropEvents(rec);OS.soon(800);toast('Time off deleted');res(true)}});
+  o.addEventListener('change',e=>{if(e.target.id==='of_all'){read();r.allDay=e.target.checked;draw()}if(e.target.id==='of_d'&&r.rep){read();draw()}});
+  o.addEventListener('submit',async e=>{e.preventDefault();read();if(!r.insp){toast('Pick who is unavailable');return}if(!r.allDay&&!(r.dur>0)){toast('The end time must be after the start');return}
+    r.calDirty=true;o.remove();await putO('jobs',r);OS.soon(800);toast('Time off saved');res(true)})})}
+async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
+  for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
+
+const VIEWS={devices:vDevices,errlog:vErrLog,bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,proof:vProof,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,mgrp:vMgrp,reports:vReports};Object.assign(VIEWS,OVIEWS);
+/* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
+let renderSeq=0;
+/* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
+function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)||!/^(INPUT|TEXTAREA)$/.test(ae.tagName)||/^(checkbox|radio|file|date|time|color|button|submit)$/.test(ae.type))return null;
+  let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
+  return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
+function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);saveBar()}
+/* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
+function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
+  for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
+    const nameHit=!!q&&name.toLowerCase().includes(q);let hit=0;
+    for(const ch of chips){const m=!q||nameHit||ch.textContent.toLowerCase().includes(q);ch.style.display=m?'':'none';if(m&&q)hit++}
+    c.style.display=!q||hit||nameHit?'':'none';if(q&&hit)for(const det of c.querySelectorAll('details.cmts'))if([...det.querySelectorAll('.chip')].some(ch=>ch.style.display!=='none'))det.open=true;n+=q?hit:0}
+  const el=document.getElementById('csres');if(el)el.textContent=q?(n?`${n} matching comment${n===1?'':'s'}. Clear the search to see everything.`:'No matching comments in this section.'):''}
+
