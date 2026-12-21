@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 11:48 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 11:49 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2000,7 +2000,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.665 test","t":1797871697441};
+const APP_BUILD={"v":"1.666 test","t":1797871798606};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2268,9 +2268,6 @@ async function matApply(it,fn){it.mats=fn([...matsOf(it)]);
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
-async function refsCard(s){if(!(s.refs||[]).length)return '';const a=[];
-  for(const [ri,r] of s.refs.entries())a.push(`<label class="refrow"><input type="checkbox" data-refon="${ri}" ${r.off?'':'checked'}>${r.pid?`<img alt="" src="${await photoURL(r.pid)}">`:''}<span>${esc(r.caption||'Photo')}</span></label>`);
-  return `<details class="card cmts" data-det="refs_${s.id}"${OPEN.has('refs_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${s.refs.filter(r=>!r.off).length} of ${s.refs.length} on)</summary>${a.join('')}</details>`}
 async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&(T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[];
   const slot=async([k,f,l])=>{const tp=T[k],op=O[k];
     if(op&&(k==='c'||!tp)){const it=isItemPid(s,op);return `<div class="hps"><div class="hpimg"><img alt="${l} header photo" src="${await photoURL(op)}"><button class="mini" data-a="hpdel" data-k="${f}" aria-label="Take the photo out of the ${l.toLowerCase()} spot">&times;</button></div><div class="hpl">${l}: ${it?'your photo':'this inspection'}</div></div>`}
@@ -2551,7 +2548,7 @@ async function vSection(){
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',`<button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
   `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${esc(x.name)}<span class="muted" style="display:block">${q.done}/${q.total} done${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span></span></button>`}).join('')}</aside>
-  <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${await refsCard(s)}${parts.join('')}
+  <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
   ${await secPhCard(s)}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main></div>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button>${S.sec>=i.sections.length-1?'<button class="btn primary" data-a="secdone">Done &#10003;</button>':'<button class="btn primary" data-a="next">Next &#8594;</button>'}</nav>`;
@@ -9535,7 +9532,6 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.sumon!==undefined){const [si,ii,pi]=t.dataset.sumon.split(':'),it=S.insp.sections[+si].items[+ii];
     if(pi==='n'){if(t.checked)delete it.nosumN;else it.nosumN=true}else{const p=it.picked[+pi];p.nosum=!t.checked}
     await saveInsp();await rerender();toast(t.checked?'Back in the summary':'Left out of the summary (still in its section)');return}
-  if(t.dataset.refon!==undefined){const s=S.insp.sections[S.sec];s.refs[+t.dataset.refon].off=!t.checked;await saveInsp();await rerender();return}
   if(t.dataset.oref!==undefined&&t.files.length){const o=S.tpl.overview=S.tpl.overview||{};o.refs=o.refs||[];
     for(const f of t.files){const blob=await shrinkImage(f,1600,0.8);const id='ref-'+uid();await DB.put('photos',{id,blob,ref:true});o.refs.push({pid:id,caption:''})}
     OPEN.add('tov');await rerender();toast('Photo added. Add a caption if you like, then Save template.');return}
