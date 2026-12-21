@@ -602,7 +602,8 @@ $app.addEventListener('click',async e=>{
   case 'coverfrom':{const pid=b.dataset.pid;const r=await DB.get('photos',pid);if(!r)break;const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo');break}
   case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';if(MGID[b.dataset.st])mgOpen(MGID[b.dataset.st],null,1);else go('repset');break;
-  case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';go('design');break;
+  case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';{const ti=designFrom(S.tpl).cvTitleImg;S.cvTitleURL=ti?await photoURL(ti):''}go('design');break;
+  case 'cvtimgdel':{const D=designFrom(S.tpl);delete D.cvTitleImg;S.tpl.design=D;S.cvTitleURL='';await rerender();toast('Title uses the typed text');break}
   case 'hfreset':{const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
   case 'cvup':{const D=designFrom(S.tpl),a=cvOf(D),ix=+b.dataset.ix;[a[ix-1],a[ix]]=[a[ix],a[ix-1]];D.cv=a;S.tpl.design=D;await rerender();break}
   case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
@@ -926,11 +927,16 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
 $app.addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset.cvtimg!==undefined&&t.files.length&&S.tpl){const f=t.files[0];let blob=f;
+    try{const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+      const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}
+    const id='ref-ttl-'+uid();await DB.put('photos',{id,blob,ref:true});const D=designFrom(S.tpl);D.cvTitleImg=id;S.tpl.design=D;S.cvTitleURL=await photoURL(id);t.value='';await rerender();toast('Title picture set');return}
   if(t.dataset.logo!==undefined&&t.files.length){const f=t.files[0];let blob=f;
     try{const bm=await createImageBitmap(f);const k=Math.min(1,800/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}
     const id='logo-'+uid();await DB.put('photos',{id,blob,ref:true});if(REP.logo)await DB.del('photos',REP.logo);REP.logo=id;saveRepSoon();S.logoURL=await photoURL(id);t.value='';await rerender();toast('Logo added');return}
   if(t.dataset.dzsel!==undefined){const D=designFrom(S.tpl);D[t.dataset.dzsel]=t.value;S.tpl.design=D;await rerender();return}
+  if(t.dataset.cvjoin!==undefined){const D=designFrom(S.tpl),a=cvOf(D),x=a[+t.dataset.cvjoin];x.join=t.checked;if(t.checked){x.gap='0';if(x.align===a[+t.dataset.cvjoin-1].align)x.align=a[+t.dataset.cvjoin-1].align==='center'?'right':'center'}D.cv=a;S.tpl.design=D;await rerender();return}
   if(t.dataset.cvon!==undefined||t.dataset.cv!==undefined){const D=designFrom(S.tpl),a=cvOf(D);if(t.dataset.cvon!==undefined)a[+t.dataset.cvon].on=t.checked;else{const [ix,f]=t.dataset.cv.split(':');a[+ix][f]=t.value}D.cv=a;S.tpl.design=D;await rerender();return}
   if(t.dataset.hf!==undefined||t.dataset.hfo!==undefined){const D=designFrom(S.tpl),H=hfOf(D);if(t.dataset.hf!==undefined){const [p,k]=t.dataset.hf.split(':');H[p][k]=t.value}else{const k=t.dataset.hfo;H[k]=t.type==='checkbox'?t.checked:t.value}D.hf=H;S.tpl.design=D;await rerender();return}
   if(t.dataset.bkset!==undefined){localSet(t.dataset.bkset,t.value);toast('Saved');return}

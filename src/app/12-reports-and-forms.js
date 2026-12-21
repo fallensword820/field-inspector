@@ -62,16 +62,25 @@ async function exportWord(insp){
   const inspectorName=inf.inspector||REP.inspectorName;
 
   /* ---- Page 1: cover (parts, order, alignment and sizes from Report design) ---- */
-  const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT};const cover=[];
-  for(const x of cvOf(D)){if(!x.on)continue;const o={alignment:AL[x.align]||AlignmentType.CENTER,spacing:{before:Math.round((CVGAP[x.gap]?.in||0)*1440),after:80}};
-    if(x.k==='logo'&&REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let h=Math.round((CVLOGO[x.size]||1)*96),w=h*2;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>650){h=Math.round(h*650/w);w=650}}catch(e){}
+  const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT};let cover=[];const CP=[];
+  const VIS=cvOf(D).filter(x=>x.on),INROW=new Set(VIS.filter((x,k)=>x.join&&k>0||(VIS[k+1]&&VIS[k+1].join)).map(x=>x.k));
+  for(const x of cvOf(D)){if(!x.on)continue;CP.push({x,n0:cover.length});const MW=INROW.has(x.k)?(x.align==='center'?320:160):650;const o={alignment:AL[x.align]||AlignmentType.CENTER,spacing:{before:Math.round((CVGAP[x.gap]?.in||0)*1440),after:80}};
+    if(x.k==='logo'&&REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let h=Math.round((CVLOGO[x.size]||1)*96),w=h*2;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>MW){h=Math.round(h*MW/w);w=MW}}catch(e){}
       cover.push(new Paragraph({...o,children:[new ImageRun({type:/png/.test(lg.blob.type)?'png':'jpg',data:await lg.blob.arrayBuffer(),transformation:{width:w,height:h}})]}))}}
+    else if(x.k==='title'&&D.cvTitleImg){const ti=await DB.get('photos',D.cvTitleImg);if(ti){let h=Math.round((CVTIMG[x.size]||.8)*96),w=h*3;try{const bm=await createImageBitmap(ti.blob);w=Math.round(bm.width*h/bm.height);if(w>MW){h=Math.round(h*MW/w);w=MW}}catch(e){}
+      cover.push(new Paragraph({...o,children:[new ImageRun({type:/png/.test(ti.blob.type)?'png':'jpg',data:await ti.blob.arrayBuffer(),transformation:{width:w,height:h}})]}))}}
     else if(x.k==='title'){if(D.cvTitle)cover.push(new Paragraph({...o,children:[new TextRun({text:D.cvTitle,bold:true,font:'Times New Roman',size:Math.round(CVPT.title*2*(CVSZ[x.size]?.k||1)),color:INK})]}))}
     else if(x.k==='photo'&&insp.cover){const ph=await DB.get('photos',insp.cover);if(ph)cover.push(new Paragraph({...o,children:[await fit(ph.blob,Math.round((CVPHOTO[x.size]||6)*96),Math.round(7*96))]}))}
     else if(['address','client','date'].includes(x.k)){const sz=Math.round(CVPT[x.k]*2*(CVSZ[x.size]?.k||1));
       if(x.k==='address'&&(inf.address||inf.city))cover.push(new Paragraph({...o,children:[new TextRun({text:inf.address||'',bold:true,size:sz,color:INK}),...(inf.city?[new TextRun({text:inf.city,bold:true,size:sz,color:INK,break:inf.address?1:0})]:[])]}));
       if(x.k==='client'&&inf.client)cover.push(new Paragraph({...o,children:[new TextRun({text:'Prepared for ',size:sz,color:MUTED}),new TextRun({text:inf.client,bold:true,size:sz,color:INK})]}));
       if(x.k==='date'&&inf.date)cover.push(new Paragraph({...o,children:[new TextRun({text:'Inspection date ',size:sz,color:MUTED}),new TextRun({text:fmtDate(inf.date),bold:true,size:sz,color:INK})]}))}}
+  /* Parts ticked "Same line as the part above" share a row: a borderless 3-column table, each part in the column of its alignment (Jacob 2026-12-21) */
+  {const G=[];CP.forEach((c,k)=>{c.ps=cover.slice(c.n0,k+1<CP.length?CP[k+1].n0:cover.length);if(!c.ps.length)return;if(c.x.join&&G.length)G[G.length-1].push(c);else G.push([c])});
+    const out=[];for(const g of G){if(g.length===1){out.push(...g[0].ps);continue}const gap=CVGAP[g[0].x.gap]?.in||0;if(gap)out.push(new Paragraph({spacing:{before:Math.round(gap*1440),after:0},children:[]}));
+      out.push(new Table({width:{size:10080,type:WidthType.DXA},columnWidths:[2520,5040,2520],layout:'fixed',borders:NOB,rows:[new TableRow({children:['left','center','right'].map(a=>{const ps=g.filter(c=>(c.x.align||'center')===a).flatMap(c=>c.ps);
+        return new TableCell({width:{size:a==='center'?5040:2520,type:WidthType.DXA},margins:{left:0,right:0},verticalAlign:VerticalAlign.CENTER,children:ps.length?ps:[new Paragraph('')]})})})]}))}
+    cover=out}
   if(!cover.length)cover.push(new Paragraph(''));
 
   /* ---- Receipt pages (Report design says where) ---- */
@@ -304,14 +313,18 @@ async function restoreFromFolder(h){const files=[];for await(const [n,e] of h.en
   let src=phFromV1(d);if(d.version===2){src=await phFromFile(f);if(d.photos==='folder')src=await phFromFolder(h,d.photoIds)}
   await restoreFlow(d,src)}
 /* ---------- PDF report: a print layout that mirrors the Word report; the phone/PC print screen saves it as PDF (works offline) ---------- */
-async function coverHTML(inf,coverPid,D,{sample}={}){let h='';
-  for(const x of cvOf(D)){if(!x.on)continue;const st=`text-align:${x.align};margin-top:${CVGAP[x.gap]?.in||0}in`;
+async function coverHTML(inf,coverPid,D,{sample}={}){let h='';const CP=[];
+  for(const x of cvOf(D)){if(!x.on)continue;CP.push({x,n0:h.length});const st=`text-align:${x.align};margin-top:${CVGAP[x.gap]?.in||0}in`;
     if(x.k==='logo'){if(REP.logo)h+=`<div style="${st}"><img src="${await photoURL(REP.logo)}" alt="Company logo" style="height:${CVLOGO[x.size]||1}in;max-width:100%;object-fit:contain;display:inline-block"></div>`}
+    else if(x.k==='title'&&D.cvTitleImg){h+=`<div style="${st}"><img src="${await photoURL(D.cvTitleImg)}" alt="${esc(D.cvTitle||'Report title')}" style="height:${CVTIMG[x.size]||.8}in;max-width:100%;object-fit:contain;display:inline-block"></div>`}
     else if(x.k==='title'){if(D.cvTitle)h+=`<div style="${st};font-size:${(CVPT.title*(CVSZ[x.size]?.k||1)).toFixed(1)}pt;line-height:1.2;font-weight:700;font-family:Georgia,'Times New Roman',serif">${esc(D.cvTitle)}</div>`}
     else if(x.k==='photo'){const src=coverPid?await photoURL(coverPid):sample?SAMPLE_PH:'';if(src)h+=`<div style="${st}"><img src="${src}" alt="" style="width:${CVPHOTO[x.size]||6}in;max-width:100%;max-height:7in;object-fit:contain;display:inline-block"></div>`}
     else{const v=x.k==='address'?[inf.address,inf.city].filter(Boolean).join('<br>'):x.k==='client'?(inf.client||''):fmtDate(inf.date);const pt=CVPT[x.k]*(CVSZ[x.size]?.k||1);
       const lab=x.k==='client'?'Prepared for ':x.k==='date'?'Inspection date ':'';
       if(v)h+=`<div style="${st};font-size:${pt.toFixed(1)}pt;line-height:1.25">${lab?`<span style="color:#5f6b77">${lab}</span>`:''}<b>${x.k==='address'?v.split('<br>').map(esc).join('<br>'):esc(v)}</b></div>`}}
+  /* "Same line as the part above": one row, each part in the column of its alignment */
+  const G=[];CP.forEach((c,k)=>{c.h=h.slice(c.n0,k+1<CP.length?CP[k+1].n0:h.length);if(!c.h)return;if(c.x.join&&G.length)G[G.length-1].push(c);else G.push([c])});
+  h=G.map(g=>g.length===1?g[0].h:`<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:.15in;margin-top:${CVGAP[g[0].x.gap]?.in||0}in">${['left','center','right'].map((a,j)=>`<div style="grid-column:${j+1};justify-self:${a==='left'?'start':a==='right'?'end':'center'};text-align:${a}">${g.filter(c=>(c.x.align||'center')===a).map(c=>c.h.replace(/margin-top:[\d.]+in/,'margin-top:0in')).join('')}</div>`).join('')}</div>`).join('');
   return `<section class="pcover">${h}</section>`}
 const RATE_DEF=[['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.']];
 async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
