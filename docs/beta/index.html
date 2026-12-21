@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 6:30 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 6:42 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -298,6 +298,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .stickybar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
   padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
 .stickybar .btn{flex:1}
+@media (max-width:480px){.schedbar{gap:6px;padding-left:10px;padding-right:10px}.schedbar .btn{padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14px}.schedbar .wd{display:none}}
 .tplsec{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface-2)}
 .secrow{display:flex;gap:6px;align-items:stretch}.secrow>.secli{flex:1;min-width:0}.secact{display:flex;flex-direction:column;gap:4px;flex:none}.secact .mini{width:auto;flex:1;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap}
 @media (max-width:640px){.secact .mini{padding:0 6px;font-size:12px}}
@@ -2074,7 +2075,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.683 test","t":1797895831588};
+const APP_BUILD={"v":"1.687 test","t":1797896540001};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -3529,26 +3530,28 @@ const isOff=j=>j&&j.kind==='off';
    A service makes one when its pickup hours are set in Office settings (radon tests: 48 hours unless changed). */
 const isPick=j=>!!j&&j.kind==='pickup';
 /* Work appointment (Jacob 2026-12-21): a drive that is not an inspection, like the supply store or an agent meeting (kind 'work').
-   what = business purpose, place = where, address, rtMiles = ROUND TRIP miles (a job's miles are one way; 0 = no driving). expRows puts it in the mileage log. */
+   what = business purpose, place = where, address, rtMiles = ROUND TRIP miles (a job's miles are one way; 0 = no driving). expRows puts it in the mileage log.
+   Repeats are separate records that share j.series, so each date keeps its own miles and can be moved or removed by itself (see workDialog). */
 const isWork=j=>!!j&&j.kind==='work';
 const workName=j=>[j.what||'Work appointment',j.place].filter(Boolean).join(' · ');
 const workNoMi=j=>isWork(j)&&j.status!=='cancelled'&&!has(j.rtMiles);
 const isJob=j=>!!j&&!isOff(j)&&!isPick(j)&&!isWork(j);
 const svcPick=s=>!s?0:(s.pickup!==undefined&&s.pickup!=='')?(+s.pickup||0):(/radon/i.test(s.name||'')?48:0);
 const pkHours=j=>Math.max(0,...(j.services||[]).map(x=>svcPick(OFF.services.find(y=>y.id===x.id)||{name:x.name})));const offSpan=j=>{const out=[],e=parseYmd(j.endDate&&j.endDate>=j.date?j.endDate:j.date);for(let x=parseYmd(j.date);x<=e&&out.length<62;x.setDate(x.getDate()+1))out.push(ymd(x));return out};
-/* Repeating time off: j.rep is '' (once), 'weekly', 'monthly' (same date each month) or 'monthlyNth' (e.g. 2nd Tuesday; 5th means last).
+/* Repeating time off: j.rep is '' (once), 'weekly', 'biweekly' (work appointments only), 'monthly' (same date each month) or 'monthlyNth' (e.g. 2nd Tuesday; 5th means last).
    Repeats until j.repUntil, or for 2 years if no end is set. Months without that date are skipped, like Google Calendar. */
 const WDN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],ORD=['','1st','2nd','3rd','4th','last'];
 const nthOf=d=>{const n=Math.ceil(d.getDate()/7),ml=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()+7>ml?5:n};
 const offStarts=j=>{if(!j.rep)return [j.date];const s=parseYmd(j.date),lim=parseYmd(j.repUntil&&j.repUntil>=j.date?j.repUntil:ymd(new Date(s.getFullYear()+2,s.getMonth(),s.getDate()))),out=[];
-  if(j.rep==='weekly'){for(let x=new Date(s);x<=lim&&out.length<120;x.setDate(x.getDate()+7))out.push(ymd(x));return out}
+  if(j.rep==='weekly'||j.rep==='biweekly'){for(let x=new Date(s);x<=lim&&out.length<120;x.setDate(x.getDate()+(j.rep==='weekly'?7:14)))out.push(ymd(x));return out}
   for(let k=0;k<30;k++){let d;if(j.rep==='monthly'){d=new Date(s.getFullYear(),s.getMonth()+k,s.getDate());if(d.getDate()!==s.getDate())continue}
     else{const n=nthOf(s),wd=s.getDay(),f=new Date(s.getFullYear(),s.getMonth()+k,1);d=new Date(f);d.setDate(1+((wd-f.getDay()+7)%7));if(n===5){while(new Date(d.getFullYear(),d.getMonth(),d.getDate()+7).getMonth()===d.getMonth())d.setDate(d.getDate()+7)}else d.setDate(d.getDate()+7*(n-1));if(d.getMonth()!==f.getMonth())continue}
     if(d>lim)break;out.push(ymd(d))}return out};
 const OFFC=new Map();const offDays=j=>{const key=[j.date,j.endDate,j.rep,j.repUntil].join('|');let h=OFFC.get(j.id);if(h&&h.key===key)return h.days;
   const len=offSpan(j).length,days=[];for(const st of offStarts(j)){const x=parseYmd(st);for(let i=0;i<len;i++){days.push(ymd(x));x.setDate(x.getDate()+1)}}OFFC.set(j.id,{key,days});return days};
 const repText=j=>{if(!j.rep)return '';const d=parseYmd(j.date),u=j.repUntil?` until ${shortDay(j.repUntil)}`:'';
-  return (j.rep==='weekly'?`Every ${WDN[d.getDay()]}`:j.rep==='monthly'?`Monthly on day ${d.getDate()}`:`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()]}`)+u};
+  return (j.rep==='weekly'?`Every ${WDN[d.getDay()]}`:j.rep==='biweekly'?`Every other ${WDN[d.getDay()]}`:j.rep==='monthly'?`Monthly on day ${d.getDate()}`:`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()]}`)+u};
+const repShort=j=>j.rep==='weekly'?'every week':j.rep==='biweekly'?'every 2 weeks':'monthly';
 const offWhen=j=>(j.rep?repText(j)+' · ':'')+(j.allDay?'All day':`${t12(j.start)}–${endT(j)}`)+(j.endDate&&j.endDate>j.date?(j.rep?` · ${offSpan(j).length} days each time`:` · ${shortDay(j.date)} to ${shortDay(j.endDate)}`):'');
 /* Tech fix 7: the office time zone. Calendar events are sent and read in it, so a device set to another zone can't shift job times. */
 const devTZ=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return ''}};
@@ -3744,7 +3747,7 @@ function xPeopleHTML(j,f,k,agent){const L=j[k]||[],w=agent?'agent':'client';
 const jTitle=j=>{if(isOff(j))return 'Time off'+(inspById(j.insp)?', '+inspById(j.insp).name:'')+(j.note?' ('+j.note+')':'');if(isWork(j))return 'Work: '+workName(j);const c=cNames(j);return [(isPick(j)?'Radon pickup':j.visit?'Property visit':j.hold?'Hold':'')+'',c,[j.address,j.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Job'};
 const durTxt=m=>{m=+m||0;const h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r?r+' min':'')||'0 min'};
 function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(x)+'"':'(blank)';
-  if(!o)return [isOff(n)?'Time off added':isPick(n)?'Radon pickup added':isWork(n)?'Work appointment added':n.hold?'Saved as a hold':n.visit?'Property visit booked':'Job booked'];
+  if(!o)return [isOff(n)?'Time off added':isPick(n)?'Radon pickup added':isWork(n)?'Work appointment added'+(n.rep?', repeats: '+repText(n):''):n.hold?'Saved as a hold':n.visit?'Property visit booked':'Job booked'];
   const when=j=>(isOff(j)&&j.allDay?shortDay(j.date)+(j.endDate&&j.endDate!==j.date?' to '+shortDay(j.endDate):''):shortDay(j.date)+' at '+t12(j.start));
   if(o.date!==n.date||(o.start!==n.start&&!(isOff(n)&&n.allDay))||(o.endDate||'')!==(n.endDate||'')||!!o.allDay!==!!n.allDay)c.push(`Moved from ${when(o)} to ${when(n)}`);
   if(+o.dur!==+n.dur&&!(isOff(n)&&n.allDay))c.push(`Length ${durTxt(o.dur)} to ${durTxt(n.dur)}`);
@@ -4199,7 +4202,7 @@ function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor
   const ins=insOf(j),c=j.client||{},cx=j.status==='cancelled',col=cx?CX_GRAY:inspColor(jIns(j)[0]);
   if(isWork(j))return `<button class="li jobli${cx?' cx':''}" data-a="o-work" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(workName(j))}</div>
-   <div class="muted">${[addrOf(j),ins?ins.name:'No inspector',+j.rtMiles>0?j.rtMiles+' mi round trip':has(j.rtMiles)?'No driving':''].filter(Boolean).map(esc).join(' · ')}</div></div>
+   <div class="muted">${[addrOf(j),ins?ins.name:'No inspector',+j.rtMiles>0?j.rtMiles+' mi round trip':has(j.rtMiles)?'No driving':'',j.rep?'Repeats '+repShort(j):''].filter(Boolean).map(esc).join(' · ')}</div></div>
    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="pill na">${cx?'Cancelled':'Work'}</span>${workNoMi(j)?'<span class="pill warn">Add miles</span>':''}</div></button>`;
   if(isPick(j))return `<button class="li jobli${cx?' cx':''}" data-a="o-job" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · Radon pickup · ${esc(j.address||'(no address)')}</div>
@@ -4292,7 +4295,7 @@ async function vSched(){const C=calInit();
    <input type="search" data-calq value="${esc(C.q||'')}" placeholder="Search past and upcoming jobs: client, address, agent, phone…" aria-label="Search jobs">
    ${await calSearch(all)}
    ${calLegend(C)}<div id="calbody" class="calbody"${(C.q||'').trim()?' hidden':''}>${body}</div></main>
-   <nav class="stickybar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn" data-a="o-newjob" data-visit="1" style="flex:0 0 auto">+ Visit</button><button class="btn" data-a="o-work" data-id="" aria-label="Add a work appointment" style="flex:0 0 auto">+ Work</button><button class="btn primary" data-a="o-newjob">+ Book inspection</button></nav>`}
+   <nav class="stickybar schedbar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn" data-a="o-newjob" data-visit="1" style="flex:0 0 auto">+ Visit</button><button class="btn" data-a="o-work" data-id="" aria-label="Add a work appointment" style="flex:0 0 auto">+ Work</button><button class="btn primary" data-a="o-newjob" aria-label="Book inspection">+ <span class="wd">Book </span>Inspection</button></nav>`}
 /* Small color key above the calendar (Jacob 2026-12-19). Inspector colors are the name chips at the top. */
 function calLegend(C){const ic=OFF.inspectors.map(x=>x.color).filter(Boolean),a=ic[0]||'#2f6fb0',b=ic[1]||'#e0892b';
   const sw=(bg,extra='')=>`<span class="lgsw" style="background:${bg};${extra}"></span>`;
@@ -5210,7 +5213,8 @@ async function expRows(A,from,to,all){const rows=[];
   for(const e of await DB.all('expenses'))if(e.date&&!isInc(e)&&(!A.insp||e.insp===A.insp))for(const d of expOcc(e,from,to))rows.push({...e,id:e.rep?e.id+'@'+d:e.id,sid:e.id,date:d,rcpt:e.rep?((e.rcptBy||{})[d]||[]):(e.rcpt||[]),reimb:e.oopBy?(e.rep?(e.reimbBy||{})[d]:e.reimb)||null:null,amount:expAmt(e),ded:expDed(e)});
     for(const r of rows)if(r.oopBy&&!r.reimb&&isSCorp()&&!r.pend){r.pend=true;r.ded=0}
   if(OFF.mileJobs!==false){const tod=today();for(const j of all||await DB.all('jobs')){if(!isJob(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!has(j.miles)||+j.miles<=0)continue;
-    if(A.insp&&!jIns(j).includes(A.insp))continue;const mi=r2(+j.miles*2),rate=mileRate(j.date),amount=r2(mi*rate);
+    /* The drive belongs to the lead inspector, so each person's log adds up and no drive is counted twice */
+    if(A.insp&&jIns(j)[0]!==A.insp)continue;const mi=r2(+j.miles*2),rate=mileRate(j.date),amount=r2(mi*rate);
     const pd=isSCorp()&&!bkOf().mileReimb;rows.push({id:'job:'+j.id,jobId:j.id,auto:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:addrOf(j),note:'Drive to inspection and back'+((j.services||[]).length?' ('+j.services.map(x=>x.name).filter(Boolean).join(', ')+')':''),insp:jIns(j)[0]||''})}}
   /* Work appointments with miles count from their day on, by the same pay-back rule as driving to jobs */
   {const tod=today(),pd=isSCorp()&&!bkOf().mileReimb;for(const j of all||await DB.all('jobs')){if(!isWork(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!(+j.rtMiles>0)||(A.insp&&!jIns(j).includes(A.insp)))continue;
@@ -5239,10 +5243,16 @@ async function exportExpCSV(){const {A,from,to,all}=await anList(),rows=await ex
   const n2=v=>r2(v).toFixed(2);
   const out=[...rows].reverse().map(e=>{const c=expCat(e.cat),ln=expLn(e.cat);return [e.date,ln||'Not a deduction',lnName(ln),c[1],e.vendor||'',e.note||'',(inspById(e.insp)||{}).name||'',e.cat==='mile'?e.miles:'',e.cat==='mile'?e.rate:'',n2(e.amount),n2(e.ded),e.work?'Work appointment':e.auto?'From the job':'Typed in',e.rep?repLbl(e.rep):'',(e.rcpt||[]).length?'Yes':'',e.oopBy?'Out of pocket':e.auto?'':'Business',e.oopBy?personName(e.oopBy):'',e.reimb?e.reimb.at:'',e.reimb?e.reimb.method:'',e.oopBy&&!e.reimb?n2(e.amount):'']});
   await saveBlob(`expenses ${rngName(from,to)}.csv`,csvBlob(['Date',TF().col,'Line name','Category','Paid to / where','What for','Inspector','Miles','Rate per mile','Amount $','Deductible $','Source','Repeats','Receipt photo','Paid with','Paid by','Paid back on','Paid back how','Still owed $'],out),'text/csv')}
-async function exportMileCSV(){const {A,from,to,all}=await anList(),rows=(await expRows(A,from,to,all)).filter(e=>e.cat==='mile');if(!rows.length){toast('No business miles in these dates.');return}
+/* Each person has their own mileage log (Jacob 2026-12-21). Groups miles rows by who drove; miles with nobody picked come last. */
+function mileByPerson(rows){const m=new Map();for(const e of rows)if(e.cat==='mile'){const id=inspById(e.insp)?e.insp:'';(m.get(id)||m.set(id,[]).get(id)).push(e)}
+  return [...OFF.inspectors.map(x=>x.id),''].filter(id=>m.has(id)).map(id=>{const l=m.get(id);return {id,name:id?inspById(id).name||'(no name)':'No person picked',rows:l,mi:r2(l.reduce((t,e)=>t+(+e.miles||0),0)),amt:r2(l.reduce((t,e)=>t+e.amount,0))}})}
+const fileSafe=s=>String(s).replace(/[\\/:*?"<>|]+/g,' ').trim()||'no name';
+const mileWho=async G=>{const k=await pick('Whose mileage log?','Each person has their own.',G.map((g,i)=>['g'+i,`${g.name} · ${g.mi.toLocaleString()} mi`,'']));return k?G[+k.slice(1)]:null};
+async function exportMileCSV(who){const {A,from,to,all}=await anList(),G=mileByPerson(await expRows(A,from,to,all));if(!G.length){toast('No business miles in these dates.');return}
+  const g=who!==undefined?G.find(x=>x.id===who):G.length===1?G[0]:await mileWho(G);if(!g)return;const rows=g.rows;
   const out=[...rows].reverse().map(e=>[e.date,e.auto?OFF.address||'Office':'',e.vendor||'',e.note||'',(inspById(e.insp)||{}).name||'',e.miles,e.rate,r2(e.amount).toFixed(2)]);
   out.push(['Total','','','','',r2(rows.reduce((t,e)=>t+(+e.miles||0),0)),'',r2(rows.reduce((t,e)=>t+e.amount,0)).toFixed(2)]);
-  await saveBlob(`mileage log ${rngName(from,to)}.csv`,csvBlob(['Date','Start','Destination','Business purpose','Driver','Miles','Rate per mile','Deduction $'],out),'text/csv')}
+  await saveBlob(`mileage log ${fileSafe(g.name)} ${rngName(from,to)}.csv`,csvBlob(['Date','Start','Destination','Business purpose','Driver','Miles','Rate per mile','Deduction $'],out),'text/csv')}
 async function exportTaxCSV(){const {A,from,to,pool,all}=await anList(),inc=incomeRows(A,from,to,pool),ex=await expRows(A,from,to,all),C=schedC(inc,ex,await incRows(A,from,to)),n2=v=>r2(v).toFixed(2);
   const out=[['','Dates',from==='0000-01-01'?'All dates':fmtDate(from)+' to '+fmtDate(to)],['','Income counted',(A.basis||'cash')==='cash'?'When paid (cash basis)':'When booked (accrual)'],...taxLines(C,n2,[]),
     ['','Business miles',r2(ex.filter(e=>e.cat==='mile').reduce((t,e)=>t+(+e.miles||0),0))],['','Prepared by Field Inspector. Not tax advice; review with your tax preparer.','']];
@@ -5357,13 +5367,13 @@ async function bkPackage(y){const from=y+'-01-01',to=y+'-12-31',all=await DB.all
   files.push({name:'5 Unpaid invoices.csv',data:csvText(['Invoice number','Date','Due date','Days late (today)','Bill to','Property','Balance due $'],owed.flatMap(j=>rcptIds(j).filter(id=>billDue(j,id)>0).map(id=>[billNo(j,id),j.date,jDueDate(j),String(daysLate(j)),billTo(j,id).name||'',addrOf(j),n2(billDue(j,id))])))});
   files.push({name:'6 Expenses.csv',data:csvText(['Date',T.col,'Line name','Category','Paid to / where','What for','Inspector','Miles','Rate per mile','Amount $','Deductible $','Contractor (1099)','How paid','Receipt photo file','Paid with'],
     [...ex].reverse().map(e=>{const c=expCat(e.cat),ln=expLn(e.cat);return [e.date,ln||'Not a deduction',lnName(ln),c[1],e.vendor||'',e.note||'',insName(e.insp),e.cat==='mile'?e.miles:'',e.cat==='mile'?e.rate:'',n2(e.amount),n2(e.ded),e.cont?(contById(e.cont)||{}).name||'(removed)':'',e.payM||'',rcName.get(e.id)||'',e.oopBy?'Out of pocket: '+personName(e.oopBy)+(e.reimb?', paid back '+e.reimb.at:', NOT paid back yet'+(T.sc?' (not counted)':'')):e.auto?'':'Business']}))});
-  files.push({name:'7 Mileage log.csv',data:csvText(['Date','Start','Destination','Business purpose','Driver','Miles','Rate per mile','Deduction $'],[...miles].reverse().map(e=>[e.date,e.auto?OFF.address||'Office':(e.from||''),e.vendor||'',e.note||'',insName(e.insp),e.miles,e.rate,n2(e.amount)]).concat([['Total','','','','',String(mi),'',n2(miles.reduce((t,e)=>t+e.amount,0))]]))});
+  {const used=new Set();for(const g of mileByPerson(miles)){let nm=fileSafe(g.name);for(let k=2;used.has(nm.toLowerCase());k++)nm=fileSafe(g.name)+' '+k;used.add(nm.toLowerCase());files.push({name:`7 Mileage log - ${nm}.csv`,data:csvText(['Date','Start','Destination','Business purpose','Driver','Miles','Rate per mile','Deduction $'],[...g.rows].reverse().map(e=>[e.date,e.auto?OFF.address||'Office':(e.from||''),e.vendor||'',e.note||'',insName(e.insp),e.miles,e.rate,n2(e.amount)]).concat([['Total','','','','',String(g.mi),'',n2(g.amt)]]))})}}
   files.push({name:'8 Contractors 1099-NEC.csv',data:csvText(['Contractor','Business name','Address','Email','W-9 on file','Tax ID type','Tax ID last 4','Paid in '+y+' $','Counts for 1099-NEC $ (not card or PayPal)','Needs a 1099-NEC (at least $'+min+')'],
     N.map(g=>[g.c.name||'',g.c.biz||'',g.c.addr||'',g.c.email||'',g.c.w9?'Yes'+(g.c.w9At?' ('+g.c.w9At+')':''):'No',g.c.tinType||'',g.c.tin4||'',n2(g.all),n2(g.nec),g.nec>=min?'Yes, file by Jan 31':'No']))});
   if(taxIn||inv.some(x=>x.tax)){const m=new Map();for(const x of ev){const k=x.date.slice(0,7),r=m.get(k)||m.set(k,{s:0,t:0}).get(k);r.s+=x.amt-x.tax;r.t+=x.tax}
     files.push({name:'9 Sales tax collected.csv',data:csvText(['Month','Sales before tax $','Sales tax collected $'],[...m.entries()].sort().map(([k,r])=>[k,n2(r.s),n2(r.t)]).concat([['Total',n2([...m.values()].reduce((s,r)=>s+r.s,0)),n2(taxIn)]]))})}
   if(oth.length)files.push({name:'10 Income not from jobs.csv',data:csvText(['Date',T.col,'Paid by','What for','From statement','Amount $'],[...oth].reverse().map(e=>[e.date,e.line==='6'?T.oth:T.gross,e.vendor||'',e.note||'',e.acct||'',n2(e.amt)]).concat([['Total','','','','',n2(oth.reduce((s,e)=>s+e.amt,0))]]))});
-  files.unshift({name:'READ ME.txt',data:`${REP.company||'Field Inspector'}: records for ${y}\r\nMade ${new Date().toLocaleString()} by Field Inspector.\r\n\r\n1 Tax summary: ${T.name} lines, cash basis (income counts on the day it was paid).${T.sc?' Owner pay and distributions are listed under it.':''}\r\n2 Every payment and refund, with its invoice number.\r\n3 Income by month and inspector.\r\n4 Every invoice dated ${y}, voided ones included (numbers are never reused).\r\n5 Invoices still unpaid.\r\n6 Expenses by ${T.short} line; receipt photos are in the Receipts folder.${T.sc?' Expenses an owner or employee paid personally count once the business paid them back (accountable plan).':''}\r\n7 Mileage log: date, start, destination, purpose and miles.\r\n8 Contractors paid, and who needs a 1099-NEC.\r\n${files.some(f=>f.name.startsWith('9'))?'9 Sales tax collected by month.\r\n':''}${oth.length?`10 Income not from inspection jobs (${T.short} line ${T.gross} or ${T.oth}).\r\n`:''}\r\nTotals: income $${n2(C.gi)}, ${T.sc?'deductions':'expenses'} $${n2(C.tot)}, net $${n2(C.net)}, ${mi} business miles, ${rn} receipt photos.\r\nThe spreadsheets open in Excel or Google Sheets and import into QuickBooks.\r\nKeep this file for at least 7 years.\r\nNot tax advice; your tax preparer decides how each item is reported.\r\n`});
+  files.unshift({name:'READ ME.txt',data:`${REP.company||'Field Inspector'}: records for ${y}\r\nMade ${new Date().toLocaleString()} by Field Inspector.\r\n\r\n1 Tax summary: ${T.name} lines, cash basis (income counts on the day it was paid).${T.sc?' Owner pay and distributions are listed under it.':''}\r\n2 Every payment and refund, with its invoice number.\r\n3 Income by month and inspector.\r\n4 Every invoice dated ${y}, voided ones included (numbers are never reused).\r\n5 Invoices still unpaid.\r\n6 Expenses by ${T.short} line; receipt photos are in the Receipts folder.${T.sc?' Expenses an owner or employee paid personally count once the business paid them back (accountable plan).':''}\r\n7 Mileage log, one file per person: date, start, destination, purpose and miles.\r\n8 Contractors paid, and who needs a 1099-NEC.\r\n${files.some(f=>f.name.startsWith('9'))?'9 Sales tax collected by month.\r\n':''}${oth.length?`10 Income not from inspection jobs (${T.short} line ${T.gross} or ${T.oth}).\r\n`:''}\r\nTotals: income $${n2(C.gi)}, ${T.sc?'deductions':'expenses'} $${n2(C.tot)}, net $${n2(C.net)}, ${mi} business miles, ${rn} receipt photos.\r\nThe spreadsheets open in Excel or Google Sheets and import into QuickBooks.\r\nKeep this file for at least 7 years.\r\nNot tax advice; your tax preparer decides how each item is reported.\r\n`});
   await saveBlob(`${y} records for the accountant.zip`,makeZip(files),'application/zip');localSet('bkpkg',JSON.stringify({...JSON.parse(localGet('bkpkg')||'{}'),[y]:Date.now()}))}
 /* Add a payment or refund */
 function payDlg(kind,amt,max){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
@@ -5710,7 +5720,7 @@ function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{
    ${e0&&e0.rep?`<label class="f" id="xefff">Changes take effect<input type="date" name="eff" value="${esc(e0.date)}"></label><div class="muted" id="xeffn">Leave this on the start date to change every time it came due. Pick a later date to keep the earlier ones as they were.</div>`:''}
    <label class="f"><span id="xvl">Paid to</span><input type="text" name="vendor" value="${esc(e.vendor||'')}" placeholder="e.g. Home Depot"></label>
    <label class="f">What for<input type="text" name="note" value="${esc(e.note||'')}" placeholder="e.g. Moisture meter batteries"></label>
-   <label class="f">Inspector<select name="insp"><option value="">Whole business</option>${OFF.inspectors.map(x=>`<option value="${x.id}" ${e.insp===x.id?'selected':''}>${esc(x.name||'(no name)')}</option>`).join('')}</select></label>
+   <label class="f"><span id="xinl">Inspector</span><select name="insp"><option value="">Whole business</option>${OFF.inspectors.map(x=>`<option value="${x.id}" ${e.insp===x.id?'selected':''}>${esc(x.name||'(no name)')}</option>`).join('')}</select></label>
    <label class="f" id="xoopf">Paid with<select name="oop"><option value="">Business account or card</option>${people().map(x=>`<option value="${esc(x.id)}" ${e.oopBy===x.id?'selected':''}>Out of pocket: ${esc(x.name)}</option>`).join('')}${e.oopBy&&!people().some(x=>x.id===e.oopBy)?`<option value="${esc(e.oopBy)}" selected>Out of pocket: (removed)</option>`:''}</select></label>
    <div id="xoop" class="oopbox"><div class="muted">The business owes this person the money. It is a business expense, not theirs${isSCorp()?', and counts once it is paid back':''}. Tick Paid back once the business reimburses them.</div>
     <label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600"><input type="checkbox" name="rbk" ${rb0?'checked':''} style="width:auto;flex:none"><span>Paid back${k0?` (for ${esc(fmtDate(k0))})`:''}</span></label>
@@ -5723,7 +5733,7 @@ function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{
   if(kind==='oop'&&!e0){const c=F.querySelector('label.f');c.before(o.querySelector('#xoopf'),o.querySelector('#xoop'))}
   const thumbs=()=>{const L=[...have.filter(r=>!dropped.has(r.id)),...added];o.querySelector('#xrc').innerHTML=L.map(r=>`<span class="rcth"><img src="${r.d}" alt="Receipt" data-rv="${r.id}"><button type="button" class="mini" data-rdel="${r.id}" aria-label="Remove receipt">&times;</button></span>`).join('')||'<span class="muted">None yet. Take a photo or pick one from the phone.</span>'};
   const draw=()=>{const m=v('cat')==='mile',c=expCat(v('cat')),rp=v('rep');o.querySelector('#xamtf').style.display=m?'none':'';o.querySelector('#xcont').style.display=v('cat')==='labor'?'':'none';o.querySelector('#xmif').style.display=m?'':'none';
-    o.querySelector('#xvl').textContent=m?'Where to':'Paid to';F.elements.vendor.placeholder=m?'e.g. Supply store, client meeting':'e.g. Home Depot';
+    o.querySelector('#xvl').textContent=m?'Where to':'Paid to';o.querySelector('#xinl').textContent=m?'Whose miles':'Inspector';F.elements.insp.options[0].textContent=m?'Pick a person':'Whole business';F.elements.vendor.placeholder=m?'e.g. Supply store, client meeting':'e.g. Home Depot';
     o.querySelector('#xdl').textContent=rp?'Starts (effective date)':'Date';o.querySelector('#xoop').style.display=v('oop')?'':'none';o.querySelector('#xrbf').style.display=F.elements.rbk.checked?'':'none';o.querySelector('#xuntf').style.display=rp?'':'none';
     const n=rp?expOcc({date:v('date'),rep:rp,repUntil:v('repUntil')},'0000-01-01','9999-12-31').length:0;
     o.querySelector('#xrepn').textContent=rp?`Pick a past date and the earlier ${rp==='yearly'?'years':'months'} fill in. ${n} so far, through today.`:'';
@@ -5736,7 +5746,7 @@ function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{
     if(b.dataset.x==='no'){o.remove();res(null);return}
     if(b.dataset.x==='del'){o.remove();if(await ask(e.rep?'Delete this repeating expense? Every time it came due comes out. To stop it from now on instead, set an end date.':'Delete this expense?','Delete')){for(const id of allR(e))await delO('receipts',id);await delO('expenses',e.id);toast('Expense deleted');res('del')}else res(null)}});
   F.onsubmit=async ev=>{ev.preventDefault();const m=v('cat')==='mile',err=t=>{o.querySelector('#xerr').textContent=t};if(!v('date'))return err('Pick a date.');
-    if(m?!(+v('miles')>0):!(+v('amt')>0))return err(m?'Type the miles.':'Type the amount.');
+    if(m?!(+v('miles')>0):!(+v('amt')>0))return err(m?'Type the miles.':'Type the amount.');if(m&&!v('insp')&&OFF.inspectors.length)return err('Pick whose miles these are. Each person has their own mileage log.');
     const rp=v('rep'),un=rp?v('repUntil'):'';if(un&&un<v('date'))return err('The end date is before the start.');
     const vals={cont:v('cat')==='labor'?v('cont'):'',payM:v('cat')==='labor'?v('payM'):'',cat:v('cat'),amt:m?'':r2(v('amt')),miles:m?+v('miles'):'',vendor:v('vendor').trim(),note:v('note').trim(),insp:v('insp'),rep:rp,repUntil:un,oopBy:v('oop')};
     const rbNow=v('oop')&&F.elements.rbk.checked?{at:v('rbd')||today(),method:v('rbm')}:null,rbK=k0||v('date'),rbBy={...(e.reimbBy||{})};if(rp){if(rbNow)rbBy[rbK]=rbNow;else delete rbBy[rbK]}
@@ -5868,7 +5878,7 @@ async function vExpenses(){const {A,from,to,list,q,all}=await anList(),ex0=await
   const R=OFF.mileRates||{},years=[...new Set([...Object.keys(R),String(y)])].sort().reverse();
   const byMon=new Map();for(const e of ex){const k=e.date.slice(0,7);(byMon.get(k)||byMon.set(k,[]).get(k)).push(e)}
   const mName=k=>{const [yy,m]=k.split('-').map(Number);return new Date(yy,m-1,1).toLocaleDateString([],{month:'long',year:'numeric'})};
-  const li=e=>{const c=expCat(e.cat);return `<button class="li exli" ${e.auto?`data-a="${e.work?'o-work':'o-job'}" data-id="${esc(e.jobId)}"`:`data-a="o-expe" data-id="${esc(e.sid||e.id)}" data-occ="${e.rep?esc(e.date):''}"`}><span class="grow"><b>${esc(e.vendor||c[1])}</b>${e.rep?` <span class="pill" title="${esc(repLbl(e.rep))}">&#128257; ${esc(repLbl(e.rep).replace(/ \(.*\)/,''))}</span>`:''}${(e.rcpt||[]).length?` <span title="Receipt photo">&#128206;</span>`:''}<span class="muted"> · ${esc(fmtDate(e.date))}</span>${e.oopBy?(e.reimb?` <span class="pill ok">Paid back to ${esc(personName(e.oopBy))} ${esc(fmtDate(e.reimb.at))}</span>`:` <span class="pill warn">Owed to ${esc(personName(e.oopBy))}</span>`):''}<br><span class="muted">${esc(c[1])}${e.cat==='mile'?` · ${e.miles} mi × $${e.rate}`:''}${e.note?' · '+esc(e.note):''}${e.work?' · work appointment':e.auto?' · from the job':''}${e.pend?' · counts once paid back':e.cat==='dist'?' · not an expense':''}</span></span><span class="price">${money(e.ded)}${e.ded!==e.amount?`<br><span class="muted" style="font-weight:400">of ${money(e.amount)}</span>`:''}</span></button>`};
+  const li=e=>{const c=expCat(e.cat);return `<button class="li exli" ${e.auto?`data-a="${e.work?'o-work':'o-job'}" data-id="${esc(e.jobId)}"`:`data-a="o-expe" data-id="${esc(e.sid||e.id)}" data-occ="${e.rep?esc(e.date):''}"`}><span class="grow"><b>${esc(e.vendor||c[1])}</b>${e.rep?` <span class="pill" title="${esc(repLbl(e.rep))}">&#128257; ${esc(repLbl(e.rep).replace(/ \(.*\)/,''))}</span>`:''}${(e.rcpt||[]).length?` <span title="Receipt photo">&#128206;</span>`:''}<span class="muted"> · ${esc(fmtDate(e.date))}</span>${e.oopBy?(e.reimb?` <span class="pill ok">Paid back to ${esc(personName(e.oopBy))} ${esc(fmtDate(e.reimb.at))}</span>`:` <span class="pill warn">Owed to ${esc(personName(e.oopBy))}</span>`):''}<br><span class="muted">${esc(c[1])}${e.cat==='mile'?`${(inspById(e.insp)||{}).name?' · '+esc(inspById(e.insp).name):''} · ${e.miles} mi × $${e.rate}`:''}${e.note?' · '+esc(e.note):''}${e.work?' · work appointment':e.auto?' · from the job':''}${e.pend?' · counts once paid back':e.cat==='dist'?' · not an expense':''}</span></span><span class="price">${money(e.ded)}${e.ded!==e.amount?`<br><span class="muted" style="font-weight:400">of ${money(e.amount)}</span>`:''}</span></button>`};
   return oTop('Expenses')+`<main>${anFilterCard(A,list,q,from,to,false)}
    <div class="row" style="flex-wrap:wrap"><button class="btn primary grow" data-a="o-expadd">+ Add expense</button><button class="btn grow" data-a="o-expmi">+ Log miles</button><button class="btn grow" data-a="o-stimp">&#11014; Import statement</button></div>
    ${oopCardHTML(owed)}
@@ -5877,6 +5887,7 @@ async function vExpenses(){const {A,from,to,list,q,all}=await anList(),ex0=await
    ${[...byMon.entries()].map(([k,l])=>`<h2>${esc(mName(k))} <span class="muted" style="font-weight:400">${money(r2(l.reduce((t,e)=>t+e.ded,0)))}</span></h2><div class="list">${l.filter(e=>!e.auto).map(li).join('')}${(()=>{const jl=l.filter(e=>e.auto);if(!jl.length)return '';const k2=jl.reduce((t,e)=>t+e.miles,0);
      return `<details class="exjobs" data-det="exj-${k}" ${OPEN.has('exj-'+k)?'open':''}><summary class="li"><span class="grow"><b>Driving to ${(()=>{const w=jl.filter(e=>e.work).length,n=jl.length-w;return [n?`${n} job${n===1?'':'s'}`:'',w?`${w} work appointment${w===1?'':'s'}`:''].filter(Boolean).join(' and ')})()}</b><br><span class="muted">${r2(k2).toLocaleString()} mi round trip · tap to see each one</span></span><span class="price">${money(r2(jl.reduce((t,e)=>t+e.amount,0)))}</span></summary><div class="list">${jl.map(li).join('')}</div></details>`})()}</div>`).join('')||'<div class="empty">No expenses in these dates. Tap + Add expense.</div>'}
    ${(()=>{const L=all.filter(j=>workNoMi(j)&&j.date>=from&&j.date<=to&&j.date<=today()&&(!A.insp||jIns(j).includes(A.insp))).sort((a,b)=>b.date.localeCompare(a.date));return L.length?`<h2>Work appointments missing miles (${L.length})</h2><div class="list">${L.map(j=>jobLi(j,true)).join('')}</div>`:''})()}
+   ${(()=>{const G=mileByPerson(ex);return G.length?`<div class="card" id="milelogs"><b>Mileage log for each person</b><div class="muted">For the dates picked above. A job with two inspectors counts for the lead inspector.</div>${G.map(g=>`<div class="row" style="gap:8px;align-items:center;margin-top:8px"><div class="grow"><b>${esc(g.name)}</b><div class="muted">${g.mi.toLocaleString()} mi · ${g.rows.length} drive${g.rows.length===1?'':'s'} · ${money(g.amt)}</div></div><button class="btn" data-a="o-milecsv" data-id="${esc(g.id)}" aria-label="Download ${esc(g.name)}'s mileage log">&#11015; Log</button></div>`).join('')}</div>`:''})()}
    <div class="card"><b>Business miles</b>
     <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-weight:600"><input type="checkbox" data-mjobs ${OFF.mileJobs!==false?'checked':''} style="width:auto;margin-top:3px;flex:none"><span>Count driving to each job (round trip from the office, using the job's miles)</span></label>
     <div class="muted">Drive somewhere else for work, like the supply store? Add a work appointment on the Schedule (+ Work) and its miles land here on that day, or use + Log miles. The IRS wants the date, where you went, why, and the miles: the mileage log download has all four.</div>
@@ -6379,7 +6390,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-csv':await exportCSV();break;
   case 'o-taxcsv':await exportTaxCSV();break;
   case 'o-expcsv':await exportExpCSV();break;
-  case 'o-milecsv':await exportMileCSV();break;
+  case 'o-milecsv':await exportMileCSV(b.dataset.id);break;
   case 'o-exp':go('expenses');break;
   case 'o-stimp':try{if(await stImport())await rerender()}catch(e){console.error(e);toast('Could not read that file: '+e.message)}break;
   case 'o-stundo':if(await stUndo(b.dataset.id))await rerender();break;
@@ -6897,46 +6908,127 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
     r.calDirty=true;o.remove();await putO('jobs',r);OS.soon(800);toast('Time off saved');res(true)})})}
 /* Work appointment: somewhere to be for the business that is not an inspection. Its round trip miles go in the mileage log by themselves. */
 const WORKFOR=['Supply store','Meet an agent','Client meeting','Bank or post office','Vehicle service','Training or class','Office errand'];
+/* Paste a text or email into a work appointment (Jacob 2026-12-21). Uses the booking paste reader (PB) for the address, date and start time, and adds
+   what a meeting text needs: an end time, the place's name and what it is for. Works offline, nothing is sent anywhere. */
+function workParse(text,now){let t=String(text||'').replace(/\r/g,'').replace(/\u00a0|\u202f/g,' ').replace(/[\u2018\u2019]/g,"'"),subj='',end='';const p2=n=>String(n).padStart(2,'0');
+  /* Email headers and "On Monday ... wrote:" hold the day it was SENT, not the day to meet */
+  const mail=/^[ \t>]*(?:from|sent|to)[ \t]*:.*(?:@|\d{4})/im.test(t);
+  t=t.replace(/^[ \t>]*(?:subject|re|title)[ \t]*:[ \t]*(.+)$/gim,(m,v)=>{if(!subj)subj=v.replace(/^(?:(?:re|fwd?|updated invitation|invitation)\s*:\s*)+/i,'').trim();return v+'.'});
+  t=t.replace(/^[ \t>]*(?:from|sent|to|cc|bcc|reply-to)[ \t]*:.*$/gim,'').replace(/^[ \t>]*on\b.{5,140}\bwrote:[ \t]*$/gim,'');if(mail)t=t.replace(/^[ \t>]*date[ \t]*:.*$/gim,'');
+  t=t.replace(/^[ \t]*>+[ \t]?/gm,'').replace(/^[ \t]*(?:when|time|date)[ \t]*:[ \t]*/gim,'').replace(/\b(?:12[ \t]+)?noon\b/gi,'12:00 pm');
+  /* 2-3:30pm, 11 am to 1 pm, 2:00 - 3:00 */
+  t=t.replace(/\b(?:from[ \t]+|at[ \t]+|between[ \t]+)?(\d{1,2})(?::(\d\d))?[ \t]*([ap])?\.?(?:m\b\.?)?[ \t]*(?:-|\u2013|\u2014|to|till|until|and)[ \t]*(\d{1,2})(?::(\d\d))?[ \t]*(?:([ap])\.?m\b\.?)?(?![\d\/-])/i,(m,h1,m1,a1,h2,m2,a2)=>{
+    if(!a2&&!(m1&&m2))return m;let a=+h1,b=+h2;if(a>12||b>12||!a||!b)return m;const pm=(h,x)=>h%12+(x==='p'?12:0);a2=(a2||'').toLowerCase();a1=(a1||'').toLowerCase();
+    b=a2?pm(b,a2):b<7||b===12?pm(b,'p'):b;let A=a1?pm(a,a1):a2?pm(a,a2):a<7||a===12?pm(a,'p'):a;const M=(h,x)=>h*60+(+x||0);if(!a1&&a2&&M(A,m1)>=M(b,m2))A-=12;if(A<0||M(b,m2)<=M(A,m1))return m;
+    end=p2(b)+':'+(m2||'00');return ` at ${A%12||12}:${m1||'00'} ${A<12?'am':'pm'} `});
+  const o=PB(t,[],now),ag=o.realtor||{},out={date:o.date||'',dateText:o.dateText||'',start:o.start||'',startText:o.startText||'',end:'',address:[o.address,o.city].filter(Boolean).join(', '),place:'',what:'',notes:o.notes||''};
+  if(!out.start){const m=t.match(/\b(?:at|@|around)[ \t]+(\d{1,2})(?=[ \t]*(?:[.,!?;\n]|$|on\b|today|tomorrow|this\b|next\b|mon|tue|wed|thu|fri|sat|sun))/i),h=m?+m[1]:0;if(h>=1&&h<=12){out.start=p2(h<7?h+12:h)+':00';out.startText=m[0].trim()}}
+  if(end&&out.start&&end>out.start)out.end=end;
+  /* The place's name: a "Where:" line, or the capitalized words after "at" */
+  const bad=/^(?:noon|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|i|the|your|my|our)\b/i;
+  const tidy=v=>v.replace(/\b\d{1,6}[a-z]?[ \t]+\S.*$/i,'').replace(/^the\s+/i,'').replace(/[\s,.;:!?@(-]+$/,'').trim();
+  const w=t.match(/^[ \t]*(?:where|location|place|venue)[ \t]*:[ \t]*(.+)$/im);let pl=w?tidy(w[1]):'';
+  if(!pl)for(const m of t.matchAll(/\b(?:at|@)[ \t]+(?:the[ \t]+)?([A-Z][\w&'-]*(?:[ \t]+(?:(?:of|and|&|the)[ \t]+)?[A-Z][\w&'-]*){0,4})/g))if(!bad.test(m[1])){pl=tidy(m[1]);break}
+  if(pl&&pl.length<=60)out.place=pl;
+  const K=[['Training or class',/\b(?:training|class|course|seminar|webinar|continuing education|lunch and learn|conference)\b/i],['Vehicle service',/\b(?:oil change|tires?|mechanic|dealership|vehicle|truck|brakes?|body shop)\b/i],['Bank or post office',/\b(?:bank|deposit|post office|usps|notary)\b/i],
+    ['Supply store',/\b(?:home depot|lowe'?s|menards|hardware|supply|order is ready|ready for pickup|pick ?up your order)\b/i],['Meet an agent',/\b(?:agent|realtor|realty|broker|brokerage|real estate|listing)\b/i],['Client meeting',/\b(?:client|buyers?|homeowner|sellers?|customer)\b/i]];
+  const hit=K.find(x=>x[1].test(t))||(ag.name||ag.company?K[4]:null);out.what=hit?hit[0]:subj&&subj.length<=60?subj:'';
+  /* Who to call goes in the notes; the place and the subject are not repeated there */
+  const ppl=[ag,...(o.xa||[]),{name:o.name,phone:o.phone,email:o.email},...(o.xc||[])].map(x=>[x.name,x.company,x.phone,x.email].filter(Boolean).join(', ')).filter(Boolean),low=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  out.notes=[...ppl.length?['Contact: '+[...new Set(ppl)].join('; ')]:[],...out.notes.split('\n').map(x=>x.replace(/^\s*(?:where|location|place|venue)\s*:?\s*/i,'')).filter(x=>low(x)&&low(x)!==low(out.place)&&low(x)!==low(out.what))].join('. ').replace(/\.\. /g,'. ');
+  return out}
+/* Shows what was found; each line can be fixed or unticked. Gives back the ticked values, or null. */
+async function workPasteDlg(r,isNew){let clip='';try{if(navigator.clipboard&&navigator.clipboard.readText)clip=(await navigator.clipboard.readText())||''}catch(e){}
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';let rows=[];
+  o.innerHTML=`<div class="dialog pastedlg" role="dialog" aria-modal="true" aria-label="Paste a text or email" style="text-align:left"><b style="font-size:17px">Paste a text or email</b>
+   <textarea id="wptext" rows="5" placeholder="Long-press here and tap Paste. The address, date, time and place get pulled out.">${esc(clip)}</textarea><div id="wpout"></div>
+   <div class="row pbbar"><button type="button" class="btn grow" data-x="0">Cancel</button><button type="button" class="btn grow primary" data-x="1" disabled>Fill in</button></div></div>`;
+  document.body.appendChild(o);const ta=o.querySelector('#wptext'),was={...r,end:localISO(jobEnd(r)).slice(11,16)};
+  const draw=()=>{const p=workParse(ta.value,new Date());rows=[['what','What for',p.what],['date','Date',p.date,'date',p.dateText],['start','Start',p.start,'time',p.startText],['end','End',p.end,'time'],['place','Where',p.place],['address','Address',p.address],['notes','Notes',p.notes]].filter(x=>x[2]);
+    o.querySelector('#wpout').innerHTML=!ta.value.trim()?'':!rows.length?'<div class="muted">Nothing found yet.</div>':`<div class="muted" style="margin-bottom:4px">Found these. Fix anything that's wrong, or untick it to leave it out.</div>${rows.map(([k,l,v,t,src],i)=>{const c=isNew&&/^(date|start|end)$/.test(k)?'':String(was[k]||'');
+      return `<label class="pbrow"><input type="checkbox" data-wpi="${i}" ${c.toLowerCase()===v.toLowerCase()?'':'checked'}><span class="grow"><span class="muted">${esc(l)}${src?` <i>("${esc(src)}")</i>`:''}</span><input type="${t||'text'}" data-wpv="${i}" value="${esc(v)}">${c&&c.toLowerCase()!==v.toLowerCase()?`<span class="muted pbold">Replaces: ${esc(t==='date'?fmtDate(c):t==='time'?t12(c):c)}</span>`:''}</span></label>`}).join('')}`;
+    o.querySelector('[data-x="1"]').disabled=!rows.length};
+  let tm;ta.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(draw,150)});draw();if(!clip)setTimeout(()=>ta.focus(),50);
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;const v={};if(b&&b.dataset.x==='1')rows.forEach(([k],i)=>{const x=o.querySelector(`[data-wpv="${i}"]`).value.trim();if(x&&o.querySelector(`[data-wpi="${i}"]`).checked)v[k]=x});
+    o.remove();res(b&&b.dataset.x==='1'&&Object.keys(v).length?v:null)})})}
+const WORKREP=d=>[['','Does not repeat'],['weekly',`Weekly on ${WDN[d.getDay()]}`],['biweekly',`Every other ${WDN[d.getDay()]}`],['monthly',`Monthly on day ${d.getDate()}`],['monthlyNth',`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()].slice(0,3)}`]];
+const WORKKEEP=['kind','insp','start','dur','what','place','address','rtMiles','rtFor','notes','status','rep','repUntil','series'];
+/* The dates after the first one. With no end date it repeats for a year; never more than 2 years. */
+function workDates(r){if(!r.rep)return [];const s=parseYmd(r.date),y=n=>ymd(new Date(s.getFullYear()+n,s.getMonth(),s.getDate())),end=!r.repUntil?y(1):r.repUntil>y(2)?y(2):r.repUntil;return end>r.date?offStarts({...r,repUntil:end}).filter(d=>d>r.date):[]}
+const workCopies=r=>workDates(r).map(date=>({...Object.fromEntries(WORKKEEP.map(k=>[k,r[k]])),id:r.series+'-'+date,date,createdAt:Date.now(),updatedAt:Date.now(),calDirty:true}));
+/* Later dates are removed together (bin 'me' = with Undo and Recently deleted, false = replaced by new ones): one line in the change log (from the caller), and calendar events come off at the next sync */
+async function workDrop(list,bin){const evs=[];for(const x of list){await OS.tomb('jobs',x.id);await DB.del('jobs',x.id,true,bin);evs.push(x.ev,...Object.values(x.evx||{}))}
+  const E=evs.filter(Boolean);if(E.length){const t=JSON.parse(localGet('oevdel')||'[]');t.push(...E);localSet('oevdel',JSON.stringify(t))}}
+/* Only this one, or this and the later ones? */
+const workScope=(msg,one,later,danger)=>pick('Repeating appointment',msg,[['one',one,danger?'danger':'primary'],['later',later,danger?'danger':'']]);
 async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.all('jobs');
-  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'wk-'+uid(),kind:'work',insp:inspById(localGet('myinsp'))?localGet('myinsp'):((OFF.inspectors[0]||{}).id||''),date:C.day&&C.day>=today()?C.day:today(),start:OFF.start||'09:00',dur:60,what:'',place:'',address:'',rtMiles:'',rtFor:'',notes:'',status:'booked',createdAt:Date.now(),...(preset||{})};
+  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'wk-'+uid(),kind:'work',insp:inspById(localGet('myinsp'))?localGet('myinsp'):OFF.inspectors.length===1?OFF.inspectors[0].id:'',date:C.day&&C.day>=today()?C.day:today(),start:OFF.start||'09:00',dur:60,what:'',place:'',address:'',rtMiles:'',rtFor:'',notes:'',rep:'',repUntil:'',series:'',status:'booked',createdAt:Date.now(),...(preset||{})};
   /* Places already used, newest first, so a regular stop is one tap */
   const past=[...new Map(all.filter(j=>isWork(j)&&j.place&&j.id!==r.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(j=>[(j.place+'|'+(j.address||'')).toLowerCase(),j])).values()].reverse().slice(0,6);
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const q=id=>o.querySelector(id);
   const draw=()=>{const y=(q('form')||{}).scrollTop||0,maps=!!(OFF.mapsKey||'').trim();
     o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Work appointment" style="text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${isNew?'Add a work appointment':'Work appointment'}</b>
+     <button type="button" class="btn pastebtn" data-wpaste style="margin-bottom:0">&#128203; Paste a text or email${isNew?' to fill this in':''}</button>
      ${r.status==='cancelled'?'<div class="banner">This was cancelled in Google Calendar, so its miles do not count. Saving puts it back.</div>':''}
+     ${OFF.inspectors.length?`<div class="f fld"><span>Whose appointment is it</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>`:''}
      <label class="f">What for<input type="text" id="wk_w" value="${esc(r.what)}" placeholder="e.g. Supply store" required></label>
      <div class="qchips">${WORKFOR.map(x=>`<button type="button" class="qchip${r.what===x?' on':''}" data-wfor="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-     ${OFF.inspectors.length?`<div class="f fld"><span>Who is driving</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>`:''}
      <label class="f">Date<input type="date" id="wk_d" value="${esc(r.date)}" required></label>
      <div class="grid2"><label class="f">Start<input type="time" id="wk_s" value="${esc(r.start)}" required></label><label class="f">End<input type="time" id="wk_t" value="${esc(localISO(jobEnd(r)).slice(11,16))}" required></label></div>
+     <div class="f fld"><span>Repeats</span><div class="qchips">${WORKREP(parseYmd(r.date)).map(([k,l])=>`<button type="button" class="qchip${(r.rep||'')===k?' on':''}" data-rep="${k}">${l}</button>`).join('')}</div></div>
+     ${r.rep?`<label class="f">Repeat until (optional)<input type="date" id="wk_u" value="${esc(r.repUntil||'')}"></label><div class="muted">With no end date it repeats for a year. Each date logs its own miles, so delete a date if you did not make that trip.</div>`:''}
      ${past.length?`<div class="f fld"><span>Places used before</span><div class="qchips">${past.map((j,i)=>`<button type="button" class="qchip" data-wpast="${i}">${esc(j.place)}${+j.rtMiles>0?` · ${esc(j.rtMiles)} mi`:''}</button>`).join('')}</div></div>`:''}
      <label class="f">Where<input type="text" id="wk_p" value="${esc(r.place)}" placeholder="e.g. Home Depot"></label>
      <label class="f">Address (for directions and miles)<input type="text" id="wk_a" value="${esc(r.address)}" placeholder="Street, town"></label>
      <div class="row" style="align-items:flex-end"><label class="f grow">Miles, round trip<input type="number" inputmode="decimal" step="0.1" min="0" id="wk_m" value="${esc(r.rtMiles)}" placeholder="e.g. 18"></label>${maps?'<button type="button" class="btn" data-wmaps>&#128205; From Maps</button>':''}</div>
-     <div class="muted">Goes in the mileage log on that day. Leave blank to fill in later, or type 0 if there is no driving. Stopping on the way to an inspection? Type only the extra miles, because the job already counts its own drive.</div>
+     <div class="muted">Goes in that person's own mileage log on that day. Leave blank to fill in later, or type 0 if there is no driving. Stopping on the way to an inspection? Type only the extra miles, because the job already counts its own drive.</div>
      <label class="f">Notes (optional)<input type="text" id="wk_n" value="${esc(r.notes||'')}"></label>
      <div class="row">${isNew?'':'<button type="button" class="btn danger" data-del>Delete</button>'}<button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save</button></div></form>`;q('form').scrollTop=y};
-  const read=()=>{r.what=q('#wk_w').value.trim();r.date=q('#wk_d').value||r.date;r.start=q('#wk_s').value||r.start;r.place=q('#wk_p').value.trim();r.address=q('#wk_a').value.trim();r.notes=q('#wk_n').value.trim();
+  const read=()=>{r.what=q('#wk_w').value.trim();r.date=q('#wk_d').value||r.date;r.start=q('#wk_s').value||r.start;r.place=q('#wk_p').value.trim();r.address=q('#wk_a').value.trim();r.notes=q('#wk_n').value.trim();if(q('#wk_u'))r.repUntil=q('#wk_u').value;
     const m=q('#wk_m').value;r.rtMiles=m===''?'':r2(m);
     const [h,mm]=(q('#wk_t').value||'').split(':').map(Number),[sh,sm]=r.start.split(':').map(Number);if(!isNaN(h))r.dur=(h*60+mm)-(sh*60+sm)};
+  const later=()=>rec&&rec.series?all.filter(x=>isWork(x)&&x.series===rec.series&&x.id!==rec.id&&x.date>rec.date):[];
   /* Miles from Maps belong to the address they were looked up for */
   const lookup=async()=>{const a=r.address,x=await driveMiles(a);r.rtMiles=r2(x.miles*2);r.rtFor=a};
   draw();document.body.appendChild(o);
   o.addEventListener('click',async e=>{const t=s=>e.target.closest(s);let b;
     if(b=t('[data-wfor]')){read();r.what=b.dataset.wfor;draw();return}
     if(b=t('[data-ins]')){read();r.insp=b.dataset.ins;draw();return}
+    if(b=t('[data-rep]')){read();r.rep=b.dataset.rep;if(!r.rep)r.repUntil='';draw();return}
     if(b=t('[data-wpast]')){read();const j=past[+b.dataset.wpast];Object.assign(r,{place:j.place,address:j.address||'',rtMiles:has(j.rtMiles)?j.rtMiles:'',rtFor:j.rtFor||'',what:r.what||j.what||''});draw();return}
+    if(t('[data-wpaste]')){read();const v=await workPasteDlg(r,isNew);if(!v||!o.isConnected)return;const {end,...f}=v,a0=r.address;if(f.notes&&r.notes&&!f.notes.includes(r.notes))f.notes=r.notes+'. '+f.notes;Object.assign(r,f);
+      if(end){const n=x=>{const [h,m]=x.split(':').map(Number);return h*60+m};if(n(end)>n(r.start))r.dur=n(end)-n(r.start)}
+      if(r.address!==a0&&r.rtFor){r.rtFor='';r.rtMiles=''}draw();toast('Filled in. Check it, then tap Save.');
+      if(r.address&&!has(r.rtMiles)&&(OFF.mapsKey||'').trim()&&navigator.onLine){const a=r.address;try{const x=await driveMiles(a);if(!o.isConnected)return;read();if(r.address===a&&!has(r.rtMiles)){r.rtMiles=r2(x.miles*2);r.rtFor=a;draw()}}catch(err){}}return}
     if(t('[data-wmaps]')){read();if(!r.address){toast('Enter the address first');return}toast('Asking Google Maps…');const a=r.address;try{const x=await driveMiles(a);if(!o.isConnected)return;read();if(r.address!==a)return;r.rtMiles=r2(x.miles*2);r.rtFor=a;draw()}catch(err){toast(err.message)}return}
     if(t('[data-x]')){o.remove();res(false);return}
-    if(t('[data-del]')){if(!(await ask('Delete this work appointment? Its miles come out of the mileage log, and it also comes off Google Calendar.','Delete')))return;o.remove();await delO('jobs',r.id);dropEvents(rec);OS.soon(800);toast('Work appointment deleted');res(true)}});
+    if(t('[data-del]')){const L=later();let sc='one';if(L.length){sc=await workScope(`This appointment repeats. ${L.length} later date${L.length===1?' is':'s are'} on the calendar.`,'Delete only this one','Delete this and all later ones',true);if(!sc)return}
+      else if(!(await ask('Delete this work appointment? Its miles come out of the mileage log, and it also comes off Google Calendar.','Delete')))return;
+      o.remove();const gone=[rec,...(sc==='later'?L:[])],evOf=x=>[x.ev,...Object.values(x.evx||{})].filter(Boolean);UNDO.skip=true;
+      try{await workDrop(gone.slice(1),'me');await delO('jobs',r.id);if(gone.length>1&&OFF.dellog.length){OFF.dellog[OFF.dellog.length-1].title+=` and ${gone.length-1} later repeat${gone.length===2?'':'s'}`;await DB.put('settings',OFF)}}finally{UNDO.skip=false}
+      dropEvents(rec);OS.soon(800);res(true);
+      /* One Undo brings all of them back, and keeps their calendar events if those were not taken off yet */
+      UNDO.show(gone.length>1?`${gone.length} work appointments deleted`:'Work appointment deleted',async()=>{const ids=new Set(gone.flatMap(evOf).map(e=>e.id)),t=JSON.parse(localGet('oevdel')||'[]').filter(e=>!ids.has(e.id));localSet('oevdel',JSON.stringify(t));for(const x of gone)await BIN.restore('jobs/'+x.id);await rerender()})}});
   o.addEventListener('change',e=>{if(e.target.id==='wk_a'&&r.rtFor&&e.target.value.trim()!==r.rtFor){read();r.rtFor='';r.rtMiles='';q('#wk_m').value=''}
     /* A new start keeps the length */
-    if(e.target.id==='wk_s'&&e.target.value&&r.dur>0)q('#wk_t').value=localISO(jobEnd({...r,start:e.target.value})).slice(11,16);if(e.target.id==='wk_t')read()});
+    if(e.target.id==='wk_s'&&e.target.value&&r.dur>0)q('#wk_t').value=localISO(jobEnd({...r,start:e.target.value})).slice(11,16);if(e.target.id==='wk_t')read();if(e.target.id==='wk_d'){read();draw()}});
   let busy=false;o.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;try{read();if(!r.what){toast('Say what it is for. The mileage log needs a reason.');return}if(!(r.dur>0)){toast('The end time must be after the start');return}
-    const L=[...clashes({...r,status:'booked'},all),...tightGaps({...r,status:'booked'},all).map(gapText)];if(L.length&&!(await ask(L.join(' ')+' Save it anyway?','Save anyway',false)))return;
+    if(!r.insp&&OFF.inspectors.length){toast('Pick whose appointment it is. Each person has their own mileage log.');return}
+    if(r.rep&&r.repUntil&&r.repUntil<=r.date){toast('The repeat end date must be after the first date');return}
+    /* A changed date or repeat, for this and later ones, lays the later dates out again; other changes are copied onto them. Earlier dates never change. */
+    const LT=later(),repCh=!!rec&&((r.rep||'')!==(rec.rep||'')||(r.repUntil||'')!==(rec.repUntil||'')),dateCh=!!rec&&r.date!==rec.date,edit=['insp','start','dur','what','place','address','rtMiles','rtFor','notes'].filter(k=>rec&&String(r[k]??'')!==String(rec[k]??''));
+    let sc='one';if(LT.length&&repCh){if(!(await ask(r.rep?`This changes the repeat from here on. The ${LT.length} later date${LT.length===1?' is':'s are'} set up again to match. Earlier ones stay.`:`Stop repeating? The ${LT.length} later date${LT.length===1?' is':'s are'} removed. Earlier ones stay.`,r.rep?'Change':'Stop repeating',false)))return;sc='later'}
+    else if(LT.length&&(dateCh||edit.length)){sc=await workScope(`This appointment repeats. ${LT.length} later date${LT.length===1?' is':'s are'} on the calendar.`,'Change only this one','Change this and all later ones');if(!sc)return}
+    const remake=repCh||(sc==='later'&&dateCh)||(!rec&&!!r.rep),pool=remake?all.filter(x=>!LT.includes(x)):all;
+    const L=[...clashes({...r,status:'booked'},pool),...tightGaps({...r,status:'booked'},pool).map(gapText)];
+    {const chk=remake?workCopies({...r,series:'x',status:'booked'}):sc==='later'&&edit.some(k=>['insp','start','dur'].includes(k))?LT.map(x=>({...x,insp:r.insp,start:r.start,dur:r.dur})):[],bad=chk.filter(x=>clashes(x,pool).length);
+      if(bad.length)L.push(`${bad.length} of the repeats overlap${bad.length===1?'s':''} another booking or time off: ${bad.slice(0,5).map(x=>shortDay(x.date)).join('; ')}${bad.length>5?' and more':''}.`)}if(L.length&&!(await ask(L.join(' ')+' Save it anyway?','Save anyway',false)))return;
     if(r.address&&!has(r.rtMiles)&&(OFF.mapsKey||'').trim()&&navigator.onLine)try{await lookup()}catch(err){}
-    r.status='booked';r.calDirty=true;r.updatedAt=Date.now();o.remove();await putO('jobs',r);OS.soon(800);toast(has(r.rtMiles)?'Work appointment saved':'Saved. Add the miles when you know them.');res(true)}finally{busy=false}})})}
+    r.status='booked';r.calDirty=true;r.updatedAt=Date.now();o.remove();let n=0;
+    if(remake){await workDrop(LT,false);r.series=r.rep?'ws-'+uid():''}await putO('jobs',r);
+    if(remake){for(const x of workCopies(r)){await DB.put('jobs',x);n++}}
+    else if(sc==='later')for(const {id} of LT){const x=await DB.get('jobs',id);if(!x)continue;for(const k of [...edit,...(edit.includes('address')||edit.includes('rtMiles')?['address','rtMiles','rtFor']:[])])x[k]=r[k];x.calDirty=true;x.updatedAt=Date.now();await DB.put('jobs',x);n++}
+    OS.soon(800);toast(n?`Saved, with ${n} later date${n===1?'':'s'}`:has(r.rtMiles)?'Work appointment saved':'Saved. Add the miles when you know them.');res(true)}finally{busy=false}})})}
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
