@@ -230,3 +230,113 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-siml
     toast(`Made ${r.inspectionsOnDevice} inspections, ${r.photosOnDevice} photos, ${r.counts.jobs} jobs, ${r.clients} clients in ${r.seconds} s`)}
   catch(err){await ask('The fake data did not finish: '+(isFull(err)?'this device ran out of storage space.':(err&&err.message||err)),'OK',false)}
   S.view='home';S.stack=[];render()},true);
+
+/* ---------- TEST VERSION ONLY: Google for templates only (Jacob 2026-12-21) ----------
+   "I want the test version connected to Google only so it can merge templates. No client info on the live version."
+   - The test version's full Google sync (office sync, inspections, calendar, Drive backups and report PDFs) is switched off:
+     its Connect buttons explain why, and a connection made before this change is ended on start.
+   - TS signs in to the company Google account with drive.appdata only and touches just two kinds of file in the app folder the
+     live app uses: templates/<id> and the photos/<id> those templates show (header and reference pictures).
+     It never reads or writes clients, jobs, inspections, settings, deleted.json (so deletes and Start fresh never reach live).
+   - Both ways, automatic (Jacob chose this): see TS.sync for the rules. The live app picks up sent templates on its next sync.
+   Sync bases (stamp last got or sent, per template id) are kept in settings/_tsb on this device. */
+const BETA_GMSG='The test version connects to Google only to share templates with the live app. Use "Live templates (Google)" on the Templates screen.';
+try{OG.connect=async()=>{throw new Error(BETA_GMSG)};Sync.connect=async()=>{throw new Error(BETA_GMSG)};DBK.connect=async()=>{throw new Error(BETA_GMSG)}}catch(e){console.warn('test google lock',e)}
+function betaGoogleLock(){let n=0;try{if(localGet('ogon')==='1'){OG.off();n++}if(localGet('gsync')==='1'||localGet('isync')){Sync.off();localSet('isync','');n++}if(localGet('gbk')==='1'){DBK.off();n++}}catch(e){console.warn('test google lock',e)}return n}
+const TS={err:'',busy:null,last:0,lastRes:null,live:0,
+  SCOPE:'https://www.googleapis.com/auth/drive.appdata',
+  on:()=>localGet('tson')==='1',
+  acct:()=>localGet('tsacct')||'',
+  token(){try{const t=JSON.parse(localGet('tstok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
+  /* From a tap: Google's window. quiet=true renews without the account chooser (still needs a tap) */
+  async signIn(quiet){if(!Sync.cid())throw new Error('No Google Client ID in this app.');await Sync.loadGIS();const want=this.acct();
+    const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:this.SCOPE,...(want?{login_hint:want}:{}),
+      callback:x=>x&&x.access_token?res(x):rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed')),
+      error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
+      tc.requestAccessToken({prompt:quiet&&want?'':want?'select_account':'select_account consent'})});
+    localSet('tstok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));return r.access_token},
+  async connect(){const t=await this.signIn(false);let em='';
+    try{em=String(((await (await this.api('drive/v3/about?fields=user(emailAddress)')).json()).user||{}).emailAddress||'').toLowerCase()}catch(e){}
+    if(!this.acct()){if(!(await ask(`You signed in as ${em||'this Google account'}. Is this the company account the live app uses?\n\nOnly templates and their pictures are shared. Clients, jobs and inspections in the test version stay here.`,'Yes, connect',false))){this.off();return false}
+      localSet('tsacct',em)}
+    localSet('tson','1');this.err='';return true},
+  off(){try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('tstok','');localSet('tson','');localSet('tsacct','');this.last=0;this.lastRes=null},
+  async api(path,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in needed. Tap Check now.'),{auth:1});
+    const r=await gFetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
+    if(r.status===401){localSet('tstok','');throw Object.assign(new Error('Google sign-in needed. Tap Check now.'),{auth:1})}
+    if(!r.ok){let m='',why='';try{const er=(await r.json()).error||{};m=er.message||'';why=((er.errors||[])[0]||{}).reason||''}catch(e){}throw new Error(gPlain(r.status,m,why))}
+    return r},
+  async list(q){const out=[];let pt='';
+    do{const j=await (await this.api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)&q='+encodeURIComponent(q+' and trashed = false')+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
+      out.push(...(j.files||[]));pt=j.nextPageToken}while(pt);return out},
+  /* Live templates in Drive: name -> newest file */
+  async remote(){const m=new Map();for(const f of await this.list("name contains 'templates'")){if(!String(f.name).startsWith('templates/'))continue;const id=f.name.slice(10),u=+((f.appProperties||{}).u)||0,o=m.get(id);if(!o||u>o.u)m.set(id,{fid:f.id,u})}return m},
+  /* Which of these photo ids are in Drive: id -> {fid,u} (20 names per question) */
+  async photos(ids){const m=new Map();ids=[...ids];
+    for(let i=0;i<ids.length;i+=20){const q='('+ids.slice(i,i+20).map(x=>`name = 'photos/${String(x).replace(/'/g,"\\'")}'`).join(' or ')+')';
+      for(const f of await this.list(q))m.set(f.name.slice(7),{fid:f.id,u:+((f.appProperties||{}).u)||0})}return m},
+  async down(fid){return (await this.api('drive/v3/files/'+fid+'?alt=media')).blob()},
+  async up(name,blob,props,fid){const B='ts'+uid(),meta=fid?{appProperties:props}:{name,parents:['appDataFolder'],appProperties:props};
+    const body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: ${blob.type||'application/octet-stream'}\r\n\r\n`,blob,`\r\n--${B}--`]);
+    const j=await (await this.api('upload/drive/v3/files'+(fid?'/'+fid:'')+'?uploadType=multipart&fields=id',{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body})).json();return j.id},
+  async bases(){return ((await DB.get('settings','_tsb'))||{}).map||{}},
+  async setBases(m){await DB.put('settings',{id:'_tsb',map:m},true)},
+  /* Picture ids a template uses: header spots and anything under pid / photos */
+  pids(o,out=new Set(),k=''){if(typeof o==='string'){if((['hphoto','hpL','hpR','pid','cover','logo'].includes(k))&&o.length<80)out.add(o)}
+    else if(Array.isArray(o)){for(const v of o)this.pids(v,out,k==='photos'?'pid':k)}else if(o&&typeof o==='object')for(const [kk,v] of Object.entries(o))this.pids(v,out,kk);return out},
+  mine:async()=>(await DB.all('templates')).filter(t=>t&&t.id&&!String(t.id).startsWith('_')&&!t.deleted),
+  /* Bring one live template (and its pictures) into the test version */
+  async getOne(id,r,B){const rec=JSON.parse(await (await this.down(r.fid)).text());if(!rec||!Array.isArray(rec.sections))throw new Error('A live template could not be read.');
+    rec.id=id;rec._u=r.u;delete rec._base;
+    const want=[...this.pids(rec)].filter(Boolean),have=new Set(((await DB.run('photos','readonly',o=>o.getAllKeys()))||[]).map(String)),need=want.filter(p=>!have.has(p));
+    if(need.length){const P=await this.photos(need);for(const [pid,f] of P){const b=await this.down(f.fid);if(b&&b.size)await DB.put('photos',{id:pid,blob:b.type&&b.type.startsWith('image/')?b:new Blob([b],{type:'image/jpeg'}),ref:true,_u:f.u},true)}}
+    await DB.put('templates',rec,true);B[id]=r.u},
+  /* Send one test template (and pictures the live app doesn't have yet) */
+  async putOne(t,r,B,have){const pids=[...this.pids(t)].filter(p=>have.has(p));let ph=0;
+    if(pids.length){const P=await this.photos(pids);for(const pid of pids){if(P.has(pid))continue;const p=await DB.get('photos',pid);if(!p||!p.blob)continue;await this.up('photos/'+pid,p.blob,{u:String(p._u||Date.now()),insp:'',ref:'1'});ph++}}
+    const u=t._u&&t._u>(r?r.u:0)?t._u:Date.now();if(t._u!==u){t._u=u;await DB.put('templates',t,true)}
+    await this.up('templates/'+t.id,new Blob([JSON.stringify({...t,_u:u,_base:undefined})],{type:'application/json'}),{u:String(u)},r&&r.fid);B[t.id]=u;return ph},
+  /* Both ways, automatic (Jacob 2026-12-21: "fully automatic both ways").
+     - changed only in live: comes in. Changed only in test: goes to live. Changed in both: the later change wins.
+     - First time a template is seen on both sides (no sync base yet): the live copy wins, so stale test copies never overwrite real ones.
+     - Only in test: sent, except built-in templates (ids tpl-...) the live app doesn't have yet; those reach live with the app itself on "go live".
+     - Deletes are never passed either way. */
+  async sync(){if(this.busy)return this.busy;
+    return this.busy=(async()=>{const res={got:0,sent:0,ph:0};try{if(!this.on()||!this.token()||!navigator.onLine)return res;
+      const R=await this.remote(),B=await this.bases(),mine=await this.mine(),have=new Set(((await DB.run('photos','readonly',o=>o.getAllKeys()))||[]).map(String));
+      for(const [id,r] of R){const t=mine.find(x=>x.id===id),b=B[id];
+        if(!t){if(b===undefined){await this.getOne(id,r,B);res.got++}continue}   /* deleted in test after a sync: left alone */
+        const lu=t._u||1;if(lu===r.u){B[id]=r.u;continue}
+        if(b===undefined){await this.getOne(id,r,B);res.got++;continue}
+        const here=lu!==b,there=r.u!==b;
+        if(here&&(!there||lu>r.u)){res.ph+=await this.putOne(t,r,B,have);res.sent++}
+        else if(there){await this.getOne(id,r,B);res.got++}}
+      for(const t of mine){if(R.has(t.id)||B[t.id]!==undefined||/^tpl-/.test(t.id))continue;res.ph+=await this.putOne(t,null,B,have);res.sent++}
+      await this.setBases(B);this.live=R.size+mine.filter(t=>!R.has(t.id)&&B[t.id]!==undefined).length;this.last=Date.now();this.err='';
+      if(res.got||res.sent)this.lastRes={...res,t:Date.now()};return res}
+      catch(e){this.err=e.message||String(e);return res}finally{this.busy=null}})()},
+  /* Runs by itself every minute and a few seconds after a template is saved, while signed in */
+  async auto(){if(!this.on()||!this.token())return;const r=await this.sync();
+    if(r.got){toast(`${r.got} template${r.got===1?'':'s'} updated from the live app`)}if((r.got||r.sent)&&S.view==='templates'&&!document.querySelector('.overlay'))render()},
+  soon(){clearTimeout(this.tm);this.tm=setTimeout(()=>this.auto(),5000)}
+};
+setInterval(()=>TS.auto(),60e3);
+/* A template saved in test goes to live a few seconds later */
+try{const _put=DB.put.bind(DB);DB.put=async function(s,v,keep){const r=await _put(s,v,keep);if(s==='templates'&&!keep&&TS.on())TS.soon();return r}}catch(e){}
+/* The 1-hour Google pass ran out: the next tap renews it quietly (at most every 90 s) */
+document.addEventListener('click',e=>{if(!TS.on()||TS.token()||!navigator.onLine||EMBEDDED||e.target.closest('[data-ts]'))return;if(Date.now()-(TS.rn||0)<90e3)return;TS.rn=Date.now();
+  TS.signIn(true).then(()=>TS.auto()).catch(err=>{TS.err='Google sign-in needed. Tap Sync now.'})},true);
+async function tsCard(){const C=s=>`<div class="card" style="border-color:#b3261e"><b>Live templates (Google)</b>${s}</div>`;
+  if(!TS.on())return C(`<div class="muted">Connect the test version to the company Google account for templates only. Template changes then go both ways by themselves: what you change here reaches the live app, and live changes come here. Clients, jobs, inspections, the calendar and deletes are never shared.</div><button class="btn primary" data-ts="connect">Connect for templates only</button>`);
+  if(Date.now()-TS.last>60e3)setTimeout(()=>TS.auto(),300);const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),L=TS.lastRes;
+  return C(`<div class="muted">Connected${TS.acct()?' as '+esc(TS.acct()):''} · templates and their pictures only, both ways, automatic.</div>
+   ${TS.err?`<div style="color:#b3261e">${esc(TS.err)}</div>`:TS.last?`<div>&#10003; Templates in step with the live app · checked ${tm(TS.last)}</div>`:`<div class="muted">Not checked yet.</div>`}
+   ${L?`<div class="muted">Last change ${tm(L.t)}: ${[L.sent?`${L.sent} sent to live`:'',L.got?`${L.got} came from live`:''].filter(Boolean).join(', ')}.</div>`:''}
+   <div class="row"><button class="btn grow primary" data-ts="check">Sync now</button><button class="btn grow" data-ts="off">Disconnect</button></div>`)}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ts]');if(!b)return;e.stopPropagation();const a=b.dataset.ts;
+  const say=r=>TS.err||([r.sent?`${r.sent} sent to the live app`:'',r.got?`${r.got} came from the live app`:''].filter(Boolean).join(', ')||'Templates already match the live app');
+  try{if(a==='connect'){if(!(await TS.connect()))return;const r=await BUSY.wrap('Syncing templates with the live app…',()=>TS.sync());toast('Connected. '+say(r))}
+    else if(a==='check'){if(!TS.token())await TS.signIn(true);const r=await BUSY.wrap('Syncing templates…',()=>TS.sync());toast(say(r))}
+    else if(a==='off'){if(!(await ask('Disconnect the test version from Google? Templates already here stay.','Disconnect',false)))return;TS.off();toast('Disconnected')}}
+  catch(err){toast(err.message||String(err))}
+  if(S.view==='templates')render()},true);
