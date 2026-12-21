@@ -302,7 +302,7 @@ const EDPAL=['#1f5fa8','#2e7d4f','#c55a11','#6a3fa0','#00796b','#b3261e','#9c650
 const edMode=()=>localGet('edcol')||'rainbow',edOne=()=>localGet('edcolc')||'#1f5fa8';
 const edColCard=()=>`<div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow" style="font-size:14px">Section colors</b><div class="seg">${[['rainbow','Rainbow'],['one','One color'],['plain','Plain']].map(([v,l])=>`<button type="button" class="${edMode()===v?'on':''}" data-a="edcol" data-v="${v}">${l}</button>`).join('')}</div>${edMode()==='one'?`<label class="sw palplus" aria-label="Pick the section color" style="background:${edOne()}"><input type="color" data-edcolc value="${edOne()}"></label>`:''}</div><div class="muted" style="font-size:12.5px">How sections look in the inspection screens and template editor on this device. The report is not changed.</div></div>`;
 /* Colored card headings (Jacob 2026-12-08, option A): on the job screen each card's title sits on a color bar, colors follow Section colors (rainbow / one / plain). */
-const CBAR_VIEWS=new Set(['job','home']);
+const CBAR_VIEWS=new Set(['job','home','npma']);
 function colorCards(root){if(!CBAR_VIEWS.has(S.view))return;const m=(root||$app).querySelector('main')||root;if(!m)return;let i=0;
   if(S.view==='home'){for(const g of m.querySelectorAll('section.hgrp'))g.style.setProperty('--cc',edCol(i++));return}
   for(const c of m.querySelectorAll(':scope > .card, :scope > details.card')){const f=c.firstElementChild;if(!f)continue;

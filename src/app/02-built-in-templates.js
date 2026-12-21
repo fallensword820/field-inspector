@@ -354,8 +354,7 @@ function makeWdiTemplate(){const C=(t,o={})=>({t,...o}),R={color:'red'},it=(name
     design:{coverOn:false,ovOn:true,ovTitle:'Wood Destroying Insect Inspection',ovIntro:false,ovProp:true,ovRate:false,summary:false,newPage:false,unrated:false},
     sections:[
      {id:uid(),name:'General Information',items:[
-       it('Structure(s) inspected','struct',{mats:['House','Attached garage','Detached garage','Shed','Barn','Pole building','Deck','Porch'],matName:'Structures',
-         comments:[C('House and attached garage.'),C('House only.'),C('House and detached garage.'),C('The structures inspected were chosen by the person who ordered this inspection.')]})]},
+       it('Structure(s) inspected','struct',{mats:['House','Garage','Detached Garage','Shed'],matName:'Structures',comments:[]})]},
      {id:uid(),name:'Inspection Findings',items:[
        it('A. No visible evidence','A',{comments:[C('No visible evidence of wood destroying insects was observed.',{def:false})]}),
        it('B1. Live insects','B1',{mats:[...WDI_PESTS],matName:'Insect',mrows:where(),comments:[

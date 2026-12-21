@@ -429,7 +429,7 @@ const NP={
   insName:insp=>String((insp.info||{}).inspector||REP.inspectorName||'').split(/,| and | & /)[0].trim(),
   auto(insp){const inf=insp.info||{},v={},all=k=>NP.items(insp,k),has=it=>NP.said(it).length||anyMat(it);
     v.date=fmtDate(inf.date)||'';v.address=[inf.address,inf.city].filter(Boolean).join(', ');
-    v.struct=all('struct').map(it=>NP.said(it).join(' ')||(it.mat||[]).join(' / ')).filter(Boolean).join(' ');
+    v.struct=all('struct').map(it=>NP.said(it).join(' ')||(it.mat||[]).join(', ')).filter(Boolean).join(' ');
     for(const b of ['B1','B2','B3']){const L=all(b).filter(has);v[b]=L.map(NP.finding).filter(Boolean).join(' ');v[b+'c']=!!L.length}
     v.B=v.B1c||v.B2c||v.B3c;v.A=!v.B;
     const r1=all('R1').filter(has);v.R1=r1.map(it=>[(it.mat||[]).join(', '),...NP.said(it)].filter(Boolean).map(NP.sent).join(' ')).join(' ');v.R1c=!!r1.length;
@@ -503,17 +503,25 @@ const NP={
     const blob=makeZip(parts.map(x=>({name:x.name,data:x.data})));
     await saveBlob(`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} NPMA-33.docx`,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')},
 };
+/* Jacob 2026-12-21: tap buttons for Structure(s) inspected (House, Garage, Detached Garage, Shed…); the list is the company's (REP.npma.structs), add/delete */
+const NP_ST0=['House','Garage','Detached Garage','Shed'];
+const npStructs=()=>{const C=NP.cfg();return Array.isArray(C.structs)?C.structs:NP_ST0};
+const npStSplit=v=>String(v||'').split(/\s*[,\/]\s*/).map(x=>x.trim()).filter(Boolean);
+function npStructChips(val){const on=new Set(npStSplit(val).map(x=>x.toLowerCase())),ed=S.npStEdit;
+  return `<div class="qchips npst" role="group" aria-label="Structures inspected">${npStructs().map((o,k)=>`<button type="button" class="qchip${!ed&&on.has(o.toLowerCase())?' on':''}" data-npa="${ed?'stdel':'st'}" data-ix="${k}" aria-pressed="${!ed&&on.has(o.toLowerCase())}">${esc(o)}${ed?' &times;':''}</button>`).join('')}
+    <button type="button" class="qchip add" data-npa="stadd" aria-label="Add a structure">+</button><button type="button" class="qchip add" data-npa="stedit">${ed?'Done':'Edit'}</button></div>
+    ${S.npStAdd?`<div class="row" style="gap:6px"><input type="text" id="npstnew" class="grow" placeholder="Pole barn" aria-label="New structure"><button type="button" class="btn small primary" data-npa="stsave">Add</button><button type="button" class="btn small" data-npa="stcancel">Cancel</button></div>`:''}`}
 async function vNpma(){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=NP.insName(i),F=NP.formOf(i),di=await NP.docInfo(F);
   const field=K=>{const ch=o[K.k]!==undefined,val=v[K.k];
     if(K.chk)return `<label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="${K.k}" ${val?'checked':''}> <span class="grow">${esc(K.l)}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}</label>`;
     return `<label class="f npk">${esc(K.l)}${ch?` <button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}
-      <textarea data-npv="${K.k}" rows="${K.big?3:1}" placeholder="Blank">${esc(val||'')}</textarea></label>`};
+      <textarea data-npv="${K.k}" rows="${K.big?3:1}" placeholder="Blank">${esc(val||'')}</textarea></label>${K.k==='struct'?npStructChips(val):''}`};
   const others=Object.values(C.forms).filter(f=>f!==F).map(f=>f.who);
   const pick=`<input type="file" id="npfile" data-npfile accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>`;
   const secs=Object.keys(NP.SECT).map(s=>`<div class="card"><b>${NP.SECT[s]}</b>${s==='I'?'<div class="muted">The rest of Section I (company, business license, your name, license and signature) prints exactly as it is in your Word file.</div>':''}${NP.KEYS.filter(K=>K.s===s).map(field).join('')}</div>`).join('');
-  return topbar('NPMA-33 form',i.info.address||'')+`<main>
+  return topbar('NPMA-33 form',i.info.address||'')+`<main class="npmain">
    ${!nm?`<div class="banner">Put the inspector's name on this inspection (Property &amp; client) first. Each inspector's own NPMA-33 is used.</div>`
-    :F?`<div class="card"><div class="row" style="gap:8px;align-items:center"><span class="grow">&#128196; <b>${esc(F.who)}'s form:</b> ${esc(F.name)}<br><span class="muted">${di&&di.line?esc(di.line)+' · ':''}loaded ${esc(new Date(F.at).toLocaleDateString())}</span></span>
+    :F?`<div class="card"><b>&#128196; ${esc(F.who)}'s NPMA-33 form</b><div class="row" style="gap:8px;align-items:center"><span class="grow">${esc(F.name)}<br><span class="muted">${di&&di.line?esc(di.line)+' · ':''}loaded ${esc(new Date(F.at).toLocaleDateString())}</span></span>
       <label class="btn small" for="npfile">Replace</label></div>${pick}
       <button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button><div class="muted">Opens in Word like your report: proofread it, then File &gt; Save As &gt; PDF.</div></div>`
     :`<div class="card"><b>Load ${esc(nm)}'s NPMA-33 Word file</b><div class="muted">Each inspector loads their own copy, with their own name, license and signature. Section I stays exactly as it is in the file; the app fills in only the date, property address and structures there, plus Sections II to V. Load it once; it goes to the other devices.</div>
@@ -524,7 +532,17 @@ async function vNpma(){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=
    ${F?'<button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button>':''}</main>`}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');if(!b)return;const a=b.dataset.npa,i=S.insp;if(!i)return;
   if(a==='make'){await saveInsp();try{await NP.make(i)}catch(err){console.error(err);toast('Could not make the form: '+err.message)}return}
-  if(a==='reset'){if(i.npma)delete i.npma[b.dataset.k];await saveInsp();rerender();return}});
+  if(a==='reset'){if(i.npma)delete i.npma[b.dataset.k];await saveInsp();rerender();return}
+  const C=NP.cfg(),L=[...npStructs()];
+  if(a==='st'){const o=L[+b.dataset.ix],cur=npStSplit(NP.vals(i).v.struct),has=cur.some(x=>x.toLowerCase()===o.toLowerCase());
+    let nx=has?cur.filter(x=>x.toLowerCase()!==o.toLowerCase()):[...cur,o];const ord=x=>{const k=L.findIndex(y=>y.toLowerCase()===x.toLowerCase());return k<0?99:k};nx.sort((x,y)=>ord(x)-ord(y));
+    const val=nx.join(', ');i.npma=i.npma||{};if(val===(NP.auto(i).struct||''))delete i.npma.struct;else i.npma.struct=val;await saveInsp();rerender();return}
+  if(a==='stedit'){S.npStEdit=!S.npStEdit;S.npStAdd=0;rerender();return}
+  if(a==='stadd'){S.npStAdd=1;S.npStEdit=0;await rerender();document.getElementById('npstnew')?.focus();return}
+  if(a==='stcancel'){S.npStAdd=0;rerender();return}
+  if(a==='stsave'){const t=(document.getElementById('npstnew')?.value||'').trim();if(t&&!L.some(x=>x.toLowerCase()===t.toLowerCase())){L.push(t);C.structs=L;await saveRepNow()}S.npStAdd=0;rerender();return}
+  if(a==='stdel'){const o=L[+b.dataset.ix];if(!(await ask(`Remove "${o}" from the buttons? Forms already made are not changed.`,'Remove')))return;L.splice(+b.dataset.ix,1);C.structs=L;await saveRepNow();rerender();return}});
+$app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='npstnew'){e.preventDefault();document.querySelector('[data-npa="stsave"]')?.click()}});
 $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.npfile!==undefined){const fl=t.files[0];t.value='';if(fl)await NP.load(fl,NP.insName(S.insp));return}
   if(t.dataset.npv!==undefined&&t.type==='checkbox'){const i=S.insp;i.npma=i.npma||{};const k=t.dataset.npv,a=NP.auto(i)[k];if(!!t.checked===!!a)delete i.npma[k];else i.npma[k]=t.checked;await saveInsp();rerender()}});
