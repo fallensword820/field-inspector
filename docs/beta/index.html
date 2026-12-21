@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 1:44 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 6:17 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -80,7 +80,7 @@ main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16p
 .npcmb{font:inherit;font-size:14px;text-align:left;line-height:1.35;padding:9px 12px;min-height:44px;border-radius:10px;border:1px dashed color-mix(in srgb,var(--cc) 55%,var(--line));background:var(--surface);color:var(--ink);cursor:pointer}
 .npce{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
 .npcer{display:flex;flex-direction:column;gap:4px}.npcer textarea{width:100%;font-size:15px;padding:8px;min-height:0;border-style:dashed;field-sizing:content}
-.npceb{display:flex;gap:6px;justify-content:flex-end}.npceb .mini{position:static;width:48px;height:36px}
+.npceb{display:flex;gap:6px;justify-content:flex-end}.npceb .mini{position:relative;width:48px;height:36px}
 .npebox{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
 .npcmb.on{border-style:solid;border-color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,var(--surface));font-weight:600}
 .npmain .npst .qchip.on{background:var(--cc);border-color:var(--cc);color:#fff}
@@ -1274,8 +1274,9 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   w:0,
   async put(s,v,keep){this.w=Date.now();if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
-    if(!keep&&!String(v.id).startsWith('_')){v._u=Date.now();v._by=byTag();Sync.soon();Sync.countSoon()}
+    if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=Date.now();/* OM.save stamps those itself: it needs the version this copy was read at */v._by=byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
+    if(!keep&&OM.S.has(s))try{const r=await OM.save(s,v);SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}
     /* A failed save is never silent: a red bar says so (SAVEERR) */
     try{const r=s==='photos'?await PHM.put(v):s==='inspections'?await IH.put(await LIB.strip(v)):await this.run(s,'readwrite',o=>o.put(s==='settings'?LIB.stripSet(v):v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
   /* Deletes leave a tombstone so the delete reaches your other devices.
@@ -1674,9 +1675,12 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   /* The copy both devices agree on, kept so a later clash can be merged piece by piece */
   async snap(id,rec){const d={...rec};for(const k of ['_u','_base','updatedAt'])delete d[k];await DB.put('settings',{id:'_ib-'+id,d},true)},
   /* Both devices changed this inspection: keep the other device's version as a separate copy, then send ours */
+  /* The open inspection is about to be replaced by a synced copy: remember the copy it came from, so whatever is typed before the
+     screen switches over is combined with the new copy instead of lost (Jacob 2026-12-21; used by saveInsp) */
+  openBase:null,keepOpen(id,cur){const i=S.insp;if(!i||i.id!==id||!cur)return;const o=this.openBase;if(o&&o.id===id&&i._u!==cur._u)return;this.openBase={id,rec:cur}},
   async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid,rf.h)).text());
     if(S.insp&&S.insp.id===id)await saveInsp();
-    const cur=await DB.get('inspections',id),snap=await DB.get('settings','_ib-'+id);
+    const cur=await DB.get('inspections',id);this.keepOpen(id,cur);const snap=await DB.get('settings','_ib-'+id);
     if(cur&&snap&&snap.d){const {res,flags}=merge3(snap.d,cur,{...rec,_u:rf.u},this.stamp(cur)>rf.u);
       res.id=id;if(flags.length&&rec._by)res.mergeFrom=rec._by;res.mergeFlags=[...(res.mergeFlags||[]),...flags];if(!res.mergeFlags.length)delete res.mergeFlags;res._base=rf.u;res.updatedAt=Date.now();
       await DB.put('inspections',res);this.merged=(this.merged||0)+1;this.flagged=(this.flagged||0)+flags.length;
@@ -1692,6 +1696,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     else{let t='';try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
       if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');rec._u=rf.u}
     if(s==='settings'&&id==='report'&&RNS.joinLog(cur,rec))RNS.logDirty=true;
+    if(s==='inspections')this.keepOpen(id,cur);
     rec._base=rf.u;await DB.put(s,rec,true);BADF.clear(s+'/'+id);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
     if(!navigator.onLine){await this.countWaiting();this.show();return}
@@ -1763,7 +1768,9 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async apply(){
     if(this.changed.has('settings')){try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs);if(RNS.logDirty){RNS.logDirty=false;saveRepSoon()}}catch(e){}try{const pl=await DB.get('settings','palette');if(pl)for(const k of ['text','hl','bg'])if(Array.isArray(pl[k]))PAL[k]=pl[k]}catch(e){}}
     if(this.gone){this.gone=false;S.insp=null;S.stack=[];S.view='home';render();toast('This inspection was deleted on your other device');return}
-    if(this.pending){S.insp=this.pending;this.pending=null}
+    /* a box is open on top of the inspection: switch to the synced copy once it is closed */
+    if(this.pending&&S.insp&&S.insp.id===this.pending.id&&document.querySelector('.overlay')){clearTimeout(this._ap);this._ap=setTimeout(()=>this.apply(),1500);return}
+    if(this.pending){const p=this.pending;this.pending=null;if(S.insp&&S.insp.id===p.id){await saveInsp();if(S.insp&&S.insp.id===p.id&&this.openBase){this.openBase=null;S.insp=p}}}
     const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     if(!busy&&!['tpl','design','repset','rcptset'].includes(S.view))render()}
 };
@@ -1815,6 +1822,69 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
     return out}
   return {res:obj(base||{},mine,theirs,{top:true}),flags}}
 /* MERGE END */
+/* ---------- Office records changed in two places (Jacob 2026-12-21) ----------
+   Jobs, quotes, clients, agents and expenses used to be replaced whole by the newest save, so a payment typed on the phone
+   disappeared when the PC moved the job's time. Now the two changes are combined with merge3, like inspections:
+   - between devices: _b is the copy both devices last agreed on, kept in the record only while this device has changes to combine.
+     _h lists the versions a record was built from, so a newer copy that already contains ours is simply taken. _s = the version sent.
+   - on one device: a screen or a calendar push that saves an older copy (its _u is not the stored one) is combined with what was
+     stored meanwhile. old keeps the replaced versions of this session for that.
+   _b and _s never leave the device. Things that belong together (a payment, date and time, who the client is) move as one. */
+const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new Map(),
+  keepOld(s,r){const k=s+'/'+r.id+'/'+r._u;this.old.delete(k);this.old.set(k,r);while(this.old.size>60)this.old.delete(this.old.keys().next().value)},
+  strip(r){const x={...r};delete x._b;delete x._s;return x},
+  core(r){const x={...r};for(const k of ['_b','_s','_h','_u'])delete x[k];return x},
+  into(v,r){for(const k of Object.keys(v))if(!(k in r))delete v[k];return Object.assign(v,r)},
+  GROUPS:[['date','start'],['insp','insps'],['miles','mins','milesFor'],['status','void','cxSelf'],['agree'],['agreeDoc'],['esign'],['ev'],['evx'],['access']],
+  /* b = the copy both started from, m = this copy, t = the other copy. later: m was saved last */
+  merge(b,m,t,later){b=this.core(b||{});m=this.core(m);t=this.core(t);const out=merge3(b,m,t,later).res;
+    const take=(ks,x)=>{for(const k of ks){if(x[k]===undefined)delete out[k];else out[k]=x[k]}},sub=(x,ks)=>ks.map(k=>x[k]??null);
+    const side=(B,M,T)=>meq(M,T)||meq(B,T)?m:meq(B,M)?t:null;
+    for(const ks of this.GROUPS){let x=side(sub(b,ks),sub(m,ks),sub(t,ks));
+      if(!x){x=later?m:t;if(ks[0]==='agree'||ks[0]==='agreeDoc')x=x[ks[0]]?x:x===m?t:m}take(ks,x)}
+    /* a different person was picked: take that person whole, not half of each */
+    for(const [k,id] of [['client','clientId'],['realtor','realtorId']]){const nm=x=>[((x[k]||{}).name||'').trim(),x[id]||''];if(!meq(nm(m),nm(b))||!meq(nm(t),nm(b)))take([k,id],side(nm(b),nm(m),nm(t))||(later?m:t));if(meq(nm(m),nm(t))&&isObj(m[k])&&isObj(t[k]))out[k]=merge3(b[k]||{},m[k],t[k],later).res}
+    /* lists that hold the same id twice can't be matched entry by entry */
+    for(const k of ['services','discounts','bills'])if([m,t].some(x=>Array.isArray(x[k])&&new Set(x[k].map(y=>y&&y.id)).size<x[k].length))take([k],side(b[k]??null,m[k]??null,t[k]??null)||(later?m:t));
+    if(out.pay||m.pay||t.pay)out.pay=this.pay(b.pay,m.pay,t.pay,later);
+    if(Array.isArray(out.bills)){const by=x=>new Map((Array.isArray(x.bills)?x.bills:[]).map(y=>[y.id,y])),B=by(b),M=by(m),T=by(t);
+      out.bills=out.bills.map(x=>M.has(x.id)&&T.has(x.id)?{...x,pay:this.pay((B.get(x.id)||{}).pay,M.get(x.id).pay,T.get(x.id).pay,later)}:x)}
+    if(m.log||t.log){const L=new Map();for(const x of [...(t.log||[]),...(m.log||[])])L.set(x.t+JSON.stringify(x.w),x);out.log=[...L.values()].sort((x,y)=>x.t-y.t).slice(-100)}
+    if(m.esignX||t.esignX){const by=x=>new Map((x.esignX||[]).map(y=>[y.token,y])),B=by(b),M=by(m),T=by(t),L=[];
+      for(const k of new Set([...T.keys(),...M.keys()])){const x=M.get(k),y=T.get(k);if(x&&y)L.push(meq(x,y)||meq(B.get(k),y)?x:meq(B.get(k),x)?y:x.agree?x:y.agree?y:later?x:y);else if(!B.has(k)||!meq(B.get(k),x||y))L.push(x||y)}
+      if(L.length)out.esignX=L;else delete out.esignX}
+    if(m.calDirty||t.calDirty)out.calDirty=true;
+    if(out.kind==='quote')out.total=jobTotal(out);
+    return out},
+  /* the first payment (status, method, amount, date, note) is one thing; further payments and refunds are combined one by one */
+  pay(b,m,t,later){b=b||{};m=m||{};t=t||{};const c=x=>{const {more,...r}=x;return r},B=c(b),M=c(m),T=c(t);
+    const has0=x=>!!x.status&&x.status!=='unpaid';
+    const p=meq(M,T)||meq(B,T)?M:meq(B,M)?T:has0(M)!==has0(T)&&!has0(B)?(has0(M)?M:T):later?M:T;
+    const more=merge3({more:b.more||[]},{more:m.more||[]},{more:t.more||[]},later).res.more;return {...p,...(more&&more.length?{more}:{})}},
+  /* read, combine and write in one step, so nothing can slip in between */
+  tx(s,id,fn){return new Promise((res,rej)=>{let out;const t=DB.db.transaction(s,'readwrite'),o=t.objectStore(s),g=o.get(id);
+    g.onsuccess=()=>{try{out=fn(g.result);if(out&&out!==g.result)o.put(out)}catch(e){rej(e);t.abort()}};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  /* v was read at v._u, but something newer is stored now: bring that in */
+  fresh(s,v,old){if(!old||!v._u||v._u===old._u)return false;const b=this.old.get(s+'/'+v.id+'/'+v._u);if(!b)return false;
+    this.into(v,{...this.merge(b,v,old,true),_u:old._u});return true},
+  save(s,v){return this.tx(s,v.id,old=>{const by=v._by;this.fresh(s,v,old);for(const k of ['_b','_h','_s'])delete v[k];v._by=by;v._u=Date.now();
+    if(old){v._u=Math.max(v._u,(old._u||0)+1);this.keepOld(s,old);const unsent=old._b&&old._s!==old._u;
+      v._h=unsent?old._h||[]:[...(old._h||[]),old._u||1].slice(-20);if(OG.on())v._b=unsent?old._b:this.strip(old);else if(old._b){v._b=old._b;v._s=old._s}}
+    return v})},
+  /* A copy from Drive. had: this device held the record when the sync began (gone now = deleted here meanwhile). Returns what is stored after. */
+  pull(s,rec,had){let ch=false;rec=this.strip(rec);return this.tx(s,rec.id,cur=>{const ru=rec._u||1;
+      if(!cur){if(had)return undefined;ch=true;return rec}const cu=cur._u||0;
+      if(cu===ru||(cur._h||[]).includes(ru))return cur;
+      const take=()=>{ch=true;this.keepOld(s,cur);return rec};
+      if((rec._h||[]).includes(cu))return take();
+      if(!cur._b)return cu>=ru?cur:take();
+      if(cur._b._u===ru)return cur;
+      const m=this.merge(cur._b,cur,rec,cu>ru);if(meq(this.core(rec),m))return take();
+      ch=true;this.keepOld(s,cur);return {...m,_u:Math.max(Date.now(),cu+1,ru+1),_h:[...new Set([...(cur._h||[]),...(rec._h||[]),cu,ru])].sort((a,b)=>a-b).slice(-20),_b:rec}}).then(r=>({r,ch}))},
+  /* after a bundle went up: remember which version of each record was sent */
+  async sent(s,L){for(const x of L)if(x._b)await this.tx(s,x.id,cur=>{if(!cur||!cur._b)return cur;if(cur._u===x._u)return {...cur,_s:cur._u};
+      return cur._s===x._u?cur:{...cur,_b:this.strip(x),_h:[...(cur._h||[]),x._u].slice(-20),_s:undefined}})}
+};
 /* ---------- Space on this device (fix 5): finished inspections can live in Google Drive only, and come back when opened ---------- */
 const ARCH={
   async map(){return ((await DB.get('settings','_archived'))||{}).map||{}},
@@ -1957,7 +2027,11 @@ let saveTimer=null;
 function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp))return;const cur=await DB.get('inspections',S.insp.id);if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp))return;const me=S.insp,cur=await DB.get('inspections',me.id);if(S.insp!==me)return;
+  /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
+  {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
+    if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}}}
+  if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();
   try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
   try{RNS.log(S.insp)}catch(e){}
   UNDO.saved()}
@@ -2000,7 +2074,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.674 test","t":1797878694745};
+const APP_BUILD={"v":"1.678 test","t":1797895048718};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -3531,8 +3605,11 @@ const jobGross=j=>jobSub(j)+jobTravel(j)+jobAgeFee(j)+jobSizeFee(j);
 const DSC_TERM=/termite|wdi|wdo|wood.?destroy/i;
 const dscSvcs=(j,d)=>(j.services||[]).filter(x=>d.on==='termite'?DSC_TERM.test(x.name||''):x.id===d.on);
 const dscBase=(j,d)=>d.on==='job'||!d.on?jobGross(j):dscSvcs(j,d).reduce((t,x)=>t+lnTot(j,j.services.indexOf(x)),0);
-const dscAmt=(j,d)=>{const b=dscBase(j,d),v=+d.value||0;return Math.round(Math.max(0,Math.min(b,d.kind==='pct'?b*v/100:v))*100)/100};
-const jobDisc=j=>(j.discounts||[]).reduce((t,d)=>t+dscAmt(j,d),0);
+/* Discounts together never take off more than there is: each one only gets what the ones before it left, on its service and on the job (Jacob 2026-12-21) */
+function dscAmts(j){let left=Math.max(0,r2(jobGross(j)));const by=new Map();return (j.discounts||[]).map(d=>{const b=dscBase(j,d),v=+d.value||0,k=d.on||'job',l=by.has(k)?by.get(k):b;
+  const a=r2(Math.max(0,Math.min(l,left,d.kind==='pct'?b*v/100:v)));by.set(k,l-a);left=r2(left-a);return a})}
+const dscAmt=(j,d)=>{const i=(j.discounts||[]).indexOf(d);return i<0?0:dscAmts(j)[i]};
+const jobDisc=j=>r2(dscAmts(j).reduce((t,a)=>t+a,0));
 const dscOnLbl=on=>on==='job'||!on?'whole job':on==='termite'?'termite inspection':((OFF.services.find(x=>x.id===on)||{}).name||'a removed service');
 const dscVal=d=>d.kind==='pct'?(+d.value||0)+'%':money(d.value);
 const dscName=d=>(d.name||'Discount');
@@ -3640,7 +3717,7 @@ function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
     ${PERMS.map(([p,l])=>`<tr><td>${esc(l)}</td>${ROLES.map(([r])=>`<td><input type="checkbox" data-rperm="${r}.${p}" ${rolePerms(r)[p]?'checked':''} ${r==='manager'||!edit?'disabled':''} aria-label="${esc(roleLbl(r)+': '+l)}" style="width:auto"></td>`).join('')}</tr>`).join('')}
     </tbody></table></div><div class="muted">Manager always has everything, so nobody gets locked out.</div>${edit?'<button class="btn" data-a="o-roledef">Back to the suggested roles</button>':''}</details></div>`}
 /* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
-async function putO(s,r){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(s==='jobs')try{jLog(await DB.get('jobs',r.id),r,WHO())}catch(e){}await DB.put(s,r);OS.soon()}
+async function putO(s,r){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs')jLog(o,r,WHO())}catch(e){console.warn('combine',e)}await DB.put(s,r);OS.soon()}
 async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
   await OS.tomb(s,id);await DB.del(s,id,true,'me');OS.soon()}
 /* Who is using this device: office staff ("This is me" under Office staff) or an inspector ("This is me" under Inspectors) */
@@ -3835,7 +3912,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
       for(const id of ids){const key=s+'/'+id,rf=R.get('o/'+key),ru=rf?rf.u:undefined,dt=T[key];
         if(B){if(!rf)continue;legacy.push(rf.fid);if(dt&&dt>=ru)continue;
           jobs.push(async()=>{const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad('o/'+key,'damaged or cut off')}
-            if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');if(FRESH.dead(T,s,id,ru,rec))return;rec._u=ru;await DB.put(s,rec,true);this.changed=true});continue}
+            if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');if(FRESH.dead(T,s,id,ru,rec))return;rec._u=ru;if(OM.S.has(s)&&DB.db)await OM.pull(s,rec);else await DB.put(s,rec,true);this.changed=true});continue}
         const lu=loc.get(id);
         if(dt&&dt>=Math.max(lu||0,ru||0)){if(lu!==undefined){await DB.del(s,id,true,s!=='settings');this.changed=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(async()=>{const r=await DB.get(s,id);if(r)await this.up('o/'+key,r,String(r._u||1),rf&&rf.fid)});
@@ -3861,13 +3938,14 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
       bj.push(async()=>{let arr;try{arr=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad(n,'damaged or cut off')}
         if(!Array.isArray(arr))return bad(n,'not a bundle');const ids={},have=new Map(g.recs.map(r=>[r.id,r]));
         for(const rec of arr){if(!rec||!recOK(g.s,rec,rec.id))continue;ids[rec.id]=rec._u||1;if(FRESH.dead(T,g.s,rec.id,rec._u||1,rec))continue;
+          if(OM.S.has(g.s)&&DB.db){const x=await OM.pull(g.s,rec,have.has(rec.id));if(x.r)have.set(rec.id,x.r);else have.delete(rec.id);if(x.ch){DB.w=Date.now();this.changed=true}continue}
           const cur=have.get(rec.id);if(cur&&(cur._u||0)>=(rec._u||1))continue;await DB.put(g.s,rec,true);have.set(rec.id,rec);this.changed=true}
         g.recs=[...have.values()].filter(r=>!FRESH.dead(T,g.s,r.id,r._u||0,r));seen.map[n]={u:rf.u,ids};BADF.clear(n)})}
     await pool(bj);const up=[];
     for(const [n,g] of groups){const rf=R.get(n),sn=seen.map[n]||{ids:{}},L=g.recs;
       const need=!rf?L.length>0:L.some(r=>!((sn.ids||{})[r.id]>=(r._u||1)))||Object.keys(sn.ids||{}).some(id=>!L.some(r=>r.id===id));
       if(!need)continue;
-      up.push(async()=>{const u=String(Date.now());await this.up(n,L,u,rf&&rf.fid);const ids={};for(const r of L)ids[r.id]=r._u||1;seen.map[n]={u:+u,ids}})}
+      up.push(async()=>{const u=String(Date.now()),X=OM.S.has(g.s)&&DB.db;await this.up(n,X?L.map(r=>OM.strip(r)):L,u,rf&&rf.fid);if(X)await OM.sent(g.s,L);const ids={};for(const r of L)ids[r.id]=r._u||1;seen.map[n]={u:+u,ids}})}
     await pool(up);await DB.put('settings',seen,true);
   },
   /* Schedule first (Jacob 2026-12-17, weak signal in rural areas): before the full office sync, a small step brings over only the
@@ -4046,6 +4124,8 @@ const CAL={
       if(!j.ev){const f=await (await OG.api(this.evURL(cal)+'?privateExtendedProperty='+encodeURIComponent('fiJob='+j.id))).json();const ex=(f.items||[])[0];
         if(ex){await OG.api(this.evURL(cal,ex.id),{method:'PATCH',body:JSON.stringify(this.body(j))});j.ev={cal,id:ex.id}}
         else{const e=await (await OG.api(this.evURL(cal),{method:'POST',body:JSON.stringify(this.body(j))})).json();j.ev={cal,id:e.id}}}}
+    /* deleted while the event was being sent: don't bring it back, take the event off again. Changed meanwhile: DB.put combines both, and it goes out again */
+    if(!(await DB.get('jobs',j.id))){dropEvents(j);return}
     j.calDirty=false;await DB.put('jobs',j)},
   async flush(){let n=0;for(const j of await DB.all('jobs'))if(j.calDirty){const ins=inspById(isOff(j)?j.insp:jIns(j)[0]);if(ins&&!ins.calId&&j.status!=='cancelled')continue;await this.push(j);n++}if(n)OS.changed=true;return n},
   /* Bring back changes made in Google Calendar: a job dragged to a new time or calendar, or deleted */
@@ -4240,7 +4320,7 @@ async function dscJobHTML(j){const P=OFF.discounts||[],D=j.discounts||[],ret=awa
       <input type="number" inputmode="decimal" step="any" data-j="discounts.${ix}.value" data-num value="${esc(d.value)}" aria-label="Discount amount" style="width:80px">
       <select data-j="discounts.${ix}.on" aria-label="Discount applies to" style="width:auto;max-width:170px">${opts.map(o=>`<option value="${esc(o[0])}" ${d.on===o[0]?'selected':''}>Off ${esc(o[1])}</option>`).join('')}</select>
       <button class="mini" data-a="o-dscdel" data-ix="${ix}" aria-label="Remove ${esc(dscName(d))}" style="color:var(--bad)">&times;</button>
-      ${!a&&+d.value?`<div class="muted" style="flex-basis:100%;font-size:13px">$0 right now: ${d.on==='termite'?'no termite service is on this job':'that service is not on this job'}.</div>`:''}</div>`}).join('')}</div>`}
+      ${!a&&+d.value?`<div class="muted" style="flex-basis:100%;font-size:13px">$0 right now: ${dscBase(j,d)>0?'the discounts above already bring it to $0':d.on==='job'||!d.on?'there is no price on this job yet':d.on==='termite'?'no termite service is on this job':'that service is not on this job'}.</div>`:''}</div>`}).join('')}</div>`}
 function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.miles);
   return `<div class="sumrow"><span>Services${modsApply(j)&&(jobAgeFee(j)||jobSizeFee(j))?' (with home age and size add-ons)':''}</span><span class="price">${money(jobSub(j)+jobAgeFee(j)+jobSizeFee(j))}</span></div>
    <div class="sumrow"><span>Travel${has(j.miles)?` (${esc(j.miles)} mi)`:''}${has(j.travelManual)?' · set by hand':''}</span><span class="price">${money(tr)}</span></div>
@@ -5827,10 +5907,13 @@ async function newQuote(){return {id:'q-'+uid(),kind:'quote',no:await qNextNo(),
 const qWorth=q=>!!(((q.client||{}).name||'').trim()||((q.client||{}).email||'').trim()||((q.client||{}).phone||'').trim()||(q.address||'').trim());
 let qTimer=null;
 function qSaveSoon(){const q=S.job;if(!q||q.kind!=='quote')return;clearTimeout(qTimer);qTimer=setTimeout(()=>qSave(q),500)}
-async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;if(q.fromReq&&!q.reqMarked){q.reqMarked=true;WREQ.mark(q.fromReq,'quoted',q.id).catch(()=>{})}clearTimeout(qTimer);q.total=jobTotal(q);q.updatedAt=Date.now();await putO('quotes',qClone(q));if(S.job===q)S.jobDirty=false;return true}
+async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;if(q.fromReq&&!q.reqMarked){q.reqMarked=true;WREQ.mark(q.fromReq,'quoted',q.id).catch(()=>{})}clearTimeout(qTimer);q.total=jobTotal(q);q.updatedAt=Date.now();await qPut(q);if(S.job===q)S.jobDirty=false;return true}
+/* Saves a copy; the open quote then carries on from what was stored, unless more was typed meanwhile (then the next save combines them) */
+async function qPut(q){const c=qClone(q),was=JSON.stringify(q);await putO('quotes',c);if(JSON.stringify(q)===was)OM.into(q,qClone(c))}
 /* Called after a job made from a quote is saved: the quote counts as booked */
 async function quoteBooked(j){const q=await DB.get('quotes',j.fromQuote);if(!q)return;const was=q.status;
-  q.status='booked';q.jobId=j.id;q.bookedAt=q.bookedAt||Date.now();q.bookedTotal=jobTotal(j);q.updatedAt=Date.now();if(was!=='booked'||q.bookedTotal!==jobTotal(j))await putO('quotes',q)}
+  const tot=jobTotal(j),same=was==='booked'&&q.bookedTotal===tot;if(same)return;
+  q.status='booked';q.jobId=j.id;q.bookedAt=q.bookedAt||Date.now();q.bookedTotal=tot;q.updatedAt=Date.now();await putO('quotes',q)}
 function quoteText(q){const Qs=qsOf();
   return `Hi ${qFill('{first}',q)},\n\n${qFill(Qs.intro,q)}\n\n${jobLines(q).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(jobTotal(q))}\n\n${q.loan?`Buying with: ${q.loan}${q.loan==='VA'?'. The termite inspection is free with a VA loan.':''}\n\n`:''}${q.note?q.note.trim()+'\n\n':''}This quote is good until ${qFill('{expires}',q)}.\n\n${qFill(Qs.closing,q)}\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`}
 async function quoteHTML(q){const R=rcOf(),A=R.accent||'#16324f',logo=R.logo&&REP.logo?await photoURL(REP.logo):'',c=q.client||{},r=q.realtor||{};
@@ -5947,7 +6030,7 @@ async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{
   S.accNote=false;S.job=n;S.jobNew=true;S.jobDirty=true;go('job');if(S.view==='job')S.stack[S.stack.length-1].job=q;toast('Quote filled in. Pick the date and time, then tap Book it.')}
 function qMail(q,subject,body){const cc=pEmails(jAgents(q));location.href=`mailto:${encodeURIComponent(pEmails(jClients(q)))}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
 async function qFollow(q){if(!q)return;qMail(q,'Following up: inspection quote for '+(q.address||'your property'),qFill(qsOf().follow,q)+`\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`);
-  (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await putO('quotes',qClone(q));toast('Follow-up written. Send it from your mail app.')}
+  (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await qPut(q);toast('Follow-up written. Send it from your mail app.')}
 /* Home screen: Quotes buttons and the follow-up reminder */
 async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[];
   return `<div class="row"><button class="btn grow" data-a="q-new">+ Quote</button><button class="btn grow" data-a="q-list">&#128172; Quotes${open?` (${open} open)`:''}</button></div>
@@ -6113,7 +6196,7 @@ async function ciJobs(list){if(!list.length)return;const by=new Map(list.map(([s
       for(const f of ['name','phone','email','company'])if(r[f]!==undefined&&(f!=='company'||st==='realtors')&&snap[f]!==r[f]){snap[f]=r[f];ch=true}x[sk]=snap}
     if(ch){x.calDirty=true;await putO('jobs',x)}}}
 async function ciUndo(){const d=S.ci&&S.ci.done;if(!d||!d.undo)return;if(!(await ask('Undo this import? People it added are removed and merged cards go back to how they were.','Undo')))return;
-  for(const [st,id] of d.undo.made)await delO(st,id);const rest=[];for(const [st,r] of d.undo.prior){await putO(st,r);rest.push([st,r])}await ciJobs(rest);
+  for(const [st,id] of d.undo.made)await delO(st,id);const rest=[];for(const [st,r] of d.undo.prior){delete r._u;/* put back as it was, not combined with the import */await putO(st,r);rest.push([st,r])}await ciJobs(rest);
   d.undo=null;toast('Import undone');S.ci=null;back();}
 $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(t.id==='ciFile'&&t.files[0]){const f=t.files[0];t.value='';try{await ciOpen(f)}catch(er){toast('Could not read that file.')}return}
