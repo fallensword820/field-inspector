@@ -696,6 +696,7 @@ $app.addEventListener('click',async e=>{
     if(a==='flup'||a==='tmrup'){if(ix<=0)break;moveIn(L.a,ix,ix-1)}else{if(to<0||to>n||(b.dataset.dir==='1'&&ix>=n-1))break;moveIn(L.a,ix,to)}
     await L.save();break}
   case 'docs':go('docs');break;
+  case 'npma':await saveInsp();go('npma');break;
   case 'docadd':{S.insp.docs=S.insp.docs||[];S.insp.docs.push({id:uid(),title:'',note:'',inReport:true,files:[],at:Date.now()});await saveInsp();await rerender();break}
   case 'doctitle':{S.insp.docs[+b.dataset.ix].title=b.dataset.v;await saveInsp();await rerender();break}
   case 'docopen':{const f=S.insp.docs[+b.dataset.ix].files[+b.dataset.fi],ph=await DB.get('photos',f.pid);if(!ph){toast('This file is not on this device');break}window.open(URL.createObjectURL(new Blob([ph.blob],{type:f.type||ph.blob.type})),'_blank');break}

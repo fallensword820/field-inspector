@@ -65,6 +65,8 @@ async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
   try{await masterCmtPatch()}catch(e){}
   masterFilePatch().catch(e=>console.warn('master comments',e)).then(()=>masterPanelPatch()).then(()=>masterRoofPatch()).then(()=>masterTypePatch()).then(()=>masterPanelCondPatch()).then(()=>masterSecPhPatch()).then(()=>masterDeckNotePatch()).then(()=>masterTidyPatch()).then(()=>masterAgePatch()).catch(e=>console.warn('main panel rows',e));
   await refreshMLbl();
+  if(!localGet('wdi-added')){try{if(!(await DB.get('templates','tpl-wdi')))await DB.put('templates',{...makeWdiTemplate(),_u:1},true)}catch(e){}localSet('wdi-added','1')}
+  if(!localGet('wdi-obsdef')){try{const t=await DB.get('templates','tpl-wdi');if(t){let ch=false;for(const x of t.sections)for(const it of x.items)if(/^O:/.test(it.npma||'')&&!it.defMat){it.defMat=wdiDefMat(it.npma.slice(2));ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('wdi-obsdef','1')}
   if(!localGet('sep-added')){try{if(!(await DB.get('templates','tpl-septic')))await DB.put('templates',{...makeSepticTemplate(),_u:1},true)}catch(e){}localSet('sep-added','1')}
   if(!localGet('pd-links')){try{const t=await DB.get('templates','tpl-predrywall');if(t){let ch=false;for(const x of t.sections)if(!x.links&&PD_LINKS[x.name]){x.links=pdLinks(x.name);ch=true}if(ch)await DB.put('templates',t,true)}}catch(e){}localSet('pd-links','1')}
   await addBuiltinRefs();

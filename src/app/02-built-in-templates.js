@@ -341,6 +341,69 @@ function makeSepticTemplate(){const C=(t,o={})=>({t,...o}),Y={hl:'yellow'},R={co
         C('Operated normally on the day of the inspection - Maintenance is needed.',{b:true,hl:'yellow'}),
         C('Operated normally on the day of the inspection.',{b:true}),
         C('Did not operate normally on the day of the inspection. Recommend evaluation and repair by a licensed septic contractor.',{b:true,color:'red',hl:'yellow'})])]}]}}
+/* WDI (wood destroying insect) inspection, Jacob 2026-12-20. Items follow the NPMA-33 sections; it.npma says which box of the form an item fills
+   (see NPMA33 below). The app ships no copy of the NPMA-33 itself (NPMA copyright): it prints the answers onto the owner's own copy of the form. */
+const WDI_PESTS=['Subterranean termites','Drywood termites','Formosan termites','Carpenter ants','Carpenter bees','Powderpost beetles','Old house borers','Other wood-boring beetles'];
+const WDI_AREAS=['Basement','Crawlspace','Main level','Attic','Garage','Exterior','Porch','Addition','Deck','Sill plate','Floor joists','Rim joist','Subfloor','Wall framing','Door/window trim','Fascia/soffit','Siding'];
+const WDI_OBS=['Fixed ceiling','Suspended ceiling','Fixed wall covering','Floor covering','Insulation','Cabinets or shelving','Stored items','Furnishings','Appliances','No access or entry','Limited access','No access beneath','Only visual access','Cluttered condition','Standing water','Dense vegetation','Exterior siding','Window well covers','Wood pile','Snow','Unsafe conditions','Rigid foam board','Synthetic stucco','Duct work, wiring and/or plumbing','Spray foam insulation','Equipment'];
+const WDI_OBS_AREAS=['Basement','Crawlspace','Main Level','Attic','Garage','Exterior','Porch','Addition','Other'];
+const obsOpt=(t,k)=>(k+1)+' '+t; /* "7 Stored items": the number is the NPMA-33 obstruction key */
+/* Jacob's usual obstructions (his NPMA-33, 2026-12-21); new inspections start with these ticked (ti.defMat), changed per house */
+const WDI_OBS_DEF={Basement:[1,3,4,24],Crawlspace:[5,11,24],'Main Level':[1,3,4,6,8,9],Attic:[5,11],Garage:[1,3,7],Exterior:[17]};
+const wdiDefMat=a=>(WDI_OBS_DEF[a]||[]).map(n=>obsOpt(WDI_OBS[n-1],n-1));
+function makeWdiTemplate(){const C=(t,o={})=>({t,...o}),R={color:'red'},it=(name,npma,o={})=>({id:uid(),name,npma,comments:[],...o});
+  const where=()=>[{id:'where',name:'Where',opts:[...WDI_AREAS]}];
+  return {id:'tpl-wdi',name:'WDI Inspection (NPMA-33)',updatedAt:Date.now(),
+    design:{coverOn:false,ovOn:true,ovTitle:'Wood Destroying Insect Inspection',ovIntro:false,ovProp:true,ovRate:false,summary:false,newPage:false,unrated:false},
+    sections:[
+     {id:uid(),name:'General Information',items:[
+       it('Structure(s) inspected','struct',{mats:['House','Garage','Detached Garage','Shed'],matName:'Structures',comments:[]})]},
+     {id:uid(),name:'Inspection Findings',items:[
+       it('A. No visible evidence','A',{comments:[C('No visible evidence of wood destroying insects was observed.',{def:false})]}),
+       it('B1. Live insects','B1',{mats:[...WDI_PESTS],matName:'Insect',mrows:where(),comments:[
+         C('Live [subterranean termites|carpenter ants|carpenter bees|powderpost beetles] were observed in the [basement|crawlspace|garage|attic|exterior|main level].',R),
+         C('Live subterranean termites were observed in active shelter tubes on the [foundation wall|sill plate|floor joists|rim joist|pier].',R),
+         C('Live carpenter ants were observed trailing into the structure at the [eave|siding|window|door|deck].',R)]}),
+       it('B2. Dead insects, parts, frass, shelter tubes, exit holes or staining','B2',{mats:[...WDI_PESTS],matName:'Insect',mrows:where(),comments:[
+         C('Inactive subterranean termite shelter tubes were observed on the [foundation wall|sill plate|floor joists|rim joist|pier] in the [basement|crawlspace|garage].',R),
+         C('Termite swarmer wings were observed in the [basement|crawlspace|garage|main level].',R),
+         C('Frass (wood powder) was observed below wood members in the [basement|crawlspace|attic|garage].',R),
+         C('Exit holes consistent with wood-boring beetles were observed in the [floor joists|subfloor|sill plate|trim] in the [basement|crawlspace|attic].',R),
+         C('Carpenter bee entry holes and staining were observed at the [fascia|soffit|deck|porch|trim].',R),
+         C('Dead carpenter ants were observed in the [basement|attic|main level|garage].',R)]}),
+       it('B3. Visible damage','B3',{mats:[...WDI_PESTS],matName:'Insect',mrows:where(),comments:[
+         C('Visible damage consistent with subterranean termites was observed in the [sill plate|floor joists|rim joist|subfloor|trim] in the [basement|crawlspace|garage].',R),
+         C('Visible damage consistent with carpenter bees was observed at the [fascia|soffit|deck|porch|trim].',R),
+         C('Visible damage consistent with wood-boring beetles was observed in the [floor joists|subfloor|sill plate] in the [basement|crawlspace|attic].',R),
+         C('The extent of the damage was not determined. This is not a structural damage report. Recommend evaluation by a qualified contractor.')]}),
+       it('Evidence of previous treatment','prev',{comments:[
+         C('Evidence of previous treatment was observed: drill holes in the [garage slab|basement floor|porch slab|foundation].'),
+         C('Termite bait stations were observed around the exterior of the house.'),
+         C('Documentation of previous treatment was provided.'),
+         C('No evidence of previous treatment was observed. The owner or seller should be asked about any previous treatment.')]})]},
+     {id:uid(),name:'Recommendations',items:[
+       it('No treatment recommended','R0',{comments:[C('No treatment recommended.',{def:false}),
+         C('No treatment recommended: evidence of a previous infestation was observed, and documentation of previous treatment was provided.'),
+         C('No treatment recommended: the structure is under a current termite service agreement.')]}),
+       it('Treatment recommended for','R1',{mats:['Subterranean termites','Drywood termites','Formosan termites','Carpenter ants','Carpenter bees','Reinfesting wood-boring beetles'],matName:'Treat for',comments:[
+         C('Treatment is recommended by a licensed pest control company.'),
+         C('Treatment is recommended unless there is a current bait system service agreement in effect.'),
+         C('Treatment is recommended unless documentation of previous treatment can be provided.')]})]},
+     {id:uid(),name:'Obstructions & Inaccessible Areas',items:WDI_OBS_AREAS.map(a=>it(a,'O:'+a,{mats:WDI_OBS.map(obsOpt),defMat:wdiDefMat(a),matName:'Obstructions',comments:[C('Not present.'),C('No obstructions.')]}))},
+     {id:uid(),name:'Additional Comments & Attachments',items:[
+       it('Conditions that attract insects','V',{comments:[
+         C('Wood-to-soil contact was observed at the [deck|porch|siding|steps|fence]. Recommend at least 6 in. of clearance.'),
+         C('Moisture or wet wood was observed in the [basement|crawlspace|garage]. Moisture attracts wood destroying insects.'),
+         C('Firewood or lumber was stored against the house. Recommend storing it away from the house and off the ground.'),
+         C('Mulch or soil was in contact with the siding. Recommend keeping it below the siding and away from the foundation.'),
+         C('Gutters or downspouts discharge next to the foundation. Recommend extending them away from the house.'),
+         C('Trees or shrubs touch the house. Recommend trimming them back.'),
+         C('Stumps or buried wood were observed near the house.')]}),
+       it('Additional comments','V',{comments:[
+         C('This inspection was limited to visible and readily accessible areas on the date of the inspection.'),
+         C('The house was occupied and furnished, which limited the inspection.'),
+         C('Termite service agreement with [company name] expires on [date]. Ask the owner for a copy.')]}),
+       it('Attachments','att',{mats:['Photos','Graph or diagram','WDO attachment','Continuation page','Service agreement','Treatment records'],matName:'Attached',comments:[]})]}].map(x=>({...x,locs:[]}))}}
 function makePreDrywallTemplate(){
   return {id:'tpl-predrywall',name:'Pre-Drywall Inspection',updatedAt:Date.now(),
     sections:PD.map(([n,items])=>({id:uid(),name:n,links:pdLinks(n),items:items.map(([i,c])=>({id:uid(),name:i,comments:[...c,...PD_GEN],mats:MATS[i]?[...MATS[i]]:undefined}))}))};
@@ -388,7 +451,7 @@ function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolv
   document.body.appendChild(o)})}
 const defPick=ti=>{const seen=new Set();return (ti.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t)return false;const r=cRow(ti,c);if(seen.has(r))return false;seen.add(r);return true}).map(c=>({id:uid(),text:c.t,...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}))};
 const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||(row!==undefined&&cRow(it,p)!==row))};
-const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
+const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
   for(const it of ns.items)for(const p of it.picked||[])if(/\{room\}/.test(p.text)){p.src=p.text;p.text=fillRoom(p.text,ns)}return ns};
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
