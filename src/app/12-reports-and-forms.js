@@ -491,7 +491,7 @@ const NP={
       const words=NP.ptext(p).replace(/^[\s☐☒]+/,'');const hit=CHK.find(([re])=>re.test(words));if(!hit)return;const key=hit[1],on=!!v[key];
       const ck=sdt.getElementsByTagNameNS(NP.W14,'checked')[0];if(ck)ck.setAttributeNS(NP.W14,'w14:val',on?'1':'0');
       const t=sdt.getElementsByTagNameNS(W,'t')[0];if(t)t.textContent=on?'☒':'☐';
-      if(/^O:/.test(key)){const val=v['Oc:'+key.slice(2)]||'';let seen=false,colon=null;
+      if(/^O:/.test(key)){const val=on?(v['Oc:'+key.slice(2)]||''):'';let seen=false,colon=null;
         for(const r of runs(p)){if(!hasT(r))continue;const tx=r.getElementsByTagNameNS(W,'t')[0];if(seen){r.remove();continue}if(tx.textContent.includes(':')){const i=tx.textContent.indexOf(':');tx.textContent=tx.textContent.slice(0,i+1);tx.setAttribute('xml:space','preserve');seen=true;colon=r}}
         if(colon&&val)colon.parentNode.insertBefore(mkRun(val,colon),colon.nextSibling);return}
       const line={B1c:'B1',B2c:'B2',B3c:'B3',R0c:'R0',R1c:'R1'}[key];if(line&&P[k+1])setLine(P[k+1],v[line])});
@@ -511,6 +511,18 @@ function npStructChips(val){const on=new Set(npStSplit(val).map(x=>x.toLowerCase
   return `<div class="qchips npst" role="group" aria-label="Structures inspected">${npStructs().map((o,k)=>`<button type="button" class="qchip${!ed&&on.has(o.toLowerCase())?' on':''}" data-npa="${ed?'stdel':'st'}" data-ix="${k}" aria-pressed="${!ed&&on.has(o.toLowerCase())}">${esc(o)}${ed?' &times;':''}</button>`).join('')}
     <button type="button" class="qchip add" data-npa="stadd" aria-label="Add a structure">+</button><button type="button" class="qchip add" data-npa="stedit">${ed?'Done':'Edit'}</button></div>
     ${S.npStAdd?`<div class="row" style="gap:6px"><input type="text" id="npstnew" class="grow" placeholder="Pole barn" aria-label="New structure"><button type="button" class="btn small primary" data-npa="stsave">Add</button><button type="button" class="btn small" data-npa="stcancel">Cancel</button></div>`:''}`}
+/* Section IV on the NPMA-33 screen (Jacob 2026-12-21): the 1-26 key, and per area its number buttons (they tick the inspection's own
+   obstruction items, so the report and the form agree). "Make these my usual" saves them as the WDI template's starting ticks (ti.defMat). */
+function npObsCard(i,v,o){const leg=WDI_OBS.map((t,k)=>`<li><b>${k+1}</b> ${esc(t)}</li>`).join('');
+  const rows=WDI_OBS_AREAS.map(a=>{const it=NP.items(i,'O:'+a)[0],on=!!v['O:'+a],codes=new Set(((it&&it.mat)||[]).map(m=>parseInt(m,10))),ch=o['O:'+a]!==undefined||o['Oc:'+a]!==undefined;
+    return `<div class="npobs${on?' on':''}"><label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="O:${esc(a)}" ${on?'checked':''}> <span class="grow">${esc(a)}${on&&v['Oc:'+a]?`: <span class="npcodes">${esc(v['Oc:'+a])}</span>`:''}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset2" data-k="${esc(a)}">Undo my change</button>`:''}</label>
+      ${on&&it?`<div class="npnums" role="group" aria-label="${esc(a)} obstructions">${WDI_OBS.map((t,k)=>`<button type="button" class="npn${codes.has(k+1)?' on':''}" data-npa="obs" data-k="${esc(a)}" data-n="${k+1}" title="${esc(t)}" aria-pressed="${codes.has(k+1)}" aria-label="${k+1} ${esc(t)}">${k+1}</button>`).join('')}</div>`:''}</div>`}).join('');
+  return `<div class="card"><b>${NP.SECT.IV}</b>
+    <details class="npleg" open><summary>Key: what the numbers mean</summary><ol class="npkey">${leg}</ol></details>
+    <div class="muted">Tick an area, then tap its numbers. Your usual ones start ticked on every new WDI inspection; change them for this house here.</div>
+    ${rows}
+    <label class="f npk">Other obstructions (written out)<textarea data-npv="Oc:Other" rows="2" placeholder="Blank">${esc(v['Oc:Other']||'')}</textarea></label>
+    <button type="button" class="btn small" data-npa="obsusual">Make these my usual (new WDI inspections start with them)</button></div>`}
 async function vNpma(){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=NP.insName(i),F=NP.formOf(i),di=await NP.docInfo(F);
   const field=K=>{const ch=o[K.k]!==undefined,val=v[K.k];
     if(K.chk)return `<label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="${K.k}" ${val?'checked':''}> <span class="grow">${esc(K.l)}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}</label>`;
@@ -518,7 +530,7 @@ async function vNpma(){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=
       <textarea data-npv="${K.k}" rows="${K.big?3:1}" placeholder="Blank">${esc(val||'')}</textarea></label>${K.k==='struct'?npStructChips(val):''}`};
   const others=Object.values(C.forms).filter(f=>f!==F).map(f=>f.who);
   const pick=`<input type="file" id="npfile" data-npfile accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>`;
-  const secs=Object.keys(NP.SECT).map(s=>`<div class="card"><b>${NP.SECT[s]}</b>${s==='I'?'<div class="muted">The rest of Section I (company, business license, your name, license and signature) prints exactly as it is in your Word file.</div>':''}${NP.KEYS.filter(K=>K.s===s).map(field).join('')}</div>`).join('');
+  const secs=Object.keys(NP.SECT).map(s=>s==='IV'?npObsCard(i,v,o):`<div class="card"><b>${NP.SECT[s]}</b>${s==='I'?'<div class="muted">The rest of Section I (company, business license, your name, license and signature) prints exactly as it is in your Word file.</div>':''}${NP.KEYS.filter(K=>K.s===s).map(field).join('')}</div>`).join('');
   return topbar('NPMA-33 form',i.info.address||'')+`<main class="npmain">
    ${!nm?`<div class="banner">Put the inspector's name on this inspection (Property &amp; client) first. Each inspector's own NPMA-33 is used.</div>`
     :F?`<div class="card"><b>&#128196; ${esc(F.who)}'s NPMA-33 form</b><div class="row" style="gap:8px;align-items:center"><span class="grow">${esc(F.name)}<br><span class="muted">${di&&di.line?esc(di.line)+' · ':''}loaded ${esc(new Date(F.at).toLocaleDateString())}</span></span>
@@ -533,6 +545,14 @@ async function vNpma(){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');if(!b)return;const a=b.dataset.npa,i=S.insp;if(!i)return;
   if(a==='make'){await saveInsp();try{await NP.make(i)}catch(err){console.error(err);toast('Could not make the form: '+err.message)}return}
   if(a==='reset'){if(i.npma)delete i.npma[b.dataset.k];await saveInsp();rerender();return}
+  if(a==='reset2'){if(i.npma){delete i.npma['O:'+b.dataset.k];delete i.npma['Oc:'+b.dataset.k]}await saveInsp();rerender();return}
+  if(a==='obs'){const ar=b.dataset.k,n=+b.dataset.n,it=NP.items(i,'O:'+ar)[0];if(!it)return;const opt=obsOpt(WDI_OBS[n-1],n-1);it.mat=it.mat||[];
+    const k=it.mat.findIndex(m=>parseInt(m,10)===n);if(k>=0)it.mat.splice(k,1);else it.mat.push(opt);it.mat.sort((x,y)=>parseInt(x,10)-parseInt(y,10));
+    if(i.npma){delete i.npma['Oc:'+ar];if(it.mat.length)delete i.npma['O:'+ar]}await saveInsp();rerender();return}
+  if(a==='obsusual'){const t=(await DB.all('templates')).find(x=>x.name===i.templateName);if(!t){toast('Template not found on this device');return}
+    if(!(await ask('Save the numbers ticked here as your usual obstructions? New WDI inspections will start with them. Inspections already started are not changed.','Save')))return;
+    const put=secs=>{for(const x of secs||[])for(const ti of x.items||[]){const tg=NP.tagIn(x,ti);if(!/^O:/.test(tg))continue;const it=NP.items(i,tg)[0];ti.defMat=it&&NP.vals(i).v[tg]?[...(it.mat||[])]:[]}};
+    put(t.sections);put(i.library);t.updatedAt=Date.now();await DB.put('templates',t);await saveInsp();toast('Saved as your usual obstructions');return}
   const C=NP.cfg(),L=[...npStructs()];
   if(a==='st'){const o=L[+b.dataset.ix],cur=npStSplit(NP.vals(i).v.struct),has=cur.some(x=>x.toLowerCase()===o.toLowerCase());
     let nx=has?cur.filter(x=>x.toLowerCase()!==o.toLowerCase()):[...cur,o];const ord=x=>{const k=L.findIndex(y=>y.toLowerCase()===x.toLowerCase());return k<0?99:k};nx.sort((x,y)=>ord(x)-ord(y));

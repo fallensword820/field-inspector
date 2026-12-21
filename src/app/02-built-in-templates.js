@@ -348,6 +348,9 @@ const WDI_AREAS=['Basement','Crawlspace','Main level','Attic','Garage','Exterior
 const WDI_OBS=['Fixed ceiling','Suspended ceiling','Fixed wall covering','Floor covering','Insulation','Cabinets or shelving','Stored items','Furnishings','Appliances','No access or entry','Limited access','No access beneath','Only visual access','Cluttered condition','Standing water','Dense vegetation','Exterior siding','Window well covers','Wood pile','Snow','Unsafe conditions','Rigid foam board','Synthetic stucco','Duct work, wiring and/or plumbing','Spray foam insulation','Equipment'];
 const WDI_OBS_AREAS=['Basement','Crawlspace','Main Level','Attic','Garage','Exterior','Porch','Addition','Other'];
 const obsOpt=(t,k)=>(k+1)+' '+t; /* "7 Stored items": the number is the NPMA-33 obstruction key */
+/* Jacob's usual obstructions (his NPMA-33, 2026-12-21); new inspections start with these ticked (ti.defMat), changed per house */
+const WDI_OBS_DEF={Basement:[1,3,4,24],Crawlspace:[5,11,24],'Main Level':[1,3,4,6,8,9],Attic:[5,11],Garage:[1,3,7],Exterior:[17]};
+const wdiDefMat=a=>(WDI_OBS_DEF[a]||[]).map(n=>obsOpt(WDI_OBS[n-1],n-1));
 function makeWdiTemplate(){const C=(t,o={})=>({t,...o}),R={color:'red'},it=(name,npma,o={})=>({id:uid(),name,npma,comments:[],...o});
   const where=()=>[{id:'where',name:'Where',opts:[...WDI_AREAS]}];
   return {id:'tpl-wdi',name:'WDI Inspection (NPMA-33)',updatedAt:Date.now(),
@@ -386,7 +389,7 @@ function makeWdiTemplate(){const C=(t,o={})=>({t,...o}),R={color:'red'},it=(name
          C('Treatment is recommended by a licensed pest control company.'),
          C('Treatment is recommended unless there is a current bait system service agreement in effect.'),
          C('Treatment is recommended unless documentation of previous treatment can be provided.')]})]},
-     {id:uid(),name:'Obstructions & Inaccessible Areas',items:WDI_OBS_AREAS.map(a=>it(a,'O:'+a,{mats:WDI_OBS.map(obsOpt),matName:'Obstructions',comments:[C('Not present.'),C('No obstructions.')]}))},
+     {id:uid(),name:'Obstructions & Inaccessible Areas',items:WDI_OBS_AREAS.map(a=>it(a,'O:'+a,{mats:WDI_OBS.map(obsOpt),defMat:wdiDefMat(a),matName:'Obstructions',comments:[C('Not present.'),C('No obstructions.')]}))},
      {id:uid(),name:'Additional Comments & Attachments',items:[
        it('Conditions that attract insects','V',{comments:[
          C('Wood-to-soil contact was observed at the [deck|porch|siding|steps|fence]. Recommend at least 6 in. of clearance.'),
@@ -448,7 +451,7 @@ function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolv
   document.body.appendChild(o)})}
 const defPick=ti=>{const seen=new Set();return (ti.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t)return false;const r=cRow(ti,c);if(seen.has(r))return false;seen.add(r);return true}).map(c=>({id:uid(),text:c.t,...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}))};
 const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||(row!==undefined&&cRow(it,p)!==row))};
-const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
+const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
   for(const it of ns.items)for(const p of it.picked||[])if(/\{room\}/.test(p.text)){p.src=p.text;p.text=fillRoom(p.text,ns)}return ns};
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
