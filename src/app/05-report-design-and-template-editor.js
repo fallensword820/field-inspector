@@ -470,7 +470,9 @@ function vTplEditSync(){
      ${r.pid?`<textarea id="orc_${ri}" data-orc="${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML('or:'+ri,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="orefaddtxt">+ Comment</button><label class="btn small grow" for="oref_in">+ Photos</label></div>
    <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
+  ${npTplCard(t)}
   ${edColCard()}
+  ${npHasTags(t.sections)?`<details class="card" data-det="npsecs"${OPEN.has('npsecs')?' open':''}><summary>The sections behind the NPMA-33 form (advanced)</summary><div class="muted">The NPMA-33 screen reads these. Change the buttons above instead; you rarely need this.</div>`:''}
   <div class="row edshutbar"><span class="muted grow">Tap a section's bar to minimize or open it.</span><button class="btn small" data-a="edshutall" data-v="1">&#9652; Minimize all</button><button class="btn small" data-a="edshutall" data-v="0">&#9662; Expand all</button></div>
   ${t.sections.map((s,si)=>{const shut=edShut(t).has(s.id),nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);return `<div class="tplsec edsec${shut?' shut':''}" data-sid="${s.id}" style="--sc:${edCol(si)}"><button type="button" class="edsecno" data-a="edshut" data-sid="${s.id}" aria-expanded="${!shut}"><span class="grow">Section ${si+1} of ${t.sections.length}<span class="edsum"> &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}</span></span><span class="edcar">${shut?'&#9656; Open':'&#9662; Minimize'}</span></button>
     <div class="tplitem edhead"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" aria-label="Delete section">&times;</button></div>
@@ -501,6 +503,7 @@ function vTplEditSync(){
        ${r.pid?`<textarea id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML(`sr:${si}:${ri}`,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
      <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="trefaddtxt" data-si="${si}">+ Comment</button><label class="btn small grow" for="tref_${s.id}">+ Photos</label></div>
      <input type="file" id="tref_${s.id}" data-tref="${si}" accept="image/*" multiple hidden></details></div>`}).join('')}
+  ${npHasTags(t.sections)?'</details>':''}
   <button class="btn block" data-a="tsadd">+ Add section</button>
   <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div>
   ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</fieldset></div>

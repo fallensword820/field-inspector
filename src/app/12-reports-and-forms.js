@@ -529,6 +529,37 @@ const NP_CK={B1:['B1'],B2:['B2'],B3:['B3'],R0:['R0'],R1:['R1'],V:['prev','V']};
 function npCmtChips(i,k){const tags=NP_CK[k];if(!tags)return '';const L=[];
   for(const tg of tags)for(const it of NP.items(i,tg))(it.comments||[]).map(cm).forEach((c,ci)=>{if(c&&c.t)L.push({id:it.id,ci,t:c.t,on:(it.picked||[]).some(p=>p.text===c.t||p.src===c.t)})});
   if(!L.length)return '';return `<div class="npcm">${L.map(c=>`<button type="button" class="npcmb${c.on?' on':''}" data-npa="cmt" data-k="${k}" data-item="${c.id}" data-ci="${c.ci}">${c.on?'&#10003; ':'+ '}${esc(cmtShow(c.t))}</button>`).join('')}</div>`}
+/* Change the ready-made comment buttons (Jacob 2026-12-21: "i want a way to change these pre typed buttons"). The same editor shows on the
+   NPMA-33 screen ("Change these buttons") and at the top of Edit template for the WDI template, box by box like the form. A change goes to
+   the WDI template, and on the NPMA-33 screen also to this inspection, so the buttons update right away. */
+const NP_CKADD={B1:'B1',B2:'B2',B3:'B3',R0:'R0',R1:'R1',V:'V'};
+const npHasTags=secs=>(secs||[]).some(s=>(s.items||[]).some(it=>/^(B1|B2|B3|R1)$/.test(NP.tagIn(s,it))));
+const npSecItems=(secs,tg)=>(secs||[]).flatMap(s=>(s.items||[]).filter(it=>NP.tagIn(s,it)===tg));
+function npCmOp(secs,k,op,old,nw){const tags=NP_CK[k]||[];let done=false;
+  if(op==='add'){const it=npSecItems(secs,NP_CKADD[k])[0];if(!it)return false;it.comments=(it.comments||[]).map(cm);if(it.comments.some(c=>c.t===nw))return false;it.comments.push({t:nw});return true}
+  for(const tg of tags)for(const it of npSecItems(secs,tg)){it.comments=(it.comments||[]).map(cm);const ci=it.comments.findIndex(c=>c.t===old);if(ci<0||done)continue;
+    if(op==='del')it.comments.splice(ci,1);else if(op==='edit')it.comments[ci]={...it.comments[ci],t:nw};else if(op==='up'&&ci>0)[it.comments[ci-1],it.comments[ci]]=[it.comments[ci],it.comments[ci-1]];else if(op==='down'&&ci<it.comments.length-1)[it.comments[ci+1],it.comments[ci]]=[it.comments[ci],it.comments[ci+1]];done=true}
+  return done}
+function npCmEditor(secs,k){const tags=NP_CK[k];if(!tags)return '';const L=[];for(const tg of tags)for(const it of npSecItems(secs,tg))(it.comments||[]).map(cm).forEach(c=>{if(c&&c.t)L.push(c.t)});
+  return `<div class="npce">${L.map((t,n)=>`<div class="npcer"><textarea rows="${Math.min(6,Math.ceil(t.length/34))}" data-npce="${k}" data-old="${esc(t)}" aria-label="Ready-made comment">${esc(t)}</textarea>
+    <div class="npceb"><button type="button" class="mini" data-npe="up" data-k="${k}" data-old="${esc(t)}" aria-label="Move up"${n?'':' disabled'}>&#8593;</button><button type="button" class="mini" data-npe="down" data-k="${k}" data-old="${esc(t)}" aria-label="Move down"${n<L.length-1?'':' disabled'}>&#8595;</button><button type="button" class="mini" data-npe="del" data-k="${k}" data-old="${esc(t)}" aria-label="Delete">&times;</button></div></div>`).join('')||'<div class="muted">No ready-made comments yet.</div>'}
+    <div class="row" style="gap:6px"><input type="text" class="grow" data-npenew="${k}" placeholder="Type a new ready-made comment" aria-label="New ready-made comment"><button type="button" class="btn small primary" data-npe="add" data-k="${k}">+ Add</button></div></div>`}
+/* Template editor card for the WDI template: the same boxes as the NPMA-33 screen */
+function npTplCard(t){if(!npHasTags(t.sections))return '';
+  return `<div class="card npmain npedit" id="npbtns"><b>NPMA-33 ready-made comment buttons</b><div class="muted">These are the buttons under each box on the NPMA-33 screen. Change the words, add, delete or move them. Use [word|word] for words you pick when you tap it, for example [basement|crawlspace]. Changes save right away; inspections already started keep their own buttons.</div>
+    ${NP.KEYS.filter(K=>NP_CK[K.k]).map(K=>`<div class="npebox"><div class="npk" style="font-weight:700">${esc(K.l)}</div>${npCmEditor(t.sections,K.k)}</div>`).join('')}</div>`}
+async function npCmApply(k,op,old,nw){nw=String(nw||'').trim();if((op==='add'||op==='edit')&&!nw)op=op==='edit'?'del':'';if(!op||(op==='edit'&&nw===old))return;
+  if(op==='del'&&!(await ask(`Delete this ready-made comment?\n\n${cmtShow(old)}`,'Delete')))return rerender();
+  if(S.view==='tpl'&&S.tpl){if(S.tpl.locked){toast('This master is locked');return}npCmOp(S.tpl.sections,k,op,old,nw);S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Saved');return rerender()}
+  const i=S.insp;if(!i)return;const t=(await DB.all('templates')).find(x=>x.name===i.templateName);
+  npCmOp(i.sections,k,op,old,nw);npCmOp(i.library,k,op,old,nw);
+  if(t&&!t.locked){npCmOp(t.sections,k,op,old,nw);t.updatedAt=Date.now();await DB.put('templates',t)}
+  await saveInsp();toast(t&&!t.locked?'Saved to the WDI template':'Changed for this inspection only (template not found or locked)');rerender()}
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-npe]');if(!b)return;const k=b.dataset.k,op=b.dataset.npe;
+  if(op==='add'){const inp=$app.querySelector(`[data-npenew="${k}"]`);const v=(inp&&inp.value||'').trim();if(!v){inp&&inp.focus();return}return npCmApply(k,'add','',v)}
+  npCmApply(k,op,b.dataset.old,'')});
+$app.addEventListener('change',e=>{const t=e.target;if(t.dataset.npce===undefined)return;npCmApply(t.dataset.npce,'edit',t.dataset.old,t.value)});
+$app.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset&&t.dataset.npenew!==undefined){e.preventDefault();$app.querySelector(`[data-npe="add"][data-k="${t.dataset.npenew}"]`)?.click()}});
 /* More > Reports and templates (Jacob 2026-12-21): load or replace each inspector's own NPMA-33 Word file, one row per inspector */
 function npFormsCard(){const C=NP.cfg(),names=[...new Set([...(OFF.inspectors||[]).map(x=>(x.name||'').trim()).filter(Boolean),...Object.values(C.forms).map(f=>f.who)])];
   const row=(nm,k)=>{const F=C.forms[nm.toLowerCase()];return `<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0">
@@ -545,7 +576,7 @@ async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||
   const field=K=>{const ch=o[K.k]!==undefined,val=v[K.k];
     if(K.chk)return `<label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="${K.k}" ${val?'checked':''}> <span class="grow">${esc(K.l)}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}</label>`;
     return `<label class="f npk">${esc(K.l)}${ch?` <button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}
-      <textarea data-npv="${K.k}" rows="${K.big?3:1}" placeholder="Blank">${esc(val||'')}</textarea></label>${K.k==='struct'?npStructChips(val):npCmtChips(i,K.k)}`};
+      <textarea data-npv="${K.k}" rows="${K.big?3:1}" placeholder="Blank">${esc(val||'')}</textarea></label>${K.k==='struct'?npStructChips(val):S.npCmEdit?npCmEditor(i.sections,K.k):npCmtChips(i,K.k)}`};
   const others=Object.values(C.forms).filter(f=>f!==F).map(f=>f.who);
   const pick=`<input type="file" id="npfile" data-npfile accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>`;
   const secs=Object.keys(NP.SECT).map(s=>s==='IV'?npObsCard(i,v,o):`<div class="card"><b>${NP.SECT[s]}</b>${s==='I'?'<div class="muted">The rest of Section I (company, business license, your name, license and signature) prints exactly as it is in your Word file.</div>':''}${NP.KEYS.filter(K=>K.s===s).map(field).join('')}</div>`).join('');
@@ -558,7 +589,7 @@ async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||
       <label class="btn primary" for="npfile" style="text-align:center">Choose ${esc(nm)}'s NPMA-33 Word file</label>${pick}<button type="button" class="btn" data-npa="switch">Switch inspector</button></div>`}
    ${others.length?`<div class="muted">Forms also loaded for: ${esc(others.join(', '))}.</div>`:''}
    ${asInsp?`<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div><div class="muted">${esc([i.info.client,i.info.inspector&&'Inspector: '+i.info.inspector].filter(Boolean).join(' · ')||'Client, inspector, date')}</div></div></button>`:''}
-   <div class="muted">Type in any box, or tap a ready-made comment under it to add it. Check boxes tick themselves from what you fill in; tap one to change it.</div>
+   <div class="row npedbar" style="gap:8px;align-items:center"><span class="muted grow">${S.npCmEdit?'Changing the ready-made comment buttons. Changes go to your WDI template too.':'Type in any box, or tap a ready-made comment under it to add it. Check boxes tick themselves from what you fill in; tap one to change it.'}</span><button type="button" class="btn small${S.npCmEdit?' primary':''}" data-npa="cmedit">${S.npCmEdit?'Done changing':'&#9998; Change buttons'}</button></div>
    ${secs}
    ${F?'<button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button>':''}
    ${asInsp?`<button class="btn block" data-a="agree">Pre-inspection agreement${i.agreement&&i.agreement.signedAt?' (signed)':''}</button>
@@ -576,6 +607,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');i
     o.addEventListener('click',async ev=>{if(ev.target===o||ev.target.closest('[data-x]')){o.remove();return}const bb=ev.target.closest('[data-k]');if(!bb)return;o.remove();
       i.info.inspector=names[+bb.dataset.k];await saveInsp();toast('Inspector: '+i.info.inspector);rerender()});
     document.body.appendChild(o);return}
+  if(a==='cmedit'){S.npCmEdit=!S.npCmEdit;rerender();return}
   if(a==='full'){S.wdiFull=i.id;scrollTo(0,0);render();return}
   if(a==='nofull'){S.wdiFull='';scrollTo(0,0);render();return}
   if(a==='cmt'){const it=i.sections.flatMap(s=>s.items).find(x=>x.id===b.dataset.item),sec=i.sections.find(s=>s.items.includes(it));if(!it)return;const c=cm((it.comments||[])[+b.dataset.ci]);if(!c)return;
