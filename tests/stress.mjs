@@ -10,6 +10,7 @@
 //     screens, searches, Word report, backup, a "nothing changed" sync over the whole archive and a one-change sync.
 // Output: stress-results.json (every number) and stress-summary.md (short, plain words).
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import os from 'node:os';import {createRequire} from 'node:module';
+import {readApp} from '../appsrc.mjs';
 const require=createRequire(import.meta.url);let chromium;
 try{({chromium}=require('playwright'))}catch(e){({chromium}=await import('playwright'))}
 const E=process.env,MONTHS=+E.MONTHS||24,PER_MONTH=+E.PER_MONTH||100,PHOTOS=+E.PHOTOS||60,PHONE_DAYS=+E.PHONE_DAYS||30,LAT=+(E.LATENCY??60);
@@ -18,7 +19,7 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.json':'application/js
 const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(ROOT,p);
   if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':TYPES[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 await new Promise(r=>srv.listen(PORT,r));
-const PIN=(fs.readFileSync('src/app.html','utf8').match(/const PIN_HASH='([0-9a-f]+)'/)||[])[1]||'';
+const PIN=(readApp().match(/const PIN_HASH='([0-9a-f]+)'/)||[])[1]||'';
 const R={settings:{MONTHS,PER_MONTH,PHOTOS,PHONE_DAYS,LATENCY:LAT},phone:{},office:{},errors:[],notes:[]};
 const log=(...a)=>console.log(new Date().toISOString().slice(11,19),...a);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

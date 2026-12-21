@@ -2,6 +2,7 @@
 // Opens the app in Chromium (phone and PC sizes), walks the main screens and checks that nothing breaks.
 // Needs: npm i playwright (or a global Playwright) and its Chromium.
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';
+import {readApp} from '../appsrc.mjs';
 const require=createRequire(import.meta.url);let chromium;
 try{({chromium}=require('playwright'))}catch(e){({chromium}=await import('playwright'))}
 const ROOT=path.resolve('docs'),PORT=+process.env.PORT||8799;
@@ -9,7 +10,7 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.json':'application/js
 const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(ROOT,p);
   if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':TYPES[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 await new Promise(r=>srv.listen(PORT,r));
-const PIN=(fs.readFileSync('src/app.html','utf8').match(/const PIN_HASH='([0-9a-f]+)'/)||[])[1]||'';
+const PIN=(readApp().match(/const PIN_HASH='([0-9a-f]+)'/)||[])[1]||'';
 let fails=0,passes=0;const ok=(name,cond,info='')=>{if(cond){passes++;console.log('  ✓',name)}else{fails++;console.log('  ✗',name,info)}};
 async function open(b,vp,touch){const ctx=await b.newContext({viewport:vp,acceptDownloads:true,timezoneId:'America/Indiana/Indianapolis',...(touch?{hasTouch:true,isMobile:true}:{})});
   await ctx.addInitScript(h=>{localStorage.setItem('fib_pinok',h)},PIN);

@@ -1,8 +1,9 @@
 // Builds the "mock view": the app with fake test data in its own separate database.
 // node mock.mjs [out.html]  (default: mock/out/index.html, not committed)
 import fs from 'fs';
+import { readApp } from './appsrc.mjs';
 const out = process.argv[2] || 'mock/out/index.html';
-let h = fs.readFileSync('src/app.html', 'utf8');
+let h = readApp();
 const swap = (a, b) => { if (!h.includes(a)) throw new Error('mock build: not found: ' + a); h = h.split(a).join(b); };
 swap("indexedDB.open('field-inspector',", "indexedDB.open('field-inspector-mock',");
 swap("'fi_", "'fim_");
