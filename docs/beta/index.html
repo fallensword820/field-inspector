@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 9:37 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 9:41 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1987,7 +1987,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.635 test","t":1797863837375};
+const APP_BUILD={"v":"1.636 test","t":1797864074831};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -3097,6 +3097,7 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
    <button type="button" class="btn danger" data-a="agxdel" data-ix="${k}">Delete this agreement</button></div>`).join('')}
   <div class="row"><button type="button" class="btn grow" data-a="agxadd">+ Add another agreement</button><label class="btn grow" for="agimp_new">+ Add from a Word file…</label></div><input type="file" id="agimp_new" data-agimp="new" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
   <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
+  <!--§npma-->${npFormsCard()}
   <!--§rc--><div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   `;
   if(raw)return H;
@@ -3271,13 +3272,13 @@ const MG=[
  {k:'business',i:'&#128210;',c:'#2e7d4f',t:'Business',d:'Bookkeeping and taxes, analytics, quote tracking, change log',p:'analytics',x:['m.books','m.admin','m.qtrack','m.chlog']},
  {k:'company',i:'&#128101;',c:'#1f5fa8',t:'Company and people',d:'Company info and logo, time zone, inspectors, office staff, PINs and roles',p:'office',x:['r.biz','r.logo','o.tz','o.insp','o.staff','o.pin','o.roles','r.delpin']},
  {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, Google Maps, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.maps','o.rcbtn']},
- {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports and templates',d:'Templates, comment library, labels, summary, overview page, agreement, re-inspection report',x:['m.tpls','m.cmtlib','m.repbtn','m.reins']},
+ {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports and templates',d:'Templates, comment library, labels, summary, overview page, agreement, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.cmtlib','m.repbtn','r.npma','m.reins']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
  {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, log out',x:['m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.keys']},
  {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
-  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking'};
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports'};
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
@@ -8021,6 +8022,18 @@ const NP_CK={B1:['B1'],B2:['B2'],B3:['B3'],R0:['R0'],R1:['R1'],V:['prev','V']};
 function npCmtChips(i,k){const tags=NP_CK[k];if(!tags)return '';const L=[];
   for(const tg of tags)for(const it of NP.items(i,tg))(it.comments||[]).map(cm).forEach((c,ci)=>{if(c&&c.t)L.push({id:it.id,ci,t:c.t,on:(it.picked||[]).some(p=>p.text===c.t||p.src===c.t)})});
   if(!L.length)return '';return `<div class="npcm">${L.map(c=>`<button type="button" class="npcmb${c.on?' on':''}" data-npa="cmt" data-k="${k}" data-item="${c.id}" data-ci="${c.ci}">${c.on?'&#10003; ':'+ '}${esc(cmtShow(c.t))}</button>`).join('')}</div>`}
+/* More > Reports and templates (Jacob 2026-12-21): load or replace each inspector's own NPMA-33 Word file, one row per inspector */
+function npFormsCard(){const C=NP.cfg(),names=[...new Set([...(OFF.inspectors||[]).map(x=>(x.name||'').trim()).filter(Boolean),...Object.values(C.forms).map(f=>f.who)])];
+  const row=(nm,k)=>{const F=C.forms[nm.toLowerCase()];return `<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0">
+    <span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(nm)}</b><br><span class="muted">${F?`&#128196; ${esc(F.name)} · loaded ${esc(new Date(F.at).toLocaleDateString())}`:'No form loaded yet'}</span></span>
+    <label class="btn small${F?'':' primary'}" for="npf_${k}">${F?'Replace':'Load'}</label><input type="file" id="npf_${k}" data-npfile2="${esc(nm)}" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+    ${F?`<button type="button" class="btn small danger" data-npform="del" data-who="${esc(nm)}">Remove</button>`:''}</div>`};
+  return `<div class="card" id="st-npma"><b>WDI (NPMA-33) forms</b><div class="muted">Each inspector's own Word copy of the NPMA-33, with their name, license and signature. A WDI inspection fills in the form of the inspector on it. Section I stays exactly as it is in the file, except the date, property address and structures.</div>
+    ${names.length?names.map(row).join(''):'<div class="muted">Add inspectors first (Company and people, Inspectors).</div>'}</div>`}
+$app.addEventListener('change',async e=>{const t=e.target;if(t.dataset.npfile2===undefined)return;const fl=t.files[0];t.value='';if(fl)await NP.load(fl,t.dataset.npfile2)});
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-npform]');if(!b)return;const nm=b.dataset.who;
+  if(!(await ask(`Remove ${nm}'s NPMA-33 form? Their WDI inspections can't make the form until one is loaded again.`,'Remove')))return;
+  delete NP.cfg().forms[nm.toLowerCase()];await saveRepNow();toast('Form removed');rerender()});
 async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=NP.insName(i),F=NP.formOf(i),di=await NP.docInfo(F);
   const field=K=>{const ch=o[K.k]!==undefined,val=v[K.k];
     if(K.chk)return `<label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="${K.k}" ${val?'checked':''}> <span class="grow">${esc(K.l)}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}</label>`;
