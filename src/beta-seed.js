@@ -51,6 +51,9 @@ async function betaSeed(force){
   for(const j of jobs)await put('jobs',j);
   await put('jobs',{id:'demo-hold-1',hold:true,date:dDay(10),start:'13:00',dur:180,insp:'demo-ins-1',address:'2209 Hazel Dell Pkwy',city:'Noblesville, IN 46062',client:{name:'',phone:'',email:''},realtor:{name:R[0].name,company:R[0].company,phone:R[0].phone,email:R[0].email},realtorId:R[0].id,services:[],miles:'',travelManual:'',priceManual:'',pay:{status:'unpaid',method:'',amount:'',date:'',note:''},access:{},notes:'Agent texted: hold this, details later (fake hold).',status:'booked',createdAt:Date.now(),demo:1});
   await put('jobs',{id:'demo-off-weekly',kind:'off',insp:'demo-ins-2',date:dDay(((2-new Date().getDay())+7)%7||7),endDate:'',allDay:true,start:'08:00',dur:240,note:'Kids\' soccer (fake repeating time off)',rep:'weekly',repUntil:'',status:'booked',createdAt:Date.now(),demo:1});
+  {const wk=(k,d,start,dur,ins,what,place,address,rtMiles)=>put('jobs',{id:'demo-work-'+k,kind:'work',insp:ins,date:dDay(d),start,dur,what,place,address,rtMiles,rtFor:'',notes:'',status:'booked',createdAt:Date.now(),demo:1});
+    await wk(1,-3,'08:00',45,'demo-ins-1','Supply store','Home Depot (fake)','200 Example Blvd, Noblesville, IN',18.4);await wk(2,-1,'16:00',60,'demo-ins-2','Vehicle service','Main St Auto (fake)','12 Main St, Lebanon, IN','');
+    await wk(3,2,'14:00',60,'demo-ins-1','Meet an agent','Hoosier Realty (fake)','75 Sample Pkwy, Carmel, IN',22)}
   /* quotes: a mix of booked, waiting, follow-up due, lost and expired, so Quote tracking has something to show */
   {const H=Date.now(),D=864e5,mk=(k,ago,ci,hi,ri,sv,st,o={})=>{const h=DEMO.homes[hi],c=C[ci],r=ri<0?null:R[ri];
       return {id:'demo-q-'+k,kind:'quote',no:'Q-'+(1000+k),address:h[0],city:h[1],yearBuilt:h[2],sqft:h[3],miles:'',travelManual:'',priceManual:'',client:{name:c.name,phone:c.phone,email:c.email},clientId:c.id,

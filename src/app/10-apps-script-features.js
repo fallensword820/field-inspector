@@ -285,6 +285,48 @@ function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!
   o.addEventListener('change',e=>{if(e.target.id==='of_all'){read();r.allDay=e.target.checked;draw()}if(e.target.id==='of_d'&&r.rep){read();draw()}});
   o.addEventListener('submit',async e=>{e.preventDefault();read();if(!r.insp){toast('Pick who is unavailable');return}if(!r.allDay&&!(r.dur>0)){toast('The end time must be after the start');return}
     r.calDirty=true;o.remove();await putO('jobs',r);OS.soon(800);toast('Time off saved');res(true)})})}
+/* Work appointment: somewhere to be for the business that is not an inspection. Its round trip miles go in the mileage log by themselves. */
+const WORKFOR=['Supply store','Meet an agent','Client meeting','Bank or post office','Vehicle service','Training or class','Office errand'];
+async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.all('jobs');
+  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'wk-'+uid(),kind:'work',insp:inspById(localGet('myinsp'))?localGet('myinsp'):((OFF.inspectors[0]||{}).id||''),date:C.day&&C.day>=today()?C.day:today(),start:OFF.start||'09:00',dur:60,what:'',place:'',address:'',rtMiles:'',rtFor:'',notes:'',status:'booked',createdAt:Date.now(),...(preset||{})};
+  /* Places already used, newest first, so a regular stop is one tap */
+  const past=[...new Map(all.filter(j=>isWork(j)&&j.place&&j.id!==r.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(j=>[(j.place+'|'+(j.address||'')).toLowerCase(),j])).values()].reverse().slice(0,6);
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const q=id=>o.querySelector(id);
+  const draw=()=>{const y=(q('form')||{}).scrollTop||0,maps=!!(OFF.mapsKey||'').trim();
+    o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Work appointment" style="text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${isNew?'Add a work appointment':'Work appointment'}</b>
+     ${r.status==='cancelled'?'<div class="banner">This was cancelled in Google Calendar, so its miles do not count. Saving puts it back.</div>':''}
+     <label class="f">What for<input type="text" id="wk_w" value="${esc(r.what)}" placeholder="e.g. Supply store" required></label>
+     <div class="qchips">${WORKFOR.map(x=>`<button type="button" class="qchip${r.what===x?' on':''}" data-wfor="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+     ${OFF.inspectors.length?`<div class="f fld"><span>Who is driving</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>`:''}
+     <label class="f">Date<input type="date" id="wk_d" value="${esc(r.date)}" required></label>
+     <div class="grid2"><label class="f">Start<input type="time" id="wk_s" value="${esc(r.start)}" required></label><label class="f">End<input type="time" id="wk_t" value="${esc(localISO(jobEnd(r)).slice(11,16))}" required></label></div>
+     ${past.length?`<div class="f fld"><span>Places you have been</span><div class="qchips">${past.map((j,i)=>`<button type="button" class="qchip" data-wpast="${i}">${esc(j.place)}${+j.rtMiles>0?` · ${esc(j.rtMiles)} mi`:''}</button>`).join('')}</div></div>`:''}
+     <label class="f">Where<input type="text" id="wk_p" value="${esc(r.place)}" placeholder="e.g. Home Depot"></label>
+     <label class="f">Address (for directions and miles)<input type="text" id="wk_a" value="${esc(r.address)}" placeholder="Street, town"></label>
+     <div class="row" style="align-items:flex-end"><label class="f grow">Miles, round trip<input type="number" inputmode="decimal" step="0.1" min="0" id="wk_m" value="${esc(r.rtMiles)}" placeholder="e.g. 18"></label>${maps?'<button type="button" class="btn" data-wmaps>&#128205; From Maps</button>':''}</div>
+     <div class="muted">Goes in the mileage log on that day. Leave blank to fill in later, or type 0 if there is no driving. Stopping on the way to an inspection? Type only the extra miles, because the job already counts its own drive.</div>
+     <label class="f">Notes (optional)<input type="text" id="wk_n" value="${esc(r.notes||'')}"></label>
+     <div class="row">${isNew?'':'<button type="button" class="btn danger" data-del>Delete</button>'}<button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save</button></div></form>`;q('form').scrollTop=y};
+  const read=()=>{r.what=q('#wk_w').value.trim();r.date=q('#wk_d').value||r.date;r.start=q('#wk_s').value||r.start;r.place=q('#wk_p').value.trim();r.address=q('#wk_a').value.trim();r.notes=q('#wk_n').value.trim();
+    const m=q('#wk_m').value;r.rtMiles=m===''?'':r2(m);
+    const [h,mm]=(q('#wk_t').value||'').split(':').map(Number),[sh,sm]=r.start.split(':').map(Number);if(!isNaN(h))r.dur=(h*60+mm)-(sh*60+sm)};
+  /* Miles from Maps belong to the address they were looked up for */
+  const lookup=async()=>{const a=r.address,x=await driveMiles(a);r.rtMiles=r2(x.miles*2);r.rtFor=a};
+  draw();document.body.appendChild(o);
+  o.addEventListener('click',async e=>{const t=s=>e.target.closest(s);let b;
+    if(b=t('[data-wfor]')){read();r.what=b.dataset.wfor;draw();return}
+    if(b=t('[data-ins]')){read();r.insp=b.dataset.ins;draw();return}
+    if(b=t('[data-wpast]')){read();const j=past[+b.dataset.wpast];Object.assign(r,{place:j.place,address:j.address||'',rtMiles:has(j.rtMiles)?j.rtMiles:'',rtFor:j.rtFor||'',what:r.what||j.what||''});draw();return}
+    if(t('[data-wmaps]')){read();if(!r.address){toast('Enter the address first');return}toast('Asking Google Maps…');const a=r.address;try{const x=await driveMiles(a);if(!o.isConnected)return;read();if(r.address!==a)return;r.rtMiles=r2(x.miles*2);r.rtFor=a;draw()}catch(err){toast(err.message)}return}
+    if(t('[data-x]')){o.remove();res(false);return}
+    if(t('[data-del]')){if(!(await ask('Delete this work appointment? Its miles come out of the mileage log, and it also comes off Google Calendar.','Delete')))return;o.remove();await delO('jobs',r.id);dropEvents(rec);OS.soon(800);toast('Work appointment deleted');res(true)}});
+  o.addEventListener('change',e=>{if(e.target.id==='wk_a'&&r.rtFor&&e.target.value.trim()!==r.rtFor){read();r.rtFor='';r.rtMiles='';q('#wk_m').value=''}
+    /* A new start keeps the length */
+    if(e.target.id==='wk_s'&&e.target.value&&r.dur>0)q('#wk_t').value=localISO(jobEnd({...r,start:e.target.value})).slice(11,16);if(e.target.id==='wk_t')read()});
+  let busy=false;o.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;try{read();if(!r.what){toast('Say what it is for. The mileage log needs a reason.');return}if(!(r.dur>0)){toast('The end time must be after the start');return}
+    const L=[...clashes({...r,status:'booked'},all),...tightGaps({...r,status:'booked'},all).map(gapText)];if(L.length&&!(await ask(L.join(' ')+' Save it anyway?','Save anyway',false)))return;
+    if(r.address&&!has(r.rtMiles)&&(OFF.mapsKey||'').trim()&&navigator.onLine)try{await lookup()}catch(err){}
+    r.status='booked';r.calDirty=true;r.updatedAt=Date.now();o.remove();await putO('jobs',r);OS.soon(800);toast(has(r.rtMiles)?'Work appointment saved':'Saved. Add the miles when you know them.');res(true)}finally{busy=false}})})}
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 

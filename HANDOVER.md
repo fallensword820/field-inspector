@@ -140,6 +140,10 @@ The version number is `1.` + the commit count of the branch you build on (`git r
 - To redeploy by hand: Actions > Copy app to Firebase > Run workflow.
 - GitHub Pages (`fallensword820.github.io/field-inspector/`) still serves the same files, but Google sign-in does not work there; the app shows a button to move to the web.app address.
 
+### Work appointments
+
+A drive that is not an inspection (supply store, agent meeting) is a record in the `jobs` store with `kind:'work'`: `what`, `place`, `address`, `rtMiles` (**round trip** miles; a job's `miles` are one way). `isJob()` leaves it out, so it never gets an invoice, agreement or income. `workDialog` in `10-apps-script-features.js` edits it; `expRows` in `08-bookkeeping.js` puts its miles in the mileage log from its day on. Test: `node tests/work.mjs`.
+
 ### Google sign-in and data sync (basics)
 
 - Sign-in uses Google Identity Services in the browser (no server). The OAuth **Client ID** is set in `GCID_DEFAULT` in `src/app/03-storage-and-sync.js`. A Client ID is public by design; it only works from the origins allowed in the Google Cloud project "Field Inspector" (currently the web.app address). Moving to a new web address means adding that origin there.

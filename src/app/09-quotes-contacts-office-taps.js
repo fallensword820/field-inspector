@@ -355,7 +355,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);
   if(clashes(j,all).length&&!(await ask('This inspector is already busy or off at that time. Book it anyway?','Book anyway',false)))return false;
   {const t=tightGaps(j,all);if(t.length&&!(await ask('Tight schedule. '+t.map(gapText).join(' ')+' Book it anyway?','Book anyway',false)))return false}
   if(!pk&&j.status!=='cancelled'){const na=normAddr(j.address),old=all.find(x=>x.id===j.id);
-    if(na&&(!old||old.date!==j.date||normAddr(old.address)!==na)){const same=all.filter(x=>x.id!==j.id&&x.status!=='cancelled'&&!isPick(x)&&!isOff(x)&&x.date===j.date&&normAddr(x.address)===na);
+    if(na&&(!old||old.date!==j.date||normAddr(old.address)!==na)){const same=all.filter(x=>x.id!==j.id&&x.status!=='cancelled'&&isJob(x)&&x.date===j.date&&normAddr(x.address)===na);
       if(same.length&&!(await ask(`${addrOf(j)} is already booked that day${same[0].start?' at '+same.map(x=>t12(x.start)).join(', '):''}${(same[0].client||{}).name?' for '+same[0].client.name:''}. Book another job there anyway?`,'Book anyway',false)))return false}}
   if(!pk){
     if(j.address&&!has(j.miles)&&OFF.mapsKey&&navigator.onLine)await fillMiles(true);
@@ -427,11 +427,12 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     const hh=pad2(Math.min(23,Math.max(0,hr)))+':00',day=b.dataset.d;
     const cell=document.createElement('div');cell.className='tslot';cell.style.top=(hr-b.dataset.h0)*b.dataset.px+'px';cell.style.height=b.dataset.px+'px';b.appendChild(cell);
     const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>${esc(longDay(day))}, ${(hr%12)||12}:00 ${hr<12?'AM':'PM'}</b><div class="muted">What do you want to book at this time?</div>
-      <div class="row"><button type="button" class="btn primary grow" data-k="insp">+ Inspection</button><button type="button" class="btn grow" data-k="visit">+ Visit</button></div><button type="button" class="btn" data-k="">Cancel</button></form>`;
-    document.body.appendChild(o);o.addEventListener('click',ev=>{const x=ev.target.closest('[data-k]');if(!x&&ev.target!==o)return;o.remove();cell.remove();const k=x?x.dataset.k:'';if(!k)return;
+      <div class="row"><button type="button" class="btn primary grow" data-k="insp">+ Inspection</button><button type="button" class="btn grow" data-k="visit">+ Visit</button></div><button type="button" class="btn" data-k="work">+ Work appointment</button><button type="button" class="btn" data-k="">Cancel</button></form>`;
+    document.body.appendChild(o);o.addEventListener('click',ev=>{const x=ev.target.closest('[data-k]');if(!x&&ev.target!==o)return;o.remove();cell.remove();const k=x?x.dataset.k:'';if(!k)return;if(k==='work'){workDialog(null,{date:day,start:hh}).then(ok=>{if(ok)rerender()});return}
       S.accNote=false;S.job=newJob(day);S.job.start=hh;if(k==='visit'){S.job.visit=true;S.job.services=[];S.job.dur=60}S.jobNew=true;S.jobDirty=false;go('job')});break}
   case 'o-newjob':S.accNote=false;S.job=newJob(C.day&&C.day>=today()?C.day:today());if(b.dataset.visit){S.job.visit=true;S.job.services=[];S.job.dur=60}S.jobNew=true;S.jobDirty=false;go('job');break;
-  case 'o-job':{if(S.view==='job'&&j){if(j.id===b.dataset.id)break;if(S.jobNew){toast(isPick(j)?'Save this pickup first':'Book this job or close it first');break}if(S.jobDirty&&!(await saveJob()))break}
+  case 'o-work':{const r=b.dataset.id?await DB.get('jobs',b.dataset.id):null;if(b.dataset.id&&!r){toast('That appointment is gone');await rerender();break}if(await workDialog(r))await rerender();break}
+  case 'o-job':{{const w=await DB.get('jobs',b.dataset.id);if(isWork(w)){if(await workDialog(w))await rerender();break}}if(S.view==='job'&&j){if(j.id===b.dataset.id)break;if(S.jobNew){toast(isPick(j)?'Save this pickup first':'Book this job or close it first');break}if(S.jobDirty&&!(await saveJob()))break}
     const prev=S.view==='job'&&j?j:null;S.accNote=false;S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');if(prev)S.stack[S.stack.length-1].job=prev;if(S.job.esign&&!(S.job.agree&&S.job.agree.at))ESIGN.poll(true).then(n=>{if(n&&S.view==='job')rerender()}).catch(()=>{});break}
   case 'o-jag':{const cur=[...agIdsForJob(j)],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);j.agreeIds=AGS().map(a=>a.id).filter(x=>cur.includes(x));S.jobDirty=true;await rerender();break}
   case 'o-jagauto':delete j.agreeIds;S.jobDirty=true;await rerender();break;
