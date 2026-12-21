@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 9:26 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 9:37 AM) · separate data · not the live app · don't connect it to the company Google account</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -73,6 +73,9 @@ main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16p
 .npnums{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}
 .npn{font:inherit;font-weight:700;font-size:14px;min-width:40px;min-height:40px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--cc) 45%,var(--line));background:var(--surface);color:var(--ink);cursor:pointer}
 .npn.on{background:var(--cc);border-color:var(--cc);color:#fff}
+.npcm{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
+.npcmb{font:inherit;font-size:14px;text-align:left;line-height:1.35;padding:9px 12px;min-height:44px;border-radius:10px;border:1px dashed color-mix(in srgb,var(--cc) 55%,var(--line));background:var(--surface);color:var(--ink);cursor:pointer}
+.npcmb.on{border-style:solid;border-color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,var(--surface));font-weight:600}
 .npmain .npst .qchip.on{background:var(--cc);border-color:var(--cc);color:#fff}
 .cbsum{font-weight:600;font-size:15px;opacity:.95;margin-left:10px}.cbsum:empty{display:none}.cbar.ck>b.cbarh{white-space:nowrap}.cbar.ck>b.cbarh>.cbsum{margin-left:0;flex:1 1 auto;min-width:0;white-space:normal}.cbar.ck.min{padding-bottom:0;gap:0}.cbar.ck.min>:not(.cbarh){display:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -1984,7 +1987,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.634 test","t":1797863165710};
+const APP_BUILD={"v":"1.635 test","t":1797863837375};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2107,6 +2110,7 @@ const localGet=k=>{try{return localStorage.getItem('fib_'+k)}catch(e){return nul
 const localSet=(k,v)=>{try{localStorage.setItem('fib_'+k,v)}catch(e){}};
 
 async function vInspection(){
+  if(NP.isWdi(S.insp)&&S.wdiFull!==S.insp.id)return vNpma(true); /* Jacob 2026-12-21: a WDI inspection is just the NPMA-33 screen */
   const i=S.insp,st=stats(i);
   const secs=S.secEdit?i.sections.map((s,ix)=>`<div class="li" style="cursor:default"><div class="grow t">${esc(s.name)}</div>
      <button class="mini" data-a="secup" data-ix="${ix}" aria-label="Move ${esc(s.name)} up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" style="color:var(--bad)">&times;</button></div>`).join(''):
@@ -2116,7 +2120,7 @@ async function vInspection(){
   const vers=(await DB.all('inspections')).filter(x=>x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf))));
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
   const miss=await PHCHK.html(i);
-  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${byLine(i)}${miss}${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>${hoBanner(i)}
+  return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${byLine(i)}${NP.isWdi(i)?'<button class="btn primary block" data-npa="nofull">&#8592; Back to the NPMA-33 screen</button>':''}${miss}${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>${hoBanner(i)}
   ${(i.mergeFlags||[]).length?`<div class="banner" style="display:flex;flex-direction:column;gap:6px"><b>Work from two devices was combined.</b><div>These spots were changed on both devices${i.mergeFrom?` (the other copy came from <b>${esc(byText(i.mergeFrom))}</b>)`:''}, and the later change was kept. Check each one:</div>
    ${i.mergeFlags.map(f=>{const si=i.sections.findIndex(x=>x.id===f.s);return si>=0?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="mfgo" data-ix="${si}" data-item="${esc(f.i)}">${esc(f.label)}</button>`:f.label.startsWith('Property')?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="info">${esc(f.label)}</button>`:`<div>${esc(f.label)}</div>`}).join('')}
    <button class="btn small" data-a="mfdone">All checked</button></div>`:''}
@@ -2849,7 +2853,7 @@ const edMode=()=>localGet('edcol')||'rainbow',edOne=()=>localGet('edcolc')||'#1f
 const edColCard=()=>`<div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow" style="font-size:14px">Section colors</b><div class="seg">${[['rainbow','Rainbow'],['one','One color'],['plain','Plain']].map(([v,l])=>`<button type="button" class="${edMode()===v?'on':''}" data-a="edcol" data-v="${v}">${l}</button>`).join('')}</div>${edMode()==='one'?`<label class="sw palplus" aria-label="Pick the section color" style="background:${edOne()}"><input type="color" data-edcolc value="${edOne()}"></label>`:''}</div><div class="muted" style="font-size:12.5px">How sections look in the inspection screens and template editor on this device. The report is not changed.</div></div>`;
 /* Colored card headings (Jacob 2026-12-08, option A): on the job screen each card's title sits on a color bar, colors follow Section colors (rainbow / one / plain). */
 const CBAR_VIEWS=new Set(['job','home','npma']);
-function colorCards(root){if(!CBAR_VIEWS.has(S.view))return;const m=(root||$app).querySelector('main')||root;if(!m)return;let i=0;
+function colorCards(root){if(!CBAR_VIEWS.has(S.view)&&!(S.view==='insp'&&S.insp&&NP.isWdi(S.insp)&&S.wdiFull!==S.insp.id))return;const m=(root||$app).querySelector('main')||root;if(!m)return;let i=0;
   if(S.view==='home'){for(const g of m.querySelectorAll('section.hgrp'))g.style.setProperty('--cc',edCol(i++));return}
   for(const c of m.querySelectorAll(':scope > .card, :scope > details.card')){const f=c.firstElementChild;if(!f)continue;
     const h=f.tagName==='B'||f.tagName==='SUMMARY'?f:(f.classList.contains('row')&&f.firstElementChild&&f.firstElementChild.tagName==='B'?f:null);
@@ -8011,15 +8015,21 @@ function npObsCard(i,v,o){const leg=WDI_OBS.map((t,k)=>`<li><b>${k+1}</b> ${esc(
     ${rows}
     <label class="f npk">Other obstructions (written out)<textarea data-npv="Oc:Other" rows="2" placeholder="Blank">${esc(v['Oc:Other']||'')}</textarea></label>
     <button type="button" class="btn small" data-npa="obsusual">Make these my usual (new WDI inspections start with them)</button></div>`}
-async function vNpma(){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=NP.insName(i),F=NP.formOf(i),di=await NP.docInfo(F);
+/* Ready-made comments under a box (Jacob 2026-12-21: the NPMA-33 screen is the whole WDI inspection). They come from the WDI template's
+   items (Edit template changes them); a tap adds the comment to that item, so the report and the form agree. */
+const NP_CK={B1:['B1'],B2:['B2'],B3:['B3'],R0:['R0'],R1:['R1'],V:['prev','V']};
+function npCmtChips(i,k){const tags=NP_CK[k];if(!tags)return '';const L=[];
+  for(const tg of tags)for(const it of NP.items(i,tg))(it.comments||[]).map(cm).forEach((c,ci)=>{if(c&&c.t)L.push({id:it.id,ci,t:c.t,on:(it.picked||[]).some(p=>p.text===c.t||p.src===c.t)})});
+  if(!L.length)return '';return `<div class="npcm">${L.map(c=>`<button type="button" class="npcmb${c.on?' on':''}" data-npa="cmt" data-k="${k}" data-item="${c.id}" data-ci="${c.ci}">${c.on?'&#10003; ':'+ '}${esc(cmtShow(c.t))}</button>`).join('')}</div>`}
+async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=NP.insName(i),F=NP.formOf(i),di=await NP.docInfo(F);
   const field=K=>{const ch=o[K.k]!==undefined,val=v[K.k];
     if(K.chk)return `<label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="${K.k}" ${val?'checked':''}> <span class="grow">${esc(K.l)}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}</label>`;
     return `<label class="f npk">${esc(K.l)}${ch?` <button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}
-      <textarea data-npv="${K.k}" rows="${K.big?3:1}" placeholder="Blank">${esc(val||'')}</textarea></label>${K.k==='struct'?npStructChips(val):''}`};
+      <textarea data-npv="${K.k}" rows="${K.big?3:1}" placeholder="Blank">${esc(val||'')}</textarea></label>${K.k==='struct'?npStructChips(val):npCmtChips(i,K.k)}`};
   const others=Object.values(C.forms).filter(f=>f!==F).map(f=>f.who);
   const pick=`<input type="file" id="npfile" data-npfile accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>`;
   const secs=Object.keys(NP.SECT).map(s=>s==='IV'?npObsCard(i,v,o):`<div class="card"><b>${NP.SECT[s]}</b>${s==='I'?'<div class="muted">The rest of Section I (company, business license, your name, license and signature) prints exactly as it is in your Word file.</div>':''}${NP.KEYS.filter(K=>K.s===s).map(field).join('')}</div>`).join('');
-  return topbar('NPMA-33 form',i.info.address||'')+`<main class="npmain">
+  return topbar(asInsp?'WDI inspection':'NPMA-33 form',[i.info.address,i.info.client].filter(Boolean).join(' · '))+`<main class="npmain">
    ${!nm?`<div class="banner">Put the inspector's name on this inspection (Property &amp; client) first. Each inspector's own NPMA-33 is used.</div>`
     :F?`<div class="card"><b>&#128196; ${esc(F.who)}'s NPMA-33 form</b><div class="row" style="gap:8px;align-items:center"><span class="grow">${esc(F.name)}<br><span class="muted">${di&&di.line?esc(di.line)+' · ':''}loaded ${esc(new Date(F.at).toLocaleDateString())}</span></span>
       <label class="btn small" for="npfile">Replace</label></div>${pick}
@@ -8027,12 +8037,25 @@ async function vNpma(){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=
     :`<div class="card"><b>Load ${esc(nm)}'s NPMA-33 Word file</b><div class="muted">Each inspector loads their own copy, with their own name, license and signature. Section I stays exactly as it is in the file; the app fills in only the date, property address and structures there, plus Sections II to V. Load it once; it goes to the other devices.</div>
       <label class="btn primary" for="npfile" style="text-align:center">Choose ${esc(nm)}'s NPMA-33 Word file</label>${pick}</div>`}
    ${others.length?`<div class="muted">Forms also loaded for: ${esc(others.join(', '))}.</div>`:''}
-   <div class="muted">These answers come from the WDI sections. Change any of them here for this inspection only. "Undo my change" goes back to what the sections say.</div>
+   ${asInsp?`<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div><div class="muted">${esc([i.info.client,i.info.inspector&&'Inspector: '+i.info.inspector].filter(Boolean).join(' · ')||'Client, inspector, date')}</div></div></button>`:''}
+   <div class="muted">Type in any box, or tap a ready-made comment under it to add it. Check boxes tick themselves from what you fill in; tap one to change it.</div>
    ${secs}
-   ${F?'<button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button>':''}</main>`}
+   ${F?'<button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button>':''}
+   ${asInsp?`<button class="btn block" data-a="agree">Pre-inspection agreement${i.agreement&&i.agreement.signedAt?' (signed)':''}</button>
+     <button class="btn block" data-npa="full">Show the full inspection screen (sections, photos, reports)</button>
+     <button class="btn danger" data-a="delinsp">Delete inspection</button>`:''}</main>`}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');if(!b)return;const a=b.dataset.npa,i=S.insp;if(!i)return;
   if(a==='make'){await saveInsp();try{await NP.make(i)}catch(err){console.error(err);toast('Could not make the form: '+err.message)}return}
   if(a==='reset'){if(i.npma)delete i.npma[b.dataset.k];await saveInsp();rerender();return}
+  if(a==='full'){S.wdiFull=i.id;scrollTo(0,0);render();return}
+  if(a==='nofull'){S.wdiFull='';scrollTo(0,0);render();return}
+  if(a==='cmt'){const it=i.sections.flatMap(s=>s.items).find(x=>x.id===b.dataset.item),sec=i.sections.find(s=>s.items.includes(it));if(!it)return;const c=cm((it.comments||[])[+b.dataset.ci]);if(!c)return;
+    const k=b.dataset.k,had=(it.picked||[]).findIndex(p=>p.text===c.t||p.src===c.t);
+    if(had>=0){it.picked.splice(had,1);await saveInsp();rerender();return}
+    const t=await fillAsk(c.t,sec);if(t===null)return;
+    if(i.npma&&i.npma[k]!==undefined){i.npma[k]=[i.npma[k],t].filter(x=>String(x).trim()).join(' ')}
+    else{dropAuto(it);it.picked=it.picked||[];it.picked.push({id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c)})}
+    await saveInsp();rerender();return}
   if(a==='reset2'){if(i.npma){delete i.npma['O:'+b.dataset.k];delete i.npma['Oc:'+b.dataset.k]}await saveInsp();rerender();return}
   if(a==='obs'){const ar=b.dataset.k,n=+b.dataset.n,it=NP.items(i,'O:'+ar)[0];if(!it)return;const opt=obsOpt(WDI_OBS[n-1],n-1);it.mat=it.mat||[];
     const k=it.mat.findIndex(m=>parseInt(m,10)===n);if(k>=0)it.mat.splice(k,1);else it.mat.push(opt);it.mat.sort((x,y)=>parseInt(x,10)-parseInt(y,10));
