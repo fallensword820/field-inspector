@@ -393,11 +393,11 @@ async function vDocs(){const i=S.insp,L=i.docs||[];
   <button class="btn block${L.length?' primary':''}" data-a="back">Done</button></main>`}
 /* ---------- NPMA-33 form (Jacob 2026-12-20) ----------
    The WDI template's answers go into the company's own Word copy of the NPMA-33 (NPMA owns the form, so the app does not carry it).
-   The owner loads his .docx once (REP.npma.docx {name,at,b64}; syncs with Report settings to every device). "Make the NPMA-33" fills a copy:
-   check boxes (w14:checkbox), date, address, inspector line + signature, structures, findings, recommendations, obstruction numbers, comments,
-   attachments, and saves it as a Word file to proofread and save as PDF, like the inspection report.
-   Per inspector (REP.npma.ins[name] {line,sig}): the name / category / license line and a signature drawn in the app; a drawn signature
-   replaces the one in the Word file. Per inspection, insp.npma {key:value} keeps hand edits; the rest comes from the WDI items (it.npma). */
+   Jacob 2026-12-21: each inspector loads his own .docx (REP.npma.forms[name lower case] {name,at,b64}; syncs with Report settings to every device),
+   and the inspection uses the form of its inspector. Section I of that file stays exactly as it is (name, license line, ink signature, company,
+   business license); only the date, property address and structures inspected are filled in there. "Make the NPMA-33" also fills the check boxes
+   (w14:checkbox), findings, recommendations, obstruction numbers, comments and attachments, and saves a Word file to proofread and save as PDF.
+   Per inspection, insp.npma {key:value} keeps hand edits; the rest comes from the WDI items (it.npma). */
 const NP={
   KEYS:[
    {k:'date',l:'Date of inspection',s:'I'},{k:'address',l:'Address of property inspected',s:'I'},{k:'struct',l:'Structure(s) inspected',s:'I'},
@@ -411,7 +411,8 @@ const NP={
    {k:'V',l:'Additional comments',s:'V',big:1},{k:'att',l:'Attachments',s:'V'}],
   SECT:{I:'Section I: General information',II:'Section II: Inspection findings',III:'Section III: Recommendations',IV:'Section IV: Obstructions and inaccessible areas',V:'Section V: Additional comments and attachments'},
   key:k=>NP.KEYS.find(x=>x.k===k),
-  cfg(){REP.npma=REP.npma||{};REP.npma.ins=REP.npma.ins||{};return REP.npma},
+  cfg(){REP.npma=REP.npma||{};REP.npma.forms=REP.npma.forms||{};return REP.npma},
+  formOf(insp){return NP.cfg().forms[NP.insName(insp).toLowerCase()]||null},
   isWdi:insp=>!!insp&&insp.sections.some(s=>s.items.some(it=>/^(B1|B2|B3|R1)$/.test(NP.tagIn(s,it)))),
   /* Which NPMA-33 spot an item fills: its own tag, else its name (copied or renamed items) */
   tagIn(s,it){if(it.npma)return it.npma;const n=String(it.name||'').toLowerCase().trim(),sn=String(s.name||'');
@@ -449,27 +450,24 @@ const NP={
       const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=buf.subarray(ds,ds+cs);
       const data=m===0?raw.slice():new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
       if(!name.endsWith('/'))out.push({name,data});p+=46+nl+xl+cl}return out},
-  async load(file){if(!/\.docx$/i.test(file.name||'')&&!/wordprocessingml/.test(file.type||'')){toast('Pick the NPMA-33 Word file (.docx)');return}
+  async load(file,nm){if(!nm){toast('Put the inspector name on the inspection first');return}if(!/\.docx$/i.test(file.name||'')&&!/wordprocessingml/.test(file.type||'')){toast('Pick the NPMA-33 Word file (.docx)');return}
     try{const buf=new Uint8Array(await file.arrayBuffer()),parts=await NP.unzip(buf),d=parts.find(x=>x.name==='word/document.xml');if(!d)throw new Error('That Word file has no text');
       const doc=NP.parse(d.data),t=[...doc.getElementsByTagNameNS(NP.W,'t')].map(x=>x.textContent).join(' ');
       if(!/Section II/i.test(t)||!/Obstruction/i.test(t))throw new Error("That doesn't look like the NPMA-33 form");
-      const C=NP.cfg();C.docx={name:file.name,at:Date.now(),b64:NP.b64.to(buf)};await saveRepNow();toast('NPMA-33 form loaded. It goes to your other devices with the next sync.');rerender()}
+      const C=NP.cfg();C.forms[nm.toLowerCase()]={who:nm,name:file.name,at:Date.now(),b64:NP.b64.to(buf)};await saveRepNow();toast(`${nm}'s NPMA-33 form loaded. It goes to the other devices with the next sync.`);rerender()}
     catch(e){console.warn('npma load',e);toast(e.message||'Could not read that Word file')}},
   W:'http://schemas.openxmlformats.org/wordprocessingml/2006/main',W14:'http://schemas.microsoft.com/office/word/2010/wordml',
   parse:u=>new DOMParser().parseFromString(new TextDecoder().decode(u),'application/xml'),
   ptext(p){return [...p.getElementsByTagNameNS(NP.W,'t')].map(x=>x.textContent).join('')},
   /* The inspector line in the loaded form ("Jacob Millsap  Category 12  F262412") and whose it is */
-  async docInfo(){const C=NP.cfg();if(!C.docx)return null;if(C._di&&C._di.at===C.docx.at)return C._di;
-    const parts=await NP.unzip(NP.b64.from(C.docx.b64)),doc=NP.parse(parts.find(x=>x.name==='word/document.xml').data),P=[...doc.getElementsByTagNameNS(NP.W,'p')];
+  _di:{},
+  async docInfo(F){if(!F)return null;const c=NP._di[F.who+F.at];if(c)return c;
+    const parts=await NP.unzip(NP.b64.from(F.b64)),doc=NP.parse(parts.find(x=>x.name==='word/document.xml').data),P=[...doc.getElementsByTagNameNS(NP.W,'p')];
     const ix=P.findIndex(p=>/Inspector.s Name/i.test(NP.ptext(p)));const line=ix>=0&&P[ix+1]?NP.ptext(P[ix+1]).replace(/\s+$/,''):'';
     const lic=P.findIndex(p=>/Business Lic/i.test(NP.ptext(p)));
-    return C._di={at:C.docx.at,line,bizLic:lic>=0&&P[lic+1]?NP.ptext(P[lic+1]).trim():'',hasSig:ix>=0&&!!P[ix+1]&&P[ix+1].getElementsByTagNameNS(NP.W,'drawing').length>0}},
-  /* An inspector's own line + signature; the form's line belongs to the person whose name starts it */
-  async ins(insp){const nm=NP.insName(insp),C=NP.cfg(),o=C.ins[nm.toLowerCase()]||{},di=await NP.docInfo();
-    const owner=!!(di&&nm&&di.line.toLowerCase().startsWith(nm.toLowerCase()));
-    return {nm,owner,line:o.line||(owner?di.line:[nm,licOf(nm)].filter(Boolean).join('     ')),sig:o.sig||'',docSig:owner&&di&&di.hasSig}},
-  async make(insp){const C=NP.cfg();if(!C.docx){toast('Load your NPMA-33 Word file first');return}
-    const {v}=NP.vals(insp),I=await NP.ins(insp),W=NP.W,parts=await NP.unzip(NP.b64.from(C.docx.b64)),dp=parts.find(x=>x.name==='word/document.xml');
+    return NP._di[F.who+F.at]={line,bizLic:lic>=0&&P[lic+1]?NP.ptext(P[lic+1]).trim():'',hasSig:ix>=0&&!!P[ix+1]&&P[ix+1].getElementsByTagNameNS(NP.W,'drawing').length>0}},
+  async make(insp){const F=NP.formOf(insp);if(!F){toast(`Load ${NP.insName(insp)||'the inspector'}'s NPMA-33 Word file first`);return}
+    const {v}=NP.vals(insp),W=NP.W,parts=await NP.unzip(NP.b64.from(F.b64)),dp=parts.find(x=>x.name==='word/document.xml');
     const doc=NP.parse(dp.data),P=[...doc.getElementsByTagNameNS(W,'p')],el=n=>doc.createElementNS(W,'w:'+n);
     const runs=p=>[...p.childNodes].filter(n=>n.localName==='r'),hasT=r=>r.getElementsByTagNameNS(W,'t').length>0,isDraw=r=>[...r.getElementsByTagNameNS('*','*')].some(x=>x.localName==='drawing'||x.localName==='AlternateContent'||x.localName==='pict');
     const mkRun=(text,rPrFrom,style)=>{const r=el('r');if(style){const rp=el('rPr'),rs=el('rStyle');rs.setAttributeNS(W,'w:val',style);rp.appendChild(rs);r.appendChild(rp)}
@@ -486,8 +484,6 @@ const NP={
     after(/^Date of Inspection/i,p=>setPara(p,v.date));
     after(/^Address of Property Inspected/i,p=>setPara(p,v.address));
     after(/^Structure\(s\) Inspected/i,p=>setPara(p,v.struct));
-    after(/Inspector.s Name/i,p=>{const keepInk=!I.sig&&I.owner;setPara(p,I.line,{dropDraw:!keepInk});
-      if(I.sig)NP.sigTo(doc,p,parts)});
     /* Check boxes: the words right after each box say which one it is */
     const CHK=[[/^A\. No visible/i,'A'],[/^B\. Visible/i,'B'],[/^1\. Live/i,'B1c'],[/^2\. Dead/i,'B2c'],[/^3\. Visible damage/i,'B3c'],[/^No action/i,'R0c'],[/^Recommend action/i,'R1c'],
       ...WDI_OBS_AREAS.map(a=>[new RegExp('^'+a+'\\s*:','i'),'O:'+a])];
@@ -506,58 +502,33 @@ const NP={
     dp.data=new TextEncoder().encode(new XMLSerializer().serializeToString(doc));
     const blob=makeZip(parts.map(x=>({name:x.name,data:x.data})));
     await saveBlob(`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} NPMA-33.docx`,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')},
-  /* Put a signature drawn in the app where the Word file's own signature was (anchored picture in the inspector line) */
-  sigTo(doc,p,parts){const png=NP._sigPng;if(!png)return;
-    const rel=parts.find(x=>x.name==='word/_rels/document.xml.rels');if(!rel)return;const rd=NP.parse(rel.data),R=rd.documentElement,id='rIdFiSig';
-    if(!rd.querySelector(`[Id="${id}"]`)){const e=rd.createElementNS(R.namespaceURI,'Relationship');e.setAttribute('Id',id);e.setAttribute('Type','http://schemas.openxmlformats.org/officeDocument/2006/relationships/image');e.setAttribute('Target','media/fi-signature.png');R.appendChild(e)}
-    rel.data=new TextEncoder().encode(new XMLSerializer().serializeToString(rd));
-    parts.push({name:'word/media/fi-signature.png',data:png.bytes});
-    const ct=parts.find(x=>x.name==='[Content_Types].xml');if(ct){let s=new TextDecoder().decode(ct.data);if(!/Extension="png"/i.test(s))s=s.replace('<Types ',`<Types `).replace(/(<Types[^>]*>)/,'$1<Default Extension="png" ContentType="image/png"/>');ct.data=new TextEncoder().encode(s)}
-    const cx=Math.round(1.1*914400),cy=Math.round(cx*png.h/png.w);
-    const xml=`<w:r xmlns:w="${NP.W}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="251670000" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>2026920</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${-Math.round(cy*0.45)}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="9101" name="Inspector signature"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="9101" name="fi-signature.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
-    const frag=new DOMParser().parseFromString(xml,'application/xml').documentElement;const pp=[...p.childNodes].find(n=>n.localName==='pPr');p.insertBefore(doc.importNode(frag,true),pp?pp.nextSibling:p.firstChild)},
-  /* signature PNG (data URL) to bytes + size */
-  async sigPng(dataUrl){if(!dataUrl)return null;const bytes=NP.b64.from(dataUrl.split(',')[1]);const im=new Image();im.src=dataUrl;await im.decode().catch(()=>{});return {bytes,w:im.naturalWidth||600,h:im.naturalHeight||170}}
 };
-async function vNpma(){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},I=await NP.ins(i),di=await NP.docInfo();
+async function vNpma(){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=NP.insName(i),F=NP.formOf(i),di=await NP.docInfo(F);
   const field=K=>{const ch=o[K.k]!==undefined,val=v[K.k];
     if(K.chk)return `<label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="${K.k}" ${val?'checked':''}> <span class="grow">${esc(K.l)}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}</label>`;
     return `<label class="f npk">${esc(K.l)}${ch?` <button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}
       <textarea data-npv="${K.k}" rows="${K.big?3:1}" placeholder="Blank">${esc(val||'')}</textarea></label>`};
-  const insCard=`<div class="card"><b>Inspector: ${esc(I.nm||'not set')}</b>
-    <label class="f">Name, certification and license line on the form<input type="text" data-npins="line" value="${esc(I.line)}" placeholder="Name     Category 12     License #"></label>
-    <div class="muted">Signature</div>
-    ${I.sig?`<img src="${I.sig}" alt="Signature" style="max-height:70px;max-width:260px;background:#fff;border:1px solid var(--line);border-radius:8px"><button type="button" class="btn small" data-npa="signew">Sign again</button>`
-      :I.docSig&&!S.npSignOpen?`<div class="muted">Uses the signature already in your Word form.</div><button type="button" class="btn small" data-npa="signopen">Sign here instead</button>`
-      :`<div class="muted">Sign once with a finger or pen. It goes on every NPMA-33 for this inspector.</div>
-      <canvas id="npsig" class="sigpad" aria-label="Signature pad"></canvas><div class="row"><button type="button" class="btn small grow" data-npa="sigclear">Clear</button><button type="button" class="btn small primary grow" data-npa="sigsave">Save signature</button></div>`}
-    <div class="muted">Saved for ${esc(I.nm||'this inspector')} on every device. Each inspector sets this up once on one of their own inspections.</div></div>`;
-  const secs=Object.keys(NP.SECT).map(s=>`<div class="card"><b>${NP.SECT[s]}</b>${NP.KEYS.filter(K=>K.s===s).map(field).join('')}</div>`).join('');
+  const others=Object.values(C.forms).filter(f=>f!==F).map(f=>f.who);
+  const pick=`<input type="file" id="npfile" data-npfile accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>`;
+  const secs=Object.keys(NP.SECT).map(s=>`<div class="card"><b>${NP.SECT[s]}</b>${s==='I'?'<div class="muted">The rest of Section I (company, business license, your name, license and signature) prints exactly as it is in your Word file.</div>':''}${NP.KEYS.filter(K=>K.s===s).map(field).join('')}</div>`).join('');
   return topbar('NPMA-33 form',i.info.address||'')+`<main>
-   ${C.docx?`<div class="card"><div class="row" style="gap:8px;align-items:center"><span class="grow">&#128196; Your form: <b>${esc(C.docx.name)}</b><br><span class="muted">Loaded ${esc(new Date(C.docx.at).toLocaleDateString())}${di&&di.bizLic?` · Business license ${esc(di.bizLic)}`:''}</span></span>
-      <label class="btn small" for="npfile">Replace</label></div><input type="file" id="npfile" data-npfile accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+   ${!nm?`<div class="banner">Put the inspector's name on this inspection (Property &amp; client) first. Each inspector's own NPMA-33 is used.</div>`
+    :F?`<div class="card"><div class="row" style="gap:8px;align-items:center"><span class="grow">&#128196; <b>${esc(F.who)}'s form:</b> ${esc(F.name)}<br><span class="muted">${di&&di.line?esc(di.line)+' · ':''}loaded ${esc(new Date(F.at).toLocaleDateString())}</span></span>
+      <label class="btn small" for="npfile">Replace</label></div>${pick}
       <button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button><div class="muted">Opens in Word like your report: proofread it, then File &gt; Save As &gt; PDF.</div></div>`
-    :`<div class="card"><b>Load your NPMA-33 Word file</b><div class="muted">The app fills in your own copy of the form (your company, business license and layout stay as they are). Load it once; it goes to your other devices.</div>
-      <label class="btn primary" for="npfile" style="text-align:center">Choose the NPMA-33 Word file</label><input type="file" id="npfile" data-npfile accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></div>`}
-   ${insCard}
+    :`<div class="card"><b>Load ${esc(nm)}'s NPMA-33 Word file</b><div class="muted">Each inspector loads their own copy, with their own name, license and signature. Section I stays exactly as it is in the file; the app fills in only the date, property address and structures there, plus Sections II to V. Load it once; it goes to the other devices.</div>
+      <label class="btn primary" for="npfile" style="text-align:center">Choose ${esc(nm)}'s NPMA-33 Word file</label>${pick}</div>`}
+   ${others.length?`<div class="muted">Forms also loaded for: ${esc(others.join(', '))}.</div>`:''}
    <div class="muted">These answers come from the WDI sections. Change any of them here for this inspection only. "Undo my change" goes back to what the sections say.</div>
    ${secs}
-   ${C.docx?'<button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button>':''}</main>`}
-function npSigPad(){const cv=document.getElementById('npsig');if(!cv||cv._on)return;cv.id='agsig';sigPad();cv.id='npsig'}
+   ${F?'<button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button>':''}</main>`}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');if(!b)return;const a=b.dataset.npa,i=S.insp;if(!i)return;
-  if(a==='make'){await saveInsp();try{const I=await NP.ins(i);NP._sigPng=I.sig?await NP.sigPng(I.sig):null;await NP.make(i)}catch(err){console.error(err);toast('Could not make the form: '+err.message)}return}
-  if(a==='reset'){if(i.npma)delete i.npma[b.dataset.k];await saveInsp();rerender();return}
-  const nm=NP.insName(i).toLowerCase(),C=NP.cfg();
-  if(a==='sigclear'){const cv=document.getElementById('npsig');if(cv){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false}return}
-  if(a==='sigsave'){const cv=document.getElementById('npsig');if(!cv||!cv._ink){toast('Sign in the box first');return}if(!nm){toast('Put the inspector name on the inspection first');return}
-    C.ins[nm]={...(C.ins[nm]||{}),sig:cv.toDataURL('image/png')};await saveRepNow();toast('Signature saved');rerender();return}
-  if(a==='signopen'){S.npSignOpen=1;rerender();return}
-  if(a==='signew'){if(C.ins[nm])delete C.ins[nm].sig;await saveRepNow();rerender();return}});
+  if(a==='make'){await saveInsp();try{await NP.make(i)}catch(err){console.error(err);toast('Could not make the form: '+err.message)}return}
+  if(a==='reset'){if(i.npma)delete i.npma[b.dataset.k];await saveInsp();rerender();return}});
 $app.addEventListener('change',async e=>{const t=e.target;
-  if(t.dataset.npfile!==undefined){const fl=t.files[0];t.value='';if(fl)await NP.load(fl);return}
+  if(t.dataset.npfile!==undefined){const fl=t.files[0];t.value='';if(fl)await NP.load(fl,NP.insName(S.insp));return}
   if(t.dataset.npv!==undefined&&t.type==='checkbox'){const i=S.insp;i.npma=i.npma||{};const k=t.dataset.npv,a=NP.auto(i)[k];if(!!t.checked===!!a)delete i.npma[k];else i.npma[k]=t.checked;await saveInsp();rerender()}});
 $app.addEventListener('input',e=>{const t=e.target,i=S.insp;if(!i)return;
-  if(t.dataset.npins!==undefined){const nm=NP.insName(i).toLowerCase();if(!nm)return;const C=NP.cfg();C.ins[nm]={...(C.ins[nm]||{}),line:t.value};saveRepSoon();return}
   if(t.dataset.npv===undefined||t.type==='checkbox')return;const k=t.dataset.npv;
   i.npma=i.npma||{};if(t.value===(NP.auto(i)[k]||''))delete i.npma[k];else i.npma[k]=t.value;saveInspSoon()});
 /* ---------- Pre-inspection agreement with signature ---------- */
