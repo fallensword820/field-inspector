@@ -963,7 +963,6 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.sumon!==undefined){const [si,ii,pi]=t.dataset.sumon.split(':'),it=S.insp.sections[+si].items[+ii];
     if(pi==='n'){if(t.checked)delete it.nosumN;else it.nosumN=true}else{const p=it.picked[+pi];p.nosum=!t.checked}
     await saveInsp();await rerender();toast(t.checked?'Back in the summary':'Left out of the summary (still in its section)');return}
-  if(t.dataset.refon!==undefined){const s=S.insp.sections[S.sec];s.refs[+t.dataset.refon].off=!t.checked;await saveInsp();await rerender();return}
   if(t.dataset.oref!==undefined&&t.files.length){const o=S.tpl.overview=S.tpl.overview||{};o.refs=o.refs||[];
     for(const f of t.files){const blob=await shrinkImage(f,1600,0.8);const id='ref-'+uid();await DB.put('photos',{id,blob,ref:true});o.refs.push({pid:id,caption:''})}
     OPEN.add('tov');await rerender();toast('Photo added. Add a caption if you like, then Save template.');return}
