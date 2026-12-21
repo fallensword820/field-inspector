@@ -297,7 +297,7 @@ const idxStale=key=>idxEdit(key,st=>{st.stale=true});
 /* Inspections that were edited on two devices before syncing: both versions are kept */
 const inspPhotoIds=i=>{const a=new Set();if(!i)return a;if(i.cover)a.add(i.cover);if(i.agreement&&i.agreement.sig)a.add(i.agreement.sig);
   for(const s of i.sections||[]){for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')a.add(s[f]);for(const p of s.photos||[])a.add(p);for(const it of s.items||[])for(const p of it.photos||[])a.add(p)}
-  for(const p of docPids(i))a.add(p);return a};
+  for(const p of docPids(i))a.add(p);if(i.radon){if(i.radon.pdf)a.add(i.radon.pdf);if(i.radon.chart)a.add(i.radon.chart)}return a};
 const docPids=i=>(i.docs||[]).flatMap(d=>(d.files||[]).flatMap(f=>[f.pid,...(f.pages||[])])).filter(Boolean);
 const SYNC_MENU=true; /* inspection sync; with the company Google account connected it uses that sign-in */
 /* Whose inspection is it? Each device has an id; "This is me" in Office settings adds the inspector id, so the same person on phone and PC match.

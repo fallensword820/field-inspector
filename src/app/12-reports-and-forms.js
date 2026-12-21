@@ -66,6 +66,7 @@ async function exportWord(insp){
   for(const x of cvOf(D)){if(!x.on)continue;const o={alignment:AL[x.align]||AlignmentType.CENTER,spacing:{before:Math.round((CVGAP[x.gap]?.in||0)*1440),after:80}};
     if(x.k==='logo'&&REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let h=Math.round((CVLOGO[x.size]||1)*96),w=h*2;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>650){h=Math.round(h*650/w);w=650}}catch(e){}
       cover.push(new Paragraph({...o,children:[new ImageRun({type:/png/.test(lg.blob.type)?'png':'jpg',data:await lg.blob.arrayBuffer(),transformation:{width:w,height:h}})]}))}}
+    else if(x.k==='title'){if(D.cvTitle)cover.push(new Paragraph({...o,children:[new TextRun({text:D.cvTitle,bold:true,font:'Times New Roman',size:Math.round(CVPT.title*2*(CVSZ[x.size]?.k||1)),color:INK})]}))}
     else if(x.k==='photo'&&insp.cover){const ph=await DB.get('photos',insp.cover);if(ph)cover.push(new Paragraph({...o,children:[await fit(ph.blob,Math.round((CVPHOTO[x.size]||6)*96),Math.round(7*96))]}))}
     else if(['address','client','date'].includes(x.k)){const sz=Math.round(CVPT[x.k]*2*(CVSZ[x.size]?.k||1));
       if(x.k==='address'&&(inf.address||inf.city))cover.push(new Paragraph({...o,children:[new TextRun({text:inf.address||'',bold:true,size:sz,color:INK}),...(inf.city?[new TextRun({text:inf.city,bold:true,size:sz,color:INK,break:inf.address?1:0})]:[])]}));
@@ -121,8 +122,23 @@ async function exportWord(insp){
     const ph=await DB.get('photos',g.sig);if(ph)body.push(new Paragraph({spacing:{before:240},children:[new ImageRun({type:'png',data:await ph.blob.arrayBuffer(),transformation:{width:260,height:90}})]}));
     body.push(P(`${g.name}, Client`,{run:{bold:true}}),P('Signed '+new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}),{run:{color:MUTED}}))}}
   };
+  /* ---- Radon results page (Jacob 2026-12-21): chart, EPA average, EPA risk scale, test conditions, then the radon information pages ---- */
+  const radonBlock=async()=>{if(!RN.is(insp))return;const R=insp.radon||{},C=RN.cfg();body.push(band(D.rnTitle||'Radon Test Results',{pageBreakBefore:body.length>0}));
+    if(R.chart){const ph=await DB.get('photos',R.chart);if(ph)body.push(P('Radon Inspection Chart',{alignment:AlignmentType.CENTER,spacing:{after:40},run:{bold:true}}),new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:80},children:[await fit(ph.blob,620,350)]}))}
+    if(R.epa)body.push(new Paragraph({spacing:{before:60,after:60},children:[new TextRun({text:'EPA Average: ',size:Z(40)}),new TextRun({text:R.epa+' pCi/L',bold:true,size:Z(40),color:'1A56DB'}),...(R.result?[new TextRun({text:`  (test result: ${R.result})`,size:Z(22),color:MUTED})]:[])]}));
+    body.push(new Paragraph({spacing:{before:120,after:60},children:[new TextRun({text:'EPA Radon Risk Information',bold:true,size:Z(26),color:NAVY})]}),P(RN.INTRO,{spacing:{after:60},run:{size:Z(20)}}));
+    const lv=R.epa!==undefined&&R.epa!==''?Math.max(1,Math.ceil(+R.epa||0)):0,TB={style:BorderStyle.SINGLE,size:4,color:'333333'},BB={style:BorderStyle.SINGLE,size:18,color:'000000'};
+    body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{top:TB,bottom:TB,left:TB,right:TB,insideHorizontal:TB,insideVertical:TB},rows:[new TableRow({cantSplit:true,children:RN.SCALE.flatMap((g,gi)=>g.map(n=>{const on=+n===lv;
+      return new TableCell({width:{size:5,type:WidthType.PERCENTAGE},shading:{type:ShadingType.CLEAR,fill:RN.SCOL[gi],color:'auto'},...(on?{borders:{top:BB,bottom:BB,left:BB,right:BB}}:{}),margins:{top:30,bottom:30},children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:n,bold:true,size:Z(18),color:'000000'})]})]})}))})]}));
+    body.push(...RN.LEG.map((t,k)=>P('\u25B2 '+t,{spacing:{before:k?0:60,after:k===RN.LEG.length-1?100:0},run:{size:Z(18)}})));
+    const det=RN.rows(insp),rows=[],L=(k,w)=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},shading:{type:ShadingType.CLEAR,fill:LIGHT,color:'auto'},margins:{top:30,bottom:30,left:90,right:60},children:[new Paragraph({children:[new TextRun({text:k,bold:true,color:NAVY,size:Z(18)})]})]}),
+      V=(v,w,span)=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},...(span?{columnSpan:span}:{}),margins:{top:30,bottom:30,left:90,right:60},children:[new Paragraph({children:[new TextRun({text:String(v),size:Z(19),color:'1A56DB'})]})]});
+    let half=[];const flush=()=>{if(!half.length)return;const c=[];for(const [k,v] of half)c.push(L(k,22),V(v,28));if(half.length<2)c.push(L('',22),V('',28));rows.push(new TableRow({cantSplit:true,children:c}));half=[]};
+    for(const r of det){if(r[2]){flush();rows.push(new TableRow({cantSplit:true,children:[L(r[0],22),V(r[1],78,3)]}))}else{half.push(r);if(half.length===2)flush()}}flush();
+    if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},rows}));
+    for(const pid of C.pages){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({pageBreakBefore:true,alignment:AlignmentType.CENTER,children:[await fit(ph.blob,672,880)]}))}};
   /* ---- Report order (Report design > Order of the report): blocks before the first section, or after a section ---- */
-  const runB=async k=>{if(k==='overview')await ovBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
+  const runB=async k=>{if(k==='radon')await radonBlock();else if(k==='overview')await ovBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
   const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
   /* ---- Sections ---- */
   for(const [six,s0] of insp.sections.entries()){const s=hpStrip(s0,D);
@@ -291,6 +307,7 @@ async function restoreFromFolder(h){const files=[];for await(const [n,e] of h.en
 async function coverHTML(inf,coverPid,D,{sample}={}){let h='';
   for(const x of cvOf(D)){if(!x.on)continue;const st=`text-align:${x.align};margin-top:${CVGAP[x.gap]?.in||0}in`;
     if(x.k==='logo'){if(REP.logo)h+=`<div style="${st}"><img src="${await photoURL(REP.logo)}" alt="Company logo" style="height:${CVLOGO[x.size]||1}in;max-width:100%;object-fit:contain;display:inline-block"></div>`}
+    else if(x.k==='title'){if(D.cvTitle)h+=`<div style="${st};font-size:${(CVPT.title*(CVSZ[x.size]?.k||1)).toFixed(1)}pt;line-height:1.2;font-weight:700;font-family:Georgia,'Times New Roman',serif">${esc(D.cvTitle)}</div>`}
     else if(x.k==='photo'){const src=coverPid?await photoURL(coverPid):sample?SAMPLE_PH:'';if(src)h+=`<div style="${st}"><img src="${src}" alt="" style="width:${CVPHOTO[x.size]||6}in;max-width:100%;max-height:7in;object-fit:contain;display:inline-block"></div>`}
     else{const v=x.k==='address'?[inf.address,inf.city].filter(Boolean).join('<br>'):x.k==='client'?(inf.client||''):fmtDate(inf.date);const pt=CVPT[x.k]*(CVSZ[x.size]?.k||1);
       const lab=x.k==='client'?'Prepared for ':x.k==='date'?'Inspection date ':'';
@@ -321,7 +338,7 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   if(RC&&RC.pos==='overview')h+=await rcH();return h};
   const docsH=async()=>{const dh=await docsHTML(insp);return dh?`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`:''};
   const agreeH=async()=>insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach?`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`:'';
-  const runH=async k=>k==='overview'?await ovH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
+  const runH=async k=>k==='radon'?(RN.is(insp)?await rnPageHTML(insp,D):''):k==='overview'?await ovH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
   const FP=flowPlan(insp,D);for(const k of FP.start)h+=await runH(k);
   for(const [six,s] of insp.sections.entries()){h+=`<section data-sid="${s.id}" class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH();
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}

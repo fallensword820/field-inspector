@@ -1012,5 +1012,5 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
     sections,createdAt:Date.now(),updatedAt:Date.now()};
   return {insp,done:()=>{if(pid)setTimeout(()=>DB.del('photos',pid,false,false).catch(()=>{}),15000)}}}
 async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){const hq=headPids(s,DD);n+=[hq.l,hq.c,hq.r].filter(Boolean).length;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
-  n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;WP.open(n);
+  n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;if(RN.is(i))n+=(i.radon&&i.radon.chart?1:0)+RN.cfg().pages.length;WP.open(n);
   try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}}
