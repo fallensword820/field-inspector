@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 6:29 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 6:30 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2074,7 +2074,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.680 test","t":1797895777569};
+const APP_BUILD={"v":"1.683 test","t":1797895831588};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -6910,7 +6910,7 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
      ${OFF.inspectors.length?`<div class="f fld"><span>Who is driving</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>`:''}
      <label class="f">Date<input type="date" id="wk_d" value="${esc(r.date)}" required></label>
      <div class="grid2"><label class="f">Start<input type="time" id="wk_s" value="${esc(r.start)}" required></label><label class="f">End<input type="time" id="wk_t" value="${esc(localISO(jobEnd(r)).slice(11,16))}" required></label></div>
-     ${past.length?`<div class="f fld"><span>Places you have been</span><div class="qchips">${past.map((j,i)=>`<button type="button" class="qchip" data-wpast="${i}">${esc(j.place)}${+j.rtMiles>0?` · ${esc(j.rtMiles)} mi`:''}</button>`).join('')}</div></div>`:''}
+     ${past.length?`<div class="f fld"><span>Places used before</span><div class="qchips">${past.map((j,i)=>`<button type="button" class="qchip" data-wpast="${i}">${esc(j.place)}${+j.rtMiles>0?` · ${esc(j.rtMiles)} mi`:''}</button>`).join('')}</div></div>`:''}
      <label class="f">Where<input type="text" id="wk_p" value="${esc(r.place)}" placeholder="e.g. Home Depot"></label>
      <label class="f">Address (for directions and miles)<input type="text" id="wk_a" value="${esc(r.address)}" placeholder="Street, town"></label>
      <div class="row" style="align-items:flex-end"><label class="f grow">Miles, round trip<input type="number" inputmode="decimal" step="0.1" min="0" id="wk_m" value="${esc(r.rtMiles)}" placeholder="e.g. 18"></label>${maps?'<button type="button" class="btn" data-wmaps>&#128205; From Maps</button>':''}</div>
