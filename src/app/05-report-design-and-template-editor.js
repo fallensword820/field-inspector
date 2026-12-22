@@ -389,7 +389,7 @@ async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(
 let tplPrevTimer=null;
 /* The preview is only rebuilt while it is on screen . It sits below the sections, so it is rebuilt when scrolled to, not after every tap. */
 let tplPrevIO=null,tplPrevDirty=false;
-function tplPreviewSoon(){clearTimeout(tplPrevTimer);tplPrevTimer=setTimeout(async()=>{const el=document.getElementById('tplprevbody');if(!el||S.view!=='tpl'||!S.tpl)return;const r=el.getBoundingClientRect();
+function tplPreviewSoon(){shFlush();clearTimeout(tplPrevTimer);tplPrevTimer=setTimeout(async()=>{const el=document.getElementById('tplprevbody');if(!el||S.view!=='tpl'||!S.tpl)return;const r=el.getBoundingClientRect();
   if(r.bottom<0||r.top>innerHeight||!r.width){tplPrevDirty=true;if(!tplPrevIO||tplPrevIO.el!==el){if(tplPrevIO)tplPrevIO.disconnect();tplPrevIO=new IntersectionObserver(es=>{if(tplPrevDirty&&es.some(e=>e.isIntersecting)){tplPrevDirty=false;tplPreviewSoon()}});tplPrevIO.el=el;tplPrevIO.observe(el)}return}
   tplPrevDirty=false;el.innerHTML=await tplPreviewHTML(S.tpl)},500)}
 function tplSearch(si,raw){const q=(raw||'').trim().toLowerCase(),box=document.getElementById('tsr_'+si);if(!box)return;if(!q){box.innerHTML='';return}
@@ -401,7 +401,7 @@ async function vTplEdit(){S.tplMasterName=S.tpl.masterId?((await DB.get('templat
 function tcBox(it,ci){const ta=document.getElementById(`tc_${it.id}_${ci}`);return ta&&ta.closest('.tcbox')}
 function tcBoxEl(si,ii,it,ci){const tp=document.createElement('template');tp.innerHTML=tcBoxHTML(si,ii,it,cm(it.comments[ci]),ci);const n=tp.content.firstElementChild;addMoveBtns(n);roleHide(n);return n}
 function tcCounts(si,ii,d,box){const s=S.tpl.sections[si],it=s.items[ii],w=$app.querySelector(`[data-tiw="${si}:${ii}"]`);if(!w)return;
-  const cb=w.querySelector('[data-a="ticmt"]');if(cb)cb.textContent=`${it.comments.length} cmt`;
+  const cb=w.querySelector('[data-a="ticmt"]');if(cb)cb.innerHTML=shCmtLbl(it);
   const row=box&&box.closest('.tcrow');if(row){const sm=row.querySelector(':scope>summary');if(sm)sm.innerHTML=sm.innerHTML.replace(/\((\d+)\)\s*$/,(m,n)=>`(${+n+d})`)}
   else{const g=w.querySelector('.cgh.gen');if(g)g.innerHTML=g.innerHTML.replace(/(\d+)\s*$/,(m,n)=>String(+n+d))}
   const sum=w.closest('.edsec')&&w.closest('.edsec').querySelector('.edsum');if(sum){const nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);sum.innerHTML=` &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}`}}
@@ -425,8 +425,8 @@ function tcAddFast(si,ii,it){const ci=it.comments.length-1,c=cm(it.comments[ci])
   const n=tcBoxEl(si,ii,it,ci);row.before(n);tcCounts(si,ii,1,n);tplPreviewSoon();return true}
 function tcRedraw(si,ii,it,...cis){for(const ci of cis){const box=tcBox(it,ci);if(!box)return false;box.replaceWith(tcBoxEl(si,ii,it,ci))}tplPreviewSoon();return true}
 /* One item row of Edit template (and its open comments panel). Wrapped so a comment change re-draws only this item (tiPatch), not the whole template. */
-function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" style="display:contents"><div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="ticopy" data-si="${si}" data-ii="${ii}" aria-label="Copy, duplicate or move ${esc(it.name||'this item')}" title="Copy, duplicate or move to another section or template" style="width:auto;padding:0 6px;font-size:11.5px;line-height:1.1">Copy<br>Move</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
-    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">First row name (leave blank for no name)<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder=""></label><label class="f">${matName(it)?esc(matName(it))+' options':'First row options'} (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?tcRowCmts(si,ii,it,'m',matName(it)||'the first row'):''}
+function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" style="display:contents"><div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${shCmtLbl(it)}</button><button class="mini" data-a="ticopy" data-si="${si}" data-ii="${ii}" aria-label="Copy, duplicate or move ${esc(it.name||'this item')}" title="Copy, duplicate or move to another section or template" style="width:auto;padding:0 6px;font-size:11.5px;line-height:1.1">Copy<br>Move</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
+    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)">${shBar(si,ii,it)}<label class="f">First row name (leave blank for no name)<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder=""></label><label class="f">${matName(it)?esc(matName(it))+' options':'First row options'} (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?tcRowCmts(si,ii,it,'m',matName(it)||'the first row'):''}
       ${mrowsOf(it).map((r,ri)=>`<div class="tmrow"><div class="row" style="gap:6px"><input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" aria-label="Remove this row">&times;</button></div><input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
       <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add a row (its own comment button, e.g. Approx. age)</button>
       <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
@@ -436,7 +436,7 @@ function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" styl
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
       <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}</div>`}
 /* Re-draw only the given items ("si:ii") of Edit template. On a big template (thousands of comments) a full render takes 0.5 s on a PC and about 2 s on a phone. Falls back to a full render if an item isn't on screen. */
-async function tiPatch(...keys){if(S.view!=='tpl'||!S.tpl)return rerender();const t=S.tpl;
+async function tiPatch(...keys){if(S.view!=='tpl'||!S.tpl)return rerender();shFlush();const t=S.tpl;
   for(const k of keys){if(!k)continue;const [si,ii]=k.split(':').map(Number),s=t.sections[si],it=s&&s.items[ii],old=$app.querySelector(`[data-tiw="${k}"]`);if(!it||!old)return rerender();
     it.comments=(it.comments||[]).map(cm);const tp=document.createElement('template');tp.innerHTML=tiHTML(s,si,it,ii);const nu=tp.content.firstElementChild;old.replaceWith(nu);addMoveBtns(nu);roleHide(nu);
     const sum=nu.closest('.edsec')&&nu.closest('.edsec').querySelector('.edsum');if(sum){const nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);sum.innerHTML=` &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}`}}
@@ -463,7 +463,7 @@ let tplNavRaf=0;addEventListener('scroll',()=>{if(S.view!=='tpl'||tplNavRaf)retu
 function edShutToggle(box){const set=edShut(S.tpl),id=box.dataset.sid;set.has(id)?set.delete(id):set.add(id);edShutSave(S.tpl,set);const sh=set.has(id),h=box.querySelector('.edsecno');box.classList.toggle('shut',sh);h.setAttribute('aria-expanded',!sh);h.querySelector('.edcar').innerHTML=sh?'&#9656; Open':'&#9662; Minimize'}
 /* Save template: stays in the editor (Jacob 2026-12-22). Blank comments and items without a name are left out of the saved copy but stay on screen,
    so nothing is redrawn and the scroll position, open comments and cursor stay put. Returns true when it was saved. */
-async function tplSave(){const t=S.tpl;if(t.locked){toast('This master is locked');return false}
+async function tplSave(){const t=S.tpl;if(t.locked){toast('This master is locked');return false}shFlush();
   const skip=t.sections.reduce((n,s)=>n+s.items.filter(i=>!i.name.trim()&&(i.comments||[]).some(c=>cm(c).t.trim())).length,0);
   const rec={...t,updatedAt:Date.now(),sections:t.sections.map(s=>({...s,items:s.items.filter(i=>i.name.trim()).map(i=>({...i,comments:(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t)}))}))};
   const json=GUARD.tpl.str(t);await DB.put('templates',rec);for(const k of ['updatedAt','_u','_by'])t[k]=rec[k];
@@ -484,7 +484,8 @@ const TPLKEYS=[
     ['↳ Follow-ons','Choose the comments that appear under a lead-in.'],
     ['Under:','Puts the comment under one material or row.'],
     ['Aa','Color, highlight, bold and underline.'],
-    ['Label buttons','Give the comment that label and its look.']]],
+    ['Label buttons','Give the comment that label and its look.'],
+    ['🔗 All rooms','The item is shared with other rooms. A change here changes them all; tap it to keep a change in this room only.']]],
   ['PC keyboard',[
     ['Ctrl + S','Save the template and keep editing.'],
     ['Ctrl + F','Go to a section\'s comment search.'],
@@ -494,7 +495,7 @@ function showTplKeys(){const o=document.createElement('div');o.className='overla
   o.innerHTML=`<div class="dialog tplkeysdlg" role="dialog" aria-modal="true" aria-label="Template editor shortcuts"><b>Template editor shortcuts</b><div class="tkbody">${TPLKEYS.map(([h,L,note,kb])=>`<section${kb?' class="kbonly"':''}><h3>${esc(h)}</h3><dl>${L.map(([k,d,ex,out])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(d)}${ex?`<div class="tkex"><span>${esc(ex)}</span><span>&#8594; <b>${esc(out)}</b></span></div>`:''}</dd>`).join('')}</dl>${note?`<div class="muted">${esc(note)}</div>`:''}</section>`).join('')}</div><button type="button" class="btn primary" data-x="ok">Close</button></div>`;
   o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});document.body.appendChild(o);o.querySelector('[data-x]').focus({preventScroll:true})}
 function vTplEditSync(){
-  const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
+  const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);shFlush();
   return topbar('Edit template',t.name,'back',`<button class="iconbtn tplkeys" data-a="tplkeys" aria-label="Shortcuts" title="Shortcuts you can use in this editor"><b>?</b><span> Shortcuts</span></button><button class="iconbtn" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<div class="wide2 tplw">${tplNavHTML(t)}<main id="tplmain">${byLine(t)}<div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
   ${t.locked?`<div class="card"><div class="banner" style="margin:0"><b>&#128274; Locked master template.</b> It can't be changed, so it stays a clean master. Make a working copy to change and use, or unlock it to change the master.</div>
    <div class="row" style="margin-top:8px"><button class="btn primary grow" data-a="tplcopy">Make a working copy</button><button class="btn grow" data-a="tplunlock">Unlock</button></div>
@@ -530,6 +531,7 @@ function vTplEditSync(){
      ${r.pid?`<textarea id="orc_${ri}" data-orc="${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML('or:'+ri,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="orefaddtxt">+ Comment</button><label class="btn small grow" for="oref_in">+ Photos</label></div>
    <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
+  ${shCard(t)}
   ${npTplCard(t)}
   ${edColCard()}
   ${npHasTags(t.sections)?`<details class="card" data-det="npsecs"${OPEN.has('npsecs')?' open':''}><summary>The sections behind the NPMA-33 form (advanced)</summary><div class="muted">The NPMA-33 screen reads these. Change the buttons above instead; you rarely need this.</div>`:''}

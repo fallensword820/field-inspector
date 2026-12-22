@@ -8,10 +8,13 @@ function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrde
 async function libApply(it,text,fn,add=false){
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const touch=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);let c=list.find(x=>x.t===text);if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c)fn(c);return !!c};
-  it.comments=it.comments||[];touch(it.comments);
-  const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.comments=ti.comments||[];return touch(ti.comments)}};
-  inSecs(S.insp.library);
-  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t);
+  const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));return ti?[[secs,ti]]:[]};
+  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[[S.insp.sections,it],...inSecs(S.insp.library),...inT];
+  /* A list shared by several rooms (11b): the change goes to the linked rooms, and this room's name is saved as {room} */
+  if(add&&all.some(([,ti])=>ti.share))text=shToRoom(text,secOfItem(it));
+  shAll(all,ti=>{ti.comments=ti.comments||[];touch(ti.comments)});
+  if(inT.length)await DB.put('templates',t);
+  return text;
 }
 /* Save an inspection comment back to the template (Jacob 2026-12-19). pkOrig = the template comment a pick came from.
    The button shows when the text is not in the template: typed comments, and picks edited by hand (p.ed; fill-in picks only once edited). */
@@ -25,16 +28,19 @@ async function tplSaveCmt(it,p,txt,orig,mode){
     if(mode==='upd'&&k>=0){if(dup)list.splice(k,1);else list[k].t=txt;return}
     if(dup)return;const n={...(k>=0?list[k]:{}),t:txt,...sty(p),uses:1};delete n.def;
     if(p.label)n.label=p.label;if(p.mg&&!n.mg)n.mg=p.mg;if(p.lead)n.lead=true;list.splice(k>=0?k+1:list.length,0,n)};
-  const inSecs=secs=>{let hit=false;for(const ts of secs||[])if(ts.name===base||baseName(ts)===base)for(const ti of ts.items||[])if(itemBase(ti)===ib){ti.comments=ti.comments||[];fix(ti.comments);hit=true;
-    if(mode==='upd'&&ti.picked)for(const q of ti.picked)if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt}return hit};
-  inSecs(S.insp.sections);inSecs(S.insp.library);
-  p.text=txt;delete p.src;delete p.ed;
-  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){await DB.put('templates',t);return t}return null}
+  const inSecs=secs=>{const L=[];for(const ts of secs||[])if(ts.name===base||baseName(ts)===base)for(const ti of ts.items||[])if(itemBase(ti)===ib)L.push([secs,ti]);return L};
+  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[...inSecs(S.insp.sections),...inSecs(S.insp.library),...inT];
+  /* A list shared by several rooms (11b) keeps {room} in the template; this report keeps the room's real name */
+  if(all.some(([,ti])=>ti.share))txt=shToRoom(txt,secOfItem(it));
+  shAll(all,ti=>{ti.comments=ti.comments||[];fix(ti.comments)});
+  if(mode==='upd')for(const s of S.insp.sections)for(const ti of s.items)if(all.some(([,x])=>x===ti)||(it.share&&ti.share===it.share))for(const q of ti.picked||[])if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt;
+  p.text=fillRoom(txt,secOfItem(it));delete p.src;delete p.ed;if(p.text!==txt)p.src=txt;
+  if(inT.length){await DB.put('templates',t);return t}return null}
 function tplSaveDlg(it,p){const orig=pkOrig(it,p);return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog"><b>Save to template: ${esc(itemBase(it))}</b>
    <label class="f">Comment<textarea rows="4" required style="font-weight:400">${esc(p.text)}</textarea></label>
    ${orig?`<div class="muted" style="font-size:14px">The template now says:<div class="ctext" style="margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--line);${styleCSS(orig)}">${esc(orig.t)}</div></div>`:''}
-   <div class="muted" style="font-size:13px">Saves to the "${esc(S.insp.templateName||'')}" template, so every new inspection has it.</div>
+   <div class="muted" style="font-size:13px">Saves to the "${esc(S.insp.templateName||'')}" template, so every new inspection has it.${(()=>{const P=it.share?[...new Set(shPeers(S.insp.library,(S.insp.library||[]).flatMap(s=>s.items||[]).find(x=>x.share===it.share)||{}).map(x=>x.s.name))]:[];return P.length?` This list is shared, so the other ${P.length} linked room${P.length===1?' gets':'s get'} it too.`:''})()}</div>
    ${orig?`<button type="submit" class="btn primary block" data-m="upd">Update the template comment</button><button type="submit" class="btn block" data-m="add">Add as a new comment (keep both)</button>`:`<button type="submit" class="btn primary block" data-m="add">Add to template</button>`}
    <button type="button" class="btn block" data-x>Cancel</button></form>`;
   document.body.appendChild(o);const ta=o.querySelector('textarea');let m='add';o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{m=b.dataset.m});

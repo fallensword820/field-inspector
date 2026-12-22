@@ -881,6 +881,7 @@ function cmtMoveDlg(si,ii,ci){const T=S.tpl,src=T.sections[si].items[ii],txt=c=>
   draw();document.body.appendChild(o)})}
 async function cmtMove(k){const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,src=T.sections[si].items[ii];
   const r=await cmtMoveDlg(si,ii,ci);if(!r)return;const dst=T.sections[r.dest[0]].items[r.dest[1]],same=dst===src;
+  if(!same&&!r.copy&&src.share&&src.share===dst.share){toast('These two rooms share this list, so the comment is already there');return}
   src.comments=src.comments.map(cm);dst.comments=(dst.comments||[]).map(cm);
   let moving=r.sel.map(k2=>({...src.comments[k2]}));
   /* File it under the row picked. A row keeps its own default comment, so a moved default only stays one where there is none yet. */
@@ -888,6 +889,8 @@ async function cmtMove(k){const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,src=
   moving=moving.map(c=>{const x={...c},was=same?cRow(src,c):null;if(r.mg)x.mg=r.mg;else delete x.mg;if(was!==row&&taken)delete x.def;return x});
   if(r.mg)OPEN.add('tcr_'+dst.id+'_'+row);
   if(r.copy)moving=moving.map(c=>{const x={...c,uses:0};delete x.def;return x});
+  /* A shared comment moved out of its list leaves this room only; the linked rooms keep theirs */
+  if(!same){if(!r.copy&&src.share)src.scx=[...new Set([...(src.scx||[]),...r.sel.map(k2=>src.comments[k2].sc).filter(Boolean)])];moving=moving.map(c=>{const x={...c};delete x.sc;delete x.own;delete x.osc;return x})}
   if(!r.copy)for(const k2 of [...r.sel].reverse())src.comments.splice(k2,1);
   const list=dst.comments;list.splice(Math.min(r.to,list.length),0,...moving);
   await rerender();
@@ -937,6 +940,8 @@ async function itemMove(si,ii,mode){const T=S.tpl,ssrc=T.sections[si],src=ssrc.i
   const c=JSON.parse(JSON.stringify(src));c.id=uid();
   const ids={};c.mrows=(c.mrows||[]).map(m=>{const n=uid();ids[m.id]=n;return {...m,id:n}});if(!c.mrows.length)delete c.mrows;
   c.comments=(c.comments||[]).map(cm).map(x=>{const y={...x};if(y.mg){const [a,...b]=y.mg.split('|');if(ids[a])y.mg=ids[a]+'|'+b.join('|')}return y});
+  /* A copy put in another room stays linked (11b); a duplicate next to the original is for something different, so it is on its own */
+  if(c.share&&(t!==T||r.copy&&sameSec))shUnlink(c);
   const mats=matsOf(src);if(!c.mats&&mats.length)c.mats=[...mats];if(!c.pcfg)c.pcfg=plateDef(src);
   const has=v=>sdst.items.some(x=>x!==src&&(x.name||'').trim().toLowerCase()===v.toLowerCase());
   if(r.dup||has(c.name||'')){let n=(src.name||'Item')+' (copy)',k=2;while(has(n))n=(src.name||'Item')+` (copy ${k++})`;c.name=n}
