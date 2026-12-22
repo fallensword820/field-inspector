@@ -36,7 +36,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   const row=async(s,n,i=0)=>{const it=await raw(s,i),r=(it.mrows||[]).find(q=>q.name===n);return r?it.comments.filter(c=>(c.mg||'').startsWith(r.id+'|')).map(c=>(c.def?'*':'')+c.t).join(' / '):null};
   const chip=k=>p.locator(`.shrchip[data-k="${k}"]`),at=(t,s=0,i=0)=>T(`S.tpl.sections[${s}].items[${i}].comments.findIndex(c=>cm(c).t.includes(${JSON.stringify(t)}))`);
   const type=async(id,v)=>{await p.locator(id).fill(v);await p.locator(id).blur();await p.waitForTimeout(150)};
-  is(/Share this row/.test(await chip('0:0:af').innerText()),'every row has a share button');await chip('0:0:af').scrollIntoViewIfNeeded();await shot('1-row-button');
+  is(/Share only “Ceiling Fan”/.test(await chip('0:0:af').innerText()),'every row has a share button');await chip('0:0:af').scrollIntoViewIfNeeded();await shot('1-row-button');
   await chip('0:0:af').click();await p.waitForSelector('.shdlg');
   const L=p.locator('.shdlg .mvbody>.mvck');is(await L.count()===3&&/Kitchen[^]*No such row yet. Adds it with 2 comments/.test(await L.nth(0).innerText())&&/Dining[^]*2 the same · 1 only there/.test(await L.nth(1).innerText()),'says who has the row');
   is(!(await L.nth(0).locator('input').isChecked())&&await L.nth(1).locator('input').isChecked(),'only the section that has the row is ticked');
@@ -46,7 +46,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   is((await raw(1)).comments.filter(c=>/wobbled/.test(c.t)).length===1,'no doubles');
   is(await row(2,'Ceiling Fan')==='*The ceiling fan worked. / The fan in the {room} wobbled. / The dining fan had no light kit.','dining room keeps its own comment');
   is(await row(3,'Ceiling Fan')===null,'bedroom, not ticked, has no fan row');
-  is(/Row in 3 sections/.test(await chip('0:0:af').innerText()),'the button counts the sections');await chip('0:0:af').scrollIntoViewIfNeeded();await shot('3-shared');
+  is(/“Ceiling Fan” in 3 sections/.test(await chip('0:0:af').innerText()),'the button counts the sections');await chip('0:0:af').scrollIntoViewIfNeeded();await shot('3-shared');
   /* change, add, rename, choices */
   let k=await at('wobbled');await type(`#tc_ael_${k}`,'The fan in the {room} wobbled badly.');
   is(/wobbled badly/.test(await row(1,'Ceiling Fan'))&&/wobbled badly/.test(await row(2,'Ceiling Fan')),'a changed comment follows');
