@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 11:53 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 11:59 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -189,6 +189,10 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .chip .uses{float:right;font-size:11px;color:var(--ink-2);font-weight:700;margin-left:8px}
 .tcrow{display:flex;gap:6px;align-items:flex-start;padding-left:12px}
 .tcbox{display:flex;flex-direction:column;gap:4px;padding:6px 0 8px;border-bottom:1px dashed var(--line)}.tcbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.tcinsb{width:auto!important;padding:0 8px;font-size:13px!important;white-space:nowrap}.tcinsb[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.tcins{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border:1px solid var(--accent);border-radius:8px;background:var(--surface-2)}
+.tcinso{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px 4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.tcinso kbd{font:600 14px/1.4 ui-monospace,Consolas,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+@media (max-width:640px){.tcins{flex-direction:column}}
 .tclbls{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}.tclbl{min-height:34px;font-size:12.5px;padding:3px 9px}.tclbl.on{outline:3px solid var(--accent);outline-offset:1px}
 /* Phone: label buttons size to their words and wrap to a second line when they do not fit (Jacob 2026-12-18: "Maintenance" was cut off under "Safety") */
 @media (max-width:640px){.tclbls{margin-left:0;width:100%;flex-wrap:wrap}.tclbl{flex:1 1 auto;min-width:0;font-size:11.5px;padding:3px 6px;line-height:1.15}}
@@ -2104,7 +2108,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.759 test","t":1797958425874};
+const APP_BUILD={"v":"1.761 test","t":1797958790585};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2294,7 +2298,30 @@ async function locApply(it,fn){it.locs=fn([...locsOf(it)]);
 function tcmgOpts(it,c,cur){const keys=mgKeys(it),v=(c.mg&&keys.includes(c.mg))?c.mg:'';return (cur?[v]:['',...keys]).map(k=>`<option value="${esc(k)}"${v===k?' selected':''}>${k?'Under: '+esc(mgName(it,k))+(k.endsWith('|*')?' (any type)':''):'Under: General'}</option>`).join('')}
 function tcmgFill(e){const sel=e.target&&e.target.closest&&e.target.closest('select[data-lz]');if(!sel||!S.tpl)return;const [si,ii,ci]=sel.dataset.tcmg.split(':').map(Number),it=S.tpl.sections[si]&&S.tpl.sections[si].items[ii];if(!it)return;delete sel.dataset.lz;sel.innerHTML=tcmgOpts(it,cm(it.comments[ci]))}
 for(const ev of ['pointerdown','mousedown','touchstart','focusin','keydown'])document.addEventListener(ev,tcmgFill,true);
-function tcBoxHTML(si,ii,it,c,ci){const FL=folLead(it.comments,c);return `<div class="tcbox${FL?' isfol':''}">${FL?`<div class="tcfol">&#8627; Follow-on of: ${esc(FL.t.length>60?FL.t.slice(0,57)+'…':FL.t)}</div>`:''}<div class="tcbar"><button class="mini" data-a="tcdef" data-k="${si}:${ii}:${ci}" aria-label="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}" aria-pressed="${!!c.def}" title="Default comment: pre-selected on new reports" style="${c.def?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">${c.def?'&#9733;':'&#9734;'}</button>${mgKeys(it).length?`<select class="tcmg" data-tcmg="${si}:${ii}:${ci}" data-lz="1" aria-label="Show this comment under" title="Show this comment under a material / type">${tcmgOpts(it,c,true)}</select>`:''}<button class="mini" data-a="tclead" data-k="${si}:${ii}:${ci}" aria-pressed="${isLead({lead:c.lead,text:c.t})}" aria-label="Lead-in" title="${/:\s*$/.test(c.t)?'Lead-in (ends with a colon)':'Lead-in: comments picked after it go under it as a list'}" style="width:auto;padding:0 8px;font-size:13px;${isLead({lead:c.lead,text:c.t})?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">&#9776; Lead-in</button>${cLead(c)?`<button class="mini" data-a="tcfol" data-k="${si}:${ii}:${ci}" title="Pick the comments that appear under this lead-in once it is picked" style="width:auto;padding:0 8px;font-size:13px">&#8627; Follow-ons (${folOf(it.comments,c).length})</button>`:''}<button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button><span class="tclbls" role="group" aria-label="Label">${labelsOf(S.tpl).map(l=>`<button type="button" class="lbl tclbl${c.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="tclbl" data-k="${si}:${ii}:${ci}" data-l="${esc(l.k)}" aria-pressed="${c.label===l.k}">${esc(l.name)}</button>`).join('')}</span></div>
+/* "{ } Insert" on a template comment (Jacob 2026-12-22): a small list of shortcuts; tapping one puts it where the cursor was (at the end if the comment was never tapped).
+   The list finds its comment from its own .tcbox, so renumbering comments (tcReindex) can't point it at another one. */
+const TCINS=[['room','{room}','Section name'],['pick','[ | ]','Words to choose from'],['list',':','Start a list']];
+function tcInsToggle(b){const box=b.closest('.tcbox'),was=box.querySelector('.tcins');
+  for(const x of $app.querySelectorAll('.tcins')){x.parentElement.querySelector('.tcinsb').setAttribute('aria-expanded','false');x.remove()}if(was)return;
+  const d=document.createElement('div');d.className='tcins';d.setAttribute('role','group');d.setAttribute('aria-label','Insert a shortcut');
+  d.innerHTML=TCINS.map(([v,k,l])=>`<button type="button" class="tcinso" data-a="tcinsgo" data-v="${v}"><kbd>${esc(k)}</kbd>${esc(l)}</button>`).join('');
+  box.querySelector('textarea').before(d);b.setAttribute('aria-expanded','true')}
+/* Typed through execCommand so Ctrl+Z takes it back and the normal input handler saves it */
+function tcInsText(ta,txt,end){const seen=ta.dataset.seen,n=ta.value.length;let a=end||!seen?n:ta.selectionStart,z=end||!seen?n:ta.selectionEnd;
+  if(end){while(a&&/\s/.test(ta.value[a-1]))a--}
+  else{if(a&&/[\w,.;:)\]}]/.test(ta.value[a-1]))txt=' '+txt;if(/[\w(\[{]/.test(ta.value[z]||''))txt+=' '}
+  ta.focus();ta.setSelectionRange(a,z);if(!document.execCommand('insertText',false,txt)){ta.setRangeText(txt,a,z,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}}
+async function tcInsGo(b){const box=b.closest('.tcbox'),ta=box.querySelector('textarea'),[si,ii,ci]=ta.dataset.tc.split(':').map(Number),it=S.tpl.sections[si].items[ii],v=b.dataset.v;
+  if(v==='pick'){const r=await promptText('Words to choose from (separate with commas)','loose, damaged, missing','You tap one of these when you pick the comment.');if(r===null)return;
+    const L=[...new Set(r.split(/[,|]/).map(x=>x.replace(/[\[\]]/g,'').trim()).filter(Boolean))];if(L.length<2){toast('Type at least two words, with a comma between them');return}
+    tcInsToggle(box.querySelector('.tcinsb'));tcInsText(ta,`[${L.join('|')}]`);if(cm(it.comments[ci]).def)toast('This is a ★ default comment, so the app picks it without asking for the word. Turn off the ★ to be asked.');return}
+  if(v==='list'){if(/:\s*$/.test(ta.value)){toast('This comment already ends with a colon');return}
+    tcInsText(ta,':',true);ta.blur();if(!tcRedraw(si,ii,it,ci))await tiPatch(si+':'+ii);toast('Comments you pick after this one print as a list under it');return}
+  tcInsToggle(box.querySelector('.tcinsb'));tcInsText(ta,'{room}')}
+document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.tc)e.target.dataset.seen='1'});
+/* Keep the comment focused (and the phone keyboard up) while tapping the list */
+document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.tcinsb,.tcinso'))e.preventDefault()});
+function tcBoxHTML(si,ii,it,c,ci){const FL=folLead(it.comments,c);return `<div class="tcbox${FL?' isfol':''}">${FL?`<div class="tcfol">&#8627; Follow-on of: ${esc(FL.t.length>60?FL.t.slice(0,57)+'…':FL.t)}</div>`:''}<div class="tcbar"><button class="mini" data-a="tcdef" data-k="${si}:${ii}:${ci}" aria-label="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}" aria-pressed="${!!c.def}" title="Default comment: pre-selected on new reports" style="${c.def?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">${c.def?'&#9733;':'&#9734;'}</button>${mgKeys(it).length?`<select class="tcmg" data-tcmg="${si}:${ii}:${ci}" data-lz="1" aria-label="Show this comment under" title="Show this comment under a material / type">${tcmgOpts(it,c,true)}</select>`:''}<button class="mini" data-a="tclead" data-k="${si}:${ii}:${ci}" aria-pressed="${isLead({lead:c.lead,text:c.t})}" aria-label="Lead-in" title="${/:\s*$/.test(c.t)?'Lead-in (ends with a colon)':'Lead-in: comments picked after it go under it as a list'}" style="width:auto;padding:0 8px;font-size:13px;${isLead({lead:c.lead,text:c.t})?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">&#9776; Lead-in</button>${cLead(c)?`<button class="mini" data-a="tcfol" data-k="${si}:${ii}:${ci}" title="Pick the comments that appear under this lead-in once it is picked" style="width:auto;padding:0 8px;font-size:13px">&#8627; Follow-ons (${folOf(it.comments,c).length})</button>`:''}<button type="button" class="mini tcinsb" data-a="tcins" aria-expanded="false" title="Add {room}, word choices or a list to this comment">{ } Insert</button><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button><span class="tclbls" role="group" aria-label="Label">${labelsOf(S.tpl).map(l=>`<button type="button" class="lbl tclbl${c.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="tclbl" data-k="${si}:${ii}:${ci}" data-l="${esc(l.k)}" aria-pressed="${c.label===l.k}">${esc(l.name)}</button>`).join('')}</span></div>
         <textarea id="tc_${it.id}_${ci}" rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-tc="${si}:${ii}:${ci}" style="${styleCSS(c)}">${esc(c.t)}</textarea></div>`}
 /* Comments that belong to one material/type row, listed inside that row's box in Edit templates (Jacob 2026-12-11) */
 function tcRowCmts(si,ii,it,rid,rname){const keys=mgKeys(it).filter(k=>k.split('|')[0]===rid),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>c.mg&&keys.includes(c.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]);
@@ -3138,6 +3165,7 @@ const TPLKEYS=[
     ['R311.7','A code number becomes a link to its chapter during the inspection, if the section has code links.']],
     'These work in an item\'s comments only, not in notes or always-in-report text. Don\'t put [ | ] choices in a ★ default comment: it is picked for you, so the app never asks.'],
   ['Buttons on a comment',[
+    ['{ } Insert','Tap to put {room}, word choices or a list colon in the comment without typing it.'],
     ['☆','Default: already picked on new reports.'],
     ['☰ Lead-in','Same as ending the comment with a colon.'],
     ['↳ Follow-ons','Choose the comments that appear under a lead-in.'],
@@ -9841,6 +9869,8 @@ $app.addEventListener('click',async e=>{
   case 'tsize':TSIZE.set(b.dataset.v);await rerender();break;
   case 'keys':showKeys();break;
   case 'tplkeys':showTplKeys();break;
+  case 'tcins':tcInsToggle(b);break;
+  case 'tcinsgo':await tcInsGo(b);break;
   case 'secjump':await saveInsp();S.sec=+b.dataset.ix;window.scrollTo(0,0);await rerender();break;
   case 'binrest':try{const {r,ph}=await BIN.restore(b.dataset.id);toast(`${BIN.KIND[r.s]||'Item'} restored${ph&&ph.back?` with ${ph.back} photo${ph.back===1?'':'s'}`:''}${ph&&ph.gone?`. ${ph.gone} photo${ph.gone===1?' was':'s were'} gone for good`:''}`);await rerender()}catch(e){toast(e.message)}break;
   case 'bindrop':if(await ask('Delete this for good? It cannot be brought back after this.','Delete for good')){const k=b.dataset.id,r=await BIN.get(k);await BIN.drop(k);if(r&&r.s==='inspections')for(const p of inspPhotoIds(r.rec))if(!(await DB.get('photos',p)))await BIN.drop('photos/'+p);await rerender()}break;
