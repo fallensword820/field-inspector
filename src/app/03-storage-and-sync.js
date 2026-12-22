@@ -209,7 +209,7 @@ if(!EMBEDDED)document.addEventListener('keydown',e=>{const tg=e.target||{},typin
     if(typing){tg.blur();return}const bk=document.querySelector('#app .top [data-a="back"]');if(bk){e.preventDefault();bk.click()}return}
   if(document.querySelector('.overlay'))return;
   if(ctrl&&k==='s'){e.preventDefault();tg.blur&&tg.blur();const g=GUARD[S.view],act=g&&g.save&&(typeof g.save==='function'?g.save():g.save),b=act&&document.querySelector(`#app [data-a="${act}"]`);
-    if(b){b.click();return}if(S.insp&&['insp','sec','info'].includes(S.view)){saveInsp().then(()=>toast('Saved'));return}toast('This screen saves by itself');return}
+    if(b){b.click();if(S.view==='tpl'&&typing&&tg.isConnected)tg.focus({preventScroll:true});return}if(S.insp&&['insp','sec','info'].includes(S.view)){saveInsp().then(()=>toast('Saved'));return}toast('This screen saves by itself');return}
   if((ctrl&&k==='f')||(!typing&&!ctrl&&e.key==='/')){const q=document.querySelector('#app input[type=search]');if(q){e.preventDefault();q.focus();q.select()}return}
   if(typing||ctrl)return;
   if(e.altKey&&S.view==='sec'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();const b=document.querySelector(`#app .stickybar [data-a="${e.key==='ArrowRight'?'next':'prev'}"]`);if(b&&!b.disabled)b.click();return}

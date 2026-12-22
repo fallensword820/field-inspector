@@ -97,10 +97,11 @@ function isDirty(){const g=GUARD[S.view];if(!g)return false;if(g.dirty)return g.
 function ask3(msg){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Unsaved changes</b><div>${esc(msg)}</div><button class="btn primary" data-x="save">Save</button><div class="row"><button class="btn grow" data-x="">Stay here</button><button class="btn grow danger" data-x="discard">Don't save</button></div></div>`;
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(b?b.dataset.x:'')}});document.body.appendChild(o);o.querySelector('[data-x="save"]').focus()})}
-/* true = go ahead and leave. Save presses the screen's own Save button, which leaves by itself when the save works. */
+/* true = go ahead and leave. Save presses the screen's own Save button, which leaves by itself when the save works.
+   The template editor stays open after a save, so here it saves first and then leaves. */
 async function leaveOK(){if(!isDirty())return true;const g=GUARD[S.view];document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
   const c=await ask3(`You have changes to ${g.what} that are not saved. Save them before leaving?`);
-  if(c==='save'){const b=document.querySelector(`[data-a="${typeof g.save==='function'?g.save():g.save}"]`);if(b)b.click();return false}
+  if(c==='save'){if(S.view==='tpl')return tplSave();const b=document.querySelector(`[data-a="${typeof g.save==='function'?g.save():g.save}"]`);if(b)b.click();return false}
   if(c==='discard'){if(g.undo)g.undo(g.obj&&g.obj());delete LSNAP[S.view];return true}
   return false}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="back"]');if(!b||!isDirty())return;e.preventDefault();e.stopImmediatePropagation();if(await leaveOK())back()},true);

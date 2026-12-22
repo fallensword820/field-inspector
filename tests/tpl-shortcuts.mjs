@@ -63,6 +63,6 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   const got=JSON.parse(await T(`JSON.stringify(S.insp.sections[0].items[0].picked.map(x=>[x.text,!!x.under]))`));
   ok(JSON.stringify(got)===JSON.stringify([['The outlet in the kitchen 2 was damaged',false],['The outlets were:',false],[got[2]&&got[2][0],true]]),name+': {room}, choices and the colon do what the legend says '+JSON.stringify(got));
   ok(await p.locator('.codelinks a',{hasText:'R311.7'}).count()>0,name+': a code number becomes a link');
-  if(pc){await T(`(async()=>{await DB.put('templates',S.tpl);S.stack=[{view:'templates'}];return go('tpl')})()`);await p.waitForSelector('.edsec');await p.waitForTimeout(300);await p.keyboard.press('Control+s');await p.waitForTimeout(600);ok(await T('S.view')!=='tpl','pc: Ctrl+S saves and closes')}
+  if(pc){await T(`(async()=>{await DB.put('templates',S.tpl);S.stack=[{view:'templates'}];return go('tpl')})()`);await p.waitForSelector('.edsec');await p.waitForTimeout(300);await p.keyboard.press('Control+s');await p.waitForTimeout(600);ok(await T('S.view')==='tpl'&&!(await T('isDirty()')),'pc: Ctrl+S saves and stays')}
   await ctx.close()}));
 await b.close();srv.close();if(bad.length){console.log('\nFAILED:\n'+bad.join('\n'));process.exit(1)}console.log('\nAll shortcut legend checks passed');
