@@ -843,7 +843,7 @@ $app.addEventListener('click',async e=>{
   case 'edshut':edShutToggle(b.closest('.edsec'));break;
   case 'tplgo':tplGo(b.dataset.to);break;
   case 'edshutall':{const on=b.dataset.v==='1',set=new Set(on?S.tpl.sections.map(x=>x.id):[]);edShutSave(S.tpl,set);document.querySelectorAll('.edsec[data-sid]').forEach(box=>{box.classList.toggle('shut',on);const h=box.querySelector('.edsecno');h.setAttribute('aria-expanded',!on);h.querySelector('.edcar').innerHTML=on?'&#9656; Open':'&#9662; Minimize'});break}
-  case 'tplsave':if(S.tpl.locked){toast('This master is locked');break}S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Template saved');back();break;
+  case 'tplsave':await tplSave();break;
   case 'cmtlib':S.libq='';go('cmtlib');break;
   case 'pinlock':if(await ask('Lock this device? The PIN is needed to open the app again here. Nothing is deleted.','Lock',false)){localSet('pinok','');location.reload()}break;
   case 'liblock':case 'libunlock':{if(a==='libunlock'&&!(await ask('Unlock the comment library so it can be changed?','Unlock',false)))break;S.lib.locked=a==='liblock';await libPut(S.lib);await rerender();toast(S.lib.locked?'Library locked':'Library unlocked');break}

@@ -461,6 +461,14 @@ function tplNavSync(){const nav=$app.querySelector('.tplnav');if(!nav||!nav.offs
     const r=b.getBoundingClientRect(),n=nav.getBoundingClientRect();if(r.top<n.top)nav.scrollTop+=r.top-n.top-8;else if(r.bottom>n.bottom)nav.scrollTop+=r.bottom-n.bottom+8}else b.removeAttribute('aria-current')}}
 let tplNavRaf=0;addEventListener('scroll',()=>{if(S.view!=='tpl'||tplNavRaf)return;tplNavRaf=requestAnimationFrame(()=>{tplNavRaf=0;if(S.view==='tpl'&&scrollY!==S.tplAtY){S.tplAtY=null;tplNavSync()}})},{passive:true});
 function edShutToggle(box){const set=edShut(S.tpl),id=box.dataset.sid;set.has(id)?set.delete(id):set.add(id);edShutSave(S.tpl,set);const sh=set.has(id),h=box.querySelector('.edsecno');box.classList.toggle('shut',sh);h.setAttribute('aria-expanded',!sh);h.querySelector('.edcar').innerHTML=sh?'&#9656; Open':'&#9662; Minimize'}
+/* Save template: stays in the editor (Jacob 2026-12-22). Blank comments and items without a name are left out of the saved copy but stay on screen,
+   so nothing is redrawn and the scroll position, open comments and cursor stay put. Returns true when it was saved. */
+async function tplSave(){const t=S.tpl;if(t.locked){toast('This master is locked');return false}
+  const skip=t.sections.reduce((n,s)=>n+s.items.filter(i=>!i.name.trim()&&(i.comments||[]).some(c=>cm(c).t.trim())).length,0);
+  const rec={...t,updatedAt:Date.now(),sections:t.sections.map(s=>({...s,items:s.items.filter(i=>i.name.trim()).map(i=>({...i,comments:(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t)}))}))};
+  const json=GUARD.tpl.str(t);await DB.put('templates',rec);for(const k of ['updatedAt','_u','_by'])t[k]=rec[k];
+  if(S.view==='tpl'&&S.tpl===t){LSNAP.tpl={obj:t,json};const by=$app.querySelector('#tplmain>.byline');if(by)by.outerHTML=byLine(t)}
+  toast('Template saved'+(skip?`, but ${skip} item${skip===1?' has':'s have'} no name and ${skip===1?'was':'were'} left out. Name ${skip===1?'it':'them'} and save again.`:''));return true}
 /* Legend of what the template editor understands (Jacob 2026-12-22). Keep it in step with FILL_RE/fillRoom, isLead, citedCodes, tcBoxHTML and the keydown handler. */
 const TPLKEYS=[
   ['Type these in a comment',[
@@ -478,7 +486,7 @@ const TPLKEYS=[
     ['Aa','Color, highlight, bold and underline.'],
     ['Label buttons','Give the comment that label and its look.']]],
   ['PC keyboard',[
-    ['Ctrl + S','Save the template and close it.'],
+    ['Ctrl + S','Save the template and keep editing.'],
     ['Ctrl + F','Go to a section\'s comment search.'],
     ['Esc','Close a box, or go back.'],
     ['?','Show this list (when you are not typing in a box).']],'',true]];
