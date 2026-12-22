@@ -331,15 +331,21 @@ async function workPasteDlg(r,isNew){let clip='';try{if(navigator.clipboard&&nav
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;const v={};if(b&&b.dataset.x==='1')rows.forEach(([k],i)=>{const x=o.querySelector(`[data-wpv="${i}"]`).value.trim();if(x&&o.querySelector(`[data-wpi="${i}"]`).checked)v[k]=x});
     o.remove();res(b&&b.dataset.x==='1'&&Object.keys(v).length?v:null)})})}
 const WORKREP=d=>[['','Does not repeat'],['weekly',`Weekly on ${WDN[d.getDay()]}`],['biweekly',`Every other ${WDN[d.getDay()]}`],['monthly',`Monthly on day ${d.getDate()}`],['monthlyNth',`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()].slice(0,3)}`]];
-const WORKKEEP=['kind','insp','start','dur','what','place','address','rtMiles','rtFor','notes','status','rep','repUntil','series'];
+const WORKKEEP=['kind','insp','insps','noDrive','start','dur','what','place','address','rtMiles','rtFor','notes','status','rep','repUntil','series'];
 /* The dates after the first one. With no end date it repeats for a year; never more than 2 years. */
 function workDates(r){if(!r.rep)return [];const s=parseYmd(r.date),y=n=>ymd(new Date(s.getFullYear()+n,s.getMonth(),s.getDate())),end=!r.repUntil?y(1):r.repUntil>y(2)?y(2):r.repUntil;return end>r.date?offStarts({...r,repUntil:end}).filter(d=>d>r.date):[]}
-const workCopies=r=>workDates(r).map(date=>({...Object.fromEntries(WORKKEEP.map(k=>[k,r[k]])),id:r.series+'-'+date,date,createdAt:Date.now(),updatedAt:Date.now(),calDirty:true}));
+const workCopies=r=>workDates(r).map(date=>({...workCopy({},r,WORKKEEP),id:r.series+'-'+date,date,createdAt:Date.now(),updatedAt:Date.now(),calDirty:true}));
 /* Later dates are removed together (bin 'me' = with Undo and Recently deleted, false = replaced by new ones): one line in the change log (from the caller), and calendar events come off at the next sync */
 async function workDrop(list,bin){const evs=[];for(const x of list){await OS.tomb('jobs',x.id);await DB.del('jobs',x.id,true,bin);evs.push(x.ev,...Object.values(x.evx||{}))}
   const E=evs.filter(Boolean);if(E.length){const t=JSON.parse(localGet('oevdel')||'[]');t.push(...E);localSet('oevdel',JSON.stringify(t))}}
 /* Only this one, or this and the later ones? */
 const workScope=(msg,one,later,danger)=>pick('Repeating appointment',msg,[['one',one,danger?'danger':'primary'],['later',later,danger?'danger':'']]);
+/* Names to tap: picked ones are bold in their color, the rest fade once somebody is picked (Jacob 2026-12-22) */
+const whoChips=(at,ids,on)=>`<div class="qchips wkwho">${ids.map(id=>{const x=inspById(id)||{},y=on.includes(id),c=inspColor(id);return `<button type="button" class="qchip ichip${y?' on':on.length?' faded':''}" data-${at}="${esc(id)}" aria-pressed="${y}" style="${y?`background:${c};border-color:${c};color:${inkOn(c)}`:''}"><span class="dot" style="background:${c}"></span>${esc(x.name||'(no name)')}</button>`}).join('')}</div>`;
+/* insps is kept only for two or more people, like on a job; the first one is also insp */
+function workPeople(r,l){if(l.length>1)r.insps=l;else delete r.insps;r.insp=l[0]||'';const no=(r.noDrive||[]).filter(x=>l.includes(x));if(l.length>1&&no.length)r.noDrive=no;else delete r.noDrive}
+const WORKWHO=['insp','insps','noDrive'];
+const workCopy=(to,from,keys)=>{for(const k of keys)if(from[k]===undefined)delete to[k];else to[k]=JSON.parse(JSON.stringify(from[k]));return to};
 async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.all('jobs');
   const r=rec?JSON.parse(JSON.stringify(rec)):{id:'wk-'+uid(),kind:'work',insp:inspById(localGet('myinsp'))?localGet('myinsp'):OFF.inspectors.length===1?OFF.inspectors[0].id:'',date:C.day&&C.day>=today()?C.day:today(),start:OFF.start||'09:00',dur:60,what:'',place:'',address:'',rtMiles:'',rtFor:'',notes:'',rep:'',repUntil:'',series:'',status:'booked',createdAt:Date.now(),...(preset||{})};
   /* Places already used, newest first, so a regular stop is one tap */
@@ -349,7 +355,7 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
     o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Work appointment" style="text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${isNew?'Add a work appointment':'Work appointment'}</b>
      <button type="button" class="btn pastebtn" data-wpaste style="margin-bottom:0">&#128203; Paste a text or email${isNew?' to fill this in':''}</button>
      ${r.status==='cancelled'?'<div class="banner">This was cancelled in Google Calendar, so its miles do not count. Saving puts it back.</div>':''}
-     ${OFF.inspectors.length?`<div class="f fld"><span>Whose appointment is it</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>`:''}
+     ${OFF.inspectors.length?`<div class="f fld"><span>Whose appointment is it${OFF.inspectors.length>1?' <span class="muted" style="font-weight:400">(tap everyone who is going)</span>':''}</span>${whoChips('ins',OFF.inspectors.map(x=>x.id),jIns(r))}</div>`:''}
      <label class="f">What for<input type="text" id="wk_w" value="${esc(r.what)}" placeholder="e.g. Supply store" required></label>
      <div class="qchips">${WORKFOR.map(x=>`<button type="button" class="qchip${r.what===x?' on':''}" data-wfor="${esc(x)}">${esc(x)}</button>`).join('')}</div>
      <label class="f">Date<input type="date" id="wk_d" value="${esc(r.date)}" required></label>
@@ -360,7 +366,8 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
      <label class="f">Where<input type="text" id="wk_p" value="${esc(r.place)}" placeholder="e.g. Home Depot"></label>
      <label class="f">Address (for directions and miles)<input type="text" id="wk_a" value="${esc(r.address)}" placeholder="Street, town"></label>
      <div class="row" style="align-items:flex-end"><label class="f grow">Miles, round trip<input type="number" inputmode="decimal" step="0.1" min="0" id="wk_m" value="${esc(r.rtMiles)}" placeholder="e.g. 18"></label>${maps?'<button type="button" class="btn" data-wmaps>&#128205; From Maps</button>':''}</div>
-     <div class="muted">Goes in that person's own mileage log on that day. Leave blank to fill in later, or type 0 if there is no driving. Stopping on the way to an inspection? Type only the extra miles, because the job already counts its own drive.</div>
+     ${jIns(r).length>1?`<div class="f fld" id="wkdrove"><span>Who drove <span class="muted" style="font-weight:400">(each one gets the round trip in their own mileage log)</span></span>${whoChips('wdrove',jIns(r),jDrivers(r))}<div class="muted" style="font-weight:400">Riding together? Untap the one who rides along.</div></div>`:''}
+     <div class="muted">${jIns(r).length>1?'Goes in the mileage log of each person who drove':"Goes in that person's own mileage log"} on that day. Leave blank to fill in later, or type 0 if there is no driving. Stopping on the way to an inspection? Type only the extra miles, because the job already counts its own drive.</div>
      <label class="f">Notes (optional)<input type="text" id="wk_n" value="${esc(r.notes||'')}"></label>
      <div class="row">${isNew?'':'<button type="button" class="btn danger" data-del>Delete</button>'}<button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save</button></div></form>`;q('form').scrollTop=y};
   const read=()=>{r.what=q('#wk_w').value.trim();r.date=q('#wk_d').value||r.date;r.start=q('#wk_s').value||r.start;r.place=q('#wk_p').value.trim();r.address=q('#wk_a').value.trim();r.notes=q('#wk_n').value.trim();if(q('#wk_u'))r.repUntil=q('#wk_u').value;
@@ -372,7 +379,8 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
   draw();document.body.appendChild(o);
   o.addEventListener('click',async e=>{const t=s=>e.target.closest(s);let b;
     if(b=t('[data-wfor]')){read();r.what=b.dataset.wfor;draw();return}
-    if(b=t('[data-ins]')){read();r.insp=b.dataset.ins;draw();return}
+    if(b=t('[data-ins]')){read();const l=jIns(r),id=b.dataset.ins;workPeople(r,l.includes(id)?l.filter(x=>x!==id):[...l,id]);draw();return}
+    if(b=t('[data-wdrove]')){read();const id=b.dataset.wdrove,d=jDrivers(r),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');return}const no=jIns(r).filter(x=>x===id?on:!d.includes(x));if(no.length)r.noDrive=no;else delete r.noDrive;draw();return}
     if(b=t('[data-rep]')){read();r.rep=b.dataset.rep;if(!r.rep)r.repUntil='';draw();return}
     if(b=t('[data-wpast]')){read();const j=past[+b.dataset.wpast];Object.assign(r,{place:j.place,address:j.address||'',rtMiles:has(j.rtMiles)?j.rtMiles:'',rtFor:j.rtFor||'',what:r.what||j.what||''});draw();return}
     if(t('[data-wpaste]')){read();const v=await workPasteDlg(r,isNew);if(!v||!o.isConnected)return;const {end,...f}=v,a0=r.address;if(f.notes&&r.notes&&!f.notes.includes(r.notes))f.notes=r.notes+'. '+f.notes;Object.assign(r,f);
@@ -395,18 +403,18 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
     if(!r.insp&&OFF.inspectors.length){toast('Pick whose appointment it is. Each person has their own mileage log.');return}
     if(r.rep&&r.repUntil&&r.repUntil<=r.date){toast('The repeat end date must be after the first date');return}
     /* A changed date or repeat, for this and later ones, lays the later dates out again; other changes are copied onto them. Earlier dates never change. */
-    const LT=later(),repCh=!!rec&&((r.rep||'')!==(rec.rep||'')||(r.repUntil||'')!==(rec.repUntil||'')),dateCh=!!rec&&r.date!==rec.date,edit=['insp','start','dur','what','place','address','rtMiles','rtFor','notes'].filter(k=>rec&&String(r[k]??'')!==String(rec[k]??''));
+    const LT=later(),repCh=!!rec&&((r.rep||'')!==(rec.rep||'')||(r.repUntil||'')!==(rec.repUntil||'')),dateCh=!!rec&&r.date!==rec.date,edit=[...WORKWHO,'start','dur','what','place','address','rtMiles','rtFor','notes'].filter(k=>rec&&String(r[k]??'')!==String(rec[k]??''));
     let sc='one';if(LT.length&&repCh){if(!(await ask(r.rep?`This changes the repeat from here on. The ${LT.length} later date${LT.length===1?' is':'s are'} set up again to match. Earlier ones stay.`:`Stop repeating? The ${LT.length} later date${LT.length===1?' is':'s are'} removed. Earlier ones stay.`,r.rep?'Change':'Stop repeating',false)))return;sc='later'}
     else if(LT.length&&(dateCh||edit.length)){sc=await workScope(`This appointment repeats. ${LT.length} later date${LT.length===1?' is':'s are'} on the calendar.`,'Change only this one','Change this and all later ones');if(!sc)return}
     const remake=repCh||(sc==='later'&&dateCh)||(!rec&&!!r.rep),pool=remake?all.filter(x=>!LT.includes(x)):all;
     const L=[...clashes({...r,status:'booked'},pool),...tightGaps({...r,status:'booked'},pool).map(gapText)];
-    {const chk=remake?workCopies({...r,series:'x',status:'booked'}):sc==='later'&&edit.some(k=>['insp','start','dur'].includes(k))?LT.map(x=>({...x,insp:r.insp,start:r.start,dur:r.dur})):[],bad=chk.filter(x=>clashes(x,pool).length);
+    {const chk=remake?workCopies({...r,series:'x',status:'booked'}):sc==='later'&&edit.some(k=>['insp','insps','start','dur'].includes(k))?LT.map(x=>workCopy({...x},r,[...WORKWHO,'start','dur'])):[],bad=chk.filter(x=>clashes(x,pool).length);
       if(bad.length)L.push(`${bad.length} of the repeats overlap${bad.length===1?'s':''} another booking or time off: ${bad.slice(0,5).map(x=>shortDay(x.date)).join('; ')}${bad.length>5?' and more':''}.`)}if(L.length&&!(await ask(L.join(' ')+' Save it anyway?','Save anyway',false)))return;
     if(r.address&&!has(r.rtMiles)&&(OFF.mapsKey||'').trim()&&navigator.onLine)try{await lookup()}catch(err){}
     r.status='booked';r.calDirty=true;r.updatedAt=Date.now();o.remove();let n=0;
     if(remake){await workDrop(LT,false);r.series=r.rep?'ws-'+uid():''}await putO('jobs',r);
     if(remake){for(const x of workCopies(r)){await DB.put('jobs',x);n++}}
-    else if(sc==='later')for(const {id} of LT){const x=await DB.get('jobs',id);if(!x)continue;for(const k of [...edit,...(edit.includes('address')||edit.includes('rtMiles')?['address','rtMiles','rtFor']:[])])x[k]=r[k];x.calDirty=true;x.updatedAt=Date.now();await DB.put('jobs',x);n++}
+    else if(sc==='later')for(const {id} of LT){const x=await DB.get('jobs',id);if(!x)continue;workCopy(x,r,[...edit,...(edit.some(k=>WORKWHO.includes(k))?WORKWHO:[]),...(edit.includes('address')||edit.includes('rtMiles')?['address','rtMiles','rtFor']:[])]);x.calDirty=true;x.updatedAt=Date.now();await DB.put('jobs',x);n++}
     OS.soon(800);toast(n?`Saved, with ${n} later date${n===1?'':'s'}`:has(r.rtMiles)?'Work appointment saved':'Saved. Add the miles when you know them.');res(true)}finally{busy=false}})})}
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
