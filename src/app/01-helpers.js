@@ -11,7 +11,7 @@ const cmtTrue=()=>{try{return localStorage.getItem('fi_'+'cmttrue')!=='0'}catch(
 const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute('data-cmtc',cmtTrue()?'true':'soft');r.setAttribute('data-selsty',selSty());if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m==='outdoor'?'light':m);r.toggleAttribute('data-hc',m==='outdoor');
   const {a,b}=themeCols(),da=mixC(a,'#ffffff',.38),db=mixC(a,'#000000',.78),dk=`--accent:${da};--accent-ink:#0b1622;--bar:${db}`;
   let el=document.getElementById('uitheme');if(!el){el=document.createElement('style');el.id='uitheme';document.head.appendChild(el)}
-  el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}`;
+  el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}html:root[data-hc]{--accent:${uiTheme()==='blue'?'#0f4c92':mixC(a,'#000000',.2)}}`;/* Outdoor: the picked color, a little darker */
   let mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=b};
 applyTheme();
 const UIZ=[80,90,100,110,120,135,150];const uiZoom=()=>{let z=100;try{z=+localStorage.getItem('fi_'+'uizoom')||100}catch(e){}return z};const applyZoom=()=>{const e=document.documentElement,z=uiZoom()/100;e.style.zoom=z;e.style.setProperty('--uz',z);boxFit()};
