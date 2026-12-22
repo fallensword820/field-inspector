@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 2:38 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 2:41 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -188,6 +188,8 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .stylebtn{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 10px;min-height:34px;cursor:pointer}
 .chip .uses{float:right;font-size:11px;color:var(--ink-2);font-weight:700;margin-left:8px}
 .tcrow{display:flex;gap:6px;align-items:flex-start;padding-left:12px}
+.shbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;font-size:14px}.shbar>.grow{min-width:180px}.shbar.on{border-color:var(--accent);border-width:2px}#shst{font-size:13px;font-weight:600;color:var(--ok)}#shst:empty{display:none}
+.shchip{width:auto!important;padding:0 8px!important;font-size:12.5px!important;border-color:var(--accent)!important}.shchip.own{border-style:dashed!important;border-color:var(--line)!important;color:var(--ink-2)}.shhint{font-size:13px;color:var(--ink-2)}.shrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.shmode{border-top:1px solid var(--line);padding-top:8px}.shinfo{display:block!important;font-size:13px;overflow:visible!important}
 .tcbox{display:flex;flex-direction:column;gap:4px;padding:6px 0 8px;border-bottom:1px dashed var(--line)}.tcbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .tcinsb{width:auto!important;padding:0 8px;font-size:13px!important;white-space:nowrap}.tcinsb[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .tcins{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border:1px solid var(--accent);border-radius:8px;background:var(--surface-2)}
@@ -1169,7 +1171,8 @@ function cRow(it,c){const k=c&&c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?
 const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
 const hasChoice=t=>/\[[^\[\]|]+(?:\|[^\[\]|]+)+\]/.test(t||'');
 const roomWord=s=>{const r=String((s&&s.name)||'room').replace(/^Unit \w+ - /,'').toLowerCase();return s&&s.unit?`Unit ${s.unit} ${r}`:r};
-const fillRoom=(t,s)=>String(t||'').replace(/\{room\}/g,roomWord(s));
+/* The room's name, with a capital at the start of a sentence */
+const fillRoom=(t,s)=>String(t||'').replace(/(^\s*|[.!?]\s+)?\{room\}/g,(m,a)=>{const r=roomWord(s);return a===undefined?r:a+r.charAt(0).toUpperCase()+r.slice(1)});
 const cmtShow=t=>String(t||'').replace(FILL_RE,(m,g)=>'['+g.split('|').join(' / ')+']').replace(/\{room\}/g,'[room]');
 function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolve(t);return new Promise(res=>{
   const groups=[];t.replace(FILL_RE,(m,g)=>{groups.push(g.split('|'));return m});const pick=groups.map(()=>null);
@@ -1184,7 +1187,7 @@ function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolv
   document.body.appendChild(o)})}
 const defPick=ti=>{const seen=new Set();return (ti.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t)return false;const r=cRow(ti,c);if(seen.has(r))return false;seen.add(r);return true}).map(c=>({id:uid(),text:c.t,...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}))};
 const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||(row!==undefined&&cRow(it,p)!==row))};
-const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
+const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),...(ti.share?{share:ti.share,...(ti.scx?{scx:[...ti.scx]}:{})}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
   for(const it of ns.items)for(const p of it.picked||[])if(/\{room\}/.test(p.text)){p.src=p.text;p.text=fillRoom(p.text,ns)}return ns};
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
@@ -1262,7 +1265,7 @@ const matsOf=it=>it.mats||MATS[itemBase(it)]||MATS[it.name]||[];
 /* Extra material/type rows per item (Jacob 2026-12-11, e.g. Main Panel: Amperage, Main wire, Branch wire). Template item: mrows [{id,name,opts}].
    Inspection item: msel {rowId:[values]}. Comments can sit under one material option: c.mg = 'm|Value' (main row) or rowId+'|Value'. */
 const mrowsOf=it=>it.mrows||[];
-const cpRows=r=>r?r.map(x=>({id:x.id,name:x.name,opts:[...(x.opts||[])]})):undefined;
+const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
 /* Jacob 2026-12-15: a blank first-row name stays blank (no "Material / type" label on screen or in the report). matLbl is only for Edit template wording. */
 const matName=it=>(it.matName||'').trim();
 const matLbl=it=>matName(it)||'Type';
@@ -2127,7 +2130,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.788 test","t":1797968333438};
+const APP_BUILD={"v":"1.793 test","t":1797968510514};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2340,8 +2343,8 @@ async function tcInsGo(b){const box=b.closest('.tcbox'),ta=box.querySelector('te
 document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.tc)e.target.dataset.seen='1'});
 /* Keep the comment focused (and the phone keyboard up) while tapping the list */
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.tcinsb,.tcinso'))e.preventDefault()});
-function tcBoxHTML(si,ii,it,c,ci){const FL=folLead(it.comments,c);return `<div class="tcbox${FL?' isfol':''}">${FL?`<div class="tcfol">&#8627; Follow-on of: ${esc(FL.t.length>60?FL.t.slice(0,57)+'…':FL.t)}</div>`:''}<div class="tcbar"><button class="mini" data-a="tcdef" data-k="${si}:${ii}:${ci}" aria-label="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}" aria-pressed="${!!c.def}" title="Default comment: pre-selected on new reports" style="${c.def?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">${c.def?'&#9733;':'&#9734;'}</button>${mgKeys(it).length?`<select class="tcmg" data-tcmg="${si}:${ii}:${ci}" data-lz="1" aria-label="Show this comment under" title="Show this comment under a material / type">${tcmgOpts(it,c,true)}</select>`:''}<button class="mini" data-a="tclead" data-k="${si}:${ii}:${ci}" aria-pressed="${isLead({lead:c.lead,text:c.t})}" aria-label="Lead-in" title="${/:\s*$/.test(c.t)?'Lead-in (ends with a colon)':'Lead-in: comments picked after it go under it as a list'}" style="width:auto;padding:0 8px;font-size:13px;${isLead({lead:c.lead,text:c.t})?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">&#9776; Lead-in</button>${cLead(c)?`<button class="mini" data-a="tcfol" data-k="${si}:${ii}:${ci}" title="Pick the comments that appear under this lead-in once it is picked" style="width:auto;padding:0 8px;font-size:13px">&#8627; Follow-ons (${folOf(it.comments,c).length})</button>`:''}<button type="button" class="mini tcinsb" data-a="tcins" aria-expanded="false" title="Add {room}, word choices or a list to this comment">{ } Insert</button><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button><span class="tclbls" role="group" aria-label="Label">${labelsOf(S.tpl).map(l=>`<button type="button" class="lbl tclbl${c.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="tclbl" data-k="${si}:${ii}:${ci}" data-l="${esc(l.k)}" aria-pressed="${c.label===l.k}">${esc(l.name)}</button>`).join('')}</span></div>
-        <textarea id="tc_${it.id}_${ci}" rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-tc="${si}:${ii}:${ci}" style="${styleCSS(c)}">${esc(c.t)}</textarea></div>`}
+function tcBoxHTML(si,ii,it,c,ci){const FL=folLead(it.comments,c);return `<div class="tcbox${FL?' isfol':''}">${FL?`<div class="tcfol">&#8627; Follow-on of: ${esc(FL.t.length>60?FL.t.slice(0,57)+'…':FL.t)}</div>`:''}<div class="tcbar"><button class="mini" data-a="tcdef" data-k="${si}:${ii}:${ci}" aria-label="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}" aria-pressed="${!!c.def}" title="Default comment: pre-selected on new reports" style="${c.def?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">${c.def?'&#9733;':'&#9734;'}</button>${mgKeys(it).length?`<select class="tcmg" data-tcmg="${si}:${ii}:${ci}" data-lz="1" aria-label="Show this comment under" title="Show this comment under a material / type">${tcmgOpts(it,c,true)}</select>`:''}<button class="mini" data-a="tclead" data-k="${si}:${ii}:${ci}" aria-pressed="${isLead({lead:c.lead,text:c.t})}" aria-label="Lead-in" title="${/:\s*$/.test(c.t)?'Lead-in (ends with a colon)':'Lead-in: comments picked after it go under it as a list'}" style="width:auto;padding:0 8px;font-size:13px;${isLead({lead:c.lead,text:c.t})?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">&#9776; Lead-in</button>${cLead(c)?`<button class="mini" data-a="tcfol" data-k="${si}:${ii}:${ci}" title="Pick the comments that appear under this lead-in once it is picked" style="width:auto;padding:0 8px;font-size:13px">&#8627; Follow-ons (${folOf(it.comments,c).length})</button>`:''}${shChip(si,ii,it,c,ci)}<button type="button" class="mini tcinsb" data-a="tcins" aria-expanded="false" title="Add {room}, word choices or a list to this comment">{ } Insert</button><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button><span class="tclbls" role="group" aria-label="Label">${labelsOf(S.tpl).map(l=>`<button type="button" class="lbl tclbl${c.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="tclbl" data-k="${si}:${ii}:${ci}" data-l="${esc(l.k)}" aria-pressed="${c.label===l.k}">${esc(l.name)}</button>`).join('')}</span></div>
+        <textarea id="tc_${it.id}_${ci}" rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-tc="${si}:${ii}:${ci}" style="${styleCSS(c)}">${esc(c.t)}</textarea>${shHint(si,ii,it,c,ci)}</div>`}
 /* Comments that belong to one material/type row, listed inside that row's box in Edit templates (Jacob 2026-12-11) */
 function tcRowCmts(si,ii,it,rid,rname){const keys=mgKeys(it).filter(k=>k.split('|')[0]===rid),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>c.mg&&keys.includes(c.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]);
   const det='tcr_'+it.id+'_'+rid;let last=null;
@@ -3106,7 +3109,7 @@ async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(
 let tplPrevTimer=null;
 /* The preview is only rebuilt while it is on screen . It sits below the sections, so it is rebuilt when scrolled to, not after every tap. */
 let tplPrevIO=null,tplPrevDirty=false;
-function tplPreviewSoon(){clearTimeout(tplPrevTimer);tplPrevTimer=setTimeout(async()=>{const el=document.getElementById('tplprevbody');if(!el||S.view!=='tpl'||!S.tpl)return;const r=el.getBoundingClientRect();
+function tplPreviewSoon(){shFlush();clearTimeout(tplPrevTimer);tplPrevTimer=setTimeout(async()=>{const el=document.getElementById('tplprevbody');if(!el||S.view!=='tpl'||!S.tpl)return;const r=el.getBoundingClientRect();
   if(r.bottom<0||r.top>innerHeight||!r.width){tplPrevDirty=true;if(!tplPrevIO||tplPrevIO.el!==el){if(tplPrevIO)tplPrevIO.disconnect();tplPrevIO=new IntersectionObserver(es=>{if(tplPrevDirty&&es.some(e=>e.isIntersecting)){tplPrevDirty=false;tplPreviewSoon()}});tplPrevIO.el=el;tplPrevIO.observe(el)}return}
   tplPrevDirty=false;el.innerHTML=await tplPreviewHTML(S.tpl)},500)}
 function tplSearch(si,raw){const q=(raw||'').trim().toLowerCase(),box=document.getElementById('tsr_'+si);if(!box)return;if(!q){box.innerHTML='';return}
@@ -3118,7 +3121,7 @@ async function vTplEdit(){S.tplMasterName=S.tpl.masterId?((await DB.get('templat
 function tcBox(it,ci){const ta=document.getElementById(`tc_${it.id}_${ci}`);return ta&&ta.closest('.tcbox')}
 function tcBoxEl(si,ii,it,ci){const tp=document.createElement('template');tp.innerHTML=tcBoxHTML(si,ii,it,cm(it.comments[ci]),ci);const n=tp.content.firstElementChild;addMoveBtns(n);roleHide(n);return n}
 function tcCounts(si,ii,d,box){const s=S.tpl.sections[si],it=s.items[ii],w=$app.querySelector(`[data-tiw="${si}:${ii}"]`);if(!w)return;
-  const cb=w.querySelector('[data-a="ticmt"]');if(cb)cb.textContent=`${it.comments.length} cmt`;
+  const cb=w.querySelector('[data-a="ticmt"]');if(cb)cb.innerHTML=shCmtLbl(it);
   const row=box&&box.closest('.tcrow');if(row){const sm=row.querySelector(':scope>summary');if(sm)sm.innerHTML=sm.innerHTML.replace(/\((\d+)\)\s*$/,(m,n)=>`(${+n+d})`)}
   else{const g=w.querySelector('.cgh.gen');if(g)g.innerHTML=g.innerHTML.replace(/(\d+)\s*$/,(m,n)=>String(+n+d))}
   const sum=w.closest('.edsec')&&w.closest('.edsec').querySelector('.edsum');if(sum){const nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);sum.innerHTML=` &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}`}}
@@ -3142,8 +3145,8 @@ function tcAddFast(si,ii,it){const ci=it.comments.length-1,c=cm(it.comments[ci])
   const n=tcBoxEl(si,ii,it,ci);row.before(n);tcCounts(si,ii,1,n);tplPreviewSoon();return true}
 function tcRedraw(si,ii,it,...cis){for(const ci of cis){const box=tcBox(it,ci);if(!box)return false;box.replaceWith(tcBoxEl(si,ii,it,ci))}tplPreviewSoon();return true}
 /* One item row of Edit template (and its open comments panel). Wrapped so a comment change re-draws only this item (tiPatch), not the whole template. */
-function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" style="display:contents"><div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${(it.comments||[]).length} cmt</button><button class="mini" data-a="ticopy" data-si="${si}" data-ii="${ii}" aria-label="Copy, duplicate or move ${esc(it.name||'this item')}" title="Copy, duplicate or move to another section or template" style="width:auto;padding:0 6px;font-size:11.5px;line-height:1.1">Copy<br>Move</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
-    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)"><label class="f">First row name (leave blank for no name)<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder=""></label><label class="f">${matName(it)?esc(matName(it))+' options':'First row options'} (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?tcRowCmts(si,ii,it,'m',matName(it)||'the first row'):''}
+function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" style="display:contents"><div class="tplitem" style="padding-left:12px"><input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}"><button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${shCmtLbl(it)}</button><button class="mini" data-a="ticopy" data-si="${si}" data-ii="${ii}" aria-label="Copy, duplicate or move ${esc(it.name||'this item')}" title="Copy, duplicate or move to another section or template" style="width:auto;padding:0 6px;font-size:11.5px;line-height:1.1">Copy<br>Move</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" aria-label="Delete item">&times;</button></div>
+    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)">${shBar(si,ii,it)}<label class="f">First row name (leave blank for no name)<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder=""></label><label class="f">${matName(it)?esc(matName(it))+' options':'First row options'} (separate with commas)<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?tcRowCmts(si,ii,it,'m',matName(it)||'the first row'):''}
       ${mrowsOf(it).map((r,ri)=>`<div class="tmrow"><div class="row" style="gap:6px"><input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" aria-label="Remove this row">&times;</button></div><input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
       <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add a row (its own comment button, e.g. Approx. age)</button>
       <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
@@ -3153,7 +3156,7 @@ function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" styl
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
       <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}</div>`}
 /* Re-draw only the given items ("si:ii") of Edit template. On a big template (thousands of comments) a full render takes 0.5 s on a PC and about 2 s on a phone. Falls back to a full render if an item isn't on screen. */
-async function tiPatch(...keys){if(S.view!=='tpl'||!S.tpl)return rerender();const t=S.tpl;
+async function tiPatch(...keys){if(S.view!=='tpl'||!S.tpl)return rerender();shFlush();const t=S.tpl;
   for(const k of keys){if(!k)continue;const [si,ii]=k.split(':').map(Number),s=t.sections[si],it=s&&s.items[ii],old=$app.querySelector(`[data-tiw="${k}"]`);if(!it||!old)return rerender();
     it.comments=(it.comments||[]).map(cm);const tp=document.createElement('template');tp.innerHTML=tiHTML(s,si,it,ii);const nu=tp.content.firstElementChild;old.replaceWith(nu);addMoveBtns(nu);roleHide(nu);
     const sum=nu.closest('.edsec')&&nu.closest('.edsec').querySelector('.edsum');if(sum){const nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);sum.innerHTML=` &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}`}}
@@ -3180,7 +3183,7 @@ let tplNavRaf=0;addEventListener('scroll',()=>{if(S.view!=='tpl'||tplNavRaf)retu
 function edShutToggle(box){const set=edShut(S.tpl),id=box.dataset.sid;set.has(id)?set.delete(id):set.add(id);edShutSave(S.tpl,set);const sh=set.has(id),h=box.querySelector('.edsecno');box.classList.toggle('shut',sh);h.setAttribute('aria-expanded',!sh);h.querySelector('.edcar').innerHTML=sh?'&#9656; Open':'&#9662; Minimize'}
 /* Save template: stays in the editor (Jacob 2026-12-22). Blank comments and items without a name are left out of the saved copy but stay on screen,
    so nothing is redrawn and the scroll position, open comments and cursor stay put. Returns true when it was saved. */
-async function tplSave(){const t=S.tpl;if(t.locked){toast('This master is locked');return false}
+async function tplSave(){const t=S.tpl;if(t.locked){toast('This master is locked');return false}shFlush();
   const skip=t.sections.reduce((n,s)=>n+s.items.filter(i=>!i.name.trim()&&(i.comments||[]).some(c=>cm(c).t.trim())).length,0);
   const rec={...t,updatedAt:Date.now(),sections:t.sections.map(s=>({...s,items:s.items.filter(i=>i.name.trim()).map(i=>({...i,comments:(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t)}))}))};
   const json=GUARD.tpl.str(t);await DB.put('templates',rec);for(const k of ['updatedAt','_u','_by'])t[k]=rec[k];
@@ -3201,7 +3204,8 @@ const TPLKEYS=[
     ['↳ Follow-ons','Choose the comments that appear under a lead-in.'],
     ['Under:','Puts the comment under one material or row.'],
     ['Aa','Color, highlight, bold and underline.'],
-    ['Label buttons','Give the comment that label and its look.']]],
+    ['Label buttons','Give the comment that label and its look.'],
+    ['🔗 All rooms','The item is shared with other rooms. A change here changes them all; tap it to keep a change in this room only.']]],
   ['PC keyboard',[
     ['Ctrl + S','Save the template and keep editing.'],
     ['Ctrl + F','Go to a section\'s comment search.'],
@@ -3211,7 +3215,7 @@ function showTplKeys(){const o=document.createElement('div');o.className='overla
   o.innerHTML=`<div class="dialog tplkeysdlg" role="dialog" aria-modal="true" aria-label="Template editor shortcuts"><b>Template editor shortcuts</b><div class="tkbody">${TPLKEYS.map(([h,L,note,kb])=>`<section${kb?' class="kbonly"':''}><h3>${esc(h)}</h3><dl>${L.map(([k,d,ex,out])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(d)}${ex?`<div class="tkex"><span>${esc(ex)}</span><span>&#8594; <b>${esc(out)}</b></span></div>`:''}</dd>`).join('')}</dl>${note?`<div class="muted">${esc(note)}</div>`:''}</section>`).join('')}</div><button type="button" class="btn primary" data-x="ok">Close</button></div>`;
   o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});document.body.appendChild(o);o.querySelector('[data-x]').focus({preventScroll:true})}
 function vTplEditSync(){
-  const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
+  const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);shFlush();
   return topbar('Edit template',t.name,'back',`<button class="iconbtn tplkeys" data-a="tplkeys" aria-label="Shortcuts" title="Shortcuts you can use in this editor"><b>?</b><span> Shortcuts</span></button><button class="iconbtn" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<div class="wide2 tplw">${tplNavHTML(t)}<main id="tplmain">${byLine(t)}<div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
   ${t.locked?`<div class="card"><div class="banner" style="margin:0"><b>&#128274; Locked master template.</b> It can't be changed, so it stays a clean master. Make a working copy to change and use, or unlock it to change the master.</div>
    <div class="row" style="margin-top:8px"><button class="btn primary grow" data-a="tplcopy">Make a working copy</button><button class="btn grow" data-a="tplunlock">Unlock</button></div>
@@ -3247,6 +3251,7 @@ function vTplEditSync(){
      ${r.pid?`<textarea id="orc_${ri}" data-orc="${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML('or:'+ri,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="orefaddtxt">+ Comment</button><label class="btn small grow" for="oref_in">+ Photos</label></div>
    <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
+  ${shCard(t)}
   ${npTplCard(t)}
   ${edColCard()}
   ${npHasTags(t.sections)?`<details class="card" data-det="npsecs"${OPEN.has('npsecs')?' open':''}><summary>The sections behind the NPMA-33 form (advanced)</summary><div class="muted">The NPMA-33 screen reads these. Change the buttons above instead; you rarely need this.</div>`:''}
@@ -5233,6 +5238,7 @@ function cmtMoveDlg(si,ii,ci){const T=S.tpl,src=T.sections[si].items[ii],txt=c=>
   draw();document.body.appendChild(o)})}
 async function cmtMove(k){const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,src=T.sections[si].items[ii];
   const r=await cmtMoveDlg(si,ii,ci);if(!r)return;const dst=T.sections[r.dest[0]].items[r.dest[1]],same=dst===src;
+  if(!same&&!r.copy&&src.share&&src.share===dst.share){toast('These two rooms share this list, so the comment is already there');return}
   src.comments=src.comments.map(cm);dst.comments=(dst.comments||[]).map(cm);
   let moving=r.sel.map(k2=>({...src.comments[k2]}));
   /* File it under the row picked. A row keeps its own default comment, so a moved default only stays one where there is none yet. */
@@ -5240,6 +5246,8 @@ async function cmtMove(k){const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,src=
   moving=moving.map(c=>{const x={...c},was=same?cRow(src,c):null;if(r.mg)x.mg=r.mg;else delete x.mg;if(was!==row&&taken)delete x.def;return x});
   if(r.mg)OPEN.add('tcr_'+dst.id+'_'+row);
   if(r.copy)moving=moving.map(c=>{const x={...c,uses:0};delete x.def;return x});
+  /* A shared comment moved out of its list leaves this room only; the linked rooms keep theirs */
+  if(!same){if(!r.copy&&src.share)src.scx=[...new Set([...(src.scx||[]),...r.sel.map(k2=>src.comments[k2].sc).filter(Boolean)])];moving=moving.map(c=>{const x={...c};delete x.sc;delete x.own;delete x.osc;return x})}
   if(!r.copy)for(const k2 of [...r.sel].reverse())src.comments.splice(k2,1);
   const list=dst.comments;list.splice(Math.min(r.to,list.length),0,...moving);
   await rerender();
@@ -5289,6 +5297,8 @@ async function itemMove(si,ii,mode){const T=S.tpl,ssrc=T.sections[si],src=ssrc.i
   const c=JSON.parse(JSON.stringify(src));c.id=uid();
   const ids={};c.mrows=(c.mrows||[]).map(m=>{const n=uid();ids[m.id]=n;return {...m,id:n}});if(!c.mrows.length)delete c.mrows;
   c.comments=(c.comments||[]).map(cm).map(x=>{const y={...x};if(y.mg){const [a,...b]=y.mg.split('|');if(ids[a])y.mg=ids[a]+'|'+b.join('|')}return y});
+  /* A copy put in another room stays linked (11b); a duplicate next to the original is for something different, so it is on its own */
+  if(c.share&&(t!==T||r.copy&&sameSec))shUnlink(c);
   const mats=matsOf(src);if(!c.mats&&mats.length)c.mats=[...mats];if(!c.pcfg)c.pcfg=plateDef(src);
   const has=v=>sdst.items.some(x=>x!==src&&(x.name||'').trim().toLowerCase()===v.toLowerCase());
   if(r.dup||has(c.name||'')){let n=(src.name||'Item')+' (copy)',k=2;while(has(n))n=(src.name||'Item')+` (copy ${k++})`;c.name=n}
@@ -7290,10 +7300,13 @@ function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrde
 async function libApply(it,text,fn,add=false){
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const touch=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);let c=list.find(x=>x.t===text);if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c)fn(c);return !!c};
-  it.comments=it.comments||[];touch(it.comments);
-  const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.comments=ti.comments||[];return touch(ti.comments)}};
-  inSecs(S.insp.library);
-  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t);
+  const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));return ti?[[secs,ti]]:[]};
+  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[[S.insp.sections,it],...inSecs(S.insp.library),...inT];
+  /* A list shared by several rooms (11b): the change goes to the linked rooms, and this room's name is saved as {room} */
+  if(add&&all.some(([,ti])=>ti.share))text=shToRoom(text,secOfItem(it));
+  shAll(all,ti=>{ti.comments=ti.comments||[];touch(ti.comments)});
+  if(inT.length)await DB.put('templates',t);
+  return text;
 }
 /* Save an inspection comment back to the template (Jacob 2026-12-19). pkOrig = the template comment a pick came from.
    The button shows when the text is not in the template: typed comments, and picks edited by hand (p.ed; fill-in picks only once edited). */
@@ -7307,16 +7320,19 @@ async function tplSaveCmt(it,p,txt,orig,mode){
     if(mode==='upd'&&k>=0){if(dup)list.splice(k,1);else list[k].t=txt;return}
     if(dup)return;const n={...(k>=0?list[k]:{}),t:txt,...sty(p),uses:1};delete n.def;
     if(p.label)n.label=p.label;if(p.mg&&!n.mg)n.mg=p.mg;if(p.lead)n.lead=true;list.splice(k>=0?k+1:list.length,0,n)};
-  const inSecs=secs=>{let hit=false;for(const ts of secs||[])if(ts.name===base||baseName(ts)===base)for(const ti of ts.items||[])if(itemBase(ti)===ib){ti.comments=ti.comments||[];fix(ti.comments);hit=true;
-    if(mode==='upd'&&ti.picked)for(const q of ti.picked)if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt}return hit};
-  inSecs(S.insp.sections);inSecs(S.insp.library);
-  p.text=txt;delete p.src;delete p.ed;
-  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){await DB.put('templates',t);return t}return null}
+  const inSecs=secs=>{const L=[];for(const ts of secs||[])if(ts.name===base||baseName(ts)===base)for(const ti of ts.items||[])if(itemBase(ti)===ib)L.push([secs,ti]);return L};
+  const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[...inSecs(S.insp.sections),...inSecs(S.insp.library),...inT];
+  /* A list shared by several rooms (11b) keeps {room} in the template; this report keeps the room's real name */
+  if(all.some(([,ti])=>ti.share))txt=shToRoom(txt,secOfItem(it));
+  shAll(all,ti=>{ti.comments=ti.comments||[];fix(ti.comments)});
+  if(mode==='upd')for(const s of S.insp.sections)for(const ti of s.items)if(all.some(([,x])=>x===ti)||(it.share&&ti.share===it.share))for(const q of ti.picked||[])if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt;
+  p.text=fillRoom(txt,secOfItem(it));delete p.src;delete p.ed;if(p.text!==txt)p.src=txt;
+  if(inT.length){await DB.put('templates',t);return t}return null}
 function tplSaveDlg(it,p){const orig=pkOrig(it,p);return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog"><b>Save to template: ${esc(itemBase(it))}</b>
    <label class="f">Comment<textarea rows="4" required style="font-weight:400">${esc(p.text)}</textarea></label>
    ${orig?`<div class="muted" style="font-size:14px">The template now says:<div class="ctext" style="margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--line);${styleCSS(orig)}">${esc(orig.t)}</div></div>`:''}
-   <div class="muted" style="font-size:13px">Saves to the "${esc(S.insp.templateName||'')}" template, so every new inspection has it.</div>
+   <div class="muted" style="font-size:13px">Saves to the "${esc(S.insp.templateName||'')}" template, so every new inspection has it.${(()=>{const P=it.share?[...new Set(shPeers(S.insp.library,(S.insp.library||[]).flatMap(s=>s.items||[]).find(x=>x.share===it.share)||{}).map(x=>x.s.name))]:[];return P.length?` This list is shared, so the other ${P.length} linked room${P.length===1?' gets':'s get'} it too.`:''})()}</div>
    ${orig?`<button type="submit" class="btn primary block" data-m="upd">Update the template comment</button><button type="submit" class="btn block" data-m="add">Add as a new comment (keep both)</button>`:`<button type="submit" class="btn primary block" data-m="add">Add to template</button>`}
    <button type="button" class="btn block" data-x>Cancel</button></form>`;
   document.body.appendChild(o);const ta=o.querySelector('textarea');let m='add';o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{m=b.dataset.m});
@@ -7978,6 +7994,204 @@ async function openMarkup(it,pid){
       S.insp.updatedAt=Date.now();await saveInsp();close();await rerender();toast('Photo saved')}
   });
 }
+/* ---------- Shared comments (Jacob 2026-12-22) ----------
+   "If I update or add a comment under the living room I can update all areas of the template."
+   Items in different sections can be linked: the same item.share id. A linked comment has the same c.sc id in every linked item, and a
+   change to it in one item (words, look, label, star, row, order, delete) goes to the others. A comment with c.own stays in its own room only.
+   item.scx = shared comments this room doesn't want (deleted or changed only here), so they are not put back.
+   Rows (Outlets, Lights...) have their own id in every item, so linked rows carry the same r.rk; a comment is filed under the matching row.
+   Changes are found by comparing an item with how it was after the last push (SHSNAP), so every button of the editor works without knowing about sharing. */
+const SHSNAP=new WeakMap();
+const shItems=secs=>(secs||[]).flatMap(s=>(s.items||[]).filter(i=>i.share).map(i=>({it:i,s})));
+const shPeers=(secs,it)=>it.share?shItems(secs).filter(x=>x.it!==it&&x.it.share===it.share):[];
+const shClone=o=>JSON.parse(JSON.stringify(o));
+const shKey=it=>JSON.stringify([it.share,it.comments,it.mrows,it.mats,it.matName,it.scx]);
+const shSnap=it=>({j:shKey(it),share:it.share,c:shClone((it.comments||[]).map(cm)),rows:shClone(mrowsOf(it)),mats:[...matsOf(it)],matName:matName(it)});
+const SHKEEP=new Set(['uses','sc','own','osc','mg']); /* what stays each room's own; mg is translated to the other room's row */
+const shLow=s=>String(s||'').trim().toLowerCase();
+/* The section's own name in a comment ("living room", also "bedroom" in Bedroom 2) */
+function shWords(s){if(/^(electric|plumb|heat|cool|hvac|roof|struct|insul|general)/i.test((s.name||'').trim()))return []; /* a system, not a room */
+  const full=shLow((s.name||'').replace(/^Unit \w+ - /,'')),base=full.replace(/\s+\d+$/,'');return [...new Set([full,base])].filter(x=>x.length>2)}
+const shRoomRe=s=>{const w=shWords(s);return w.length?new RegExp('\\b(?:'+w.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+')).join('|')+')\\b','gi'):null};
+const shToRoom=(t,s)=>{const re=shRoomRe(s);return re?String(t||'').replace(re,'{room}'):String(t||'')};
+const shNamesRoom=(t,s)=>shToRoom(t,s)!==String(t||'');
+const shNorm=(t,s)=>shToRoom(t,s).toLowerCase().replace(/\s+/g,' ').replace(/[\s.]+$/,'').trim();
+/* The same row in another item: linked rows first, then the same name */
+function shRow(from,to,rid){if(rid==='m')return matsOf(to).length?'m':null;const r=mrowsOf(from).find(x=>x.id===rid);if(!r)return null;
+  const q=mrowsOf(to).find(x=>r.rk&&x.rk===r.rk)||mrowsOf(to).find(x=>!x.rk&&shLow(r.name)&&shLow(x.name)===shLow(r.name));return q?q.id:null}
+/* Where a comment goes in the other item: '' = General, null = that room has no such row. A missing choice (e.g. Baseboard) is added to the row. */
+function shMg(from,to,mg,add=true){if(!mg||!mgKeys(from).includes(mg))return '';const [rid]=mg.split('|'),v=mgVal0(mg),r2=shRow(from,to,rid);if(r2===null)return null;
+  if(v!=='*'&&add){if(r2==='m'){if(!matsOf(to).includes(v))to.mats=[...matsOf(to),v]}else{const r=mrowsOf(to).find(x=>x.id===r2);if(!(r.opts||[]).includes(v))r.opts=[...(r.opts||[]),v]}}
+  return r2+'|'+v}
+const shSame=(a,b)=>JSON.stringify(a===undefined||a===false||a===''?null:a)===JSON.stringify(b===undefined||b===false||b===''?null:b);
+/* Put comment c of item `it` into item p. keys = only these fields (null = all). Returns true when p has it now. */
+function shPut(it,p,c,keys){const mg=shMg(it,p,c.mg);let q=p.comments.find(x=>x.sc===c.sc);
+  if(!q){if((p.scx||[]).includes(c.sc)||mg===null)return false;
+    q={t:c.t,uses:0,sc:c.sc};const L=it.comments,at=L.findIndex(x=>x.sc===c.sc);let k=-1;
+    for(let i=at-1;i>=0&&k<0;i--)if(L[i].sc){const j=p.comments.findIndex(x=>x.sc===L[i].sc);if(j>=0)k=j+1}
+    for(let i=at+1;i<L.length&&k<0;i++)if(L[i].sc){const j=p.comments.findIndex(x=>x.sc===L[i].sc);if(j>=0)k=j}
+    p.comments.splice(k<0?p.comments.length:k,0,q);keys=null}
+  for(const k of keys||new Set([...Object.keys(c),...Object.keys(q)])){if(SHKEEP.has(k))continue;if(c[k]===undefined)delete q[k];else q[k]=shClone(c[k])}
+  if((!keys||keys.includes('mg'))&&mg!==null){if(mg)q.mg=mg;else delete q.mg}
+  /* one star per row */
+  if(q.def&&(!keys||keys.includes('def'))){const r=cRow(p,q);for(const x of p.comments)if(x!==q&&x.def&&cRow(p,x)===r)delete x.def}
+  return true}
+/* Rows, choices and row names that changed in `it` go to the linked items too, so a comment's row is there for it */
+function shPushRows(it,sn,peers){const has=new Map(sn.rows.map(r=>[r.id,r]));
+  const add=(a,b)=>b.filter(v=>!a.includes(v)),mAdd=add(sn.mats,matsOf(it)),mDel=add(matsOf(it),sn.mats);
+  for(const {it:p} of peers){if((mAdd.length||mDel.length)&&(matsOf(p).length||!sn.mats.length))p.mats=[...matsOf(p).filter(v=>!mDel.includes(v)),...add(matsOf(p),mAdd)];
+    if(sn.matName!==matName(it)){if(matName(it))p.matName=it.matName;else delete p.matName}}
+  for(const r of mrowsOf(it)){const o=has.get(r.id);has.delete(r.id);if(!shLow(r.name)&&!o)continue;
+    if(!r.rk)r.rk=uid();
+    for(const {it:p} of peers){let q=mrowsOf(p).find(x=>x.rk===r.rk)||mrowsOf(p).find(x=>!x.rk&&shLow(x.name)&&[shLow(r.name),shLow(o&&o.name)].includes(shLow(x.name)));
+      if(!q){if(o&&shLow(o.name))continue;q={id:'r'+uid().slice(-7),name:r.name,opts:[...(r.opts||[])]};p.mrows=[...mrowsOf(p),q]}
+      else if(o){const oa=add(o.opts||[],r.opts||[]),od=add(r.opts||[],o.opts||[]);if(oa.length||od.length)q.opts=[...(q.opts||[]).filter(v=>!od.includes(v)),...add(q.opts||[],oa)];if(o.name!==r.name)q.name=r.name}
+      q.rk=r.rk}}
+  for(const o of has.values())if(o.rk)for(const {it:p} of peers){const q=mrowsOf(p).find(x=>x.rk===o.rk);if(!q)continue;p.mrows=mrowsOf(p).filter(x=>x!==q);if(!p.mrows.length)delete p.mrows;
+    for(const c of p.comments)if((c.mg||'').startsWith(q.id+'|'))delete c.mg}}
+/* Send what changed in `it` since the snapshot to the items linked with it. Returns how many other rooms were changed. */
+function shPush(secs,it,sn){if(!it.share||!sn||sn.share!==it.share)return 0;const peers=shPeers(secs,it);if(!peers.length)return 0;
+  const sec=(secs||[]).find(s=>(s.items||[]).includes(it))||{};
+  it.comments=(it.comments||[]).map(cm);for(const {it:p} of peers)p.comments=(p.comments||[]).map(cm);
+  const rowsNow=JSON.stringify([mrowsOf(it).map(r=>[r.id,r.name,r.opts||[]]),matsOf(it),matName(it)]),rowsWas=JSON.stringify([sn.rows.map(r=>[r.id,r.name,r.opts||[]]),sn.mats,sn.matName]);
+  const touched=new Set(),before=new Map(peers.map(x=>[x.it,JSON.stringify([x.it.comments,x.it.mrows,x.it.mats,x.it.matName])]));
+  const was=new Map(sn.c.filter(c=>c.sc).map(c=>[c.sc,c])),wasMg=new Map(sn.c.filter(c=>c.sc).map(c=>[c.sc,c.mg||''])),seen=new Set(),fresh=[],upd=[];
+  for(const c of it.comments){if(c.own){delete c.sc;continue}if(!String(c.t||'').trim()&&!c.sc)continue;
+    if(!c.sc||seen.has(c.sc)||!was.has(c.sc)){c.sc=uid();fresh.push(c)}
+    else{const o=was.get(c.sc),keys=[...new Set([...Object.keys(o),...Object.keys(c)])].filter(k=>!SHKEEP.has(k)&&!shSame(o[k],c[k]));if((c.mg||'')!==wasMg.get(c.sc))keys.push('mg');if(keys.length)upd.push([c,keys])}
+    seen.add(c.sc)}
+  const gone=[...was.keys()].filter(k=>!seen.has(k)&&!(it.scx||[]).includes(k)&&!it.comments.some(c=>c.osc===k));
+  if(rowsNow!==rowsWas)shPushRows(it,sn,peers);
+  const order=L=>L.filter(c=>c.sc&&was.has(c.sc)&&seen.has(c.sc)).map(c=>c.sc),moved=order(it.comments).join()!==order(sn.c).join();
+  for(const {it:p,s} of peers){
+    if(gone.length)p.comments=p.comments.filter(c=>!gone.includes(c.sc));
+    /* a blanked-out comment is only sent once it has words again (a blank one is dropped on save, and then it counts as deleted) */
+    for(const [c,keys] of upd)if(String(c.t||'').trim())shPut(it,p,c,p.comments.some(x=>x.sc===c.sc)?keys:null);
+    for(const c of fresh){if(!p.comments.some(x=>x.sc===c.sc)){const n=shNorm(c.t,sec),q=p.comments.find(x=>!x.sc&&shNorm(x.t,s)===n);if(q){q.sc=c.sc;delete q.own;delete q.osc;if(q.def&&!c.def){shPut(it,p,c,Object.keys({...c,...q}).filter(k=>k!=='def'));continue}}}shPut(it,p,c,null)}
+    if(moved){const pos=new Map(it.comments.map((c,i)=>[c.sc,i])),slots=[],L=[];p.comments.forEach((c,i)=>{if(c.sc&&pos.has(c.sc)){slots.push(i);L.push(c)}});L.sort((a,b)=>pos.get(a.sc)-pos.get(b.sc));slots.forEach((i,k)=>{p.comments[i]=L[k]})}
+    if(JSON.stringify([p.comments,p.mrows,p.mats,p.matName])!==before.get(p))touched.add(p)}
+  return touched.size}
+/* Template editor: find what changed since last time and send it on. Called before every redraw, after a box is changed and before saving. */
+let shNote='';
+function shFlush(){const t=S.tpl;if(!t||t.locked||!Array.isArray(t.sections))return 0;const L=shItems(t.sections);if(!L.length)return 0;let n=0;
+  for(const {it} of L){const sn=SHSNAP.get(it);if(!sn||sn.j===shKey(it))continue;const k=shPush(t.sections,it,sn);if(k){n=Math.max(n,k);for(const p of shPeers(t.sections,it))SHSNAP.set(p.it,shSnap(p.it));SHSNAP.set(it,shSnap(it))}}
+  for(const {it} of L){const sn=SHSNAP.get(it);if(!sn||sn.j!==shKey(it))SHSNAP.set(it,shSnap(it))}
+  if(n){shNote=`Updated in ${n} other room${n===1?'':'s'}`;shCounts()}
+  return n}
+/* The comment counts of the other rooms on screen */
+function shCounts(){shMemo=null;if(S.view!=='tpl')return;for(const {it,s} of shItems(S.tpl.sections)){const w=$app.querySelector(`[data-tiw="${S.tpl.sections.indexOf(s)}:${s.items.indexOf(it)}"]`),b=w&&w.querySelector('[data-a="ticmt"]');if(!b)continue;b.innerHTML=shCmtLbl(it);
+    const sum=w.closest('.edsec').querySelector('.edsum');if(sum){const nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);sum.innerHTML=` &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}`}}
+  const st=document.getElementById('shst');if(st&&shNote){st.textContent='✓ '+shNote+'. Tap Save template to keep it.';clearTimeout(shCounts.t);shCounts.t=setTimeout(()=>{shNote='';const e=document.getElementById('shst');if(e)e.textContent=''},8000)}
+  for(const b of $app.querySelectorAll('.shchip[data-k]')){const [si,ii,ci]=b.dataset.k.split(':').map(Number),it=((S.tpl.sections[si]||{}).items||[])[ii],c=it&&it.comments[ci];if(c){const h=shChip(si,ii,it,c,ci);if(h)b.outerHTML=h}}}
+/* Rooms per shared comment, worked out once per redraw: {all, n: shared id -> number of rooms that have it} */
+let shMemo=null;
+function shTally(it){if(shMemo&&shMemo.it===it)return shMemo;const n=new Map(),P=shPeers(S.tpl.sections,it);for(const x of [{it},...P])for(const c of x.it.comments||[])if(c&&c.sc)n.set(c.sc,(n.get(c.sc)||0)+1);
+  if(!shMemo)queueMicrotask(()=>{shMemo=null});return shMemo={it,all:P.length+1,n}}
+const shOn=it=>!!it.share&&!!S.tpl&&Array.isArray(S.tpl.sections)&&shTally(it).all>1;
+const shCmtLbl=it=>`${shOn(it)?'<span aria-label="Shared with other rooms">&#128279;</span> ':''}${(it.comments||[]).length} cmt`;
+/* On every comment of a linked item: who gets a change to it */
+function shChip(si,ii,it,c,ci){if(!shOn(it))return '';const {all,n:N}=shTally(it),n=c.sc?N.get(c.sc)||1:0;
+  const blank=!c.own&&!c.sc,l=c.own||n===1?'Only this room':blank?`All ${all} rooms`:n===all?`All ${all} rooms`:`${n} of ${all} rooms`;
+  return `<button type="button" class="mini shchip${c.own||n===1?' own':''}" data-a="shcmt" data-k="${si}:${ii}:${ci}" title="Which rooms this comment is in">${c.own||n===1?'':'&#128279; '}${l}</button>`}
+/* Shown under a comment that has the room's name typed in it, because the other rooms would print it too */
+const shHint=(si,ii,it,c,ci)=>{const s=S.tpl&&S.tpl.sections[si];return shOn(it)&&!c.own&&s&&shNamesRoom(c.t,s)?`<div class="shhint">This says “${esc((c.t.match(shRoomRe(s))||[''])[0])}” in every linked room. <button type="button" class="linkbtn" data-a="shroom" data-k="${si}:${ii}:${ci}">Change it to {room}</button></div>`:''};
+function shBar(si,ii,it){const t=S.tpl;if(!t||t.locked)return '';const P=shPeers(t.sections,it);
+  if(!P.length)return `<div class="shbar"><span class="grow">Do other rooms use these same comments?</span><button type="button" class="btn small" data-a="shlink" data-k="${si}:${ii}">&#128279; Share with other rooms</button></div>`;
+  return `<div class="shbar on"><div class="grow"><b>&#128279; Shared with ${P.length} other room${P.length===1?'':'s'}</b><div class="muted" style="font-size:13px">${P.map(x=>esc(x.s.name)).join(', ')}. What you add, change or delete here happens there too.</div><div id="shst" role="status">${shNote?'✓ '+esc(shNote)+'. Tap Save template to keep it.':''}</div></div><button type="button" class="btn small" data-a="shlink" data-k="${si}:${ii}">Change rooms</button></div>`}
+/* How another item compares: same = comments they already have in common, add = this room's comments it would get, skip = no matching row, keep = only there */
+function shCompare(s,it,s2,it2){const A=(it.comments||[]).map(cm).filter(c=>c.t.trim()&&!c.own),B=(it2.comments||[]).map(cm).filter(c=>c.t.trim()),m=new Map();
+  for(const c of B){const k=shNorm(c.t,s2);m.set(k,(m.get(k)||0)+1)}let same=0,add=0,skip=0;const rows=new Set();
+  for(const c of A){const k=shNorm(c.t,s);if(m.get(k)){m.set(k,m.get(k)-1);same++}else if(shMg(it,it2,c.mg,false)===null){skip++;const r=mrowsOf(it).find(x=>x.id===c.mg.split('|')[0]);rows.add(r?r.name||'unnamed':matLbl(it))}else add++}
+  return {same,add,skip,rows:[...rows],keep:B.length-same,pct:Math.min(A.length,B.length)?same/Math.min(A.length,B.length):0}}
+const shName=it=>shLow(itemBase(it));
+/* Items that look like the same list in several rooms, for the card at the top of the template: [{si,ii,name,n}] */
+function shFound(t){const G=new Map();t.sections.forEach((s,si)=>s.items.forEach((it,ii)=>{const k=shName(it);if(!k||it.npma||!(it.comments||[]).length)return;if(!G.has(k))G.set(k,[]);G.get(k).push({s,it,si,ii})}));const out=[];
+  for(const L of G.values()){if(L.length<2)continue;
+    /* start from the room whose list the others match best */
+    for(const x of L)x.k=new Set(x.it.comments.map(c=>shNorm(cm(c).t,x.s)));for(const x of L)x.m=L.reduce((n,y)=>{if(y!==x)for(const k of y.k)if(x.k.has(k))n++;return n},0);
+    const big=L.reduce((a,b)=>b.m>a.m||b.m===a.m&&b.k.size>a.k.size?b:a),R=L.filter(x=>x!==big&&shCompare(big.s,big.it,x.s,x.it).pct>=.3),on=L.filter(x=>x.it.share&&shPeers(t.sections,x.it).length);
+    const src=on.length?on.reduce((a,b)=>b.it.comments.length>a.it.comments.length?b:a):big;
+    if(R.length||on.length)out.push({si:src.si,ii:src.ii,name:itemBase(src.it),n:R.length+1,on:on.length?shPeers(t.sections,src.it).length+1:0})}
+  return out.sort((a,b)=>b.n-a.n)}
+function shCard(t){if(t.locked||t.id===RE_TPL)return '';const F=shFound(t);if(!F.length)return '';const on=F.filter(f=>f.on).length;
+  return `<details class="card cmts" data-det="tshare"${OPEN.has('tshare')?' open':''}><summary>&#128279; Shared comments (${on?`${on} of ${F.length} lists linked`:`${F.length} list${F.length===1?'':'s'} repeat in several rooms`})</summary><div class="muted" style="margin:6px 0">These items have mostly the same comments in more than one room. Link one, and a comment you add or change in any of its rooms changes in all of them.</div>
+   ${F.map(f=>`<div class="shrow"><span class="grow"><b>${esc(f.name)}</b> <span class="muted">${f.on?`&#128279; linked in ${f.on} rooms`:`in ${f.n} rooms`}</span></span><button type="button" class="btn small" data-a="shlink" data-k="${f.si}:${f.ii}" aria-label="${f.on?'Change rooms for':'Share'} ${esc(f.name)}">${f.on?'Change rooms':'Share'}</button></div>`).join('')}</details>`}
+function shLinkDlg(si,ii){const T=S.tpl,s=T.sections[si],it=s.items[ii],nm=itemBase(it)||'this item',mine=it.share;
+  const all=T.sections.flatMap((s2,a)=>s2.items.map((x,b)=>({s:s2,it:x,k:a+':'+b}))).filter(x=>x.it!==it&&(x.it.name||'').trim()).map(x=>({...x,on:!!mine&&x.it.share===mine,same:shName(x.it)===shName(it),r:shCompare(s,it,x.s,x.it)}));
+  const main=all.filter(x=>x.on||x.same||x.r.pct>=.5),rest=all.filter(x=>!main.includes(x)),sel=new Set(main.filter(x=>x.on||(!mine&&(x.r.pct>=.3||!(x.it.comments||[]).length&&x.same))).map(x=>x.k));
+  const lit=(it.comments||[]).map((c,k)=>[cm(c),k]).filter(([c])=>!c.own&&shNamesRoom(c.t,s)),fix=new Set(lit.map(x=>x[1]));let mode='match';
+  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const d=document.createElement('div');d.className='dialog mvdlg shdlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Share comments with other rooms');o.appendChild(d);
+    const p=(n,w)=>`${n} ${w}`,info=x=>x.on?'<span class="tkgood">Linked now</span>':[p(x.r.same,'the same'),x.r.add+x.r.skip?p(x.r.add+x.r.skip,`only in ${esc(s.name)}`):'',x.r.keep?p(x.r.keep,'only there'):''].filter(Boolean).join(' · ')+(x.r.skip?`<br>No ${esc(x.r.rows.join(' or '))} row there`:'')+(x.it.share&&x.it.share!==mine?'<br>Leaves the rooms it is linked with now':'');
+    const row=x=>`<label class="mvck"><input type="checkbox" data-ck="${x.k}"${sel.has(x.k)?' checked':''}><span style="display:block"><b>${esc(x.s.name||'Unnamed section')}</b>${x.same?'':' › '+esc(x.it.name)}<span class="muted shinfo">${info(x)}</span></span></label>`;
+    d.innerHTML=`<b>&#128279; Share “${esc(nm)}” comments</b><div class="muted">${mine?`Tick the rooms that share this list with ${esc(s.name)}.`:`Tick the rooms that use the same comments. After that, a comment you add or change in one room changes in all of them.`}</div>
+     <div class="mvbody">${main.length?main.map(row).join(''):'<div class="muted">No other room has an item like this.</div>'}
+     ${rest.length?`<details class="mvgrp"><summary>Other items (${rest.length})</summary>${rest.map(row).join('')}</details>`:''}
+     <div class="shmode" role="radiogroup" aria-label="Comments that are not in every room"><b>Comments that are not in every room</b>${[['match','Leave them as they are'],['add',`Add ${esc(s.name)}'s to the other rooms`],['exact',`Make the other rooms exactly like ${esc(s.name)}`]].map(([v,l])=>`<label class="mvck"><input type="radio" name="shmode" value="${v}"${v===mode?' checked':''}><span style="display:block">${l}${v==='exact'?'<span class="muted shinfo" data-exn></span>':''}</span></label>`).join('')}</div>
+     ${lit.length?`<details class="mvgrp"${lit.length<=6?' open':''}><summary>${lit.length} comment${lit.length===1?' says':'s say'} “${esc(shWords(s)[0])}”</summary><div class="muted" style="margin:0 4px 6px">Ticked ones change to {room}, so each room prints its own name.</div>${lit.map(([c,k])=>`<label class="mvck"><input type="checkbox" data-fx="${k}" checked><span>${esc(shToRoom(c.t,s))}</span></label>`).join('')}</details>`:''}</div>
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok></button></div>`;
+    const ok=d.querySelector('[data-ok]'),lab=()=>{const n=sel.size;ok.textContent=n?(mine?`Save (${n+1} rooms)`:`Link ${n+1} rooms`):mine?'Stop sharing':'Link';ok.disabled=!n&&!mine;
+      const add=all.filter(x=>sel.has(x.k)&&!x.on),del=add.reduce((a,x)=>a+x.r.keep,0);d.querySelector('.shmode').hidden=!add.length;d.querySelector('[data-exn]').textContent=del?`Removes ${del} comment${del===1?'':'s'} that only the other rooms have`:'Nothing to remove';if(mode==='exact'&&del)ok.textContent+=`, remove ${del}`};lab();
+    const done=v=>{o.remove();res(v)};
+    o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))return done(null);const t=e.target;
+      if(t.matches('[data-ck]')){t.checked?sel.add(t.dataset.ck):sel.delete(t.dataset.ck);return lab()}
+      if(t.name==='shmode'){mode=t.value;return lab()}
+      if(t.matches('[data-fx]')){t.checked?fix.add(+t.dataset.fx):fix.delete(+t.dataset.fx);return}
+      if(t.closest('[data-ok]'))done({pick:all.filter(x=>sel.has(x.k)),drop:all.filter(x=>x.on&&!sel.has(x.k)),fix:[...fix],mode})});
+    document.body.appendChild(o)})}
+function shUnlink(it){delete it.share;delete it.scx;it.comments=(it.comments||[]).map(cm);for(const c of it.comments){delete c.sc;delete c.own;delete c.osc}for(const r of mrowsOf(it))delete r.rk;SHSNAP.delete(it)}
+/* Link items to `it`. Comments they already have in common become one shared comment; what only one room has stays there
+   (mode 'match'), or this item's go to the others too ('add'), or the others also lose what this item doesn't have ('exact'). An empty list gets everything. */
+function shLink(secs,s,it,picks,fix=[],mode='match'){it.comments=(it.comments||[]).map(cm);for(const k of fix){const c=it.comments[k];if(c)c.t=shToRoom(c.t,s)}
+  if(!it.share)it.share=uid();for(const r of mrowsOf(it))if(!r.rk&&shLow(r.name))r.rk=uid();
+  for(const c of it.comments)if(!c.own&&!c.sc&&c.t.trim())c.sc=uid();
+  for(const {it:p,s:s2} of picks){if(p.share===it.share)continue;shUnlink(p);p.share=it.share;
+    for(const r of mrowsOf(it)){const q=r.rk&&mrowsOf(p).find(x=>!x.rk&&shLow(x.name)===shLow(r.name));if(q)q.rk=r.rk}
+    const by=new Map();for(const c of p.comments){const k=shNorm(c.t,s2);if(c.t.trim()){if(!by.has(k))by.set(k,[]);by.get(k).push(c)}}
+    for(const c of it.comments){if(!c.sc)continue;const L=by.get(shNorm(c.t,s)),q=L&&L.shift();if(q){q.sc=c.sc;const star=q.def,mg=q.mg;shPut(it,p,c,Object.keys({...c,...q}).filter(k=>k!=='def'&&k!=='mg'));if(star)q.def=star;if(mg)q.mg=mg}}
+    if(mode==='exact')p.comments=p.comments.filter(c=>c.sc||!c.t.trim());
+    for(const c of p.comments)if(!c.sc&&c.t.trim())c.own=1;
+    const all=mode!=='match'||!p.comments.length;
+    /* Added comments don't bring their star (unless the row is left without one), so linking doesn't change what is pre-picked on a report */
+    for(const c of it.comments)if(c.sc&&!p.comments.some(x=>x.sc===c.sc)){if(all)shPut(it,p,{...c,def:undefined},null);else p.scx=[...(p.scx||[]),c.sc]}
+    if(mode==='exact')for(const c of it.comments)if(c.def&&c.sc){const q=p.comments.find(x=>x.sc===c.sc),row=q&&cRow(p,q);if(q&&!p.comments.some(x=>x.def&&cRow(p,x)===row))q.def=true}}
+  /* what no other room has is this room's own */
+  const P=shPeers(secs,it);for(const c of it.comments)if(c.sc&&!P.some(x=>x.it.comments.some(y=>y.sc===c.sc))){for(const x of P)if(x.it.scx){x.it.scx=x.it.scx.filter(y=>y!==c.sc);if(!x.it.scx.length)delete x.it.scx}delete c.sc;c.own=1}
+  for(const {it:x} of shItems(secs))if(x.share===it.share)SHSNAP.set(x,shSnap(x))}
+async function shLinkGo(k){shFlush();const [si,ii]=k.split(':').map(Number),T=S.tpl,s=T.sections[si],it=s.items[ii],r=await shLinkDlg(si,ii);if(!r)return;
+  for(const x of r.drop)shUnlink(x.it);
+  if(r.pick.length)shLink(T.sections,s,it,r.pick,r.fix,r.mode);
+  shMemo=null;for(const x of shItems(T.sections))if(!shPeers(T.sections,x.it).length)shUnlink(x.it);
+  await rerender();toast(r.pick.length?`“${itemBase(it)}” is shared by ${r.pick.length+1} rooms. Tap Save template to keep it.`:'Sharing stopped. Every room keeps its comments. Tap Save template to keep it.')}
+/* A small box with a few choices. Resolves the choice's key, or null. */
+function shAsk(title,msg,opts){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${esc(title)}</b>${msg?`<div style="white-space:pre-line">${esc(msg)}</div>`:''}${opts.map(([k,l,c])=>`<button type="button" class="btn block ${c||''}" data-x="${k}">${esc(l)}</button>`).join('')}<button type="button" class="btn block" data-x="">Cancel</button></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(b&&b.dataset.x||null)}});document.body.appendChild(o)})}
+const shQuote=c=>{const t=cmtShow(c.t).trim();return `“${t.length>140?t.slice(0,137)+'…':t}”`};
+/* This room goes its own way with a shared comment; the others keep theirs */
+function shOwn(it,c){if(c.sc){it.scx=[...new Set([...(it.scx||[]),c.sc])];c.osc=c.sc;delete c.sc}c.own=1}
+async function shCmt(k){shFlush();const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,it=T.sections[si].items[ii],c=it.comments[ci],P=shPeers(T.sections,it),rm=T.sections[si].name,ot=P.length===1?P[0].s.name:`the other ${P.length} rooms`;if(!c||!P.length)return;
+  if(!c.t.trim()){toast('Type the comment first');return}
+  const have=c.sc?P.filter(x=>x.it.comments.some(y=>y.sc===c.sc)):[];
+  const ask=!have.length?null:await shAsk(have.length===P.length?`In all ${P.length+1} rooms`:`In ${have.length+1} of ${P.length+1} rooms`,shQuote(c),[...(have.length<P.length?[['share',`Put it in all ${P.length+1} rooms`]]:[]),['own',`Change it only in ${rm}`],['mine',`Keep it only in ${rm}, take it out of the others`]]);if(have.length&&!ask)return;
+  if(!have.length||ask==='share'){const back=c.osc&&P.some(x=>x.it.comments.some(y=>y.sc===c.osc));
+    const r=ask||await shAsk('Only in '+rm,shQuote(c),[['share',back?`Use this wording in ${ot} too`:`Share with ${ot}`,'primary']]);if(!r)return;
+    if(back){c.sc=c.osc;it.scx=(it.scx||[]).filter(x=>x!==c.sc)}else if(!c.sc)c.sc=uid();delete c.own;delete c.osc;
+    for(const x of P){if(x.it.scx)x.it.scx=x.it.scx.filter(y=>y!==c.sc);const n=shNorm(c.t,T.sections[si]);if(!x.it.comments.some(y=>y.sc===c.sc)){const q=x.it.comments.find(y=>!y.sc&&shNorm(y.t,x.s)===n);if(q){q.sc=c.sc;delete q.own;delete q.osc}}shPut(it,x.it,c,null)}
+    const n=P.filter(x=>x.it.comments.some(y=>y.sc===c.sc)).length;for(const x of [{it},...P])SHSNAP.set(x.it,shSnap(x.it));await tiPatch(si+':'+ii);shCounts();
+    toast(n===P.length?`Shared with all ${P.length+1} rooms. Tap Save template to keep it.`:`Shared with ${n} of ${P.length} rooms. The others don't have that row. Tap Save template to keep it.`);return}
+  const r=ask,sc=c.sc;if(r==='own')shOwn(it,c);else{delete c.sc;c.own=1;for(const x of P)x.it.comments=x.it.comments.filter(y=>y.sc!==sc)}
+  for(const x of [{it},...P])SHSNAP.set(x.it,shSnap(x.it));await tiPatch(si+':'+ii);shCounts();
+  toast(r==='own'?`Now changes to it stay in ${rm}. Tap Save template to keep it.`:`Taken out of the other rooms. Tap Save template to keep it.`)}
+/* Deleting a shared comment: everywhere or only here. Returns true when it may be deleted. */
+async function shDelAsk(it,c,rm){const n=c.sc?shPeers(S.tpl.sections,it).filter(x=>x.it.comments.some(y=>y&&y.sc===c.sc)).length:0;if(!n)return null;
+  const r=await shAsk('Delete this comment?',shQuote(c),[['all',`Delete it in all ${n+1} rooms`,'danger'],['one',`Delete it only in ${rm}`]]);if(r==='one')it.scx=[...new Set([...(it.scx||[]),c.sc])];return !!r}
+function shRoomFix(k){const [si,ii,ci]=k.split(':').map(Number),s=S.tpl.sections[si],it=s.items[ii],c=it.comments[ci];if(!c)return;c.t=shToRoom(c.t,s);shFlush();return tcRedraw(si,ii,it,ci)||tiPatch(si+':'+ii)}
+/* After typing in a comment (leaving the box): send it on, and show or hide the room-name note */
+function shTyped(ta){const [si,ii,ci]=ta.dataset.tc.split(':').map(Number),it=S.tpl.sections[si]&&S.tpl.sections[si].items[ii];if(!it||!shOn(it))return;shFlush();
+  const box=ta.closest('.tcbox'),h=box&&box.querySelector('.shhint'),n=shHint(si,ii,it,cm(it.comments[ci]),ci);if(h)h.remove();if(n)ta.insertAdjacentHTML('afterend',n)}
+/* Inspections: change some items ([sections, item]) with fn, then send each change to the items linked with it in the same list of sections.
+   All snapshots come first, because a new inspection's items can hold the very same comment objects as its template copy. */
+function shAll(targets,fn){const S0=targets.map(([,ti])=>ti.share?shSnap(ti):null);targets.forEach(([,ti])=>fn(ti));targets.forEach(([secs,ti],k)=>{if(S0[k])shPush(secs,ti,S0[k])})}
 /* ---------- Word report ---------- */
 let docxLoading=null;
 function loadDocx(){if(window.docx)return Promise.resolve();
@@ -9760,7 +9974,7 @@ $app.addEventListener('click',async e=>{
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;if(!t){ta.focus();return}shut();
       const r={...sty(lb||{}),...(lb?{label:lb.k}:{})};
       dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...r,...(mg?{mg}:{})})}
-      if(lib)await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);
+      if(lib){const lt=await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);if(lt!==t)it.picked[it.picked.length-1].src=lt}
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
   case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
     if(f.k==='date'&&v==='Today')inp.value=today();
@@ -9842,7 +10056,7 @@ $app.addEventListener('click',async e=>{
     if(c.label===l.k){Object.assign(c,sty({}));delete c.label}else{Object.assign(c,sty(l));c.label=l.k}const it=S.tpl.sections[si].items[ii];if(!tcRedraw(si,ii,it,ci))await tiPatch(si+':'+ii);break}
   case 'tcdel':case 'tcup':case 'tcstyle':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;
     const it=S.tpl.sections[si].items[ii];
-    if(a==='tcdel'){/* Always ask first (Jacob 2026-12-18) */const tx=String(list[ci].t||'').trim();if(!(await ask(tx?`Delete this comment from the template?\n\n"${tx.length>140?tx.slice(0,137)+'…':tx}"`:'Delete this blank comment from the template?','Delete')))break;list.splice(ci,1);if(tcDelFast(si,ii,it,ci))break}
+    if(a==='tcdel'){/* Always ask first (Jacob 2026-12-18) */const tx=String(list[ci].t||'').trim();const sd=await shDelAsk(it,list[ci],S.tpl.sections[si].name);if(sd===false)break;if(sd===null&&!(await ask(tx?`Delete this comment from the template?\n\n"${tx.length>140?tx.slice(0,137)+'…':tx}"`:'Delete this blank comment from the template?','Delete')))break;list.splice(ci,1);if(tcDelFast(si,ii,it,ci))break}
     else if(a==='tcup'){const pv=tcStep(it,ci,-1);if(pv<0)break;[list[pv],list[ci]]=[list[ci],list[pv]];const b1=tcBox(it,pv),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,pv,ci)){const nb=tcBox(it,pv);if(nb)nb.scrollIntoView({block:'nearest'});break}}
     else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r));S.lastCSt=sty(r);if(tcRedraw(si,ii,it,ci))break}
     await tiPatch(si+':'+ii);break}
@@ -9927,6 +10141,9 @@ $app.addEventListener('click',async e=>{
   case 'tsize':TSIZE.set(b.dataset.v);await rerender();break;
   case 'keys':showKeys();break;
   case 'tplkeys':showTplKeys();break;
+  case 'shlink':await shLinkGo(b.dataset.k);break;
+  case 'shcmt':await shCmt(b.dataset.k);break;
+  case 'shroom':await shRoomFix(b.dataset.k);break;
   case 'tcins':tcInsToggle(b);break;
   case 'tcinsgo':await tcInsGo(b);break;
   case 'secjump':await saveInsp();S.sec=+b.dataset.ix;window.scrollTo(0,0);await rerender();break;
@@ -10032,7 +10249,7 @@ $app.addEventListener('click',async e=>{
   case 'tclib':{const [si,ii]=b.dataset.k.split(':').map(Number);const n=await libPick(S.tpl.sections[si].items[ii]);if(n){await rerender();toast(`${n} comment${n===1?'':'s'} added. Tap Save template to keep them.`)}break}
   case 'tc2lib':{const L=await libGet();if(L.locked){toast('The comment library is locked. Unlock it in Comment library first.');break}const [si,ii]=b.dataset.k.split(':').map(Number),sec=S.tpl.sections[si],it=sec.items[ii];
     const n=libAdd(L,`${sec.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(L);toast(n?`${n} comment${n===1?'':'s'} saved to the library under "${sec.name}: ${it.name}"`:'They are already in the library');break}
-  case 'tpllock':{if(!(await ask(`Lock "${S.tpl.name}" as a master template? It is saved and can't be changed until you unlock it. You can make working copies to change and use.`,'Lock',false)))break;
+  case 'tpllock':{if(!(await ask(`Lock "${S.tpl.name}" as a master template? It is saved and can't be changed until you unlock it. You can make working copies to change and use.`,'Lock',false)))break;shFlush();
     S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.locked=true;S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);await rerender();toast('Locked as a master');break}
   case 'tplunlock':if(await ask(`Unlock the master "${S.tpl.name}" so it can be changed?`,'Unlock',false)){S.tpl.locked=false;S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);await rerender();toast('Unlocked')}break;
   case 'tplcopy':{const m=S.tpl,c=JSON.parse(JSON.stringify(m));c.id=uid();c.locked=false;c.masterId=m.id;c.updatedAt=Date.now();delete c._u;
@@ -10116,6 +10333,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
 $app.addEventListener('change',async e=>{const t=e.target;
+  if(S.view==='tpl'&&S.tpl){const d=t.dataset;if(d.tc)shTyped(t);else if(d.tmat||d.tmatn||d.tmrn||d.tmro)shFlush()}
   if(t.dataset.cvtimg!==undefined&&t.files.length&&S.tpl){const f=t.files[0];let blob=f;
     try{const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}
