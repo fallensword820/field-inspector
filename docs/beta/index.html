@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 2:20 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 2:38 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -136,7 +136,7 @@ textarea{min-height:70px;resize:vertical}
 .isrch{flex:1;min-width:0;font-size:15px;margin:0}
 .cmts.cg:not([open]) .isrch{display:none}.cmts.cg>summary.cmtsum{margin:2px 0 4px}.cmts.cg .cmtbtn{font-size:16px;padding:10px 14px;min-height:44px}.qmk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-right:5px;border-radius:999px;background:#f9c513;color:#3a2a00;font:800 14px/1 system-ui,sans-serif;box-shadow:0 0 0 1.5px #fff;vertical-align:middle}
 .cgpk{background:#1e8e3e;color:#fff;border-radius:999px;padding:2px 9px;font-size:14px;font-weight:700;box-shadow:0 0 0 1.5px #fff}
-.cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0;max-height:min(460px,55vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);margin-top:0}
+.cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0;max-height:min(460px,calc(55*var(--vh)));overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);margin-top:0}
 .lblside{width:180px;flex:none;display:flex;flex-direction:column;gap:7px}.lblside .h{font-size:12.5px;color:var(--ink-2);font-weight:600}
 .lblside .lbl{padding:9px 8px;border-radius:9px}.lblside .lbl.on{outline:3px solid var(--accent);outline-offset:1px}.lblside .nol{color:var(--ink-2)}
 @media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
@@ -223,7 +223,7 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 @media (min-width:1000px){
  .mgwrap{display:grid;grid-template-columns:380px minmax(0,1fr);gap:20px;max-width:1400px;margin:0 auto;padding:0 16px}
  .mgwrap>main{max-width:none;margin:0;padding-left:0;padding-right:0}
- .mgwrap>.mgnav{position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100vh - 64px);overflow:auto;padding-right:4px;padding-bottom:20px}
+ .mgwrap>.mgnav{position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100*var(--vh) - 64px);overflow:auto;padding-right:4px;padding-bottom:20px}
  .mgwrap .mgg .muted{font-size:13px}
 }
 .kprow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.kprow>span{font-size:18px;line-height:1.3;flex:none}
@@ -244,7 +244,7 @@ button.stbox{border-color:var(--accent);cursor:pointer;width:44px;height:44px;mi
 .hpimg .mini{position:absolute;top:4px;right:4px;width:30px;height:30px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:50%;font-size:17px}
 .hpimg.empty{appearance:none;width:100%;border:2px dashed var(--accent,#2a6db0);background:transparent;color:var(--accent,#2a6db0);font-weight:700;font-size:14px;cursor:pointer;min-height:56px}
 .hpl{font-size:12.5px;color:var(--ink-2);text-align:center}.hpbadge{background:#2a6db0;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700;margin-left:4px}
-.hpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:50vh;overflow:auto}.hpopt{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;color:var(--ink)}.hpopt img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.hpopt span{font-size:11.5px;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:calc(50*var(--vh));overflow:auto}.hpopt{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;color:var(--ink)}.hpopt img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.hpopt span{font-size:11.5px;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ph .pen{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;pointer-events:none}
 .mk{position:fixed;inset:0;z-index:40;background:#0b0f13;color:#f2f6fa;display:flex;flex-direction:column;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -272,7 +272,7 @@ fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,field
 .reftpl img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;max-width:100%}
 .reftpl figure .mini{position:absolute;top:4px;right:4px}
 input.blank{border-color:var(--warn);background:var(--warn-bg)}
-.secpick{max-height:calc(100vh - 40px);display:flex;flex-direction:column;gap:8px}.splist{overflow:auto;flex:1;min-height:120px;border:1px solid var(--line);border-radius:10px}
+.secpick{max-height:calc(100*var(--vh) - 40px);display:flex;flex-direction:column;gap:8px}.splist{overflow:auto;flex:1;min-height:120px;border:1px solid var(--line);border-radius:10px}
 .sprow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line);min-height:48px}.sprow:last-child{border-bottom:0}.sprow.off span{opacity:.45}.spsh{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink-2,var(--ink));border-radius:999px;padding:6px 12px;min-height:36px;margin-top:4px;cursor:pointer}.spsh.each{background:var(--accent);color:#fff;border-color:var(--accent)}
 .sprow .mini{min-width:44px;min-height:44px;font-size:20px}.spn{min-width:20px;text-align:center}
 .fillprev{font-size:16px;line-height:1.5;padding:8px 10px;border-radius:8px;background:var(--surface-2,rgba(127,127,127,.08))}.fillgap{color:var(--accent)}.fillseg button{min-height:44px;font-size:15px}
@@ -325,21 +325,26 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tplitem input{flex:1}
 /* position:relative keeps the touch-screen tap halo (.mini::before, inset -8px) around the button itself; without it the halo covered the whole page and the last section's Delete caught taps (Jacob 2026-12-17) */
 .mini{position:relative;appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;width:36px;height:36px;font-size:15px;cursor:pointer;flex:none}
-.mvdlg{max-height:88vh;max-height:88dvh;gap:10px}
+.mvdlg{max-height:calc(88*var(--vh));gap:10px}
 .mvbody{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:auto}
 .mvdlg .mvlist{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
-.mvdlg>.mvlist{flex:1}
+.mvdlg>.mvlist{flex:1}.mvdlg .mvlist,.mvdlg>.mvbody{min-height:130px}
 .mvit{display:flex;align-items:center;gap:8px;text-align:left;min-height:44px;width:100%}.mvit.here{border-style:dashed}
 .mvgrp{border:1px solid var(--line);border-radius:10px;padding:0 8px}.mvgrp>summary{padding:11px 4px;font-weight:700;cursor:pointer}.mvgrp[open]{padding-bottom:8px}.mvgrp .mvit{margin-top:6px}
 .mvspot{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;flex:none}.mvspot.sub{margin-top:6px}.mvspoth{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.mvspot .btn{min-height:44px}
 .mvbtw>summary{padding:10px 2px;font-size:14px;color:var(--ink-2);cursor:pointer}.mvbtw>.btn{width:100%;margin-top:6px}
 .mvsec{font-size:12.5px;color:var(--ink-2);margin:4px 0 -2px 2px}
 .mvafter{text-align:left}.mvafter span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.mvpick{display:flex;flex-direction:column;gap:4px;max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.mvpick{display:flex;flex-direction:column;gap:4px;max-height:calc(34*var(--vh));overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
 .mvck{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;font-size:15px;cursor:pointer}.mvck input{width:22px;height:22px;flex:none;margin-top:1px}
 .mvck span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.pastedlg{max-height:calc(100vh - 32px);overflow:auto}.pastedlg textarea{width:100%}.pbrow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}.pbrow>input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:3px}.pbrow .grow{display:flex;flex-direction:column;gap:3px;min-width:0}.pbrow .grow input,.pbrow .grow textarea{width:100%}.pbhit{background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:8px;padding:8px}.pbold{font-size:12.5px}.pastebtn{width:100%;margin-bottom:10px}.xperson{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.xadd{width:100%;margin-top:8px}.xsign{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.esfail{margin:6px 0;padding:8px 10px;border:1px solid #e0b252;background:#fff8e6;border-radius:9px;font-size:14px}.xsrow{display:flex;gap:8px;align-items:center;padding:6px 0}.rmp{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}.rmp input{width:22px;height:22px;flex:none;margin-top:2px}.pbbar{position:sticky;bottom:-18px;background:var(--surface);padding:10px 0 4px;margin-bottom:-4px;border-top:1px solid var(--line)}
-.overlay{position:fixed;inset:0;background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.pastedlg{max-height:calc(100*var(--vh) - 32px);overflow:auto}.pastedlg textarea{width:100%}.pbrow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}.pbrow>input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:3px}.pbrow .grow{display:flex;flex-direction:column;gap:3px;min-width:0}.pbrow .grow input,.pbrow .grow textarea{width:100%}.pbhit{background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:8px;padding:8px}.pbold{font-size:12.5px}.pastebtn{width:100%;margin-bottom:10px}.xperson{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.xadd{width:100%;margin-top:8px}.xsign{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.esfail{margin:6px 0;padding:8px 10px;border:1px solid #e0b252;background:#fff8e6;border-radius:9px;font-size:14px}.xsrow{display:flex;gap:8px;align-items:center;padding:6px 0}.rmp{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}.rmp input{width:22px;height:22px;flex:none;margin-top:2px}.pbbar{position:sticky;bottom:-18px;background:var(--surface);padding:10px 0 4px;margin-bottom:-4px;border-top:1px solid var(--line)}
+/* Pop-up boxes never get taller than the screen: a long one scrolls inside itself. --vh is 1% of the screen height with the
+   "Size of text and buttons" setting taken out (plain vh grows with it, which pushed boxes off the top). Use N*var(--vh), not Nvh.
+   --kbt/--kbb/--kbl/--kbr (boxFit) keep the box above the on-screen keyboard, and in view when the page behind it is too wide. */
+:root{--vh:calc(1vh / var(--uz,1))}@supports(height:1dvh){:root{--vh:calc(1dvh / var(--uz,1))}}
+.overlay>.dialog{max-height:100%;overflow-y:auto;overscroll-behavior:contain}:where(.overlay>.dialog>*){flex-shrink:0}
+.overlay{position:fixed;inset:var(--kbt,0px) var(--kbr,0px) var(--kbb,0px) var(--kbl,0px);background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
 .bkst{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.bkst button{flex:1;min-width:150px;display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;line-height:1.25}
@@ -380,15 +385,15 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pfsheet mark.pfbad,.pfbad{background:none;color:inherit;text-decoration:underline wavy #d0021b;text-decoration-thickness:1.5px;text-underline-offset:2px;cursor:pointer}.pfsheet mark.pfcur{background:#ffe08a}
 .pfspbar{position:fixed;bottom:0;left:0;right:0;z-index:50;box-shadow:0 -2px 8px rgba(0,0,0,.15);border-top:1px solid #e0b84a;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fff4d6;border-bottom:1px solid #e0b84a;padding:6px 12px;font-size:14px;color:#5a4300}.pfsugs{display:flex;flex-wrap:wrap;gap:6px}.pfsugs .btn{flex:1 1 30%}
 .pfwait{position:absolute;top:20px;left:0;right:0;text-align:center}
-.pfdlg{max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.pfprev{max-width:100%;max-height:38vh;object-fit:contain;align-self:center;border-radius:6px;background:#eee}.pfsz{flex-wrap:wrap}.pflbls{display:flex;flex-wrap:wrap;gap:6px}.pflbls .lbl{flex:1 1 40%}
-.aldlg{max-width:760px;max-height:90vh}.allist{overflow:auto;flex:1 1 auto;min-height:120px;display:flex;flex-direction:column;gap:10px;padding-right:4px}.alhd{font-weight:700;font-size:14px;color:var(--ink-2);position:sticky;top:0;background:var(--surface);padding:6px 0 2px;border-bottom:1px solid var(--line);z-index:1}.alrow{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px dashed var(--line)}.alt{white-space:pre-wrap}.alcnt{display:flex;flex-wrap:wrap;gap:6px}.alcnt .lbl{flex:0 1 auto;padding:4px 10px}.alpk .lbl{flex:1 1 auto;font-size:13px;padding:4px 10px}.alskip{color:var(--ink-2)}
+.pfdlg{max-height:calc(88*var(--vh));overflow:auto;display:flex;flex-direction:column;gap:10px}.pfprev{max-width:100%;max-height:calc(38*var(--vh));object-fit:contain;align-self:center;border-radius:6px;background:#eee}.pfsz{flex-wrap:wrap}.pflbls{display:flex;flex-wrap:wrap;gap:6px}.pflbls .lbl{flex:1 1 40%}
+.aldlg{max-width:760px;max-height:calc(90*var(--vh))}.allist{overflow:auto;flex:1 1 auto;min-height:120px;display:flex;flex-direction:column;gap:10px;padding-right:4px}.alhd{font-weight:700;font-size:14px;color:var(--ink-2);position:sticky;top:0;background:var(--surface);padding:6px 0 2px;border-bottom:1px solid var(--line);z-index:1}.alrow{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px dashed var(--line)}.alt{white-space:pre-wrap}.alcnt{display:flex;flex-wrap:wrap;gap:6px}.alcnt .lbl{flex:0 1 auto;padding:4px 10px}.alpk .lbl{flex:1 1 auto;font-size:13px;padding:4px 10px}.alskip{color:var(--ink-2)}
 @media print{.pfmain{display:none}}
 #pdfroot{display:none}
 .cvrow{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:6px}
 .plogo{display:block;margin:0 auto 10px;max-width:60%;object-fit:contain}.pcimg.big{max-height:5.6in}
 .pbanner{padding:14px 10px;margin:-2px 0 14px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pcvtbl{max-width:5.5in;margin:6px auto 10px}
 .sigpad{width:100%;height:170px;border:2px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block}
-.agtext{font-size:14px;line-height:1.5;max-height:50vh;overflow:auto}.pagree p{margin:0 0 8px}.psig{margin-top:18px;border-top:1px solid #d5dbe2;padding-top:8px;break-inside:avoid}.psig img{height:80px;width:auto;display:block;background:#fff}
+.agtext{font-size:14px;line-height:1.5;max-height:calc(50*var(--vh));overflow:auto}.pagree p{margin:0 0 8px}.psig{margin-top:18px;border-top:1px solid #d5dbe2;padding-top:8px;break-inside:avoid}.psig img{height:80px;width:auto;display:block;background:#fff}
 .pdfdoc{border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35}
 .pdfdoc .rgrid img{aspect-ratio:auto;object-fit:contain;max-height:3.4in}.pdfdoc .pbreak{break-before:page}.pdfdoc .ritem{break-inside:avoid}.pdfdoc .rband{break-after:avoid}.pdfdoc img{break-inside:avoid}
 .pcover{text-align:center;padding-top:.2in}.pco{font-weight:700;color:#5f6b77;letter-spacing:.15em;font-size:1em}.ptitle{font-weight:800;font-size:2.3em;letter-spacing:.06em;margin:.1in 0 .25in}
@@ -501,7 +506,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 @media (min-width:1000px){
  .wide2{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;max-width:1320px;margin:0 auto;padding:0 16px}
  .wide2>main{max-width:none;margin:0;padding-left:0;padding-right:0}
- .secnav{display:flex;flex-direction:column;gap:6px;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100vh - 150px);overflow:auto;padding:14px 4px 14px 0}
+ .secnav{display:flex;flex-direction:column;gap:6px;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100*var(--vh) - 150px);overflow:auto;padding:14px 4px 14px 0}
  .secnavb{display:flex;gap:7px;align-items:center;text-align:left;font:inherit;font-size:13px;line-height:1.25;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--sc);border-radius:9px;padding:6px 7px;cursor:pointer;min-height:48px}
  .secnavb .muted{font-weight:400;font-size:11.5px}
  .secnavb .secnum{width:22px;height:22px;font-size:11px}
@@ -533,7 +538,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 /* Usability 5-10 (Jacob 2026-12-16) */
 .kbonly{display:none}@media (hover:hover) and (pointer:fine){.kbonly{display:block}}
 .iconbtn.tplkeys b{font-size:20px}.iconbtn.tplkeys span{display:none;font-size:14px;font-weight:700}@media (min-width:700px){.iconbtn.tplkeys{width:auto;padding:0 10px;font-size:14px}.iconbtn.tplkeys b{font-size:14px}.iconbtn.tplkeys span{display:inline}}
-.tplkeysdlg{max-height:88vh;display:flex;flex-direction:column}.tplkeysdlg .tkbody{overflow:auto;flex:1;min-height:0}.tplkeysdlg h3{margin:14px 0 6px;font-size:15px}.tplkeysdlg section:first-child h3{margin-top:4px}
+.tplkeysdlg{max-height:calc(88*var(--vh));display:flex;flex-direction:column}.tplkeysdlg .tkbody{overflow:auto;flex:1;min-height:120px}.tplkeysdlg h3{margin:14px 0 6px;font-size:15px}.tplkeysdlg section:first-child h3{margin-top:4px}
 .tplkeysdlg dl{margin:0}.tplkeysdlg dt:not(:first-child){margin-top:12px}.tplkeysdlg dd{margin:3px 0 0;font-size:15px;line-height:1.4}.tplkeysdlg section .muted{margin-top:8px}
 .tplkeysdlg kbd{display:inline-block;font:600 14px/1.4 ui-monospace,Consolas,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
 .tkex{margin-top:3px;font-size:14px;color:var(--ink-2)}.tkex span{display:block}.tkex b{color:var(--ink)}
@@ -573,7 +578,13 @@ const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute
   el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}`;
   let mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=b};
 applyTheme();
-const UIZ=[80,90,100,110,120,135,150];const uiZoom=()=>{let z=100;try{z=+localStorage.getItem('fi_uizoom')||100}catch(e){}return z};const applyZoom=()=>{document.documentElement.style.zoom=uiZoom()/100};applyZoom();
+const UIZ=[80,90,100,110,120,135,150];const uiZoom=()=>{let z=100;try{z=+localStorage.getItem('fib_'+'uizoom')||100}catch(e){}return z};const applyZoom=()=>{const e=document.documentElement,z=uiZoom()/100;e.style.zoom=z;e.style.setProperty('--uz',z);boxFit()};
+/* Pop-up boxes sit in the part of the screen that shows, above the on-screen keyboard (.overlay uses --kbt, --kbb, --kbl and --kbr) */
+const boxFit=()=>{const v=window.visualViewport,e=document.documentElement;if(!v)return;const z=uiZoom()/100,on=Math.abs(v.scale-1)<.02,set=(k,n)=>e.style.setProperty(k,(on&&n>1?n/z:0)+'px');
+  set('--kbt',v.offsetTop);set('--kbb',innerHeight-v.height-v.offsetTop);set('--kbl',v.offsetLeft);const r=innerWidth-v.width-v.offsetLeft;set('--kbr',r>20?r:0)/* under 20 is just a PC scroll bar */};
+addEventListener('resize',boxFit);
+if(window.visualViewport)for(const k of ['resize','scroll'])visualViewport.addEventListener(k,boxFit);
+applyZoom();
 (()=>{
 'use strict';
 const RATINGS=[
@@ -2116,7 +2127,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.784 test","t":1797967201657};
+const APP_BUILD={"v":"1.788 test","t":1797968333438};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2342,7 +2353,7 @@ function cgPickDlg(it,rid,rname){const keys=mgKeys(it),C=(it.comments||[]).map(c
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const d=document.createElement('div');d.className='dialog mvdlg';o.appendChild(d);
     const list=()=>C.map((c,k)=>[c,k]).filter(([c])=>!q||c.t.toLowerCase().includes(q)).map(([c,k])=>`<label class="mvck"><input type="checkbox" data-ck="${k}"${sel.has(k)?' checked':''}><span>${esc(c.t||'(empty comment)')} <i class="muted" style="font-size:13px">· ${esc(where(c))}</i></span></label>`).join('')||'<div class="muted">No comment matches.</div>';
     d.innerHTML=`<b>Comments for ${esc(rname)}</b><div class="muted">Tick every comment that belongs on the ${esc(rname)} button. Unticking one sends it to Other comments.</div>
-      <input type="search" data-q placeholder="&#128269; Find a comment…" aria-label="Find a comment"><div class="mvbody"><div class="mvpick" style="max-height:52vh">${list()}</div></div>
+      <input type="search" data-q placeholder="&#128269; Find a comment…" aria-label="Find a comment"><div class="mvbody"><div class="mvpick" style="max-height:calc(52*var(--vh))">${list()}</div></div>
       <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save (${sel.size})</button></div>`;
     const pk=d.querySelector('.mvpick'),ok=d.querySelector('[data-ok]');
     const done=v=>{o.remove();res(v)};
@@ -3068,7 +3079,7 @@ async function libPick(it){const L=await libGet();if(!L.groups.length){toast('Th
   const draw=q=>{q=(q||'').trim().toLowerCase();return L.groups.map((g,gi)=>{const cs=g.comments.map((c,ci)=>({c,ci})).filter(x=>!q||g.name.toLowerCase().includes(q)||x.c.t.toLowerCase().includes(q));if(q&&!cs.length)return '';
     const op=q||(nm&&g.name.toLowerCase().includes(nm));return `<details${op?' open':''} style="border-top:1px solid var(--line);padding:4px 0"><summary style="font-weight:600;cursor:pointer">${esc(g.name)} (${g.comments.length})</summary>
     ${cs.map(({c,ci})=>{const have=(it.comments||[]).some(x=>cm(x).t.trim()===c.t.trim());return `<label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;align-items:flex-start;margin:6px 0;font-weight:400"><input type="checkbox" data-pk="${gi}:${ci}" ${have?'disabled checked':''} style="margin-top:3px"><span style="${styleCSS(c)}">${esc(c.t)}${have?' <i class="muted">(already here)</i>':''}</span></label>`}).join('')}</details>`}).join('')||'<div class="muted">Nothing matches.</div>'};
-  o.innerHTML=`<form class="dialog" style="max-height:85vh;display:flex;flex-direction:column"><b>Add comments to ${esc(it.name||'this item')}</b><input type="search" id="lp_q" placeholder="Search the library" style="margin:6px 0"><div id="lp_l" style="overflow:auto;flex:1">${draw('')}</div>
+  o.innerHTML=`<form class="dialog" style="display:flex;flex-direction:column"><b>Add comments to ${esc(it.name||'this item')}</b><input type="search" id="lp_q" placeholder="Search the library" style="margin:6px 0"><div id="lp_l" style="overflow:auto;flex:1;min-height:120px">${draw('')}</div>
    <div class="muted">They are copied into this template, so you can change them here without changing the library.</div><div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add</button></div></form>`;
   document.body.appendChild(o);const sel=new Set();o.addEventListener('change',e=>{const k=e.target.dataset.pk;if(k)e.target.checked?sel.add(k):sel.delete(k)});
   o.querySelector('#lp_q').oninput=e=>{o.querySelector('#lp_l').innerHTML=draw(e.target.value);o.querySelectorAll('[data-pk]').forEach(x=>{if(sel.has(x.dataset.pk))x.checked=true})};
@@ -3273,7 +3284,7 @@ function vTplEditSync(){
   <button class="btn block" data-a="tsadd">+ Add section</button>
   <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div>
   ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</div>
-  <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100vh - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main></div>`;
+  <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100*var(--vh) - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main></div>`;
 }
 async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
   const SL=REP.sumLbl||{},sumRow=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600;min-width:min-content;overflow-wrap:break-word">${esc(name).replace(/\//g,'/<wbr>')}</span><div class="seg" style="display:flex;flex-direction:row;min-width:220px"><button type="button" class="${SL[k]!==false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="1" style="flex:1">Checked</button><button type="button" class="${SL[k]===false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="0" style="flex:1">Unchecked</button></div></div>`;
@@ -4209,7 +4220,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
     await pick('Started fresh',`${n} old item${n===1?' was':'s were'} cleared from this device.\n\nYour other phones and computers clear their copies the next time they sync, and the old files are taken out of Google Drive.\n\nThe backup file was saved first: field-inspector-backup before start fresh ${today()}. To undo, open it with More > Open an inspection or backup file.`,[['ok','OK','primary']])},
   /* What will be cleared and kept, with the clients and agents box. Returns true/false for the box, or null on Cancel. */
   ask(c){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const nn=(k,one,many)=>`${c[k]} ${c[k]===1?one:many}`;
-    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:88vh;overflow:auto;max-width:520px"><b style="font-size:18px">Start fresh?</b>
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-width:520px"><b style="font-size:18px">Start fresh?</b>
      <div class="muted">For going live when the jobs and numbers so far are only practice. This clears it on <b>every phone and computer and in Google Drive</b>.</div>
      <b style="margin-top:6px;color:var(--bad)">Clears</b>
      <ul style="margin:2px 0 0 18px;padding:0;line-height:1.5"><li>${nn('inspections','inspection','inspections')}${c.arch?` (plus ${c.arch} older one${c.arch===1?'':'s'} kept only in Google Drive)`:''}${c.photos?' and '+nn('photos','photo','photos'):''}</li><li>${nn('jobs','job','jobs')} with their invoices, payments and signed agreements${c.inv?` (${c.inv} invoice number${c.inv===1?'':'s'})`:''}</li>${c.quotes?`<li>${nn('quotes','quote','quotes')}</li>`:''}<li>${c.expenses?nn('expenses','expense, mileage and other income entry','expense, mileage and other income entries'):'Expenses, mileage and other income'}${c.receipts?', '+nn('receipts','receipt','receipts'):''}</li><li>Recently deleted, restore points, the deleted-jobs log and the list of imported statements</li><li>Invoice numbers start over at ${esc(String(bkOf().invStart||1001))}</li></ul>
@@ -5164,7 +5175,7 @@ async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobI
   return {j,ids,pos,at:s=>pos==='sec:'+s.name||pos==='sec:'+baseName(s)}}
 /* ---------- Moving things: every list with a ↑ button also gets ↓ and "Move to…" (top, or after any other entry) ---------- */
 function moveDlg(title,names,from){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<div class="dialog"><b>Move “${esc(title)}”</b><div class="muted">Pick where it goes.</div><div style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto">${[from?'<button type="button" class="btn" data-to="0">To the top</button>':'',...names.map((n,i)=>i===from||i===from-1?'':`<button type="button" class="btn" data-to="${i+1}" style="text-align:left">After ${esc(n)}</button>`)].join('')}</div><button type="button" class="btn" data-mvx>Cancel</button></div>`;
+  o.innerHTML=`<div class="dialog"><b>Move “${esc(title)}”</b><div class="muted">Pick where it goes.</div><div style="display:flex;flex-direction:column;gap:6px;max-height:calc(60*var(--vh));overflow:auto">${[from?'<button type="button" class="btn" data-to="0">To the top</button>':'',...names.map((n,i)=>i===from||i===from-1?'':`<button type="button" class="btn" data-to="${i+1}" style="text-align:left">After ${esc(n)}</button>`)].join('')}</div><button type="button" class="btn" data-mvx>Cancel</button></div>`;
   document.body.appendChild(o);o.addEventListener('click',e=>{const t=e.target.closest('[data-to],[data-mvx]');if(!t&&e.target!==o)return;o.remove();res(t&&t.dataset.to!=null?+t.dataset.to:null)})})}
 /* Move comments (Edit templates, Jacob 2026-12-13): step 1 pick which comments (one or several) and the destination item, in this item or any
    other item of any section (with search); step 2 pick the spot in that item. "Keep a copy here too" copies instead of moving.
@@ -5614,7 +5625,7 @@ async function bkPayrollCard(y,from,to,ed){const runs=prRuns((await DB.all('expe
    ${ed?'<button class="btn" data-a="o-prun" style="margin-top:6px">+ Record a payday</button>':''}</div>`}
 async function prDlg(run){const ex=run?(await DB.all('expenses')).filter(e=>e.pr&&e.pr.run===run):[],r0=ex[0]?{...ex[0].pr,date:ex[0].date}:{run:'pr-'+uid(),date:today(),emp:'',name:'',gross:'',wh:'',net:'',er:'',owner:false};
   const P=people();return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="width:calc(100vw - 24px);box-sizing:border-box;max-width:440px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${run?'Change payday':'Record a payday'}</b>
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left" autocomplete="off"><b>${run?'Change payday':'Record a payday'}</b>
    <div class="muted">Numbers from your payroll service's report for this payday.</div>
    <div class="grid2"><label class="f">Payday<input type="date" name="d" value="${esc(r0.date)}" required></label><label class="f">Employee<select name="p">${P.map(x=>`<option value="${esc(x.id)}" ${x.id===r0.emp?'selected':''}>${esc(x.name)}</option>`).join('')}<option value="" ${r0.emp?'':'selected'}>Someone else</option></select></label></div>
    <label class="f">Name (if someone else)<input type="text" name="n" value="${esc(r0.emp?'':r0.name||'')}"></label>
@@ -5635,7 +5646,7 @@ async function prDlg(run){const ex=run?(await DB.all('expenses')).filter(e=>e.pr
     toast('Payday saved');res('ok')}})}
 /* Contractor card */
 function contDlg(c0){return new Promise(res=>{const c=c0?{...c0}:{id:'ct-'+uid(),name:'',biz:'',addr:'',email:'',phone:'',w9:false,w9At:'',tinType:'',tin4:'',note:''},o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${c0?'Change contractor':'Add a contractor'}</b>
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left" autocomplete="off"><b>${c0?'Change contractor':'Add a contractor'}</b>
    <div class="muted">Someone you pay for work who is not an employee, like a radon or termite tech or a helper.</div>
    <label class="f">Name<input type="text" name="name" value="${esc(c.name)}" required></label><label class="f">Business name (optional)<input type="text" name="biz" value="${esc(c.biz||'')}"></label>
    <label class="f">Mailing address (for the 1099)<textarea name="addr" rows="2">${esc(c.addr||'')}</textarea></label>
@@ -5705,7 +5716,7 @@ async function incRows(A,from,to){if(A&&(A.insp||anFilt(A)))return [];
   return (await DB.all('expenses')).filter(e=>isInc(e)&&e.date&&e.date>=from&&e.date<=to).map(e=>({...e,amt:r2(e.amt),line:e.line==='6'?'6':'1'})).sort((a,b)=>b.date.localeCompare(a.date))}
 /* Add or change other income */
 function incDlg(e0){return new Promise(res=>{const e=e0?{...e0}:{id:'inc-'+uid(),kind:'inc',date:today(),amt:'',line:'1',vendor:'',note:''},o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${e0?'Change income':'Add income not from a job'}</b>
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left" autocomplete="off"><b>${e0?'Change income':'Add income not from a job'}</b>
    <div class="muted">Money the business earned outside your inspection jobs, like consulting, teaching a class, work for another inspector or a referral fee paid to you. Payments on jobs are already counted, so don't add them here.</div>
    <div class="grid2"><label class="f">Amount ($)<input type="number" inputmode="decimal" step="0.01" name="a" value="${has(e.amt)?esc(e.amt):''}" required></label><label class="f">Date received<input type="date" name="d" value="${esc(e.date)}" required></label></div>
    <label class="f">Who paid you<input type="text" name="v" value="${esc(e.vendor||'')}" placeholder="ABC Realty"></label>
@@ -5815,7 +5826,7 @@ const STHELP={bank:'On your bank\'s website, open the account, pick Download or 
   card:'On the card\'s website, open Statements or Activity, pick Download, choose the dates, and pick CSV or Quicken (.QFX or .OFX).',
   amazon:'Amazon: Account and Lists, Your Account, Request your data, then Your Orders. Amazon emails a link; use the file named Retail.OrderHistory ... .csv. Amazon Business: Business Analytics, Orders report, download as CSV.'};
 function stPick(){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const L=JSON.parse(localGet('stlast')||'{}');
-  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:460px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>Import a statement</b>
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:460px;text-align:left" autocomplete="off"><b>Import a statement</b>
    <div class="muted">You'll see every line before anything is added, and you pick what each one is.</div>
    <label class="f">What is it?<select name="t">${[['bank','Bank account (checking or savings)'],['card','Credit card'],['amazon','Amazon order history']].map(([k,l])=>`<option value="${k}" ${L.t===k?'selected':''}>${l}</option>`).join('')}</select></label>
    <label class="f" id="stacct">Account name (shows on each line)<input type="text" name="a" value="${esc(L.a||'')}" placeholder="Chase business card"></label>
@@ -5842,13 +5853,13 @@ function stPick(){return new Promise(res=>{const o=document.createElement('div')
 function stReview(R,X){return new Promise(res=>{stBuild(R,X);const o=document.createElement('div');o.className='overlay';o.style.alignItems='center';let show='all';
   const OPTS=`<option value="skip">Skip (personal, transfer or already counted)</option><optgroup label="Business expense">${EXPCAT.filter(c=>c[0]!=='mile').map(c=>`<option value="x:${c[0]}">${esc(c[1])}</option>`).join('')}</optgroup><optgroup label="Income not from a job">${Object.entries(INCLN).map(([k,l])=>`<option value="i:${k}">${esc(l)}</option>`).join('')}</optgroup>`;
   const colSel=(k,l)=>`<label class="f">${l}<select data-col="${k}"><option value="-1">(none)</option>${(R.hdr||[]).map((h,i)=>`<option value="${i}" ${R.map[k]===i?'selected':''}>${esc(h||'Column '+(i+1))}</option>`).join('')}</select></label>`;
-  o.innerHTML=`<div class="dialog stdlg" role="dialog" aria-modal="true" style="max-width:760px;text-align:left;height:94vh;max-height:94vh;padding:14px;gap:8px">
+  o.innerHTML=`<div class="dialog stdlg" role="dialog" aria-modal="true" style="max-width:760px;text-align:left;height:calc(94*var(--vh));padding:14px;gap:8px">
    <div><b>${esc(R.file)}</b> <span class="muted">· ${esc(R.acct)}</span><div class="muted" id="stsum"></div></div>
    <details><summary class="muted" style="cursor:pointer">Dates or amounts look wrong? Tap here</summary>${R.ofx?'':`<div class="grid2">${colSel('date','Date')}${colSel('desc','Description')}${colSel('amt','Amount')}${colSel('memo','Extra detail')}${R.map.amz?'':colSel('out','Money out (if separate)')+colSel('inn','Money in (if separate)')}</div>`}
    <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:6px"><input type="checkbox" data-flip style="width:auto;flex:none" ${R.flip?'checked':''}><span>Money in and out are backwards (flip them)</span></label></details>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="f">Show<select data-show>${[['all','Every line'],['need','Needs a look'],['add','Will be added'],['skip','Skipped']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
     <label class="f">Set every line shown to<select data-bulk><option value="">Choose…</option>${OPTS}</select></label></div>
-   <div class="list stlist" style="flex:1;overflow:auto;margin:0"></div>
+   <div class="list stlist" style="flex:1;min-height:120px;overflow:auto;margin:0"></div>
    <div class="row"><button type="button" class="btn grow" data-x="no">Cancel</button><button type="button" class="btn grow primary" data-x="ok">Add</button></div></div>`;
   document.body.appendChild(o);const L=o.querySelector('.stlist'),cnt=()=>{const a=R.rows.filter(r=>r.v!=='skip'),ex=a.filter(r=>r.v.startsWith('x:')),inc=a.filter(r=>r.v.startsWith('i:')),nd=R.rows.filter(r=>r.need&&r.v===r.g).length;
     const d=R.rows.length?`${fmtDate(R.rows[0].date)} to ${fmtDate(R.rows[R.rows.length-1].date)}`:'';
@@ -5907,13 +5918,13 @@ function expOcc(e,from,to){if(!e.rep)return e.date>=from&&e.date<=to?[e.date]:[]
 const dayBefore=d=>{const x=parseYmd(d);x.setDate(x.getDate()-1);return ymd(x)};
 async function rcptAddFiles(files){const out=[];for(const f of files){if(!/^image\//.test(f.type))continue;const b=await shrinkImage(f,1600,0.72);
   const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});out.push({id:'rc-'+uid(),d,at:Date.now()})}return out}
-function rcptView(src){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="dialog" style="max-width:92vw;padding:8px"><img src="${src}" alt="Receipt" style="max-width:100%;max-height:80vh;display:block;margin:auto"><div class="row"><button class="btn grow" data-x>Close</button></div></div>`;
+function rcptView(src){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="dialog" style="max-width:92%;padding:8px"><img src="${src}" alt="Receipt" style="max-width:100%;max-height:calc(80*var(--vh));display:block;margin:auto"><div class="row"><button class="btn grow" data-x>Close</button></div></div>`;
   o.addEventListener('click',ev=>{if(ev.target===o||ev.target.closest('[data-x]'))o.remove()});document.body.appendChild(o)}
 /* Add or change an expense in a pop-up. kind 'mile' opens it as a miles entry. */
 function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{id:'exp-'+uid(),date:today(),cat:kind==='mile'?'mile':(localGet('expcat')||'supplies'),amt:'',miles:'',vendor:'',note:'',insp:localGet('myinsp')||'',rep:'',repUntil:'',rcpt:[],oopBy:kind==='oop'?((mePerson()||{}).id||''):''};
   const rb0=e0?(e0.rep?(e0.reimbBy||{})[occ||e0.date]:e0.reimb)||null:null,allR=x=>[...(x.rcpt||[]),...Object.values(x.rcptBy||{}).flat()],k0=e0&&e0.rep?(occ||e0.date):'',have=[];for(const id of (e0&&e0.rep?(e.rcptBy||{})[k0]:e.rcpt)||[]){const r=await DB.get('receipts',id);if(r)have.push(r)}const added=[],dropped=new Set();
   const o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${e0?'Change expense':kind==='mile'?'Log business miles':kind==='oop'?'Paid with your own money':kind==='snap'?'Add an expense from a receipt':'Add an expense'}</b>${kind==='oop'&&!e0?'<div class="muted">For something bought for the business with personal money. It shows as owed until the business pays it back.</div>':''}
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left" autocomplete="off"><b>${e0?'Change expense':kind==='mile'?'Log business miles':kind==='oop'?'Paid with your own money':kind==='snap'?'Add an expense from a receipt':'Add an expense'}</b>${kind==='oop'&&!e0?'<div class="muted">For something bought for the business with personal money. It shows as owed until the business pays it back.</div>':''}
    <label class="f">Category<select name="cat">${EXPCAT.filter(c=>catOK(c[0],e.cat)).map(c=>`<option value="${c[0]}" ${e.cat===c[0]?'selected':''}>${esc(c[1])}</option>`).join('')}</select></label>
    <div class="muted" id="xline"></div>
    <div id="xcont"><div class="grid2"><label class="f">Contractor (for the 1099)<select name="cont"><option value="">Not a contractor</option>${(bkOf().contractors||[]).map(c=>`<option value="${esc(c.id)}" ${e.cont===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
@@ -7185,7 +7196,7 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
   const past=[...new Map(all.filter(j=>isWork(j)&&j.place&&j.id!==r.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(j=>[(j.place+'|'+(j.address||'')).toLowerCase(),j])).values()].reverse().slice(0,6);
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const q=id=>o.querySelector(id);
   const draw=()=>{const y=(q('form')||{}).scrollTop||0,maps=!!(OFF.mapsKey||'').trim();
-    o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Work appointment" style="text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${isNew?'Add a work appointment':'Work appointment'}</b>
+    o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Work appointment" style="text-align:left" autocomplete="off"><b>${isNew?'Add a work appointment':'Work appointment'}</b>
      <button type="button" class="btn pastebtn" data-wpaste style="margin-bottom:0">&#128203; Paste a text or email${isNew?' to fill this in':''}</button>
      ${r.status==='cancelled'?'<div class="banner">This was cancelled in Google Calendar, so its miles do not count. Saving puts it back.</div>':''}
      ${OFF.inspectors.length?`<div class="f fld"><span>Whose appointment is it${OFF.inspectors.length>1?' <span class="muted" style="font-weight:400">(tap everyone who is going)</span>':''}</span>${whoChips('ins',OFF.inspectors.map(x=>x.id),jIns(r))}</div>`:''}
@@ -7637,7 +7648,7 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&
   const brands=[...new Set([...matsOf(it).filter(x=>!/^\d|unknown|uknown|electric|gas|oil|heat pump|on demand|propane|tankless/i.test(x)),...PLATE_BRANDS.map(b=>b[0])])].sort((a,b)=>a.localeCompare(b));
   const yrs=[];for(let y=ref.getFullYear();y>=1965;y--)yrs.push(y);const hide=k=>f[k]?'':' style="display:none"';
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog plate" role="dialog" aria-modal="true" aria-label="Read data plate" style="max-width:560px;max-height:92vh;overflow:auto">
+    o.innerHTML=`<form class="dialog plate" role="dialog" aria-modal="true" aria-label="Read data plate" style="max-width:560px">
      <b>Data plate: ${esc(it.name)}</b>
      <div class="plimg"><img alt="Data plate photo" src="${url}"></div>
      <div class="plst" aria-live="polite"><span data-st>Getting the reader ready…</span><div class="prog"><i data-pg style="width:5%"></i></div></div>
@@ -8992,7 +9003,7 @@ const RNS={
     if(!miss.length)return go();
     const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${miss.length} of ${rows.length} tests are missing something</b><div class="muted">The state needs these. Fill them in on each radon test (or the radon license under More &gt; Equipment &gt; Radon), or make the file now and fix it in Excel.</div>
-      <ul style="margin:4px 0 4px 18px;padding:0;line-height:1.45;max-height:40vh;overflow:auto">${miss.map(x=>`<li>${esc(fmtDate(x.e.date))} ${esc(x.e.address||'(no address)')}: ${esc(x.m.join(', '))}</li>`).join('')}</ul>
+      <ul style="margin:4px 0 4px 18px;padding:0;line-height:1.45;max-height:calc(40*var(--vh));overflow:auto">${miss.map(x=>`<li>${esc(fmtDate(x.e.date))} ${esc(x.e.address||'(no address)')}: ${esc(x.m.join(', '))}</li>`).join('')}</ul>
       <div class="row"><button class="btn grow" data-x>Go back</button><button class="btn primary grow" data-ok>Make it anyway</button></div></div>`;
     document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-ok]').onclick=async()=>{o.remove();await go()}}};
 /* More > Equipment > Radon: monitors and annual report */
@@ -9525,7 +9536,7 @@ async function photoKeys(){if(!DB.db)return new Set([...DB.mem.photos.keys()].ma
 /* rows: [{id,name,sub,on}] → the ids left ticked, and whether the library box is ticked (null = Cancel) */
 function tplPickAsk(title,msg,rows,libRow,ok){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   const box=(attr,on,name,sub)=>`<label class="row" style="gap:10px;align-items:center;min-height:44px;flex-wrap:nowrap"><input type="checkbox" ${attr} ${on?'checked':''} style="width:22px;height:22px;flex:none"><span class="grow">${esc(name)}<br><span class="muted">${sub}</span></span></label>`;
-  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto"><b>${esc(title)}</b><div class="muted">${msg}</div>
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${esc(title)}</b><div class="muted">${msg}</div>
    ${rows.map(r=>box(`data-tp="${esc(r.id)}"`,r.on,r.name,r.sub)).join('')}${libRow?box('data-tplib',libRow.on,libRow.name,libRow.sub):''}
    <div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow primary" data-x="1">${esc(ok)}</button></div></div>`;
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;
@@ -9697,7 +9708,7 @@ $app.addEventListener('click',async e=>{
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
   case 'delitem':{if(!(await ask(`Remove "${findItem(b.dataset.item).name}" and its rating, comments and photos from this inspection?`,'Remove')))return;const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
   case 'addsec':{const lib=S.insp.library||[];const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog" style="max-height:85vh;overflow:auto"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
+    o.innerHTML=`<form class="dialog"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
     ${(S.insp.units||[]).length?`<div class="muted">Add it to</div><div class="seg" id="unitseg">${['',...S.insp.units].map(u=>`<button type="button" class="${u===(S.lastUnit??S.insp.units[0])?'on':''}" data-unit="${u}">${u?'Unit '+u:'Shared'}</button>`).join('')}</div>`:''}
     <div class="row">${lib.map((s,ix)=>`<button type="button" class="btn small" data-lib="${ix}">+ ${esc(s.name)}</button>`).join('')}</div>
     <label class="f">Or a blank section named<input type="text" id="secname" placeholder="Shop building, pool…"></label>
@@ -9739,14 +9750,12 @@ $app.addEventListener('click',async e=>{
     await saveInsp();await rerender();if(r.save)toast('Style saved for this comment');break}
   /* Type your own comment and tap its label in one box (Jacob 2026-12-22: a label instead of the color step). The label also gives the comment its style. */
   case 'addcmt':{const it=findItem(b.dataset.item);if(!Array.isArray(REP.labels))await refreshMLbl();const LB=uniLabels();const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog" style="max-height:100%;overflow:auto"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
+    o.innerHTML=`<form class="dialog"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
      <textarea id="newcmt" rows="3" placeholder="Type the comment…" required></textarea>
      ${LB.length?`<div class="muted" id="nclh">Label (optional)</div><div class="lbls" role="group" aria-labelledby="nclh">${LB.map((l,li)=>`<button type="button" class="lbl" style="${styleCSS(l)}" data-nl="${li}" aria-pressed="false">${esc(l.name)}</button>`).join('')}</div>`:''}
      <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="savelib"> Save to my comment list for this item</label>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add comment</button></div></form>`;
-    /* Keep the box above the phone keyboard, so the labels and Add stay in reach while typing */
-    const vv=window.visualViewport,fit=()=>{o.style.bottom=Math.max(0,innerHeight-vv.height-vv.offsetTop)+'px'},shut=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}o.remove()};
-    document.body.appendChild(o);if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=shut;
+    const shut=()=>o.remove();document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=shut;
     let lb=null;for(const x of o.querySelectorAll('[data-nl]')){x.onmousedown=e=>e.preventDefault();x.onclick=()=>{const l=LB[+x.dataset.nl];lb=lb===l?null:l;for(const y of o.querySelectorAll('[data-nl]')){const on=LB[+y.dataset.nl]===lb;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)}ta.setAttribute('style',lb?styleCSS(lb):'')}}
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;if(!t){ta.focus();return}shut();
       const r={...sty(lb||{}),...(lb?{label:lb.k}:{})};
@@ -9810,7 +9819,7 @@ $app.addEventListener('click',async e=>{
   case 'tcfol':{const [si,ii,ci]=b.dataset.k.split(':').map(Number),TI=S.tpl.sections[si].items[ii],L=TI.comments;L[ci]=cm(L[ci]);const c=L[ci];
     const opts=L.map((x,k)=>[cm(x),k]).filter(([x,k])=>k!==ci&&!cLead(x)&&!x.def);if(!opts.length){toast('This item has no other comments to add.');break}
     const pick=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-      o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto"><b>Follow-on comments</b><div class="muted" style="font-size:14px">On an inspection these stay hidden until you pick the lead-in, then they show right under it. Lead-in: <i>${esc(c.t)}</i></div>
+      o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Follow-on comments</b><div class="muted" style="font-size:14px">On an inspection these stay hidden until you pick the lead-in, then they show right under it. Lead-in: <i>${esc(c.t)}</i></div>
         ${opts.map(([x,k])=>{const other=x.ul&&x.ul!==c.lid&&folLead(L,x);return `<label style="display:flex;gap:12px;align-items:flex-start;font-size:15px;min-height:44px;margin:4px 0;cursor:pointer"><input type="checkbox" data-k="${k}" ${c.lid&&x.ul===c.lid?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span style="${styleCSS(x)}">${esc(cmtShow(x.t))}${other?' <span class="muted" style="font-size:12px">(now under another lead-in)</span>':''}</span></label>`}).join('')}
         <div class="row"><button type="button" class="btn grow" data-x="">Cancel</button><button type="button" class="btn primary grow" data-x="ok">Done</button></div></div>`;
       o.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x||e.target===o){const r=x&&x.dataset.x==='ok'?[...o.querySelectorAll('input[data-k]')].filter(i=>i.checked).map(i=>+i.dataset.k):null;o.remove();res(r)}});document.body.appendChild(o)});

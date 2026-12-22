@@ -390,7 +390,7 @@ function cgPickDlg(it,rid,rname){const keys=mgKeys(it),C=(it.comments||[]).map(c
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const d=document.createElement('div');d.className='dialog mvdlg';o.appendChild(d);
     const list=()=>C.map((c,k)=>[c,k]).filter(([c])=>!q||c.t.toLowerCase().includes(q)).map(([c,k])=>`<label class="mvck"><input type="checkbox" data-ck="${k}"${sel.has(k)?' checked':''}><span>${esc(c.t||'(empty comment)')} <i class="muted" style="font-size:13px">· ${esc(where(c))}</i></span></label>`).join('')||'<div class="muted">No comment matches.</div>';
     d.innerHTML=`<b>Comments for ${esc(rname)}</b><div class="muted">Tick every comment that belongs on the ${esc(rname)} button. Unticking one sends it to Other comments.</div>
-      <input type="search" data-q placeholder="&#128269; Find a comment…" aria-label="Find a comment"><div class="mvbody"><div class="mvpick" style="max-height:52vh">${list()}</div></div>
+      <input type="search" data-q placeholder="&#128269; Find a comment…" aria-label="Find a comment"><div class="mvbody"><div class="mvpick" style="max-height:calc(52*var(--vh))">${list()}</div></div>
       <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save (${sel.size})</button></div>`;
     const pk=d.querySelector('.mvpick'),ok=d.querySelector('[data-ok]');
     const done=v=>{o.remove();res(v)};

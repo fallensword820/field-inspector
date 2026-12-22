@@ -357,7 +357,7 @@ async function photoKeys(){if(!DB.db)return new Set([...DB.mem.photos.keys()].ma
 /* rows: [{id,name,sub,on}] → the ids left ticked, and whether the library box is ticked (null = Cancel) */
 function tplPickAsk(title,msg,rows,libRow,ok){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   const box=(attr,on,name,sub)=>`<label class="row" style="gap:10px;align-items:center;min-height:44px;flex-wrap:nowrap"><input type="checkbox" ${attr} ${on?'checked':''} style="width:22px;height:22px;flex:none"><span class="grow">${esc(name)}<br><span class="muted">${sub}</span></span></label>`;
-  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto"><b>${esc(title)}</b><div class="muted">${msg}</div>
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${esc(title)}</b><div class="muted">${msg}</div>
    ${rows.map(r=>box(`data-tp="${esc(r.id)}"`,r.on,r.name,r.sub)).join('')}${libRow?box('data-tplib',libRow.on,libRow.name,libRow.sub):''}
    <div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow primary" data-x="1">${esc(ok)}</button></div></div>`;
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;
@@ -529,7 +529,7 @@ $app.addEventListener('click',async e=>{
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
   case 'delitem':{if(!(await ask(`Remove "${findItem(b.dataset.item).name}" and its rating, comments and photos from this inspection?`,'Remove')))return;const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
   case 'addsec':{const lib=S.insp.library||[];const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog" style="max-height:85vh;overflow:auto"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
+    o.innerHTML=`<form class="dialog"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
     ${(S.insp.units||[]).length?`<div class="muted">Add it to</div><div class="seg" id="unitseg">${['',...S.insp.units].map(u=>`<button type="button" class="${u===(S.lastUnit??S.insp.units[0])?'on':''}" data-unit="${u}">${u?'Unit '+u:'Shared'}</button>`).join('')}</div>`:''}
     <div class="row">${lib.map((s,ix)=>`<button type="button" class="btn small" data-lib="${ix}">+ ${esc(s.name)}</button>`).join('')}</div>
     <label class="f">Or a blank section named<input type="text" id="secname" placeholder="Shop building, pool…"></label>
@@ -571,14 +571,12 @@ $app.addEventListener('click',async e=>{
     await saveInsp();await rerender();if(r.save)toast('Style saved for this comment');break}
   /* Type your own comment and tap its label in one box (Jacob 2026-12-22: a label instead of the color step). The label also gives the comment its style. */
   case 'addcmt':{const it=findItem(b.dataset.item);if(!Array.isArray(REP.labels))await refreshMLbl();const LB=uniLabels();const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog" style="max-height:100%;overflow:auto"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
+    o.innerHTML=`<form class="dialog"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
      <textarea id="newcmt" rows="3" placeholder="Type the comment…" required></textarea>
      ${LB.length?`<div class="muted" id="nclh">Label (optional)</div><div class="lbls" role="group" aria-labelledby="nclh">${LB.map((l,li)=>`<button type="button" class="lbl" style="${styleCSS(l)}" data-nl="${li}" aria-pressed="false">${esc(l.name)}</button>`).join('')}</div>`:''}
      <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="savelib"> Save to my comment list for this item</label>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add comment</button></div></form>`;
-    /* Keep the box above the phone keyboard, so the labels and Add stay in reach while typing */
-    const vv=window.visualViewport,fit=()=>{o.style.bottom=Math.max(0,innerHeight-vv.height-vv.offsetTop)+'px'},shut=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}o.remove()};
-    document.body.appendChild(o);if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=shut;
+    const shut=()=>o.remove();document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=shut;
     let lb=null;for(const x of o.querySelectorAll('[data-nl]')){x.onmousedown=e=>e.preventDefault();x.onclick=()=>{const l=LB[+x.dataset.nl];lb=lb===l?null:l;for(const y of o.querySelectorAll('[data-nl]')){const on=LB[+y.dataset.nl]===lb;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)}ta.setAttribute('style',lb?styleCSS(lb):'')}}
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;if(!t){ta.focus();return}shut();
       const r={...sty(lb||{}),...(lb?{label:lb.k}:{})};
@@ -642,7 +640,7 @@ $app.addEventListener('click',async e=>{
   case 'tcfol':{const [si,ii,ci]=b.dataset.k.split(':').map(Number),TI=S.tpl.sections[si].items[ii],L=TI.comments;L[ci]=cm(L[ci]);const c=L[ci];
     const opts=L.map((x,k)=>[cm(x),k]).filter(([x,k])=>k!==ci&&!cLead(x)&&!x.def);if(!opts.length){toast('This item has no other comments to add.');break}
     const pick=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-      o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto"><b>Follow-on comments</b><div class="muted" style="font-size:14px">On an inspection these stay hidden until you pick the lead-in, then they show right under it. Lead-in: <i>${esc(c.t)}</i></div>
+      o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Follow-on comments</b><div class="muted" style="font-size:14px">On an inspection these stay hidden until you pick the lead-in, then they show right under it. Lead-in: <i>${esc(c.t)}</i></div>
         ${opts.map(([x,k])=>{const other=x.ul&&x.ul!==c.lid&&folLead(L,x);return `<label style="display:flex;gap:12px;align-items:flex-start;font-size:15px;min-height:44px;margin:4px 0;cursor:pointer"><input type="checkbox" data-k="${k}" ${c.lid&&x.ul===c.lid?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span style="${styleCSS(x)}">${esc(cmtShow(x.t))}${other?' <span class="muted" style="font-size:12px">(now under another lead-in)</span>':''}</span></label>`}).join('')}
         <div class="row"><button type="button" class="btn grow" data-x="">Cancel</button><button type="button" class="btn primary grow" data-x="ok">Done</button></div></div>`;
       o.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x||e.target===o){const r=x&&x.dataset.x==='ok'?[...o.querySelectorAll('input[data-k]')].filter(i=>i.checked).map(i=>+i.dataset.k):null;o.remove();res(r)}});document.body.appendChild(o)});

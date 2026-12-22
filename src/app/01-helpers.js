@@ -14,7 +14,13 @@ const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute
   el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}`;
   let mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=b};
 applyTheme();
-const UIZ=[80,90,100,110,120,135,150];const uiZoom=()=>{let z=100;try{z=+localStorage.getItem('fi_uizoom')||100}catch(e){}return z};const applyZoom=()=>{document.documentElement.style.zoom=uiZoom()/100};applyZoom();
+const UIZ=[80,90,100,110,120,135,150];const uiZoom=()=>{let z=100;try{z=+localStorage.getItem('fi_'+'uizoom')||100}catch(e){}return z};const applyZoom=()=>{const e=document.documentElement,z=uiZoom()/100;e.style.zoom=z;e.style.setProperty('--uz',z);boxFit()};
+/* Pop-up boxes sit in the part of the screen that shows, above the on-screen keyboard (.overlay uses --kbt, --kbb, --kbl and --kbr) */
+const boxFit=()=>{const v=window.visualViewport,e=document.documentElement;if(!v)return;const z=uiZoom()/100,on=Math.abs(v.scale-1)<.02,set=(k,n)=>e.style.setProperty(k,(on&&n>1?n/z:0)+'px');
+  set('--kbt',v.offsetTop);set('--kbb',innerHeight-v.height-v.offsetTop);set('--kbl',v.offsetLeft);const r=innerWidth-v.width-v.offsetLeft;set('--kbr',r>20?r:0)/* under 20 is just a PC scroll bar */};
+addEventListener('resize',boxFit);
+if(window.visualViewport)for(const k of ['resize','scroll'])visualViewport.addEventListener(k,boxFit);
+applyZoom();
 (()=>{
 'use strict';
 const RATINGS=[

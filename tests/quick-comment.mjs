@@ -50,7 +50,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   const rep=await T(`JSON.stringify(matBlocks(findItem('qa'),pkJoin(findItem('qa'))))`);
   ok(/"n":"Material".*at the ridge/.test(rep)&&/"head":"Condition","list":\[\{[^\]]*Nails/.test(rep),name+': the report prints them with their rows');
   await p.evaluate(()=>{scrollTo(0,document.querySelector('#it_qa').getBoundingClientRect().top+scrollY-150)});await shot('3-comment-added');
-  if(touch){await p.evaluate(()=>{const v=new EventTarget();v.height=500;v.offsetTop=0;Object.defineProperty(window,'visualViewport',{value:v,configurable:true})});await plus('qb','').click();await p.waitForSelector('#newcmt');
+  if(touch){await p.evaluate(()=>{Object.defineProperty(visualViewport,'height',{configurable:true,get:()=>500})});await plus('qb','').click();await p.waitForSelector('#newcmt');
     await p.evaluate(()=>visualViewport.dispatchEvent(new Event('resize')));await shot('4-keyboard-open');ok(await p.evaluate(()=>['.dialog','.lbls','.btn.primary'].every(s=>{const q=document.querySelector('.overlay '+s).getBoundingClientRect();return q.top>=0&&q.bottom<=500})),name+': labels and Add stay above the keyboard');
     await p.locator('.overlay .lbl').first().click();await p.locator('.overlay .lbl').first().click();ok(await p.locator('.overlay .lbl.on').count()===0,name+': tapping a label again clears it');await p.click('.overlay [data-x]')}
   if(touch){await p.setViewportSize({width:360,height:740});await p.waitForTimeout(200);ok(await p.evaluate(()=>[...document.querySelectorAll('.cmtplus')].every(x=>{const q=x.getBoundingClientRect();return q.right<=innerWidth&&q.width>=44})),name+': fits a small phone')}
