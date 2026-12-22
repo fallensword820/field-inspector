@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 4:24 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 5:35 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1173,7 +1173,13 @@ const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
 const hasChoice=t=>/\[[^\[\]|]+(?:\|[^\[\]|]+)+\]/.test(t||'');
 const roomWord=s=>{const r=String((s&&s.name)||'room').replace(/^Unit \w+ - /,'').toLowerCase();return s&&s.unit?`Unit ${s.unit} ${r}`:r};
 /* The room's name, with a capital at the start of a sentence */
-const fillRoom=(t,s)=>String(t||'').replace(/(^\s*|[.!?]\s+)?\{room\}/g,(m,a)=>{const r=roomWord(s);return a===undefined?r:a+r.charAt(0).toUpperCase()+r.slice(1)});
+const fillRoom=(t,s)=>String(t||'').replace(/\{room\}/g,(m,at,all)=>{const r=roomWord(s);return /(^|[.!?]\s)\s*$/.test(all.slice(0,at))?r.charAt(0).toUpperCase()+r.slice(1):r});
+/* A section got a new name (Bedroom -> Bedroom 1 when a second one is added, or renamed by hand): picked {room} comments follow it.
+   Only the room's name changes, so words picked from [a|b] and hand edits stay (Jacob 2026-12-22). Typed comments are left alone. */
+function renameSec(s,name){const old={name:s.name,unit:s.unit},w=roomWord(old);s.name=name;const nw=roomWord(s);if(nw===w)return;
+  const re=new RegExp('(?<!\\w)'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?!\\w|\\s*\\d)','gi');
+  for(const it of s.items||[])for(const p of it.picked||[])if(/\{room\}/.test(p.src||''))
+    p.text=p.text===fillRoom(p.src,old)?fillRoom(p.src,s):p.text.replace(re,m=>m[0]!==w[0]?nw.charAt(0).toUpperCase()+nw.slice(1):nw)}
 const cmtShow=t=>String(t||'').replace(FILL_RE,(m,g)=>'['+g.split('|').join(' / ')+']').replace(/\{room\}/g,'[room]');
 function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolve(t);return new Promise(res=>{
   const groups=[];t.replace(FILL_RE,(m,g)=>{groups.push(g.split('|'));return m});const pick=groups.map(()=>null);
@@ -2131,7 +2137,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.807 test","t":1797974656308};
+const APP_BUILD={"v":"1.814 test","t":1797978906093};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -6837,7 +6843,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.defc!==undefined&&S.insp){const it=findItem(d.defc);if(!it)return;const L=(it.comments||[]).map(cm),pick=t.value===''?null:L[+t.value],row=d.defr;
     const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
     for(const c of L)if(c.def&&c!==pick&&(row===undefined||cRow(it,c)===row))await libApply(it,c.t,x=>{delete x.def});if(pick)await libApply(it,pick.t,x=>{x.def=true;if(ds)Object.assign(x,ds)});
-    if(pick){const r=cRow(it,pick);if(!(it.picked||[]).some(p=>!p.auto&&(row===undefined||cRow(it,p)===r))){it.picked=(it.picked||[]).filter(p=>!(p.auto&&(row===undefined||cRow(it,p)===r)));it.picked.push({id:uid(),text:pick.t,...sty(ds?{...pick,...ds}:pick),...(pick.mg?{mg:pick.mg}:{}),auto:true})}}
+    if(pick){const r=cRow(it,pick);if(!(it.picked||[]).some(p=>!p.auto&&(row===undefined||cRow(it,p)===r))){const txt=fillRoom(pick.t,secOfItem(it));it.picked=(it.picked||[]).filter(p=>!(p.auto&&(row===undefined||cRow(it,p)===r)));it.picked.push({id:uid(),text:txt,...(txt!==pick.t?{src:pick.t}:{}),...sty(ds?{...pick,...ds}:pick),...(pick.mg?{mg:pick.mg}:{}),auto:true})}}
 await saveInsp();await rerender();
     toast(pick?(tp&&tp.locked?'Default set for this report. The template is a locked master, so it was not changed.':'Default comment set. New reports start with it selected.'):'No default comment for this item');return}
   if(d.dauto!==undefined){const x=OFF.discounts[+d.dauto];if(x){if(t.checked)x.auto='return';else delete x.auto;await saveOff()}return}
@@ -7416,7 +7422,7 @@ function addCopy(base,unit=''){
   unit=unit||'';const secs=S.insp.sections;const pre=unit?`Unit ${unit} - `:'';const same=secs.map((s,i)=>[s,i]).filter(([s])=>baseName(s)===base&&(s.unit||'')===unit);
   const lib=(S.insp.library||[]).find(s=>s.name===base);
   const src=lib||(same.length?{name:base,items:same[0][0].items.map(i=>({name:i.name,comments:i.comments,mats:i.mats,mrows:i.mrows,matName:i.matName,locs:i.locs})),locs:same[0][0].locs}:{name:base,items:[]});
-  if(same.length===1&&same[0][0].name===pre+base){same[0][0].name=pre+base+' 1';for(const it of same[0][0].items)for(const p of it.picked||[])if(p.src&&/\{room\}/.test(p.src))p.text=fillRoom(p.src,same[0][0])}
+  if(same.length===1&&same[0][0].name===pre+base)renameSec(same[0][0],pre+base+' 1');
   let n=same.length+1;while(secs.some(s=>s.name===`${pre}${base} ${n}`))n++;
   const ns=newSection(src,same.length?`${pre}${base} ${n}`:pre+base);ns.base=base;if(unit){ns.unit=unit;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns)}
   const lastU=unit?secs.map((s,i)=>[s,i]).filter(([s])=>s.unit===unit).pop():null;
@@ -7714,8 +7720,8 @@ async function plateApply(it,r){if(!r)return;
   it.mat=it.mat||[];const newOpts=[],newRows=[];
   for(const s of r.steps){
     if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
-    else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text));if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
-      it.picked.push({id:uid(),text:s.cmt.t,...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
+    else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text)&&!ages.has(p.src));if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
+      const txt=fillRoom(s.cmt.t,secOfItem(it));it.picked.push({id:uid(),text:txt,...(txt!==s.cmt.t?{src:s.cmt.t}:{}),...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
     else if(s.how==='line')plateSetRow(it,s.k,s.row,s.val);
     else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
       it.msel={...(it.msel||{}),[s.rid]:[s.opt]}}
@@ -10085,7 +10091,7 @@ $app.addEventListener('click',async e=>{
     o.querySelector('[data-dup]').onclick=async()=>{o.remove();const ix=addCopy(baseName(s),s.unit);await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`)};
     o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove'))||!(await delPinCheck()))return;
       for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
-    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;s.name=n;await saveInsp();render()};break}
+    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;renameSec(s,n);await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
     const ix=it.picked.findIndex(p=>p.text===c.t||p.src===c.t);
     const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
