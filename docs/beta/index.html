@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 1:18 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 1:25 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -444,9 +444,10 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tg .toff{all:unset;box-sizing:border-box;position:absolute;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border-left:3px solid var(--ic);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ic) 10%,var(--surface-2)) 0 6px,color-mix(in srgb,var(--ic) 28%,var(--surface-2)) 6px 12px);font-size:10px;font-weight:700;color:var(--ink-2);padding:3px;overflow:hidden}
 .tg .toff span{background:var(--surface);border-radius:4px;padding:1px 3px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 /* Month on a phone: the stripes say time off, so the name gets the room */
-@media(max-width:700px){.evb.off .ofw{display:none}}
-/* Side by side in a phone's narrow week columns: the name runs down the block */
-@media(max-width:700px){.tg.w7 .toff.sh{padding:2px 0;align-items:center}.tg.w7 .toff.sh span{writing-mode:vertical-rl;padding:2px 0;white-space:nowrap;max-width:none}}
+@media(max-width:700px){.evb.off .ofw{display:none}.evb.off{font-size:9.5px;line-height:1.45;padding:1px 0 1px 2px;text-overflow:clip}}
+/* No room for the name across a narrow block: it runs down it (.vert always, .vph on phones only) */
+.tg .toff.vert{padding:2px 0;align-items:center}.tg .toff.vert span{writing-mode:vertical-rl;padding:2px 0;white-space:nowrap;max-width:none}
+@media(max-width:700px){.tg .toff.vph{padding:2px 0;align-items:center}.tg .toff.vph span{writing-mode:vertical-rl;padding:2px 0;white-space:nowrap;max-width:none}}
 .plimg{background:#111;border-radius:8px;display:flex;justify-content:center;overflow:hidden;height:200px;position:sticky;top:-2px;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.25);flex:none}.plimg img{max-width:100%;max-height:200px;object-fit:contain;transition:transform .2s}.plate{padding-bottom:0!important}.plate .plfoot{position:sticky;bottom:0;background:var(--surface,#fff);padding:8px 0 14px;z-index:2}.plalt{margin-top:6px;padding:8px;border-radius:8px;background:color-mix(in srgb,#c25e00 12%,var(--surface,#fff));color:var(--ink);display:flex;flex-direction:column;gap:6px}.plalt .btn{align-self:flex-start}
 .plplan{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}.plstep{display:flex;gap:8px;font-size:14px;color:var(--ink)}.plstep>span:first-child{color:var(--accent,#1f5fa8);flex:none}
 .pllines{display:flex;flex-direction:column;gap:6px;margin:4px 0}.pll{display:flex;gap:8px;align-items:center}.pll>span{font-weight:600;color:var(--muted,#666);min-width:110px;font-size:14px}.pll input{flex:1;padding:6px 8px}
@@ -2112,7 +2113,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.767 test","t":1797963514759};
+const APP_BUILD={"v":"1.771 test","t":1797963945605};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -3642,6 +3643,11 @@ const jobInk=j=>j.status==='cancelled'?'#1b2530':jIns(j).length<=1&&!accWarn(j)?
 const jobMix=j=>j.status!=='cancelled'&&(jIns(j).length>1||accWarn(j));
 /* Time off: stored with the jobs (kind 'off') so it syncs and goes on the inspector's Google Calendar */
 const isOff=j=>j&&j.kind==='off';
+/* Who is off: an inspector or office staff (Jacob 2026-12-22), both kept in j.insp. Office staff have their own purples, no Google Calendar, and never block a booking. */
+const offStaff=j=>(OFF.staff||[]).find(x=>x.id===j.insp);
+const STAFF_COL=['#7b3fa0','#a23b72','#5a4fcf'];
+const offName=j=>{const x=inspById(j.insp)||offStaff(j);return x?x.name||(offStaff(j)?'Office staff':'Inspector'):'Someone'};
+const offColor=j=>{const i=inspById(j.insp)?-1:(OFF.staff||[]).findIndex(x=>x.id===j.insp);return i<0?inspColor(j.insp):STAFF_COL[i%STAFF_COL.length]};
 /* Radon pickup: its own calendar visit (kind 'pickup') tied to the inspection job, with its own inspector and access.
    A service makes one when its pickup hours are set in Office settings (radon tests: 48 hours unless changed). */
 const isPick=j=>!!j&&j.kind==='pickup';
@@ -3868,14 +3874,14 @@ function xPeopleHTML(j,f,k,agent){const L=j[k]||[],w=agent?'agent':'client';
   return L.map((c,i)=>`<div class="xperson"><div class="row" style="gap:8px;align-items:center"><b class="grow">${agent?'Agent':'Client'} ${i+2}</b>${c.id?'<span class="pill ok">Saved</span>':''}<button type="button" class="btn" data-a="o-xdel" data-k="${k}" data-i="${i}" aria-label="Remove ${w} ${i+2}">&times; Remove</button></div>
     ${f(`${k}.${i}.name`,'Name','text','Full name')}<div class="grid2">${agent?f(`${k}.${i}.email`,'Email','email')+f(`${k}.${i}.phone`,'Phone','tel'):f(`${k}.${i}.phone`,'Phone','tel')+f(`${k}.${i}.email`,'Email','email')}</div>${agent&&j.kind!=='quote'?f(`${k}.${i}.company`,'Brokerage','text','optional'):''}</div>`).join('')+
    `<button type="button" class="btn xadd" data-a="o-xadd" data-k="${k}">+ Add another ${w}</button>`}
-const jTitle=j=>{if(isOff(j))return 'Time off'+(inspById(j.insp)?', '+inspById(j.insp).name:'')+(j.note?' ('+j.note+')':'');if(isWork(j))return 'Work: '+workName(j);const c=cNames(j);return [(isPick(j)?'Radon pickup':j.visit?'Property visit':j.hold?'Hold':'')+'',c,[j.address,j.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Job'};
+const jTitle=j=>{if(isOff(j))return 'Time off, '+offName(j)+(j.note?' ('+j.note+')':'');if(isWork(j))return 'Work: '+workName(j);const c=cNames(j);return [(isPick(j)?'Radon pickup':j.visit?'Property visit':j.hold?'Hold':'')+'',c,[j.address,j.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Job'};
 const durTxt=m=>{m=+m||0;const h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r?r+' min':'')||'0 min'};
 function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(x)+'"':'(blank)';
   if(!o)return [isOff(n)?'Time off added':isPick(n)?'Radon pickup added':isWork(n)?'Work appointment added'+(n.rep?', repeats: '+repText(n):''):n.hold?'Saved as a hold':n.visit?'Property visit booked':'Job booked'];
   const when=j=>(isOff(j)&&j.allDay?shortDay(j.date)+(j.endDate&&j.endDate!==j.date?' to '+shortDay(j.endDate):''):shortDay(j.date)+' at '+t12(j.start));
   if(o.date!==n.date||(o.start!==n.start&&!(isOff(n)&&n.allDay))||(o.endDate||'')!==(n.endDate||'')||!!o.allDay!==!!n.allDay)c.push(`Moved from ${when(o)} to ${when(n)}`);
   if(+o.dur!==+n.dur&&!(isOff(n)&&n.allDay))c.push(`Length ${durTxt(o.dur)} to ${durTxt(n.dur)}`);
-  const ins=j=>(isOff(j)?[j.insp]:jIns(j)).filter(Boolean).map(x=>(inspById(x)||{}).name||'?').join(' & ')||'none';
+  const ins=j=>isOff(j)?offName(j):jIns(j).filter(Boolean).map(x=>(inspById(x)||{}).name||'?').join(' & ')||'none';
   if(ins(o)!==ins(n))c.push(`Inspector ${ins(o)} to ${ins(n)}`);
   {const rd=j=>jIns(j).length>1?jIns(j).filter(x=>!jDrivers(j).includes(x)).map(x=>(inspById(x)||{}).name||'?').join(' & ')||'nobody':'nobody';if(rd(o)!==rd(n))c.push(`Riding along: ${rd(n)}`)}
   if(o.status!==n.status)c.push(n.status==='cancelled'?'Cancelled':'Restored (was cancelled)');
@@ -4322,8 +4328,8 @@ function dayTight(list){const out=[],seen=new Set();for(const j of list)for(cons
 /* ---------- Views ---------- */
 const oStatus=()=>`<span class="sub" data-ost>${esc(OG.label())}</span>`;
 const oTop=(title,right='')=>topbar(title,'x','back',`${OG.on()&&!EMBEDDED?slBtn('o-sync'):''}${right}`).replace(/<span class="sub">x<\/span>/,oStatus());
-function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor(j.insp);
-    return `<button class="li jobli offli" data-a="o-off" data-id="${j.id}" style="border-left:6px solid ${col}"><div class="grow"><div class="t">Time off · ${esc(ins?ins.name:'Inspector')}</div><div class="muted">${esc(offWhen(j))}${j.note?' · '+esc(j.note):''}</div></div><span class="pill na">Unavailable</span></button>`}
+function jobLi(j,showDate){if(isOff(j)){const col=offColor(j);
+    return `<button class="li jobli offli" data-a="o-off" data-id="${j.id}" style="border-left:6px solid ${col}"><div class="grow"><div class="t">Time off · ${esc(offName(j))}${offStaff(j)?' (office)':''}</div><div class="muted">${esc(offWhen(j))}${j.note?' · '+esc(j.note):''}</div></div><span class="pill na">Unavailable</span></button>`}
   const ins=insOf(j),c=j.client||{},cx=j.status==='cancelled',col=cx?CX_GRAY:inspColor(jIns(j)[0]);
   if(isWork(j))return `<button class="li jobli${cx?' cx':''}" data-a="o-work" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(workName(j))}</div>
@@ -4402,14 +4408,14 @@ async function vSched(){const P=calPickOn(),C=calInit();
   const all=(await DB.all('jobs')).filter(j=>!P||j.id!==P.id),noIns=all.some(j=>!isOff(j)&&!jIns(j).some(inspById));
   /* One tap on a name shows only that inspector (green ring, the others fade); tapping it again shows everyone (Jacob 2026-12-22) */
   if(C.who&&(C.who==='none'?!noIns:!inspById(C.who)))C.who='';
-  const shown=id=>!C.who||C.who===(inspById(id)?id:'none'),vis=j=>(isOff(j)?shown(j.insp||'none'):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
+  const shown=id=>!C.who||C.who===(inspById(id)?id:'none'),vis=j=>(isOff(j)?(offStaff(j)?!C.who:shown(j.insp||'none')):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
   const by=new Map(),add=(k,j)=>{if(!by.has(k))by.set(k,[]);by.get(k).push(j)};for(const j of all)if(vis(j)){if(isOff(j))offDays(j).forEach(k=>add(k,j));else add(j.date,j)}
   for(const l of by.values())l.sort((a,b)=>(isOff(b)-isOff(a))||((a.allDay?'':a.start)||'').localeCompare((b.allDay?'':b.start)||''));
   const d=parseYmd(C.day),t=today();let body='',label='',hasT=true;const none=`<div class="empty">${P?'Nothing else booked.':'Nothing booked. Tap <b>Book inspection</b> below.'}</div>`;
   if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});hasT=t.slice(0,7)===ymd(first).slice(0,7);
     let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
       cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===(P?P.date:C.day)?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
-       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}"><span class="ofw">Off </span>${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work'+(jIns(j).length>1?' two':''):''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}${isWork(j)&&jIns(j).length>1?`;--ic2:${inspColor(jIns(j)[1])}`:''}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isWork(j)?esc(j.what||'Work'):isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
+       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${offColor(j)}"><span class="ofw">Off </span>${esc(offName(j).split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work'+(jIns(j).length>1?' two':''):''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}${isWork(j)&&jIns(j).length>1?`;--ic2:${inspColor(jIns(j)[1])}`:''}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isWork(j)?esc(j.what||'Work'):isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
      <h2 id="daylist">${esc(longDay(C.day))}</h2>${tightBanner(dl)}<div class="list">${dl.map(j=>jobLi(j)).join('')||none}</div>`}
@@ -4419,13 +4425,13 @@ async function vSched(){const P=calPickOn(),C=calInit();
     const e=parseYmd(days[days.length-1]);hasT=days.includes(t);label=one?(days[0]===t?'Today, ':'')+longDay(days[0]):`${s0.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
     const mins=hm=>{const [h,m]=(hm||'09:00').split(':').map(Number);return h*60+(m||0)};let h0=7,h1=21;
     for(const k of sdays)for(const j of [...(by.get(k)||[]),...(P&&P.date===k?[P]:[])]){if(j.allDay)continue;const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
-    /* An all-day time off has its name at the top of the column: keep the first hour clear so an early job can't cover it */
-    if(sdays.some(k=>{const l=by.get(k)||[];return l.some(j=>isOff(j)&&j.allDay)&&l.some(j=>!j.allDay&&mins(j.start)<(h0+1)*60)}))h0=Math.max(0,h0-1);
+    /* An all-day time off has its name at the top of the column: keep the first hour clear so an early job can't cover it (two hours where the name may run down the block) */
+    if(sdays.some(k=>{const l=by.get(k)||[];const n=l.filter(j=>isOff(j)&&j.allDay).length;return n&&l.some(j=>!j.allDay&&mins(j.start)<(h0+(wk||n>1?2:1))*60)}))h0=Math.max(0,h0-1);
     h1=Math.min(h1,24);const PX=48,H=(h1-h0)*PX;
     /* Everyone's time off shows (Jacob 2026-12-22): people off all day split the column side by side behind the jobs;
        part-day time off takes a lane beside whatever overlaps it, so no block covers another. */
-    const offBlk=(o,i,n)=>{const c=inspColor(o.insp),nm=((inspById(o.insp)||{}).name||'Inspector'),top=o.allDay?0:(mins(o.start)-h0*60)/60*PX,ht=o.allDay?H:Math.max(22,Math.min((+o.dur||180)/60*PX,H-top));
-      return `<button class="toff${n>1?' sh':''}" data-a="o-off" data-id="${o.id}" title="${esc('Time off: '+nm+(o.note?' – '+o.note:''))}" style="top:${top}px;height:${ht}px;left:${i*100/n}%;width:${100/n}%;--ic:${c}"><span>Off ${esc(wk||n>1?nm.split(' ')[0]:nm)}${(one||!wk&&n<2)&&o.note?' · '+esc(o.note):''}</span></button>`};
+    const offBlk=(o,i,n)=>{const c=offColor(o),nm=offName(o),len=nm.split(' ')[0].length,vert=one?'':(wk&&(n>2||n>1&&len>5)?' vert':'')+((wk?n>1||len>5:n>2||n>1&&len>5)?' vph':''),top=o.allDay?0:(mins(o.start)-h0*60)/60*PX,ht=o.allDay?H:Math.max(22,Math.min((+o.dur||180)/60*PX,H-top));
+      return `<button class="toff${vert}" data-a="o-off" data-id="${o.id}" title="${esc('Time off: '+nm+(o.note?' – '+o.note:''))}" style="top:${top}px;height:${ht}px;left:${i*100/n}%;width:${100/n}%;--ic:${c}"><span>Off ${esc(wk||n>1?nm.split(' ')[0]:nm)}${(one||!wk&&n<2)&&o.note?' · '+esc(o.note):''}</span></button>`};
     let cols='';for(const k of sdays){const dayAll=by.get(k)||[],js=dayAll.filter(j=>!isOff(j)),offs=dayAll.filter(isOff),lane=new Map(),ends=[];
       const full=offs.filter(o=>o.allDay),part=offs.filter(o=>!o.allDay);
       for(const j of [...js,...part].sort((x,y)=>mins(x.start)-mins(y.start))){const a=mins(j.start);let l=ends.findIndex(x=>x<=a);if(l<0){l=ends.length;ends.push(0)}ends[l]=a+(+j.dur||180);lane.set(j,l)}
@@ -7054,21 +7060,21 @@ async function linkAgree(j){if(!j.agreeDoc||!j.agreeDoc.sig||!j.inspectionId||!j
 function dropEvents(j){const evs=[j.ev,...Object.values(j.evx||{})].filter(Boolean);if(!evs.length)return;
   if(OG.token())for(const ev of evs)OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1}).catch(()=>{});
   else{const t=JSON.parse(localGet('oevdel')||'[]');t.push(...evs);localSet('oevdel',JSON.stringify(t))}}
-/* Time off / unavailable: one inspector, one day or a range, all day or set hours */
-function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!rec;
-  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'off-'+uid(),kind:'off',insp:(localGet('myinsp')&&inspById(localGet('myinsp')))?localGet('myinsp'):((OFF.inspectors[0]||{}).id||''),date:C.day&&C.day>=today()?C.day:today(),endDate:'',allDay:true,start:'08:00',dur:240,note:'',status:'booked',createdAt:Date.now()};
-  if(!OFF.inspectors.length){toast('Add your inspectors in Office settings first');res(false);return}
+/* Time off / unavailable: one inspector or office person, one day or a range, all day or set hours */
+function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!rec,me=meId(),ppl=[...OFF.inspectors,...(OFF.staff||[]).map((x,i)=>({...x,office:true,color:STAFF_COL[i%STAFF_COL.length]}))];
+  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'off-'+uid(),kind:'off',insp:ppl.some(x=>x.id===me)?me:((ppl[0]||{}).id||''),date:C.day&&C.day>=today()?C.day:today(),endDate:'',allDay:true,start:'08:00',dur:240,note:'',status:'booked',createdAt:Date.now()};
+  if(!ppl.length){toast('Add your inspectors or office staff in More > Company and people first');res(false);return}
   const o=document.createElement('div');o.className='overlay';
   const draw=()=>{const end=localISO(jobEnd(r)).slice(11,16);
     o.innerHTML=`<form class="dialog"><b>${isNew?'Mark time off':'Time off'}</b>
-     <div class="f fld"><span>Who is unavailable</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>
+     <div class="f fld"><span>Who is unavailable</span><div class="qchips">${ppl.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${x.office?' (office)':''}</button>`).join('')}</div></div>
      <div class="grid2"><label class="f">From<input type="date" id="of_d" value="${esc(r.date)}" required></label><label class="f">Through (optional)<input type="date" id="of_e" value="${esc(r.endDate||'')}"></label></div>
      <label class="row" style="gap:8px"><input type="checkbox" id="of_all" ${r.allDay?'checked':''}> All day</label>
      <div class="f fld"><span>Repeats</span><div class="qchips">${(()=>{const d=parseYmd(r.date);return [['','Does not repeat'],['weekly',`Weekly on ${WDN[d.getDay()]}`],['monthly',`Monthly on day ${d.getDate()}`],['monthlyNth',`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()].slice(0,3)}`]]})().map(([k,l])=>`<button type="button" class="qchip${(r.rep||'')===k?' on':''}" data-rep="${k}">${l}</button>`).join('')}</div></div>
      ${r.rep?`<label class="f">Repeat until (optional)<input type="date" id="of_u" value="${esc(r.repUntil||'')}"></label><div class="muted">With no end date it repeats for 2 years.</div>`:''}
      ${r.allDay?'':`<div class="grid2"><label class="f">Start<input type="time" id="of_s" value="${esc(r.start)}"></label><label class="f">End<input type="time" id="of_t" value="${esc(end)}"></label></div>`}
      <label class="f">Note (optional)<input type="text" id="of_n" value="${esc(r.note||'')}" placeholder="Vacation, doctor, training…"></label>
-     <div class="muted">Shows on the calendar and on their Google Calendar. Booking them during this time gives a warning.</div>
+     <div class="muted">${offStaff(r)?'Shows on the calendar in the app. Inspections can still be booked during this time.':'Shows on the calendar and on their Google Calendar. Booking them during this time gives a warning.'}</div>
      <div class="row">${isNew?'':'<button type="button" class="btn danger" data-del>Delete</button>'}<button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save</button></div></form>`};
   const read=()=>{const q=id=>o.querySelector(id);r.date=q('#of_d').value||r.date;if(q('#of_u'))r.repUntil=q('#of_u').value&&q('#of_u').value>=r.date?q('#of_u').value:'';r.endDate=q('#of_e').value&&q('#of_e').value>r.date?q('#of_e').value:'';r.note=q('#of_n').value.trim();
     if(q('#of_s')){r.start=q('#of_s').value||r.start;const [h,m]=(q('#of_t').value||'').split(':').map(Number),[sh,sm]=r.start.split(':').map(Number);if(!isNaN(h))r.dur=Math.max(15,(h*60+m)-(sh*60+sm))}};
