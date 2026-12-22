@@ -215,7 +215,7 @@ if(!EMBEDDED)document.addEventListener('keydown',e=>{const tg=e.target||{},typin
   if(e.altKey&&S.view==='sec'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();const b=document.querySelector(`#app .stickybar [data-a="${e.key==='ArrowRight'?'next':'prev'}"]`);if(b&&!b.disabled)b.click();return}
   if(e.altKey&&S.view==='sec'&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();const L=[...document.querySelectorAll('#app .card.item')],top=90;
     const t=e.key==='ArrowDown'?L.find(c=>c.getBoundingClientRect().top>top+8):L.filter(c=>c.getBoundingClientRect().top<top-8).pop();if(t){t.scrollIntoView({block:'start'});scrollBy(0,-top)}return}
-  if(e.key==='?'){e.preventDefault();showKeys()}});
+  if(e.key==='?'){e.preventDefault();S.view==='tpl'?showTplKeys():showKeys()}});
 const badFile=(key,why)=>Object.assign(new Error('Could not read '+key),{bad:1,key,why});
 /* A record from Drive or a file must at least be an object with the right id */
 function recOK(s,r,id){if(!r||typeof r!=='object'||Array.isArray(r))return false;if(id!==undefined&&String(r.id)!==String(id))return false;

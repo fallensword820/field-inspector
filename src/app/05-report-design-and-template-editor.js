@@ -428,7 +428,7 @@ function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" styl
       <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add a row (its own comment button, e.g. Approx. age)</button>
       <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
       ${plateTplHTML(it,si,ii)}
-      <b style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment from the same row. Each row (and Other comments) can have its own default.</div>
+      <div class="row" style="align-items:center;gap:8px"><b class="grow" style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><button type="button" class="btn small" data-a="tplkeys">? Shortcuts</button></div><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment from the same row. Each row (and Other comments) can have its own default.</div>
       ${(()=>{const keys=mgKeys(it),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>!(c.mg&&keys.includes(c.mg)));return (keys.length?`<div class="cgh gen" style="margin-top:8px">General comments (any material) · ${L.length}</div>`:'')+L.map(([c,ci])=>tcBoxHTML(si,ii,it,c,ci)).join('')})()}
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
       <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}</div>`}
@@ -458,9 +458,32 @@ function tplNavSync(){const nav=$app.querySelector('.tplnav');if(!nav||!nav.offs
     const r=b.getBoundingClientRect(),n=nav.getBoundingClientRect();if(r.top<n.top)nav.scrollTop+=r.top-n.top-8;else if(r.bottom>n.bottom)nav.scrollTop+=r.bottom-n.bottom+8}else b.removeAttribute('aria-current')}}
 let tplNavRaf=0;addEventListener('scroll',()=>{if(S.view!=='tpl'||tplNavRaf)return;tplNavRaf=requestAnimationFrame(()=>{tplNavRaf=0;if(S.view==='tpl'&&scrollY!==S.tplAtY){S.tplAtY=null;tplNavSync()}})},{passive:true});
 function edShutToggle(box){const set=edShut(S.tpl),id=box.dataset.sid;set.has(id)?set.delete(id):set.add(id);edShutSave(S.tpl,set);const sh=set.has(id),h=box.querySelector('.edsecno');box.classList.toggle('shut',sh);h.setAttribute('aria-expanded',!sh);h.querySelector('.edcar').innerHTML=sh?'&#9656; Open':'&#9662; Minimize'}
+/* Legend of what the template editor understands (Jacob 2026-12-22). Keep it in step with FILL_RE/fillRoom, isLead, citedCodes, tcBoxHTML and the keydown handler. */
+const TPLKEYS=[
+  ['Type these in a comment',[
+    ['{room}','Fills in the section\'s name. Use lowercase and curly brackets.','The outlet in the {room} was loose','The outlet in the kitchen was loose'],
+    ['[loose|damaged|missing]','You tap one word when you pick the comment. The | is Shift + \\ on a PC, or in the symbols on a phone keyboard.','The handrail was [loose|damaged|missing]','The handrail was loose'],
+    [':  at the end','Makes it a lead-in. Comments you pick after it print as bullets under it.','The gutters were:','The gutters were: • full of leaves • loose'],
+    ['R311.7','A code number becomes a link to its chapter during the inspection, if the section has code links.']],
+    'These work in an item\'s comments only, not in notes or always-in-report text. Don\'t put [ | ] choices in a ★ default comment: it is picked for you, so the app never asks.'],
+  ['Buttons on a comment',[
+    ['☆','Default: already picked on new reports.'],
+    ['☰ Lead-in','Same as ending the comment with a colon.'],
+    ['↳ Follow-ons','Choose the comments that appear under a lead-in.'],
+    ['Under:','Puts the comment under one material or row.'],
+    ['Aa','Color, highlight, bold and underline.'],
+    ['Label buttons','Give the comment that label and its look.']]],
+  ['PC keyboard',[
+    ['Ctrl + S','Save the template and close it.'],
+    ['Ctrl + F','Go to a section\'s comment search.'],
+    ['Esc','Close a box, or go back.'],
+    ['?','Show this list (when you are not typing in a box).']],'',true]];
+function showTplKeys(){const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog tplkeysdlg" role="dialog" aria-modal="true" aria-label="Template editor shortcuts"><b>Template editor shortcuts</b><div class="tkbody">${TPLKEYS.map(([h,L,note,kb])=>`<section${kb?' class="kbonly"':''}><h3>${esc(h)}</h3><dl>${L.map(([k,d,ex,out])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(d)}${ex?`<div class="tkex"><span>${esc(ex)}</span><span>&#8594; <b>${esc(out)}</b></span></div>`:''}</dd>`).join('')}</dl>${note?`<div class="muted">${esc(note)}</div>`:''}</section>`).join('')}</div><button type="button" class="btn primary" data-x="ok">Close</button></div>`;
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});document.body.appendChild(o);o.querySelector('[data-x]').focus({preventScroll:true})}
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
-  return topbar('Edit template',t.name,'back',`<button class="iconbtn" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<div class="wide2 tplw">${tplNavHTML(t)}<main id="tplmain">${byLine(t)}<div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
+  return topbar('Edit template',t.name,'back',`<button class="iconbtn tplkeys" data-a="tplkeys" aria-label="Shortcuts" title="Shortcuts you can use in this editor"><b>?</b><span> Shortcuts</span></button><button class="iconbtn" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<div class="wide2 tplw">${tplNavHTML(t)}<main id="tplmain">${byLine(t)}<div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
   ${t.locked?`<div class="card"><div class="banner" style="margin:0"><b>&#128274; Locked master template.</b> It can't be changed, so it stays a clean master. Make a working copy to change and use, or unlock it to change the master.</div>
    <div class="row" style="margin-top:8px"><button class="btn primary grow" data-a="tplcopy">Make a working copy</button><button class="btn grow" data-a="tplunlock">Unlock</button></div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="exword">Example Word</button><button class="btn small grow" data-a="expdf">Example PDF</button><button class="btn small grow" data-a="tsttpl">&#9654; Test inspection</button></div></div>`

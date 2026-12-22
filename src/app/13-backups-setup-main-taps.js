@@ -747,6 +747,7 @@ $app.addEventListener('click',async e=>{
   case 'errclear':if(await ask('Clear the error log on this device?','Clear',false)){localSet(ERRLOG.K,'[]');await rerender()}break;
   case 'tsize':TSIZE.set(b.dataset.v);await rerender();break;
   case 'keys':showKeys();break;
+  case 'tplkeys':showTplKeys();break;
   case 'secjump':await saveInsp();S.sec=+b.dataset.ix;window.scrollTo(0,0);await rerender();break;
   case 'binrest':try{const {r,ph}=await BIN.restore(b.dataset.id);toast(`${BIN.KIND[r.s]||'Item'} restored${ph&&ph.back?` with ${ph.back} photo${ph.back===1?'':'s'}`:''}${ph&&ph.gone?`. ${ph.gone} photo${ph.gone===1?' was':'s were'} gone for good`:''}`);await rerender()}catch(e){toast(e.message)}break;
   case 'bindrop':if(await ask('Delete this for good? It cannot be brought back after this.','Delete for good')){const k=b.dataset.id,r=await BIN.get(k);await BIN.drop(k);if(r&&r.s==='inspections')for(const p of inspPhotoIds(r.rec))if(!(await DB.get('photos',p)))await BIN.drop('photos/'+p);await rerender()}break;

@@ -142,6 +142,10 @@ The version number is `1.` + the commit count of the branch you build on (`git r
 - To redeploy by hand: Actions > Copy app to Firebase > Run workflow.
 - GitHub Pages (`fallensword820.github.io/field-inspector/`) still serves the same files, but Google sign-in does not work there; the app shows a button to move to the web.app address.
 
+### Shortcut legend in Edit template
+
+The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and-template-editor.js`): what can be typed in a comment (`{room}`, `[a|b]`, a colon at the end, code numbers), the comment buttons and the PC keys. When you add or change one of those, change `TPLKEYS` too. Test: `node tests/tpl-shortcuts.mjs`.
+
 ### Work appointments
 
 A drive that is not an inspection (supply store, agent meeting) is a record in the `jobs` store with `kind:'work'`: `what`, `place`, `address`, `rtMiles` (**round trip** miles; a job's `miles` are one way). `isJob()` leaves it out, so it never gets an invoice, agreement or income. `workDialog` in `10-apps-script-features.js` edits it; `expRows` in `08-bookkeeping.js` puts its miles in the mileage log from its day on. Each person has their own mileage log (`mileByPerson`); a job's drive goes to every inspector on it, except anyone marked as riding along (`noDrive`, see `jDrivers`). Work appointments can have several people the same way (`insps`). Repeats are separate records sharing `series`, so each date keeps its own miles. "Paste a text or email" is `workParse` (it reuses the booking reader `PB`). Test: `node tests/work.mjs`.
