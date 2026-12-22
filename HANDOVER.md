@@ -144,7 +144,7 @@ The version number is `1.` + the commit count of the branch you build on (`git r
 
 ### Work appointments
 
-A drive that is not an inspection (supply store, agent meeting) is a record in the `jobs` store with `kind:'work'`: `what`, `place`, `address`, `rtMiles` (**round trip** miles; a job's `miles` are one way). `isJob()` leaves it out, so it never gets an invoice, agreement or income. `workDialog` in `10-apps-script-features.js` edits it; `expRows` in `08-bookkeeping.js` puts its miles in the mileage log from its day on. Each person has their own mileage log (`mileByPerson`); a job's drive goes to every inspector on it, except anyone marked as riding along (`noDrive`, see `jDrivers`). Repeats are separate records sharing `series`, so each date keeps its own miles. "Paste a text or email" is `workParse` (it reuses the booking reader `PB`). Test: `node tests/work.mjs`.
+A drive that is not an inspection (supply store, agent meeting) is a record in the `jobs` store with `kind:'work'`: `what`, `place`, `address`, `rtMiles` (**round trip** miles; a job's `miles` are one way). `isJob()` leaves it out, so it never gets an invoice, agreement or income. `workDialog` in `10-apps-script-features.js` edits it; `expRows` in `08-bookkeeping.js` puts its miles in the mileage log from its day on. Each person has their own mileage log (`mileByPerson`); a job's drive goes to every inspector on it, except anyone marked as riding along (`noDrive`, see `jDrivers`). Work appointments can have several people the same way (`insps`). Repeats are separate records sharing `series`, so each date keeps its own miles. "Paste a text or email" is `workParse` (it reuses the booking reader `PB`). Test: `node tests/work.mjs`.
 
 ### Picking a job's time on the Schedule
 

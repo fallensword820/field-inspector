@@ -393,17 +393,22 @@ const cmtChip=it=>([c,ci])=>{const ld=folLead(it.comments,c);if(ld&&!(pkOn(it,c)
   return cmtChip0(it)([c,ci])+(f.length?`<div class="folgrp" role="group" aria-label="Follow-on comments">${f.map(x=>cmtChip0(it,1)(x)).join('')}</div>`:'')};
 
 const cmtDefSel=(it,row,rname)=>`<label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default ${rname?esc(rname.toLowerCase())+' ':''}comment<select data-defc="${it.id}"${row!==undefined?` data-defr="${esc(row)}"`:''} style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(rname||it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>row!==undefined&&cRow(it,c)!==row?'':`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label>`;
+/* Quick + between a Comments button and its search box (Jacob 2026-12-22): type your own comment without scrolling to "+ Add comment".
+   row = the item row the comment goes under ('' = none), so it prints with that row. */
+const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="addcmt" data-item="${it.id}" data-row="${esc(row)}" title="Type your own comment" aria-label="Type your own comment: ${esc(label)}">+</button>`;
+/* Typed comments (not in the item's list) count on the button of the row they were typed under */
+const typedN=(it,row)=>{const L=(it.comments||[]).map(cm);return (it.picked||[]).filter(p=>!L.some(c=>c.t===p.text||c.t===p.src)&&(row===undefined||cRow(it,p)===row)).length};
 function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
-  const pk=it.comments.map(cm).filter(c=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t)).length;
-  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>
+  const pk=it.comments.map(cm).filter(c=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t)).length+typedN(it);
+  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>
       ${cmtDefSel(it)}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
 function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);
-  const box=(det,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length;
-    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${last}</details>`};
+  const box=(det,row,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${last}</details>`};
   const blocks=[];
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const by=new Map();for(const x of L){if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
@@ -414,7 +419,7 @@ function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=c
     blocks.push({id:R.id,R,L,body,label:R.n?R.n+' comments':'Comments'})}
   const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
   const lastIx=blocks.map(b=>!!b.L).lastIndexOf(true);
-  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.label,b.L,b.body,cmtDefSel(it,b.id,b.id?b.R.n:'')):'';
+  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body,cmtDefSel(it,b.id,b.id?b.R.n:'')):'';
     if(b.id==='m')out.m=h;else if(b.id)out.rows+=((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h;else out.gen=h});
   return out}
 function mrowChips(it){return mrowsOf(it).filter(r=>(r.opts||[]).length).map(r=>mrowLine(it,r)).join('')}
