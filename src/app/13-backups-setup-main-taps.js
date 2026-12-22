@@ -569,16 +569,21 @@ $app.addEventListener('click',async e=>{
     const r=await styleDialog(p,{text:p.text,saveLabel:inLib?'Always use this style for this comment':''});if(!r)break;
     Object.assign(p,sty(r));if(r.save)await libApply(it,p.text,x=>Object.assign(x,sty(r)));
     await saveInsp();await rerender();if(r.save)toast('Style saved for this comment');break}
-  case 'addcmt':{const it=findItem(b.dataset.item);const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
-     <textarea id="newcmt" rows="4" placeholder="Type the comment…" required></textarea>
+  /* Type your own comment and tap its label in one box (Jacob 2026-12-22: a label instead of the color step). The label also gives the comment its style. */
+  case 'addcmt':{const it=findItem(b.dataset.item);if(!Array.isArray(REP.labels))await refreshMLbl();const LB=uniLabels();const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog" style="max-height:100%;overflow:auto"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
+     <textarea id="newcmt" rows="3" placeholder="Type the comment…" required></textarea>
+     ${LB.length?`<div class="muted" id="nclh">Label (optional)</div><div class="lbls" role="group" aria-labelledby="nclh">${LB.map((l,li)=>`<button type="button" class="lbl" style="${styleCSS(l)}" data-nl="${li}" aria-pressed="false">${esc(l.name)}</button>`).join('')}</div>`:''}
      <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="savelib"> Save to my comment list for this item</label>
-     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Next: color</button></div></form>`;
-    document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
-    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;o.remove();if(!t)return;
-      const r=await styleDialog({},{text:t,title:'Pick a style (optional)'})||{};
-      dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...sty(r),...(mg?{mg}:{})})}
-      if(lib)await libApply(it,t,x=>{Object.assign(x,sty(r));if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add comment</button></div></form>`;
+    /* Keep the box above the phone keyboard, so the labels and Add stay in reach while typing */
+    const vv=window.visualViewport,fit=()=>{o.style.bottom=Math.max(0,innerHeight-vv.height-vv.offsetTop)+'px'},shut=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}o.remove()};
+    document.body.appendChild(o);if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=shut;
+    let lb=null;for(const x of o.querySelectorAll('[data-nl]')){x.onmousedown=e=>e.preventDefault();x.onclick=()=>{const l=LB[+x.dataset.nl];lb=lb===l?null:l;for(const y of o.querySelectorAll('[data-nl]')){const on=LB[+y.dataset.nl]===lb;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)}ta.setAttribute('style',lb?styleCSS(lb):'')}}
+    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;if(!t){ta.focus();return}shut();
+      const r={...sty(lb||{}),...(lb?{label:lb.k}:{})};
+      dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...r,...(mg?{mg}:{})})}
+      if(lib)await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
   case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
     if(f.k==='date'&&v==='Today')inp.value=today();
@@ -742,6 +747,9 @@ $app.addEventListener('click',async e=>{
   case 'errclear':if(await ask('Clear the error log on this device?','Clear',false)){localSet(ERRLOG.K,'[]');await rerender()}break;
   case 'tsize':TSIZE.set(b.dataset.v);await rerender();break;
   case 'keys':showKeys();break;
+  case 'tplkeys':showTplKeys();break;
+  case 'tcins':tcInsToggle(b);break;
+  case 'tcinsgo':await tcInsGo(b);break;
   case 'secjump':await saveInsp();S.sec=+b.dataset.ix;window.scrollTo(0,0);await rerender();break;
   case 'binrest':try{const {r,ph}=await BIN.restore(b.dataset.id);toast(`${BIN.KIND[r.s]||'Item'} restored${ph&&ph.back?` with ${ph.back} photo${ph.back===1?'':'s'}`:''}${ph&&ph.gone?`. ${ph.gone} photo${ph.gone===1?' was':'s were'} gone for good`:''}`);await rerender()}catch(e){toast(e.message)}break;
   case 'bindrop':if(await ask('Delete this for good? It cannot be brought back after this.','Delete for good')){const k=b.dataset.id,r=await BIN.get(k);await BIN.drop(k);if(r&&r.s==='inspections')for(const p of inspPhotoIds(r.rec))if(!(await DB.get('photos',p)))await BIN.drop('photos/'+p);await rerender()}break;

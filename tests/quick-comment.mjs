@@ -32,20 +32,27 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   const g=await p.evaluate(()=>{const d=document.querySelector('[data-det="qa~m"]'),r=s=>{const q=d.querySelector(s).getBoundingClientRect();return {l:q.left,r:q.right,t:q.top,b:q.bottom,w:q.width,h:q.height}};return {b:r('.cmtbtn'),p:r('.cmtplus'),s:r('.isrch'),W:innerWidth,o:document.documentElement.scrollWidth}});
   ok(g.p.l>=g.b.r&&(touch?g.s.t>=g.p.b:g.s.l>=g.p.r)&&g.p.w>=44&&g.p.h>=44&&g.p.r<=g.W&&g.o<=g.W,name+': the + sits between the button and the search box '+JSON.stringify(g));
   await p.locator('#it_qa').scrollIntoViewIfNeeded();await p.evaluate(()=>{scrollTo(0,document.querySelector('#it_qa').getBoundingClientRect().top+scrollY-150)});await shot('1-plus-button');
-  const add=async(id,row,txt,lib,s)=>{await plus(id,row).click();await p.waitForSelector('#newcmt');await p.fill('#newcmt',txt);if(lib)await p.check('#savelib');if(s)await shot(s);
-    await p.click('.overlay .btn.primary');await p.waitForTimeout(300);await p.locator('.overlay .btn.primary').last().click();await p.waitForFunction(()=>!document.querySelector('.overlay'));await p.waitForTimeout(300)};
-  await add('qa','m','Shingles were a mix of two colors',false,'2-type-comment');
+  const add=async(id,row,txt,lib,s,lab)=>{await plus(id,row).click();await p.waitForSelector('#newcmt');await p.fill('#newcmt',txt);if(lib)await p.check('#savelib');if(lab)await p.locator('.overlay .lbl',{hasText:lab}).first().click();if(s)await shot(s);
+    await p.click('.overlay .btn.primary');await p.waitForFunction(()=>!document.querySelector('.overlay'));await p.waitForTimeout(300)};
+  await add('qa','m','Shingles were lifting at the ridge',false,'2-type-comment','Maintenance');
   ok(await isOpen('qa~m'),name+': tapping + leaves the open list open');
-  await add('qa','rc','Nails were backing out',true);ok(!await isOpen('qa~rc'),name+': tapping + on a closed list does not open it');
+  await add('qa','rc','Nails were backing out',true,'','Safety');ok(!await isOpen('qa~rc'),name+': tapping + on a closed list does not open it');
   await add('qb','','Gutter was dented by the driveway',false);
   await add('qa','','Typed under other comments',false);
   const pk=JSON.parse(await T(`JSON.stringify([findItem('qa').picked,findItem('qb').picked,findItem('qa').comments])`));
   ok(pk[0].map(x=>x.mg||'').join()==='m|*,rc|*,'&&pk[1].length===1&&!pk[1][0].mg,name+': each comment lands under its own row');
   ok(pk[2].some(c=>c.t==='Nails were backing out'&&c.mg==='rc|*'),name+': a saved comment joins that row\'s list');
   ok(await p.evaluate(()=>['qa~m','qa~rc','qa','qb'].every(d=>{const x=document.querySelector(`[data-det="${d}"] .cgpk`);return x&&/1/.test(x.textContent)&&x.getBoundingClientRect().height<34})),name+': typed comments count on the button, badge on one line');
+  const LB=JSON.parse(await T(`JSON.stringify(uniLabels())`)),mt=LB.find(l=>l.name==='Maintenance'),sf=LB.find(l=>l.name==='Safety'),tc=pk[2].find(c=>c.t==='Nails were backing out');
+  ok(pk[0][0].label===mt.k&&pk[0][0].color===mt.color&&pk[0][1].label===sf.k&&pk[0][1].hl===sf.hl,name+': the picked label and its style are on the comment');
+  ok(tc.label===sf.k&&tc.color===sf.color,name+': a comment saved to the list keeps its label');
+  ok(!pk[0][2].label&&!pk[1][0].label,name+': no label is fine too');
   const rep=await T(`JSON.stringify(matBlocks(findItem('qa'),pkJoin(findItem('qa'))))`);
-  ok(/"n":"Material".*two colors/.test(rep)&&/"head":"Condition","list":\[\{[^\]]*Nails/.test(rep),name+': the report prints them with their rows');
+  ok(/"n":"Material".*at the ridge/.test(rep)&&/"head":"Condition","list":\[\{[^\]]*Nails/.test(rep),name+': the report prints them with their rows');
   await p.evaluate(()=>{scrollTo(0,document.querySelector('#it_qa').getBoundingClientRect().top+scrollY-150)});await shot('3-comment-added');
+  if(touch){await p.evaluate(()=>{const v=new EventTarget();v.height=500;v.offsetTop=0;Object.defineProperty(window,'visualViewport',{value:v,configurable:true})});await plus('qb','').click();await p.waitForSelector('#newcmt');
+    await p.evaluate(()=>visualViewport.dispatchEvent(new Event('resize')));await shot('4-keyboard-open');ok(await p.evaluate(()=>['.dialog','.lbls','.btn.primary'].every(s=>{const q=document.querySelector('.overlay '+s).getBoundingClientRect();return q.top>=0&&q.bottom<=500})),name+': labels and Add stay above the keyboard');
+    await p.locator('.overlay .lbl').first().click();await p.locator('.overlay .lbl').first().click();ok(await p.locator('.overlay .lbl.on').count()===0,name+': tapping a label again clears it');await p.click('.overlay [data-x]')}
   if(touch){await p.setViewportSize({width:360,height:740});await p.waitForTimeout(200);ok(await p.evaluate(()=>[...document.querySelectorAll('.cmtplus')].every(x=>{const q=x.getBoundingClientRect();return q.right<=innerWidth&&q.width>=44})),name+': fits a small phone')}
   await ctx.close()}
 await b.close();srv.close();console.log(bad.length?'\nFAILED:\n'+bad.join('\n'):'\nall good');process.exit(bad.length?1:0);
