@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 9:48 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 9:58 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2091,7 +2091,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.724 test","t":1797950892840};
+const APP_BUILD={"v":"1.727 test","t":1797951532946};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2977,13 +2977,13 @@ function ckSum(k,j){const c=j.client||{},a=j.realtor||{},nm=x=>(x||'').trim();
   case 'agent':return nm(a.name)?[nm(a.name),nm(a.company)].filter(Boolean).join(' \u00B7 '):'No agent';
   case 'svc':{const n=(j.services||[]).length;return n?`${n} service${n===1?'':'s'} \u00B7 ${money(jobTotal(j)+jobTax(j))}`:'No services'}
   case 'pay':{const st=(j.pay||{}).status||'unpaid';return st==='paid'?'Paid':(st==='partial'?'Part paid':'Unpaid')+(jobDue(j)>0?' \u00B7 '+money(jobDue(j))+' due':'')}
-  case 'insp':return j.agree&&j.agree.at?'Agreement signed':'Agreement not signed'}
+  case 'agree':return j.agree&&j.agree.at?'Signed':j.esign?'Not signed \u00B7 link emailed':'Not signed'}
   return ''}
 function ckSetup(c,h,on){const k=c.dataset.ck;if(on===undefined)on=!S.jobNew&&!ckOpen()[k];c.classList.add('ck');c.classList.toggle('min',on);
   h.setAttribute('role','button');h.tabIndex=0;h.dataset.ckh=k;h.setAttribute('aria-expanded',on?'false':'true');h.title=on?'Tap to open':'Tap to minimize';
   const t=h.tagName==='B'?h:h.firstElementChild;let sm=t.querySelector('.cbsum');if(!sm){sm=document.createElement('span');sm.className='cbsum';t.appendChild(sm)}
   let v=h.querySelector('.cbchev');if(!v){v=document.createElement('span');v.className='cbchev';v.setAttribute('aria-hidden','true');h.appendChild(v)}
-  v.textContent=on?'\u25B8':'\u25BE';let x=on?ckSum(k,S.job||{}):'';
+  v.textContent=on?'\u25B8':'\u25BE';let x=on?(c.dataset.cks!==undefined?c.dataset.cks:ckSum(k,S.job||{})):'';
   if(on&&k==='when'){const cl=c.querySelector('#jclash');if(cl&&cl.textContent.trim())x='\u26A0 '+x}
   sm.textContent=x}
 function ckToggle(h){const c=h.closest('.card');if(!c)return;const k=c.dataset.ck,m=ckOpen(),on=!c.classList.contains('min');if(on)delete m[k];else m[k]=1;ckSetup(c,h,on)}
@@ -4656,7 +4656,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
      <button class="btn" data-a="o-receipt" data-b="${b.id}">${billIsReceipt(j,b.id)?'Receipt':'Invoice / receipt'}</button></div>`}).join('')}
    <button class="btn" data-a="o-billadd" style="margin-top:6px">+ Separate invoice for someone else</button>
    <div class="muted">For example a termite inspection the seller pays for. Pick what goes on it; it comes off the client's invoice and gets its own receipt.</div></div>`:`<div class="card" data-ck="pay"><div class="row" style="gap:8px"><b class="grow">Payment</b>${payPill(j)}</div><div class="muted">Your role can't record payments or open invoices.</div></div>`}
-  <div class="card" data-ck="insp"><b>Inspection and agreement</b>
+  <div class="card" data-ck="agree"><b>Agreement</b>
    ${(REP.agreements||[]).length&&!(j.agree&&j.agree.at)?`<div class="f fld"><span>Agreement to sign</span>${agChips(agIdsForJob(j),'o-jag')}<div class="muted">${j.agreeIds&&j.agreeIds.length?'Picked by hand. <button type="button" class="linkbtn" data-a="o-jagauto">Pick by service again</button>':'Picked from the services on this job.'}</div></div>`:''}
    <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
    ${!(j.agree&&j.agree.at)&&ESIGN.waiting(j.id)?`<div class="muted"><span class="pill warn">Waiting for signal</span> The agreement emails to ${esc(((j.client||{}).email||'').trim())} by itself when this device has signal.</div>`:''}
@@ -4667,10 +4667,12 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?(ESIGN.on()?`<div class="row"><button class="btn grow${j.esign?'':' primary'}" data-a="o-esend">${j.esign?'Email the link again':'Email agreement to sign'}</button>${j.esign?'<button class="btn grow" data-a="o-echeck">Check now</button>':''}</div>`
      :'<div class="muted">To have clients sign by email before the inspection, set up Email signing in Office settings.</div>'):''}
    ${esXHTML(j)}
-   ${S.jobNew?'<div class="muted">Save the job first.</div>':insp||more.length?`<div class="row"><button class="btn grow" data-a="o-openinsp" data-id="${insp?insp.id:''}">Open ${esc(insp?insp.templateName:'inspection')}</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>
+   ${!S.jobNew&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'&&!(j.inspectionId&&!insp&&!more.length)?'<button class="btn'+(ESIGN.on()&&!j.esign?'':' primary')+'" data-a="o-signnow">Have client sign now</button>':''}</div>
+  <div class="card" data-ck="insp" data-cks="${esc((()=>{const nm=[insp&&insp.templateName,...more.map(m=>m.name)].filter(Boolean);return S.jobNew?'Not started':nm.length?'Started \u00B7 '+nm.join(', '):j.inspectionId?'Started on another device':'Not started'})())}"><b>Inspection</b>
+   ${S.jobNew?'<div class="muted">Save the job first.</div>':insp||more.length?`<div class="row"><button class="btn grow" data-a="o-openinsp" data-id="${insp?insp.id:''}">Open ${esc(insp?insp.templateName:'inspection')}</button></div>
      ${more.map(m=>m.name?`<button class="btn" data-a="o-openinsp" data-id="${m.id}">Open ${esc(m.name)}</button>`:'<div class="muted">Another inspection for this job was started on another device.</div>').join('')}
      <button class="btn" data-a="o-startmore">+ Start another inspection (for example, septic)</button>`
-     :j.inspectionId?'<div class="muted">The inspection for this job was started on another device.</div>':`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button>${j.agree&&j.agree.at?'':'<button class="btn grow" data-a="o-signnow">Have client sign now</button>'}</div>
+     :j.inspectionId?'<div class="muted">The inspection for this job was started on another device.</div>':`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button></div>
      <div class="muted">Fills in the address, client, date, inspector and fee for you.</div>`}</div>
   ${await visitsCard(j,all)}
   <div class="card"><label class="f">Notes (lockbox, access, pets…)<textarea data-j="notes" rows="3">${esc(j.notes||'')}</textarea></label>${autoCfg().on&&autoCfg().review.on?`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jnorev ${j.noReview?'checked':''} style="width:auto;flex:none"><span>Don't ask this client for a Google review</span></label>`:''}</div>
