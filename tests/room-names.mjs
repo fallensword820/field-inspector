@@ -51,6 +51,18 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   /* default comment chosen on the inspection screen */
   await at('Living Room');await p.evaluate(k=>{const d=document.querySelector('[data-defc]');d.value=String(k);d.dispatchEvent(new Event('change',{bubbles:true}))},await T(`S.insp.sections[S.sec].items[0].comments.findIndex(c=>c.t.includes('loose'))`));await p.waitForTimeout(500);
   await eq('Living Room',['An outlet in the living room was loose.'],'a default picked during an inspection prints the room name');
+  /* a filled-in room, duplicated all three ways: the new one is blank, the first keeps everything (Jacob 2026-12-22) */
+  await T(`(async()=>{const s=S.insp.sections.find(x=>x.name==='Living Room'),it=s.items[0];await DB.put('photos',{id:'ph1',blob:new Blob(['x'],{type:'image/jpeg'}),inspectionId:'RI'});
+    Object.assign(it,{rating:'D',notes:'Typed note',photos:['ph1'],mat:['Copper'],msel:{r1:['On']}});it.picked.push({id:'own',text:'Typed only here.'});Object.assign(s,{notes:'Section note',photos:['ph1'],hphoto:'ph1',hpL:'ph1'});s.items.push({...newItem({name:'Extra item',comments:[]}),adhoc:true,notes:'x'});await saveInsp()})()`);
+  const orig=await T(`JSON.stringify(S.insp.sections.find(x=>x.name==='Living Room'),(k,v)=>k==='name'?undefined:v)`);
+  await at('Living Room');await p.locator('[data-a="dupsec"]').first().click();await p.waitForTimeout(300);await shot('3-blank-copy');
+  await p.locator('[data-a="secmenu"]').click();await p.locator('[data-dup]').click();await p.waitForTimeout(300);
+  await T("go('insp')");await p.waitForTimeout(300);await p.locator('[data-a="addsec"]').first().click();await p.locator('.overlay [data-lib]',{hasText:'Living Room'}).click();await p.waitForTimeout(300);
+  const J2=await T(`JSON.parse(JSON.stringify(S.insp.sections))`);
+  for(const n of [2,3,4]){const s=J2.find(x=>x.name==='Living Room '+n),it=s&&s.items[0];
+    is(!!s&&!s.notes&&!(s.photos||[]).length&&!s.hphoto&&!s.hpL&&s.items.length===1&&!it.rating&&!it.notes&&!it.photos.length&&!(it.mat||[]).length&&!Object.keys(it.msel||{}).length&&it.picked.every(x=>x.auto),`Living Room ${n} is blank, only the default comments are in it`+(s?'':' (missing)'))}
+  const now=(await T(`JSON.stringify(S.insp.sections.find(x=>x.name==='Living Room 1'),(k,v)=>k==='name'?undefined:v)`));
+  is(now.replace(/living room 1/g,'living room')===orig,'the first living room keeps everything');
   await T("go('report')");await p.waitForTimeout(2000);const rep=await p.locator('#app').innerText();
   is(['primary bedroom was loose','bedroom 3 was loose','guest bedroom was tile','bathroom 2 appeared','loose by the sink'].every(x=>rep.includes(x)),'the report shows the right names');is(!/\{room\}|\[tile/.test(rep),'no {room} or [ | ] in the report');
   await T(`[...document.querySelectorAll('#app *')].filter(x=>x.children.length===0&&/primary bedroom was loose/.test(x.textContent)).pop()?.scrollIntoView({block:'center'})`);await shot('2-report');
