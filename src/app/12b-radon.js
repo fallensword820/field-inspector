@@ -174,7 +174,7 @@ async function vRadon(){const i=S.insp,R=RN.r(i),C=RN.cfg();
    <button class="btn block" data-rna="full">Show the full inspection screen</button>
    <button class="btn danger" data-a="delinsp">Delete inspection</button></main>`}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-rna]');if(!b)return;const a=b.dataset.rna,i=S.insp;
-  if(a==='devset'){S.mg='reports';go('menu');setTimeout(()=>{const q=document.getElementById('mgq');if(q){q.value='radon';q.dispatchEvent(new Event('input',{bubbles:true}))}},250);return}
+  if(a==='devset'){await mgOpen('equip','radon');return}
   if(a==='devdis'){const X=RNS.dis();for(const d of RNS.devs()){const st=RNS.st(d);if(st.k>0){X[d.id]=st.k;X[d.id+':due']=d.due}}localSet('rndis',JSON.stringify(X));await rerender();toast('Reminder hidden on this device');return}
   if(a==='devmail'){const d=RNS.dev(b.dataset.id);if(!d)return;d.mailed=today();saveRepSoon();await rerender();toast(`${RNS.label(d)} mailed off. Out of service until it's back.`);return}
   if(a==='devback'){const d=RNS.dev(b.dataset.id);if(!d)return;delete d.mailed;const x=new Date();d.cal=today();x.setFullYear(x.getFullYear()+1);d.due=ymd(x);S.rnDevEd=d.id;saveRepSoon();await rerender();toast('Back in service. Check the new calibration dates (from its certificate).');return}
@@ -197,11 +197,11 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-rna]');i
   if(a==='full'){S.rnFull=i.id;scrollTo(0,0);render();return}
   if(a==='nofull'){S.rnFull='';scrollTo(0,0);render();return}});
 $app.addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.rndv!==undefined){const [k,f]=t.dataset.rndv.split(':'),d=RNS.devs()[+k];if(!d)return;d[f]=t.value;if(f==='cal'&&t.value&&!d.due){const x=new Date(t.value+'T12:00:00');x.setFullYear(x.getFullYear()+1);d.due=ymd(x)}saveRepSoon();return}
+  if(t.dataset.rndv!==undefined){const [k,f]=t.dataset.rndv.split(':'),d=RNS.devs()[+k];if(!d)return;d[f]=t.value;if(f==='cal'&&t.value>='2000'&&!d.due){const x=new Date(t.value+'T12:00:00');x.setFullYear(x.getFullYear()+1);d.due=ymd(x)}saveRepSoon();return}
   if(t.dataset.rnlic!==undefined){const C=RN.cfg();C.lic=C.lic||{};C.lic[t.dataset.rnlic]=t.value.trim().toUpperCase();saveRepSoon();return}
   if(t.dataset.rnv===undefined||!S.insp)return;RN.r(S.insp)[t.dataset.rnv]=t.value;saveInspSoon()});
 $app.addEventListener('change',async e=>{const t=e.target;
-  if(t.dataset.rndv!==undefined&&/:(cal|due)$/.test(t.dataset.rndv)){await rerender();return}
+  if(t.dataset.rndv!==undefined&&/:(cal|due)$/.test(t.dataset.rndv)){if(!t.value||t.value>='2000')await rerender();return}
   if(t.dataset.rnv==='county'&&t.value.trim()&&S.insp){const C=RN.cfg(),v=t.value.trim();C.counties=C.counties||[];if(!C.counties.some(x=>x.toLowerCase()===v.toLowerCase())){C.counties.push(v);saveRepSoon()}return}
   if(t.dataset.rnfile!==undefined&&t.files&&t.files[0]){const f=t.files[0];t.value='';await RN.load(f);return}
   if(t.dataset.rnpages!==undefined&&t.files&&t.files[0]){const f=t.files[0];t.value='';let n=0;try{n=(await (await loadPdfJs()).getDocument({data:await f.arrayBuffer()}).promise).numPages}catch(err){toast('Could not read that PDF');return}
@@ -279,11 +279,11 @@ const RNS={
     const go=async()=>{const b=RNS.xlsx([RNS.HEAD,...rows]);await saveBlob(`Radon Annual Report for ${year}.xlsx`,new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast(`${rows.length} radon test${rows.length>1?'s':''} in the annual report`)};
     if(!miss.length)return go();
     const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${miss.length} of ${rows.length} tests are missing something</b><div class="muted">The state needs these. Fill them in on each radon test (or the radon license under More &gt; Reports and templates &gt; Radon monitors), or make the file now and fix it in Excel.</div>
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${miss.length} of ${rows.length} tests are missing something</b><div class="muted">The state needs these. Fill them in on each radon test (or the radon license under More &gt; Equipment &gt; Radon), or make the file now and fix it in Excel.</div>
       <ul style="margin:4px 0 4px 18px;padding:0;line-height:1.45;max-height:40vh;overflow:auto">${miss.map(x=>`<li>${esc(fmtDate(x.e.date))} ${esc(x.e.address||'(no address)')}: ${esc(x.m.join(', '))}</li>`).join('')}</ul>
       <div class="row"><button class="btn grow" data-x>Go back</button><button class="btn primary grow" data-ok>Make it anyway</button></div></div>`;
     document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-ok]').onclick=async()=>{o.remove();await go()}}};
-/* More > Reports and templates > Radon monitors and annual report */
+/* More > Equipment > Radon: monitors and annual report */
 function rnSetCard(){const C=RN.cfg(),D=RNS.devs(),y=new Date().getFullYear(),types=[...new Set(D.map(d=>d.type).filter(Boolean))];
   const ins=[...new Set([...(typeof OFF!=='undefined'?(OFF.inspectors||[]):[]).map(x=>(x.name||'').trim()).filter(Boolean)])];
   return `<div class="card" id="st-radon"><b>&#9762; Radon monitors and annual report</b><div class="muted">Your radon monitors and their calibration. You get a reminder 30 days and 7 days before calibration is due, and when a monitor is out of calibration. Each radon test picks the monitor it used. Tap Mailed off when a monitor goes out for calibration: it is out of service (no reminders, not offered on radon tests) until you tap Back from calibration.</div>
@@ -306,7 +306,7 @@ function rnSetCard(){const C=RN.cfg(),D=RNS.devs(),y=new Date().getFullYear(),ty
 function rnDevCard(i,R){const D=RNS.devs(),d=RNS.dev(R.dev),testDay=(String(R.stop||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/)||[]),day=testDay.length?`${testDay[3]}-${testDay[1].padStart(2,'0')}-${testDay[2].padStart(2,'0')}`:(i.info.date||today());
   const s=d?RNS.st(d,day):null,known=RNS.bySerial(R.unit);
   return `<div class="card"><b>Radon monitor used</b>
-   ${D.length?`<div class="qchips" role="group" aria-label="Radon monitor">${D.map((x,k)=>{if(x.mailed&&R.dev!==x.id)return '';const xs=RNS.st(x,day);return `<button type="button" class="qchip${R.dev===x.id?' on':''}" data-rna="dev" data-ix="${k}" aria-pressed="${R.dev===x.id}">${esc(RNS.label(x))}${xs.k>=2?' &#9888;':''}</button>`}).join('')}</div>`:'<div class="muted">No radon monitors yet. Add them under More &gt; Reports and templates &gt; Radon monitors.</div>'}
+   ${D.length?`<div class="qchips" role="group" aria-label="Radon monitor">${D.map((x,k)=>{if(x.mailed&&R.dev!==x.id)return '';const xs=RNS.st(x,day);return `<button type="button" class="qchip${R.dev===x.id?' on':''}" data-rna="dev" data-ix="${k}" aria-pressed="${R.dev===x.id}">${esc(RNS.label(x))}${xs.k>=2?' &#9888;':''}</button>`}).join('')}</div>`:'<div class="muted">No radon monitors yet. Add them under More &gt; Equipment &gt; Radon.</div>'}
    ${d&&d.mailed?`<div class="banner">This monitor is marked as mailed off for calibration since ${esc(fmtDate(d.mailed))}.</div>`:''}${s?`<div class="${s.k===3?'banner':'muted'}">${s.k===3?'<b>This monitor was out of calibration on the test date.</b> ':''}${esc(s.txt)}</div>`:''}
    ${R.unit&&!known?`<div class="banner">Monitor #${esc(R.unit)} from the PDF is not in your radon monitors.${R.cal?` The PDF says it was calibrated ${esc(fmtDate(R.cal))}${R.calDue?`, next due ${esc(fmtDate(R.calDue))}`:''}.`:''} <button type="button" class="btn small primary" data-rna="devfrompdf">Add it to my monitors</button></div>`:''}
    <button type="button" class="linkbtn" data-rna="devset" style="align-self:flex-start">Radon monitors and calibration</button></div>`}

@@ -396,7 +396,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-bkcont':{const B=bkOf(),L=[...(B.contractors||[])],c0=L.find(c=>c.id===b.dataset.id);if(!can('office')&&c0)break;const r=await contDlg(c0);if(!r)break;
     if(r==='del'){if(!(await ask(`Remove ${c0.name}? Expenses already paid to them keep their amounts.`,'Remove')))break;B.contractors=L.filter(c=>c.id!==c0.id)}else{const i=L.findIndex(c=>c.id===r.id);if(i>=0)L[i]=r;else L.push(r);B.contractors=L}
     bkSave(B);await saveOff();await rerender();break}
-  case 'o-offset':mgOpen(MGID[b.dataset.st]||'company',null,!!b.dataset.st);break;
+  case 'o-offset':if(MGID[b.dataset.st]==='equip')S.eqTab=b.dataset.st==='st-radon'?'radon':'mold';mgOpen(MGID[b.dataset.st]||'company',null,!!b.dataset.st);break;
   case 'o-pricing':mgOpen('booking',null,!!b.dataset.st);break;
   case 'o-sync':NET.forceNow();SGUARD.resume();if(!OG.token()&&STAY.ready())await STAY.fetch();if(!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();break}
     if(!OG.token()){if(RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err&&OS.part)toast('Weak signal: your schedule is up to date. Everything else will sync when signal improves.');else if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
@@ -561,7 +561,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
       if(!t)break;const pk=await askSecs(t,{});if(!pk)break;const ins=insOf(j),c=j.client||{};
       insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:cNames(j),phone:pPhones(jClients(j)),email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
-        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:money(jobTotal(j))}};
+        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:agJobFee(j)||undefined}};
       await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
@@ -629,11 +629,11 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     else await saveBlob('field-inspector-signing.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain');break}
   case 'o-gstest':try{await saveOff();const r=await ESIGN.call({action:'ping'});toast('Email signing works. Emails go out from '+(r.account||'the company account'))}catch(err){toast(err.message)}break;
   case 'o-esend':{if(S.jobDirty&&!(await saveJob()))break;const to=((j.client||{}).email||'').trim();if(!/^\S+@\S+\.\S+$/.test(to)){toast('Add the client\'s email first');break}
-    if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
+    if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${agJobFee(j)||money(0)}.`,'Send',false)))break;
     try{toast('Sending…');const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Sent. The job updates when the client signs.')}else toast('No signal. Saved: it emails by itself when signal returns.');await rerender()}catch(err){toast(err.message)}break}
   case 'o-esend2':{if(S.jobDirty&&!(await saveJob()))break;const em=b.dataset.e,p=(j.clients2||[]).find(x=>(x.email||'').trim().toLowerCase()===em.toLowerCase());if(!p)break;
     if(!navigator.onLine){toast('No signal. Try again when you have signal.');break}
-    if(!(await ask(`Email the agreement to ${p.name||em} (${em}) to sign their own copy? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
+    if(!(await ask(`Email the agreement to ${p.name||em} (${em}) to sign their own copy? The fee shown is ${agJobFee(j)||money(0)}.`,'Send',false)))break;
     try{toast('Sending…');await ESIGN.sendX(j,p);await putO('jobs',j);toast('Sent. The job updates when they sign.');await rerender()}catch(err){toast(err.message)}break}
   case 'o-eresend':{const tok=b.dataset.t;b.disabled=true;b.textContent='Sending…';
     try{const r=await ESIGN.call({action:'resend',token:tok}),st=r.status||{},jj=await DB.get('jobs',j.id)||j,x=(jj.esignX||[]).find(y=>y.token===tok);

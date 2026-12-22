@@ -699,6 +699,13 @@ async function docxText(file){const buf=new Uint8Array(await file.arrayBuffer())
 const AG_HEAD='Client: {client}\nProperty: {address}\nInspection date: {date}\nInspection fee: {fee}\nInspector: {inspector}, {company}\n\n';
 const agText=ids=>ids.map(agById).filter(Boolean).map(a=>a.text).join('\n\n');
 async function agIdsForInsp(i){const a=((i.agreement||{}).aids||[]).filter(agById);if(a.length)return a;const j=i.jobId?await DB.get('jobs',i.jobId):null;return j?agIdsForJob(j):['std']}
+/* The price an agreement shows (Jacob 2026-12-22): the client's invoice total on the job as it stands now, not the price from when the
+   inspection was started. A fee typed by hand on the agreement (feeHand) wins. Without a job: the saved fee, then the default fee. */
+const agJobFee=j=>{if(!j||!(j.services||[]).length&&!jobTotal(j))return '';const m=billTotal(j,'main');return money(m||jobTotal(j))};
+const agFeeFor=(g,jf)=>jf&&!g.feeHand?jf:g.fee!=null?g.fee:(jf||REP.fee||'');
+const agJobOfInsp=async i=>i.jobId?await DB.get('jobs',i.jobId):null;
+/* What to save for the fee box: only a price that differs from the job's counts as typed by hand */
+const agFeeSave=async(i,fee)=>{const jf=agJobFee(await agJobOfInsp(i));return {fee,feeHand:!!jf&&fee!==jf}};
 const agChips=(ids,act)=>(REP.agreements||[]).length?`<div class="qchips">${AGS().map(a=>`<button type="button" class="qchip${ids.includes(a.id)?' on':''}" data-a="${act}" data-id="${a.id}">${esc(a.name||'(no name)')}</button>`).join('')}</div>`:'';
 const agreeFill=(txt,i,fee)=>String(txt||'').replace(/\{(client|address|date|fee|company|inspector)\}/g,(m,k)=>({client:i.info.client||'the Client',address:[i.info.address,i.info.city].filter(Boolean).join(', ')||'the property',
   date:fmtDate(i.info.date)||'the inspection date',fee:fee||REP.fee||'as agreed',company:REP.company||REP.inspectorName||'the Inspector',inspector:i.info.inspector||REP.inspectorName||'the Inspector'})[k]);
@@ -719,10 +726,10 @@ async function vAgree(){const i=S.insp,g=i.agreement||{};
   if(g.signedAt)return topbar('Agreement',i.info.address||'')+`<main><div class="card"><span class="pill ok" style="align-self:flex-start">Signed</span>${await agreeHTML(i)}</div>
     <label class="row card" style="gap:8px;flex-direction:row;align-items:center"><input type="checkbox" data-agattach ${g.attach?'checked':''}> Add the signed agreement to the end of the Word and PDF reports</label>
     <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="agpdf">Save agreement as PDF</button>'}<button class="btn grow danger" data-a="agreset">Remove signature</button></div></main>`;
-  const fee=g.fee!=null?g.fee:(REP.fee||''),aids=await agIdsForInsp(i);S.agIds=aids;
+  const jf=agJobFee(await agJobOfInsp(i)),fee=agFeeFor(g,jf),aids=await agIdsForInsp(i);S.agIds=aids;
   return topbar('Agreement',i.info.address||'')+`<main>
    ${(REP.agreements||[]).length?`<div class="card"><b>Which agreement</b>${agChips(aids,'agpick')}<div class="muted">Pick more than one and the client signs them together.</div></div>`:''}
-   <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label></div>
+   <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label>${jf?`<div class="muted">${fee===jf?"This is the client's invoice total on the job.":`Typed by hand. The client's invoice on the job is ${esc(jf)}. <button type="button" class="linkbtn" data-a="agfeejob">Use ${esc(jf)}</button>`}</div>`:''}</div>
    <div class="card agtext" id="agtext">${agreeFill(agText(aids),i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
    <div class="card"><label class="f">Client name (printed)<input type="text" id="ag_name" value="${esc(g.name||i.info.client||'')}" autocomplete="off"></label>
     <div class="muted">Client signs with a finger in the box below</div><canvas id="agsig" class="sigpad" aria-label="Signature pad"></canvas>

@@ -9,20 +9,23 @@ const MG=[
  {k:'business',i:'&#128210;',c:'#2e7d4f',t:'Business',d:'Bookkeeping and taxes, analytics, quote tracking, change log',p:'analytics',x:['m.books','m.admin','m.qtrack','m.chlog']},
  {k:'company',i:'&#128101;',c:'#1f5fa8',t:'Company and people',d:'Company info and logo, time zone, inspectors, office staff, PINs and roles',p:'office',x:['r.biz','r.logo','o.tz','o.insp','o.staff','o.pin','o.roles','r.delpin']},
  {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, Google Maps, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.maps','o.rcbtn']},
- {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports and templates',d:'Templates, comment library, labels, summary, overview page, agreement, re-inspection report, WDI (NPMA-33) forms, radon monitors and annual report',x:['m.tpls','m.cmtlib','m.repbtn','r.npma','r.radon','m.reins']},
+ {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports and templates',d:'Templates, comment library, labels, summary, overview page, agreement, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.cmtlib','m.repbtn','r.npma','m.reins']},
+ {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
  {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, log out',x:['m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.keys']},
  {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
-  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports','st-radon':'reports'};
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip'};
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
   if(need.has('m'))src.m=await menuRaw();if(need.has('o'))src.o=await vOffSet(true);
   if(need.has('r')){if(REP.logo&&!S.logoURL)S.logoURL=await photoURL(REP.logo);src.r=await vRepSet(true)}
   const ch={};for(const k in src)ch[k]=mgChunks(src[k]);
-  return g.x.map(x=>{const [a,k]=x.split('.'),h=ch[a][k];return h&&h.trim()?`<div class="mgc" id="mg-${k}">${h}</div>`:''}).join('')}
+  /* a group with tabs shows one card set at a time (S.eqTab) */
+  const tab=g.tabs&&(g.tabs.find(t=>t[0]===S.eqTab)||g.tabs[0])[0];
+  return (tab?`<div class="seg mgtabs" role="group" aria-label="${g.t}">${g.tabs.map(([k,l])=>`<button type="button" class="${k===tab?'on':''}" data-a="mg-tab" data-v="${k}" aria-pressed="${k===tab}">${l}</button>`).join('')}</div>`:'')+g.x.filter(x=>!tab||x.endsWith('.'+tab)).map(x=>{const [a,k]=x.split('.'),h=ch[a][k];return h&&h.trim()?`<div class="mgc" id="mg-${k}">${h}</div>`:''}).join('')}
 async function mgTop(g){return g.p==='office'?byLine(await DB.get('settings','office')):''}
 const mgIcon=g=>`<span class="mgi" style="--mc:${g.c}" aria-hidden="true">${g.i}</span>`;
 async function vMenu(){MGIDX=null;const G=mgVis(),wide=mgWide(),cur=wide?(G.find(g=>g.k===S.mg)||G[0]):null;
@@ -32,7 +35,7 @@ async function vMenu(){MGIDX=null;const G=mgVis(),wide=mgWide(),cur=wide?(G.find
   <div class="mglist" id="mglist">${G.map(g=>`<button type="button" class="mgg${cur&&cur.k===g.k?' on':''}" data-a="mg-open" data-g="${g.k}"${cur&&cur.k===g.k?' aria-current="true"':''}>${mgIcon(g)}<span class="grow"><b>${g.t}</b><span class="muted">${g.d}</span></span><span class="mgch" aria-hidden="true">&#8250;</span></button>`).join('')}</div>
   <!--BETA_MORE--></main>${cur?`<main class="mgpane"><h2 class="mgh">${mgIcon(cur)}${cur.t}</h2>${await mgTop(cur)}${await mgBody(cur)}</main>`:''}</div>`}
 async function vMgrp(){const G=mgVis(),g=G.find(x=>x.k===S.mg)||G[0];return topbar(g.t)+`<main>${await mgTop(g)}${await mgBody(g)}</main>`}
-async function mgOpen(g,k,keep){S.mg=g;if(mgWide()){if(S.view!=='menu')go('menu');else{await rerender();if(!k&&!keep)scrollTo(0,0)}}else if(S.view==='mgrp'){await rerender();if(!k&&!keep)scrollTo(0,0)}else go('mgrp');if(k)stJump('mg-'+k)}
+async function mgOpen(g,k,keep){S.mg=g;if(g==='equip'&&k)S.eqTab=k;if(mgWide()){if(S.view!=='menu')go('menu');else{await rerender();if(!k&&!keep)scrollTo(0,0)}}else if(S.view==='mgrp'){await rerender();if(!k&&!keep)scrollTo(0,0)}else go('mgrp');if(k)stJump('mg-'+k)}
 /* Find a setting: every card of every group, searched by its words */
 let MGIDX=null;
 async function mgIndex(){if(MGIDX)return MGIDX;const out=[],src={m:await menuRaw(),o:await vOffSet(true),r:await vRepSet(true)},ch={};for(const k in src)ch[k]=mgChunks(src[k]);
@@ -49,7 +52,7 @@ async function mgFilter(q){const res=document.getElementById('mgres'),list=docum
   res.innerHTML=L.length?L.map(x=>`<button type="button" class="mgr" data-a="mg-find" data-g="${x.g}" data-k="${x.k}"><b>${esc(x.t)}</b><span class="muted">${esc(x.gt)}</span></button>`).join(''):'<div class="empty">No setting matches. Try another word.</div>'}
 $app.addEventListener('input',e=>{if(e.target.id==='mgq')mgFilter(e.target.value)});
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-a^="mg-"]');if(!b)return;
-  if(b.dataset.a==='mg-open')mgOpen(b.dataset.g);else if(b.dataset.a==='mg-find')mgOpen(b.dataset.g,b.dataset.k)});
+  if(b.dataset.a==='mg-tab'){S.eqTab=b.dataset.v;rerender()}else if(b.dataset.a==='mg-open')mgOpen(b.dataset.g);else if(b.dataset.a==='mg-find')mgOpen(b.dataset.g,b.dataset.k)});
 async function menuRaw(){return `
   <!--§setup-->${setupCard()}
   <!--§tsize-->
@@ -767,7 +770,7 @@ const CAL={
     const ins=insOf(j),c=j.client||{},r=j.realtor||{},p=j.pay||{};
     const svc=jobLines(j).map(x=>`${x.n} ${money(x.v)}`).join(', ');
     const desc=[...jClients(j).map(c=>`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`),...jAgents(j).map(r=>`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`),
-      svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
+      EQ.isMold(j)&&'TAKE THE MOLD EQUIPMENT',svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
       j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',...(j.esignX||[]).map(x=>x.agree?`Agreement also signed by ${x.agree.name}`:`Agreement sent to ${x.name||x.to}, not signed yet`),j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
     const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
     return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}${j.visit?'Property visit':'Inspection'}: ${j.address||'(no address)'}${cNames(j)?' ('+cNames(j)+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),

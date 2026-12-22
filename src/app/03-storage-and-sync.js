@@ -447,7 +447,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
     else{let t='';try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
       if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');rec._u=rf.u}
-    if(s==='settings'&&id==='report'&&RNS.joinLog(cur,rec))RNS.logDirty=true;
+    if(s==='settings'&&id==='report'){const a=RNS.joinLog(cur,rec),b=EQ.join(cur,rec);if(a||b)RNS.logDirty=true}
     if(s==='inspections')this.keepOpen(id,cur);
     rec._base=rf.u;await DB.put(s,rec,true);BADF.clear(s+'/'+id);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
