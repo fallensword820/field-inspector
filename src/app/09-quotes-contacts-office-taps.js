@@ -702,7 +702,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.defc!==undefined&&S.insp){const it=findItem(d.defc);if(!it)return;const L=(it.comments||[]).map(cm),pick=t.value===''?null:L[+t.value],row=d.defr;
     const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
     for(const c of L)if(c.def&&c!==pick&&(row===undefined||cRow(it,c)===row))await libApply(it,c.t,x=>{delete x.def});if(pick)await libApply(it,pick.t,x=>{x.def=true;if(ds)Object.assign(x,ds)});
-    if(pick){const r=cRow(it,pick);if(!(it.picked||[]).some(p=>!p.auto&&(row===undefined||cRow(it,p)===r))){it.picked=(it.picked||[]).filter(p=>!(p.auto&&(row===undefined||cRow(it,p)===r)));it.picked.push({id:uid(),text:pick.t,...sty(ds?{...pick,...ds}:pick),...(pick.mg?{mg:pick.mg}:{}),auto:true})}}
+    if(pick){const r=cRow(it,pick);if(!(it.picked||[]).some(p=>!p.auto&&(row===undefined||cRow(it,p)===r))){const txt=fillRoom(pick.t,secOfItem(it));it.picked=(it.picked||[]).filter(p=>!(p.auto&&(row===undefined||cRow(it,p)===r)));it.picked.push({id:uid(),text:txt,...(txt!==pick.t?{src:pick.t}:{}),...sty(ds?{...pick,...ds}:pick),...(pick.mg?{mg:pick.mg}:{}),auto:true})}}
 await saveInsp();await rerender();
     toast(pick?(tp&&tp.locked?'Default set for this report. The template is a locked master, so it was not changed.':'Default comment set. New reports start with it selected.'):'No default comment for this item');return}
   if(d.dauto!==undefined){const x=OFF.discounts[+d.dauto];if(x){if(t.checked)x.auto='return';else delete x.auto;await saveOff()}return}
