@@ -357,7 +357,7 @@ async function photoKeys(){if(!DB.db)return new Set([...DB.mem.photos.keys()].ma
 /* rows: [{id,name,sub,on}] → the ids left ticked, and whether the library box is ticked (null = Cancel) */
 function tplPickAsk(title,msg,rows,libRow,ok){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   const box=(attr,on,name,sub)=>`<label class="row" style="gap:10px;align-items:center;min-height:44px;flex-wrap:nowrap"><input type="checkbox" ${attr} ${on?'checked':''} style="width:22px;height:22px;flex:none"><span class="grow">${esc(name)}<br><span class="muted">${sub}</span></span></label>`;
-  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto"><b>${esc(title)}</b><div class="muted">${msg}</div>
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${esc(title)}</b><div class="muted">${msg}</div>
    ${rows.map(r=>box(`data-tp="${esc(r.id)}"`,r.on,r.name,r.sub)).join('')}${libRow?box('data-tplib',libRow.on,libRow.name,libRow.sub):''}
    <div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow primary" data-x="1">${esc(ok)}</button></div></div>`;
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;
@@ -529,7 +529,7 @@ $app.addEventListener('click',async e=>{
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
   case 'delitem':{if(!(await ask(`Remove "${findItem(b.dataset.item).name}" and its rating, comments and photos from this inspection?`,'Remove')))return;const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
   case 'addsec':{const lib=S.insp.library||[];const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog" style="max-height:85vh;overflow:auto"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
+    o.innerHTML=`<form class="dialog"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
     ${(S.insp.units||[]).length?`<div class="muted">Add it to</div><div class="seg" id="unitseg">${['',...S.insp.units].map(u=>`<button type="button" class="${u===(S.lastUnit??S.insp.units[0])?'on':''}" data-unit="${u}">${u?'Unit '+u:'Shared'}</button>`).join('')}</div>`:''}
     <div class="row">${lib.map((s,ix)=>`<button type="button" class="btn small" data-lib="${ix}">+ ${esc(s.name)}</button>`).join('')}</div>
     <label class="f">Or a blank section named<input type="text" id="secname" placeholder="Shop building, pool…"></label>
@@ -571,19 +571,17 @@ $app.addEventListener('click',async e=>{
     await saveInsp();await rerender();if(r.save)toast('Style saved for this comment');break}
   /* Type your own comment and tap its label in one box (Jacob 2026-12-22: a label instead of the color step). The label also gives the comment its style. */
   case 'addcmt':{const it=findItem(b.dataset.item);if(!Array.isArray(REP.labels))await refreshMLbl();const LB=uniLabels();const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog" style="max-height:100%;overflow:auto"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
+    o.innerHTML=`<form class="dialog"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
      <textarea id="newcmt" rows="3" placeholder="Type the comment…" required></textarea>
      ${LB.length?`<div class="muted" id="nclh">Label (optional)</div><div class="lbls" role="group" aria-labelledby="nclh">${LB.map((l,li)=>`<button type="button" class="lbl" style="${styleCSS(l)}" data-nl="${li}" aria-pressed="false">${esc(l.name)}</button>`).join('')}</div>`:''}
      <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="savelib"> Save to my comment list for this item</label>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add comment</button></div></form>`;
-    /* Keep the box above the phone keyboard, so the labels and Add stay in reach while typing */
-    const vv=window.visualViewport,fit=()=>{o.style.bottom=Math.max(0,innerHeight-vv.height-vv.offsetTop)+'px'},shut=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}o.remove()};
-    document.body.appendChild(o);if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=shut;
+    const shut=()=>o.remove();document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=shut;
     let lb=null;for(const x of o.querySelectorAll('[data-nl]')){x.onmousedown=e=>e.preventDefault();x.onclick=()=>{const l=LB[+x.dataset.nl];lb=lb===l?null:l;for(const y of o.querySelectorAll('[data-nl]')){const on=LB[+y.dataset.nl]===lb;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)}ta.setAttribute('style',lb?styleCSS(lb):'')}}
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;if(!t){ta.focus();return}shut();
       const r={...sty(lb||{}),...(lb?{label:lb.k}:{})};
       dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...r,...(mg?{mg}:{})})}
-      if(lib)await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);
+      if(lib){const lt=await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);if(lt!==t)it.picked[it.picked.length-1].src=lt}
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
   case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
     if(f.k==='date'&&v==='Today')inp.value=today();
@@ -642,7 +640,7 @@ $app.addEventListener('click',async e=>{
   case 'tcfol':{const [si,ii,ci]=b.dataset.k.split(':').map(Number),TI=S.tpl.sections[si].items[ii],L=TI.comments;L[ci]=cm(L[ci]);const c=L[ci];
     const opts=L.map((x,k)=>[cm(x),k]).filter(([x,k])=>k!==ci&&!cLead(x)&&!x.def);if(!opts.length){toast('This item has no other comments to add.');break}
     const pick=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-      o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto"><b>Follow-on comments</b><div class="muted" style="font-size:14px">On an inspection these stay hidden until you pick the lead-in, then they show right under it. Lead-in: <i>${esc(c.t)}</i></div>
+      o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Follow-on comments</b><div class="muted" style="font-size:14px">On an inspection these stay hidden until you pick the lead-in, then they show right under it. Lead-in: <i>${esc(c.t)}</i></div>
         ${opts.map(([x,k])=>{const other=x.ul&&x.ul!==c.lid&&folLead(L,x);return `<label style="display:flex;gap:12px;align-items:flex-start;font-size:15px;min-height:44px;margin:4px 0;cursor:pointer"><input type="checkbox" data-k="${k}" ${c.lid&&x.ul===c.lid?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span style="${styleCSS(x)}">${esc(cmtShow(x.t))}${other?' <span class="muted" style="font-size:12px">(now under another lead-in)</span>':''}</span></label>`}).join('')}
         <div class="row"><button type="button" class="btn grow" data-x="">Cancel</button><button type="button" class="btn primary grow" data-x="ok">Done</button></div></div>`;
       o.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x||e.target===o){const r=x&&x.dataset.x==='ok'?[...o.querySelectorAll('input[data-k]')].filter(i=>i.checked).map(i=>+i.dataset.k):null;o.remove();res(r)}});document.body.appendChild(o)});
@@ -665,8 +663,8 @@ $app.addEventListener('click',async e=>{
     if(c.label===l.k){Object.assign(c,sty({}));delete c.label}else{Object.assign(c,sty(l));c.label=l.k}const it=S.tpl.sections[si].items[ii];if(!tcRedraw(si,ii,it,ci))await tiPatch(si+':'+ii);break}
   case 'tcdel':case 'tcup':case 'tcstyle':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;
     const it=S.tpl.sections[si].items[ii];
-    if(a==='tcdel'){/* Always ask first (Jacob 2026-12-18) */const tx=String(list[ci].t||'').trim();if(!(await ask(tx?`Delete this comment from the template?\n\n"${tx.length>140?tx.slice(0,137)+'…':tx}"`:'Delete this blank comment from the template?','Delete')))break;list.splice(ci,1);if(tcDelFast(si,ii,it,ci))break}
-    else if(a==='tcup'){if(ci<=0)break;[list[ci-1],list[ci]]=[list[ci],list[ci-1]];const b1=tcBox(it,ci-1),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,ci-1,ci)){const nb=tcBox(it,ci-1);if(nb)nb.scrollIntoView({block:'nearest'});break}}
+    if(a==='tcdel'){/* Always ask first (Jacob 2026-12-18) */const tx=String(list[ci].t||'').trim();const sd=await shDelAsk(it,list[ci],S.tpl.sections[si].name);if(sd===false)break;if(sd===null&&!(await ask(tx?`Delete this comment from the template?\n\n"${tx.length>140?tx.slice(0,137)+'…':tx}"`:'Delete this blank comment from the template?','Delete')))break;list.splice(ci,1);if(tcDelFast(si,ii,it,ci))break}
+    else if(a==='tcup'){const pv=tcStep(it,ci,-1);if(pv<0)break;[list[pv],list[ci]]=[list[ci],list[pv]];const b1=tcBox(it,pv),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,pv,ci)){const nb=tcBox(it,pv);if(nb)nb.scrollIntoView({block:'nearest'});break}}
     else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r));S.lastCSt=sty(r);if(tcRedraw(si,ii,it,ci))break}
     await tiPatch(si+':'+ii);break}
   case 'tcsort':{const [si,ii]=b.dataset.k.split(':').map(Number);S.tpl.sections[si].items[ii].comments.sort((x,y)=>(y.uses||0)-(x.uses||0));await tiPatch(si+':'+ii);toast('Sorted by most used');break}
@@ -697,7 +695,9 @@ $app.addEventListener('click',async e=>{
     if(!(await ask(`Start a re-inspection of ${old.info.address||'this property'}? It lists the ${n.sections.reduce((k,s)=>k+s.items.length,0)} Defect and Maintenance items from this report, with the same client.`,'Start',false)))break;
     await DB.put('inspections',n);S.insp=await DB.get('inspections',n.id);S.stack=[{view:'home'}];S.view='insp';S.sec=0;render();toast('Re-inspection started');break}
   case 'secnp':{const D=designFrom(S.tpl);D.np={...(D.np||{}),[b.dataset.n]:b.dataset.v==='1'};S.tpl.design=D;OPEN.add('dzflow');await rerender();break}
-  case 'flup':case 'tmrup':case 'mv':{const k=a==='mv'?b.dataset.mvk:a;if(k==='tcup'&&b.dataset.dir==='to'){await cmtMove(b.dataset.k);break}if(k==='tiup'&&b.dataset.dir==='to'){await itemMove(+b.dataset.si,+b.dataset.ii,'move');break}const L=mvList(k,b.dataset);if(!L)break;const n=L.a.length,ix=L.ix;let to;
+  case 'flup':case 'tmrup':case 'mv':{const k=a==='mv'?b.dataset.mvk:a;if(k==='tcup'&&b.dataset.dir==='to'){await cmtMove(b.dataset.k);break}
+    if(k==='tcup'){const [si,ii,ci]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],nx=tcStep(it,ci,1);if(nx<0)break;[it.comments[ci],it.comments[nx]]=[it.comments[nx],it.comments[ci]];await tiPatch(si+':'+ii);break}
+    if(k==='tiup'&&b.dataset.dir==='to'){await itemMove(+b.dataset.si,+b.dataset.ii,'move');break}const L=mvList(k,b.dataset);if(!L)break;const n=L.a.length,ix=L.ix;let to;
     if(a==='flup'||a==='tmrup')to=ix-1;else if(b.dataset.dir==='1')to=ix+2;else{to=await moveDlg(L.nm(L.a[ix]),L.a.map(L.nm),ix);if(to==null)break}
     if(a==='flup'||a==='tmrup'){if(ix<=0)break;moveIn(L.a,ix,ix-1)}else{if(to<0||to>n||(b.dataset.dir==='1'&&ix>=n-1))break;moveIn(L.a,ix,to)}
     await L.save();break}
@@ -748,6 +748,9 @@ $app.addEventListener('click',async e=>{
   case 'tsize':TSIZE.set(b.dataset.v);await rerender();break;
   case 'keys':showKeys();break;
   case 'tplkeys':showTplKeys();break;
+  case 'shlink':await shLinkGo(b.dataset.k);break;
+  case 'shcmt':await shCmt(b.dataset.k);break;
+  case 'shroom':await shRoomFix(b.dataset.k);break;
   case 'tcins':tcInsToggle(b);break;
   case 'tcinsgo':await tcInsGo(b);break;
   case 'secjump':await saveInsp();S.sec=+b.dataset.ix;window.scrollTo(0,0);await rerender();break;
@@ -841,7 +844,7 @@ $app.addEventListener('click',async e=>{
   case 'edshut':edShutToggle(b.closest('.edsec'));break;
   case 'tplgo':tplGo(b.dataset.to);break;
   case 'edshutall':{const on=b.dataset.v==='1',set=new Set(on?S.tpl.sections.map(x=>x.id):[]);edShutSave(S.tpl,set);document.querySelectorAll('.edsec[data-sid]').forEach(box=>{box.classList.toggle('shut',on);const h=box.querySelector('.edsecno');h.setAttribute('aria-expanded',!on);h.querySelector('.edcar').innerHTML=on?'&#9656; Open':'&#9662; Minimize'});break}
-  case 'tplsave':if(S.tpl.locked){toast('This master is locked');break}S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Template saved');back();break;
+  case 'tplsave':await tplSave();break;
   case 'cmtlib':S.libq='';go('cmtlib');break;
   case 'pinlock':if(await ask('Lock this device? The PIN is needed to open the app again here. Nothing is deleted.','Lock',false)){localSet('pinok','');location.reload()}break;
   case 'liblock':case 'libunlock':{if(a==='libunlock'&&!(await ask('Unlock the comment library so it can be changed?','Unlock',false)))break;S.lib.locked=a==='liblock';await libPut(S.lib);await rerender();toast(S.lib.locked?'Library locked':'Library unlocked');break}
@@ -853,7 +856,7 @@ $app.addEventListener('click',async e=>{
   case 'tclib':{const [si,ii]=b.dataset.k.split(':').map(Number);const n=await libPick(S.tpl.sections[si].items[ii]);if(n){await rerender();toast(`${n} comment${n===1?'':'s'} added. Tap Save template to keep them.`)}break}
   case 'tc2lib':{const L=await libGet();if(L.locked){toast('The comment library is locked. Unlock it in Comment library first.');break}const [si,ii]=b.dataset.k.split(':').map(Number),sec=S.tpl.sections[si],it=sec.items[ii];
     const n=libAdd(L,`${sec.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(L);toast(n?`${n} comment${n===1?'':'s'} saved to the library under "${sec.name}: ${it.name}"`:'They are already in the library');break}
-  case 'tpllock':{if(!(await ask(`Lock "${S.tpl.name}" as a master template? It is saved and can't be changed until you unlock it. You can make working copies to change and use.`,'Lock',false)))break;
+  case 'tpllock':{if(!(await ask(`Lock "${S.tpl.name}" as a master template? It is saved and can't be changed until you unlock it. You can make working copies to change and use.`,'Lock',false)))break;shFlush();
     S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.locked=true;S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);await rerender();toast('Locked as a master');break}
   case 'tplunlock':if(await ask(`Unlock the master "${S.tpl.name}" so it can be changed?`,'Unlock',false)){S.tpl.locked=false;S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);await rerender();toast('Unlocked')}break;
   case 'tplcopy':{const m=S.tpl,c=JSON.parse(JSON.stringify(m));c.id=uid();c.locked=false;c.masterId=m.id;c.updatedAt=Date.now();delete c._u;
@@ -937,6 +940,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
 $app.addEventListener('change',async e=>{const t=e.target;
+  if(S.view==='tpl'&&S.tpl){const d=t.dataset;if(d.tc)shTyped(t);else if(d.tmat||d.tmatn||d.tmrn||d.tmro)shFlush()}
   if(t.dataset.cvtimg!==undefined&&t.files.length&&S.tpl){const f=t.files[0];let blob=f;
     try{const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}

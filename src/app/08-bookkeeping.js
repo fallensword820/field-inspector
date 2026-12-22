@@ -247,7 +247,7 @@ async function bkPayrollCard(y,from,to,ed){const runs=prRuns((await DB.all('expe
    ${ed?'<button class="btn" data-a="o-prun" style="margin-top:6px">+ Record a payday</button>':''}</div>`}
 async function prDlg(run){const ex=run?(await DB.all('expenses')).filter(e=>e.pr&&e.pr.run===run):[],r0=ex[0]?{...ex[0].pr,date:ex[0].date}:{run:'pr-'+uid(),date:today(),emp:'',name:'',gross:'',wh:'',net:'',er:'',owner:false};
   const P=people();return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="width:calc(100vw - 24px);box-sizing:border-box;max-width:440px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${run?'Change payday':'Record a payday'}</b>
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left" autocomplete="off"><b>${run?'Change payday':'Record a payday'}</b>
    <div class="muted">Numbers from your payroll service's report for this payday.</div>
    <div class="grid2"><label class="f">Payday<input type="date" name="d" value="${esc(r0.date)}" required></label><label class="f">Employee<select name="p">${P.map(x=>`<option value="${esc(x.id)}" ${x.id===r0.emp?'selected':''}>${esc(x.name)}</option>`).join('')}<option value="" ${r0.emp?'':'selected'}>Someone else</option></select></label></div>
    <label class="f">Name (if someone else)<input type="text" name="n" value="${esc(r0.emp?'':r0.name||'')}"></label>
@@ -268,7 +268,7 @@ async function prDlg(run){const ex=run?(await DB.all('expenses')).filter(e=>e.pr
     toast('Payday saved');res('ok')}})}
 /* Contractor card */
 function contDlg(c0){return new Promise(res=>{const c=c0?{...c0}:{id:'ct-'+uid(),name:'',biz:'',addr:'',email:'',phone:'',w9:false,w9At:'',tinType:'',tin4:'',note:''},o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${c0?'Change contractor':'Add a contractor'}</b>
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left" autocomplete="off"><b>${c0?'Change contractor':'Add a contractor'}</b>
    <div class="muted">Someone you pay for work who is not an employee, like a radon or termite tech or a helper.</div>
    <label class="f">Name<input type="text" name="name" value="${esc(c.name)}" required></label><label class="f">Business name (optional)<input type="text" name="biz" value="${esc(c.biz||'')}"></label>
    <label class="f">Mailing address (for the 1099)<textarea name="addr" rows="2">${esc(c.addr||'')}</textarea></label>
@@ -338,7 +338,7 @@ async function incRows(A,from,to){if(A&&(A.insp||anFilt(A)))return [];
   return (await DB.all('expenses')).filter(e=>isInc(e)&&e.date&&e.date>=from&&e.date<=to).map(e=>({...e,amt:r2(e.amt),line:e.line==='6'?'6':'1'})).sort((a,b)=>b.date.localeCompare(a.date))}
 /* Add or change other income */
 function incDlg(e0){return new Promise(res=>{const e=e0?{...e0}:{id:'inc-'+uid(),kind:'inc',date:today(),amt:'',line:'1',vendor:'',note:''},o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${e0?'Change income':'Add income not from a job'}</b>
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left" autocomplete="off"><b>${e0?'Change income':'Add income not from a job'}</b>
    <div class="muted">Money the business earned outside your inspection jobs, like consulting, teaching a class, work for another inspector or a referral fee paid to you. Payments on jobs are already counted, so don't add them here.</div>
    <div class="grid2"><label class="f">Amount ($)<input type="number" inputmode="decimal" step="0.01" name="a" value="${has(e.amt)?esc(e.amt):''}" required></label><label class="f">Date received<input type="date" name="d" value="${esc(e.date)}" required></label></div>
    <label class="f">Who paid you<input type="text" name="v" value="${esc(e.vendor||'')}" placeholder="ABC Realty"></label>
@@ -448,7 +448,7 @@ const STHELP={bank:'On your bank\'s website, open the account, pick Download or 
   card:'On the card\'s website, open Statements or Activity, pick Download, choose the dates, and pick CSV or Quicken (.QFX or .OFX).',
   amazon:'Amazon: Account and Lists, Your Account, Request your data, then Your Orders. Amazon emails a link; use the file named Retail.OrderHistory ... .csv. Amazon Business: Business Analytics, Orders report, download as CSV.'};
 function stPick(){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const L=JSON.parse(localGet('stlast')||'{}');
-  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:460px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>Import a statement</b>
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:460px;text-align:left" autocomplete="off"><b>Import a statement</b>
    <div class="muted">You'll see every line before anything is added, and you pick what each one is.</div>
    <label class="f">What is it?<select name="t">${[['bank','Bank account (checking or savings)'],['card','Credit card'],['amazon','Amazon order history']].map(([k,l])=>`<option value="${k}" ${L.t===k?'selected':''}>${l}</option>`).join('')}</select></label>
    <label class="f" id="stacct">Account name (shows on each line)<input type="text" name="a" value="${esc(L.a||'')}" placeholder="Chase business card"></label>
@@ -475,13 +475,13 @@ function stPick(){return new Promise(res=>{const o=document.createElement('div')
 function stReview(R,X){return new Promise(res=>{stBuild(R,X);const o=document.createElement('div');o.className='overlay';o.style.alignItems='center';let show='all';
   const OPTS=`<option value="skip">Skip (personal, transfer or already counted)</option><optgroup label="Business expense">${EXPCAT.filter(c=>c[0]!=='mile').map(c=>`<option value="x:${c[0]}">${esc(c[1])}</option>`).join('')}</optgroup><optgroup label="Income not from a job">${Object.entries(INCLN).map(([k,l])=>`<option value="i:${k}">${esc(l)}</option>`).join('')}</optgroup>`;
   const colSel=(k,l)=>`<label class="f">${l}<select data-col="${k}"><option value="-1">(none)</option>${(R.hdr||[]).map((h,i)=>`<option value="${i}" ${R.map[k]===i?'selected':''}>${esc(h||'Column '+(i+1))}</option>`).join('')}</select></label>`;
-  o.innerHTML=`<div class="dialog stdlg" role="dialog" aria-modal="true" style="max-width:760px;text-align:left;height:94vh;max-height:94vh;padding:14px;gap:8px">
+  o.innerHTML=`<div class="dialog stdlg" role="dialog" aria-modal="true" style="max-width:760px;text-align:left;height:calc(94*var(--vh));padding:14px;gap:8px">
    <div><b>${esc(R.file)}</b> <span class="muted">· ${esc(R.acct)}</span><div class="muted" id="stsum"></div></div>
    <details><summary class="muted" style="cursor:pointer">Dates or amounts look wrong? Tap here</summary>${R.ofx?'':`<div class="grid2">${colSel('date','Date')}${colSel('desc','Description')}${colSel('amt','Amount')}${colSel('memo','Extra detail')}${R.map.amz?'':colSel('out','Money out (if separate)')+colSel('inn','Money in (if separate)')}</div>`}
    <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:6px"><input type="checkbox" data-flip style="width:auto;flex:none" ${R.flip?'checked':''}><span>Money in and out are backwards (flip them)</span></label></details>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="f">Show<select data-show>${[['all','Every line'],['need','Needs a look'],['add','Will be added'],['skip','Skipped']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
     <label class="f">Set every line shown to<select data-bulk><option value="">Choose…</option>${OPTS}</select></label></div>
-   <div class="list stlist" style="flex:1;overflow:auto;margin:0"></div>
+   <div class="list stlist" style="flex:1;min-height:120px;overflow:auto;margin:0"></div>
    <div class="row"><button type="button" class="btn grow" data-x="no">Cancel</button><button type="button" class="btn grow primary" data-x="ok">Add</button></div></div>`;
   document.body.appendChild(o);const L=o.querySelector('.stlist'),cnt=()=>{const a=R.rows.filter(r=>r.v!=='skip'),ex=a.filter(r=>r.v.startsWith('x:')),inc=a.filter(r=>r.v.startsWith('i:')),nd=R.rows.filter(r=>r.need&&r.v===r.g).length;
     const d=R.rows.length?`${fmtDate(R.rows[0].date)} to ${fmtDate(R.rows[R.rows.length-1].date)}`:'';
@@ -540,13 +540,13 @@ function expOcc(e,from,to){if(!e.rep)return e.date>=from&&e.date<=to?[e.date]:[]
 const dayBefore=d=>{const x=parseYmd(d);x.setDate(x.getDate()-1);return ymd(x)};
 async function rcptAddFiles(files){const out=[];for(const f of files){if(!/^image\//.test(f.type))continue;const b=await shrinkImage(f,1600,0.72);
   const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});out.push({id:'rc-'+uid(),d,at:Date.now()})}return out}
-function rcptView(src){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="dialog" style="max-width:92vw;padding:8px"><img src="${src}" alt="Receipt" style="max-width:100%;max-height:80vh;display:block;margin:auto"><div class="row"><button class="btn grow" data-x>Close</button></div></div>`;
+function rcptView(src){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="dialog" style="max-width:92%;padding:8px"><img src="${src}" alt="Receipt" style="max-width:100%;max-height:calc(80*var(--vh));display:block;margin:auto"><div class="row"><button class="btn grow" data-x>Close</button></div></div>`;
   o.addEventListener('click',ev=>{if(ev.target===o||ev.target.closest('[data-x]'))o.remove()});document.body.appendChild(o)}
 /* Add or change an expense in a pop-up. kind 'mile' opens it as a miles entry. */
 function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{id:'exp-'+uid(),date:today(),cat:kind==='mile'?'mile':(localGet('expcat')||'supplies'),amt:'',miles:'',vendor:'',note:'',insp:localGet('myinsp')||'',rep:'',repUntil:'',rcpt:[],oopBy:kind==='oop'?((mePerson()||{}).id||''):''};
   const rb0=e0?(e0.rep?(e0.reimbBy||{})[occ||e0.date]:e0.reimb)||null:null,allR=x=>[...(x.rcpt||[]),...Object.values(x.rcptBy||{}).flat()],k0=e0&&e0.rep?(occ||e0.date):'',have=[];for(const id of (e0&&e0.rep?(e.rcptBy||{})[k0]:e.rcpt)||[]){const r=await DB.get('receipts',id);if(r)have.push(r)}const added=[],dropped=new Set();
   const o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${e0?'Change expense':kind==='mile'?'Log business miles':kind==='oop'?'Paid with your own money':kind==='snap'?'Add an expense from a receipt':'Add an expense'}</b>${kind==='oop'&&!e0?'<div class="muted">For something bought for the business with personal money. It shows as owed until the business pays it back.</div>':''}
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left" autocomplete="off"><b>${e0?'Change expense':kind==='mile'?'Log business miles':kind==='oop'?'Paid with your own money':kind==='snap'?'Add an expense from a receipt':'Add an expense'}</b>${kind==='oop'&&!e0?'<div class="muted">For something bought for the business with personal money. It shows as owed until the business pays it back.</div>':''}
    <label class="f">Category<select name="cat">${EXPCAT.filter(c=>catOK(c[0],e.cat)).map(c=>`<option value="${c[0]}" ${e.cat===c[0]?'selected':''}>${esc(c[1])}</option>`).join('')}</select></label>
    <div class="muted" id="xline"></div>
    <div id="xcont"><div class="grid2"><label class="f">Contractor (for the 1099)<select name="cont"><option value="">Not a contractor</option>${(bkOf().contractors||[]).map(c=>`<option value="${esc(c.id)}" ${e.cont===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>

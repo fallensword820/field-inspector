@@ -440,7 +440,8 @@ function cRow(it,c){const k=c&&c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?
 const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
 const hasChoice=t=>/\[[^\[\]|]+(?:\|[^\[\]|]+)+\]/.test(t||'');
 const roomWord=s=>{const r=String((s&&s.name)||'room').replace(/^Unit \w+ - /,'').toLowerCase();return s&&s.unit?`Unit ${s.unit} ${r}`:r};
-const fillRoom=(t,s)=>String(t||'').replace(/\{room\}/g,roomWord(s));
+/* The room's name, with a capital at the start of a sentence */
+const fillRoom=(t,s)=>String(t||'').replace(/(^\s*|[.!?]\s+)?\{room\}/g,(m,a)=>{const r=roomWord(s);return a===undefined?r:a+r.charAt(0).toUpperCase()+r.slice(1)});
 const cmtShow=t=>String(t||'').replace(FILL_RE,(m,g)=>'['+g.split('|').join(' / ')+']').replace(/\{room\}/g,'[room]');
 function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolve(t);return new Promise(res=>{
   const groups=[];t.replace(FILL_RE,(m,g)=>{groups.push(g.split('|'));return m});const pick=groups.map(()=>null);
@@ -455,7 +456,7 @@ function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolv
   document.body.appendChild(o)})}
 const defPick=ti=>{const seen=new Set();return (ti.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t)return false;const r=cRow(ti,c);if(seen.has(r))return false;seen.add(r);return true}).map(c=>({id:uid(),text:c.t,...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}))};
 const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||(row!==undefined&&cRow(it,p)!==row))};
-const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
+const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),...(ti.share?{share:ti.share,...(ti.scx?{scx:[...ti.scx]}:{})}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
   for(const it of ns.items)for(const p of it.picked||[])if(/\{room\}/.test(p.text)){p.src=p.text;p.text=fillRoom(p.text,ns)}return ns};
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
@@ -533,7 +534,7 @@ const matsOf=it=>it.mats||MATS[itemBase(it)]||MATS[it.name]||[];
 /* Extra material/type rows per item (Jacob 2026-12-11, e.g. Main Panel: Amperage, Main wire, Branch wire). Template item: mrows [{id,name,opts}].
    Inspection item: msel {rowId:[values]}. Comments can sit under one material option: c.mg = 'm|Value' (main row) or rowId+'|Value'. */
 const mrowsOf=it=>it.mrows||[];
-const cpRows=r=>r?r.map(x=>({id:x.id,name:x.name,opts:[...(x.opts||[])]})):undefined;
+const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
 /* Jacob 2026-12-15: a blank first-row name stays blank (no "Material / type" label on screen or in the report). matLbl is only for Edit template wording. */
 const matName=it=>(it.matName||'').trim();
 const matLbl=it=>matName(it)||'Type';
