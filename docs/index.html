@@ -131,6 +131,9 @@ textarea{min-height:70px;resize:vertical}
 .chips>*{flex-shrink:0}
 .cmts>summary.cmtsum{list-style:none;display:flex;gap:10px;align-items:stretch;padding:0;margin:4px 0 6px;color:inherit;font-size:inherit}.cmtsum::-webkit-details-marker{display:none}
 .cmtbtn{flex:none;display:flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:10px;padding:12px 16px;font-weight:700;font-size:17px}.cmts[open] .car{display:inline-block;transform:rotate(180deg)}
+.cmthead{flex:none;display:flex;gap:10px;align-items:stretch;max-width:100%}.cmthead .cmtbtn{flex:0 1 auto;min-width:0}.cmthead .cgpk{white-space:nowrap;flex:none}
+@media (max-width:640px){.cmts.cg .cmthead .cmtbtn{padding:10px;gap:6px}.cmthead{gap:8px}}
+.cmtplus{flex:none;width:48px;min-height:44px;padding:0;font:700 26px/1 system-ui,sans-serif;border:2px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:10px;cursor:pointer}
 .isrch{flex:1;min-width:0;font-size:15px;margin:0}
 .cmts.cg:not([open]) .isrch{display:none}.cmts.cg>summary.cmtsum{margin:2px 0 4px}.cmts.cg .cmtbtn{font-size:16px;padding:10px 14px;min-height:44px}.qmk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-right:5px;border-radius:999px;background:#f9c513;color:#3a2a00;font:800 14px/1 system-ui,sans-serif;box-shadow:0 0 0 1.5px #fff;vertical-align:middle}
 .cgpk{background:#1e8e3e;color:#fff;border-radius:999px;padding:2px 9px;font-size:14px;font-weight:700;box-shadow:0 0 0 1.5px #fff}
@@ -467,11 +470,11 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 @media (max-width:480px){.calmodes{gap:6px}.calmodes .seg{flex:1 1 auto;flex-wrap:nowrap;gap:4px}.calmodes .seg button{flex:1 1 auto;padding:7px 3px;white-space:nowrap}.calmodes .calcx{flex:none;gap:5px;font-size:13px;line-height:1.15}.calmodes .calcx span{width:min-content}}
 .callegend{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11.5px;color:var(--ink-2);margin:2px 0 6px;line-height:1.3}.callegend .clk{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.callegend .lgsw{display:inline-block;box-sizing:border-box;width:18px;height:12px;border-radius:3px;flex:0 0 auto}
 .evb{font-size:10.5px;line-height:1.3;border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.evb.cx{text-decoration:line-through}.evb.hold,.tg .tev.hold{background:var(--surface)!important;color:var(--ink)!important;border:2px dashed var(--ic);text-shadow:none}.evb.hold{padding:0 2px}.evb.work,.tg .tev.work{background:color-mix(in srgb,var(--ic) 14%,var(--surface))!important;color:var(--ink)!important;border:1px solid var(--ic);border-left:4px solid var(--ic);text-shadow:none}.jobli.hold{border-style:dashed}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
+.evb.cx{text-decoration:line-through}.evb.hold,.tg .tev.hold{background:var(--surface)!important;color:var(--ink)!important;border:2px dashed var(--ic);text-shadow:none}.evb.hold{padding:0 2px}.evb.work,.tg .tev.work{background:linear-gradient(to right,color-mix(in srgb,var(--ic) 14%,var(--surface)) 50%,color-mix(in srgb,var(--ic2,var(--ic)) 14%,var(--surface)) 50%)!important;color:var(--ink)!important;border:1px solid var(--ic);border-left:4px solid var(--ic);text-shadow:none}.evb.work.two,.tg .tev.work.two{border-right:4px solid var(--ic2)}.jobli.hold{border-style:dashed}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
 .banner.tight{background:var(--warn-bg);color:var(--ink)}
 .jobli.cx{background:color-mix(in srgb,#a7b0ba 28%,var(--surface))}.jobli.cx .t{text-decoration:line-through}
 .wday{display:flex;flex-direction:column;gap:6px}.wdh{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;padding:6px 2px 0}.wday.today .wdh{color:var(--accent)}
-.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}.ichip.faded{opacity:.45}.ichip .lastn{margin-left:-6px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}.ichip.faded{opacity:.45}.wkwho .ichip{font-weight:500}.wkwho .ichip.on{font-weight:800}.wkwho .ichip.faded{opacity:.5}.ichip .lastn{margin-left:-6px}
 .offchip{font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px;border:1px dashed var(--line);background:var(--surface);color:var(--ink-2);border-radius:9px;padding:5px 9px;min-height:32px;cursor:pointer;margin-left:4px}.offchip b{font-size:11px;line-height:1;padding:4px 6px;border-radius:6px;background:var(--na-bg);color:var(--ink-2)}.offchip.on{border:2px solid #19803a;color:var(--ink)}.offchip.on b{background:#19803a;color:#fff}
 @media (max-width:480px){.ichip .lastn{display:none}}
 @media (any-pointer:coarse){.offchip{min-height:44px;font-size:14px}}
@@ -495,7 +498,10 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
  .secnavb .grow{min-width:0;overflow-wrap:anywhere}
  .secnavb.on{background:color-mix(in srgb,var(--sc) 14%,var(--surface));border-color:var(--sc);box-shadow:0 0 0 2px var(--sc) inset}
  .secnavb:hover{border-color:var(--sc)}
+ .tplnav{gap:4px}.tplnav .secnavb{min-height:38px;padding:4px 7px}.tplnav .secnavb.plain{--sc:var(--accent)}
 }
+/* Edit template: sections in one full-width column on every screen, report preview below them (Jacob 2026-12-22) */
+.dzgrid.tplgrid{display:flex;align-items:stretch}.tplgrid .dzprev{position:static;width:100%;max-width:860px;margin:14px auto 0}
 .undobar{display:flex;gap:14px;align-items:center;padding:8px 8px 8px 16px}
 .undobar button{font:inherit;font-weight:700;background:transparent;color:var(--accent-ink,#fff);border:2px solid currentColor;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;color:inherit}
 /* Touch screens (phone, Surface): every tap target at least 44 px (Jacob 2026-12-16). Small photo-corner buttons keep their
@@ -2093,7 +2099,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.740","t":1797954356249};
+const APP_BUILD={"v":"1.753","t":1797957830090};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2323,17 +2329,22 @@ const cmtChip=it=>([c,ci])=>{const ld=folLead(it.comments,c);if(ld&&!(pkOn(it,c)
   return cmtChip0(it)([c,ci])+(f.length?`<div class="folgrp" role="group" aria-label="Follow-on comments">${f.map(x=>cmtChip0(it,1)(x)).join('')}</div>`:'')};
 
 const cmtDefSel=(it,row,rname)=>`<label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default ${rname?esc(rname.toLowerCase())+' ':''}comment<select data-defc="${it.id}"${row!==undefined?` data-defr="${esc(row)}"`:''} style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(rname||it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>row!==undefined&&cRow(it,c)!==row?'':`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label>`;
+/* Quick + between a Comments button and its search box (Jacob 2026-12-22): type your own comment without scrolling to "+ Add comment".
+   row = the item row the comment goes under ('' = none), so it prints with that row. */
+const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="addcmt" data-item="${it.id}" data-row="${esc(row)}" title="Type your own comment" aria-label="Type your own comment: ${esc(label)}">+</button>`;
+/* Typed comments (not in the item's list) count on the button of the row they were typed under */
+const typedN=(it,row)=>{const L=(it.comments||[]).map(cm);return (it.picked||[]).filter(p=>!L.some(c=>c.t===p.text||c.t===p.src)&&(row===undefined||cRow(it,p)===row)).length};
 function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
-  const pk=it.comments.map(cm).filter(c=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t)).length;
-  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>
+  const pk=it.comments.map(cm).filter(c=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t)).length+typedN(it);
+  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>
       ${cmtDefSel(it)}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
 function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);
-  const box=(det,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length;
-    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${last}</details>`};
+  const box=(det,row,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${last}</details>`};
   const blocks=[];
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const by=new Map();for(const x of L){if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
@@ -2344,7 +2355,7 @@ function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=c
     blocks.push({id:R.id,R,L,body,label:R.n?R.n+' comments':'Comments'})}
   const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
   const lastIx=blocks.map(b=>!!b.L).lastIndexOf(true);
-  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.label,b.L,b.body,cmtDefSel(it,b.id,b.id?b.R.n:'')):'';
+  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body,cmtDefSel(it,b.id,b.id?b.R.n:'')):'';
     if(b.id==='m')out.m=h;else if(b.id)out.rows+=((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h;else out.gen=h});
   return out}
 function mrowChips(it){return mrowsOf(it).filter(r=>(r.opts||[]).length).map(r=>mrowLine(it,r)).join('')}
@@ -3042,7 +3053,7 @@ async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(
     h+=await sectionHTML(sample,D)}
   return `<div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${h}</div>`}
 let tplPrevTimer=null;
-/* The preview is only rebuilt while it is on screen (PC side panel). On a phone it sits below the editor, so it is rebuilt when scrolled to, not after every tap. */
+/* The preview is only rebuilt while it is on screen . It sits below the sections, so it is rebuilt when scrolled to, not after every tap. */
 let tplPrevIO=null,tplPrevDirty=false;
 function tplPreviewSoon(){clearTimeout(tplPrevTimer);tplPrevTimer=setTimeout(async()=>{const el=document.getElementById('tplprevbody');if(!el||S.view!=='tpl'||!S.tpl)return;const r=el.getBoundingClientRect();
   if(r.bottom<0||r.top>innerHeight||!r.width){tplPrevDirty=true;if(!tplPrevIO||tplPrevIO.el!==el){if(tplPrevIO)tplPrevIO.disconnect();tplPrevIO=new IntersectionObserver(es=>{if(tplPrevDirty&&es.some(e=>e.isIntersecting)){tplPrevDirty=false;tplPreviewSoon()}});tplPrevIO.el=el;tplPrevIO.observe(el)}return}
@@ -3093,9 +3104,29 @@ async function tiPatch(...keys){if(S.view!=='tpl'||!S.tpl)return rerender();cons
     it.comments=(it.comments||[]).map(cm);const tp=document.createElement('template');tp.innerHTML=tiHTML(s,si,it,ii);const nu=tp.content.firstElementChild;old.replaceWith(nu);addMoveBtns(nu);roleHide(nu);
     const sum=nu.closest('.edsec')&&nu.closest('.edsec').querySelector('.edsum');if(sum){const nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);sum.innerHTML=` &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}`}}
   tplPreviewSoon()}
+/* Quick links on the left of Edit template (big screens only, Jacob 2026-12-22). All sections stay in one column; a link scrolls to its section and the section on screen is marked. */
+function tplNavHTML(t){const b=(to,cls,inner,st='')=>`<button type="button" class="secnavb${cls}" data-a="tplgo" data-to="${to}"${st}>${inner}</button>`;
+  return `<aside class="secnav tplnav" aria-label="Quick links">${b('top',' plain','<span class="grow">Template settings</span>')}
+   ${t.sections.map((s,si)=>b(esc(s.id),'',`<span class="secnum">${si+1}</span><span class="grow">${esc(s.name)||'(no name)'}</span>`,` style="--sc:${edCol(si)}"`)).join('')}
+   ${b('prev',' plain','<span class="grow">Report preview</span>')}</aside>`}
+const tplTopY=()=>{const h=$app.querySelector('.top');return (h?h.getBoundingClientRect().bottom:0)+10};
+const tplSecEl=id=>$app.querySelector(`.edsec[data-sid="${CSS.escape(id)}"]`);
+function tplGo(to){if(to==='top'){scrollTo(0,0);return tplNavSync()}
+  const el=to==='prev'?document.getElementById('tplprev'):tplSecEl(to);if(!el)return;
+  for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
+  if(el.classList.contains('shut'))edShutToggle(el);
+  for(let k=0;k<2;k++)scrollBy(0,el.getBoundingClientRect().top-tplTopY());
+  S.tplAt=to;tplNavSync()}
+/* A section near the end of the page may not reach the top of the screen, so the link just tapped stays marked until the next scroll */
+function tplNavSync(){const nav=$app.querySelector('.tplnav');if(!nav||!nav.offsetWidth)return;let at=S.tplAt;S.tplAt=null;S.tplAtY=at?scrollY:S.tplAtY;
+  if(!at){at='top';const y=tplTopY()+60;for(const el of [...$app.querySelectorAll('.edsec[data-sid]'),document.getElementById('tplprev')]){if(!el||el.closest('details:not([open])'))continue;if(el.getBoundingClientRect().top>y)break;at=el.dataset.sid||'prev'}}
+  for(const b of nav.children){const on=b.dataset.to===at;if(on===b.classList.contains('on'))continue;b.classList.toggle('on',on);if(on){b.setAttribute('aria-current','true');
+    const r=b.getBoundingClientRect(),n=nav.getBoundingClientRect();if(r.top<n.top)nav.scrollTop+=r.top-n.top-8;else if(r.bottom>n.bottom)nav.scrollTop+=r.bottom-n.bottom+8}else b.removeAttribute('aria-current')}}
+let tplNavRaf=0;addEventListener('scroll',()=>{if(S.view!=='tpl'||tplNavRaf)return;tplNavRaf=requestAnimationFrame(()=>{tplNavRaf=0;if(S.view==='tpl'&&scrollY!==S.tplAtY){S.tplAtY=null;tplNavSync()}})},{passive:true});
+function edShutToggle(box){const set=edShut(S.tpl),id=box.dataset.sid;set.has(id)?set.delete(id):set.add(id);edShutSave(S.tpl,set);const sh=set.has(id),h=box.querySelector('.edsecno');box.classList.toggle('shut',sh);h.setAttribute('aria-expanded',!sh);h.querySelector('.edcar').innerHTML=sh?'&#9656; Open':'&#9662; Minimize'}
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
-  return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px">${byLine(t)}<div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
+  return topbar('Edit template',t.name,'back',`<button class="iconbtn" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<div class="wide2 tplw">${tplNavHTML(t)}<main id="tplmain">${byLine(t)}<div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
   ${t.locked?`<div class="card"><div class="banner" style="margin:0"><b>&#128274; Locked master template.</b> It can't be changed, so it stays a clean master. Make a working copy to change and use, or unlock it to change the master.</div>
    <div class="row" style="margin-top:8px"><button class="btn primary grow" data-a="tplcopy">Make a working copy</button><button class="btn grow" data-a="tplunlock">Unlock</button></div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="exword">Example Word</button><button class="btn small grow" data-a="expdf">Example PDF</button><button class="btn small grow" data-a="tsttpl">&#9654; Test inspection</button></div></div>`
@@ -3117,7 +3148,7 @@ function vTplEditSync(){
    <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Labels</div>
    <div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
    ${alCount(t)&&!t.locked?`<button class="btn small" data-a="autolbl">Fill in missing labels (${alCount(t)} comment${alCount(t)===1?'':'s'} without one)</button>`:''}
-   ${lblRowsHTML()}<div class="muted">These labels are the same in every template. Changes here save right away and show everywhere, also in Report settings.</div></div></div></details>
+   ${lblRowsHTML()}<div class="muted">These labels are the same in every template. Changes here save right away and show everywhere, also in Report settings.</div></div></details></fieldset>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">Select words, then pick a font, a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
    <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
@@ -3166,8 +3197,8 @@ function vTplEditSync(){
   ${npHasTags(t.sections)?'</details>':''}
   <button class="btn block" data-a="tsadd">+ Add section</button>
   <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div>
-  ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</fieldset></div>
-  <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100vh - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main>`;
+  ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</div>
+  <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100vh - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main></div>`;
 }
 async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
   const SL=REP.sumLbl||{},sumRow=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600;min-width:min-content;overflow-wrap:break-word">${esc(name).replace(/\//g,'/<wbr>')}</span><div class="seg" style="display:flex;flex-direction:row;min-width:220px"><button type="button" class="${SL[k]!==false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="1" style="flex:1">Checked</button><button type="button" class="${SL[k]===false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="0" style="flex:1">Unchecked</button></div></div>`;
@@ -4318,7 +4349,7 @@ async function vSched(){const P=calPickOn(),C=calInit();
   if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});hasT=t.slice(0,7)===ymd(first).slice(0,7);
     let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
       cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===(P?P.date:C.day)?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
-       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}">Off ${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work':''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isWork(j)?esc(j.what||'Work'):isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
+       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}">Off ${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work'+(jIns(j).length>1?' two':''):''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}${isWork(j)&&jIns(j).length>1?`;--ic2:${inspColor(jIns(j)[1])}`:''}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isWork(j)?esc(j.what||'Work'):isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
      <h2 id="daylist">${esc(longDay(C.day))}</h2>${tightBanner(dl)}<div class="list">${dl.map(j=>jobLi(j)).join('')||none}</div>`}
@@ -4339,7 +4370,7 @@ async function vSched(){const P=calPickOn(),C=calInit();
         const wt=isWork(j)?(wk?`<b>${esc(tShort(j.start))}</b>${esc(j.what||'Work')}`:`<b>${esc(tShort(j.start))} ${esc(workName(j))}</b>${[ins&&ins.name,+j.rtMiles>0?j.rtMiles+' mi':''].filter(Boolean).map(esc).join(' · ')}${workNoMi(j)?'<i>Add miles</i>':''}`):'';
         const short=(+j.dur||180)<=45,line=wt?(short?`<b>${esc(tShort(j.start))} ${esc(wk?j.what||'Work':workName(j))}</b>`:wt):short?`<b>${esc(tShort(j.start))} ${isPick(j)?'Pickup':''}${!wk?' · '+esc(j.address||''):''}</b>`:txt;
         const top=(a-h0*60)/60*PX+1,over=a+(+j.dur||180)>24*60,ht=Math.max(22,Math.min((+j.dur||180)/60*PX-2,H-top-1));
-        return `<button data-a="${isWork(j)?'o-work':'o-job'}" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isWork(j)?workName(j)+' ':isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work':''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${j.visit?'<b>VISIT</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}${P&&P.date===k?`<div class="tghost${/* beside a job it overlaps, so both can be read */js.some(j=>mins(j.start)<mins(P.start)+P.dur&&mins(P.start)<mins(j.start)+(+j.dur||180))?' half':''}" style="top:${(mins(P.start)-h0*60)/60*PX}px;height:${Math.max(24,Math.min(P.dur/60*PX,H-(mins(P.start)-h0*60)/60*PX))}px"><b>${esc(tShort(P.start))}${wk?'':' '+esc(S.job.address||'This job')}</b></div>`:''}</div>`}
+        return `<button data-a="${isWork(j)?'o-work':'o-job'}" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isWork(j)?workName(j)+' ':isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}${isWork(j)&&jIns(j).length>1?`;--ic2:${inspColor(jIns(j)[1])}`:''}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work'+(jIns(j).length>1?' two':''):''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${j.visit?'<b>VISIT</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}${P&&P.date===k?`<div class="tghost${/* beside a job it overlaps, so both can be read */js.some(j=>mins(j.start)<mins(P.start)+P.dur&&mins(P.start)<mins(j.start)+(+j.dur||180))?' half':''}" style="top:${(mins(P.start)-h0*60)/60*PX}px;height:${Math.max(24,Math.min(P.dur/60*PX,H-(mins(P.start)-h0*60)/60*PX))}px"><b>${esc(tShort(P.start))}${wk?'':' '+esc(S.job.address||'This job')}</b></div>`:''}</div>`}
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
     body=`<div class="tg tgs${wk?' w7':''}"><div class="tghr" style="width:${wk?32:38}px"><div class="tgh0"></div><div>${hrs}</div></div><div class="tgvp"><div class="tgstrip" style="grid-template-columns:repeat(${sdays.length},minmax(0,1fr))">${sdays.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}"${days.includes(k)?'':' tabindex="-1"'}>${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}${cols}</div></div></div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">${P?`Tap an hour to pick it. ${one?'':'Tap a day at the top to keep the same time on that day. '}`:`Tap an empty hour to book it. Tap a job to open it. ${one?'':'Tap a day to see its list. '}`}${one?'Slide left or right for the next or previous day.':'Slide to move a day at a time, or flick to move further.'}</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));const nw=dl.filter(isWork).length,nj=dl.length-nw;return `<h2 id="daylist">${nj||!nw?`${nj} job${nj===1?'':'s'}`:''}${nj&&nw?', ':''}${nw?`${nw} work appointment${nw===1?'':'s'}`:''}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||none}</div>`})():''}`}
   const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(noIns?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
@@ -5291,8 +5322,8 @@ async function expRows(A,from,to,all){const rows=[];
     const mi=r2(+j.miles*2),rate=mileRate(j.date),amount=r2(mi*rate),pd=isSCorp()&&!bkOf().mileReimb,dr=jDrivers(j);
     for(const who of dr.length?dr:[''])if(!A.insp||who===A.insp)rows.push({id:'job:'+j.id+(who&&who!==dr[0]?':'+who:''),jobId:j.id,auto:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:addrOf(j),note:'Drive to inspection and back'+((j.services||[]).length?' ('+j.services.map(x=>x.name).filter(Boolean).join(', ')+')':''),insp:who})}}
   /* Work appointments with miles count from their day on, by the same pay-back rule as driving to jobs */
-  {const tod=today(),pd=isSCorp()&&!bkOf().mileReimb;for(const j of all||await DB.all('jobs')){if(!isWork(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!(+j.rtMiles>0)||(A.insp&&!jIns(j).includes(A.insp)))continue;
-    const mi=r2(j.rtMiles),rate=mileRate(j.date),amount=r2(mi*rate);rows.push({id:'job:'+j.id,jobId:j.id,auto:true,work:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:[j.place,addrOf(j)].filter(Boolean).join(', '),note:[j.what,j.notes].filter(Boolean).join(': '),insp:jIns(j)[0]||''})}}
+  {const tod=today(),pd=isSCorp()&&!bkOf().mileReimb;for(const j of all||await DB.all('jobs')){if(!isWork(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!(+j.rtMiles>0))continue;
+    const mi=r2(j.rtMiles),rate=mileRate(j.date),amount=r2(mi*rate),dr=jDrivers(j);for(const who of dr.length?dr:[''])if(!A.insp||who===A.insp)rows.push({id:'job:'+j.id+(who&&who!==dr[0]?':'+who:''),jobId:j.id,auto:true,work:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:[j.place,addrOf(j)].filter(Boolean).join(', '),note:[j.what,j.notes].filter(Boolean).join(': '),insp:who})}}
   return rows.sort((a,b)=>b.date.localeCompare(a.date)||(a.auto?1:0)-(b.auto?1:0))}
 /* Income in the dates. Cash basis: money counts on the day it was paid (each invoice's payment date). Accrual: the job's price on the job's date. */
 function payEvents(j){if(j.status==='cancelled'&&!jobPaid(j))return [];return rcptIds(j).flatMap(bid=>{const tot=billTotal(j,bid),tx=billTax(j,bid);return payList(j,bid).map(x=>{const amt=x.kind==='refund'?-x.amt:x.amt;return {bid,amt,tax:tot>0&&tx?r2(amt*tx/tot):0,date:x.date||j.date,method:x.method||''}})})}
@@ -5959,9 +5990,9 @@ async function vExpenses(){const {A,from,to,list,q,all}=await anList(),ex0=await
    <label class="f">Show<select data-an="oop">${[['','All expenses'],['any','Paid out of pocket'],['owed','Out of pocket, still owed'],['back','Out of pocket, paid back']].map(([k,l])=>`<option value="${k}" ${(A.oop||'')===k?'selected':''}>${l}</option>`).join('')}</select></label>
    <div class="kpis">${(()=>{const mi=ex.filter(e=>e.cat==='mile');return `<div class="kpi"><div class="l">Total deductible</div><div class="v">${money(Math.round(tot))}</div><div class="s">${ex.length} item${ex.length===1?'':'s'}</div></div><div class="kpi"><div class="l">Business miles</div><div class="v">${r2(mi.reduce((t,e)=>t+(+e.miles||0),0)).toLocaleString()}</div><div class="s">${money(Math.round(mi.reduce((t,e)=>t+e.amount,0)))}</div></div>`})()}</div>
    ${[...byMon.entries()].map(([k,l])=>`<h2>${esc(mName(k))} <span class="muted" style="font-weight:400">${money(r2(l.reduce((t,e)=>t+e.ded,0)))}</span></h2><div class="list">${l.filter(e=>!e.auto).map(li).join('')}${(()=>{const jl=l.filter(e=>e.auto);if(!jl.length)return '';const k2=jl.reduce((t,e)=>t+e.miles,0);
-     return `<details class="exjobs" data-det="exj-${k}" ${OPEN.has('exj-'+k)?'open':''}><summary class="li"><span class="grow"><b>Driving to ${(()=>{const w=jl.filter(e=>e.work).length,n=new Set(jl.filter(e=>!e.work).map(e=>e.jobId)).size;return [n?`${n} job${n===1?'':'s'}`:'',w?`${w} work appointment${w===1?'':'s'}`:''].filter(Boolean).join(' and ')})()}</b><br><span class="muted">${r2(k2).toLocaleString()} mi round trip · tap to see each one</span></span><span class="price">${money(r2(jl.reduce((t,e)=>t+e.amount,0)))}</span></summary><div class="list">${jl.map(li).join('')}</div></details>`})()}</div>`).join('')||'<div class="empty">No expenses in these dates. Tap + Add expense.</div>'}
+     return `<details class="exjobs" data-det="exj-${k}" ${OPEN.has('exj-'+k)?'open':''}><summary class="li"><span class="grow"><b>Driving to ${(()=>{const w=new Set(jl.filter(e=>e.work).map(e=>e.jobId)).size,n=new Set(jl.filter(e=>!e.work).map(e=>e.jobId)).size;return [n?`${n} job${n===1?'':'s'}`:'',w?`${w} work appointment${w===1?'':'s'}`:''].filter(Boolean).join(' and ')})()}</b><br><span class="muted">${r2(k2).toLocaleString()} mi round trip · tap to see each one</span></span><span class="price">${money(r2(jl.reduce((t,e)=>t+e.amount,0)))}</span></summary><div class="list">${jl.map(li).join('')}</div></details>`})()}</div>`).join('')||'<div class="empty">No expenses in these dates. Tap + Add expense.</div>'}
    ${(()=>{const L=all.filter(j=>workNoMi(j)&&j.date>=from&&j.date<=to&&j.date<=today()&&(!A.insp||jIns(j).includes(A.insp))).sort((a,b)=>b.date.localeCompare(a.date));return L.length?`<h2>Work appointments missing miles (${L.length})</h2><div class="list">${L.map(j=>jobLi(j,true)).join('')}</div>`:''})()}
-   ${(()=>{const G=mileByPerson(ex);return G.length?`<div class="card" id="milelogs"><b>Mileage log for each person</b><div class="muted">For the dates picked above. A job with two inspectors goes in both logs. If they rode together, open the job and untap the one who rode along.</div>${G.map(g=>`<div class="row" style="gap:8px;align-items:center;margin-top:8px"><div class="grow"><b>${esc(g.name)}</b><div class="muted">${g.mi.toLocaleString()} mi · ${g.rows.length} drive${g.rows.length===1?'':'s'} · ${money(g.amt)}</div></div><button class="btn" data-a="o-milecsv" data-id="${esc(g.id)}" aria-label="Download ${esc(g.name)}'s mileage log">&#11015; Log</button></div>`).join('')}</div>`:''})()}
+   ${(()=>{const G=mileByPerson(ex);return G.length?`<div class="card" id="milelogs"><b>Mileage log for each person</b><div class="muted">For the dates picked above. A job or work appointment with two people goes in both logs. If they rode together, open it and untap the one who rode along.</div>${G.map(g=>`<div class="row" style="gap:8px;align-items:center;margin-top:8px"><div class="grow"><b>${esc(g.name)}</b><div class="muted">${g.mi.toLocaleString()} mi · ${g.rows.length} drive${g.rows.length===1?'':'s'} · ${money(g.amt)}</div></div><button class="btn" data-a="o-milecsv" data-id="${esc(g.id)}" aria-label="Download ${esc(g.name)}'s mileage log">&#11015; Log</button></div>`).join('')}</div>`:''})()}
    <div class="card"><b>Business miles</b>
     <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-weight:600"><input type="checkbox" data-mjobs ${OFF.mileJobs!==false?'checked':''} style="width:auto;margin-top:3px;flex:none"><span>Count driving to each job (round trip from the office, for each inspector who drove)</span></label>
     <div class="muted">Drive somewhere else for work, like the supply store? Add a work appointment on the Schedule (+ Work) and its miles land here on that day, or use + Log miles. The IRS wants the date, where you went, why, and the miles: the mileage log download has all four.</div>
@@ -7030,15 +7061,21 @@ async function workPasteDlg(r,isNew){let clip='';try{if(navigator.clipboard&&nav
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b&&e.target!==o)return;const v={};if(b&&b.dataset.x==='1')rows.forEach(([k],i)=>{const x=o.querySelector(`[data-wpv="${i}"]`).value.trim();if(x&&o.querySelector(`[data-wpi="${i}"]`).checked)v[k]=x});
     o.remove();res(b&&b.dataset.x==='1'&&Object.keys(v).length?v:null)})})}
 const WORKREP=d=>[['','Does not repeat'],['weekly',`Weekly on ${WDN[d.getDay()]}`],['biweekly',`Every other ${WDN[d.getDay()]}`],['monthly',`Monthly on day ${d.getDate()}`],['monthlyNth',`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()].slice(0,3)}`]];
-const WORKKEEP=['kind','insp','start','dur','what','place','address','rtMiles','rtFor','notes','status','rep','repUntil','series'];
+const WORKKEEP=['kind','insp','insps','noDrive','start','dur','what','place','address','rtMiles','rtFor','notes','status','rep','repUntil','series'];
 /* The dates after the first one. With no end date it repeats for a year; never more than 2 years. */
 function workDates(r){if(!r.rep)return [];const s=parseYmd(r.date),y=n=>ymd(new Date(s.getFullYear()+n,s.getMonth(),s.getDate())),end=!r.repUntil?y(1):r.repUntil>y(2)?y(2):r.repUntil;return end>r.date?offStarts({...r,repUntil:end}).filter(d=>d>r.date):[]}
-const workCopies=r=>workDates(r).map(date=>({...Object.fromEntries(WORKKEEP.map(k=>[k,r[k]])),id:r.series+'-'+date,date,createdAt:Date.now(),updatedAt:Date.now(),calDirty:true}));
+const workCopies=r=>workDates(r).map(date=>({...workCopy({},r,WORKKEEP),id:r.series+'-'+date,date,createdAt:Date.now(),updatedAt:Date.now(),calDirty:true}));
 /* Later dates are removed together (bin 'me' = with Undo and Recently deleted, false = replaced by new ones): one line in the change log (from the caller), and calendar events come off at the next sync */
 async function workDrop(list,bin){const evs=[];for(const x of list){await OS.tomb('jobs',x.id);await DB.del('jobs',x.id,true,bin);evs.push(x.ev,...Object.values(x.evx||{}))}
   const E=evs.filter(Boolean);if(E.length){const t=JSON.parse(localGet('oevdel')||'[]');t.push(...E);localSet('oevdel',JSON.stringify(t))}}
 /* Only this one, or this and the later ones? */
 const workScope=(msg,one,later,danger)=>pick('Repeating appointment',msg,[['one',one,danger?'danger':'primary'],['later',later,danger?'danger':'']]);
+/* Names to tap: picked ones are bold in their color, the rest fade once somebody is picked (Jacob 2026-12-22) */
+const whoChips=(at,ids,on)=>`<div class="qchips wkwho">${ids.map(id=>{const x=inspById(id)||{},y=on.includes(id),c=inspColor(id);return `<button type="button" class="qchip ichip${y?' on':on.length?' faded':''}" data-${at}="${esc(id)}" aria-pressed="${y}" style="${y?`background:${c};border-color:${c};color:${inkOn(c)}`:''}"><span class="dot" style="background:${c}"></span>${esc(x.name||'(no name)')}</button>`}).join('')}</div>`;
+/* insps is kept only for two or more people, like on a job; the first one is also insp */
+function workPeople(r,l){if(l.length>1)r.insps=l;else delete r.insps;r.insp=l[0]||'';const no=(r.noDrive||[]).filter(x=>l.includes(x));if(l.length>1&&no.length)r.noDrive=no;else delete r.noDrive}
+const WORKWHO=['insp','insps','noDrive'];
+const workCopy=(to,from,keys)=>{for(const k of keys)if(from[k]===undefined)delete to[k];else to[k]=JSON.parse(JSON.stringify(from[k]));return to};
 async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.all('jobs');
   const r=rec?JSON.parse(JSON.stringify(rec)):{id:'wk-'+uid(),kind:'work',insp:inspById(localGet('myinsp'))?localGet('myinsp'):OFF.inspectors.length===1?OFF.inspectors[0].id:'',date:C.day&&C.day>=today()?C.day:today(),start:OFF.start||'09:00',dur:60,what:'',place:'',address:'',rtMiles:'',rtFor:'',notes:'',rep:'',repUntil:'',series:'',status:'booked',createdAt:Date.now(),...(preset||{})};
   /* Places already used, newest first, so a regular stop is one tap */
@@ -7048,7 +7085,7 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
     o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Work appointment" style="text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${isNew?'Add a work appointment':'Work appointment'}</b>
      <button type="button" class="btn pastebtn" data-wpaste style="margin-bottom:0">&#128203; Paste a text or email${isNew?' to fill this in':''}</button>
      ${r.status==='cancelled'?'<div class="banner">This was cancelled in Google Calendar, so its miles do not count. Saving puts it back.</div>':''}
-     ${OFF.inspectors.length?`<div class="f fld"><span>Whose appointment is it</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>`:''}
+     ${OFF.inspectors.length?`<div class="f fld"><span>Whose appointment is it${OFF.inspectors.length>1?' <span class="muted" style="font-weight:400">(tap everyone who is going)</span>':''}</span>${whoChips('ins',OFF.inspectors.map(x=>x.id),jIns(r))}</div>`:''}
      <label class="f">What for<input type="text" id="wk_w" value="${esc(r.what)}" placeholder="e.g. Supply store" required></label>
      <div class="qchips">${WORKFOR.map(x=>`<button type="button" class="qchip${r.what===x?' on':''}" data-wfor="${esc(x)}">${esc(x)}</button>`).join('')}</div>
      <label class="f">Date<input type="date" id="wk_d" value="${esc(r.date)}" required></label>
@@ -7059,7 +7096,8 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
      <label class="f">Where<input type="text" id="wk_p" value="${esc(r.place)}" placeholder="e.g. Home Depot"></label>
      <label class="f">Address (for directions and miles)<input type="text" id="wk_a" value="${esc(r.address)}" placeholder="Street, town"></label>
      <div class="row" style="align-items:flex-end"><label class="f grow">Miles, round trip<input type="number" inputmode="decimal" step="0.1" min="0" id="wk_m" value="${esc(r.rtMiles)}" placeholder="e.g. 18"></label>${maps?'<button type="button" class="btn" data-wmaps>&#128205; From Maps</button>':''}</div>
-     <div class="muted">Goes in that person's own mileage log on that day. Leave blank to fill in later, or type 0 if there is no driving. Stopping on the way to an inspection? Type only the extra miles, because the job already counts its own drive.</div>
+     ${jIns(r).length>1?`<div class="f fld" id="wkdrove"><span>Who drove <span class="muted" style="font-weight:400">(each one gets the round trip in their own mileage log)</span></span>${whoChips('wdrove',jIns(r),jDrivers(r))}<div class="muted" style="font-weight:400">Riding together? Untap the one who rides along.</div></div>`:''}
+     <div class="muted">${jIns(r).length>1?'Goes in the mileage log of each person who drove':"Goes in that person's own mileage log"} on that day. Leave blank to fill in later, or type 0 if there is no driving. Stopping on the way to an inspection? Type only the extra miles, because the job already counts its own drive.</div>
      <label class="f">Notes (optional)<input type="text" id="wk_n" value="${esc(r.notes||'')}"></label>
      <div class="row">${isNew?'':'<button type="button" class="btn danger" data-del>Delete</button>'}<button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save</button></div></form>`;q('form').scrollTop=y};
   const read=()=>{r.what=q('#wk_w').value.trim();r.date=q('#wk_d').value||r.date;r.start=q('#wk_s').value||r.start;r.place=q('#wk_p').value.trim();r.address=q('#wk_a').value.trim();r.notes=q('#wk_n').value.trim();if(q('#wk_u'))r.repUntil=q('#wk_u').value;
@@ -7071,7 +7109,8 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
   draw();document.body.appendChild(o);
   o.addEventListener('click',async e=>{const t=s=>e.target.closest(s);let b;
     if(b=t('[data-wfor]')){read();r.what=b.dataset.wfor;draw();return}
-    if(b=t('[data-ins]')){read();r.insp=b.dataset.ins;draw();return}
+    if(b=t('[data-ins]')){read();const l=jIns(r),id=b.dataset.ins;workPeople(r,l.includes(id)?l.filter(x=>x!==id):[...l,id]);draw();return}
+    if(b=t('[data-wdrove]')){read();const id=b.dataset.wdrove,d=jDrivers(r),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');return}const no=jIns(r).filter(x=>x===id?on:!d.includes(x));if(no.length)r.noDrive=no;else delete r.noDrive;draw();return}
     if(b=t('[data-rep]')){read();r.rep=b.dataset.rep;if(!r.rep)r.repUntil='';draw();return}
     if(b=t('[data-wpast]')){read();const j=past[+b.dataset.wpast];Object.assign(r,{place:j.place,address:j.address||'',rtMiles:has(j.rtMiles)?j.rtMiles:'',rtFor:j.rtFor||'',what:r.what||j.what||''});draw();return}
     if(t('[data-wpaste]')){read();const v=await workPasteDlg(r,isNew);if(!v||!o.isConnected)return;const {end,...f}=v,a0=r.address;if(f.notes&&r.notes&&!f.notes.includes(r.notes))f.notes=r.notes+'. '+f.notes;Object.assign(r,f);
@@ -7094,18 +7133,18 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
     if(!r.insp&&OFF.inspectors.length){toast('Pick whose appointment it is. Each person has their own mileage log.');return}
     if(r.rep&&r.repUntil&&r.repUntil<=r.date){toast('The repeat end date must be after the first date');return}
     /* A changed date or repeat, for this and later ones, lays the later dates out again; other changes are copied onto them. Earlier dates never change. */
-    const LT=later(),repCh=!!rec&&((r.rep||'')!==(rec.rep||'')||(r.repUntil||'')!==(rec.repUntil||'')),dateCh=!!rec&&r.date!==rec.date,edit=['insp','start','dur','what','place','address','rtMiles','rtFor','notes'].filter(k=>rec&&String(r[k]??'')!==String(rec[k]??''));
+    const LT=later(),repCh=!!rec&&((r.rep||'')!==(rec.rep||'')||(r.repUntil||'')!==(rec.repUntil||'')),dateCh=!!rec&&r.date!==rec.date,edit=[...WORKWHO,'start','dur','what','place','address','rtMiles','rtFor','notes'].filter(k=>rec&&String(r[k]??'')!==String(rec[k]??''));
     let sc='one';if(LT.length&&repCh){if(!(await ask(r.rep?`This changes the repeat from here on. The ${LT.length} later date${LT.length===1?' is':'s are'} set up again to match. Earlier ones stay.`:`Stop repeating? The ${LT.length} later date${LT.length===1?' is':'s are'} removed. Earlier ones stay.`,r.rep?'Change':'Stop repeating',false)))return;sc='later'}
     else if(LT.length&&(dateCh||edit.length)){sc=await workScope(`This appointment repeats. ${LT.length} later date${LT.length===1?' is':'s are'} on the calendar.`,'Change only this one','Change this and all later ones');if(!sc)return}
     const remake=repCh||(sc==='later'&&dateCh)||(!rec&&!!r.rep),pool=remake?all.filter(x=>!LT.includes(x)):all;
     const L=[...clashes({...r,status:'booked'},pool),...tightGaps({...r,status:'booked'},pool).map(gapText)];
-    {const chk=remake?workCopies({...r,series:'x',status:'booked'}):sc==='later'&&edit.some(k=>['insp','start','dur'].includes(k))?LT.map(x=>({...x,insp:r.insp,start:r.start,dur:r.dur})):[],bad=chk.filter(x=>clashes(x,pool).length);
+    {const chk=remake?workCopies({...r,series:'x',status:'booked'}):sc==='later'&&edit.some(k=>['insp','insps','start','dur'].includes(k))?LT.map(x=>workCopy({...x},r,[...WORKWHO,'start','dur'])):[],bad=chk.filter(x=>clashes(x,pool).length);
       if(bad.length)L.push(`${bad.length} of the repeats overlap${bad.length===1?'s':''} another booking or time off: ${bad.slice(0,5).map(x=>shortDay(x.date)).join('; ')}${bad.length>5?' and more':''}.`)}if(L.length&&!(await ask(L.join(' ')+' Save it anyway?','Save anyway',false)))return;
     if(r.address&&!has(r.rtMiles)&&(OFF.mapsKey||'').trim()&&navigator.onLine)try{await lookup()}catch(err){}
     r.status='booked';r.calDirty=true;r.updatedAt=Date.now();o.remove();let n=0;
     if(remake){await workDrop(LT,false);r.series=r.rep?'ws-'+uid():''}await putO('jobs',r);
     if(remake){for(const x of workCopies(r)){await DB.put('jobs',x);n++}}
-    else if(sc==='later')for(const {id} of LT){const x=await DB.get('jobs',id);if(!x)continue;for(const k of [...edit,...(edit.includes('address')||edit.includes('rtMiles')?['address','rtMiles','rtFor']:[])])x[k]=r[k];x.calDirty=true;x.updatedAt=Date.now();await DB.put('jobs',x);n++}
+    else if(sc==='later')for(const {id} of LT){const x=await DB.get('jobs',id);if(!x)continue;workCopy(x,r,[...edit,...(edit.some(k=>WORKWHO.includes(k))?WORKWHO:[]),...(edit.includes('address')||edit.includes('rtMiles')?['address','rtMiles','rtFor']:[])]);x.calDirty=true;x.updatedAt=Date.now();await DB.put('jobs',x);n++}
     OS.soon(800);toast(n?`Saved, with ${n} later date${n===1?'':'s'}`:has(r.rtMiles)?'Work appointment saved':'Saved. Add the miles when you know them.');res(true)}finally{busy=false}})})}
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
@@ -7118,7 +7157,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);saveBar()}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);saveBar();if(S.view==='tpl')tplNavSync()}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -9595,16 +9634,16 @@ $app.addEventListener('click',async e=>{
     const r=await styleDialog(p,{text:p.text,saveLabel:inLib?'Always use this style for this comment':''});if(!r)break;
     Object.assign(p,sty(r));if(r.save)await libApply(it,p.text,x=>Object.assign(x,sty(r)));
     await saveInsp();await rerender();if(r.save)toast('Style saved for this comment');break}
-  case 'addcmt':{const it=findItem(b.dataset.item);const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><b>Add a comment to ${esc(it.name)}</b>
+  case 'addcmt':{const it=findItem(b.dataset.item);const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
      <textarea id="newcmt" rows="4" placeholder="Type the comment…" required></textarea>
      <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="savelib"> Save to my comment list for this item</label>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Next: color</button></div></form>`;
     document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;o.remove();if(!t)return;
       const r=await styleDialog({},{text:t,title:'Pick a style (optional)'})||{};
-      dropAuto(it,'');{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...sty(r)})}
-      if(lib)await libApply(it,t,x=>{Object.assign(x,sty(r));x.uses=(x.uses||0)+1},true);
+      dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...sty(r),...(mg?{mg}:{})})}
+      if(lib)await libApply(it,t,x=>{Object.assign(x,sty(r));if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
   case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
     if(f.k==='date'&&v==='Today')inp.value=today();
@@ -9856,7 +9895,8 @@ $app.addEventListener('click',async e=>{
     if(p.label===l.k){Object.assign(p,sty({}));delete p.label}else{Object.assign(p,sty(l));p.label=l.k}
     if(S.pkOpen)delete S.pkOpen[p.id];await saveInsp();await rerender();break}
   case 'pklblx':{S.pkOpen=S.pkOpen||{};S.pkOpen[b.dataset.pk]=!S.pkOpen[b.dataset.pk];await rerender();break}
-  case 'edshut':{const set=edShut(S.tpl),id=b.dataset.sid;set.has(id)?set.delete(id):set.add(id);edShutSave(S.tpl,set);const box=b.closest('.edsec'),sh=set.has(id);box.classList.toggle('shut',sh);b.setAttribute('aria-expanded',!sh);b.querySelector('.edcar').innerHTML=sh?'&#9656; Open':'&#9662; Minimize';break}
+  case 'edshut':edShutToggle(b.closest('.edsec'));break;
+  case 'tplgo':tplGo(b.dataset.to);break;
   case 'edshutall':{const on=b.dataset.v==='1',set=new Set(on?S.tpl.sections.map(x=>x.id):[]);edShutSave(S.tpl,set);document.querySelectorAll('.edsec[data-sid]').forEach(box=>{box.classList.toggle('shut',on);const h=box.querySelector('.edsecno');h.setAttribute('aria-expanded',!on);h.querySelector('.edcar').innerHTML=on?'&#9656; Open':'&#9662; Minimize'});break}
   case 'tplsave':if(S.tpl.locked){toast('This master is locked');break}S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Template saved');back();break;
   case 'cmtlib':S.libq='';go('cmtlib');break;
@@ -9942,7 +9982,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.trc){const [si,ri]=d.trc.split(':').map(Number);S.tpl.sections[si].refs[ri].caption=t.value}
   else if(d.tplname!==undefined)S.tpl.name=t.value;
   else if(d.tlbl!==undefined){uniEdit()[+d.tlbl].name=t.value;saveRepSoon()}
-  else if(d.tsec)S.tpl.sections[+d.tsec].name=t.value;
+  else if(d.tsec){const s=S.tpl.sections[+d.tsec];s.name=t.value;const n=document.querySelector(`.tplnav [data-to="${CSS.escape(s.id)}"] .grow`);if(n)n.textContent=t.value||'(no name)'}
   else if(d.tsloc!==undefined){const v=t.value.split(',').map(x=>x.trim()).filter(Boolean);if(v.length)S.tpl.sections[+d.tsloc].locs=v;else delete S.tpl.sections[+d.tsloc].locs}
   else if(d.tiloc){const [si,ii]=d.tiloc.split(':').map(Number),v=t.value.split(',').map(x=>x.trim()).filter(Boolean),ti=S.tpl.sections[si].items[ii];if(v.length)ti.locs=v;else delete ti.locs}
   else if(d.tmat){const [si,ii]=d.tmat.split(':').map(Number);S.tpl.sections[si].items[ii].mats=t.value.split(',').map(x=>x.trim()).filter(Boolean)}
