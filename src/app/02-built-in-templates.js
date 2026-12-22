@@ -441,7 +441,13 @@ const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
 const hasChoice=t=>/\[[^\[\]|]+(?:\|[^\[\]|]+)+\]/.test(t||'');
 const roomWord=s=>{const r=String((s&&s.name)||'room').replace(/^Unit \w+ - /,'').toLowerCase();return s&&s.unit?`Unit ${s.unit} ${r}`:r};
 /* The room's name, with a capital at the start of a sentence */
-const fillRoom=(t,s)=>String(t||'').replace(/(^\s*|[.!?]\s+)?\{room\}/g,(m,a)=>{const r=roomWord(s);return a===undefined?r:a+r.charAt(0).toUpperCase()+r.slice(1)});
+const fillRoom=(t,s)=>String(t||'').replace(/\{room\}/g,(m,at,all)=>{const r=roomWord(s);return /(^|[.!?]\s)\s*$/.test(all.slice(0,at))?r.charAt(0).toUpperCase()+r.slice(1):r});
+/* A section got a new name (Bedroom -> Bedroom 1 when a second one is added, or renamed by hand): picked {room} comments follow it.
+   Only the room's name changes, so words picked from [a|b] and hand edits stay (Jacob 2026-12-22). Typed comments are left alone. */
+function renameSec(s,name){const old={name:s.name,unit:s.unit},w=roomWord(old);s.name=name;const nw=roomWord(s);if(nw===w)return;
+  const re=new RegExp('(?<!\\w)'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?!\\w|\\s*\\d)','gi');
+  for(const it of s.items||[])for(const p of it.picked||[])if(/\{room\}/.test(p.src||''))
+    p.text=p.text===fillRoom(p.src,old)?fillRoom(p.src,s):p.text.replace(re,m=>m[0]!==w[0]?nw.charAt(0).toUpperCase()+nw.slice(1):nw)}
 const cmtShow=t=>String(t||'').replace(FILL_RE,(m,g)=>'['+g.split('|').join(' / ')+']').replace(/\{room\}/g,'[room]');
 function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolve(t);return new Promise(res=>{
   const groups=[];t.replace(FILL_RE,(m,g)=>{groups.push(g.split('|'));return m});const pick=groups.map(()=>null);
