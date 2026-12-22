@@ -400,7 +400,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
   .report h4{break-after:avoid} .report tr{break-inside:avoid}
 }
 /* Office: schedule, jobs, receipts */
-.calhead{display:flex;align-items:center;gap:6px;margin:4px 0}
+.calhead{display:flex;align-items:center;gap:6px;margin:4px 0}.calhead[hidden]{display:none}
 .calarw{flex:none;width:48px;height:48px;display:grid;place-items:center;border:2px solid var(--accent);border-radius:12px;background:var(--surface);color:var(--accent);cursor:pointer;padding:0;touch-action:manipulation}
 .calarw:active{background:var(--accent);color:#fff}
 @media (hover:hover){.calarw:hover{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}}
@@ -453,13 +453,16 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .mday{background:var(--surface);min-height:72px;padding:3px;display:flex;flex-direction:column;gap:2px;cursor:pointer;border:0;font:inherit;color:inherit;text-align:left;min-width:0;align-items:stretch}
 .mday.out{background:var(--surface-2);color:var(--ink-2)}.mday.sel{box-shadow:inset 0 0 0 2px var(--accent)}
 .mday .dn{font-size:12px;font-weight:700;align-self:flex-start;padding:0 5px;border-radius:999px}.mday.today .dn{background:var(--accent);color:var(--accent-ink)}
+/* Schedule: Today / 3 days / Week / Month with Show cancelled beside Month. On phones its words stack so it all fits on one line. */
+.calmodes .calcx{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+@media (max-width:480px){.calmodes{gap:6px}.calmodes .seg{flex:1 1 auto;flex-wrap:nowrap;gap:4px}.calmodes .seg button{flex:1 1 auto;padding:7px 3px;white-space:nowrap}.calmodes .calcx{flex:none;gap:5px;font-size:13px;line-height:1.15}.calmodes .calcx span{width:min-content}}
 .callegend{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11.5px;color:var(--ink-2);margin:2px 0 6px;line-height:1.3}.callegend .clk{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.callegend .lgsw{display:inline-block;box-sizing:border-box;width:18px;height:12px;border-radius:3px;flex:0 0 auto}
 .evb{font-size:10.5px;line-height:1.3;border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .evb.cx{text-decoration:line-through}.evb.hold,.tg .tev.hold{background:var(--surface)!important;color:var(--ink)!important;border:2px dashed var(--ic);text-shadow:none}.evb.hold{padding:0 2px}.evb.work,.tg .tev.work{background:color-mix(in srgb,var(--ic) 14%,var(--surface))!important;color:var(--ink)!important;border:1px solid var(--ic);border-left:4px solid var(--ic);text-shadow:none}.jobli.hold{border-style:dashed}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
 .banner.tight{background:var(--warn-bg);color:var(--ink)}
 .jobli.cx{background:color-mix(in srgb,#a7b0ba 28%,var(--surface))}.jobli.cx .t{text-decoration:line-through}
 .wday{display:flex;flex-direction:column;gap:6px}.wdh{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;padding:6px 2px 0}.wday.today .wdh{color:var(--accent)}
-.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}.ichip.faded{opacity:.45}
 .svc{display:flex;gap:6px;align-items:center}.svc input{min-width:0}.svcln{margin-bottom:6px}.svcbd{font-size:13px;margin:2px 0 0 4px;line-height:1.4}.svcbd .pill{font-size:11px;padding:1px 6px}input.lnman{border-color:var(--warn,#b7791f);background:#fff8e6;font-weight:700}
 .jsum{display:flex;flex-direction:column;gap:4px;background:var(--surface-2);border-radius:10px;padding:10px}.sumrow{display:flex;justify-content:space-between;gap:8px}
 .sumrow.tot{font-weight:800;font-size:17px;border-top:1px solid var(--line);padding-top:6px}.price{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -2076,7 +2079,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.698","t":1797898748068};
+const APP_BUILD={"v":"1.709","t":1797903572831};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -4292,15 +4295,15 @@ async function vSched(){const C=calInit();
     body=`<div class="tg tgs${wk?' w7':''}"><div class="tghr" style="width:${wk?32:38}px"><div class="tgh0"></div><div>${hrs}</div></div><div class="tgvp"><div class="tgstrip" style="grid-template-columns:repeat(${sdays.length},minmax(0,1fr))">${sdays.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}"${days.includes(k)?'':' tabindex="-1"'}>${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}${cols}</div></div></div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap an empty hour to book it. Tap a job to open it. ${one?'':'Tap a day to see its list. '}${one?'Slide left or right for the next or previous day.':'Slide to move a day at a time, or flick to move further.'}</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));const nw=dl.filter(isWork).length,nj=dl.length-nw;return `<h2 id="daylist">${nj||!nw?`${nj} job${nj===1?'':'s'}`:''}${nj&&nw?', ':''}${nw?`${nw} work appointment${nw===1?'':'s'}`:''}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`})():''}`}
   const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(all.some(j=>!isOff(j)&&!jIns(j).some(inspById))?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
   return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`).replace('</h1>','</h1>'+verTag())+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
-   ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.hide.includes(x.id)?'':' on'}" data-a="o-ifilt" data-id="${x.id}" style="${C.hide.includes(x.id)?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
-   <div class="calhead">${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="-1" data-big="1" aria-label="Back ${C.mode==='week'?'a week':'3 days'}" title="Back ${C.mode==='week'?'a week':'3 days'}">${ARW(-1,true)}</button>`:''}<button class="calarw" data-a="o-nav" data-v="-1" aria-label="Back ${C.mode==='month'?'a month':'a day'}" title="Back ${C.mode==='month'?'a month':'a day'}">${ARW(-1)}</button><b class="grow" style="text-align:center">${esc(label)}${hasT?'':` <button class="linkbtn" data-a="o-today" style="font-size:13px">Go to today</button>`}</b><button class="calarw" data-a="o-nav" data-v="1" aria-label="Forward ${C.mode==='month'?'a month':'a day'}" title="Forward ${C.mode==='month'?'a month':'a day'}">${ARW(1)}</button>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="1" data-big="1" aria-label="Forward ${C.mode==='week'?'a week':'3 days'}" title="Forward ${C.mode==='week'?'a week':'3 days'}">${ARW(1,true)}</button>`:''}</div>
-   <div class="row"><div class="seg grow">${CAL_MODES.map(([k,l])=>`<button class="${C.mode===k?'on':''}" data-a="${k==='day'?'o-today':'o-mode'}" data-v="${k}">${l}</button>`).join('')}</div></div>
-   <label class="row muted" style="gap:6px;justify-content:flex-end;margin-top:-4px"><input type="checkbox" data-ocx ${C.cx?'checked':''}> Show cancelled</label><button class="linkbtn" data-a="o-chlog" style="display:block;margin:-4px 0 4px auto;font-size:13px">Change log (who booked or changed what)</button>
+   ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.hide.includes(x.id)?' faded':' on'}" aria-pressed="${!C.hide.includes(x.id)}" data-a="o-ifilt" data-id="${x.id}" style="${C.hide.includes(x.id)?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
+   ${calLegend(C)}
+   <div class="row calmodes"><div class="seg">${CAL_MODES.map(([k,l])=>`<button class="${C.mode===k?'on':''}" data-a="${k==='day'?'o-today':'o-mode'}" data-v="${k}">${l}</button>`).join('')}</div><label class="muted calcx"><input type="checkbox" data-ocx ${C.cx?'checked':''}><span>Show cancelled</span></label></div>
    <input type="search" data-calq value="${esc(C.q||'')}" placeholder="Search past and upcoming jobs: client, address, agent, phone…" aria-label="Search jobs">
    ${await calSearch(all)}
-   ${calLegend(C)}<div id="calbody" class="calbody"${(C.q||'').trim()?' hidden':''}>${body}</div></main>
+   <div class="calhead" id="calhead"${(C.q||'').trim()?' hidden':''}>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="-1" data-big="1" aria-label="Back ${C.mode==='week'?'a week':'3 days'}" title="Back ${C.mode==='week'?'a week':'3 days'}">${ARW(-1,true)}</button>`:''}<button class="calarw" data-a="o-nav" data-v="-1" aria-label="Back ${C.mode==='month'?'a month':'a day'}" title="Back ${C.mode==='month'?'a month':'a day'}">${ARW(-1)}</button><b class="grow" style="text-align:center">${esc(label)}${hasT?'':` <button class="linkbtn" data-a="o-today" style="font-size:13px">Go to today</button>`}</b><button class="calarw" data-a="o-nav" data-v="1" aria-label="Forward ${C.mode==='month'?'a month':'a day'}" title="Forward ${C.mode==='month'?'a month':'a day'}">${ARW(1)}</button>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="1" data-big="1" aria-label="Forward ${C.mode==='week'?'a week':'3 days'}" title="Forward ${C.mode==='week'?'a week':'3 days'}">${ARW(1,true)}</button>`:''}</div>
+   <div id="calbody" class="calbody"${(C.q||'').trim()?' hidden':''}>${body}</div></main>
    <nav class="stickybar schedbar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn" data-a="o-newjob" data-visit="1" style="flex:0 0 auto">+ Visit</button><button class="btn" data-a="o-work" data-id="" aria-label="Add a work appointment" style="flex:0 0 auto">+ Work</button><button class="btn primary" data-a="o-newjob" aria-label="Book inspection">+ <span class="wd">Book </span>Inspection</button></nav>`}
-/* Small color key above the calendar (Jacob 2026-12-19). Inspector colors are the name chips at the top. */
+/* Small color key under the inspector chips (Jacob 2026-12-22: swapped with the date arrows, which sit right above the calendar). Inspector colors are the name chips at the top. */
 function calLegend(C){const ic=OFF.inspectors.map(x=>x.color).filter(Boolean),a=ic[0]||'#2f6fb0',b=ic[1]||'#e0892b';
   const sw=(bg,extra='')=>`<span class="lgsw" style="background:${bg};${extra}"></span>`;
   const it=[[sw(a),'Inspector color (chips above)'],[sw(`linear-gradient(to right,${a} 50%,${b} 50%)`),'Two inspectors'],
@@ -4309,7 +4312,7 @@ function calLegend(C){const ic=OFF.inspectors.map(x=>x.color).filter(Boolean),a=
     [sw(`repeating-linear-gradient(135deg,var(--surface-2) 0 3px,color-mix(in srgb,${a} 35%,var(--surface-2)) 3px 6px)`,`border-left:3px solid ${a}`),'Time off'],
     [sw(`color-mix(in srgb,${a} 14%,var(--surface))`,`border:1px solid ${a};border-left:4px solid ${a}`),'Work appointment'],
     ...(C.cx?[[sw(CX_GRAY),'<s>Cancelled</s>']]:[])];
-  return `<div class="callegend" aria-label="Calendar color key"${(C.q||'').trim()?' hidden':''}>${it.map(([s,l])=>`<span class="clk">${s}${l}</span>`).join('')}</div>`}
+  return `<div class="callegend" aria-label="Calendar color key">${it.map(([s,l])=>`<span class="clk">${s}${l}</span>`).join('')}</div>`}
 /* Calendar search: every job, past and upcoming, newest first (ignores the inspector and cancelled filters so nothing is missed) */
 async function calSearch(all){const q=((S.cal&&S.cal.q)||'').trim().toLowerCase();if(!q)return '<div id="calres"></div>';
   const ws=q.split(/\s+/),t=today(),hit=all.filter(j=>(isJob(j)||isWork(j))&&ws.every(w=>(jobText(j)+' '+(j.date||'')+' '+fmtDate(j.date||'')).toLowerCase().includes(w)));
@@ -6578,7 +6581,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.lgn!==undefined&&S.lib){S.lib.groups[+d.lgn].name=t.value;libSaveSoon();return}
   if(d.lc!==undefined&&S.lib){const [gi,ci]=d.lc.split(':').map(Number);S.lib.groups[gi].comments[ci].t=t.value;libSaveSoon();return}
   if(d.lgq!==undefined){S.chlog.q=t.value;clearTimeout(S.lgT);S.lgT=setTimeout(()=>swapParts(['lgres']),200);return}
-  if(d.calq!==undefined){calInit().q=t.value;clearTimeout(S.calT);S.calT=setTimeout(async()=>{await swapParts(['calres']);const cb=document.getElementById('calbody'),lg=document.querySelector('.callegend');if(cb)cb.hidden=!!t.value.trim();if(lg)lg.hidden=!!t.value.trim()},200);return}
+  if(d.calq!==undefined){calInit().q=t.value;clearTimeout(S.calT);S.calT=setTimeout(async()=>{await swapParts(['calres']);const cb=document.getElementById('calbody'),ch=document.getElementById('calhead');if(cb)cb.hidden=!!t.value.trim();if(ch)ch.hidden=!!t.value.trim()},200);return}
   if(d.rptq!==undefined){S.rptQ=t.value;clearTimeout(rptT);rptT=setTimeout(rptSearch,450);return}
   if(d.homeq!==undefined){S.homeQ=t.value;clearTimeout(S.homeT);S.homeT=setTimeout(async()=>{await swapParts(['homeres']);const hb=document.getElementById('homebody');if(hb)hb.hidden=!!t.value.trim()},200);return}
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}
