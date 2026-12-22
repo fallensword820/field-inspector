@@ -826,7 +826,14 @@ function moveDlg(title,names,from){return new Promise(res=>{const o=document.cre
   o.innerHTML=`<div class="dialog"><b>Move “${esc(title)}”</b><div class="muted">Pick where it goes.</div><div style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto">${[from?'<button type="button" class="btn" data-to="0">To the top</button>':'',...names.map((n,i)=>i===from||i===from-1?'':`<button type="button" class="btn" data-to="${i+1}" style="text-align:left">After ${esc(n)}</button>`)].join('')}</div><button type="button" class="btn" data-mvx>Cancel</button></div>`;
   document.body.appendChild(o);o.addEventListener('click',e=>{const t=e.target.closest('[data-to],[data-mvx]');if(!t&&e.target!==o)return;o.remove();res(t&&t.dataset.to!=null?+t.dataset.to:null)})})}
 /* Move comments (Edit templates, Jacob 2026-12-13): step 1 pick which comments (one or several) and the destination item, in this item or any
-   other item of any section (with search); step 2 pick the spot in that item. "Keep a copy here too" copies instead of moving. */
+   other item of any section (with search); step 2 pick the spot in that item. "Keep a copy here too" copies instead of moving.
+   An item with rows (Electric: Outlets, Lights, Ceiling Fan) shows one box per row with its own Top and Bottom (Jacob 2026-12-22), and the
+   comment is filed under the row picked. cmtSpots = those boxes: L holds [comment, index] of the comments already there; a row's comments that
+   belong to one of its options (e.g. Covering: Metal) are boxes of their own in subs. */
+function cmtSpots(it,rest){const keys=mgKeys(it);if(!keys.length)return null;
+  const at=k=>rest.filter(([c])=>(keys.includes(cm(c).mg)?cm(c).mg:'')===k);
+  const rows=[...(matsOf(it).length?[{id:'m',n:matName(it)||'First row'}]:[]),...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Unnamed row'}))];
+  return [...rows.map(r=>({k:r.id+'|*',n:r.n,L:at(r.id+'|*'),subs:keys.filter(k=>k.split('|')[0]===r.id&&!k.endsWith('|*')).map(k=>({k,n:mgVal0(k),L:at(k)})).filter(x=>x.L.length)})),{k:'',n:'General comments',L:at(''),subs:[]}]}
 function cmtMoveDlg(si,ii,ci){const T=S.tpl,src=T.sections[si].items[ii],txt=c=>cm(c).t||'(empty comment)';
   const st={sel:new Set([ci]),more:false,q:'',copy:false,dest:null,open:new Set([si])};
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const d=document.createElement('div');d.className='dialog mvdlg';o.appendChild(d);
@@ -840,15 +847,23 @@ function cmtMoveDlg(si,ii,ci){const T=S.tpl,src=T.sections[si].items[ii],txt=c=>
      <button type="button" class="btn small" data-more>${st.more?'&#9652; Done picking':'&#9745; Pick more comments'} (${n()} picked)</button>
      ${st.more?`<div class="mvpick">${src.comments.map((c,k)=>`<label class="mvck"><input type="checkbox" data-ck="${k}"${st.sel.has(k)?' checked':''}><span>${esc(txt(c))}</span></label>`).join('')}</div>`:''}
      <div class="muted">Where should ${n()===1?'it':'they'} go?</div>
-     <button type="button" class="btn mvit" data-dest="${si}:${ii}"><span class="grow">&#8645; Keep in ${esc(src.name||'this item')}, change the order</span></button>
+     <button type="button" class="btn mvit" data-dest="${si}:${ii}"><span class="grow">&#8645; Keep in ${esc(src.name||'this item')}, change the ${mgKeys(src).length?'row or order':'order'}</span></button>
      <input type="search" data-mvq placeholder="Find an item or section…" value="${esc(st.q)}" aria-label="Find an item or section">
      <div class="mvlist">${list}</div></div>
     <label class="mvck"><input type="checkbox" data-copy${st.copy?' checked':''}><span>Keep a copy here too (copy instead of move)</span></label>
     <button type="button" class="btn" data-mvx>Cancel</button>`};
   const step2=()=>{const [s2,i2]=st.dest,dst=T.sections[s2].items[i2],same=dst===src,rest=(dst.comments||[]).map((c,k)=>[c,k]).filter(([,k])=>!(same&&!st.copy&&st.sel.has(k)));
+    const spots=cmtSpots(dst,rest),end=g=>g.L.length?g.L[g.L.length-1][2]+1:rest.length;
+    if(spots)for(const g of spots.flatMap(g=>[g,...g.subs]))g.L=g.L.map(x=>[...x,rest.indexOf(x)]);
+    const to=(g,k,cls,h,al)=>`<button type="button" class="btn ${cls}"${al?` aria-label="${esc(al+g.n)}"`:''} data-to="${k}" data-mg="${esc(g.k)}">${h}</button>`;
+    const tot=g=>g.L.length+(g.subs||[]).reduce((a,x)=>a+x.L.length,0);
+    const box=(g,sub)=>`<div class="mvspot${sub?' sub':''}" role="group" aria-label="${esc(g.n)}"><div class="mvspoth"><b>${esc(g.n)}</b><span class="muted">${tot(g)||'No'} comment${tot(g)===1?'':'s'}</span></div>
+      <div class="row">${g.L.length?to(g,g.L[0][2],'grow','&#8593; Top','Top of ')+to(g,end(g),'grow','&#8595; Bottom','Bottom of '):to(g,end(g),'grow',`Put ${n()===1?'it':'them'} here`,'Put here: ')}</div>
+      ${g.L.length>1?`<details class="mvbtw"><summary>Between two comments</summary>${g.L.slice(0,-1).map(([c,,k])=>to(g,k+1,'mvafter',`<span>After: ${esc(txt(c))}</span>`)).join('')}</details>`:''}
+      ${(g.subs||[]).length?`<details class="mvbtw"><summary>Only for one ${esc(g.n)} choice (${g.subs.length})</summary>${g.subs.map(x=>box(x,1)).join('')}</details>`:''}</div>`;
     d.innerHTML=`<b>Where in ${esc(dst.name||'this item')}?</b><div class="muted">${esc(T.sections[s2].name)} › ${esc(dst.name||'')} · ${st.copy?'copying':'moving'} ${n()===1?'1 comment':n()+' comments'}</div>
-    <div class="mvlist">${rest.length?`<button type="button" class="btn" data-to="0">At the top</button>`:''}<button type="button" class="btn primary" data-to="${rest.length}">${rest.length?'At the bottom':'Put it here'}</button>
-     ${rest.map(([c],k)=>k===rest.length-1?'':`<button type="button" class="btn mvafter" data-to="${k+1}"><span>After: ${esc(txt(c))}</span></button>`).join('')}</div>
+    <div class="mvlist">${spots?spots.map(g=>box(g)).join(''):`${rest.length?`<button type="button" class="btn" data-to="0">At the top</button>`:''}<button type="button" class="btn primary" data-to="${rest.length}">${rest.length?'At the bottom':'Put it here'}</button>
+     ${rest.map(([c],k)=>k===rest.length-1?'':`<button type="button" class="btn mvafter" data-to="${k+1}"><span>After: ${esc(txt(c))}</span></button>`).join('')}`}</div>
     <div class="row"><button type="button" class="btn grow" data-back>&#8592; Back</button><button type="button" class="btn grow" data-mvx>Cancel</button></div>`;
     const sc=d.querySelector('.mvlist');if(sc)sc.scrollTop=0};
   const draw=()=>st.dest?step2():step1();
@@ -860,7 +875,7 @@ function cmtMoveDlg(si,ii,ci){const T=S.tpl,src=T.sections[si].items[ii],txt=c=>
     if(t.matches('[data-copy]')){st.copy=t.checked;return}
     if(t.matches('[data-dest]')){st.dest=t.dataset.dest.split(':').map(Number);return draw()}
     if(t.matches('[data-back]')){st.dest=null;return draw()}
-    if(t.matches('[data-to]')){o.remove();res({dest:st.dest,to:+t.dataset.to,sel:[...st.sel].sort((a,b)=>a-b),copy:st.copy})}});
+    if(t.matches('[data-to]')){o.remove();res({dest:st.dest,to:+t.dataset.to,mg:t.dataset.mg,sel:[...st.sel].sort((a,b)=>a-b),copy:st.copy})}});
   o.addEventListener('toggle',e=>{const g=e.target.closest&&e.target.closest('.mvgrp');if(g){const s2=+g.dataset.s;if(g.open)st.open.add(s2);else st.open.delete(s2)}},true);
   o.addEventListener('input',e=>{if(e.target.matches('[data-mvq]')){st.q=e.target.value;step1();const i=d.querySelector('[data-mvq]');i.focus();i.setSelectionRange(st.q.length,st.q.length)}});
   draw();document.body.appendChild(o)})}
@@ -868,13 +883,16 @@ async function cmtMove(k){const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,src=
   const r=await cmtMoveDlg(si,ii,ci);if(!r)return;const dst=T.sections[r.dest[0]].items[r.dest[1]],same=dst===src;
   src.comments=src.comments.map(cm);dst.comments=(dst.comments||[]).map(cm);
   let moving=r.sel.map(k2=>({...src.comments[k2]}));
-  if(!same){moving=moving.map(c=>{const x={...c};delete x.mg;if(dst.comments.some(y=>y.def))delete x.def;return x})}
+  /* File it under the row picked. A row keeps its own default comment, so a moved default only stays one where there is none yet. */
+  const row=(r.mg||'').split('|')[0],taken=dst.comments.some((y,k2)=>y.def&&!(same&&r.sel.includes(k2))&&cRow(dst,y)===row);
+  moving=moving.map(c=>{const x={...c},was=same?cRow(src,c):null;if(r.mg)x.mg=r.mg;else delete x.mg;if(was!==row&&taken)delete x.def;return x});
+  if(r.mg)OPEN.add('tcr_'+dst.id+'_'+row);
   if(r.copy)moving=moving.map(c=>{const x={...c,uses:0};delete x.def;return x});
   if(!r.copy)for(const k2 of [...r.sel].reverse())src.comments.splice(k2,1);
   const list=dst.comments;list.splice(Math.min(r.to,list.length),0,...moving);
   await rerender();
-  const nm=moving.length===1?'1 comment':moving.length+' comments';
-  toast(same&&!r.copy?`Moved ${nm}. Tap Save template to keep it.`:`${r.copy?'Copied':'Moved'} ${nm} to ${T.sections[r.dest[0]].name} › ${dst.name}. Tap Save template to keep it.`)}
+  const nm=moving.length===1?'1 comment':moving.length+' comments',rn=r.mg?mgName(dst,r.mg):r.mg===''?'General comments':'',in2=rn?' › '+rn:'';
+  toast(same&&!r.copy?`Moved ${nm}${rn?' to '+rn:''}. Tap Save template to keep it.`:`${r.copy?'Copied':'Moved'} ${nm} to ${T.sections[r.dest[0]].name} › ${dst.name}${in2}. Tap Save template to keep it.`)}
 /* Copy, duplicate or move an item (Edit templates, Jacob 2026-12-14): the whole item travels (comments with their styles, labels and defaults,
    material / type rows, location tags, data plate setting, and the section's always-in-report comments & photos pinned next to it).
    Step 1: Move or Copy, which template, which section (with search), or "Duplicate right below". Step 2: the spot in that section. */

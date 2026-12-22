@@ -411,6 +411,9 @@ function tcReindex(si,ii,it,from,d){const w=$app.querySelector(`[data-tiw="${si}
 function tcDelFast(si,ii,it,ci){const box=tcBox(it,ci);if(!box||!S.tpl||S.view!=='tpl')return false;
   const prev=box.previousElementSibling,next=box.nextElementSibling;if(prev&&prev.classList.contains('tcsub')&&!(next&&next.classList.contains('tcbox')))prev.remove();
   tcCounts(si,ii,-1,box);box.remove();tcReindex(si,ii,it,ci+1,-1);tplPreviewSoon();return true}
+/* The comment just above (d=-1) or below (d=1) this one on screen: the nearest one under the same row, so the arrows never swap with another row's comment */
+function tcStep(it,ci,d){const keys=mgKeys(it),at=k=>{const m=cm(it.comments[k]).mg;return keys.includes(m)?m:''},g=at(ci);
+  for(let k=ci+d;k>=0&&k<it.comments.length;k+=d)if(at(k)===g)return k;return -1}
 function tcAddFast(si,ii,it){const ci=it.comments.length-1,c=cm(it.comments[ci]);if(S.view!=='tpl')return false;
   if(c.mg&&mgKeys(it).includes(c.mg)){const rid=c.mg.split('|')[0],keys=mgKeys(it).filter(k=>k.split('|')[0]===rid);
     const L=it.comments.map((x,k)=>[cm(x),k]).filter(([x])=>x.mg&&keys.includes(x.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]),pos=L.findIndex(x=>x[1]===ci),prev=L[pos-1],next=L[pos+1];
