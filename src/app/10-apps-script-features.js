@@ -352,7 +352,7 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
   const past=[...new Map(all.filter(j=>isWork(j)&&j.place&&j.id!==r.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(j=>[(j.place+'|'+(j.address||'')).toLowerCase(),j])).values()].reverse().slice(0,6);
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const q=id=>o.querySelector(id);
   const draw=()=>{const y=(q('form')||{}).scrollTop||0,maps=!!(OFF.mapsKey||'').trim();
-    o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Work appointment" style="text-align:left;max-height:92vh;overflow:auto" autocomplete="off"><b>${isNew?'Add a work appointment':'Work appointment'}</b>
+    o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Work appointment" style="text-align:left" autocomplete="off"><b>${isNew?'Add a work appointment':'Work appointment'}</b>
      <button type="button" class="btn pastebtn" data-wpaste style="margin-bottom:0">&#128203; Paste a text or email${isNew?' to fill this in':''}</button>
      ${r.status==='cancelled'?'<div class="banner">This was cancelled in Google Calendar, so its miles do not count. Saving puts it back.</div>':''}
      ${OFF.inspectors.length?`<div class="f fld"><span>Whose appointment is it${OFF.inspectors.length>1?' <span class="muted" style="font-weight:400">(tap everyone who is going)</span>':''}</span>${whoChips('ins',OFF.inspectors.map(x=>x.id),jIns(r))}</div>`:''}

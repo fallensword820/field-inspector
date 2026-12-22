@@ -366,7 +366,7 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&
   const brands=[...new Set([...matsOf(it).filter(x=>!/^\d|unknown|uknown|electric|gas|oil|heat pump|on demand|propane|tankless/i.test(x)),...PLATE_BRANDS.map(b=>b[0])])].sort((a,b)=>a.localeCompare(b));
   const yrs=[];for(let y=ref.getFullYear();y>=1965;y--)yrs.push(y);const hide=k=>f[k]?'':' style="display:none"';
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog plate" role="dialog" aria-modal="true" aria-label="Read data plate" style="max-width:560px;max-height:92vh;overflow:auto">
+    o.innerHTML=`<form class="dialog plate" role="dialog" aria-modal="true" aria-label="Read data plate" style="max-width:560px">
      <b>Data plate: ${esc(it.name)}</b>
      <div class="plimg"><img alt="Data plate photo" src="${url}"></div>
      <div class="plst" aria-live="polite"><span data-st>Getting the reader ready…</span><div class="prog"><i data-pg style="width:5%"></i></div></div>
