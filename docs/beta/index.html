@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 8:55 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 10:40 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -461,7 +461,11 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .banner.tight{background:var(--warn-bg);color:var(--ink)}
 .jobli.cx{background:color-mix(in srgb,#a7b0ba 28%,var(--surface))}.jobli.cx .t{text-decoration:line-through}
 .wday{display:flex;flex-direction:column;gap:6px}.wdh{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;padding:6px 2px 0}.wday.today .wdh{color:var(--accent)}
-.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}.ichip.faded{opacity:.45}.ichip.inspon{outline:4px solid #19b34a;outline-offset:3px;margin:0 7px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}.ichip.faded{opacity:.45}.ichip .lastn{margin-left:-6px}
+.offchip{font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px;border:1px dashed var(--line);background:var(--surface);color:var(--ink-2);border-radius:9px;padding:5px 9px;min-height:32px;cursor:pointer;margin-left:4px}.offchip b{font-size:11px;line-height:1;padding:4px 6px;border-radius:6px;background:var(--na-bg);color:var(--ink-2)}.offchip.on{border:2px solid #19803a;color:var(--ink)}.offchip.on b{background:#19803a;color:#fff}
+@media (max-width:480px){.ichip .lastn{display:none}}
+@media (any-pointer:coarse){.offchip{min-height:44px;font-size:14px}}
+.ichip.inspon{outline:4px solid #19b34a;outline-offset:3px;margin:0 7px}
 .svc{display:flex;gap:6px;align-items:center}.svc input{min-width:0}.svcln{margin-bottom:6px}.svcbd{font-size:13px;margin:2px 0 0 4px;line-height:1.4}.svcbd .pill{font-size:11px;padding:1px 6px}input.lnman{border-color:var(--warn,#b7791f);background:#fff8e6;font-weight:700}
 .jsum{display:flex;flex-direction:column;gap:4px;background:var(--surface-2);border-radius:10px;padding:10px}.sumrow{display:flex;justify-content:space-between;gap:8px}
 .sumrow.tot{font-weight:800;font-size:17px;border-top:1px solid var(--line);padding-top:6px}.price{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -2078,7 +2082,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.710 test","t":1797904521596};
+const APP_BUILD={"v":"1.715 test","t":1797910808483};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -3675,6 +3679,14 @@ async function becomePerson(id){const x=people2().find(p=>p.id===id);if(!x)retur
   if((OFF.rolesOn||pinMode())&&x.pinH&&(!cur||cur.id!==id)){let ok=false;for(let n=0;n<3&&!ok;n++){const v=await pinAsk(`${x.name||'This person'}'s PIN`,n?'Wrong PIN. Try again.':'Needed to use this device as them.','OK');if(v===null)return false;ok=await personPinHash(id,v)===x.pinH}if(!ok){toast('Wrong PIN');return false}}
   if(pinMode()&&x.pinH){pinLoginAs(x);return true}
   if(x.kind==='insp'){localSet('myinsp',id);localSet('mestaff','')}else{localSet('mestaff',id)}return true}
+/* The ON/OFF button for office staff on the Schedule. Turning it off goes back to the inspector this device had before.
+   It never gets around PINs or roles: with either one on, the person being switched to needs their own PIN
+   (with roles but no PIN login, an owner or manager can still hand the device to someone who has no PIN). */
+async function officeSwitch(id){const off=localGet('mestaff')===id,to=off?localGet('myinsp'):id,x=people2().find(p=>p.id===to),me=mePerson(),
+    locked=OFF.rolesOn||pinMode(),boss=!!me&&['owner','manager'].includes(personRole(me));
+  if(!x){if(!off)return false;if(locked){toast('To change who uses this device, log out in More > This device.');return false}localSet('mestaff','');return true}
+  if(!x.pinH&&(pinMode()||(locked&&!boss))){toast(`${x.name||'This person'} has no PIN yet. The owner or a manager can set one in More > Company and people > PIN login.`);return false}
+  return becomePerson(to)}
 /* Office settings card: each person's PIN (owner and managers change them) */
 /* PIN vault (Jacob 2026-12-17: the owner and managers can see PINs).
    Each PIN is also kept encrypted (AES-GCM) with an office key (x.pinE). The office key is stored once per owner/manager,
@@ -4297,7 +4309,7 @@ async function vSched(){const C=calInit();
     body=`<div class="tg tgs${wk?' w7':''}"><div class="tghr" style="width:${wk?32:38}px"><div class="tgh0"></div><div>${hrs}</div></div><div class="tgvp"><div class="tgstrip" style="grid-template-columns:repeat(${sdays.length},minmax(0,1fr))">${sdays.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}"${days.includes(k)?'':' tabindex="-1"'}>${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}${cols}</div></div></div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap an empty hour to book it. Tap a job to open it. ${one?'':'Tap a day to see its list. '}${one?'Slide left or right for the next or previous day.':'Slide to move a day at a time, or flick to move further.'}</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));const nw=dl.filter(isWork).length,nj=dl.length-nw;return `<h2 id="daylist">${nj||!nw?`${nj} job${nj===1?'':'s'}`:''}${nj&&nw?', ':''}${nw?`${nw} work appointment${nw===1?'':'s'}`:''}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`})():''}`}
   const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(noIns?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
   return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`).replace('</h1>','</h1>'+verTag())+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
-   ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.who?(C.who===x.id?' on inspon':' faded'):' on'}" aria-pressed="${C.who===x.id}" title="${C.who===x.id?'Tap to show everyone':'Tap to show only '+esc(x.name)}" data-a="o-ifilt" data-id="${x.id}" style="${C.who&&C.who!==x.id?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>`:''}
+   ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.who?(C.who===x.id?' on inspon':' faded'):' on'}" aria-pressed="${C.who===x.id}" title="${C.who===x.id?'Tap to show everyone':'Tap to show only '+esc(x.name)}" data-a="o-ifilt" data-id="${x.id}" style="${C.who&&C.who!==x.id?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${x.id==='none'?esc(x.name):chipName(x.name)}</button>`).join('')}${officeChips()}</div>`:officeChips()?`<div class="qchips">${officeChips()}</div>`:''}
    ${calLegend(C)}
    <div class="row calmodes"><div class="seg">${CAL_MODES.map(([k,l])=>`<button class="${C.mode===k?'on':''}" data-a="${k==='day'?'o-today':'o-mode'}" data-v="${k}">${l}</button>`).join('')}</div><label class="muted calcx"><input type="checkbox" data-ocx ${C.cx?'checked':''}><span>Show cancelled</span></label></div>
    <input type="search" data-calq value="${esc(C.q||'')}" placeholder="Search past and upcoming jobs: client, address, agent, phone…" aria-label="Search jobs">
@@ -4305,6 +4317,13 @@ async function vSched(){const C=calInit();
    <div class="calhead" id="calhead"${(C.q||'').trim()?' hidden':''}>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="-1" data-big="1" aria-label="Back ${C.mode==='week'?'a week':'3 days'}" title="Back ${C.mode==='week'?'a week':'3 days'}">${ARW(-1,true)}</button>`:''}<button class="calarw" data-a="o-nav" data-v="-1" aria-label="Back ${C.mode==='month'?'a month':'a day'}" title="Back ${C.mode==='month'?'a month':'a day'}">${ARW(-1)}</button><b class="grow" style="text-align:center">${esc(label)}${hasT?'':` <button class="linkbtn" data-a="o-today" style="font-size:13px">Go to today</button>`}</b><button class="calarw" data-a="o-nav" data-v="1" aria-label="Forward ${C.mode==='month'?'a month':'a day'}" title="Forward ${C.mode==='month'?'a month':'a day'}">${ARW(1)}</button>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="1" data-big="1" aria-label="Forward ${C.mode==='week'?'a week':'3 days'}" title="Forward ${C.mode==='week'?'a week':'3 days'}">${ARW(1,true)}</button>`:''}</div>
    <div id="calbody" class="calbody"${(C.q||'').trim()?' hidden':''}>${body}</div></main>
    <nav class="stickybar schedbar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn" data-a="o-newjob" data-visit="1" style="flex:0 0 auto">+ Visit</button><button class="btn" data-a="o-work" data-id="" aria-label="Add a work appointment" style="flex:0 0 auto">+ Work</button><button class="btn primary" data-a="o-newjob" aria-label="Book inspection">+ <span class="wd">Book </span>Inspection</button></nav>`}
+/* Office staff beside the inspectors: ON when this device is set to that person, so nobody has to look in settings (Jacob 2026-12-22).
+   Different from the inspector chips, which only pick whose schedule shows. */
+function officeChips(){const L=OFF.staff||[],cur=localGet('mestaff');
+  return L.map(x=>{const on=cur===x.id,n=x.name||'Office';return `<button class="offchip${on?' on':''}" aria-pressed="${on}" data-a="o-office" data-id="${esc(x.id)}" title="${on?`This device is set to ${esc(n)}. Tap to turn off.`:`This device is set to ${esc(WHO())}. Tap to use it as ${esc(n)}.`}"><span aria-hidden="true">&#127911;</span>${esc(n.split(' ')[0])}<b>${on?'ON':'OFF'}</b></button>`}).join('')}
+/* With office staff in the row, phones show inspectors by first name so it stays on one line (full names when two share a first name) */
+function chipName(n){const p=String(n||'').trim().split(/\s+/),f=OFF.inspectors.map(x=>String(x.name||'').trim().split(/\s+/)[0]);
+  return (OFF.staff||[]).length&&p.length>1&&new Set(f).size===f.length?`${esc(p[0])}<span class="lastn">&nbsp;${esc(p.slice(1).join(' '))}</span>`:esc(n)}
 /* Small color key under the inspector chips (Jacob 2026-12-22: swapped with the date arrows, which sit right above the calendar). Inspector colors are the name chips at the top. */
 function calLegend(C){const ic=OFF.inspectors.map(x=>x.color).filter(Boolean),a=ic[0]||'#2f6fb0',b=ic[1]||'#e0892b';
   const sw=(bg,extra='')=>`<span class="lgsw" style="background:${bg};${extra}"></span>`;
@@ -6495,6 +6514,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-lgwho':S.chlog.who=b.dataset.v;S.chlog.n=0;render();break;
   case 'o-lgmore':S.chlog.n=(S.chlog.n||100)+100;render();break;
   case 'o-stadd':{if(!Array.isArray(OFF.staff))OFF.staff=[];OFF.staff.push({id:'stf-'+uid(),name:'',role:''});await saveOff();await rerender();const l=[...document.querySelectorAll('[data-off$=".name"][data-off^="staff."]')].pop();if(l)l.focus();break}
+  case 'o-office':{if(await officeSwitch(b.dataset.id)){toast('This device is now '+WHO())}await rerender();break}
   case 'o-iam':{if(await becomePerson(b.dataset.id)){toast('Hi '+(mePerson()||{}).name);await rerender()}break}
   case 'o-pinshow':{if(!canSetPins()){toast('Only the owner or a manager can see PINs.');break}const me=mePerson();if(!me||!me.pinH){toast('Give yourself a PIN first.');break}
     const v=await pinAsk('Your own PIN','To see everyone\'s PINs.','Show');if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}await rerender();break}
@@ -9858,6 +9878,7 @@ async function betaSeed(force){
   const put=async(s,r)=>{if(force||!(await DB.get(s,r.id)))await DB.put(s,r,true)};
   /* inspectors (added to office settings, never replacing ones you made) */
   let ch=false;for(const x of DEMO.ins){const i=OFF.inspectors.findIndex(y=>y.id===x.id);if(i<0){OFF.inspectors.push({...x});ch=true}else if(force){OFF.inspectors[i]={...x};ch=true}}
+  OFF.staff=OFF.staff||[];if(!OFF.staff.length||(force&&!OFF.staff.some(x=>x.id==='demo-staff-1'))){OFF.staff.push({id:'demo-staff-1',name:'Mia Example',role:'Office'});ch=true}
   if(!OFF.services.some(x=>x.id==='demo-svc-septic')){OFF.services.push({id:'demo-svc-septic',name:'Septic inspection',price:350,tpl:'tpl-septic',mods:false});ch=true}
   try{if(await DB.get('templates','demo-tpl-septic'))await DB.del('templates','demo-tpl-septic',true)}catch(e){}
   {const sv=OFF.services.find(x=>x.id==='demo-svc-septic');if(sv&&sv.tpl!=='tpl-septic'){sv.tpl='tpl-septic';await DB.put('settings',OFF,true)}}
