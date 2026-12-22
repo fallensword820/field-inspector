@@ -150,6 +150,8 @@ const jobEnd=j=>new Date(jobStart(j).getTime()+(+j.dur||180)*6e4);
 const endT=j=>t12(localISO(jobEnd(j)).slice(11,16));
 /* A job can have several inspectors: insps lists them, the first is the lead (also kept in insp for older copies) */
 const jIns=j=>{const l=Array.isArray(j.insps)&&j.insps.length?j.insps:(j.insp?[j.insp]:[]);return l.filter((x,i)=>x&&l.indexOf(x)===i)};
+/* Who drove to a job: every inspector on it (Jacob 2026-12-22: both get the miles), except anyone marked as riding along (j.noDrive) */
+const jDrivers=j=>{const l=jIns(j),d=l.filter(x=>!(j.noDrive||[]).includes(x));return d.length?d:l.slice(0,1)};
 const jLic=j=>{const l=jIns(j).map(inspById).filter(x=>x&&x.license);return l.length?l.map(x=>x.license).join(', '):(REP.license||'')};
 const insOf=j=>{const l=jIns(j).map(inspById).filter(Boolean);return l.length?{...l[0],name:l.map(x=>x.name||'(no name)').join(' & ')}:null};
 /* Access to the house: how it was confirmed with the seller or listing agent, plus a note (lockbox code etc.) */
@@ -395,6 +397,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   if(+o.dur!==+n.dur&&!(isOff(n)&&n.allDay))c.push(`Length ${durTxt(o.dur)} to ${durTxt(n.dur)}`);
   const ins=j=>(isOff(j)?[j.insp]:jIns(j)).filter(Boolean).map(x=>(inspById(x)||{}).name||'?').join(' & ')||'none';
   if(ins(o)!==ins(n))c.push(`Inspector ${ins(o)} to ${ins(n)}`);
+  {const rd=j=>jIns(j).length>1?jIns(j).filter(x=>!jDrivers(j).includes(x)).map(x=>(inspById(x)||{}).name||'?').join(' & ')||'nobody':'nobody';if(rd(o)!==rd(n))c.push(`Riding along: ${rd(n)}`)}
   if(o.status!==n.status)c.push(n.status==='cancelled'?'Cancelled':'Restored (was cancelled)');
   if(!!o.hold!==!!n.hold)c.push(n.hold?'Changed to a hold':'Booking confirmed (was a hold)');
   if(!!o.visit!==!!n.visit)c.push(n.visit?'Marked as a property visit':'No longer a property visit');
