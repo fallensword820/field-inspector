@@ -569,16 +569,16 @@ $app.addEventListener('click',async e=>{
     const r=await styleDialog(p,{text:p.text,saveLabel:inLib?'Always use this style for this comment':''});if(!r)break;
     Object.assign(p,sty(r));if(r.save)await libApply(it,p.text,x=>Object.assign(x,sty(r)));
     await saveInsp();await rerender();if(r.save)toast('Style saved for this comment');break}
-  case 'addcmt':{const it=findItem(b.dataset.item);const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><b>Add a comment to ${esc(it.name)}</b>
+  case 'addcmt':{const it=findItem(b.dataset.item);const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
      <textarea id="newcmt" rows="4" placeholder="Type the comment…" required></textarea>
      <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="savelib"> Save to my comment list for this item</label>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Next: color</button></div></form>`;
     document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;o.remove();if(!t)return;
       const r=await styleDialog({},{text:t,title:'Pick a style (optional)'})||{};
-      dropAuto(it,'');{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...sty(r)})}
-      if(lib)await libApply(it,t,x=>{Object.assign(x,sty(r));x.uses=(x.uses||0)+1},true);
+      dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...sty(r),...(mg?{mg}:{})})}
+      if(lib)await libApply(it,t,x=>{Object.assign(x,sty(r));if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
   case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
     if(f.k==='date'&&v==='Today')inp.value=today();
