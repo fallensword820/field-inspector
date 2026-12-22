@@ -557,6 +557,7 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
   <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
   <!--§npma-->${npFormsCard()}
   <!--§radon-->${rnSetCard()}
+  <!--§mold-->${eqSetCard()}
   <!--§rc--><div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   `;
   if(raw)return H;

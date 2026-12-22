@@ -396,7 +396,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-bkcont':{const B=bkOf(),L=[...(B.contractors||[])],c0=L.find(c=>c.id===b.dataset.id);if(!can('office')&&c0)break;const r=await contDlg(c0);if(!r)break;
     if(r==='del'){if(!(await ask(`Remove ${c0.name}? Expenses already paid to them keep their amounts.`,'Remove')))break;B.contractors=L.filter(c=>c.id!==c0.id)}else{const i=L.findIndex(c=>c.id===r.id);if(i>=0)L[i]=r;else L.push(r);B.contractors=L}
     bkSave(B);await saveOff();await rerender();break}
-  case 'o-offset':mgOpen(MGID[b.dataset.st]||'company',null,!!b.dataset.st);break;
+  case 'o-offset':if(MGID[b.dataset.st]==='equip')S.eqTab=b.dataset.st==='st-radon'?'radon':'mold';mgOpen(MGID[b.dataset.st]||'company',null,!!b.dataset.st);break;
   case 'o-pricing':mgOpen('booking',null,!!b.dataset.st);break;
   case 'o-sync':NET.forceNow();SGUARD.resume();if(!OG.token()&&STAY.ready())await STAY.fetch();if(!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();break}
     if(!OG.token()){if(RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err&&OS.part)toast('Weak signal: your schedule is up to date. Everything else will sync when signal improves.');else if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;

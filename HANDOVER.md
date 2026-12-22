@@ -95,6 +95,8 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `10-apps-script-features.js` | Email signing, website requests, automations |
 | `11-comment-tools-camera-proofread.js` | Comment library tools, find, copy sections, cable hand-off, data plate reader, camera, Proofread & edit, photo markup |
 | `12-reports-and-forms.js` | Word report, backup files v2, PDF report, extra documents, NPMA-33, pre-inspection agreement |
+| `12b-radon.js` | Radon test screen, radon monitors, Indiana annual report |
+| `12c-equipment.js` | Mold equipment (calibration, expiration), supplies left and used per job, take-the-equipment reminder |
 | `13-backups-setup-main-taps.js` | Backups, setup to-do list, report PDFs in Drive, templates file, the main tap handler (`case '...'`), example report |
 | `14-boot.js` | Start-up (`PIN_HASH`, first render, timers) |
 | `99-end.html` | Closing `</script>` |
@@ -109,7 +111,7 @@ Main areas: standard template, Storage (`DB`, IndexedDB stores `templates, inspe
 
 ### Settings screen (More)
 
-More lists 7 groups (`MG` in `src/app/06-more-office-roles-google.js`); each group opens its own page (`vMgrp`), or shows beside the list on wide screens. The cards are cut from `menuRaw()`, `vOffSet(true)` and `vRepSet(true)` at `<!--§key-->` markers. To add a setting: write its card in one of those with a marker, and add `'m.key'` / `'o.key'` / `'r.key'` to a group's `x` list. "Find a setting" searches every card's text automatically. Screens that jump to a card use `data-a="o-offset" data-st="<card id>"`; `MGID` maps the card id to its group.
+More lists 8 groups (`MG` in `src/app/06-more-office-roles-google.js`); each group opens its own page (`vMgrp`), or shows beside the list on wide screens. The cards are cut from `menuRaw()`, `vOffSet(true)` and `vRepSet(true)` at `<!--§key-->` markers. To add a setting: write its card in one of those with a marker, and add `'m.key'` / `'o.key'` / `'r.key'` to a group's `x` list. "Find a setting" searches every card's text automatically. Screens that jump to a card use `data-a="o-offset" data-st="<card id>"`; `MGID` maps the card id to its group. A group with `tabs` (Equipment: Radon, Mold) shows one tab's cards at a time (`S.eqTab`).
 
 ### Branches and release flow
 

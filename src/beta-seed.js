@@ -31,6 +31,12 @@ async function betaSeed(force){
   REP.agreements=REP.agreements||[];const sag={id:'demo-agr-septic',name:'Septic inspection agreement',svcs:['demo-svc-septic'],
     text:'SEPTIC INSPECTION AGREEMENT (sample)\n\nThis agreement is between {company} and {client} for a septic system inspection at {address} on {date}. The fee is {fee}.\n\nThe inspection covers the tank, baffles and distribution box that can be reached, and a visual check of the drain field. It does not include a hydraulic load test unless agreed in writing.'};
   {const k=REP.agreements.findIndex(x=>x.id===sag.id);if(k<0||force){if(k<0)REP.agreements.push(sag);else REP.agreements[k]=sag;await DB.put('settings',{...REP,id:'report'},true)}}
+  /* mold: a service, equipment with dates, counted supplies and a job today (More > Equipment > Mold) */
+  if(!OFF.services.some(x=>x.id==='demo-svc-mold')){OFF.services.push({id:'demo-svc-mold',name:'Mold inspection',price:275,mods:false});await DB.put('settings',OFF,true)}
+  if(force||!REP.mold||!Object.keys(REP.mold.gear||{}).length&&!Object.keys(REP.mold.log||{}).length){delete REP.mold;const M=EQ.cfg(),n=Date.now()-9*864e5;
+    M.gear['demo-eq-1']={type:'Air sampling pump',serial:'ZB-20417',cal:dDay(-345),due:dDay(20),exp:'',c:n,at:n};M.gear['demo-eq-2']={type:'Moisture meter',serial:'MM-118',cal:dDay(-90),due:dDay(275),exp:'',c:n+1,at:n};
+    M.log['demo-c1']={s:'cass',k:'count',n:24,exp:dDay(200),c:n,date:dDay(-9),who:'Alex Carter',at:n};M.log['demo-c2']={s:'swab',k:'count',n:8,exp:dDay(150),c:n+1,date:dDay(-9),who:'Alex Carter',at:n};
+    await DB.put('settings',{...REP,id:'report'},true)}
   if(!localGet('myinsp'))localSet('myinsp','demo-ins-1');
   const C=DEMO.clients.map(([name,phone,email],k)=>({id:'demo-cl-'+(k+1),name,phone,email,createdAt:Date.now()}));
   const R=DEMO.realtors.map(([name,company,phone,email],k)=>({id:'demo-ag-'+(k+1),name,company,phone,email,createdAt:Date.now()}));
@@ -50,6 +56,8 @@ async function betaSeed(force){
       pay:pay==='paid'?{status:'paid',method:meth,amount:tot,date:dDay(d),note:''}:pay==='partial'?{status:'partial',method:meth,amount:100,date:dDay(d),note:''}:{status:'unpaid',method:'',amount:'',date:'',note:''},
       access:d<=0||k%3?{how:['supra','showing','code'][k%3],note:k%3===2?'Lockbox code 4821':''}:{},notes:same?'Second inspection of this house this month (different buyer).':'',status:cx?'cancelled':'booked',createdAt:Date.now(),demo:1}});
   for(const j of jobs)await put('jobs',j);
+  for(const [k,d,start,hi,ci] of [[1,0,'18:00',6,3],[2,-1,'13:00',7,4]]){const h=DEMO.homes[hi],c=C[ci];
+    await put('jobs',{id:'demo-mold-'+k,date:dDay(d),start,dur:90,insp:'demo-ins-1',address:h[0],city:h[1],yearBuilt:h[2],sqft:h[3],client:{name:c.name,phone:c.phone,email:c.email},clientId:c.id,realtor:{name:'',email:'',phone:'',company:''},services:[svc('demo-svc-mold')],miles:'',travelManual:'',priceManual:'',pay:{status:'unpaid',method:'',amount:'',date:'',note:''},access:{how:'supra',note:''},notes:'',status:'booked',createdAt:Date.now(),demo:1})}
   await put('jobs',{id:'demo-hold-1',hold:true,date:dDay(10),start:'13:00',dur:180,insp:'demo-ins-1',address:'2209 Hazel Dell Pkwy',city:'Noblesville, IN 46062',client:{name:'',phone:'',email:''},realtor:{name:R[0].name,company:R[0].company,phone:R[0].phone,email:R[0].email},realtorId:R[0].id,services:[],miles:'',travelManual:'',priceManual:'',pay:{status:'unpaid',method:'',amount:'',date:'',note:''},access:{},notes:'Agent texted: hold this, details later (fake hold).',status:'booked',createdAt:Date.now(),demo:1});
   await put('jobs',{id:'demo-off-weekly',kind:'off',insp:'demo-ins-2',date:dDay(((2-new Date().getDay())+7)%7||7),endDate:'',allDay:true,start:'08:00',dur:240,note:'Kids\' soccer (fake repeating time off)',rep:'weekly',repUntil:'',status:'booked',createdAt:Date.now(),demo:1});
   {const wk=(k,d,start,dur,ins,what,place,address,rtMiles)=>put('jobs',{id:'demo-work-'+k,kind:'work',insp:ins,date:dDay(d),start,dur,what,place,address,rtMiles,rtFor:'',notes:'',status:'booked',createdAt:Date.now(),demo:1});
