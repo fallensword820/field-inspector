@@ -385,8 +385,10 @@ async function syncPickup(j){const no={what:''};if(!isJob(j)||j.hold)return no;c
 /* "Discard changes?" when leaving an unsaved job */
 
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]');if(!b)return;const a=b.dataset.a,j=S.job,C=calInit();
+  if(S.view==='sched'&&S.calPick&&calPickTap(a,b,e))return;
   switch(a){
   case 'o-sched':go('sched');break;
+  case 'o-calpick':if(document.activeElement)document.activeElement.blur();await calPickStart();break;
   case 'o-crm':S.crmQ='';go('crm');break;
   case 'o-admin':go('admin');break;
   case 'o-books':go('books');break;
@@ -584,6 +586,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-lgwho':S.chlog.who=b.dataset.v;S.chlog.n=0;render();break;
   case 'o-lgmore':S.chlog.n=(S.chlog.n||100)+100;render();break;
   case 'o-stadd':{if(!Array.isArray(OFF.staff))OFF.staff=[];OFF.staff.push({id:'stf-'+uid(),name:'',role:''});await saveOff();await rerender();const l=[...document.querySelectorAll('[data-off$=".name"][data-off^="staff."]')].pop();if(l)l.focus();break}
+  case 'o-office':{if(await officeSwitch(b.dataset.id)){toast('This device is now '+WHO())}await rerender();break}
   case 'o-iam':{if(await becomePerson(b.dataset.id)){toast('Hi '+(mePerson()||{}).name);await rerender()}break}
   case 'o-pinshow':{if(!canSetPins()){toast('Only the owner or a manager can see PINs.');break}const me=mePerson();if(!me||!me.pinH){toast('Give yourself a PIN first.');break}
     const v=await pinAsk('Your own PIN','To see everyone\'s PINs.','Show');if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}await rerender();break}

@@ -313,8 +313,9 @@ function colorCards(root){if(!CBAR_VIEWS.has(S.view)&&!(S.view==='insp'&&S.insp&
     const h=f.tagName==='B'||f.tagName==='SUMMARY'?f:(f.classList.contains('row')&&f.firstElementChild&&f.firstElementChild.tagName==='B'?f:null);
     if(!h)continue;c.classList.add('cbar');h.classList.add('cbarh');c.style.setProperty('--cc',edCol(i++));if(c.dataset.ck)ckSetup(c,h)}}
 /* Minimize job cards (Jacob 2026-12-20): tap a colored heading to fold the card; the heading then shows the key info (date and time, address, client...).
-   Folded cards are remembered per device (localStorage ckmin). A new booking always opens with every card open. */
-const ckMin=()=>{try{return JSON.parse(localGet('ckmin')||'{}')}catch(e){return {}}};
+   Jacob 2026-12-22: a saved job always opens with every card minimized; a new booking opens with every card open.
+   Cards opened by a tap stay open while that job is on screen (CKOPEN, keyed by the job copy that was opened), then fold again next time. */
+const CKOPEN=new WeakMap(),ckOpen=()=>{const j=S.job||{};let o=CKOPEN.get(j);if(!o){o={};CKOPEN.set(j,o)}return o};
 function ckSum(k,j){const c=j.client||{},a=j.realtor||{},nm=x=>(x||'').trim();
   switch(k){
   case 'when':return [j.date?fmtDate(j.date):'No date',j.start?t12(j.start):'',j.dur?durText(+j.dur):'',jIns(j).map(id=>(inspById(id)||{}).name).filter(Boolean).map(n=>n.split(' ')[0]).join(', ')].filter(Boolean).join(' \u00B7 ');
@@ -323,16 +324,16 @@ function ckSum(k,j){const c=j.client||{},a=j.realtor||{},nm=x=>(x||'').trim();
   case 'agent':return nm(a.name)?[nm(a.name),nm(a.company)].filter(Boolean).join(' \u00B7 '):'No agent';
   case 'svc':{const n=(j.services||[]).length;return n?`${n} service${n===1?'':'s'} \u00B7 ${money(jobTotal(j)+jobTax(j))}`:'No services'}
   case 'pay':{const st=(j.pay||{}).status||'unpaid';return st==='paid'?'Paid':(st==='partial'?'Part paid':'Unpaid')+(jobDue(j)>0?' \u00B7 '+money(jobDue(j))+' due':'')}
-  case 'insp':return j.agree&&j.agree.at?'Agreement signed':'Agreement not signed'}
+  case 'agree':return j.agree&&j.agree.at?'Signed':j.esign?'Not signed \u00B7 link emailed':'Not signed'}
   return ''}
-function ckSetup(c,h,on){const k=c.dataset.ck;if(on===undefined)on=!S.jobNew&&!!ckMin()[k];c.classList.add('ck');c.classList.toggle('min',on);
+function ckSetup(c,h,on){const k=c.dataset.ck;if(on===undefined)on=!S.jobNew&&!ckOpen()[k];c.classList.add('ck');c.classList.toggle('min',on);
   h.setAttribute('role','button');h.tabIndex=0;h.dataset.ckh=k;h.setAttribute('aria-expanded',on?'false':'true');h.title=on?'Tap to open':'Tap to minimize';
   const t=h.tagName==='B'?h:h.firstElementChild;let sm=t.querySelector('.cbsum');if(!sm){sm=document.createElement('span');sm.className='cbsum';t.appendChild(sm)}
   let v=h.querySelector('.cbchev');if(!v){v=document.createElement('span');v.className='cbchev';v.setAttribute('aria-hidden','true');h.appendChild(v)}
-  v.textContent=on?'\u25B8':'\u25BE';let x=on?ckSum(k,S.job||{}):'';
+  v.textContent=on?'\u25B8':'\u25BE';let x=on?(c.dataset.cks!==undefined?c.dataset.cks:ckSum(k,S.job||{})):'';
   if(on&&k==='when'){const cl=c.querySelector('#jclash');if(cl&&cl.textContent.trim())x='\u26A0 '+x}
   sm.textContent=x}
-function ckToggle(h){const c=h.closest('.card');if(!c)return;const k=c.dataset.ck,m=ckMin(),on=!c.classList.contains('min');if(on)m[k]=1;else delete m[k];localSet('ckmin',JSON.stringify(m));ckSetup(c,h,on)}
+function ckToggle(h){const c=h.closest('.card');if(!c)return;const k=c.dataset.ck,m=ckOpen(),on=!c.classList.contains('min');if(on)delete m[k];else m[k]=1;ckSetup(c,h,on)}
 $app.addEventListener('click',e=>{const h=e.target.closest('[data-ckh]');if(h&&!e.target.closest('button,a,input,select,label'))ckToggle(h)});
 $app.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-ckh]')){e.preventDefault();ckToggle(e.target)}});
 const edCol=si=>edMode()==='plain'?'#8a96a3':edMode()==='one'?edOne():EDPAL[si%EDPAL.length];
