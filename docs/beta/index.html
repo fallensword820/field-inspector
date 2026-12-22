@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 4:03 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 4:17 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -568,7 +568,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 /* App colors (per device): light/dark mode and a color theme for buttons and the top bar. Reports are not affected. */
 const THEMES=[['blue','Blue','#1f5fa8','#16324f'],['green','Green','#2e7d4f','#1b3d2a'],['teal','Teal','#00796b','#103d38'],['red','Red','#b3261e','#4a1512'],['orange','Orange','#c25e00','#4a2a0c'],['purple','Purple','#6a3fa0','#2e1f47'],['brown','Brown','#6d4c41','#3a2a24'],['slate','Gray','#4f5d6b','#263038']];
 const hx=h=>{h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16))},xh=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join(''),mixC=(c,t,k)=>{const a=hx(c),b=hx(t);return xh(a.map((v,i)=>v+(b[i]-v)*k))};
-const uiMode=()=>{try{return localStorage.getItem('fib_'+'uimode')||'auto'}catch(e){return 'auto'}},uiTheme=()=>{try{return localStorage.getItem('fib_'+'uitheme')||'blue'}catch(e){return 'blue'}};
+const uiMode=()=>{try{return localStorage.getItem('fib_'+'uimode')||'outdoor'}catch(e){return 'outdoor'}},uiTheme=()=>{try{return localStorage.getItem('fib_'+'uitheme')||'blue'}catch(e){return 'blue'}};
 const themeCols=()=>{const t=uiTheme(),p=THEMES.find(x=>x[0]===t);if(p)return {a:p[2],b:p[3]};if(/^#[0-9a-f]{6}$/i.test(t))return {a:t,b:mixC(t,'#000000',.6)};return {a:THEMES[0][2],b:THEMES[0][3]}};
 /* Picked-comment look in the comment list, per device (Jacob 2026-12-13) */
 const SELSTY=[['box','Check boxes','A box beside every comment, checked when picked'],['ring','Check + ring','A check mark and a thick ring around it'],['dim','Fade the rest','Check + ring, and the comments you did not pick fade out'],['bar','Thin bar (old)','A thin blue bar on the left, as before']];
@@ -577,7 +577,7 @@ const cmtTrue=()=>{try{return localStorage.getItem('fib_'+'cmttrue')!=='0'}catch
 const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute('data-cmtc',cmtTrue()?'true':'soft');r.setAttribute('data-selsty',selSty());if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m==='outdoor'?'light':m);r.toggleAttribute('data-hc',m==='outdoor');
   const {a,b}=themeCols(),da=mixC(a,'#ffffff',.38),db=mixC(a,'#000000',.78),dk=`--accent:${da};--accent-ink:#0b1622;--bar:${db}`;
   let el=document.getElementById('uitheme');if(!el){el=document.createElement('style');el.id='uitheme';document.head.appendChild(el)}
-  el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}`;
+  el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}html:root[data-hc]{--accent:${uiTheme()==='blue'?'#0f4c92':mixC(a,'#000000',.2)}}`;/* Outdoor: the picked color, a little darker */
   let mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=b};
 applyTheme();
 const UIZ=[80,90,100,110,120,135,150];const uiZoom=()=>{let z=100;try{z=+localStorage.getItem('fib_'+'uizoom')||100}catch(e){}return z};const applyZoom=()=>{const e=document.documentElement,z=uiZoom()/100;e.style.zoom=z;e.style.setProperty('--uz',z);boxFit()};
@@ -2130,7 +2130,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.798 test","t":1797973394825};
+const APP_BUILD={"v":"1.803 test","t":1797974243244};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -3592,7 +3592,7 @@ async function menuRaw(){return `
    <div class="chips" style="margin-top:6px"><button type="button" class="chip on" aria-pressed="true" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: picked comment</button><button type="button" class="chip" aria-pressed="false" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: not picked</button></div></div>
   <!--§sync-->${SYNC_MENU||Sync.on()?`<button class="btn block" data-a="sync">Sync phone and PC (Google Drive)${Sync.on()?' · On':''}</button>`:''}
   <!--§colors--><div class="card"><b>App colors</b><div class="muted">Changes the app's colors on this device. Reports are not affected.</div>
-   <div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark'],['outdoor','Outdoor']].map(([k,l])=>`<button type="button" class="${uiMode()===k?'on':''}" data-a="uimode" data-v="${k}">${l}</button>`).join('')}</div><div class="muted">Outdoor: black text on white with darker lines and bolder borders, easier to read in bright sunlight.</div>
+   <div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark'],['outdoor','Outdoor']].map(([k,l])=>`<button type="button" class="${uiMode()===k?'on':''}" data-a="uimode" data-v="${k}">${l}</button>`).join('')}</div><div class="muted">Outdoor (the default): black text on white with darker lines and bolder borders, easier to read in bright sunlight.</div>
    <div class="muted">Auto follows your phone or PC's dark mode setting.</div>
    <b style="margin-top:8px;font-size:14px">Comment and label colors in dark mode</b>
    <div class="seg"><button type="button" class="${cmtTrue()?'on':''}" data-a="cmtc" data-v="1">Same as the report</button><button type="button" class="${cmtTrue()?'':'on'}" data-a="cmtc" data-v="0">Softened for dark</button></div>
