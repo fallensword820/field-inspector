@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 6:45 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 7:12 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2075,7 +2075,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.689 test","t":1797896726359};
+const APP_BUILD={"v":"1.695 test","t":1797898320228};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -3508,6 +3508,8 @@ const jobEnd=j=>new Date(jobStart(j).getTime()+(+j.dur||180)*6e4);
 const endT=j=>t12(localISO(jobEnd(j)).slice(11,16));
 /* A job can have several inspectors: insps lists them, the first is the lead (also kept in insp for older copies) */
 const jIns=j=>{const l=Array.isArray(j.insps)&&j.insps.length?j.insps:(j.insp?[j.insp]:[]);return l.filter((x,i)=>x&&l.indexOf(x)===i)};
+/* Who drove to a job: every inspector on it (Jacob 2026-12-22: both get the miles), except anyone marked as riding along (j.noDrive) */
+const jDrivers=j=>{const l=jIns(j),d=l.filter(x=>!(j.noDrive||[]).includes(x));return d.length?d:l.slice(0,1)};
 const jLic=j=>{const l=jIns(j).map(inspById).filter(x=>x&&x.license);return l.length?l.map(x=>x.license).join(', '):(REP.license||'')};
 const insOf=j=>{const l=jIns(j).map(inspById).filter(Boolean);return l.length?{...l[0],name:l.map(x=>x.name||'(no name)').join(' & ')}:null};
 /* Access to the house: how it was confirmed with the seller or listing agent, plus a note (lockbox code etc.) */
@@ -3753,6 +3755,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   if(+o.dur!==+n.dur&&!(isOff(n)&&n.allDay))c.push(`Length ${durTxt(o.dur)} to ${durTxt(n.dur)}`);
   const ins=j=>(isOff(j)?[j.insp]:jIns(j)).filter(Boolean).map(x=>(inspById(x)||{}).name||'?').join(' & ')||'none';
   if(ins(o)!==ins(n))c.push(`Inspector ${ins(o)} to ${ins(n)}`);
+  {const rd=j=>jIns(j).length>1?jIns(j).filter(x=>!jDrivers(j).includes(x)).map(x=>(inspById(x)||{}).name||'?').join(' & ')||'nobody':'nobody';if(rd(o)!==rd(n))c.push(`Riding along: ${rd(n)}`)}
   if(o.status!==n.status)c.push(n.status==='cancelled'?'Cancelled':'Restored (was cancelled)');
   if(!!o.hold!==!!n.hold)c.push(n.hold?'Changed to a hold':'Booking confirmed (was a hold)');
   if(!!o.visit!==!!n.visit)c.push(n.visit?'Marked as a property visit':'No longer a property visit');
@@ -4545,6 +4548,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   <div class="card" data-ck="prop"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${j.mins?`About ${durText(j.mins)} drive from the office. `:''}${OFF.mapsKey?'Miles fill in from Google Maps when you enter the address.':'Type the miles, or add a Google Maps key in Office settings to fill them in.'}</div>
+   ${jIns(j).length>1?`<div class="f fld" id="jdrove" style="margin-top:8px"><span>Who drove <span class="muted" style="font-weight:400">(each one gets the round trip in their own mileage log)</span></span><div class="qchips">${jIns(j).map(id=>{const x=inspById(id)||{},on=jDrivers(j).includes(id),c=inspColor(id);return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jdrove" data-id="${esc(id)}" aria-pressed="${on}" style="${on?`background:${c};border-color:${c};color:${inkOn(c)}`:''}"><span class="dot" style="background:${c}"></span>${esc(x.name||'(no name)')}</button>`}).join('')}</div><div class="muted">Rode together? Untap the one who rode along.</div></div>`:''}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
    ${(S.job.address||'').trim()?`<a class="btn" href="${navURL(addrOf(S.job))}" target="_blank" rel="noopener" style="width:100%;text-decoration:none;text-align:center">&#128663; Navigate (Google Maps)</a>`:''}
    <button class="btn" data-a="o-zillow" style="width:100%">Look up on Zillow &#8599;</button>
@@ -5213,9 +5217,9 @@ async function expRows(A,from,to,all){const rows=[];
   for(const e of await DB.all('expenses'))if(e.date&&!isInc(e)&&(!A.insp||e.insp===A.insp))for(const d of expOcc(e,from,to))rows.push({...e,id:e.rep?e.id+'@'+d:e.id,sid:e.id,date:d,rcpt:e.rep?((e.rcptBy||{})[d]||[]):(e.rcpt||[]),reimb:e.oopBy?(e.rep?(e.reimbBy||{})[d]:e.reimb)||null:null,amount:expAmt(e),ded:expDed(e)});
     for(const r of rows)if(r.oopBy&&!r.reimb&&isSCorp()&&!r.pend){r.pend=true;r.ded=0}
   if(OFF.mileJobs!==false){const tod=today();for(const j of all||await DB.all('jobs')){if(!isJob(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!has(j.miles)||+j.miles<=0)continue;
-    /* The drive belongs to the lead inspector, so each person's log adds up and no drive is counted twice */
-    if(A.insp&&jIns(j)[0]!==A.insp)continue;const mi=r2(+j.miles*2),rate=mileRate(j.date),amount=r2(mi*rate);
-    const pd=isSCorp()&&!bkOf().mileReimb;rows.push({id:'job:'+j.id,jobId:j.id,auto:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:addrOf(j),note:'Drive to inspection and back'+((j.services||[]).length?' ('+j.services.map(x=>x.name).filter(Boolean).join(', ')+')':''),insp:jIns(j)[0]||''})}}
+    /* One row for each inspector who drove, so each person's own log has it */
+    const mi=r2(+j.miles*2),rate=mileRate(j.date),amount=r2(mi*rate),pd=isSCorp()&&!bkOf().mileReimb,dr=jDrivers(j);
+    for(const who of dr.length?dr:[''])if(!A.insp||who===A.insp)rows.push({id:'job:'+j.id+(who&&who!==dr[0]?':'+who:''),jobId:j.id,auto:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:addrOf(j),note:'Drive to inspection and back'+((j.services||[]).length?' ('+j.services.map(x=>x.name).filter(Boolean).join(', ')+')':''),insp:who})}}
   /* Work appointments with miles count from their day on, by the same pay-back rule as driving to jobs */
   {const tod=today(),pd=isSCorp()&&!bkOf().mileReimb;for(const j of all||await DB.all('jobs')){if(!isWork(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!(+j.rtMiles>0)||(A.insp&&!jIns(j).includes(A.insp)))continue;
     const mi=r2(j.rtMiles),rate=mileRate(j.date),amount=r2(mi*rate);rows.push({id:'job:'+j.id,jobId:j.id,auto:true,work:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:[j.place,addrOf(j)].filter(Boolean).join(', '),note:[j.what,j.notes].filter(Boolean).join(': '),insp:jIns(j)[0]||''})}}
@@ -5885,11 +5889,11 @@ async function vExpenses(){const {A,from,to,list,q,all}=await anList(),ex0=await
    <label class="f">Show<select data-an="oop">${[['','All expenses'],['any','Paid out of pocket'],['owed','Out of pocket, still owed'],['back','Out of pocket, paid back']].map(([k,l])=>`<option value="${k}" ${(A.oop||'')===k?'selected':''}>${l}</option>`).join('')}</select></label>
    <div class="kpis">${(()=>{const mi=ex.filter(e=>e.cat==='mile');return `<div class="kpi"><div class="l">Total deductible</div><div class="v">${money(Math.round(tot))}</div><div class="s">${ex.length} item${ex.length===1?'':'s'}</div></div><div class="kpi"><div class="l">Business miles</div><div class="v">${r2(mi.reduce((t,e)=>t+(+e.miles||0),0)).toLocaleString()}</div><div class="s">${money(Math.round(mi.reduce((t,e)=>t+e.amount,0)))}</div></div>`})()}</div>
    ${[...byMon.entries()].map(([k,l])=>`<h2>${esc(mName(k))} <span class="muted" style="font-weight:400">${money(r2(l.reduce((t,e)=>t+e.ded,0)))}</span></h2><div class="list">${l.filter(e=>!e.auto).map(li).join('')}${(()=>{const jl=l.filter(e=>e.auto);if(!jl.length)return '';const k2=jl.reduce((t,e)=>t+e.miles,0);
-     return `<details class="exjobs" data-det="exj-${k}" ${OPEN.has('exj-'+k)?'open':''}><summary class="li"><span class="grow"><b>Driving to ${(()=>{const w=jl.filter(e=>e.work).length,n=jl.length-w;return [n?`${n} job${n===1?'':'s'}`:'',w?`${w} work appointment${w===1?'':'s'}`:''].filter(Boolean).join(' and ')})()}</b><br><span class="muted">${r2(k2).toLocaleString()} mi round trip · tap to see each one</span></span><span class="price">${money(r2(jl.reduce((t,e)=>t+e.amount,0)))}</span></summary><div class="list">${jl.map(li).join('')}</div></details>`})()}</div>`).join('')||'<div class="empty">No expenses in these dates. Tap + Add expense.</div>'}
+     return `<details class="exjobs" data-det="exj-${k}" ${OPEN.has('exj-'+k)?'open':''}><summary class="li"><span class="grow"><b>Driving to ${(()=>{const w=jl.filter(e=>e.work).length,n=new Set(jl.filter(e=>!e.work).map(e=>e.jobId)).size;return [n?`${n} job${n===1?'':'s'}`:'',w?`${w} work appointment${w===1?'':'s'}`:''].filter(Boolean).join(' and ')})()}</b><br><span class="muted">${r2(k2).toLocaleString()} mi round trip · tap to see each one</span></span><span class="price">${money(r2(jl.reduce((t,e)=>t+e.amount,0)))}</span></summary><div class="list">${jl.map(li).join('')}</div></details>`})()}</div>`).join('')||'<div class="empty">No expenses in these dates. Tap + Add expense.</div>'}
    ${(()=>{const L=all.filter(j=>workNoMi(j)&&j.date>=from&&j.date<=to&&j.date<=today()&&(!A.insp||jIns(j).includes(A.insp))).sort((a,b)=>b.date.localeCompare(a.date));return L.length?`<h2>Work appointments missing miles (${L.length})</h2><div class="list">${L.map(j=>jobLi(j,true)).join('')}</div>`:''})()}
-   ${(()=>{const G=mileByPerson(ex);return G.length?`<div class="card" id="milelogs"><b>Mileage log for each person</b><div class="muted">For the dates picked above. A job with two inspectors counts for the lead inspector.</div>${G.map(g=>`<div class="row" style="gap:8px;align-items:center;margin-top:8px"><div class="grow"><b>${esc(g.name)}</b><div class="muted">${g.mi.toLocaleString()} mi · ${g.rows.length} drive${g.rows.length===1?'':'s'} · ${money(g.amt)}</div></div><button class="btn" data-a="o-milecsv" data-id="${esc(g.id)}" aria-label="Download ${esc(g.name)}'s mileage log">&#11015; Log</button></div>`).join('')}</div>`:''})()}
+   ${(()=>{const G=mileByPerson(ex);return G.length?`<div class="card" id="milelogs"><b>Mileage log for each person</b><div class="muted">For the dates picked above. A job with two inspectors goes in both logs. If they rode together, open the job and untap the one who rode along.</div>${G.map(g=>`<div class="row" style="gap:8px;align-items:center;margin-top:8px"><div class="grow"><b>${esc(g.name)}</b><div class="muted">${g.mi.toLocaleString()} mi · ${g.rows.length} drive${g.rows.length===1?'':'s'} · ${money(g.amt)}</div></div><button class="btn" data-a="o-milecsv" data-id="${esc(g.id)}" aria-label="Download ${esc(g.name)}'s mileage log">&#11015; Log</button></div>`).join('')}</div>`:''})()}
    <div class="card"><b>Business miles</b>
-    <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-weight:600"><input type="checkbox" data-mjobs ${OFF.mileJobs!==false?'checked':''} style="width:auto;margin-top:3px;flex:none"><span>Count driving to each job (round trip from the office, using the job's miles)</span></label>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-weight:600"><input type="checkbox" data-mjobs ${OFF.mileJobs!==false?'checked':''} style="width:auto;margin-top:3px;flex:none"><span>Count driving to each job (round trip from the office, for each inspector who drove)</span></label>
     <div class="muted">Drive somewhere else for work, like the supply store? Add a work appointment on the Schedule (+ Work) and its miles land here on that day, or use + Log miles. The IRS wants the date, where you went, why, and the miles: the mileage log download has all four.</div>
     <b style="display:block;margin-top:8px">IRS standard rate per mile</b>
     ${years.map(k=>`<div class="svc"><span class="muted" style="min-width:3em">${esc(k)}</span><span class="muted">$</span><input type="number" inputmode="decimal" step="0.005" data-mrate="${esc(k)}" value="${esc(has(R[k])?R[k]:'')}" style="width:90px" aria-label="Rate for ${esc(k)}"><span class="muted">per mile</span></div>`).join('')}
@@ -6338,6 +6342,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-jag':{const cur=[...agIdsForJob(j)],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);j.agreeIds=AGS().map(a=>a.id).filter(x=>cur.includes(x));S.jobDirty=true;await rerender();break}
   case 'o-jagauto':delete j.agreeIds;S.jobDirty=true;await rerender();break;
   case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
+  case 'o-jdrove':{const id=b.dataset.id,d=jDrivers(j),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');break}const no=jIns(j).filter(x=>x===id?on:!d.includes(x));if(no.length)j.noDrive=no;else delete j.noDrive;S.jobDirty=true;await rerender();break}
   case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.at=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-accnote':S.accNote=true;await rerender();document.getElementById('jaccnote')?.focus();break;
   case 'o-off':{const r=b.dataset.id?await DB.get('jobs',b.dataset.id):null;if(await offDialog(r))await rerender();break}
