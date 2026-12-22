@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 9:58 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 10:23 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2091,7 +2091,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.727 test","t":1797951532946};
+const APP_BUILD={"v":"1.732 test","t":1797952993437};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -6529,7 +6529,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
       if(!t)break;const pk=await askSecs(t,{});if(!pk)break;const ins=insOf(j),c=j.client||{};
       insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:cNames(j),phone:pPhones(jClients(j)),email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
-        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:money(jobTotal(j))}};
+        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:agJobFee(j)||undefined}};
       await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
@@ -6597,11 +6597,11 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     else await saveBlob('field-inspector-signing.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain');break}
   case 'o-gstest':try{await saveOff();const r=await ESIGN.call({action:'ping'});toast('Email signing works. Emails go out from '+(r.account||'the company account'))}catch(err){toast(err.message)}break;
   case 'o-esend':{if(S.jobDirty&&!(await saveJob()))break;const to=((j.client||{}).email||'').trim();if(!/^\S+@\S+\.\S+$/.test(to)){toast('Add the client\'s email first');break}
-    if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
+    if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${agJobFee(j)||money(0)}.`,'Send',false)))break;
     try{toast('Sending…');const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Sent. The job updates when the client signs.')}else toast('No signal. Saved: it emails by itself when signal returns.');await rerender()}catch(err){toast(err.message)}break}
   case 'o-esend2':{if(S.jobDirty&&!(await saveJob()))break;const em=b.dataset.e,p=(j.clients2||[]).find(x=>(x.email||'').trim().toLowerCase()===em.toLowerCase());if(!p)break;
     if(!navigator.onLine){toast('No signal. Try again when you have signal.');break}
-    if(!(await ask(`Email the agreement to ${p.name||em} (${em}) to sign their own copy? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
+    if(!(await ask(`Email the agreement to ${p.name||em} (${em}) to sign their own copy? The fee shown is ${agJobFee(j)||money(0)}.`,'Send',false)))break;
     try{toast('Sending…');await ESIGN.sendX(j,p);await putO('jobs',j);toast('Sent. The job updates when they sign.');await rerender()}catch(err){toast(err.message)}break}
   case 'o-eresend':{const tok=b.dataset.t;b.disabled=true;b.textContent='Sending…';
     try{const r=await ESIGN.call({action:'resend',token:tok}),st=r.status||{},jj=await DB.get('jobs',j.id)||j,x=(jj.esignX||[]).find(y=>y.token===tok);
@@ -6751,13 +6751,13 @@ const ESIGN={busy:false,last:0,
     if(n){toast(n===1?'Signal is back: the waiting agreement was emailed':`Signal is back: ${n} waiting agreements were emailed`);if(['job','sched','home'].includes(S.view))rerender()}return n},
   /* Email the agreement to one of the other clients on the job */
   async sendX(j,p){const ins=insOf(j),em=String(p.email||'').trim(),old=esX(j,em);
-    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j),address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
+    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j),address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},agJobFee(j)||money(0));
     const token=old&&old.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
     ESQC.drop([token]);
     const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:em,client:p.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,page:esPage(),text});
     const e={token,to:em,name:p.name||'',sentAt:Date.now(),url:r.url||''};j.esignX=(j.esignX||[]).filter(x=>x!==old);j.esignX.push(e)},
   async send(j){const ins=insOf(j),c=j.client||{};
-    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j)||c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
+    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j)||c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},agJobFee(j)||money(0));
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
     ESQC.drop([token]);
     const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:cNames(j)||c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,page:esPage(),text});
@@ -6944,7 +6944,7 @@ async function vAuLog(){const L=AUTO.log;
 /* Put a signature that came back by email into the job's inspection (same photo id on every device) */
 async function linkAgree(j){if(!j.agreeDoc||!j.agreeDoc.sig||!j.inspectionId||!j.esign)return;const insp=await DB.get('inspections',j.inspectionId);if(!insp||(insp.agreement&&insp.agreement.signedAt)||(insp.dev&&insp.dev!==devId()))return;
   const id='sig-'+j.esign.token;if(!(await DB.get('photos',id)))await DB.put('photos',{id,blob:await dataURLToBlob(j.agreeDoc.sig),inspectionId:insp.id});
-  insp.agreement={text:j.agreeDoc.text,name:j.agree.name,fee:money(jobTotal(j)),sig:id,signedAt:j.agree.at,attach:true,remote:true};insp.updatedAt=Date.now();await DB.put('inspections',insp);
+  insp.agreement={text:j.agreeDoc.text,name:j.agree.name,fee:agJobFee(j)||money(0),sig:id,signedAt:j.agree.at,attach:true,remote:true};insp.updatedAt=Date.now();await DB.put('inspections',insp);
   if(S.insp&&S.insp.id===insp.id)S.insp=insp}
 /* Deletes that happened offline reach Google Calendar at the next sync */
 /* Take a deleted job's or time off's events off Google Calendar now, or at the next sync when offline */
@@ -8519,6 +8519,13 @@ async function docxText(file){const buf=new Uint8Array(await file.arrayBuffer())
 const AG_HEAD='Client: {client}\nProperty: {address}\nInspection date: {date}\nInspection fee: {fee}\nInspector: {inspector}, {company}\n\n';
 const agText=ids=>ids.map(agById).filter(Boolean).map(a=>a.text).join('\n\n');
 async function agIdsForInsp(i){const a=((i.agreement||{}).aids||[]).filter(agById);if(a.length)return a;const j=i.jobId?await DB.get('jobs',i.jobId):null;return j?agIdsForJob(j):['std']}
+/* The price an agreement shows (Jacob 2026-12-22): the client's invoice total on the job as it stands now, not the price from when the
+   inspection was started. A fee typed by hand on the agreement (feeHand) wins. Without a job: the saved fee, then the default fee. */
+const agJobFee=j=>{if(!j||!(j.services||[]).length&&!jobTotal(j))return '';const m=billTotal(j,'main');return money(m||jobTotal(j))};
+const agFeeFor=(g,jf)=>jf&&!g.feeHand?jf:g.fee!=null?g.fee:(jf||REP.fee||'');
+const agJobOfInsp=async i=>i.jobId?await DB.get('jobs',i.jobId):null;
+/* What to save for the fee box: only a price that differs from the job's counts as typed by hand */
+const agFeeSave=async(i,fee)=>{const jf=agJobFee(await agJobOfInsp(i));return {fee,feeHand:!!jf&&fee!==jf}};
 const agChips=(ids,act)=>(REP.agreements||[]).length?`<div class="qchips">${AGS().map(a=>`<button type="button" class="qchip${ids.includes(a.id)?' on':''}" data-a="${act}" data-id="${a.id}">${esc(a.name||'(no name)')}</button>`).join('')}</div>`:'';
 const agreeFill=(txt,i,fee)=>String(txt||'').replace(/\{(client|address|date|fee|company|inspector)\}/g,(m,k)=>({client:i.info.client||'the Client',address:[i.info.address,i.info.city].filter(Boolean).join(', ')||'the property',
   date:fmtDate(i.info.date)||'the inspection date',fee:fee||REP.fee||'as agreed',company:REP.company||REP.inspectorName||'the Inspector',inspector:i.info.inspector||REP.inspectorName||'the Inspector'})[k]);
@@ -8539,10 +8546,10 @@ async function vAgree(){const i=S.insp,g=i.agreement||{};
   if(g.signedAt)return topbar('Agreement',i.info.address||'')+`<main><div class="card"><span class="pill ok" style="align-self:flex-start">Signed</span>${await agreeHTML(i)}</div>
     <label class="row card" style="gap:8px;flex-direction:row;align-items:center"><input type="checkbox" data-agattach ${g.attach?'checked':''}> Add the signed agreement to the end of the Word and PDF reports</label>
     <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="agpdf">Save agreement as PDF</button>'}<button class="btn grow danger" data-a="agreset">Remove signature</button></div></main>`;
-  const fee=g.fee!=null?g.fee:(REP.fee||''),aids=await agIdsForInsp(i);S.agIds=aids;
+  const jf=agJobFee(await agJobOfInsp(i)),fee=agFeeFor(g,jf),aids=await agIdsForInsp(i);S.agIds=aids;
   return topbar('Agreement',i.info.address||'')+`<main>
    ${(REP.agreements||[]).length?`<div class="card"><b>Which agreement</b>${agChips(aids,'agpick')}<div class="muted">Pick more than one and the client signs them together.</div></div>`:''}
-   <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label></div>
+   <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label>${jf?`<div class="muted">${fee===jf?"This is the client's invoice total on the job.":`Typed by hand. The client's invoice on the job is ${esc(jf)}. <button type="button" class="linkbtn" data-a="agfeejob">Use ${esc(jf)}</button>`}</div>`:''}</div>
    <div class="card agtext" id="agtext">${agreeFill(agText(aids),i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
    <div class="card"><label class="f">Client name (printed)<input type="text" id="ag_name" value="${esc(g.name||i.info.client||'')}" autocomplete="off"></label>
     <div class="muted">Client signs with a finger in the box below</div><canvas id="agsig" class="sigpad" aria-label="Signature pad"></canvas>
@@ -9588,15 +9595,16 @@ $app.addEventListener('click',async e=>{
   case 'agxsvc':{const a=REP.agreements[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.agreements)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
   case 'agxdel':{const a=REP.agreements[+b.dataset.ix];if(!(await ask(`Delete "${a.name||'this agreement'}"? Agreements clients already signed keep their wording.`,'Delete')))break;REP.agreements.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
   case 'agpick':{const cur=[...(S.agIds||['std'])],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);
-    S.insp.agreement={...(S.insp.agreement||{}),aids:AGS().map(a=>a.id).filter(x=>cur.includes(x))};const fe=document.getElementById('ag_fee');if(fe)S.insp.agreement.fee=fe.value.trim();await saveInsp();render();break}
+    S.insp.agreement={...(S.insp.agreement||{}),aids:AGS().map(a=>a.id).filter(x=>cur.includes(x))};const fe=document.getElementById('ag_fee');if(fe)Object.assign(S.insp.agreement,await agFeeSave(S.insp,fe.value.trim()));await saveInsp();render();break}
+  case 'agfeejob':{const g={...(S.insp.agreement||{})};delete g.fee;delete g.feeHand;S.insp.agreement=g;await saveInsp();await rerender();break}
   case 'agclear':{const cv=document.getElementById('agsig');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false;break}
   case 'agsign':{const cv=document.getElementById('agsig'),name=document.getElementById('ag_name').value.trim(),fee=document.getElementById('ag_fee').value.trim();
     if(!name){toast('Type the client\'s name first');return}if(!cv._ink){toast('Have the client sign in the box first');return}
     const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const ox=out.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0);
     const blob=await new Promise(r=>out.toBlob(r,'image/png'));const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
-    S.insp.agreement={text:agreeFill(agText(await agIdsForInsp(S.insp)),S.insp,fee),aids:(S.insp.agreement||{}).aids,name,fee,sig:id,signedAt:Date.now(),attach:true};if(!S.insp.info.client){S.insp.info.client=name}
+    S.insp.agreement={text:agreeFill(agText(await agIdsForInsp(S.insp)),S.insp,fee),aids:(S.insp.agreement||{}).aids,name,...await agFeeSave(S.insp,fee),sig:id,signedAt:Date.now(),attach:true};if(!S.insp.info.client){S.insp.info.client=name}
     await saveInsp();jobAgreeSync(S.insp);render();toast('Agreement signed and saved with this inspection');break}
-  case 'agreset':if(await ask('Remove the signature? The client will need to sign again.','Remove')){const g=S.insp.agreement;if(g&&g.sig)await DB.del('photos',g.sig);S.insp.agreement={fee:g&&g.fee};await saveInsp();jobAgreeSync(S.insp);render()}break;
+  case 'agreset':if(await ask('Remove the signature? The client will need to sign again.','Remove')){const g=S.insp.agreement;if(g&&g.sig)await DB.del('photos',g.sig);S.insp.agreement={fee:g&&g.fee,feeHand:!!(g&&g.feeHand)};await saveInsp();jobAgreeSync(S.insp);render()}break;
   case 'agpdf':{const i=S.insp,g=i.agreement;await printDoc({html:signedPdfHTML({text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,remote:!!g.remote,address:[i.info.address,i.info.city].filter(Boolean).join(', '),date:i.info.date?fmtDate(i.info.date):''}),
     addr:[i.info.address,i.info.city].filter(Boolean).join(', '),company:REP.company||'',title:`${i.info.date||today()} ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} agreement`,firstHeader:true});break}
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
