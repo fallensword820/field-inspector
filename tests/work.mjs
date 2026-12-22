@@ -70,6 +70,15 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   /* each person has their own log, and a drive is in exactly one of them */
   const logs=await T(`(async()=>{const y=today().slice(0,4),f=y+'-01-01',t=y+'-12-31',all=await expRows({},f,t),G=mileByPerson(all),one={};for(const x of OFF.inspectors)one[x.id]=(await expRows({insp:x.id},f,t)).filter(e=>e.cat==='mile').length;return {sum:G.reduce((n,g)=>n+g.rows.length,0),all:all.filter(e=>e.cat==='mile').length,G:G.map(g=>[g.id,g.rows.every(e=>e.insp===g.id),g.rows.length]),one}})()`);
   ok(logs.sum===logs.all&&logs.G.length===2&&logs.G.every(g=>g[1]&&logs.one[g[0]]===g[2]),name+': one log per person, every drive in exactly one');
+  /* two inspectors on one job: both get the round trip, unless one rode along */
+  const two=()=>T(`(async()=>{const r=(await expRows({},'0000-01-01','9999-12-31')).filter(e=>e.jobId==='demo-two');return r.map(e=>e.insp+':'+e.miles).sort().join()+'|'+new Set(r.map(e=>e.id)).size+'|'+(await expRows({insp:'demo-ins-2'},'0000-01-01','9999-12-31')).filter(e=>e.jobId==='demo-two').length})()`);
+  await T(`(async()=>{const j=newJob(dDay(-2));Object.assign(j,{id:'demo-two',insp:'demo-ins-1',insps:['demo-ins-1','demo-ins-2'],miles:15,address:'3 Shared Ln',city:'Lebanon, IN',client:{name:'Two Drivers',phone:'',email:''}});await putO('jobs',j)})()`);
+  ok(await two()==='demo-ins-1:30,demo-ins-2:30|2|1',name+': two inspectors, both get the round trip');
+  await T(`rerender()`);await p.waitForTimeout(400);await p.evaluate(()=>{for(const d of document.querySelectorAll('details.exjobs'))d.open=true});await p.locator('#milelogs').scrollIntoViewIfNeeded();await shot('two-logs');
+  await T(`(async()=>{S.job=JSON.parse(JSON.stringify(await DB.get('jobs','demo-two')));S.jobNew=false;S.jobDirty=false;go('job')})()`);await p.waitForSelector('#jdrove');await p.locator('#jdrove').evaluate(e=>e.scrollIntoView({block:'center'}));await shot('two-job');
+  await p.click('#jdrove [data-id="demo-ins-2"]');await p.waitForTimeout(300);await p.click('#jdrove [data-id="demo-ins-1"]');await p.waitForTimeout(300);
+  ok(await T('jDrivers(S.job).join()')==='demo-ins-1',name+': someone always drives');await T(`(async()=>{await putO('jobs',S.job);S.jobDirty=false})()`);ok(await two()==='demo-ins-1:30|1|0',name+': the one who rode along gets no miles');
+  await T(`(async()=>{await DB.del('jobs','demo-two',true);S.an={range:'all',q:'',insp:''};go('expenses')})()`);await p.waitForSelector('#milelogs');await p.waitForTimeout(300);
   await p.locator('#milelogs').scrollIntoViewIfNeeded();await p.evaluate(()=>scrollBy(0,250));await shot('work-logs');
   const [dl]=await Promise.all([p.waitForEvent('download',{timeout:8000}).catch(()=>null),p.click('#milelogs [data-id="demo-ins-2"]')]);if(!touch)ok(!!dl&&/Sam Rivera/.test(dl.suggestedFilename()),name+': the download is named for the person');
   await p.evaluate(()=>document.querySelectorAll('.overlay').forEach(x=>x.remove()));
