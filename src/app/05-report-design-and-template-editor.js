@@ -467,6 +467,7 @@ const TPLKEYS=[
     ['R311.7','A code number becomes a link to its chapter during the inspection, if the section has code links.']],
     'These work in an item\'s comments only, not in notes or always-in-report text. Don\'t put [ | ] choices in a ★ default comment: it is picked for you, so the app never asks.'],
   ['Buttons on a comment',[
+    ['{ } Insert','Tap to put {room}, word choices or a list colon in the comment without typing it.'],
     ['☆','Default: already picked on new reports.'],
     ['☰ Lead-in','Same as ending the comment with a colon.'],
     ['↳ Follow-ons','Choose the comments that appear under a lead-in.'],

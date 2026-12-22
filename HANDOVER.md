@@ -144,7 +144,7 @@ The version number is `1.` + the commit count of the branch you build on (`git r
 
 ### Shortcut legend in Edit template
 
-The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and-template-editor.js`): what can be typed in a comment (`{room}`, `[a|b]`, a colon at the end, code numbers), the comment buttons and the PC keys. When you add or change one of those, change `TPLKEYS` too. Test: `node tests/tpl-shortcuts.mjs`.
+The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and-template-editor.js`): what can be typed in a comment (`{room}`, `[a|b]`, a colon at the end, code numbers), the comment buttons and the PC keys. When you add or change one of those, change `TPLKEYS` too. The "{ } Insert" button beside each comment (`TCINS`, `tcInsGo` in `04-inspection-screens.js`) puts them in by tapping. Test: `node tests/tpl-shortcuts.mjs`.
 
 ### Work appointments
 
