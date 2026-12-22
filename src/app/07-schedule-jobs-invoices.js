@@ -1,8 +1,8 @@
 /* ---------- Views ---------- */
 const oStatus=()=>`<span class="sub" data-ost>${esc(OG.label())}</span>`;
 const oTop=(title,right='')=>topbar(title,'x','back',`${OG.on()&&!EMBEDDED?slBtn('o-sync'):''}${right}`).replace(/<span class="sub">x<\/span>/,oStatus());
-function jobLi(j,showDate){if(isOff(j)){const ins=inspById(j.insp),col=inspColor(j.insp);
-    return `<button class="li jobli offli" data-a="o-off" data-id="${j.id}" style="border-left:6px solid ${col}"><div class="grow"><div class="t">Time off · ${esc(ins?ins.name:'Inspector')}</div><div class="muted">${esc(offWhen(j))}${j.note?' · '+esc(j.note):''}</div></div><span class="pill na">Unavailable</span></button>`}
+function jobLi(j,showDate){if(isOff(j)){const col=offColor(j);
+    return `<button class="li jobli offli" data-a="o-off" data-id="${j.id}" style="border-left:6px solid ${col}"><div class="grow"><div class="t">Time off · ${esc(offName(j))}${offStaff(j)?' (office)':''}</div><div class="muted">${esc(offWhen(j))}${j.note?' · '+esc(j.note):''}</div></div><span class="pill na">Unavailable</span></button>`}
   const ins=insOf(j),c=j.client||{},cx=j.status==='cancelled',col=cx?CX_GRAY:inspColor(jIns(j)[0]);
   if(isWork(j))return `<button class="li jobli${cx?' cx':''}" data-a="o-work" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(workName(j))}</div>
@@ -81,14 +81,14 @@ async function vSched(){const P=calPickOn(),C=calInit();
   const all=(await DB.all('jobs')).filter(j=>!P||j.id!==P.id),noIns=all.some(j=>!isOff(j)&&!jIns(j).some(inspById));
   /* One tap on a name shows only that inspector (green ring, the others fade); tapping it again shows everyone (Jacob 2026-12-22) */
   if(C.who&&(C.who==='none'?!noIns:!inspById(C.who)))C.who='';
-  const shown=id=>!C.who||C.who===(inspById(id)?id:'none'),vis=j=>(isOff(j)?shown(j.insp||'none'):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
+  const shown=id=>!C.who||C.who===(inspById(id)?id:'none'),vis=j=>(isOff(j)?(offStaff(j)?!C.who:shown(j.insp||'none')):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
   const by=new Map(),add=(k,j)=>{if(!by.has(k))by.set(k,[]);by.get(k).push(j)};for(const j of all)if(vis(j)){if(isOff(j))offDays(j).forEach(k=>add(k,j));else add(j.date,j)}
   for(const l of by.values())l.sort((a,b)=>(isOff(b)-isOff(a))||((a.allDay?'':a.start)||'').localeCompare((b.allDay?'':b.start)||''));
   const d=parseYmd(C.day),t=today();let body='',label='',hasT=true;const none=`<div class="empty">${P?'Nothing else booked.':'Nothing booked. Tap <b>Book inspection</b> below.'}</div>`;
   if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});hasT=t.slice(0,7)===ymd(first).slice(0,7);
     let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
       cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===(P?P.date:C.day)?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
-       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}"><span class="ofw">Off </span>${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work'+(jIns(j).length>1?' two':''):''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}${isWork(j)&&jIns(j).length>1?`;--ic2:${inspColor(jIns(j)[1])}`:''}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isWork(j)?esc(j.what||'Work'):isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
+       <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${offColor(j)}"><span class="ofw">Off </span>${esc(offName(j).split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work'+(jIns(j).length>1?' two':''):''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}${isWork(j)&&jIns(j).length>1?`;--ic2:${inspColor(jIns(j)[1])}`:''}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isWork(j)?esc(j.what||'Work'):isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
      <h2 id="daylist">${esc(longDay(C.day))}</h2>${tightBanner(dl)}<div class="list">${dl.map(j=>jobLi(j)).join('')||none}</div>`}
@@ -98,13 +98,13 @@ async function vSched(){const P=calPickOn(),C=calInit();
     const e=parseYmd(days[days.length-1]);hasT=days.includes(t);label=one?(days[0]===t?'Today, ':'')+longDay(days[0]):`${s0.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
     const mins=hm=>{const [h,m]=(hm||'09:00').split(':').map(Number);return h*60+(m||0)};let h0=7,h1=21;
     for(const k of sdays)for(const j of [...(by.get(k)||[]),...(P&&P.date===k?[P]:[])]){if(j.allDay)continue;const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
-    /* An all-day time off has its name at the top of the column: keep the first hour clear so an early job can't cover it */
-    if(sdays.some(k=>{const l=by.get(k)||[];return l.some(j=>isOff(j)&&j.allDay)&&l.some(j=>!j.allDay&&mins(j.start)<(h0+1)*60)}))h0=Math.max(0,h0-1);
+    /* An all-day time off has its name at the top of the column: keep the first hour clear so an early job can't cover it (two hours where the name may run down the block) */
+    if(sdays.some(k=>{const l=by.get(k)||[];const n=l.filter(j=>isOff(j)&&j.allDay).length;return n&&l.some(j=>!j.allDay&&mins(j.start)<(h0+(wk||n>1?2:1))*60)}))h0=Math.max(0,h0-1);
     h1=Math.min(h1,24);const PX=48,H=(h1-h0)*PX;
     /* Everyone's time off shows (Jacob 2026-12-22): people off all day split the column side by side behind the jobs;
        part-day time off takes a lane beside whatever overlaps it, so no block covers another. */
-    const offBlk=(o,i,n)=>{const c=inspColor(o.insp),nm=((inspById(o.insp)||{}).name||'Inspector'),top=o.allDay?0:(mins(o.start)-h0*60)/60*PX,ht=o.allDay?H:Math.max(22,Math.min((+o.dur||180)/60*PX,H-top));
-      return `<button class="toff${n>1?' sh':''}" data-a="o-off" data-id="${o.id}" title="${esc('Time off: '+nm+(o.note?' – '+o.note:''))}" style="top:${top}px;height:${ht}px;left:${i*100/n}%;width:${100/n}%;--ic:${c}"><span>Off ${esc(wk||n>1?nm.split(' ')[0]:nm)}${(one||!wk&&n<2)&&o.note?' · '+esc(o.note):''}</span></button>`};
+    const offBlk=(o,i,n)=>{const c=offColor(o),nm=offName(o),len=nm.split(' ')[0].length,vert=one?'':(wk&&(n>2||n>1&&len>5)?' vert':'')+((wk?n>1||len>5:n>2||n>1&&len>5)?' vph':''),top=o.allDay?0:(mins(o.start)-h0*60)/60*PX,ht=o.allDay?H:Math.max(22,Math.min((+o.dur||180)/60*PX,H-top));
+      return `<button class="toff${vert}" data-a="o-off" data-id="${o.id}" title="${esc('Time off: '+nm+(o.note?' – '+o.note:''))}" style="top:${top}px;height:${ht}px;left:${i*100/n}%;width:${100/n}%;--ic:${c}"><span>Off ${esc(wk||n>1?nm.split(' ')[0]:nm)}${(one||!wk&&n<2)&&o.note?' · '+esc(o.note):''}</span></button>`};
     let cols='';for(const k of sdays){const dayAll=by.get(k)||[],js=dayAll.filter(j=>!isOff(j)),offs=dayAll.filter(isOff),lane=new Map(),ends=[];
       const full=offs.filter(o=>o.allDay),part=offs.filter(o=>!o.allDay);
       for(const j of [...js,...part].sort((x,y)=>mins(x.start)-mins(y.start))){const a=mins(j.start);let l=ends.findIndex(x=>x<=a);if(l<0){l=ends.length;ends.push(0)}ends[l]=a+(+j.dur||180);lane.set(j,l)}

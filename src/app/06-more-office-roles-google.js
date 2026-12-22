@@ -173,6 +173,11 @@ const jobInk=j=>j.status==='cancelled'?'#1b2530':jIns(j).length<=1&&!accWarn(j)?
 const jobMix=j=>j.status!=='cancelled'&&(jIns(j).length>1||accWarn(j));
 /* Time off: stored with the jobs (kind 'off') so it syncs and goes on the inspector's Google Calendar */
 const isOff=j=>j&&j.kind==='off';
+/* Who is off: an inspector or office staff (Jacob 2026-12-22), both kept in j.insp. Office staff have their own purples, no Google Calendar, and never block a booking. */
+const offStaff=j=>(OFF.staff||[]).find(x=>x.id===j.insp);
+const STAFF_COL=['#7b3fa0','#a23b72','#5a4fcf'];
+const offName=j=>{const x=inspById(j.insp)||offStaff(j);return x?x.name||(offStaff(j)?'Office staff':'Inspector'):'Someone'};
+const offColor=j=>{const i=inspById(j.insp)?-1:(OFF.staff||[]).findIndex(x=>x.id===j.insp);return i<0?inspColor(j.insp):STAFF_COL[i%STAFF_COL.length]};
 /* Radon pickup: its own calendar visit (kind 'pickup') tied to the inspection job, with its own inspector and access.
    A service makes one when its pickup hours are set in Office settings (radon tests: 48 hours unless changed). */
 const isPick=j=>!!j&&j.kind==='pickup';
@@ -399,14 +404,14 @@ function xPeopleHTML(j,f,k,agent){const L=j[k]||[],w=agent?'agent':'client';
   return L.map((c,i)=>`<div class="xperson"><div class="row" style="gap:8px;align-items:center"><b class="grow">${agent?'Agent':'Client'} ${i+2}</b>${c.id?'<span class="pill ok">Saved</span>':''}<button type="button" class="btn" data-a="o-xdel" data-k="${k}" data-i="${i}" aria-label="Remove ${w} ${i+2}">&times; Remove</button></div>
     ${f(`${k}.${i}.name`,'Name','text','Full name')}<div class="grid2">${agent?f(`${k}.${i}.email`,'Email','email')+f(`${k}.${i}.phone`,'Phone','tel'):f(`${k}.${i}.phone`,'Phone','tel')+f(`${k}.${i}.email`,'Email','email')}</div>${agent&&j.kind!=='quote'?f(`${k}.${i}.company`,'Brokerage','text','optional'):''}</div>`).join('')+
    `<button type="button" class="btn xadd" data-a="o-xadd" data-k="${k}">+ Add another ${w}</button>`}
-const jTitle=j=>{if(isOff(j))return 'Time off'+(inspById(j.insp)?', '+inspById(j.insp).name:'')+(j.note?' ('+j.note+')':'');if(isWork(j))return 'Work: '+workName(j);const c=cNames(j);return [(isPick(j)?'Radon pickup':j.visit?'Property visit':j.hold?'Hold':'')+'',c,[j.address,j.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Job'};
+const jTitle=j=>{if(isOff(j))return 'Time off, '+offName(j)+(j.note?' ('+j.note+')':'');if(isWork(j))return 'Work: '+workName(j);const c=cNames(j);return [(isPick(j)?'Radon pickup':j.visit?'Property visit':j.hold?'Hold':'')+'',c,[j.address,j.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Job'};
 const durTxt=m=>{m=+m||0;const h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r?r+' min':'')||'0 min'};
 function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(x)+'"':'(blank)';
   if(!o)return [isOff(n)?'Time off added':isPick(n)?'Radon pickup added':isWork(n)?'Work appointment added'+(n.rep?', repeats: '+repText(n):''):n.hold?'Saved as a hold':n.visit?'Property visit booked':'Job booked'];
   const when=j=>(isOff(j)&&j.allDay?shortDay(j.date)+(j.endDate&&j.endDate!==j.date?' to '+shortDay(j.endDate):''):shortDay(j.date)+' at '+t12(j.start));
   if(o.date!==n.date||(o.start!==n.start&&!(isOff(n)&&n.allDay))||(o.endDate||'')!==(n.endDate||'')||!!o.allDay!==!!n.allDay)c.push(`Moved from ${when(o)} to ${when(n)}`);
   if(+o.dur!==+n.dur&&!(isOff(n)&&n.allDay))c.push(`Length ${durTxt(o.dur)} to ${durTxt(n.dur)}`);
-  const ins=j=>(isOff(j)?[j.insp]:jIns(j)).filter(Boolean).map(x=>(inspById(x)||{}).name||'?').join(' & ')||'none';
+  const ins=j=>isOff(j)?offName(j):jIns(j).filter(Boolean).map(x=>(inspById(x)||{}).name||'?').join(' & ')||'none';
   if(ins(o)!==ins(n))c.push(`Inspector ${ins(o)} to ${ins(n)}`);
   {const rd=j=>jIns(j).length>1?jIns(j).filter(x=>!jDrivers(j).includes(x)).map(x=>(inspById(x)||{}).name||'?').join(' & ')||'nobody':'nobody';if(rd(o)!==rd(n))c.push(`Riding along: ${rd(n)}`)}
   if(o.status!==n.status)c.push(n.status==='cancelled'?'Cancelled':'Restored (was cancelled)');

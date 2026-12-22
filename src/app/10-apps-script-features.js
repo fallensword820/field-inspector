@@ -259,21 +259,21 @@ async function linkAgree(j){if(!j.agreeDoc||!j.agreeDoc.sig||!j.inspectionId||!j
 function dropEvents(j){const evs=[j.ev,...Object.values(j.evx||{})].filter(Boolean);if(!evs.length)return;
   if(OG.token())for(const ev of evs)OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1}).catch(()=>{});
   else{const t=JSON.parse(localGet('oevdel')||'[]');t.push(...evs);localSet('oevdel',JSON.stringify(t))}}
-/* Time off / unavailable: one inspector, one day or a range, all day or set hours */
-function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!rec;
-  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'off-'+uid(),kind:'off',insp:(localGet('myinsp')&&inspById(localGet('myinsp')))?localGet('myinsp'):((OFF.inspectors[0]||{}).id||''),date:C.day&&C.day>=today()?C.day:today(),endDate:'',allDay:true,start:'08:00',dur:240,note:'',status:'booked',createdAt:Date.now()};
-  if(!OFF.inspectors.length){toast('Add your inspectors in Office settings first');res(false);return}
+/* Time off / unavailable: one inspector or office person, one day or a range, all day or set hours */
+function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!rec,me=meId(),ppl=[...OFF.inspectors,...(OFF.staff||[]).map((x,i)=>({...x,office:true,color:STAFF_COL[i%STAFF_COL.length]}))];
+  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'off-'+uid(),kind:'off',insp:ppl.some(x=>x.id===me)?me:((ppl[0]||{}).id||''),date:C.day&&C.day>=today()?C.day:today(),endDate:'',allDay:true,start:'08:00',dur:240,note:'',status:'booked',createdAt:Date.now()};
+  if(!ppl.length){toast('Add your inspectors or office staff in More > Company and people first');res(false);return}
   const o=document.createElement('div');o.className='overlay';
   const draw=()=>{const end=localISO(jobEnd(r)).slice(11,16);
     o.innerHTML=`<form class="dialog"><b>${isNew?'Mark time off':'Time off'}</b>
-     <div class="f fld"><span>Who is unavailable</span><div class="qchips">${OFF.inspectors.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}</button>`).join('')}</div></div>
+     <div class="f fld"><span>Who is unavailable</span><div class="qchips">${ppl.map(x=>`<button type="button" class="qchip ichip${r.insp===x.id?' on':''}" data-ins="${x.id}" style="${r.insp===x.id?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${x.office?' (office)':''}</button>`).join('')}</div></div>
      <div class="grid2"><label class="f">From<input type="date" id="of_d" value="${esc(r.date)}" required></label><label class="f">Through (optional)<input type="date" id="of_e" value="${esc(r.endDate||'')}"></label></div>
      <label class="row" style="gap:8px"><input type="checkbox" id="of_all" ${r.allDay?'checked':''}> All day</label>
      <div class="f fld"><span>Repeats</span><div class="qchips">${(()=>{const d=parseYmd(r.date);return [['','Does not repeat'],['weekly',`Weekly on ${WDN[d.getDay()]}`],['monthly',`Monthly on day ${d.getDate()}`],['monthlyNth',`Monthly on the ${ORD[nthOf(d)]} ${WDN[d.getDay()].slice(0,3)}`]]})().map(([k,l])=>`<button type="button" class="qchip${(r.rep||'')===k?' on':''}" data-rep="${k}">${l}</button>`).join('')}</div></div>
      ${r.rep?`<label class="f">Repeat until (optional)<input type="date" id="of_u" value="${esc(r.repUntil||'')}"></label><div class="muted">With no end date it repeats for 2 years.</div>`:''}
      ${r.allDay?'':`<div class="grid2"><label class="f">Start<input type="time" id="of_s" value="${esc(r.start)}"></label><label class="f">End<input type="time" id="of_t" value="${esc(end)}"></label></div>`}
      <label class="f">Note (optional)<input type="text" id="of_n" value="${esc(r.note||'')}" placeholder="Vacation, doctor, training…"></label>
-     <div class="muted">Shows on the calendar and on their Google Calendar. Booking them during this time gives a warning.</div>
+     <div class="muted">${offStaff(r)?'Shows on the calendar in the app. Inspections can still be booked during this time.':'Shows on the calendar and on their Google Calendar. Booking them during this time gives a warning.'}</div>
      <div class="row">${isNew?'':'<button type="button" class="btn danger" data-del>Delete</button>'}<button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save</button></div></form>`};
   const read=()=>{const q=id=>o.querySelector(id);r.date=q('#of_d').value||r.date;if(q('#of_u'))r.repUntil=q('#of_u').value&&q('#of_u').value>=r.date?q('#of_u').value:'';r.endDate=q('#of_e').value&&q('#of_e').value>r.date?q('#of_e').value:'';r.note=q('#of_n').value.trim();
     if(q('#of_s')){r.start=q('#of_s').value||r.start;const [h,m]=(q('#of_t').value||'').split(':').map(Number),[sh,sm]=r.start.split(':').map(Number);if(!isNaN(h))r.dur=Math.max(15,(h*60+m)-(sh*60+sm))}};

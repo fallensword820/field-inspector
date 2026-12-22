@@ -438,9 +438,10 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tg .toff{all:unset;box-sizing:border-box;position:absolute;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border-left:3px solid var(--ic);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ic) 10%,var(--surface-2)) 0 6px,color-mix(in srgb,var(--ic) 28%,var(--surface-2)) 6px 12px);font-size:10px;font-weight:700;color:var(--ink-2);padding:3px;overflow:hidden}
 .tg .toff span{background:var(--surface);border-radius:4px;padding:1px 3px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 /* Month on a phone: the stripes say time off, so the name gets the room */
-@media(max-width:700px){.evb.off .ofw{display:none}}
-/* Side by side in a phone's narrow week columns: the name runs down the block */
-@media(max-width:700px){.tg.w7 .toff.sh{padding:2px 0;align-items:center}.tg.w7 .toff.sh span{writing-mode:vertical-rl;padding:2px 0;white-space:nowrap;max-width:none}}
+@media(max-width:700px){.evb.off .ofw{display:none}.evb.off{font-size:9.5px;line-height:1.45;padding:1px 0 1px 2px;text-overflow:clip}}
+/* No room for the name across a narrow block: it runs down it (.vert always, .vph on phones only) */
+.tg .toff.vert{padding:2px 0;align-items:center}.tg .toff.vert span{writing-mode:vertical-rl;padding:2px 0;white-space:nowrap;max-width:none}
+@media(max-width:700px){.tg .toff.vph{padding:2px 0;align-items:center}.tg .toff.vph span{writing-mode:vertical-rl;padding:2px 0;white-space:nowrap;max-width:none}}
 .plimg{background:#111;border-radius:8px;display:flex;justify-content:center;overflow:hidden;height:200px;position:sticky;top:-2px;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.25);flex:none}.plimg img{max-width:100%;max-height:200px;object-fit:contain;transition:transform .2s}.plate{padding-bottom:0!important}.plate .plfoot{position:sticky;bottom:0;background:var(--surface,#fff);padding:8px 0 14px;z-index:2}.plalt{margin-top:6px;padding:8px;border-radius:8px;background:color-mix(in srgb,#c25e00 12%,var(--surface,#fff));color:var(--ink);display:flex;flex-direction:column;gap:6px}.plalt .btn{align-self:flex-start}
 .plplan{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}.plstep{display:flex;gap:8px;font-size:14px;color:var(--ink)}.plstep>span:first-child{color:var(--accent,#1f5fa8);flex:none}
 .pllines{display:flex;flex-direction:column;gap:6px;margin:4px 0}.pll{display:flex;gap:8px;align-items:center}.pll>span{font-weight:600;color:var(--muted,#666);min-width:110px;font-size:14px}.pll input{flex:1;padding:6px 8px}
