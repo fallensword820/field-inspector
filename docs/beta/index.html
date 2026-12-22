@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 21, 2026, 10:40 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 9:42 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -417,6 +417,14 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tg .tev b{display:block;font-size:11px}.tg .tev.short{padding-top:1px;padding-bottom:0}.tg .tev.short b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tg .tev.cx{text-decoration:line-through}
 .flash{animation:flash 1.2s ease}@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 .calbody{touch-action:pan-y}
+/* Date box with a calendar button that opens the Schedule to pick from (calPick) */
+.dpick{position:relative;display:block}.dpick input{width:100%;padding-right:56px}.dpick input::-webkit-calendar-picker-indicator{visibility:hidden}
+.dpbtn{all:unset;box-sizing:border-box;position:absolute;top:0;right:0;bottom:0;width:54px;display:grid;place-items:center;cursor:pointer;color:var(--accent);border-radius:0 10px 10px 0;touch-action:manipulation}.dpbtn:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+@media (hover:hover){.dpbtn:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}}
+/* Picking a time: taps go through the jobs to the hour under them, because two inspectors can be booked at once */
+.calpick .tev,.calpick .toff,.calpick .tnow,.calpick .list .li{pointer-events:none}
+.tghost{position:absolute;left:1px;right:1px;box-sizing:border-box;border:3px solid #f5a300;border-radius:8px;background:rgba(255,193,7,.32);box-shadow:0 0 0 1px #000;pointer-events:none;z-index:2;overflow:hidden}.tghost.half{left:50%}
+.tghost b{display:block;background:#ffc21a;color:#000;font-size:12px;line-height:1.25;padding:2px 4px;overflow-wrap:anywhere}.tg.w7 .tghost b{font-size:10px;padding:1px 2px}
 .tg.tgs{display:flex;align-items:stretch}.tg .tghr{flex:none}.tg .tgh0{height:56px;background:var(--surface-2)}
 .tg .tgvp{flex:1;min-width:0;overflow:hidden}
 .tg .tgstrip{display:grid;width:300%;transform:translateX(-33.3333%);will-change:transform}
@@ -1952,10 +1960,11 @@ let repTimer=null;const saveRepSoon=()=>{clearTimeout(repTimer);repTimer=setTime
 const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
 function go(view,extra={}){S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
-  if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} render();scrollTo(0,0)}
+  if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} const r=render();scrollTo(0,0);return r}
 function back(fromPop){
   if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
-  delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} render();}
+  const pk=S.view==='sched'&&S.calPick;if(pk)calPickEnd();
+  delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} const r=render();if(pk)r.then(()=>scrollTo(0,pk.y));}
 /* ---------- Calendar: step and swipe ---------- */
 /* n = -1 or 1. Single arrows move 1 day (1 month in Month view); big (double arrows and swipes) moves a whole page: 3 days or a week */
 const calSpan=C=>C.mode==='3day'?3:C.mode==='week'?7:1;
@@ -2027,7 +2036,7 @@ if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if
   if(isDirty()){try{history.pushState({d:S.stack.length},'')}catch(e){}leaveOK().then(ok=>{if(ok)back()});return}
   back(true)});
 /* Closing the tab or browser: the browser shows its own "Leave site?" warning when something is not saved yet */
-addEventListener('beforeunload',e=>{if(isDirty()||S.savePending){if(S.savePending)saveInsp();e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(isDirty()||S.savePending||(S.calPick&&S.jobDirty)){if(S.savePending)saveInsp();e.preventDefault();e.returnValue=''}});
 /* Phone: switching apps or locking the screen saves the open inspection right away */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S.savePending)saveInsp()});
 
@@ -2082,7 +2091,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.715 test","t":1797910808483};
+const APP_BUILD={"v":"1.720 test","t":1797950543357};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -4272,50 +4281,76 @@ const ARW=(dir,dbl)=>`<svg viewBox="0 0 24 24" width="26" height="26" aria-hidde
 const calDefault=()=>{const v=localGet('calview');return CAL_MODES.some(x=>x[0]===v)?v:(innerWidth>=900?'week':'day')};
 const openSched=()=>localGet('opensched')!=='0';
 function calInit(){return S.cal||(S.cal=weekSnap({mode:calDefault(),day:today(),who:'',cx:true}))}
-async function vSched(){const C=calInit();
-  const all=await DB.all('jobs'),noIns=all.some(j=>!isOff(j)&&!jIns(j).some(inspById));
+/* Pick a job's date and time on the Schedule (Jacob 2026-12-22): the calendar button in the job's Date box opens this instead of the phone's month picker.
+   S.calPick = {id, date, start, dur, cal (the Schedule's own view, put back after), y (job screen scroll)}. The job stays in S.job, so unsaved typing is kept; nothing is saved until its Save button. */
+const dateBox=j=>`<div class="f fld" style="gap:4px"><label for="jdate">Date</label><span class="dpick"><input type="date" id="jdate" data-j="date" value="${esc(j.date||'')}"><button type="button" class="dpbtn" data-a="o-calpick" aria-label="Pick the date on my schedule" title="Pick on my schedule"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5.5h16V20H4zM4 10h16M8 3v4M16 3v4"/></svg></button></span></div>`;
+async function calPickStart(){const j=S.job,day=j.date||today();S.calPick={id:j.id,date:day,start:j.start||OFF.start||'09:00',dur:+j.dur||180,cal:S.cal,y:scrollY};
+  S.cal=weekSnap({mode:innerWidth>=900?'week':'3day',day,who:'',cx:false});
+  /* a late start can sit below the buttons: bring its block into view */
+  await go('sched');const g=document.querySelector('.tghost'),bar=document.querySelector('.stickybar');if(g&&bar){const r=g.getBoundingClientRect(),over=Math.min(r.bottom,r.top+150)-bar.getBoundingClientRect().top+10;if(over>0)scrollBy(0,over)}}
+/* What a tap means while picking. Returns false for taps the Schedule handles as usual (views, arrows, inspector chips). */
+function calPickTap(a,b,e){const P=S.calPick;
+  if(a==='o-slot'){const R=b.getBoundingClientRect(),hr=+b.dataset.h0+Math.floor((e.clientY-R.top)/R.height*(parseFloat(b.style.height)/(+b.dataset.px)));P.date=b.dataset.d;P.start=pad2(Math.min(23,Math.max(0,hr)))+':00';rerender();return true}
+  if(a==='o-day'){P.date=b.dataset.d;if(S.cal.mode==='month')S.cal.day=P.date;rerender();return true}
+  if(a==='o-mode'&&S.cal.mode!==b.dataset.v){S.cal.mode=b.dataset.v;S.cal.day=P.date;weekSnap(S.cal);rerender();return true}
+  if(a==='o-calpickok'){calPickUse();return true}
+  return !['o-today','o-nav','o-ifilt','o-sync','o-mode'].includes(a)}
+function calPickEnd(){if(S.calPick){S.cal=S.calPick.cal;S.calPick=null}}
+/* The picker only counts while the job screen is right behind it; anything else drops back to the normal Schedule */
+function calPickOn(){const P=S.calPick;if(P&&!(S.job&&S.job.id===P.id&&(S.stack[S.stack.length-1]||{}).view==='job'))calPickEnd();return S.calPick||null}
+function calPickUse(){const P=S.calPick,j=S.job;if(P.date!==j.date||P.start!==j.start){j.date=P.date;j.start=P.start;if(isPick(j))j.auto=false;S.jobDirty=true;toast(`${shortDay(P.date)} at ${t12(P.start)}. Tap ${j.hold&&j.status!=='cancelled'?'Save hold':S.jobNew?'Book it':'Save'} to keep it.`)}back()}
+async function vSched(){const P=calPickOn(),C=calInit();
+  /* While picking, the job being moved shows as the outlined block, not at its old saved time */
+  const all=(await DB.all('jobs')).filter(j=>!P||j.id!==P.id),noIns=all.some(j=>!isOff(j)&&!jIns(j).some(inspById));
   /* One tap on a name shows only that inspector (green ring, the others fade); tapping it again shows everyone (Jacob 2026-12-22) */
   if(C.who&&(C.who==='none'?!noIns:!inspById(C.who)))C.who='';
   const shown=id=>!C.who||C.who===(inspById(id)?id:'none'),vis=j=>(isOff(j)?shown(j.insp||'none'):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
   const by=new Map(),add=(k,j)=>{if(!by.has(k))by.set(k,[]);by.get(k).push(j)};for(const j of all)if(vis(j)){if(isOff(j))offDays(j).forEach(k=>add(k,j));else add(j.date,j)}
   for(const l of by.values())l.sort((a,b)=>(isOff(b)-isOff(a))||((a.allDay?'':a.start)||'').localeCompare((b.allDay?'':b.start)||''));
-  const d=parseYmd(C.day),t=today();let body='',label='',hasT=true;
+  const d=parseYmd(C.day),t=today();let body='',label='',hasT=true;const none=`<div class="empty">${P?'Nothing else booked.':'Nothing booked. Tap <b>Book inspection</b> below.'}</div>`;
   if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});hasT=t.slice(0,7)===ymd(first).slice(0,7);
     let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
-      cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===C.day?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
+      cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===(P?P.date:C.day)?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
        <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${inspColor(j.insp)}">Off ${esc(((inspById(j.insp)||{}).name||'').split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work':''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isWork(j)?esc(j.what||'Work'):isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
-     <h2 id="daylist">${esc(longDay(C.day))}</h2>${tightBanner(dl)}<div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`}
+     <h2 id="daylist">${esc(longDay(C.day))}</h2>${tightBanner(dl)}<div class="list">${dl.map(j=>jobLi(j)).join('')||none}</div>`}
   else{const wk=C.mode==='week',one=C.mode==='day',s0=new Date(d);
     const span=wk?7:one?1:3,days=Array.from({length:span},(_,k)=>{const x=new Date(s0);x.setDate(s0.getDate()+k);return ymd(x)});
     const sdays=Array.from({length:span*3},(_,k)=>{const x=new Date(s0);x.setDate(s0.getDate()+k-span);return ymd(x)});
     const e=parseYmd(days[days.length-1]);hasT=days.includes(t);label=one?(days[0]===t?'Today, ':'')+longDay(days[0]):`${s0.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
     const mins=hm=>{const [h,m]=(hm||'09:00').split(':').map(Number);return h*60+(m||0)};let h0=7,h1=21;
-    for(const k of sdays)for(const j of by.get(k)||[]){if(j.allDay)continue;const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
+    for(const k of sdays)for(const j of [...(by.get(k)||[]),...(P&&P.date===k?[P]:[])]){if(j.allDay)continue;const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
     h1=Math.min(h1,24);const PX=48,H=(h1-h0)*PX;
     let cols='';for(const k of sdays){const dayAll=by.get(k)||[],js=dayAll.filter(j=>!isOff(j)),offs=dayAll.filter(isOff),lane=[],ends=[];
       const offHTML=offs.map(o=>{const c=inspColor(o.insp),nm=((inspById(o.insp)||{}).name||'Inspector');const top=o.allDay?0:(mins(o.start)-h0*60)/60*PX,ht=o.allDay?H:Math.max(22,(+o.dur||180)/60*PX);
         return `<button class="toff" data-a="o-off" data-id="${o.id}" title="${esc('Time off: '+nm+(o.note?' – '+o.note:''))}" style="top:${top}px;height:${ht}px;--ic:${c}"><span>Off ${esc(wk?nm.split(' ')[0]:nm)}${!wk&&o.note?' · '+esc(o.note):''}</span></button>`}).join('');
       for(const j of js){const a=mins(j.start);let l=ends.findIndex(x=>x<=a);if(l<0){l=ends.length;ends.push(0)}ends[l]=a+(+j.dur||180);lane.push(l)}
       const n=Math.max(1,ends.length);let now='';if(k===t){const m=new Date().getHours()*60+new Date().getMinutes();if(m>=h0*60&&m<=h1*60)now=`<div class="tnow" style="top:${(m-h0*60)/60*PX}px"></div>`}
-      cols+=`<div class="tcol${k===t?' today':''}" data-a="o-slot" data-d="${k}" data-h0="${h0}" data-px="${PX}" title="Tap an empty hour to book it" style="height:${H}px">${now}${offHTML}${js.map((j,ix)=>{const a=mins(j.start),who=(j.client&&j.client.name)||'',ins=insOf(j);
+      cols+=`<div class="tcol${k===t?' today':''}" data-a="o-slot" data-d="${k}" data-h0="${h0}" data-px="${PX}" title="${P?'Tap an hour to pick it':'Tap an empty hour to book it'}" style="height:${H}px">${now}${offHTML}${js.map((j,ix)=>{const a=mins(j.start),who=(j.client&&j.client.name)||'',ins=insOf(j);
         const txt=wk?`<b>${esc(tShort(j.start))}</b>${isPick(j)?'Pickup':esc(who.split(' ').slice(-1)[0]||j.address||'')}`:`<b>${esc(tShort(j.start))} ${isPick(j)?'Radon pickup · ':''}${esc(j.address||'')}</b>${esc(who)}${ins?' · '+esc(ins.name):''}${accWarn(j)?'<i>Access not confirmed</i>':j.access&&j.access.how?`<i>${esc(accLbl(j))}${j.access.note?': '+esc(j.access.note):''}</i>`:''}`;
         const wt=isWork(j)?(wk?`<b>${esc(tShort(j.start))}</b>${esc(j.what||'Work')}`:`<b>${esc(tShort(j.start))} ${esc(workName(j))}</b>${[ins&&ins.name,+j.rtMiles>0?j.rtMiles+' mi':''].filter(Boolean).map(esc).join(' · ')}${workNoMi(j)?'<i>Add miles</i>':''}`):'';
         const short=(+j.dur||180)<=45,line=wt?(short?`<b>${esc(tShort(j.start))} ${esc(wk?j.what||'Work':workName(j))}</b>`:wt):short?`<b>${esc(tShort(j.start))} ${isPick(j)?'Pickup':''}${!wk?' · '+esc(j.address||''):''}</b>`:txt;
         const top=(a-h0*60)/60*PX+1,over=a+(+j.dur||180)>24*60,ht=Math.max(22,Math.min((+j.dur||180)/60*PX-2,H-top-1));
-        return `<button data-a="${isWork(j)?'o-work':'o-job'}" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isWork(j)?workName(j)+' ':isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work':''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${j.visit?'<b>VISIT</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}</div>`}
+        return `<button data-a="${isWork(j)?'o-work':'o-job'}" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isWork(j)?workName(j)+' ':isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane[ix]*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work':''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${j.visit?'<b>VISIT</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}${P&&P.date===k?`<div class="tghost${/* beside a job it overlaps, so both can be read */js.some(j=>mins(j.start)<mins(P.start)+P.dur&&mins(P.start)<mins(j.start)+(+j.dur||180))?' half':''}" style="top:${(mins(P.start)-h0*60)/60*PX}px;height:${Math.max(24,Math.min(P.dur/60*PX,H-(mins(P.start)-h0*60)/60*PX))}px"><b>${esc(tShort(P.start))}${wk?'':' '+esc(S.job.address||'This job')}</b></div>`:''}</div>`}
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
-    body=`<div class="tg tgs${wk?' w7':''}"><div class="tghr" style="width:${wk?32:38}px"><div class="tgh0"></div><div>${hrs}</div></div><div class="tgvp"><div class="tgstrip" style="grid-template-columns:repeat(${sdays.length},minmax(0,1fr))">${sdays.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}"${days.includes(k)?'':' tabindex="-1"'}>${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}${cols}</div></div></div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">Tap an empty hour to book it. Tap a job to open it. ${one?'':'Tap a day to see its list. '}${one?'Slide left or right for the next or previous day.':'Slide to move a day at a time, or flick to move further.'}</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));const nw=dl.filter(isWork).length,nj=dl.length-nw;return `<h2 id="daylist">${nj||!nw?`${nj} job${nj===1?'':'s'}`:''}${nj&&nw?', ':''}${nw?`${nw} work appointment${nw===1?'':'s'}`:''}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||'<div class="empty">Nothing booked. Tap <b>Book inspection</b> below.</div>'}</div>`})():''}`}
+    body=`<div class="tg tgs${wk?' w7':''}"><div class="tghr" style="width:${wk?32:38}px"><div class="tgh0"></div><div>${hrs}</div></div><div class="tgvp"><div class="tgstrip" style="grid-template-columns:repeat(${sdays.length},minmax(0,1fr))">${sdays.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}"${days.includes(k)?'':' tabindex="-1"'}>${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}${cols}</div></div></div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">${P?`Tap an hour to pick it. ${one?'':'Tap a day at the top to keep the same time on that day. '}`:`Tap an empty hour to book it. Tap a job to open it. ${one?'':'Tap a day to see its list. '}`}${one?'Slide left or right for the next or previous day.':'Slide to move a day at a time, or flick to move further.'}</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));const nw=dl.filter(isWork).length,nj=dl.length-nw;return `<h2 id="daylist">${nj||!nw?`${nj} job${nj===1?'':'s'}`:''}${nj&&nw?', ':''}${nw?`${nw} work appointment${nw===1?'':'s'}`:''}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||none}</div>`})():''}`}
   const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(noIns?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
+  const chips=`${insps.map(x=>`<button class="qchip ichip${C.who?(C.who===x.id?' on inspon':' faded'):' on'}" aria-pressed="${C.who===x.id}" title="${C.who===x.id?'Tap to show everyone':'Tap to show only '+esc(x.name)}" data-a="o-ifilt" data-id="${x.id}" style="${C.who&&C.who!==x.id?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${x.id==='none'?esc(x.name):chipName(x.name)}</button>`).join('')}`,modes=`<div class="row calmodes"><div class="seg">${CAL_MODES.map(([k,l])=>`<button class="${C.mode===k?'on':''}" data-a="${k==='day'?'o-today':'o-mode'}" data-v="${k}">${l}</button>`).join('')}</div><label class="muted calcx"><input type="checkbox" data-ocx ${C.cx?'checked':''}><span>Show cancelled</span></label></div>`,grid=`<div class="calhead" id="calhead"${(C.q||'').trim()?' hidden':''}>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="-1" data-big="1" aria-label="Back ${C.mode==='week'?'a week':'3 days'}" title="Back ${C.mode==='week'?'a week':'3 days'}">${ARW(-1,true)}</button>`:''}<button class="calarw" data-a="o-nav" data-v="-1" aria-label="Back ${C.mode==='month'?'a month':'a day'}" title="Back ${C.mode==='month'?'a month':'a day'}">${ARW(-1)}</button><b class="grow" style="text-align:center">${esc(label)}${hasT?'':` <button class="linkbtn" data-a="o-today" style="font-size:13px">Go to today</button>`}</b><button class="calarw" data-a="o-nav" data-v="1" aria-label="Forward ${C.mode==='month'?'a month':'a day'}" title="Forward ${C.mode==='month'?'a month':'a day'}">${ARW(1)}</button>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="1" data-big="1" aria-label="Forward ${C.mode==='week'?'a week':'3 days'}" title="Forward ${C.mode==='week'?'a week':'3 days'}">${ARW(1,true)}</button>`:''}</div>
+   <div id="calbody" class="calbody"${(C.q||'').trim()?' hidden':''}>${body}</div>`;
+  if(P)return topbar('Pick a date and time',S.job.address||'')+`<main class="calpick">
+   <div class="banner">${S.job.date?`Now ${esc(shortDay(S.job.date))}${S.job.start?' at '+esc(t12(S.job.start)):''}, ${esc(durText(P.dur))}. `:''}Tap an open time below.</div>
+   ${insps.length?`<div class="qchips">${chips}</div>`:''}
+   ${modes}
+   ${grid}</main>
+   <nav class="stickybar"><button class="btn" data-a="back" style="flex:0 0 auto">Cancel</button><button class="btn primary" data-a="o-calpickok">Use ${esc(shortDay(P.date))}, ${esc(t12(P.start))}</button></nav>`;
   return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`).replace('</h1>','</h1>'+verTag())+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
-   ${insps.length?`<div class="qchips">${insps.map(x=>`<button class="qchip ichip${C.who?(C.who===x.id?' on inspon':' faded'):' on'}" aria-pressed="${C.who===x.id}" title="${C.who===x.id?'Tap to show everyone':'Tap to show only '+esc(x.name)}" data-a="o-ifilt" data-id="${x.id}" style="${C.who&&C.who!==x.id?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${x.id==='none'?esc(x.name):chipName(x.name)}</button>`).join('')}${officeChips()}</div>`:officeChips()?`<div class="qchips">${officeChips()}</div>`:''}
+   ${insps.length?`<div class="qchips">${chips}${officeChips()}</div>`:officeChips()?`<div class="qchips">${officeChips()}</div>`:''}
    ${calLegend(C)}
-   <div class="row calmodes"><div class="seg">${CAL_MODES.map(([k,l])=>`<button class="${C.mode===k?'on':''}" data-a="${k==='day'?'o-today':'o-mode'}" data-v="${k}">${l}</button>`).join('')}</div><label class="muted calcx"><input type="checkbox" data-ocx ${C.cx?'checked':''}><span>Show cancelled</span></label></div>
+   ${modes}
    <input type="search" data-calq value="${esc(C.q||'')}" placeholder="Search past and upcoming jobs: client, address, agent, phone…" aria-label="Search jobs">
    ${await calSearch(all)}
-   <div class="calhead" id="calhead"${(C.q||'').trim()?' hidden':''}>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="-1" data-big="1" aria-label="Back ${C.mode==='week'?'a week':'3 days'}" title="Back ${C.mode==='week'?'a week':'3 days'}">${ARW(-1,true)}</button>`:''}<button class="calarw" data-a="o-nav" data-v="-1" aria-label="Back ${C.mode==='month'?'a month':'a day'}" title="Back ${C.mode==='month'?'a month':'a day'}">${ARW(-1)}</button><b class="grow" style="text-align:center">${esc(label)}${hasT?'':` <button class="linkbtn" data-a="o-today" style="font-size:13px">Go to today</button>`}</b><button class="calarw" data-a="o-nav" data-v="1" aria-label="Forward ${C.mode==='month'?'a month':'a day'}" title="Forward ${C.mode==='month'?'a month':'a day'}">${ARW(1)}</button>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="1" data-big="1" aria-label="Forward ${C.mode==='week'?'a week':'3 days'}" title="Forward ${C.mode==='week'?'a week':'3 days'}">${ARW(1,true)}</button>`:''}</div>
-   <div id="calbody" class="calbody"${(C.q||'').trim()?' hidden':''}>${body}</div></main>
+   ${grid}</main>
    <nav class="stickybar schedbar"><button class="btn" data-a="o-off" data-id="" style="flex:0 0 auto">Time off</button><button class="btn" data-a="o-newjob" data-visit="1" style="flex:0 0 auto">+ Visit</button><button class="btn" data-a="o-work" data-id="" aria-label="Add a work appointment" style="flex:0 0 auto">+ Work</button><button class="btn primary" data-a="o-newjob" aria-label="Book inspection">+ <span class="wd">Book </span>Inspection</button></nav>`}
 /* Office staff beside the inspectors: ON when this device is set to that person, so nobody has to look in settings (Jacob 2026-12-22).
    Different from the inspector chips, which only pick whose schedule shows. */
@@ -4566,7 +4601,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   ${j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
   ${j.visit?`<label class="card row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-jvisit ${j.visit?'checked':''}> <span><b>Property visit</b><br><span class="muted">For when the client decides what they want on site. Add the services later, then untick this.</span></span></label>`:''}
-  <div class="card" data-ck="when"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
+  <div class="card" data-ck="when"><b>When</b><div class="grid2">${dateBox(j)}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}
    <div id="jclash">${await clashHTML(j,all)}</div></div>
@@ -4659,7 +4694,7 @@ async function vPick(all){const j=S.job,par=j.parentId&&await DB.get('jobs',j.pa
   const durs=[15,30,45,60,90];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   return topbar('Radon pickup',j.address||'')+`<main>
   ${j.status==='cancelled'?`<div class="banner">This pickup is cancelled${par&&par.status==='cancelled'?' because the inspection job is cancelled':''}. It is not on Google Calendar.</div>`:''}
-  <div class="card" data-ck="when"><b>When</b><div class="grid2">${f('date','Date','date')}${f('start','Start time','time')}</div>
+  <div class="card" data-ck="when"><b>When</b><div class="grid2">${dateBox(j)}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}<div id="jclash">${await clashHTML(j,all)}</div>
    ${j.auto&&par?'<div class="muted">Moves with the inspection job until you change the date or time here.</div>':''}</div>
@@ -6315,8 +6350,10 @@ async function syncPickup(j){const no={what:''};if(!isJob(j)||j.hold)return no;c
 /* "Discard changes?" when leaving an unsaved job */
 
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]');if(!b)return;const a=b.dataset.a,j=S.job,C=calInit();
+  if(S.view==='sched'&&S.calPick&&calPickTap(a,b,e))return;
   switch(a){
   case 'o-sched':go('sched');break;
+  case 'o-calpick':if(document.activeElement)document.activeElement.blur();await calPickStart();break;
   case 'o-crm':S.crmQ='';go('crm');break;
   case 'o-admin':go('admin');break;
   case 'o-books':go('books');break;
