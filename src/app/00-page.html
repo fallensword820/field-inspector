@@ -446,13 +446,16 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .mday{background:var(--surface);min-height:72px;padding:3px;display:flex;flex-direction:column;gap:2px;cursor:pointer;border:0;font:inherit;color:inherit;text-align:left;min-width:0;align-items:stretch}
 .mday.out{background:var(--surface-2);color:var(--ink-2)}.mday.sel{box-shadow:inset 0 0 0 2px var(--accent)}
 .mday .dn{font-size:12px;font-weight:700;align-self:flex-start;padding:0 5px;border-radius:999px}.mday.today .dn{background:var(--accent);color:var(--accent-ink)}
+/* Schedule: Today / 3 days / Week / Month with Show cancelled beside Month. On phones its words stack so it all fits on one line. */
+.calmodes .calcx{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+@media (max-width:480px){.calmodes{gap:6px}.calmodes .seg{flex:1 1 auto;flex-wrap:nowrap;gap:4px}.calmodes .seg button{flex:1 1 auto;padding:7px 3px;white-space:nowrap}.calmodes .calcx{flex:none;gap:5px;font-size:13px;line-height:1.15}.calmodes .calcx span{width:min-content}}
 .callegend{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11.5px;color:var(--ink-2);margin:2px 0 6px;line-height:1.3}.callegend .clk{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.callegend .lgsw{display:inline-block;box-sizing:border-box;width:18px;height:12px;border-radius:3px;flex:0 0 auto}
 .evb{font-size:10.5px;line-height:1.3;border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .evb.cx{text-decoration:line-through}.evb.hold,.tg .tev.hold{background:var(--surface)!important;color:var(--ink)!important;border:2px dashed var(--ic);text-shadow:none}.evb.hold{padding:0 2px}.evb.work,.tg .tev.work{background:color-mix(in srgb,var(--ic) 14%,var(--surface))!important;color:var(--ink)!important;border:1px solid var(--ic);border-left:4px solid var(--ic);text-shadow:none}.jobli.hold{border-style:dashed}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
 .banner.tight{background:var(--warn-bg);color:var(--ink)}
 .jobli.cx{background:color-mix(in srgb,#a7b0ba 28%,var(--surface))}.jobli.cx .t{text-decoration:line-through}
 .wday{display:flex;flex-direction:column;gap:6px}.wdh{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;padding:6px 2px 0}.wday.today .wdh{color:var(--accent)}
-.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}.ichip.faded{opacity:.45}
 .svc{display:flex;gap:6px;align-items:center}.svc input{min-width:0}.svcln{margin-bottom:6px}.svcbd{font-size:13px;margin:2px 0 0 4px;line-height:1.4}.svcbd .pill{font-size:11px;padding:1px 6px}input.lnman{border-color:var(--warn,#b7791f);background:#fff8e6;font-weight:700}
 .jsum{display:flex;flex-direction:column;gap:4px;background:var(--surface-2);border-radius:10px;padding:10px}.sumrow{display:flex;justify-content:space-between;gap:8px}
 .sumrow.tot{font-weight:800;font-size:17px;border-top:1px solid var(--line);padding-top:6px}.price{font-variant-numeric:tabular-nums;white-space:nowrap}
