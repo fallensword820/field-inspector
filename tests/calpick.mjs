@@ -25,7 +25,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   await T(`(async()=>{const js=(await DB.all('jobs')).filter(x=>isJob(x)&&!x.hold&&x.status!=='cancelled'&&x.id!=='tp-1'&&x.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));window.__id=js[0].id;S.cal=null;const j=js[0];j.date=dDay(2);j.start='11:00';j.dur=180;await putO('jobs',j)})()`);
   if(process.env.HC)await p.evaluate(()=>{document.documentElement.dataset.theme='light';document.documentElement.dataset.hc='1'});
   await T(`go('sched')`);await p.waitForTimeout(500);const cal0=await T(`JSON.stringify(S.cal)`);
-  await T(`(async()=>{S.job=JSON.parse(JSON.stringify(await DB.get('jobs',window.__id)));S.jobNew=false;S.jobDirty=false;S.accNote=false;return go('job')})()`);await p.waitForSelector('.dpbtn');await p.waitForTimeout(300);
+  await T(`(async()=>{S.job=JSON.parse(JSON.stringify(await DB.get('jobs',window.__id)));S.jobNew=false;S.jobDirty=false;S.accNote=false;return go('job')})()`);await p.waitForSelector('.card.ck');await p.evaluate(()=>document.querySelectorAll('.card.ck.min [data-ckh]').forEach(h=>h.click()));await p.waitForSelector('.dpbtn');await p.waitForTimeout(300);
   const d2=await T('dDay(2)'),d3=await T('dDay(3)'),saved=()=>T(`(async()=>{const j=await DB.get('jobs',window.__id);return j.date+' '+j.start})()`);
   const tap=(sel)=>touch?p.tap(sel):p.click(sel);
   await p.fill('[data-j="notes"]','typed but not saved');await p.locator('.dpbtn').scrollIntoViewIfNeeded();await shot('1-job');

@@ -148,6 +148,8 @@ A drive that is not an inspection (supply store, agent meeting) is a record in t
 
 The calendar button in a job's Date box (`dateBox`) opens the Schedule in pick mode (`S.calPick`, functions `calPick…` in `07-schedule-jobs-invoices.js`). The open job stays in `S.job`, so unsaved typing is kept, and nothing is saved until its Save button. Test: `node tests/calpick.mjs`.
 
+The fee on an unsigned agreement is the client's current invoice total (`agJobFee` in `12-reports-and-forms.js`), for signing in the app and by email. A fee typed on the agreement itself wins (`agreement.feeHand`). A signed agreement keeps its text. Test: `node tests/agreement-price.mjs`.
+
 ### Google sign-in and data sync (basics)
 
 - Sign-in uses Google Identity Services in the browser (no server). The OAuth **Client ID** is set in `GCID_DEFAULT` in `src/app/03-storage-and-sync.js`. A Client ID is public by design; it only works from the origins allowed in the Google Cloud project "Field Inspector" (currently the web.app address). Moving to a new web address means adding that origin there.
