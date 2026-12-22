@@ -830,7 +830,8 @@ $app.addEventListener('click',async e=>{
     if(p.label===l.k){Object.assign(p,sty({}));delete p.label}else{Object.assign(p,sty(l));p.label=l.k}
     if(S.pkOpen)delete S.pkOpen[p.id];await saveInsp();await rerender();break}
   case 'pklblx':{S.pkOpen=S.pkOpen||{};S.pkOpen[b.dataset.pk]=!S.pkOpen[b.dataset.pk];await rerender();break}
-  case 'edshut':{const set=edShut(S.tpl),id=b.dataset.sid;set.has(id)?set.delete(id):set.add(id);edShutSave(S.tpl,set);const box=b.closest('.edsec'),sh=set.has(id);box.classList.toggle('shut',sh);b.setAttribute('aria-expanded',!sh);b.querySelector('.edcar').innerHTML=sh?'&#9656; Open':'&#9662; Minimize';break}
+  case 'edshut':edShutToggle(b.closest('.edsec'));break;
+  case 'tplgo':tplGo(b.dataset.to);break;
   case 'edshutall':{const on=b.dataset.v==='1',set=new Set(on?S.tpl.sections.map(x=>x.id):[]);edShutSave(S.tpl,set);document.querySelectorAll('.edsec[data-sid]').forEach(box=>{box.classList.toggle('shut',on);const h=box.querySelector('.edsecno');h.setAttribute('aria-expanded',!on);h.querySelector('.edcar').innerHTML=on?'&#9656; Open':'&#9662; Minimize'});break}
   case 'tplsave':if(S.tpl.locked){toast('This master is locked');break}S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Template saved');back();break;
   case 'cmtlib':S.libq='';go('cmtlib');break;
@@ -916,7 +917,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.trc){const [si,ri]=d.trc.split(':').map(Number);S.tpl.sections[si].refs[ri].caption=t.value}
   else if(d.tplname!==undefined)S.tpl.name=t.value;
   else if(d.tlbl!==undefined){uniEdit()[+d.tlbl].name=t.value;saveRepSoon()}
-  else if(d.tsec)S.tpl.sections[+d.tsec].name=t.value;
+  else if(d.tsec){const s=S.tpl.sections[+d.tsec];s.name=t.value;const n=document.querySelector(`.tplnav [data-to="${CSS.escape(s.id)}"] .grow`);if(n)n.textContent=t.value||'(no name)'}
   else if(d.tsloc!==undefined){const v=t.value.split(',').map(x=>x.trim()).filter(Boolean);if(v.length)S.tpl.sections[+d.tsloc].locs=v;else delete S.tpl.sections[+d.tsloc].locs}
   else if(d.tiloc){const [si,ii]=d.tiloc.split(':').map(Number),v=t.value.split(',').map(x=>x.trim()).filter(Boolean),ti=S.tpl.sections[si].items[ii];if(v.length)ti.locs=v;else delete ti.locs}
   else if(d.tmat){const [si,ii]=d.tmat.split(':').map(Number);S.tpl.sections[si].items[ii].mats=t.value.split(',').map(x=>x.trim()).filter(Boolean)}

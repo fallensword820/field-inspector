@@ -387,7 +387,7 @@ async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(
     h+=await sectionHTML(sample,D)}
   return `<div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${h}</div>`}
 let tplPrevTimer=null;
-/* The preview is only rebuilt while it is on screen (PC side panel). On a phone it sits below the editor, so it is rebuilt when scrolled to, not after every tap. */
+/* The preview is only rebuilt while it is on screen . It sits below the sections, so it is rebuilt when scrolled to, not after every tap. */
 let tplPrevIO=null,tplPrevDirty=false;
 function tplPreviewSoon(){clearTimeout(tplPrevTimer);tplPrevTimer=setTimeout(async()=>{const el=document.getElementById('tplprevbody');if(!el||S.view!=='tpl'||!S.tpl)return;const r=el.getBoundingClientRect();
   if(r.bottom<0||r.top>innerHeight||!r.width){tplPrevDirty=true;if(!tplPrevIO||tplPrevIO.el!==el){if(tplPrevIO)tplPrevIO.disconnect();tplPrevIO=new IntersectionObserver(es=>{if(tplPrevDirty&&es.some(e=>e.isIntersecting)){tplPrevDirty=false;tplPreviewSoon()}});tplPrevIO.el=el;tplPrevIO.observe(el)}return}
@@ -438,9 +438,29 @@ async function tiPatch(...keys){if(S.view!=='tpl'||!S.tpl)return rerender();cons
     it.comments=(it.comments||[]).map(cm);const tp=document.createElement('template');tp.innerHTML=tiHTML(s,si,it,ii);const nu=tp.content.firstElementChild;old.replaceWith(nu);addMoveBtns(nu);roleHide(nu);
     const sum=nu.closest('.edsec')&&nu.closest('.edsec').querySelector('.edsum');if(sum){const nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);sum.innerHTML=` &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}`}}
   tplPreviewSoon()}
+/* Quick links on the left of Edit template (big screens only, Jacob 2026-12-22). All sections stay in one column; a link scrolls to its section and the section on screen is marked. */
+function tplNavHTML(t){const b=(to,cls,inner,st='')=>`<button type="button" class="secnavb${cls}" data-a="tplgo" data-to="${to}"${st}>${inner}</button>`;
+  return `<aside class="secnav tplnav" aria-label="Quick links">${b('top',' plain','<span class="grow">Template settings</span>')}
+   ${t.sections.map((s,si)=>b(esc(s.id),'',`<span class="secnum">${si+1}</span><span class="grow">${esc(s.name)||'(no name)'}</span>`,` style="--sc:${edCol(si)}"`)).join('')}
+   ${b('prev',' plain','<span class="grow">Report preview</span>')}</aside>`}
+const tplTopY=()=>{const h=$app.querySelector('.top');return (h?h.getBoundingClientRect().bottom:0)+10};
+const tplSecEl=id=>$app.querySelector(`.edsec[data-sid="${CSS.escape(id)}"]`);
+function tplGo(to){if(to==='top'){scrollTo(0,0);return tplNavSync()}
+  const el=to==='prev'?document.getElementById('tplprev'):tplSecEl(to);if(!el)return;
+  for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
+  if(el.classList.contains('shut'))edShutToggle(el);
+  for(let k=0;k<2;k++)scrollBy(0,el.getBoundingClientRect().top-tplTopY());
+  S.tplAt=to;tplNavSync()}
+/* A section near the end of the page may not reach the top of the screen, so the link just tapped stays marked until the next scroll */
+function tplNavSync(){const nav=$app.querySelector('.tplnav');if(!nav||!nav.offsetWidth)return;let at=S.tplAt;S.tplAt=null;S.tplAtY=at?scrollY:S.tplAtY;
+  if(!at){at='top';const y=tplTopY()+60;for(const el of [...$app.querySelectorAll('.edsec[data-sid]'),document.getElementById('tplprev')]){if(!el||el.closest('details:not([open])'))continue;if(el.getBoundingClientRect().top>y)break;at=el.dataset.sid||'prev'}}
+  for(const b of nav.children){const on=b.dataset.to===at;if(on===b.classList.contains('on'))continue;b.classList.toggle('on',on);if(on){b.setAttribute('aria-current','true');
+    const r=b.getBoundingClientRect(),n=nav.getBoundingClientRect();if(r.top<n.top)nav.scrollTop+=r.top-n.top-8;else if(r.bottom>n.bottom)nav.scrollTop+=r.bottom-n.bottom+8}else b.removeAttribute('aria-current')}}
+let tplNavRaf=0;addEventListener('scroll',()=>{if(S.view!=='tpl'||tplNavRaf)return;tplNavRaf=requestAnimationFrame(()=>{tplNavRaf=0;if(S.view==='tpl'&&scrollY!==S.tplAtY){S.tplAtY=null;tplNavSync()}})},{passive:true});
+function edShutToggle(box){const set=edShut(S.tpl),id=box.dataset.sid;set.has(id)?set.delete(id):set.add(id);edShutSave(S.tpl,set);const sh=set.has(id),h=box.querySelector('.edsecno');box.classList.toggle('shut',sh);h.setAttribute('aria-expanded',!sh);h.querySelector('.edcar').innerHTML=sh?'&#9656; Open':'&#9662; Minimize'}
 function vTplEditSync(){
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
-  return topbar('Edit template',t.name,'back',`<button class="iconbtn dzjump" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<main style="max-width:1300px">${byLine(t)}<div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
+  return topbar('Edit template',t.name,'back',`<button class="iconbtn" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<div class="wide2 tplw">${tplNavHTML(t)}<main id="tplmain">${byLine(t)}<div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
   ${t.locked?`<div class="card"><div class="banner" style="margin:0"><b>&#128274; Locked master template.</b> It can't be changed, so it stays a clean master. Make a working copy to change and use, or unlock it to change the master.</div>
    <div class="row" style="margin-top:8px"><button class="btn primary grow" data-a="tplcopy">Make a working copy</button><button class="btn grow" data-a="tplunlock">Unlock</button></div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="exword">Example Word</button><button class="btn small grow" data-a="expdf">Example PDF</button><button class="btn small grow" data-a="tsttpl">&#9654; Test inspection</button></div></div>`
@@ -462,7 +482,7 @@ function vTplEditSync(){
    <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Labels</div>
    <div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
    ${alCount(t)&&!t.locked?`<button class="btn small" data-a="autolbl">Fill in missing labels (${alCount(t)} comment${alCount(t)===1?'':'s'} without one)</button>`:''}
-   ${lblRowsHTML()}<div class="muted">These labels are the same in every template. Changes here save right away and show everywhere, also in Report settings.</div></div></div></details>
+   ${lblRowsHTML()}<div class="muted">These labels are the same in every template. Changes here save right away and show everywhere, also in Report settings.</div></div></details></fieldset>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">Select words, then pick a font, a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
    <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
@@ -511,8 +531,8 @@ function vTplEditSync(){
   ${npHasTags(t.sections)?'</details>':''}
   <button class="btn block" data-a="tsadd">+ Add section</button>
   <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div>
-  ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</fieldset></div>
-  <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100vh - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main>`;
+  ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</div>
+  <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100vh - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main></div>`;
 }
 async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
   const SL=REP.sumLbl||{},sumRow=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600;min-width:min-content;overflow-wrap:break-word">${esc(name).replace(/\//g,'/<wbr>')}</span><div class="seg" style="display:flex;flex-direction:row;min-width:220px"><button type="button" class="${SL[k]!==false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="1" style="flex:1">Checked</button><button type="button" class="${SL[k]===false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="0" style="flex:1">Unchecked</button></div></div>`;
