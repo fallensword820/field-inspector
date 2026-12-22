@@ -4,7 +4,7 @@ import http from 'node:http';import fs from 'node:fs';import path from 'node:pat
 import {readApp} from '../appsrc.mjs';
 const require=createRequire(import.meta.url);let chromium;
 try{({chromium}=require('playwright'))}catch(e){({chromium}=await import('playwright'))}
-const ROOT=path.resolve('docs'),PORT=8813,SHOTS=process.env.SHOTS||'',bad=[];
+const ROOT=path.resolve('docs'),PORT=8829,SHOTS=process.env.SHOTS||'',bad=[];
 const TYPES={'.html':'text/html','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.css':'text/css','.wasm':'application/wasm'};
 const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(ROOT,p);
   if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':TYPES[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
