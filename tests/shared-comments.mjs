@@ -38,14 +38,14 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   /* the card and the link box */
   await p.locator('[data-det="tshare"]>summary').click();is(/2 lists repeat/.test(await p.locator('[data-det="tshare"]>summary').innerText()),'the card finds both lists');await shot('1-card');await p.locator('[data-det="tshare"]>summary').click();
   await p.locator('.shbar [data-a="shlink"]').click();await p.waitForSelector('.shdlg');
-  is(await p.locator('.shdlg .mvbody>.mvck input:checked').count()===3,'Kitchen, Dining Room and Bedroom are ticked');
-  is(/2|3 the same/.test(await p.locator('.shdlg .shinfo').first().innerText())&&/No Ceiling Fan row/.test(await p.locator('.shdlg .shinfo').first().innerText()),'Kitchen says it has no Ceiling Fan row');
+  is(await p.locator('.shdlg .shsec .mvck input:checked').count()===3,'Kitchen, Dining Room and Bedroom are ticked');
+  is(/3 the same/.test(await p.locator('.shsec .shinfo').first().innerText()),'Kitchen says how much is the same');
   is(await p.evaluate(()=>{const d=document.querySelector('.shdlg');return d.scrollWidth<=d.clientWidth}),'the box fits');await shot('2-link');
   is(/Removes 1 comment/.test(await p.locator('[data-exn]').innerText()),'says what an exact copy would remove');
-  await p.locator('.shdlg input[value="add"]').check();await x(/Link 4 sections/).click();await p.waitForSelector('.shdlg',{state:'detached'});await p.waitForTimeout(300);
+  await p.locator('.shdlg input[value="add"]').check();await x(/Share .4 sections/).click();await p.waitForSelector('.shdlg',{state:'detached'});await p.waitForTimeout(300);
   is((await L(0))[0]==='Outlets in the {room} appeared functional.','living room became {room}');
   is((await L(1)).some(t=>/GFCI/.test(t))&&!(await L(0)).some(t=>/GFCI/.test(t)),'the kitchen keeps its GFCI comment to itself');
-  is((await L(1)).includes('A light in the {room} did not turn on.')&&!(await L(1)).some(t=>/fan/.test(t)),'missing comment added, ceiling fan skipped');
+  is((await L(1)).includes('A light in the {room} did not turn on.')&&(await raw(1)).mrows.some(r=>r.name==='Ceiling Fan'),'missing comment and missing row added');
   is((await raw(1)).comments.find(c=>/light in/.test(c.t)).mg==='kl|*','filed under the kitchen\'s own Lights row');
   is(new Set(await L(2)).size===(await L(2)).length&&(await L(2)).length===5,'no doubles in the dining room');
   await shot('3-linked');
@@ -107,7 +107,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   is(way.e.slice(1).every(z=>z.replace(/\*/g,'')==='A changed|B|Odd trim|New one')&&/\*B/.test(way.e[1]),'exact copy: '+way.e.join(' / '));
   /* a new inspection keeps comment and link; stop sharing keeps all comments */
   await T(`(async()=>{S.insp=null;S.tpl=await DB.get('templates','shtest');S.view='tpl';S.openCmt='0:0';await rerender()})()`);await p.waitForTimeout(300);
-  const n0=(await L(1)).length;await p.locator('.shbar [data-a="shlink"]').click();for(const c of await p.locator('.shdlg .mvbody>.mvck input').all())await c.uncheck();await x('Stop sharing').click();await p.waitForTimeout(300);
+  const n0=(await L(1)).length;await p.locator('.shbar [data-a="shlink"]').click();for(const c of await p.locator('.shdlg .shsec .mvck input').all())await c.uncheck();await x('Stop sharing').click();await p.waitForTimeout(300);
   const a=await raw(1);is(a.comments.length===n0&&!a.share&&!a.comments.some(c=>c.sc||c.own)&&!(await raw(0)).share,'stop sharing leaves the comments and clears the link');
   /* a big template stays quick */
   const ms=await T(`(async()=>{const C=(r,k)=>({t:'Comment '+k+' about the {room} with some more words in it.',uses:0,color:'',hl:''});S.tpl={id:'big',name:'Big',sections:Array.from({length:12},(_,s)=>({id:'q'+s,name:'Room '+s,items:Array.from({length:8},(_,i)=>({id:'q'+s+'_'+i,name:'Item '+i,mats:[],comments:Array.from({length:120},(_,k)=>C(s,k))}))}))};

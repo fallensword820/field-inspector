@@ -828,7 +828,7 @@ $app.addEventListener('click',async e=>{
   case 'tsup':{const i=+b.dataset.si;if(i>0){const x=S.tpl.sections;[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
   case 'tiup':{const x=S.tpl.sections[+b.dataset.si].items,i=+b.dataset.ii;if(i>0){[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
   case 'tsdel':if(await ask(`Delete the section "${S.tpl.sections[+b.dataset.si].name}" and its items?`)){S.tpl.sections.splice(+b.dataset.si,1);render()}break;
-  case 'tidel':S.tpl.sections[+b.dataset.si].items.splice(+b.dataset.ii,1);render();break;
+  case 'tidel':if(await shItemDel(+b.dataset.si,+b.dataset.ii))await rerender();break;
   case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':{const L=uniEdit(),li=+b.dataset.li;OPEN.add('tlbl');
     if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;L.push({k:'l'+uid(),name:'New label',...sty(r)})}
     else if(a==='tldel'){if(!(await ask(`Remove the "${L[li].name}" label? Comments already labeled keep their look.`,'Remove')))break;L.splice(li,1)}
@@ -940,7 +940,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
 $app.addEventListener('change',async e=>{const t=e.target;
-  if(S.view==='tpl'&&S.tpl){const d=t.dataset;if(d.tc)shTyped(t);else if(d.tmat||d.tmatn||d.tmrn||d.tmro)shFlush()}
+  if(S.view==='tpl'&&S.tpl){const d=t.dataset;if(d.tc)shTyped(t);else if(d.tmat||d.tmatn||d.tmrn||d.tmro||d.titem)shFlush()}
   if(t.dataset.cvtimg!==undefined&&t.files.length&&S.tpl){const f=t.files[0];let blob=f;
     try{const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}

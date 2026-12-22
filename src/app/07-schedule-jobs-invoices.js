@@ -909,7 +909,8 @@ async function itemMoveDlg(si,ii,mode){const T=S.tpl,src=T.sections[si].items[ii
     <div class="mvbody">
      <div class="seg" role="group" aria-label="Move or copy"><button type="button" class="${st.copy?'':'on'}" data-mode="move">&#8645; Move</button><button type="button" class="${st.copy?'on':''}" data-mode="copy">&#10697; Copy</button></div>
      <div class="muted">${st.copy?'Makes a full copy: every comment with its color and style, material / type rows, location tags and pinned photos. The original stays.':'Takes the whole item with all its comments, materials and pinned photos.'}</div>
-     ${st.copy?`<button type="button" class="btn mvit primary" data-dup><span class="grow">&#10697; Duplicate right below, in ${esc(T.sections[si].name||'this section')}</span></button>`:''}
+     ${T.locked||T.id===RE_TPL||src.npma?'':`<button type="button" class="btn mvit primary" data-share><span class="grow">&#128279; ${shPeers(T.sections,src).length?'Change the sections it is shared with':'Copy to several sections and keep them updated'}</span></button>`}
+     ${st.copy?`<button type="button" class="btn mvit" data-dup><span class="grow">&#10697; Duplicate right below, in ${esc(T.sections[si].name||'this section')}</span></button>`:''}
      ${all.length>1?`<label class="f">Template<select data-mvt>${all.map(x=>`<option value="${x.id}"${x.id===st.tid?' selected':''}>${esc(x.name)}${x===T?' (this one)':''}</option>`).join('')}</select></label>`:''}
      <div class="muted">Which section should it go to?</div>
      <input type="search" data-mvq placeholder="Find a section or item…" value="${esc(st.q)}" aria-label="Find a section or item">
@@ -926,6 +927,7 @@ async function itemMoveDlg(si,ii,mode){const T=S.tpl,src=T.sections[si].items[ii
   o.addEventListener('click',e=>{if(e.target===o)return done(null);const t=e.target.closest('button');if(!t)return;
     if(t.matches('[data-mvx]'))return done(null);
     if(t.matches('[data-mode]')){st.copy=t.dataset.mode==='copy';return draw()}
+    if(t.matches('[data-share]'))return done({share:true});
     if(t.matches('[data-dup]'))return done({t:T,s:si,to:ii+1,copy:true,dup:true});
     if(t.matches('[data-dest]')){st.dest=+t.dataset.dest;return draw()}
     if(t.matches('[data-back]')){st.dest=null;return draw()}
@@ -934,7 +936,7 @@ async function itemMoveDlg(si,ii,mode){const T=S.tpl,src=T.sections[si].items[ii
   o.addEventListener('input',e=>{if(e.target.matches('[data-mvq]')){st.q=e.target.value;step1();const i=d.querySelector('[data-mvq]');i.focus();i.setSelectionRange(st.q.length,st.q.length)}});
   draw();document.body.appendChild(o)})}
 async function itemMove(si,ii,mode){const T=S.tpl,ssrc=T.sections[si],src=ssrc.items[ii];if(!src)return;
-  const r=await itemMoveDlg(si,ii,mode);if(!r)return;const t=r.t,sdst=t.sections[r.s],sameSec=sdst===ssrc;
+  const r=await itemMoveDlg(si,ii,mode);if(!r)return;if(r.share)return shLinkGo(si+':'+ii);const t=r.t,sdst=t.sections[r.s],sameSec=sdst===ssrc;
   if(!r.copy&&sameSec){moveIn(ssrc.items,ii,r.to+(r.to>ii?1:0));await rerender();toast(`Moved ${src.name}. Tap Save template to keep it.`);return}
   /* Full copy with new ids (material row ids too, so the comments filed under them follow) */
   const c=JSON.parse(JSON.stringify(src));c.id=uid();
