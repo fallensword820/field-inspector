@@ -432,7 +432,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
      <button class="btn" data-a="o-receipt" data-b="${b.id}">${billIsReceipt(j,b.id)?'Receipt':'Invoice / receipt'}</button></div>`}).join('')}
    <button class="btn" data-a="o-billadd" style="margin-top:6px">+ Separate invoice for someone else</button>
    <div class="muted">For example a termite inspection the seller pays for. Pick what goes on it; it comes off the client's invoice and gets its own receipt.</div></div>`:`<div class="card" data-ck="pay"><div class="row" style="gap:8px"><b class="grow">Payment</b>${payPill(j)}</div><div class="muted">Your role can't record payments or open invoices.</div></div>`}
-  <div class="card" data-ck="insp"><b>Inspection and agreement</b>
+  <div class="card" data-ck="agree"><b>Agreement</b>
    ${(REP.agreements||[]).length&&!(j.agree&&j.agree.at)?`<div class="f fld"><span>Agreement to sign</span>${agChips(agIdsForJob(j),'o-jag')}<div class="muted">${j.agreeIds&&j.agreeIds.length?'Picked by hand. <button type="button" class="linkbtn" data-a="o-jagauto">Pick by service again</button>':'Picked from the services on this job.'}</div></div>`:''}
    <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
    ${!(j.agree&&j.agree.at)&&ESIGN.waiting(j.id)?`<div class="muted"><span class="pill warn">Waiting for signal</span> The agreement emails to ${esc(((j.client||{}).email||'').trim())} by itself when this device has signal.</div>`:''}
@@ -443,10 +443,12 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?(ESIGN.on()?`<div class="row"><button class="btn grow${j.esign?'':' primary'}" data-a="o-esend">${j.esign?'Email the link again':'Email agreement to sign'}</button>${j.esign?'<button class="btn grow" data-a="o-echeck">Check now</button>':''}</div>`
      :'<div class="muted">To have clients sign by email before the inspection, set up Email signing in Office settings.</div>'):''}
    ${esXHTML(j)}
-   ${S.jobNew?'<div class="muted">Save the job first.</div>':insp||more.length?`<div class="row"><button class="btn grow" data-a="o-openinsp" data-id="${insp?insp.id:''}">Open ${esc(insp?insp.templateName:'inspection')}</button>${j.agree&&j.agree.at?'':'<button class="btn grow primary" data-a="o-signnow">Have client sign now</button>'}</div>
+   ${!S.jobNew&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'&&!(j.inspectionId&&!insp&&!more.length)?'<button class="btn'+(ESIGN.on()&&!j.esign?'':' primary')+'" data-a="o-signnow">Have client sign now</button>':''}</div>
+  <div class="card" data-ck="insp" data-cks="${esc((()=>{const nm=[insp&&insp.templateName,...more.map(m=>m.name)].filter(Boolean);return S.jobNew?'Not started':nm.length?'Started \u00B7 '+nm.join(', '):j.inspectionId?'Started on another device':'Not started'})())}"><b>Inspection</b>
+   ${S.jobNew?'<div class="muted">Save the job first.</div>':insp||more.length?`<div class="row"><button class="btn grow" data-a="o-openinsp" data-id="${insp?insp.id:''}">Open ${esc(insp?insp.templateName:'inspection')}</button></div>
      ${more.map(m=>m.name?`<button class="btn" data-a="o-openinsp" data-id="${m.id}">Open ${esc(m.name)}</button>`:'<div class="muted">Another inspection for this job was started on another device.</div>').join('')}
      <button class="btn" data-a="o-startmore">+ Start another inspection (for example, septic)</button>`
-     :j.inspectionId?'<div class="muted">The inspection for this job was started on another device.</div>':`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button>${j.agree&&j.agree.at?'':'<button class="btn grow" data-a="o-signnow">Have client sign now</button>'}</div>
+     :j.inspectionId?'<div class="muted">The inspection for this job was started on another device.</div>':`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button></div>
      <div class="muted">Fills in the address, client, date, inspector and fee for you.</div>`}</div>
   ${await visitsCard(j,all)}
   <div class="card"><label class="f">Notes (lockbox, access, pets…)<textarea data-j="notes" rows="3">${esc(j.notes||'')}</textarea></label>${autoCfg().on&&autoCfg().review.on?`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jnorev ${j.noReview?'checked':''} style="width:auto;flex:none"><span>Don't ask this client for a Google review</span></label>`:''}</div>

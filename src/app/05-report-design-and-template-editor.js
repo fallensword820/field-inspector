@@ -324,13 +324,13 @@ function ckSum(k,j){const c=j.client||{},a=j.realtor||{},nm=x=>(x||'').trim();
   case 'agent':return nm(a.name)?[nm(a.name),nm(a.company)].filter(Boolean).join(' \u00B7 '):'No agent';
   case 'svc':{const n=(j.services||[]).length;return n?`${n} service${n===1?'':'s'} \u00B7 ${money(jobTotal(j)+jobTax(j))}`:'No services'}
   case 'pay':{const st=(j.pay||{}).status||'unpaid';return st==='paid'?'Paid':(st==='partial'?'Part paid':'Unpaid')+(jobDue(j)>0?' \u00B7 '+money(jobDue(j))+' due':'')}
-  case 'insp':return j.agree&&j.agree.at?'Agreement signed':'Agreement not signed'}
+  case 'agree':return j.agree&&j.agree.at?'Signed':j.esign?'Not signed \u00B7 link emailed':'Not signed'}
   return ''}
 function ckSetup(c,h,on){const k=c.dataset.ck;if(on===undefined)on=!S.jobNew&&!ckOpen()[k];c.classList.add('ck');c.classList.toggle('min',on);
   h.setAttribute('role','button');h.tabIndex=0;h.dataset.ckh=k;h.setAttribute('aria-expanded',on?'false':'true');h.title=on?'Tap to open':'Tap to minimize';
   const t=h.tagName==='B'?h:h.firstElementChild;let sm=t.querySelector('.cbsum');if(!sm){sm=document.createElement('span');sm.className='cbsum';t.appendChild(sm)}
   let v=h.querySelector('.cbchev');if(!v){v=document.createElement('span');v.className='cbchev';v.setAttribute('aria-hidden','true');h.appendChild(v)}
-  v.textContent=on?'\u25B8':'\u25BE';let x=on?ckSum(k,S.job||{}):'';
+  v.textContent=on?'\u25B8':'\u25BE';let x=on?(c.dataset.cks!==undefined?c.dataset.cks:ckSum(k,S.job||{})):'';
   if(on&&k==='when'){const cl=c.querySelector('#jclash');if(cl&&cl.textContent.trim())x='\u26A0 '+x}
   sm.textContent=x}
 function ckToggle(h){const c=h.closest('.card');if(!c)return;const k=c.dataset.ck,m=ckOpen(),on=!c.classList.contains('min');if(on)delete m[k];else m[k]=1;ckSetup(c,h,on)}
