@@ -342,6 +342,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 #saveerr .btn{background:#fff;color:#b3261e;border-color:#fff}
 .spacebar{height:10px;margin:4px 0}.spacebar.full>i{background:var(--bad)}
 .banner.bad{background:#fdecea;border-color:var(--bad)}
+.eqbad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))!important}.eqpack{margin:4px 0 8px 18px;padding:0;line-height:1.5}.eqstep{gap:8px;align-items:center}.eqstep input{width:72px;text-align:center}.eqstep .btn{min-width:48px;font-size:20px}.eqleft{font-size:22px;font-weight:700;white-space:nowrap}.eqleft small{font-size:13px;font-weight:500;color:var(--ink-2)}.mgtabs button{flex:1}
 .banner{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:13px}
 .empty{text-align:center;padding:24px 10px;color:var(--ink-2)}
 /* Report */
@@ -1712,7 +1713,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
     else{let t='';try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
       if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');rec._u=rf.u}
-    if(s==='settings'&&id==='report'&&RNS.joinLog(cur,rec))RNS.logDirty=true;
+    if(s==='settings'&&id==='report'){const a=RNS.joinLog(cur,rec),b=EQ.join(cur,rec);if(a||b)RNS.logDirty=true}
     if(s==='inspections')this.keepOpen(id,cur);
     rec._base=rf.u;await DB.put(s,rec,true);BADF.clear(s+'/'+id);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
@@ -2092,7 +2093,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.729","t":1797952038007};
+const APP_BUILD={"v":"1.740","t":1797954356249};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2120,7 +2121,7 @@ async function vHome(){
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
   return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?slBtn('syncnow'):''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>').replace('</h1>','</h1>'+verTag())+
-  `<main>${RNS.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
+  `<main>${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
   <div class="bkst" data-bkst>${await bkStatus()}</div>
@@ -3211,6 +3212,7 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
   <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
   <!--§npma-->${npFormsCard()}
   <!--§radon-->${rnSetCard()}
+  <!--§mold-->${eqSetCard()}
   <!--§rc--><div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   `;
   if(raw)return H;
@@ -3385,20 +3387,23 @@ const MG=[
  {k:'business',i:'&#128210;',c:'#2e7d4f',t:'Business',d:'Bookkeeping and taxes, analytics, quote tracking, change log',p:'analytics',x:['m.books','m.admin','m.qtrack','m.chlog']},
  {k:'company',i:'&#128101;',c:'#1f5fa8',t:'Company and people',d:'Company info and logo, time zone, inspectors, office staff, PINs and roles',p:'office',x:['r.biz','r.logo','o.tz','o.insp','o.staff','o.pin','o.roles','r.delpin']},
  {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, Google Maps, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.maps','o.rcbtn']},
- {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports and templates',d:'Templates, comment library, labels, summary, overview page, agreement, re-inspection report, WDI (NPMA-33) forms, radon monitors and annual report',x:['m.tpls','m.cmtlib','m.repbtn','r.npma','r.radon','m.reins']},
+ {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports and templates',d:'Templates, comment library, labels, summary, overview page, agreement, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.cmtlib','m.repbtn','r.npma','m.reins']},
+ {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
  {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, log out',x:['m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.keys']},
  {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
-  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports','st-radon':'reports'};
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip'};
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
   if(need.has('m'))src.m=await menuRaw();if(need.has('o'))src.o=await vOffSet(true);
   if(need.has('r')){if(REP.logo&&!S.logoURL)S.logoURL=await photoURL(REP.logo);src.r=await vRepSet(true)}
   const ch={};for(const k in src)ch[k]=mgChunks(src[k]);
-  return g.x.map(x=>{const [a,k]=x.split('.'),h=ch[a][k];return h&&h.trim()?`<div class="mgc" id="mg-${k}">${h}</div>`:''}).join('')}
+  /* a group with tabs shows one card set at a time (S.eqTab) */
+  const tab=g.tabs&&(g.tabs.find(t=>t[0]===S.eqTab)||g.tabs[0])[0];
+  return (tab?`<div class="seg mgtabs" role="group" aria-label="${g.t}">${g.tabs.map(([k,l])=>`<button type="button" class="${k===tab?'on':''}" data-a="mg-tab" data-v="${k}" aria-pressed="${k===tab}">${l}</button>`).join('')}</div>`:'')+g.x.filter(x=>!tab||x.endsWith('.'+tab)).map(x=>{const [a,k]=x.split('.'),h=ch[a][k];return h&&h.trim()?`<div class="mgc" id="mg-${k}">${h}</div>`:''}).join('')}
 async function mgTop(g){return g.p==='office'?byLine(await DB.get('settings','office')):''}
 const mgIcon=g=>`<span class="mgi" style="--mc:${g.c}" aria-hidden="true">${g.i}</span>`;
 async function vMenu(){MGIDX=null;const G=mgVis(),wide=mgWide(),cur=wide?(G.find(g=>g.k===S.mg)||G[0]):null;
@@ -3408,7 +3413,7 @@ async function vMenu(){MGIDX=null;const G=mgVis(),wide=mgWide(),cur=wide?(G.find
   <div class="mglist" id="mglist">${G.map(g=>`<button type="button" class="mgg${cur&&cur.k===g.k?' on':''}" data-a="mg-open" data-g="${g.k}"${cur&&cur.k===g.k?' aria-current="true"':''}>${mgIcon(g)}<span class="grow"><b>${g.t}</b><span class="muted">${g.d}</span></span><span class="mgch" aria-hidden="true">&#8250;</span></button>`).join('')}</div>
   <!--BETA_MORE--></main>${cur?`<main class="mgpane"><h2 class="mgh">${mgIcon(cur)}${cur.t}</h2>${await mgTop(cur)}${await mgBody(cur)}</main>`:''}</div>`}
 async function vMgrp(){const G=mgVis(),g=G.find(x=>x.k===S.mg)||G[0];return topbar(g.t)+`<main>${await mgTop(g)}${await mgBody(g)}</main>`}
-async function mgOpen(g,k,keep){S.mg=g;if(mgWide()){if(S.view!=='menu')go('menu');else{await rerender();if(!k&&!keep)scrollTo(0,0)}}else if(S.view==='mgrp'){await rerender();if(!k&&!keep)scrollTo(0,0)}else go('mgrp');if(k)stJump('mg-'+k)}
+async function mgOpen(g,k,keep){S.mg=g;if(g==='equip'&&k)S.eqTab=k;if(mgWide()){if(S.view!=='menu')go('menu');else{await rerender();if(!k&&!keep)scrollTo(0,0)}}else if(S.view==='mgrp'){await rerender();if(!k&&!keep)scrollTo(0,0)}else go('mgrp');if(k)stJump('mg-'+k)}
 /* Find a setting: every card of every group, searched by its words */
 let MGIDX=null;
 async function mgIndex(){if(MGIDX)return MGIDX;const out=[],src={m:await menuRaw(),o:await vOffSet(true),r:await vRepSet(true)},ch={};for(const k in src)ch[k]=mgChunks(src[k]);
@@ -3425,7 +3430,7 @@ async function mgFilter(q){const res=document.getElementById('mgres'),list=docum
   res.innerHTML=L.length?L.map(x=>`<button type="button" class="mgr" data-a="mg-find" data-g="${x.g}" data-k="${x.k}"><b>${esc(x.t)}</b><span class="muted">${esc(x.gt)}</span></button>`).join(''):'<div class="empty">No setting matches. Try another word.</div>'}
 $app.addEventListener('input',e=>{if(e.target.id==='mgq')mgFilter(e.target.value)});
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-a^="mg-"]');if(!b)return;
-  if(b.dataset.a==='mg-open')mgOpen(b.dataset.g);else if(b.dataset.a==='mg-find')mgOpen(b.dataset.g,b.dataset.k)});
+  if(b.dataset.a==='mg-tab'){S.eqTab=b.dataset.v;rerender()}else if(b.dataset.a==='mg-open')mgOpen(b.dataset.g);else if(b.dataset.a==='mg-find')mgOpen(b.dataset.g,b.dataset.k)});
 async function menuRaw(){return `
   <!--§setup-->${setupCard()}
   <!--§tsize-->
@@ -4143,7 +4148,7 @@ const CAL={
     const ins=insOf(j),c=j.client||{},r=j.realtor||{},p=j.pay||{};
     const svc=jobLines(j).map(x=>`${x.n} ${money(x.v)}`).join(', ');
     const desc=[...jClients(j).map(c=>`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`),...jAgents(j).map(r=>`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`),
-      svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
+      EQ.isMold(j)&&'TAKE THE MOLD EQUIPMENT',svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
       j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',...(j.esignX||[]).map(x=>x.agree?`Agreement also signed by ${x.agree.name}`:`Agreement sent to ${x.name||x.to}, not signed yet`),j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
     const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
     return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}${j.visit?'Property visit':'Inspection'}: ${j.address||'(no address)'}${cNames(j)?' ('+cNames(j)+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
@@ -4346,7 +4351,7 @@ async function vSched(){const P=calPickOn(),C=calInit();
    ${modes}
    ${grid}</main>
    <nav class="stickybar"><button class="btn" data-a="back" style="flex:0 0 auto">Cancel</button><button class="btn primary" data-a="o-calpickok">Use ${esc(shortDay(P.date))}, ${esc(t12(P.start))}</button></nav>`;
-  return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`).replace('</h1>','</h1>'+verTag())+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
+  return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`).replace('</h1>','</h1>'+verTag())+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${await EQ.banner(all)}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
    ${insps.length?`<div class="qchips">${chips}${officeChips()}</div>`:officeChips()?`<div class="qchips">${officeChips()}</div>`:''}
    ${calLegend(C)}
    ${modes}
@@ -4669,6 +4674,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
      :'<div class="muted">To have clients sign by email before the inspection, set up Email signing in Office settings.</div>'):''}
    ${esXHTML(j)}
    ${!S.jobNew&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'&&!(j.inspectionId&&!insp&&!more.length)?'<button class="btn'+(ESIGN.on()&&!j.esign?'':' primary')+'" data-a="o-signnow">Have client sign now</button>':''}</div>
+  ${eqJobCard(j)}
   <div class="card" data-ck="insp" data-cks="${esc((()=>{const nm=[insp&&insp.templateName,...more.map(m=>m.name)].filter(Boolean);return S.jobNew?'Not started':nm.length?'Started \u00B7 '+nm.join(', '):j.inspectionId?'Started on another device':'Not started'})())}"><b>Inspection</b>
    ${S.jobNew?'<div class="muted">Save the job first.</div>':insp||more.length?`<div class="row"><button class="btn grow" data-a="o-openinsp" data-id="${insp?insp.id:''}">Open ${esc(insp?insp.templateName:'inspection')}</button></div>
      ${more.map(m=>m.name?`<button class="btn" data-a="o-openinsp" data-id="${m.id}">Open ${esc(m.name)}</button>`:'<div class="muted">Another inspection for this job was started on another device.</div>').join('')}
@@ -6365,7 +6371,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-bkcont':{const B=bkOf(),L=[...(B.contractors||[])],c0=L.find(c=>c.id===b.dataset.id);if(!can('office')&&c0)break;const r=await contDlg(c0);if(!r)break;
     if(r==='del'){if(!(await ask(`Remove ${c0.name}? Expenses already paid to them keep their amounts.`,'Remove')))break;B.contractors=L.filter(c=>c.id!==c0.id)}else{const i=L.findIndex(c=>c.id===r.id);if(i>=0)L[i]=r;else L.push(r);B.contractors=L}
     bkSave(B);await saveOff();await rerender();break}
-  case 'o-offset':mgOpen(MGID[b.dataset.st]||'company',null,!!b.dataset.st);break;
+  case 'o-offset':if(MGID[b.dataset.st]==='equip')S.eqTab=b.dataset.st==='st-radon'?'radon':'mold';mgOpen(MGID[b.dataset.st]||'company',null,!!b.dataset.st);break;
   case 'o-pricing':mgOpen('booking',null,!!b.dataset.st);break;
   case 'o-sync':NET.forceNow();SGUARD.resume();if(!OG.token()&&STAY.ready())await STAY.fetch();if(!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();break}
     if(!OG.token()){if(RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await OG.connect()}catch(err){toast(err.message);break}}if(Sync.on())Sync.run();OS.run().then(()=>{if(OS.err&&OS.part)toast('Weak signal: your schedule is up to date. Everything else will sync when signal improves.');else if(OS.err)toast(OS.err);else toast('Synced with Google')});OS.show();break;
@@ -6530,7 +6536,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
       if(!t)break;const pk=await askSecs(t,{});if(!pk)break;const ins=insOf(j),c=j.client||{};
       insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:cNames(j),phone:pPhones(jClients(j)),email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
-        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:money(jobTotal(j))}};
+        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:agJobFee(j)||undefined}};
       await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
@@ -6598,11 +6604,11 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     else await saveBlob('field-inspector-signing.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain');break}
   case 'o-gstest':try{await saveOff();const r=await ESIGN.call({action:'ping'});toast('Email signing works. Emails go out from '+(r.account||'the company account'))}catch(err){toast(err.message)}break;
   case 'o-esend':{if(S.jobDirty&&!(await saveJob()))break;const to=((j.client||{}).email||'').trim();if(!/^\S+@\S+\.\S+$/.test(to)){toast('Add the client\'s email first');break}
-    if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
+    if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${agJobFee(j)||money(0)}.`,'Send',false)))break;
     try{toast('Sending…');const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Sent. The job updates when the client signs.')}else toast('No signal. Saved: it emails by itself when signal returns.');await rerender()}catch(err){toast(err.message)}break}
   case 'o-esend2':{if(S.jobDirty&&!(await saveJob()))break;const em=b.dataset.e,p=(j.clients2||[]).find(x=>(x.email||'').trim().toLowerCase()===em.toLowerCase());if(!p)break;
     if(!navigator.onLine){toast('No signal. Try again when you have signal.');break}
-    if(!(await ask(`Email the agreement to ${p.name||em} (${em}) to sign their own copy? The fee shown is ${money(jobTotal(j))}.`,'Send',false)))break;
+    if(!(await ask(`Email the agreement to ${p.name||em} (${em}) to sign their own copy? The fee shown is ${agJobFee(j)||money(0)}.`,'Send',false)))break;
     try{toast('Sending…');await ESIGN.sendX(j,p);await putO('jobs',j);toast('Sent. The job updates when they sign.');await rerender()}catch(err){toast(err.message)}break}
   case 'o-eresend':{const tok=b.dataset.t;b.disabled=true;b.textContent='Sending…';
     try{const r=await ESIGN.call({action:'resend',token:tok}),st=r.status||{},jj=await DB.get('jobs',j.id)||j,x=(jj.esignX||[]).find(y=>y.token===tok);
@@ -6752,13 +6758,13 @@ const ESIGN={busy:false,last:0,
     if(n){toast(n===1?'Signal is back: the waiting agreement was emailed':`Signal is back: ${n} waiting agreements were emailed`);if(['job','sched','home'].includes(S.view))rerender()}return n},
   /* Email the agreement to one of the other clients on the job */
   async sendX(j,p){const ins=insOf(j),em=String(p.email||'').trim(),old=esX(j,em);
-    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j),address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
+    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j),address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},agJobFee(j)||money(0));
     const token=old&&old.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
     ESQC.drop([token]);
     const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:em,client:p.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,page:esPage(),text});
     const e={token,to:em,name:p.name||'',sentAt:Date.now(),url:r.url||''};j.esignX=(j.esignX||[]).filter(x=>x!==old);j.esignX.push(e)},
   async send(j){const ins=insOf(j),c=j.client||{};
-    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j)||c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},money(jobTotal(j)));
+    const text=agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j)||c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},agJobFee(j)||money(0));
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
     ESQC.drop([token]);
     const m=esMail(),r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),client:cNames(j)||c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,page:esPage(),text});
@@ -6945,7 +6951,7 @@ async function vAuLog(){const L=AUTO.log;
 /* Put a signature that came back by email into the job's inspection (same photo id on every device) */
 async function linkAgree(j){if(!j.agreeDoc||!j.agreeDoc.sig||!j.inspectionId||!j.esign)return;const insp=await DB.get('inspections',j.inspectionId);if(!insp||(insp.agreement&&insp.agreement.signedAt)||(insp.dev&&insp.dev!==devId()))return;
   const id='sig-'+j.esign.token;if(!(await DB.get('photos',id)))await DB.put('photos',{id,blob:await dataURLToBlob(j.agreeDoc.sig),inspectionId:insp.id});
-  insp.agreement={text:j.agreeDoc.text,name:j.agree.name,fee:money(jobTotal(j)),sig:id,signedAt:j.agree.at,attach:true,remote:true};insp.updatedAt=Date.now();await DB.put('inspections',insp);
+  insp.agreement={text:j.agreeDoc.text,name:j.agree.name,fee:agJobFee(j)||money(0),sig:id,signedAt:j.agree.at,attach:true,remote:true};insp.updatedAt=Date.now();await DB.put('inspections',insp);
   if(S.insp&&S.insp.id===insp.id)S.insp=insp}
 /* Deletes that happened offline reach Google Calendar at the next sync */
 /* Take a deleted job's or time off's events off Google Calendar now, or at the next sync when offline */
@@ -8520,6 +8526,13 @@ async function docxText(file){const buf=new Uint8Array(await file.arrayBuffer())
 const AG_HEAD='Client: {client}\nProperty: {address}\nInspection date: {date}\nInspection fee: {fee}\nInspector: {inspector}, {company}\n\n';
 const agText=ids=>ids.map(agById).filter(Boolean).map(a=>a.text).join('\n\n');
 async function agIdsForInsp(i){const a=((i.agreement||{}).aids||[]).filter(agById);if(a.length)return a;const j=i.jobId?await DB.get('jobs',i.jobId):null;return j?agIdsForJob(j):['std']}
+/* The price an agreement shows (Jacob 2026-12-22): the client's invoice total on the job as it stands now, not the price from when the
+   inspection was started. A fee typed by hand on the agreement (feeHand) wins. Without a job: the saved fee, then the default fee. */
+const agJobFee=j=>{if(!j||!(j.services||[]).length&&!jobTotal(j))return '';const m=billTotal(j,'main');return money(m||jobTotal(j))};
+const agFeeFor=(g,jf)=>jf&&!g.feeHand?jf:g.fee!=null?g.fee:(jf||REP.fee||'');
+const agJobOfInsp=async i=>i.jobId?await DB.get('jobs',i.jobId):null;
+/* What to save for the fee box: only a price that differs from the job's counts as typed by hand */
+const agFeeSave=async(i,fee)=>{const jf=agJobFee(await agJobOfInsp(i));return {fee,feeHand:!!jf&&fee!==jf}};
 const agChips=(ids,act)=>(REP.agreements||[]).length?`<div class="qchips">${AGS().map(a=>`<button type="button" class="qchip${ids.includes(a.id)?' on':''}" data-a="${act}" data-id="${a.id}">${esc(a.name||'(no name)')}</button>`).join('')}</div>`:'';
 const agreeFill=(txt,i,fee)=>String(txt||'').replace(/\{(client|address|date|fee|company|inspector)\}/g,(m,k)=>({client:i.info.client||'the Client',address:[i.info.address,i.info.city].filter(Boolean).join(', ')||'the property',
   date:fmtDate(i.info.date)||'the inspection date',fee:fee||REP.fee||'as agreed',company:REP.company||REP.inspectorName||'the Inspector',inspector:i.info.inspector||REP.inspectorName||'the Inspector'})[k]);
@@ -8540,10 +8553,10 @@ async function vAgree(){const i=S.insp,g=i.agreement||{};
   if(g.signedAt)return topbar('Agreement',i.info.address||'')+`<main><div class="card"><span class="pill ok" style="align-self:flex-start">Signed</span>${await agreeHTML(i)}</div>
     <label class="row card" style="gap:8px;flex-direction:row;align-items:center"><input type="checkbox" data-agattach ${g.attach?'checked':''}> Add the signed agreement to the end of the Word and PDF reports</label>
     <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="agpdf">Save agreement as PDF</button>'}<button class="btn grow danger" data-a="agreset">Remove signature</button></div></main>`;
-  const fee=g.fee!=null?g.fee:(REP.fee||''),aids=await agIdsForInsp(i);S.agIds=aids;
+  const jf=agJobFee(await agJobOfInsp(i)),fee=agFeeFor(g,jf),aids=await agIdsForInsp(i);S.agIds=aids;
   return topbar('Agreement',i.info.address||'')+`<main>
    ${(REP.agreements||[]).length?`<div class="card"><b>Which agreement</b>${agChips(aids,'agpick')}<div class="muted">Pick more than one and the client signs them together.</div></div>`:''}
-   <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label></div>
+   <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label>${jf?`<div class="muted">${fee===jf?"This is the client's invoice total on the job.":`Typed by hand. The client's invoice on the job is ${esc(jf)}. <button type="button" class="linkbtn" data-a="agfeejob">Use ${esc(jf)}</button>`}</div>`:''}</div>
    <div class="card agtext" id="agtext">${agreeFill(agText(aids),i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
    <div class="card"><label class="f">Client name (printed)<input type="text" id="ag_name" value="${esc(g.name||i.info.client||'')}" autocomplete="off"></label>
     <div class="muted">Client signs with a finger in the box below</div><canvas id="agsig" class="sigpad" aria-label="Signature pad"></canvas>
@@ -8731,7 +8744,7 @@ async function vRadon(){const i=S.insp,R=RN.r(i),C=RN.cfg();
    <button class="btn block" data-rna="full">Show the full inspection screen</button>
    <button class="btn danger" data-a="delinsp">Delete inspection</button></main>`}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-rna]');if(!b)return;const a=b.dataset.rna,i=S.insp;
-  if(a==='devset'){S.mg='reports';go('menu');setTimeout(()=>{const q=document.getElementById('mgq');if(q){q.value='radon';q.dispatchEvent(new Event('input',{bubbles:true}))}},250);return}
+  if(a==='devset'){await mgOpen('equip','radon');return}
   if(a==='devdis'){const X=RNS.dis();for(const d of RNS.devs()){const st=RNS.st(d);if(st.k>0){X[d.id]=st.k;X[d.id+':due']=d.due}}localSet('rndis',JSON.stringify(X));await rerender();toast('Reminder hidden on this device');return}
   if(a==='devmail'){const d=RNS.dev(b.dataset.id);if(!d)return;d.mailed=today();saveRepSoon();await rerender();toast(`${RNS.label(d)} mailed off. Out of service until it's back.`);return}
   if(a==='devback'){const d=RNS.dev(b.dataset.id);if(!d)return;delete d.mailed;const x=new Date();d.cal=today();x.setFullYear(x.getFullYear()+1);d.due=ymd(x);S.rnDevEd=d.id;saveRepSoon();await rerender();toast('Back in service. Check the new calibration dates (from its certificate).');return}
@@ -8754,11 +8767,11 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-rna]');i
   if(a==='full'){S.rnFull=i.id;scrollTo(0,0);render();return}
   if(a==='nofull'){S.rnFull='';scrollTo(0,0);render();return}});
 $app.addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.rndv!==undefined){const [k,f]=t.dataset.rndv.split(':'),d=RNS.devs()[+k];if(!d)return;d[f]=t.value;if(f==='cal'&&t.value&&!d.due){const x=new Date(t.value+'T12:00:00');x.setFullYear(x.getFullYear()+1);d.due=ymd(x)}saveRepSoon();return}
+  if(t.dataset.rndv!==undefined){const [k,f]=t.dataset.rndv.split(':'),d=RNS.devs()[+k];if(!d)return;d[f]=t.value;if(f==='cal'&&t.value>='2000'&&!d.due){const x=new Date(t.value+'T12:00:00');x.setFullYear(x.getFullYear()+1);d.due=ymd(x)}saveRepSoon();return}
   if(t.dataset.rnlic!==undefined){const C=RN.cfg();C.lic=C.lic||{};C.lic[t.dataset.rnlic]=t.value.trim().toUpperCase();saveRepSoon();return}
   if(t.dataset.rnv===undefined||!S.insp)return;RN.r(S.insp)[t.dataset.rnv]=t.value;saveInspSoon()});
 $app.addEventListener('change',async e=>{const t=e.target;
-  if(t.dataset.rndv!==undefined&&/:(cal|due)$/.test(t.dataset.rndv)){await rerender();return}
+  if(t.dataset.rndv!==undefined&&/:(cal|due)$/.test(t.dataset.rndv)){if(!t.value||t.value>='2000')await rerender();return}
   if(t.dataset.rnv==='county'&&t.value.trim()&&S.insp){const C=RN.cfg(),v=t.value.trim();C.counties=C.counties||[];if(!C.counties.some(x=>x.toLowerCase()===v.toLowerCase())){C.counties.push(v);saveRepSoon()}return}
   if(t.dataset.rnfile!==undefined&&t.files&&t.files[0]){const f=t.files[0];t.value='';await RN.load(f);return}
   if(t.dataset.rnpages!==undefined&&t.files&&t.files[0]){const f=t.files[0];t.value='';let n=0;try{n=(await (await loadPdfJs()).getDocument({data:await f.arrayBuffer()}).promise).numPages}catch(err){toast('Could not read that PDF');return}
@@ -8836,11 +8849,11 @@ const RNS={
     const go=async()=>{const b=RNS.xlsx([RNS.HEAD,...rows]);await saveBlob(`Radon Annual Report for ${year}.xlsx`,new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast(`${rows.length} radon test${rows.length>1?'s':''} in the annual report`)};
     if(!miss.length)return go();
     const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${miss.length} of ${rows.length} tests are missing something</b><div class="muted">The state needs these. Fill them in on each radon test (or the radon license under More &gt; Reports and templates &gt; Radon monitors), or make the file now and fix it in Excel.</div>
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${miss.length} of ${rows.length} tests are missing something</b><div class="muted">The state needs these. Fill them in on each radon test (or the radon license under More &gt; Equipment &gt; Radon), or make the file now and fix it in Excel.</div>
       <ul style="margin:4px 0 4px 18px;padding:0;line-height:1.45;max-height:40vh;overflow:auto">${miss.map(x=>`<li>${esc(fmtDate(x.e.date))} ${esc(x.e.address||'(no address)')}: ${esc(x.m.join(', '))}</li>`).join('')}</ul>
       <div class="row"><button class="btn grow" data-x>Go back</button><button class="btn primary grow" data-ok>Make it anyway</button></div></div>`;
     document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-ok]').onclick=async()=>{o.remove();await go()}}};
-/* More > Reports and templates > Radon monitors and annual report */
+/* More > Equipment > Radon: monitors and annual report */
 function rnSetCard(){const C=RN.cfg(),D=RNS.devs(),y=new Date().getFullYear(),types=[...new Set(D.map(d=>d.type).filter(Boolean))];
   const ins=[...new Set([...(typeof OFF!=='undefined'?(OFF.inspectors||[]):[]).map(x=>(x.name||'').trim()).filter(Boolean)])];
   return `<div class="card" id="st-radon"><b>&#9762; Radon monitors and annual report</b><div class="muted">Your radon monitors and their calibration. You get a reminder 30 days and 7 days before calibration is due, and when a monitor is out of calibration. Each radon test picks the monitor it used. Tap Mailed off when a monitor goes out for calibration: it is out of service (no reminders, not offered on radon tests) until you tap Back from calibration.</div>
@@ -8863,7 +8876,7 @@ function rnSetCard(){const C=RN.cfg(),D=RNS.devs(),y=new Date().getFullYear(),ty
 function rnDevCard(i,R){const D=RNS.devs(),d=RNS.dev(R.dev),testDay=(String(R.stop||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/)||[]),day=testDay.length?`${testDay[3]}-${testDay[1].padStart(2,'0')}-${testDay[2].padStart(2,'0')}`:(i.info.date||today());
   const s=d?RNS.st(d,day):null,known=RNS.bySerial(R.unit);
   return `<div class="card"><b>Radon monitor used</b>
-   ${D.length?`<div class="qchips" role="group" aria-label="Radon monitor">${D.map((x,k)=>{if(x.mailed&&R.dev!==x.id)return '';const xs=RNS.st(x,day);return `<button type="button" class="qchip${R.dev===x.id?' on':''}" data-rna="dev" data-ix="${k}" aria-pressed="${R.dev===x.id}">${esc(RNS.label(x))}${xs.k>=2?' &#9888;':''}</button>`}).join('')}</div>`:'<div class="muted">No radon monitors yet. Add them under More &gt; Reports and templates &gt; Radon monitors.</div>'}
+   ${D.length?`<div class="qchips" role="group" aria-label="Radon monitor">${D.map((x,k)=>{if(x.mailed&&R.dev!==x.id)return '';const xs=RNS.st(x,day);return `<button type="button" class="qchip${R.dev===x.id?' on':''}" data-rna="dev" data-ix="${k}" aria-pressed="${R.dev===x.id}">${esc(RNS.label(x))}${xs.k>=2?' &#9888;':''}</button>`}).join('')}</div>`:'<div class="muted">No radon monitors yet. Add them under More &gt; Equipment &gt; Radon.</div>'}
    ${d&&d.mailed?`<div class="banner">This monitor is marked as mailed off for calibration since ${esc(fmtDate(d.mailed))}.</div>`:''}${s?`<div class="${s.k===3?'banner':'muted'}">${s.k===3?'<b>This monitor was out of calibration on the test date.</b> ':''}${esc(s.txt)}</div>`:''}
    ${R.unit&&!known?`<div class="banner">Monitor #${esc(R.unit)} from the PDF is not in your radon monitors.${R.cal?` The PDF says it was calibrated ${esc(fmtDate(R.cal))}${R.calDue?`, next due ${esc(fmtDate(R.calDue))}`:''}.`:''} <button type="button" class="btn small primary" data-rna="devfrompdf">Add it to my monitors</button></div>`:''}
    <button type="button" class="linkbtn" data-rna="devset" style="align-self:flex-start">Radon monitors and calibration</button></div>`}
@@ -8874,6 +8887,143 @@ function rnStateCard(i,R){const C=RN.cfg(),cs=C.counties||[],chips=(k,L,cur)=>`<
    ${cs.length?chips('county',cs,R.county||''):''}
    <div class="muted">Test purpose</div>${chips('purpose',RNS.PURPOSE,R.purpose||RNS.PURPOSE[0])}
    <div class="muted">Property type</div>${chips('ptype',RNS.PTYPE,R.ptype||RNS.PTYPE[0])}</div>`}
+/* ---------- Mold equipment and supplies (Jacob 2026-12-22): More > Equipment > Mold ----------
+   REP.mold (part of Report settings, so it syncs to every device) holds four lists keyed by id. Every row has at (last change) and
+   deleted rows stay as {del:true}; sync joins both devices' rows (Sync.pull > EQ.join), so two phones can log supplies without signal.
+   gear {type,serial,cal,due,exp,mailed}    a pump, meter... with calibration and expiration dates (YYYY-MM-DD)
+   sup  {name,low}                          a supply that runs out, and the number that counts as running low
+   log  {s,k,n,exp,c,job,date,addr,who}     k: 'count' = what is on the shelf now, 'add' = bought, 'use' = used on a job (id 'use:<job>:<supply>')
+   svc  {on}                                services set by hand to need the mold equipment or not (otherwise the service name decides)
+   What is left = the last count + bought since - used since. c (when the row was first made) decides what came after a count. */
+const EQ={
+  SUP0:[['cass','Air cassettes'],['swab','Mold swabs']],
+  cfg(){const M=REP.mold=REP.mold||{};for(const k of ['gear','sup','log','svc'])if(!M[k]||typeof M[k]!=='object')M[k]={};
+    for(const [id,name] of EQ.SUP0)if(!M.sup[id])M.sup[id]={name,low:10,at:0};return M},
+  list(k){return Object.entries(EQ.cfg()[k]).filter(([,x])=>x&&!x.del).map(([id,x])=>({id,...x}))},
+  gear(){return EQ.list('gear').sort((a,b)=>(a.c||0)-(b.c||0))},
+  sups(){return EQ.list('sup').sort((a,b)=>(a.c||0)-(b.c||0))},
+  async set(k,id,o){const L=EQ.cfg()[k];L[id]={...(L[id]||{}),...o,at:Date.now()};await saveRepNow()},
+  async drop(k,id){EQ.cfg()[k][id]={del:true,at:Date.now()};await saveRepNow()},
+  join(cur,rec){const A=cur&&cur.mold;if(!A)return false;const B=rec.mold=rec.mold||{};let more=false;
+    for(const k of ['gear','sup','log','svc']){const a=A[k]||{},b=B[k]=B[k]||{};for(const id in a)if(!b[id]||(a[id].at||0)>(b[id].at||0)){b[id]=a[id];more=true}}return more},
+  /* one date: {k: 0 ok, 1 = 30 days, 2 = 7 days, 3 = past} */
+  due(date,soon,past){const n=RNS.days({due:date});if(n===null)return null;
+    return n<0?{k:3,t:`${past} ${fmtDate(date)}`}:n<=30?{k:n<=7?2:1,t:`${soon} ${n?`in ${n} day${n>1?'s':''}`:'today'} (${fmtDate(date)})`}:{k:0,t:`${soon} ${fmtDate(date)}`}},
+  label:d=>[d.type,d.serial&&'#'+d.serial].filter(Boolean).join(' ')||'Equipment',
+  gst(d){if(d.mailed)return {k:-1,pill:'Mailed off',txt:`Mailed off for calibration ${fmtDate(d.mailed)}`};
+    const c=EQ.due(d.due,'Calibration due','Out of calibration since'),e=EQ.due(d.exp,'Expires','Expired'),L=[c,e].filter(Boolean),k=Math.max(0,...L.map(x=>x.k));
+    return {k,none:!L.length,txt:L.map(x=>x.t).join(' · ')||'No calibration or expiration date',bad:L.filter(x=>x.k>0).map(x=>x.t).join(' · '),
+      pill:!L.length?'No date':k===3?(c&&c.k===3?'Out of calibration':'Expired'):k===2?'Due in 7 days':k===1?'Due in 30 days':'OK',sig:`${k}|${d.due||''}|${d.exp||''}`}},
+  /* {left: null until the first count, exp: soonest expiration of what is left}. Goes through the history in order; the ones that expire first are taken to be used first. */
+  stock(id){const L=EQ.list('log').filter(x=>x.s===id).sort((a,b)=>a.c-b.c),B=L.filter(x=>x.k!=='use');if(!B.length)return {left:null,since:0};
+    let lots=[],short=false;const sum=()=>lots.reduce((n,l)=>n+l.n,0),put=(n,exp)=>{if(n>0){lots.push({n,exp:exp||''});lots.sort((a,b)=>(a.exp||'9999').localeCompare(b.exp||'9999'))}},
+      take=n=>{while(n>0&&lots.length){const d=Math.min(n,lots[0].n);lots[0].n-=d;n-=d;if(!lots[0].n)lots.shift()}return n};
+    for(const x of L){const n=Math.max(0,+x.n||0);if(x.c<B[0].c)continue;
+      if(x.k==='add')put(n,x.exp);else if(x.k==='use')short=take(n)>0||short;
+      else{short=false;if(x.exp){lots=[];put(n,x.exp)}else{const d=n-sum();if(d<0)take(-d);else put(d)}}}
+    const exp=(lots.find(l=>l.exp)||{}).exp||'';
+    return {left:sum(),short,exp,expN:lots.filter(l=>exp&&l.exp===exp).reduce((n,l)=>n+l.n,0),since:B[0].c,stamp:B[B.length-1].c}},
+  sst(s){const q=EQ.stock(s.id),low=+s.low||0;if(q.left===null)return {...q,k:0,none:true,pill:'Not counted',txt:'Tap Count and type how many you have.',bad:''};
+    const lv=q.left<=0?3:q.left<=low?1:0,e=q.exp?EQ.due(q.exp,`${q.expN} expire${q.expN===1?'s':''}`,`${q.expN} expired`):null,k=Math.max(lv,e?e.k:0);
+    const bad=[lv===3?'none left':lv?`${q.left} left, running low`:'',e&&e.k>0?e.t:''].filter(Boolean).join(' · ');
+    return {...q,k,bad,pill:lv===3?'Out':lv?'Low':e&&e.k===3?'Expired':e&&e.k?'Expires soon':'OK',
+      txt:[`Low at ${low}`,e?e.t:'',q.short?'More were used than counted. Tap Count.':''].filter(Boolean).join(' · '),sig:`${lv}|${e?e.k:0}|${q.exp}|${q.stamp}`}},
+  cls:s=>s.k===-1?'na':s.none?'warn':s.k>=2?'bad':s.k===1?'warn':'ok',
+  /* Which jobs need it */
+  RX:/\bmou?ld\b|microbial|\bair (sampl|quality)/i,
+  svcOn(x){const o=x&&x.id&&EQ.cfg().svc[x.id];return o&&!o.del?!!o.on:EQ.RX.test((x&&x.name)||'')},
+  isMold:j=>isJob(j)&&(j.services||[]).some(EQ.svcOn),
+  mine(j){if(localGet('mestaff')&&(OFF.staff||[]).some(x=>x.id===localGet('mestaff')))return false;const me=localGet('myinsp');if(!me||!inspById(me))return true;const l=jIns(j);return !l.length||l.includes(me)},
+  used(j){return EQ.sups().map(s=>({s,u:EQ.cfg().log[`use:${j.id}:${s.id}`]})).filter(x=>x.u&&!x.u.del)},
+  usedTxt(j){const U=EQ.used(j);if(!U.length)return '';return U.filter(x=>+x.u.n).map(x=>`${x.u.n} ${x.s.name.toLowerCase()}`).join(', ')||'none'},
+  /* jobs of the last 7 days that are over and have no supplies logged yet (only once a supply has been counted) */
+  ask(all){const f=new Date();f.setDate(f.getDate()-7);const from=ymd(f),t=today(),since=Math.min(...EQ.sups().map(s=>EQ.stock(s.id)).filter(q=>q.left!==null).map(q=>q.since));
+    if(!isFinite(since))return [];return all.filter(j=>j.date>=from&&j.date<=t&&j.status!=='cancelled'&&!j.hold&&EQ.isMold(j)&&EQ.mine(j)&&jobEnd(j)<=new Date()&&jobEnd(j).getTime()>since&&!EQ.used(j).length).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))},
+  hid(k){try{return JSON.parse(localGet(k)||'{}')||{}}catch(e){return {}}},
+  packHTML(){const G=EQ.gear().filter(d=>!d.mailed).map(d=>{const s=EQ.gst(d);return `<li>${esc(EQ.label(d))}${s.k===3?` <b style="color:var(--bad)">(${esc(s.pill.toLowerCase())})</b>`:''}</li>`}),
+    P=EQ.sups().map(s=>{const q=EQ.sst(s);return `<li>${esc(s.name)}${q.left===null?'':` (${q.left} left${q.k&&q.left&&q.left<=(+s.low||0)?', running low':''})`}</li>`});
+    return `<ul class="eqpack">${[...G,...P].join('')}</ul>`},
+  /* Schedule and Home: take the equipment today, log what was used, and dates or supplies that need attention */
+  async banner(all){all=all||await DB.all('jobs');EQ.day=today();const now=new Date(),got=EQ.hid('eqgot'),out=[];
+    for(const j of all.filter(j=>j.date===today()&&j.status!=='cancelled'&&!got[j.id+j.date]&&EQ.isMold(j)&&EQ.mine(j)&&jobEnd(j)>now).sort((a,b)=>(a.start||'').localeCompare(b.start||'')))
+      out.push(`<div class="banner eqtoday"><b>&#129514; Take the mold equipment today</b><div>${esc([t12(j.start),j.address,cNames(j)].filter(Boolean).join(' · '))}</div>${EQ.packHTML()}<div class="row"><button type="button" class="btn small primary" data-eq="got" data-id="${esc(j.id+j.date)}">Got it</button><button type="button" class="btn small" data-a="o-job" data-id="${esc(j.id)}">Open job</button></div></div>`);
+    for(const j of EQ.ask(all).slice(0,3))out.push(`<div class="banner"><b>&#129514; How many cassettes and swabs did you use?</b><div>${esc([shortDay(j.date),j.address||'(no address)'].join(' · '))}</div><div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn small primary" data-eq="use" data-id="${esc(j.id)}">Log supplies used</button><button type="button" class="btn small" data-eq="none" data-id="${esc(j.id)}">None used</button></div></div>`);
+    const X=EQ.hid('eqdis'),L=EQ.alerts().filter(x=>X[x.id]!==x.sig);
+    if(L.length)out.push(`<div class="banner${L.some(x=>x.k>=2)?' eqbad':''}"><b>&#129514; Mold equipment and supplies</b>${L.map(x=>`<div>${esc(x.n)}: ${esc(x.t)}</div>`).join('')}<div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn small" data-eq="dis">Dismiss</button><button type="button" class="btn small" data-a="o-offset" data-st="st-mold">Mold equipment</button></div><div class="muted" style="font-size:13px">Dismiss hides this on this device until something changes.</div></div>`);
+    return out.join('')},
+  alerts(){return [...EQ.gear().map(d=>({id:d.id,n:EQ.label(d),...EQ.gst(d)})),...EQ.sups().map(s=>({id:s.id,n:s.name,...EQ.sst(s)}))].filter(x=>x.k>0).map(x=>({id:x.id,n:x.n,t:x.bad,k:x.k,sig:x.sig})).sort((a,b)=>b.k-a.k)},
+  async logUse(j,vals){const M=EQ.cfg(),now=Date.now();for(const id in vals){const key=`use:${j.id}:${id}`,o=M.log[key];
+      M.log[key]={s:id,k:'use',n:vals[id],c:o&&!o.del?o.c:now,job:j.id,date:j.date,addr:j.address||'',who:WHO(),at:now}}await saveRepNow()},
+  /* How many were used on a job */
+  useDlg(j){return new Promise(res=>{const S0=EQ.sups(),o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-label="Supplies used"><b>Supplies used on this job</b><div class="muted">${esc(j.address||'(no address)')}</div>
+      ${S0.map(s=>{const u=EQ.cfg().log[`use:${j.id}:${s.id}`],q=EQ.stock(s.id);return `<div class="row eqstep"><span class="grow"><b>${esc(s.name)}</b><br><span class="muted">${q.left===null?'Not counted yet':q.left+' left now'}</span></span><button type="button" class="btn" data-d="-1" aria-label="One less, ${esc(s.name)}">&minus;</button><input type="number" inputmode="numeric" min="0" data-s="${esc(s.id)}" value="${u&&!u.del?+u.n||0:0}" aria-label="${esc(s.name)} used"><button type="button" class="btn" data-d="1" aria-label="One more, ${esc(s.name)}">+</button></div>`}).join('')}
+      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save</button></div></div>`;
+    document.body.appendChild(o);const end=v=>{o.remove();res(v)};
+    o.onclick=async e=>{const b=e.target.closest('button');if(e.target===o||(b&&b.dataset.x!==undefined))return end(false);if(!b)return;
+      if(b.dataset.d){const i=b.parentNode.querySelector('input');i.value=Math.max(0,(+i.value||0)+ +b.dataset.d);return}
+      const v={};for(const i of o.querySelectorAll('input'))v[i.dataset.s]=Math.max(0,Math.round(+i.value||0));await EQ.logUse(j,v);end(true)}})},
+  /* Bought more, or counted the shelf */
+  qtyDlg(s,k){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>${k==='add'?`Add ${esc(s.name.toLowerCase())} you bought`:`Count your ${esc(s.name.toLowerCase())}`}</b><div class="muted">${k==='add'?'Added to what you have now.':'Type how many you have right now. The count starts over from this number.'}</div>
+      <label class="f">${k==='add'?'How many':'How many on hand'}<input type="number" inputmode="numeric" min="0" id="eqn"></label><label class="f">Expiration date (optional)<input type="date" id="eqx"></label>
+      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save</button></div></div>`;
+    document.body.appendChild(o);const n=o.querySelector('#eqn');n.focus();const end=v=>{o.remove();res(v)};
+    o.onclick=async e=>{const b=e.target.closest('button');if(e.target===o||(b&&b.dataset.x!==undefined))return end(false);if(!b)return;
+      const v=Math.round(+n.value);if(n.value.trim()===''||!(v>=0)||(k==='add'&&!v)){toast('Type how many');n.focus();return}
+      await EQ.set('log',(k==='add'?'add-':'cnt-')+uid(),{s:s.id,k,n:v,exp:o.querySelector('#eqx').value||'',c:Date.now(),date:today(),who:WHO()});end(true)}})}};
+/* More > Equipment > Mold */
+function eqSetCard(){const G=EQ.gear(),P=EQ.sups(),types=[...new Set(['Air sampling pump','Pump calibrator','Moisture meter','Infrared camera',...G.map(d=>d.type).filter(Boolean)])],sep='border-top:1px solid var(--line)';
+  const pill=s=>`<span class="pill ${EQ.cls(s)}">${esc(s.pill)}</span>`,names=Object.fromEntries(Object.entries(EQ.cfg().sup).map(([k,x])=>[k,x.name||'Supply']));
+  const H=EQ.list('log').sort((a,b)=>b.c-a.c),hl=x=>x.k==='count'?`Counted ${x.n}`:x.k==='add'?`Added ${x.n}`:`Used ${x.n}`;
+  return `<div class="card" id="st-mold"><b>&#129514; Mold equipment</b><div class="muted">You get a reminder 30 days and 7 days before calibration is due or something expires. On the day of a mold job, the Schedule reminds the inspector to take this equipment.</div>
+   ${G.map(d=>{const s=EQ.gst(d),mail=`<button type="button" class="btn small${d.mailed?' primary':''}" data-eq="${d.mailed?'back':'mail'}" data-id="${esc(d.id)}">${d.mailed?'Back from calibration':'Mailed off'}</button>`,f=(k,l,t='text',x='')=>`<label class="f">${l}<input type="${t}" data-eqg="${esc(d.id)}:${k}" value="${esc(d[k]||'')}" ${x}></label>`;
+     if(S.eqEd!==d.id)return `<div class="row" style="gap:8px;align-items:center;${sep};padding:6px 0 0;${d.mailed?'opacity:.75':''}"><span class="grow" style="min-width:0"><b>${esc(EQ.label(d))}</b><br><span class="muted" style="font-size:13px">${esc(s.txt)}</span></span>${pill(s)}</div><div class="row" style="gap:8px;justify-content:flex-end;margin:-2px 0 4px">${mail}<button type="button" class="btn small" data-eq="ed" data-id="${esc(d.id)}">Edit</button></div>`;
+     return `<div class="card" style="background:var(--surface-2)"><div class="row" style="gap:8px;align-items:center"><b class="grow">${esc(EQ.label(d))}</b>${pill(s)}</div>
+      <div class="grid2">${f('type','What it is','text','placeholder="Air sampling pump" list="eqtypes"')}${f('serial','Serial number (optional)')}${f('cal','Calibration date','date')}${f('due','Calibration due','date')}${f('exp','Expiration date (if it has one)','date')}</div>
+      <div class="muted">${esc(s.txt)}</div><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn small primary" data-eq="ed" data-id="">Done</button>${mail}<button type="button" class="btn small danger" data-eq="del" data-id="${esc(d.id)}">Delete</button></div></div>`}).join('')}
+   <datalist id="eqtypes">${types.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+   <button type="button" class="btn" data-eq="add">+ Add mold equipment</button></div>
+  <div class="card" id="st-supplies"><b>&#128230; Mold supplies</b><div class="muted">Count what you have once. After a mold job, enter how many you used and the number goes down by itself. You get a warning when it reaches your low number.</div>
+   ${P.map(s=>{const q=EQ.sst(s);return `<div style="${sep};padding:8px 0 2px"><div class="row" style="gap:8px;align-items:center"><span class="grow" style="min-width:0"><b>${esc(s.name)}</b><br><span class="muted" style="font-size:13px">${esc(q.txt)}</span></span>${q.left===null?'':`<span class="eqleft">${q.left}<small> left</small></span>`}${pill(q)}</div>
+     ${S.eqSup===s.id?`<div class="grid2" style="margin-top:6px"><label class="f">Name<input type="text" data-eqs="${esc(s.id)}:name" value="${esc(s.name)}"></label><label class="f">Warn me at this many left<input type="number" inputmode="numeric" min="0" data-eqs="${esc(s.id)}:low" value="${esc(s.low??'')}"></label></div>`:''}
+     <div class="row" style="gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn small${q.left===null?'':' primary'}" data-eq="stock" data-id="${esc(s.id)}">+ Bought more</button><button type="button" class="btn small${q.left===null?' primary':''}" data-eq="count" data-id="${esc(s.id)}">Count</button>${S.eqSup===s.id?`<button type="button" class="btn small danger" data-eq="sdel" data-id="${esc(s.id)}">Delete</button><button type="button" class="btn small" data-eq="sed" data-id="">Done</button>`:`<button type="button" class="btn small" data-eq="sed" data-id="${esc(s.id)}">Edit</button>`}</div></div>`}).join('')}
+   <button type="button" class="btn" data-eq="sadd">+ Add another supply</button>
+   ${H.length?`<details class="card" style="background:var(--surface-2)"${OPEN.has('eqlog')?' open':''} data-det="eqlog"><summary><b>Supply history (${H.length})</b></summary>${H.slice(0,60).map(x=>`<div class="row" style="gap:8px;align-items:center;${sep};padding:4px 0"><span class="grow" style="min-width:0"><b>${esc(names[x.s]||'Supply')}</b>: ${esc(hl(x))}<br><span class="muted" style="font-size:13px">${esc([fmtDate(x.date),x.addr,x.exp&&'expires '+fmtDate(x.exp),x.who].filter(Boolean).join(' · '))}</span></span><button type="button" class="mini" data-eq="ldel" data-id="${esc(x.id)}" aria-label="Remove this line" style="color:var(--bad)">&times;</button></div>`).join('')}</details>`:''}</div>
+  <div class="card"><b>Which services need the mold equipment</b><div class="muted">Jobs with these services get the reminder and ask for supplies used. Services with "mold" or "air quality" in the name are picked by themselves.</div>
+   <div class="qchips">${OFF.services.filter(x=>x.name).map(x=>`<button type="button" class="qchip${EQ.svcOn(x)?' on':''}" data-eq="svc" data-id="${esc(x.id)}" aria-pressed="${EQ.svcOn(x)}">${esc(x.name)}</button>`).join('')||'<span class="muted">Add services under Booking and prices first.</span>'}</div></div>`}
+/* Job screen: what to take and what was used */
+function eqJobCard(j){if(!EQ.isMold(j)||j.status==='cancelled')return '';const u=EQ.usedTxt(j);
+  return `<div class="card" data-ck="mold" data-cks="${esc(u?'Used: '+u:S.jobNew?'Take on the day':'Supplies not logged')}"><b>Mold equipment</b><div class="muted">Take on the day of the job:</div>${EQ.packHTML()}
+   ${S.jobNew?'':`<div>${u?`<b>Used on this job:</b> ${esc(u)}`:'<span class="muted">Supplies used are not logged yet.</span>'}</div><button type="button" class="btn${u?'':' primary'}" data-eq="use" data-id="${esc(j.id)}">${u?'Change supplies used':'Log supplies used'}</button>`}
+   <button type="button" class="linkbtn" data-a="o-offset" data-st="st-mold" style="align-self:flex-start">Mold equipment and supplies</button></div>`}
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-eq]');if(!b)return;const a=b.dataset.eq,id=b.dataset.id,M=EQ.cfg(),sup=()=>EQ.sups().find(s=>s.id===id);
+  switch(a){
+  case 'got':{const X=EQ.hid('eqgot'),K={};for(const k in X)if(k.slice(-10)>=today())K[k]=1;K[id]=1;localSet('eqgot',JSON.stringify(K));break}
+  case 'dis':{const X={};for(const x of EQ.alerts())X[x.id]=x.sig;localSet('eqdis',JSON.stringify(X));toast('Reminder hidden on this device');break}
+  case 'use':case 'none':{const j=S.view==='job'&&S.job&&S.job.id===id?S.job:await DB.get('jobs',id);if(!j)return;
+    if(a==='none')await EQ.logUse(j,Object.fromEntries(EQ.sups().map(s=>[s.id,0])));else if(!(await EQ.useDlg(j)))return;
+    toast(a==='none'?'Logged: none used':'Supplies updated');break}
+  case 'add':{const n='eq-'+uid();S.eqEd=n;await EQ.set('gear',n,{type:'',serial:'',cal:'',due:'',exp:'',c:Date.now()});break}
+  case 'ed':S.eqEd=id;break;
+  case 'del':if(!(await ask(`Delete ${EQ.label(M.gear[id]||{})} from your mold equipment?`,'Delete')))return;await EQ.drop('gear',id);break;
+  case 'mail':await EQ.set('gear',id,{mailed:today()});toast("Out of service until it's back.");break;
+  case 'back':{const x=new Date();x.setFullYear(x.getFullYear()+1);S.eqEd=id;await EQ.set('gear',id,{mailed:'',cal:today(),due:ymd(x)});toast('Back in service. Check the new calibration dates.');break}
+  case 'stock':case 'count':{const s=sup();if(!s||!(await EQ.qtyDlg(s,a==='stock'?'add':'count')))return;toast(`${s.name}: ${EQ.stock(id).left} left`);break}
+  case 'sed':S.eqSup=id;break;
+  case 'sadd':{const n='sup-'+uid();S.eqSup=n;await EQ.set('sup',n,{name:'New supply',low:10,c:Date.now()});break}
+  case 'sdel':{const s=sup();if(!s||!(await ask(`Delete ${s.name} from your supplies?`,'Delete')))return;await EQ.drop('sup',id);break}
+  case 'ldel':if(!(await ask('Remove this line? The number left is worked out again without it.','Remove')))return;await EQ.drop('log',id);break;
+  case 'svc':{const x=OFF.services.find(y=>y.id===id);if(!x)return;await EQ.set('svc',id,{on:!EQ.svcOn(x)});break}
+  default:return}
+  await rerender()});
+$app.addEventListener('input',e=>{const t=e.target,p=t.dataset.eqg!==undefined?['gear',t.dataset.eqg]:t.dataset.eqs!==undefined?['sup',t.dataset.eqs]:null;if(!p)return;
+  const [id,f]=p[1].split(':'),d=EQ.cfg()[p[0]][id];if(!d||d.del)return;d[f]=f==='low'?Math.max(0,+t.value||0):t.value;d.at=Date.now();
+  if(f==='cal'&&t.value>='2000'&&!d.due){const x=new Date(t.value+'T12:00:00');x.setFullYear(x.getFullYear()+1);d.due=ymd(x)}saveRepSoon()});
+/* A date is drawn again once its year is complete, so typing the year on a PC isn't cut off */
+$app.addEventListener('change',async e=>{const t=e.target;if((t.dataset.eqg!==undefined&&/:(cal|due|exp)$/.test(t.dataset.eqg)&&(!t.value||t.value>='2000'))||t.dataset.eqs!==undefined)await rerender()});
+/* The app left open overnight: show today's reminder when it comes back on screen */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&EQ.day&&EQ.day!==today()&&['sched','home'].includes(S.view)&&!document.querySelector('.overlay'))rerender()});
 /* ---------- Backups ----------
    Phone: a reminder on the home screen when there are changes not backed up for a day, with one-tap backup.
    PC (Chrome/Edge): pick a folder once and a dated backup is written there automatically each day (keeps the last 14). */
@@ -9589,15 +9739,16 @@ $app.addEventListener('click',async e=>{
   case 'agxsvc':{const a=REP.agreements[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.agreements)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
   case 'agxdel':{const a=REP.agreements[+b.dataset.ix];if(!(await ask(`Delete "${a.name||'this agreement'}"? Agreements clients already signed keep their wording.`,'Delete')))break;REP.agreements.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
   case 'agpick':{const cur=[...(S.agIds||['std'])],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);
-    S.insp.agreement={...(S.insp.agreement||{}),aids:AGS().map(a=>a.id).filter(x=>cur.includes(x))};const fe=document.getElementById('ag_fee');if(fe)S.insp.agreement.fee=fe.value.trim();await saveInsp();render();break}
+    S.insp.agreement={...(S.insp.agreement||{}),aids:AGS().map(a=>a.id).filter(x=>cur.includes(x))};const fe=document.getElementById('ag_fee');if(fe)Object.assign(S.insp.agreement,await agFeeSave(S.insp,fe.value.trim()));await saveInsp();render();break}
+  case 'agfeejob':{const g={...(S.insp.agreement||{})};delete g.fee;delete g.feeHand;S.insp.agreement=g;await saveInsp();await rerender();break}
   case 'agclear':{const cv=document.getElementById('agsig');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false;break}
   case 'agsign':{const cv=document.getElementById('agsig'),name=document.getElementById('ag_name').value.trim(),fee=document.getElementById('ag_fee').value.trim();
     if(!name){toast('Type the client\'s name first');return}if(!cv._ink){toast('Have the client sign in the box first');return}
     const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const ox=out.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0);
     const blob=await new Promise(r=>out.toBlob(r,'image/png'));const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
-    S.insp.agreement={text:agreeFill(agText(await agIdsForInsp(S.insp)),S.insp,fee),aids:(S.insp.agreement||{}).aids,name,fee,sig:id,signedAt:Date.now(),attach:true};if(!S.insp.info.client){S.insp.info.client=name}
+    S.insp.agreement={text:agreeFill(agText(await agIdsForInsp(S.insp)),S.insp,fee),aids:(S.insp.agreement||{}).aids,name,...await agFeeSave(S.insp,fee),sig:id,signedAt:Date.now(),attach:true};if(!S.insp.info.client){S.insp.info.client=name}
     await saveInsp();jobAgreeSync(S.insp);render();toast('Agreement signed and saved with this inspection');break}
-  case 'agreset':if(await ask('Remove the signature? The client will need to sign again.','Remove')){const g=S.insp.agreement;if(g&&g.sig)await DB.del('photos',g.sig);S.insp.agreement={fee:g&&g.fee};await saveInsp();jobAgreeSync(S.insp);render()}break;
+  case 'agreset':if(await ask('Remove the signature? The client will need to sign again.','Remove')){const g=S.insp.agreement;if(g&&g.sig)await DB.del('photos',g.sig);S.insp.agreement={fee:g&&g.fee,feeHand:!!(g&&g.feeHand)};await saveInsp();jobAgreeSync(S.insp);render()}break;
   case 'agpdf':{const i=S.insp,g=i.agreement;await printDoc({html:signedPdfHTML({text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,remote:!!g.remote,address:[i.info.address,i.info.city].filter(Boolean).join(', '),date:i.info.date?fmtDate(i.info.date):''}),
     addr:[i.info.address,i.info.city].filter(Boolean).join(', '),company:REP.company||'',title:`${i.info.date||today()} ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} agreement`,firstHeader:true});break}
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
