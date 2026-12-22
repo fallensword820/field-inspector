@@ -422,7 +422,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     toast('Today: '+longDay(today()));break}
   case 'o-nav':await calGo(+b.dataset.v,!!b.dataset.big);break;
   case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='day'}await rerender();break;
-  case 'o-ifilt':{const id=b.dataset.id,i=C.hide.indexOf(id);if(i<0)C.hide.push(id);else C.hide.splice(i,1);await rerender();break}
+  case 'o-ifilt':{C.who=C.who===b.dataset.id?'':b.dataset.id;await rerender();break}
   case 'o-slot':{if(e.target!==b)break;const R=b.getBoundingClientRect(),hr=+b.dataset.h0+Math.floor((e.clientY-R.top)/R.height*(parseFloat(b.style.height)/(+b.dataset.px)));
     const hh=pad2(Math.min(23,Math.max(0,hr)))+':00',day=b.dataset.d;
     const cell=document.createElement('div');cell.className='tslot';cell.style.top=(hr-b.dataset.h0)*b.dataset.px+'px';cell.style.height=b.dataset.px+'px';b.appendChild(cell);
