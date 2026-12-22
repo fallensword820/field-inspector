@@ -42,7 +42,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   is(/2|3 the same/.test(await p.locator('.shdlg .shinfo').first().innerText())&&/No Ceiling Fan row/.test(await p.locator('.shdlg .shinfo').first().innerText()),'Kitchen says it has no Ceiling Fan row');
   is(await p.evaluate(()=>{const d=document.querySelector('.shdlg');return d.scrollWidth<=d.clientWidth}),'the box fits');await shot('2-link');
   is(/Removes 1 comment/.test(await p.locator('[data-exn]').innerText()),'says what an exact copy would remove');
-  await p.locator('.shdlg input[value="add"]').check();await x(/Link 4 rooms/).click();await p.waitForSelector('.shdlg',{state:'detached'});await p.waitForTimeout(300);
+  await p.locator('.shdlg input[value="add"]').check();await x(/Link 4 sections/).click();await p.waitForSelector('.shdlg',{state:'detached'});await p.waitForTimeout(300);
   is((await L(0))[0]==='Outlets in the {room} appeared functional.','living room became {room}');
   is((await L(1)).some(t=>/GFCI/.test(t))&&!(await L(0)).some(t=>/GFCI/.test(t)),'the kitchen keeps its GFCI comment to itself');
   is((await L(1)).includes('A light in the {room} did not turn on.')&&!(await L(1)).some(t=>/fan/.test(t)),'missing comment added, ceiling fan skipped');
@@ -52,7 +52,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   /* change the words by typing, then leave the box */
   let k=await at('reversed polarity');await p.locator(`#tc_ael_${k}`).fill('Two outlets in the {room} had reversed polarity.');await p.locator(`#tc_ael_${k}`).blur();await p.waitForTimeout(200);
   for(const s of [1,2,3])is((await L(s)).includes('Two outlets in the {room} had reversed polarity.')&&!(await L(s)).some(t=>/An outlet/.test(t)),'changed in room '+s);
-  is(/Updated in 3 other rooms/.test(await p.locator('#shst').innerText()),'says how many rooms changed');
+  is(/Updated in 3 other sections/.test(await p.locator('#shst').innerText()),'says how many rooms changed');
   await p.locator('.shbar').scrollIntoViewIfNeeded();await shot('4-changed');
   /* add one with the button */
   await p.locator('[data-a="tcadd"][data-mg="ao|*"]').click();k=(await L(0)).length-1;await p.locator(`#tc_ael_${k}`).fill('An outlet in the living room was loose.');await p.locator(`#tc_ael_${k}`).blur();await p.waitForTimeout(200);
@@ -69,7 +69,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   k=await at('Lights appeared');await p.locator(`#tc_ael_${k}`).fill('Lights appeared functional. Dimmer noted.');await p.locator(`#tc_ael_${k}`).blur();await p.waitForTimeout(200);
   is((await L(1)).includes('Lights appeared functional.')&&!(await L(1)).some(t=>/Dimmer/.test(t)),'an only-here change stays here');
   /* delete everywhere / only here */
-  k=await at('reversed');await p.locator(`[data-a="tcdel"][data-k="0:0:${k}"]`).click();await shot('7-delete');await x(/Delete it in all 4 rooms/).click();await p.waitForTimeout(250);
+  k=await at('reversed');await p.locator(`[data-a="tcdel"][data-k="0:0:${k}"]`).click();await shot('7-delete');await x(/Delete it in all 4 sections/).click();await p.waitForTimeout(250);
   for(const s of [0,1,2,3])is(!(await L(s)).some(t=>/reversed/.test(t)),'deleted in room '+s);
   k=await at('did not turn on');await p.locator(`[data-a="tcdel"][data-k="0:0:${k}"]`).click();await x(/Delete it only in Living Room/).click();await p.waitForTimeout(250);
   is(!(await L(0)).some(t=>/did not turn/.test(t))&&(await L(1)).some(t=>/did not turn/.test(t)),'deleted only here');
@@ -79,7 +79,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   is((await L(0)).includes('An outlet in the {room} was loose in the wall.'),'a kitchen change reaches the living room');
   is(!(await L(0)).some(t=>/did not turn/.test(t)),'what was deleted only here is not put back');
   /* a kitchen-only comment, shared */
-  k=await at('GFCI',1);await p.locator(`[data-a="shcmt"][data-k="1:0:${k}"]`).click();await x(/Share with the other 3 rooms/).click();await p.waitForTimeout(250);
+  k=await at('GFCI',1);await p.locator(`[data-a="shcmt"][data-k="1:0:${k}"]`).click();await x(/Share with the other 3 sections/).click();await p.waitForTimeout(250);
   is((await raw(0)).comments.find(c=>/GFCI/.test(c.t)).mg==='ao|*','shared later, under the right row');
   /* row renamed and a choice added */
   await p.locator('#tmrn_kl').fill('Light fixtures');await p.locator('#tmrn_kl').blur();await p.locator('#tmro_kl').fill('Ceiling, Wall');await p.locator('#tmro_kl').blur();await p.waitForTimeout(150);

@@ -11,7 +11,7 @@ async function libApply(it,text,fn,add=false){
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));return ti?[[secs,ti]]:[]};
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[[S.insp.sections,it],...inSecs(S.insp.library),...inT];
   /* A list shared by several rooms (11b): the change goes to the linked rooms, and this room's name is saved as {room} */
-  if(add&&all.some(([,ti])=>ti.share))text=shToRoom(text,secOfItem(it));
+  if(add&&all.some(([,ti])=>shLinked(ti)))text=shToRoom(text,secOfItem(it));
   shAll(all,ti=>{ti.comments=ti.comments||[];touch(ti.comments)});
   if(inT.length)await DB.put('templates',t);
   return text;
@@ -31,16 +31,16 @@ async function tplSaveCmt(it,p,txt,orig,mode){
   const inSecs=secs=>{const L=[];for(const ts of secs||[])if(ts.name===base||baseName(ts)===base)for(const ti of ts.items||[])if(itemBase(ti)===ib)L.push([secs,ti]);return L};
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[...inSecs(S.insp.sections),...inSecs(S.insp.library),...inT];
   /* A list shared by several rooms (11b) keeps {room} in the template; this report keeps the room's real name */
-  if(all.some(([,ti])=>ti.share))txt=shToRoom(txt,secOfItem(it));
+  if(all.some(([,ti])=>shLinked(ti)))txt=shToRoom(txt,secOfItem(it));
   shAll(all,ti=>{ti.comments=ti.comments||[];fix(ti.comments)});
-  if(mode==='upd')for(const s of S.insp.sections)for(const ti of s.items)if(all.some(([,x])=>x===ti)||(it.share&&ti.share===it.share))for(const q of ti.picked||[])if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt;
+  if(mode==='upd')for(const s of S.insp.sections)for(const ti of s.items)if(all.some(([,x])=>x===ti)||shRel(S.insp.sections,it).some(x=>x.it===ti))for(const q of ti.picked||[])if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt;
   p.text=fillRoom(txt,secOfItem(it));delete p.src;delete p.ed;if(p.text!==txt)p.src=txt;
   if(inT.length){await DB.put('templates',t);return t}return null}
 function tplSaveDlg(it,p){const orig=pkOrig(it,p);return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog"><b>Save to template: ${esc(itemBase(it))}</b>
    <label class="f">Comment<textarea rows="4" required style="font-weight:400">${esc(p.text)}</textarea></label>
    ${orig?`<div class="muted" style="font-size:14px">The template now says:<div class="ctext" style="margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--line);${styleCSS(orig)}">${esc(orig.t)}</div></div>`:''}
-   <div class="muted" style="font-size:13px">Saves to the "${esc(S.insp.templateName||'')}" template, so every new inspection has it.${(()=>{const P=it.share?[...new Set(shPeers(S.insp.library,(S.insp.library||[]).flatMap(s=>s.items||[]).find(x=>x.share===it.share)||{}).map(x=>x.s.name))]:[];return P.length?` This list is shared, so the other ${P.length} linked room${P.length===1?' gets':'s get'} it too.`:''})()}</div>
+   <div class="muted" style="font-size:13px">Saves to the "${esc(S.insp.templateName||'')}" template, so every new inspection has it.${(()=>{const ls=(S.insp.library||[]).find(x=>x.name===baseName(secOfItem(it))),li=ls&&(ls.items||[]).find(x=>itemBase(x)===itemBase(it)),P=li&&shLinked(li)?[...new Set(shRel(S.insp.library,li).filter(x=>shGoes(li,{mg:p.mg},x)).map(x=>x.s.name))]:[];return P.length?` This is shared, so the other ${P.length} linked section${P.length===1?' gets':'s get'} it too.`:''})()}</div>
    ${orig?`<button type="submit" class="btn primary block" data-m="upd">Update the template comment</button><button type="submit" class="btn block" data-m="add">Add as a new comment (keep both)</button>`:`<button type="submit" class="btn primary block" data-m="add">Add to template</button>`}
    <button type="button" class="btn block" data-x>Cancel</button></form>`;
   document.body.appendChild(o);const ta=o.querySelector('textarea');let m='add';o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{m=b.dataset.m});

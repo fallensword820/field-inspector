@@ -749,6 +749,7 @@ $app.addEventListener('click',async e=>{
   case 'keys':showKeys();break;
   case 'tplkeys':showTplKeys();break;
   case 'shlink':await shLinkGo(b.dataset.k);break;
+  case 'shrow':await shRowGo(b.dataset.k);break;
   case 'shcmt':await shCmt(b.dataset.k);break;
   case 'shroom':await shRoomFix(b.dataset.k);break;
   case 'tcins':tcInsToggle(b);break;
@@ -772,8 +773,7 @@ $app.addEventListener('click',async e=>{
   case 'tsgo':{S.openCmt=b.dataset.k;const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];await rerender();
     const el=document.getElementById(`tc_${it.id}_${b.dataset.ci}`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true});el.style.outline='3px solid var(--accent)';setTimeout(()=>el.style.outline='',2500)}break}
   case 'tmradd':{const [si,ii]=b.dataset.k.split(':').map(Number),ti=S.tpl.sections[si].items[ii];ti.mrows=[...mrowsOf(ti),{id:'r'+uid().slice(0,6),name:'',opts:[]}];render();const r=ti.mrows[ti.mrows.length-1];const el=document.getElementById('tmrn_'+r.id);el&&el.focus();break}
-  case 'tmrdel':{const [si,ii,ri]=b.dataset.k.split(':').map(Number),ti=S.tpl.sections[si].items[ii],r=ti.mrows[ri];if(!confirm(`Remove the "${r.name||'unnamed'}" row? Comments under its options move to General.`))break;
-    ti.mrows.splice(ri,1);if(!ti.mrows.length)delete ti.mrows;(ti.comments||[]).forEach((c,ci)=>{c=cm(c);if((c.mg||'').startsWith(r.id+'|')){delete c.mg;ti.comments[ci]=c}});render();break}
+  case 'tmrdel':await shRowDel(b.dataset.k);break;
   case 'ticmt':{const was=S.openCmt;S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;await tiPatch(was,was===b.dataset.k?null:b.dataset.k);break}
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
   case 'orefdel':{if(!(await ask('Remove this from the overview page?','Remove')))break;S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
