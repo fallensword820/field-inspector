@@ -385,8 +385,10 @@ async function syncPickup(j){const no={what:''};if(!isJob(j)||j.hold)return no;c
 /* "Discard changes?" when leaving an unsaved job */
 
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]');if(!b)return;const a=b.dataset.a,j=S.job,C=calInit();
+  if(S.view==='sched'&&S.calPick&&calPickTap(a,b,e))return;
   switch(a){
   case 'o-sched':go('sched');break;
+  case 'o-calpick':if(document.activeElement)document.activeElement.blur();await calPickStart();break;
   case 'o-crm':S.crmQ='';go('crm');break;
   case 'o-admin':go('admin');break;
   case 'o-books':go('books');break;

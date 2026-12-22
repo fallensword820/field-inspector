@@ -411,6 +411,14 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tg .tev b{display:block;font-size:11px}.tg .tev.short{padding-top:1px;padding-bottom:0}.tg .tev.short b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tg .tev.cx{text-decoration:line-through}
 .flash{animation:flash 1.2s ease}@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 .calbody{touch-action:pan-y}
+/* Date box with a calendar button that opens the Schedule to pick from (calPick) */
+.dpick{position:relative;display:block}.dpick input{width:100%;padding-right:56px}.dpick input::-webkit-calendar-picker-indicator{visibility:hidden}
+.dpbtn{all:unset;box-sizing:border-box;position:absolute;top:0;right:0;bottom:0;width:54px;display:grid;place-items:center;cursor:pointer;color:var(--accent);border-radius:0 10px 10px 0;touch-action:manipulation}.dpbtn:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+@media (hover:hover){.dpbtn:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}}
+/* Picking a time: taps go through the jobs to the hour under them, because two inspectors can be booked at once */
+.calpick .tev,.calpick .toff,.calpick .tnow,.calpick .list .li{pointer-events:none}
+.tghost{position:absolute;left:1px;right:1px;box-sizing:border-box;border:3px solid #f5a300;border-radius:8px;background:rgba(255,193,7,.32);box-shadow:0 0 0 1px #000;pointer-events:none;z-index:2;overflow:hidden}.tghost.half{left:50%}
+.tghost b{display:block;background:#ffc21a;color:#000;font-size:12px;line-height:1.25;padding:2px 4px;overflow-wrap:anywhere}.tg.w7 .tghost b{font-size:10px;padding:1px 2px}
 .tg.tgs{display:flex;align-items:stretch}.tg .tghr{flex:none}.tg .tgh0{height:56px;background:var(--surface-2)}
 .tg .tgvp{flex:1;min-width:0;overflow:hidden}
 .tg .tgstrip{display:grid;width:300%;transform:translateX(-33.3333%);will-change:transform}

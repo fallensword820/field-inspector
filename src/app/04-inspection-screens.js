@@ -32,10 +32,11 @@ let repTimer=null;const saveRepSoon=()=>{clearTimeout(repTimer);repTimer=setTime
 const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
 function go(view,extra={}){S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
-  if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} render();scrollTo(0,0)}
+  if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} const r=render();scrollTo(0,0);return r}
 function back(fromPop){
   if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
-  delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} render();}
+  const pk=S.view==='sched'&&S.calPick;if(pk)calPickEnd();
+  delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} const r=render();if(pk)r.then(()=>scrollTo(0,pk.y));}
 /* ---------- Calendar: step and swipe ---------- */
 /* n = -1 or 1. Single arrows move 1 day (1 month in Month view); big (double arrows and swipes) moves a whole page: 3 days or a week */
 const calSpan=C=>C.mode==='3day'?3:C.mode==='week'?7:1;
@@ -107,7 +108,7 @@ if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if
   if(isDirty()){try{history.pushState({d:S.stack.length},'')}catch(e){}leaveOK().then(ok=>{if(ok)back()});return}
   back(true)});
 /* Closing the tab or browser: the browser shows its own "Leave site?" warning when something is not saved yet */
-addEventListener('beforeunload',e=>{if(isDirty()||S.savePending){if(S.savePending)saveInsp();e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(isDirty()||S.savePending||(S.calPick&&S.jobDirty)){if(S.savePending)saveInsp();e.preventDefault();e.returnValue=''}});
 /* Phone: switching apps or locking the screen saves the open inspection right away */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S.savePending)saveInsp()});
 
