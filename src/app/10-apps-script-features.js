@@ -431,8 +431,8 @@ async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
-    const nameHit=!!q&&name.toLowerCase().includes(q);let hit=0;
-    for(const ch of chips){const m=!q||nameHit||ch.textContent.toLowerCase().includes(q);ch.style.display=m?'':'none';if(m&&q)hit++}
+    const nameHit=!!q&&hasWords(name,q);let hit=0;
+    for(const ch of chips){const m=hasWords(name+' '+ch.textContent,q);ch.style.display=m?'':'none';if(m&&q)hit++}
     c.style.display=!q||hit||nameHit?'':'none';if(q&&hit)for(const det of c.querySelectorAll('details.cmts'))if([...det.querySelectorAll('.chip')].some(ch=>ch.style.display!=='none'))det.open=true;n+=q?hit:0}
   const el=document.getElementById('csres');if(el)el.textContent=q?(n?`${n} matching comment${n===1?'':'s'}. Clear the search to see everything.`:'No matching comments in this section.'):''}
 

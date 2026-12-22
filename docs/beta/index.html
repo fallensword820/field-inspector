@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 5:35 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 5:51 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -727,6 +727,8 @@ const styledHTML=it=>pkJoin(it).map(p=>`<div class="ctext" style="${styleCSS(p)}
 const plainText=it=>[...(it.picked||[]).map(p=>p.text),it.notes||''].map(x=>x.trim()).filter(Boolean).join(' ');
 const EMBEDDED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+/* Comment search: true when every typed word is in the text, in any order. The end of a word may still be missing, so it works while typing. */
+const hasWords=(text,q)=>{const t=String(text||'').toLowerCase();return String(q||'').toLowerCase().split(/\s+/).every(w=>t.includes(w))};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 
@@ -2137,7 +2139,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.814 test","t":1797978906093};
+const APP_BUILD={"v":"1.820 test","t":1797979899210};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2361,7 +2363,7 @@ function tcRowCmts(si,ii,it,rid,rname){const keys=mgKeys(it).filter(k=>k.split('
 function cgPickDlg(it,rid,rname){const keys=mgKeys(it),C=(it.comments||[]).map(cm),cur=c=>c.mg&&keys.includes(c.mg)?c.mg:'';
   const where=c=>{const k=cur(c);return k?mgName(it,k):'Other comments'};const sel=new Set(C.map((c,k)=>cur(c).split('|')[0]===rid?k:-1).filter(k=>k>=0)),was=new Set(sel);let q='';
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const d=document.createElement('div');d.className='dialog mvdlg';o.appendChild(d);
-    const list=()=>C.map((c,k)=>[c,k]).filter(([c])=>!q||c.t.toLowerCase().includes(q)).map(([c,k])=>`<label class="mvck"><input type="checkbox" data-ck="${k}"${sel.has(k)?' checked':''}><span>${esc(c.t||'(empty comment)')} <i class="muted" style="font-size:13px">· ${esc(where(c))}</i></span></label>`).join('')||'<div class="muted">No comment matches.</div>';
+    const list=()=>C.map((c,k)=>[c,k]).filter(([c])=>hasWords(c.t,q)).map(([c,k])=>`<label class="mvck"><input type="checkbox" data-ck="${k}"${sel.has(k)?' checked':''}><span>${esc(c.t||'(empty comment)')} <i class="muted" style="font-size:13px">· ${esc(where(c))}</i></span></label>`).join('')||'<div class="muted">No comment matches.</div>';
     d.innerHTML=`<b>Comments for ${esc(rname)}</b><div class="muted">Tick every comment that belongs on the ${esc(rname)} button. Unticking one sends it to Other comments.</div>
       <input type="search" data-q placeholder="&#128269; Find a comment…" aria-label="Find a comment"><div class="mvbody"><div class="mvpick" style="max-height:calc(52*var(--vh))">${list()}</div></div>
       <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save (${sel.size})</button></div>`;
@@ -3072,7 +3074,7 @@ let libTimer=null;const libSaveSoon=()=>{clearTimeout(libTimer);libTimer=setTime
 function libAdd(L,gname,comments){let g=L.groups.find(x=>x.name.trim().toLowerCase()===gname.trim().toLowerCase());if(!g){g={id:uid(),name:gname,comments:[]};L.groups.push(g)}
   let n=0;for(const c of comments){const t=(c.t||'').trim();if(t&&!g.comments.some(x=>x.t.trim()===t)){g.comments.push({...cm(c),t,uses:0});n++}}return n}
 async function vCmtLib(){const L=S.lib=await libGet(),lk=L.locked,q=(S.libq||'').trim().toLowerCase(),tpls=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));
-  const gs=L.groups.map((g,gi)=>({g,gi,cs:g.comments.map((c,ci)=>({c,ci})).filter(x=>!q||g.name.toLowerCase().includes(q)||x.c.t.toLowerCase().includes(q))})).filter(x=>!q||x.cs.length);
+  const gs=L.groups.map((g,gi)=>({g,gi,cs:g.comments.map((c,ci)=>({c,ci})).filter(x=>hasWords(g.name+' '+x.c.t,q))})).filter(x=>!q||x.cs.length);
   return topbar('Comment library')+`<main>
   <div class="card">${lk?`<div class="banner"><b>&#128274; Locked.</b> The library stays as it is. You can still copy its comments into any template and change them there.</div><button class="btn block" data-a="libunlock">Unlock to change the library</button>`
     :`<div class="muted">Your master list of pre-written comments, in groups (for example "Roof: Shingles"). In Edit templates, open an item's comments and tap "+ From library" to copy comments into it. Changes in a template don't change the library.</div><button class="btn block" data-a="liblock">&#128274; Lock the library</button>`}
@@ -3086,7 +3088,7 @@ async function vCmtLib(){const L=S.lib=await libGet(),lk=L.locked,q=(S.libq||'')
 /* Pick comments from the library into a template item */
 async function libPick(it){const L=await libGet();if(!L.groups.length){toast('The comment library is empty. Fill it in More > Comment library.');return}
   const o=document.createElement('div');o.className='overlay';const nm=(it.name||'').trim().toLowerCase();
-  const draw=q=>{q=(q||'').trim().toLowerCase();return L.groups.map((g,gi)=>{const cs=g.comments.map((c,ci)=>({c,ci})).filter(x=>!q||g.name.toLowerCase().includes(q)||x.c.t.toLowerCase().includes(q));if(q&&!cs.length)return '';
+  const draw=q=>{q=(q||'').trim().toLowerCase();return L.groups.map((g,gi)=>{const cs=g.comments.map((c,ci)=>({c,ci})).filter(x=>hasWords(g.name+' '+x.c.t,q));if(q&&!cs.length)return '';
     const op=q||(nm&&g.name.toLowerCase().includes(nm));return `<details${op?' open':''} style="border-top:1px solid var(--line);padding:4px 0"><summary style="font-weight:600;cursor:pointer">${esc(g.name)} (${g.comments.length})</summary>
     ${cs.map(({c,ci})=>{const have=(it.comments||[]).some(x=>cm(x).t.trim()===c.t.trim());return `<label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;align-items:flex-start;margin:6px 0;font-weight:400"><input type="checkbox" data-pk="${gi}:${ci}" ${have?'disabled checked':''} style="margin-top:3px"><span style="${styleCSS(c)}">${esc(c.t)}${have?' <i class="muted">(already here)</i>':''}</span></label>`}).join('')}</details>`}).join('')||'<div class="muted">Nothing matches.</div>'};
   o.innerHTML=`<form class="dialog" style="display:flex;flex-direction:column"><b>Add comments to ${esc(it.name||'this item')}</b><input type="search" id="lp_q" placeholder="Search the library" style="margin:6px 0"><div id="lp_l" style="overflow:auto;flex:1;min-height:120px">${draw('')}</div>
@@ -3120,7 +3122,7 @@ function tplPreviewSoon(){shFlush();clearTimeout(tplPrevTimer);tplPrevTimer=setT
   if(r.bottom<0||r.top>innerHeight||!r.width){tplPrevDirty=true;if(!tplPrevIO||tplPrevIO.el!==el){if(tplPrevIO)tplPrevIO.disconnect();tplPrevIO=new IntersectionObserver(es=>{if(tplPrevDirty&&es.some(e=>e.isIntersecting)){tplPrevDirty=false;tplPreviewSoon()}});tplPrevIO.el=el;tplPrevIO.observe(el)}return}
   tplPrevDirty=false;el.innerHTML=await tplPreviewHTML(S.tpl)},500)}
 function tplSearch(si,raw){const q=(raw||'').trim().toLowerCase(),box=document.getElementById('tsr_'+si);if(!box)return;if(!q){box.innerHTML='';return}
-  const sec=S.tpl.sections[si],hits=[];sec.items.forEach((it,ii)=>(it.comments||[]).map(cm).forEach((c,ci)=>{if(c.t.toLowerCase().includes(q)||it.name.toLowerCase().includes(q))hits.push([it,ii,c,ci])}));
+  const sec=S.tpl.sections[si],hits=[];sec.items.forEach((it,ii)=>(it.comments||[]).map(cm).forEach((c,ci)=>{if(hasWords(it.name+' '+c.t,q))hits.push([it,ii,c,ci])}));
   box.innerHTML=hits.length?`<div class="muted">${hits.length} match${hits.length===1?'':'es'}. Tap one to edit it.</div>`+hits.slice(0,40).map(([it,ii,c,ci])=>`<button class="chip" data-a="tsgo" data-k="${si}:${ii}" data-ci="${ci}" style="${styleCSS(c)}"><b style="color:var(--ink-2);font-size:12px">${esc(it.name)}:</b> ${esc(c.t)}</button>`).join(''):'<div class="muted">No matching comments in this section.</div>'}
 async function vTplEdit(){S.tplMasterName=S.tpl.masterId?((await DB.get('templates',S.tpl.masterId))||{name:'(deleted)'}).name:'';S.tplPrev=await tplPreviewHTML(S.tpl);for(const s of S.tpl.sections)for(const k of ['hphoto','hpL','hpR'])if(s[k])REFURL[s[k]]=await photoURL(s[k]);for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
 /* In-place comment changes in Edit template: touch only the one comment box (and fix the numbers after it), so a 450-comment item stays instant on the phone.
@@ -7296,8 +7298,8 @@ async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
-    const nameHit=!!q&&name.toLowerCase().includes(q);let hit=0;
-    for(const ch of chips){const m=!q||nameHit||ch.textContent.toLowerCase().includes(q);ch.style.display=m?'':'none';if(m&&q)hit++}
+    const nameHit=!!q&&hasWords(name,q);let hit=0;
+    for(const ch of chips){const m=hasWords(name+' '+ch.textContent,q);ch.style.display=m?'':'none';if(m&&q)hit++}
     c.style.display=!q||hit||nameHit?'':'none';if(q&&hit)for(const det of c.querySelectorAll('details.cmts'))if([...det.querySelectorAll('.chip')].some(ch=>ch.style.display!=='none'))det.open=true;n+=q?hit:0}
   const el=document.getElementById('csres');if(el)el.textContent=q?(n?`${n} matching comment${n===1?'':'s'}. Clear the search to see everything.`:'No matching comments in this section.'):''}
 
@@ -10449,7 +10451,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.docf!==undefined){const x=(S.insp.docs||[])[+d.ix];if(x){x[d.docf]=t.value;saveInspSoon()}return}
   if(d.dzt!==undefined){const D=designFrom(S.tpl);D[d.dzt]=t.value;S.tpl.design=D;return}
   if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(agText(S.agIds||['std']),S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
-  if(d.isearch!==undefined){const q=t.value.trim().toLowerCase(),det=t.closest('details');if(q&&det)det.open=true;if(det)for(const ch of det.querySelectorAll('.chips .chip'))ch.style.display=!q||ch.textContent.toLowerCase().includes(q)?'':'none';return}
+  if(d.isearch!==undefined){const q=t.value.trim().toLowerCase(),det=t.closest('details');if(q&&det)det.open=true;if(det)for(const ch of det.querySelectorAll('.chips .chip'))ch.style.display=hasWords(ch.textContent,q)?'':'none';return}
   if(d.csearch!==undefined){S.csq={id:S.insp.sections[S.sec].id,q:t.value};filterCmts(t.value);return}
   if(d.tsearch!==undefined){tplSearch(+d.tsearch,t.value);return}
   if(S.view==='tpl')tplPreviewSoon();

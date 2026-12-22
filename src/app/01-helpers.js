@@ -160,6 +160,8 @@ const styledHTML=it=>pkJoin(it).map(p=>`<div class="ctext" style="${styleCSS(p)}
 const plainText=it=>[...(it.picked||[]).map(p=>p.text),it.notes||''].map(x=>x.trim()).filter(Boolean).join(' ');
 const EMBEDDED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+/* Comment search: true when every typed word is in the text, in any order. The end of a word may still be missing, so it works while typing. */
+const hasWords=(text,q)=>{const t=String(text||'').toLowerCase();return String(q||'').toLowerCase().split(/\s+/).every(w=>t.includes(w))};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 
