@@ -314,6 +314,14 @@ async function becomePerson(id){const x=people2().find(p=>p.id===id);if(!x)retur
   if((OFF.rolesOn||pinMode())&&x.pinH&&(!cur||cur.id!==id)){let ok=false;for(let n=0;n<3&&!ok;n++){const v=await pinAsk(`${x.name||'This person'}'s PIN`,n?'Wrong PIN. Try again.':'Needed to use this device as them.','OK');if(v===null)return false;ok=await personPinHash(id,v)===x.pinH}if(!ok){toast('Wrong PIN');return false}}
   if(pinMode()&&x.pinH){pinLoginAs(x);return true}
   if(x.kind==='insp'){localSet('myinsp',id);localSet('mestaff','')}else{localSet('mestaff',id)}return true}
+/* The ON/OFF button for office staff on the Schedule. Turning it off goes back to the inspector this device had before.
+   It never gets around PINs or roles: with either one on, the person being switched to needs their own PIN
+   (with roles but no PIN login, an owner or manager can still hand the device to someone who has no PIN). */
+async function officeSwitch(id){const off=localGet('mestaff')===id,to=off?localGet('myinsp'):id,x=people2().find(p=>p.id===to),me=mePerson(),
+    locked=OFF.rolesOn||pinMode(),boss=!!me&&['owner','manager'].includes(personRole(me));
+  if(!x){if(!off)return false;if(locked){toast('To change who uses this device, log out in More > This device.');return false}localSet('mestaff','');return true}
+  if(!x.pinH&&(pinMode()||(locked&&!boss))){toast(`${x.name||'This person'} has no PIN yet. The owner or a manager can set one in More > Company and people > PIN login.`);return false}
+  return becomePerson(to)}
 /* Office settings card: each person's PIN (owner and managers change them) */
 /* PIN vault (Jacob 2026-12-17: the owner and managers can see PINs).
    Each PIN is also kept encrypted (AES-GCM) with an office key (x.pinE). The office key is stored once per owner/manager,
