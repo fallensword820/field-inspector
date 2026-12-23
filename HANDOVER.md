@@ -87,6 +87,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `02-built-in-templates.js` | Standard, septic, WDI and pre-drywall templates; template item helpers |
 | `03-storage-and-sync.js` | IndexedDB (`DB`), data safety, Google Drive sync (`merge3`), device space, Client ID (`GCID_DEFAULT`) |
 | `04-inspection-screens.js` | Photos, app state (`S`), calendar swipes, unsaved-changes guard, Home, New, Inspection and Section screens |
+| `04b-side-by-side.js` | Drag bar between side-by-side panels (`SPLITS`) |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
@@ -145,6 +146,10 @@ The version number is `1.` + the commit count of the branch you build on (`git r
 ### Shortcut legend in Edit template
 
 The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and-template-editor.js`): what can be typed in a comment (`{room}`, `[a|b]`, a colon at the end, code numbers), the comment buttons and the PC keys. When you add or change one of those, change `TPLKEYS` too. The "{ } Insert" button beside each comment (`TCINS`, `tcInsGo` in `04-inspection-screens.js`) puts them in by tapping. Test: `node tests/tpl-shortcuts.mjs`.
+
+### Drag bar between side-by-side panels
+
+`04b-side-by-side.js` puts a bar between the two panels of the open section, Edit template, More, Report design and Receipt design. `SPLITS` lists those boxes with the narrowest width of each side; `render()` calls `SPLIT.add()`. Each screen's width is kept per device (localStorage `fi_split_…`, percent). A new side-by-side screen needs a line in `SPLITS` and a column rule with `var(--sbw)` in `00-page.html`. Test: `node tests/side-by-side.mjs`.
 
 ### Work appointments
 
