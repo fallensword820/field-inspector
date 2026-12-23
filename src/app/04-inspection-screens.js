@@ -497,7 +497,7 @@ async function matApply(it,fn){HIST.tpl=true;it.mats=fn([...matsOf(it)]);
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
-async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&(T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[];
+async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&!!(wideOf(s,D)?HPK.some(([k,f])=>f===wideOf(s,D).f&&T[k]):T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[],W=wideOf(s,D),left=hpLeft(s,D),SP=W?HPK.filter(([,f])=>f===W.f).map(([k,f])=>[k,f,HPWIDE]):HPK;
   const slot=async([k,f,l])=>{const tp=T[k],op=O[k];
     if(op&&(k==='c'||!tp)){const it=isItemPid(s,op);return `<div class="hps"><div class="hpimg"><img alt="${l} header photo" src="${await photoURL(op)}"><button class="mini" data-a="hpdel" data-k="${f}" aria-label="Take the photo out of the ${l.toLowerCase()} spot">&times;</button></div><div class="hpl">${l}: ${it?'your photo':'this inspection'}</div></div>`}
     if(tp)return `<div class="hps"><div class="hpimg fixed"><img alt="${l} template image" src="${await photoURL(tp)}"></div><div class="hpl">${l}: always on</div></div>`;
@@ -511,12 +511,12 @@ async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(
    <div class="row"><button class="btn small grow" data-a="multicam" data-item="${sid}">Camera (take several)</button><label class="btn small grow" for="gal_${sid}">Gallery (pick several)</label></div>
    <input type="file" id="cam_${sid}" data-photo="${sid}" accept="image/*" capture="environment" hidden><input type="file" id="gal_${sid}" data-photo="${sid}" accept="image/*" multiple hidden>
    <div style="font-weight:700;margin-top:12px">Header spots</div>
-   <div class="hprow">${(await Promise.all(HPK.map(slot))).join('')}</div>
-   <div class="muted" style="margin-top:6px">${n?'Tap an open spot, or tap <b>Top Left</b> / <b>Top Right</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
+   <div class="hprow${W?' wide':''}">${(await Promise.all(SP.map(slot))).join('')}</div>
+   <div class="muted" style="margin-top:6px">${left.length?`${left.length===1?'A photo':left.length+' photos'} you added to the left, center or right spot will print with the section photos, because this header is one full-width photo. `:''}${n&&W?'Tap the open spot, or tap <b>Full width</b> on any photo in this section. That photo then prints across the header instead of with the other photos.':n?'Tap an open spot, or tap <b>Top Left</b> / <b>Top Right</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
    ${hasT?'<button class="linkbtn" data-a="hpoff">Hide the template images in this report</button>':off?'<button class="linkbtn" data-a="hpon">Show the template images again</button>':''}
    <input type="file" id="hpc_${s.id}" data-hphoto accept="image/*" capture="environment" hidden><input type="file" id="hpg_${s.id}" data-hphoto accept="image/*" hidden></details>`}
 /* Pick what goes in an open header spot: camera, gallery or one of this section's photos */
-async function hpPick(s,f){const D=await designOf(S.insp),l=(HPK.find(x=>x[1]===f)||[])[2]||'',used=hpItemSet(s,D);
+async function hpPick(s,f){const D=await designOf(S.insp),l=wideOf(s,D)?HPWIDE:(HPK.find(x=>x[1]===f)||[])[2]||'',used=hpItemSet(s,D);
   const ph=[];for(const p of s.photos||[])if(!used.has(p))ph.push(`<button type="button" class="hpopt" data-pid="${p}" aria-label="Use this section photo"><img alt="" src="${await photoURL(p)}"><span>Section photo</span></button>`);
   for(const it of s.items)for(const p of it.photos||[])if(!used.has(p))ph.push(`<button type="button" class="hpopt" data-pid="${p}" aria-label="Use this photo from ${esc(it.name)}"><img alt="" src="${await photoURL(p)}"><span>${esc(it.name)}</span></button>`);
   const o=document.createElement('div');o.className='overlay';

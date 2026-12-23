@@ -199,6 +199,8 @@ Every comment search uses `hasWords` (`01-helpers.js`): a comment matches when a
 
 Undo and redo: `HIST` in `04e-undo-steps.js`. Every save of the open inspection (`saveInsp`) calls `HIST.note()`, which keeps only the pieces that changed (one item, one section's settings, one property field) as a step. New inspection features are covered by themselves when they change `S.insp` and call `saveInsp`; a new top-level field must be added to `HIST.TOP`. A changed photo file is kept with `HIST.photo`. Steps are in memory only, 60 per inspection. Test: `node tests/undo-steps.mjs`.
 
+Full-width section header photo: template section fields `hpW` (which spot prints: `hpL`, `hphoto` or `hpR`; unset = left, center, right), `hpH` (height in inches, unset = whole photo) and `hpY` (`top` / `bottom` = part kept when trimmed, unset = middle). `wideOf` / `wideHPHTML` in `05-report-design-and-template-editor.js` draw it for the screen and PDF, `fitWide` in `12-reports-and-forms.js` for Word. Test: `node tests/header-wide.mjs`.
+
 Default comments: the ★ beside each comment on the inspection screen (`starDef` in `11-comment-tools-camera-proofread.js`) sets one default per option, in the inspection and its template, with Undo. Test: `node tests/option-defaults.mjs`.
 
 App colors (More > This device) default to Outdoor (`uiMode` in `01-helpers.js`). The setting is per device and is stored only when someone taps a choice, so a device with a stored choice, Auto included, keeps it. Test: `node tests/colors.mjs`.

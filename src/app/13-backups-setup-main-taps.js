@@ -795,7 +795,7 @@ $app.addEventListener('click',async e=>{
   case 'hpdel':{const s=S.insp.sections[S.sec],f=b.dataset.k||'hphoto',pid=s[f];if(typeof pid!=='string')break;const it=isItemPid(s,pid);
     if(!it&&!(await ask('Remove this header photo?','Remove')))break;if(!it)await DB.del('photos',pid);delete s[f];await saveInsp();await rerender();if(it)toast('Photo is back where it was');break}
   case 'hpadd':await hpPick(S.insp.sections[S.sec],b.dataset.k);break;
-  case 'hpto':{const s=S.insp.sections[S.sec],l=(HPK.find(x=>x[1]===b.dataset.k)||[])[2]||'';hpUnlink(b.dataset.pid);s[b.dataset.k]=b.dataset.pid;await saveInsp();await rerender();toast('Photo is now in the top '+l.toLowerCase()+' spot');break}
+  case 'hpto':{const s=S.insp.sections[S.sec],l=(HPK.find(x=>x[1]===b.dataset.k)||[])[2]||'';hpUnlink(b.dataset.pid);s[b.dataset.k]=b.dataset.pid;await saveInsp();await rerender();toast(wideOf(s,await designOf(S.insp))?'Photo is now the full-width header':'Photo is now in the top '+l.toLowerCase()+' spot');break}
   case 'hpitem':await hpFromItem(S.insp.sections[S.sec],b.dataset.pid);break;
   case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back where it was');break}
   case 'hpoff':{S.insp.sections[S.sec].hpOff=true;await saveInsp();await rerender();break}
@@ -804,6 +804,11 @@ $app.addEventListener('click',async e=>{
     const T=tplHP(s,await designOf(S.insp));for(const [k,f] of HPK)if(T[k]&&k!=='c'&&typeof s[f]==='string'){if(!isItemPid(s,s[f]))await DB.del('photos',s[f]);delete s[f]}
     await saveInsp();await rerender();break}
   case 'trefal':{const sec=S.tpl.sections[+b.dataset.si],r=sec.refs[+b.dataset.ri],v=b.dataset.v;if(!v||(v==='left'&&!r.pid))delete r.align;else r.align=v;OPEN.add('tref_'+sec.id);await rerender();break}
+  /* Full-width header photo: on/off, which photo, height, part kept */
+  case 'thpw':{const sec=S.tpl.sections[+b.dataset.si],k=b.dataset.k,v=b.dataset.v;
+    if(k==='hpW'){if(!v)delete sec.hpW;else if(!sec.hpW)sec.hpW=['hphoto','hpL','hpR'].find(f=>sec[f])||'hphoto'}
+    else if(k==='use')sec.hpW=v;else if(v)sec[k]=v;else delete sec[k];
+    await rerender();break}
   case 'thpdel':{const sec=S.tpl.sections[+b.dataset.si];delete sec[b.dataset.k||'hphoto'];await rerender();break}
   case 'hsedit':{const D=designFrom(S.tpl),k=b.dataset.k;const r=await styleDialog(D[k]||H0,{fonts:true,bg:k==='secHead'?D.accent:false,title:k==='secHead'?'Section headings':'Item headings',text:k==='secHead'?'Grounds & Site':'Driveway'});
     if(r){const {save,...h}=r;D[k]=h;S.tpl.design=D;await rerender();toast('Heading style changed. Tap Save template to keep it.')}break}
@@ -1049,6 +1054,6 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
     sections,createdAt:Date.now(),updatedAt:Date.now()};
   return {insp,done:()=>{if(pid)setTimeout(()=>DB.del('photos',pid,false,false).catch(()=>{}),15000)}}}
-async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){const hq=headPids(s,DD);n+=[hq.l,hq.c,hq.r].filter(Boolean).length;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
+async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){const hq=headPids(s,DD);n+=[hq.l,hq.c,hq.r,hq.w].filter(Boolean).length;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
   n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;if(RN.is(i))n+=(i.radon&&i.radon.chart?1:0)+RN.cfg().pages.length;WP.open(n);
   try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}}
