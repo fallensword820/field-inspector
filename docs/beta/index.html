@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 9:07 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 9:09 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1188,6 +1188,24 @@ const linkA=(l,txt)=>`<a class="codelink" href="${esc(l.u)}" target="_blank" rel
    Jacob 2026-12-15: one default per row (e.g. Roof Visibility and its "Inspected from" row each have their own). cRow = the row a comment sits under ('' = other comments);
    picking a comment only drops the default of its own row. */
 function cRow(it,c){const k=c&&c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''}
+/* Default per option (Jacob 2026-12-22): each choice under "Under:" can have its own ★ (Underground, Overhead service, any type). cSlot = where a comment is filed.
+   A default filed under one option is picked only while that option is; one filed under "any" (or under no row) is picked whatever the option. */
+const cSlot=(it,c)=>c&&c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';
+const slotAll=k=>!k||mgVal0(k)==='*';
+const slotDefs=(it,keep)=>{const seen=new Set();return (it.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t)return false;const k=cSlot(it,c);if(seen.has(k)||!keep(k))return false;seen.add(k);return true})};
+/* Is template comment c the one behind pick p? Two options can have the same words ("No visible damage"): then "Under:" tells them apart,
+   except for a default that stands for both picked options at once (it prints once). */
+const pkIs=(it,p,c)=>(p.text===c.t||p.src===c.t)&&(!p.mg||(p.mg||'')===(c.mg||'')||(!!p.auto&&!!c.def&&!!c.mg&&mgOn(it,c.mg))||!(it.comments||[]).some(x=>{x=cm(x);return x.t===c.t&&x.mg===p.mg}));
+const autoPk=(c,sec)=>{const t=sec?fillRoom(c.t,sec):c.t;return {id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}};
+/* Something other than a default was picked in this row, so its defaults stay out */
+const rowBusy=(it,row)=>{const D=slotDefs(it,()=>true);return (it.picked||[]).some(p=>!p.auto&&cRow(it,p)===row&&!D.some(c=>pkIs(it,p,c)))};
+/* Options tapped on or off: take optSnap(it) before the change, call optSync(it,was) after it. Only the rows that changed are touched,
+   so a default he removed by hand doesn't come back. */
+const optSnap=it=>new Set(mgKeys(it).filter(k=>!slotAll(k)&&mgOn(it,k)));
+function optSync(it,was){if(S.insp&&S.insp.kind==='reinsp')return;const now=optSnap(it),ro=k=>k.split('|')[0],rows=new Set([...[...was].filter(k=>!now.has(k)),...[...now].filter(k=>!was.has(k))].map(ro));if(!rows.size)return;
+  const D=slotDefs(it,k=>now.has(k)&&rows.has(ro(k))),same=(p,c)=>(p.text===c.t||p.src===c.t)&&p.mg&&ro(p.mg)===ro(c.mg);
+  it.picked=(it.picked||[]).flatMap(p=>{if(!p.auto||p.ed||slotAll(p.mg)||!rows.has(ro(p.mg))||now.has(p.mg))return [p];const c=D.find(c=>same(p,c));return c?[{...p,mg:c.mg}]:[]});
+  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it)))}
 /* Fill-ins (Jacob 2026-12-14): a comment can hold tap-pick choices like [bricks|stones|tiles] and {room} (the room's name).
    Tapping one asks for each choice (one tap per blank) and fills {room} from the section, so one comment replaces a group of look-alikes. */
 const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
@@ -1213,7 +1231,7 @@ function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolv
     const b=e.target.closest('[data-g]');if(!b)return;pick[+b.dataset.g]=groups[+b.dataset.g][+b.dataset.w];
     if(pick.every(x=>x!==null)){let n=0;o.remove();res(t.replace(FILL_RE,()=>pick[n++]));return}draw()});
   document.body.appendChild(o)})}
-const defPick=ti=>{const seen=new Set();return (ti.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t)return false;const r=cRow(ti,c);if(seen.has(r))return false;seen.add(r);return true}).map(c=>({id:uid(),text:c.t,...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}))};
+const defPick=ti=>{const x={...ti,mat:ti.defMat||[],msel:{}},L=slotDefs(x,k=>slotAll(k)||mgOn(x,k));return L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t&&cRow(x,y)===cRow(x,c))).map(c=>autoPk(c))};
 const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||(row!==undefined&&cRow(it,p)!==row))};
 const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),...(ti.share?{share:ti.share}:{}),...(ti.scx?{scx:[...ti.scx]}:{}),...(ti.mrk?{mrk:ti.mrk}:{}),...(ti.mown?{mown:1}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
@@ -2158,7 +2176,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.836 test","t":1797991664765};
+const APP_BUILD={"v":"1.841 test","t":1797991774020};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2377,11 +2395,13 @@ function tcBoxHTML(si,ii,it,c,ci){const FL=folLead(it.comments,c);return `<div c
 function tcRowList(it,rid){const keys=mgKeys(it).filter(k=>k.split('|')[0]===rid);
   return defFirst((it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>c.mg&&keys.includes(c.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]))}
 /* The small heading a comment sits below in its row's box: Default, one option (Brick), or any */
-const tcHeadKey=(it,c)=>defPinned(it,c)?'def':c.mg;
-const tcHeadTxt=(k,rname)=>{if(k==='def')return '&#9733; Default';const v=mgVal0(k);return v==='*'?'Any '+esc(rname.toLowerCase()):esc(v)};
+const tcHeadKey=(it,c)=>defPinned(it,c)?'def:'+cSlot(it,c.def?c:folLead(it.comments,c)):c.mg;
+/* "★ Default for Underground", "★ Default for any type"; just "★ Default" when the row has no options to tell apart */
+const defHead=(it,k)=>'&#9733; Default'+(slotAll(k)&&!mgKeys(it).some(x=>!slotAll(x)&&x.split('|')[0]===k.split('|')[0])?'':' for '+(slotAll(k)?'any '+esc(((mgRow(it,k)?mgRow(it,k).name:matLbl(it))||'type').toLowerCase()):esc(mgVal0(k))));
+const tcHeadTxt=(it,k,rname)=>{if(k.startsWith('def:'))return defHead(it,k.slice(4));const v=mgVal0(k);return v==='*'?'Any '+esc(rname.toLowerCase()):esc(v)};
 function tcRowCmts(si,ii,it,rid,rname){const L=tcRowList(it,rid);
   const det='tcr_'+it.id+'_'+rid;let last=null;
-  return `<details class="cmts tcrow" data-det="${det}"${OPEN.has(det)?' open':''}><summary>&#128172; Comments for ${esc(rname)} (${L.length})</summary>${L.map(([c,ci])=>{let hd='';const k=tcHeadKey(it,c);if(k!==last){last=k;hd=`<div class="tcsub">${tcHeadTxt(k,rname)}</div>`}return hd+tcBoxHTML(si,ii,it,c,ci)}).join('')}
+  return `<details class="cmts tcrow" data-det="${det}"${OPEN.has(det)?' open':''}><summary>&#128172; Comments for ${esc(rname)} (${L.length})</summary>${L.map(([c,ci])=>{let hd='';const k=tcHeadKey(it,c);if(k!==last){last=k;hd=`<div class="tcsub">${tcHeadTxt(it,k,rname)}</div>`}return hd+tcBoxHTML(si,ii,it,c,ci)}).join('')}
     <div class="row" style="margin-top:6px;gap:6px"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}" data-mg="${esc(rid)}|*" data-det="${det}">+ Comment for ${esc(rname)}</button><button class="btn small grow" data-a="cgpick" data-k="${si}:${ii}" data-r="${esc(rid)}" data-det="${det}">&#9745; Pick comments for ${esc(rname)}</button></div></details>`}
 /* Pick which of an item's comments belong to one row (Jacob 2026-12-15): tick them in one list instead of changing "Under:" one at a time */
 function cgPickDlg(it,rid,rname){const keys=mgKeys(it),C=(it.comments||[]).map(cm),cur=c=>c.mg&&keys.includes(c.mg)?c.mg:'';
@@ -2409,40 +2429,43 @@ function cmtChipsHTML(it,chip){const all=orderComments(it.comments),keys=mgKeys(
 /* Item comments on the inspection screen. One "Comments" button holds all of an item's comments, unless comments sit under the item's rows
    (Jacob 2026-12-15: "a different comment button for roof covering, approx age, and condition"): then each row gets its own button right under it,
    holding only that row's comments, and the rest go under "Other comments". */
-const cmtChip0=(it,fol)=>([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);return `<button class="chip ${on?'on':''}${fol?' fol':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`}
-const pkOn=(it,c)=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);
+const cmtChip0=(it,fol)=>([c,ci])=>{const on=pkOn(it,c);return `<button class="chip ${on?'on':''}${fol?' fol':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`}
+const pkOn=(it,c)=>(it.picked||[]).some(p=>pkIs(it,p,c));
 const cmtChip=it=>([c,ci])=>{const ld=folLead(it.comments,c);if(ld&&!c.def&&!(pkOn(it,c)&&!pkOn(it,ld)))return '';
   const f=cLead(c)&&pkOn(it,c)?folOf(it.comments,c).filter(([x])=>!x.def):[];
   return cmtChip0(it)([c,ci])+(f.length?`<div class="folgrp" role="group" aria-label="Follow-on comments">${f.map(x=>cmtChip0(it,1)(x)).join('')}</div>`:'')};
 
-const cmtDefSel=(it,row,rname)=>`<label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default ${rname?esc(rname.toLowerCase())+' ':''}comment<select data-defc="${it.id}"${row!==undefined?` data-defr="${esc(row)}"`:''} style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(rname||it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>row!==undefined&&cRow(it,c)!==row?'':`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label>`;
+/* Pick the default here too: one picker for "any", and one for each option that is picked (or already has a default) */
+const cmtDefSel=(it,row)=>{const C=it.comments.map(cm),keys=['',...mgKeys(it)].filter(k=>row===undefined||k.split('|')[0]===row).filter(k=>C.some(c=>cSlot(it,c)===k)&&(slotAll(k)||mgOn(it,k)||C.some(c=>c.def&&cSlot(it,c)===k)));
+  if(!keys.length)return '<div class="muted" style="font-size:13px;margin-top:6px">&#9733; Tap an option above to choose its default comment.</div>';
+  return keys.map(k=>`<label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px"><span>${defHead(it,k)}</span><select data-defc="${it.id}" data-defs="${esc(k)}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(k?mgName(it,k):it.name)}"><option value="">None</option>${C.map((c,ci)=>cSlot(it,c)!==k?'':`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label>`).join('')};
 /* Quick + between a Comments button and its search box (Jacob 2026-12-22): type your own comment without scrolling to "+ Add comment".
    row = the item row the comment goes under ('' = none), so it prints with that row. */
 const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="addcmt" data-item="${it.id}" data-row="${esc(row)}" title="Type your own comment" aria-label="Type your own comment: ${esc(label)}">+</button>`;
 /* Typed comments (not in the item's list) count on the button of the row they were typed under */
 const typedN=(it,row)=>{const L=(it.comments||[]).map(cm);return (it.picked||[]).filter(p=>!L.some(c=>c.t===p.text||c.t===p.src)&&(row===undefined||cRow(it,p)===row)).length};
 function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
-  const pk=it.comments.map(cm).filter(c=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t)).length+typedN(it);
+  const pk=it.comments.map(cm).filter(c=>pkOn(it,c)).length+typedN(it);
   return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>
       ${cmtDefSel(it)}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
 function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
-  const isOn=c=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);
+  const isOn=c=>pkOn(it,c);
   const box=(det,row,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
     return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${last}</details>`};
-  const blocks=[];
+  const blocks=[],mgOn1=([c])=>+(slotAll(c.mg)||mgOn(it,c.mg));
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
-    const D=L.filter(([c])=>c.def),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
+    const D=L.filter(([c])=>c.def).sort((x,y)=>mgOn1(y)-mgOn1(x)||rk.indexOf(x[0].mg)-rk.indexOf(y[0].mg)),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
     const opt=rk.filter(k=>by.has(k)&&!k.endsWith('|*')),on=opt.filter(k=>mgOn(it,k)),off=opt.filter(k=>!mgOn(it,k)),any=by.get(R.id+'|*')||[];
     const grp=k=>`<div class="cgh">${esc(mgVal0(k))}</div>`+by.get(k).map(chip).join(''),rn=(R.n||'type').toLowerCase();
-    let body=(D.length&&byOpt?'<div class="cgh">&#9733; Default</div>':'')+D.map(chip).join('')+on.map(grp).join('');if(any.length)body+=(on.length||(D.length&&byOpt)?`<div class="cgh gen">Any ${esc(rn)}</div>`:'')+any.map(chip).join('');
+    let body=D.map((x,k)=>(byOpt&&(!k||D[k-1][0].mg!==x[0].mg)?`<div class="cgh">${defHead(it,x[0].mg)}</div>`:'')+chip(x)).join('')+on.map(grp).join('');if(any.length)body+=(on.length||(D.length&&byOpt)?`<div class="cgh gen">Any ${esc(rn)}</div>`:'')+any.map(chip).join('');
     if(off.length)body+=`<details class="cgoff"${on.length||any.length?'':' open'}><summary>${on.length||any.length?'Show the other '+esc(rn)+' choices':'By '+esc(rn)}</summary>${off.map(grp).join('')}</details>`;
     blocks.push({id:R.id,R,L,body,label:R.n?R.n+' comments':'Comments'})}
   const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
   const lastIx=blocks.map(b=>!!b.L).lastIndexOf(true);
-  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body,cmtDefSel(it,b.id,b.id?b.R.n:'')):'';
+  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body,cmtDefSel(it,b.id)):'';
     if(b.id==='m')out.m=h;else if(b.id)out.rows+=((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h;else out.gen=h});
   return out}
 function mrowChips(it){return mrowsOf(it).filter(r=>(r.opts||[]).length).map(r=>mrowLine(it,r)).join('')}
@@ -3274,7 +3297,7 @@ const TPLKEYS=[
     ['☆','Default: already picked on new reports, and always first in its row.'],
     ['☰ Lead-in','Same as ending the comment with a colon.'],
     ['↳ Follow-ons','Choose the comments that appear under a lead-in.'],
-    ['Under:','Puts the comment under one material or row.'],
+    ['Under:','Puts the comment under one option or row. A ★ default under one option prints only when that option is picked; under "Any type" it always prints.'],
     ['Aa','Color, highlight, bold and underline.'],
     ['Label buttons','Give the comment that label and its look.'],
     ['🔗 All sections','The comment is shared with other sections. A change here changes them all; tap it to keep a change in this section only.'],
@@ -5315,9 +5338,9 @@ async function cmtMove(k){const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,src=
   if(!same&&!r.copy&&r.sel.some(k2=>{const c=cm(src.comments[k2]);return c.sc&&(dst.comments||[]).some(x=>x&&x.sc===c.sc)})){toast('These two sections share this comment, so it is already there');return}
   src.comments=src.comments.map(cm);dst.comments=(dst.comments||[]).map(cm);
   let moving=r.sel.map(k2=>({...src.comments[k2]}));
-  /* File it under the row picked. A row keeps its own default comment, so a moved default only stays one where there is none yet. */
-  const row=(r.mg||'').split('|')[0],taken=dst.comments.some((y,k2)=>y.def&&!(same&&r.sel.includes(k2))&&cRow(dst,y)===row);
-  moving=moving.map(c=>{const x={...c},was=same?cRow(src,c):null;if(r.mg)x.mg=r.mg;else delete x.mg;if(was!==row&&taken)delete x.def;return x});
+  /* File it under the row picked. Each option keeps its own default comment, so a moved default only stays one where there is none yet. */
+  const row=(r.mg||'').split('|')[0],taken=dst.comments.some((y,k2)=>y.def&&!(same&&r.sel.includes(k2))&&cSlot(dst,y)===(r.mg||''));
+  moving=moving.map(c=>{const x={...c},was=same?cSlot(src,c):null;if(r.mg)x.mg=r.mg;else delete x.mg;if(was!==(r.mg||'')&&taken)delete x.def;return x});
   if(r.mg)OPEN.add('tcr_'+dst.id+'_'+row);
   if(r.copy)moving=moving.map(c=>{const x={...c,uses:0};delete x.def;return x});
   /* A shared comment moved out of its list leaves this room only; the linked rooms keep theirs */
@@ -6905,12 +6928,12 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}
   if(d.libfill!==undefined&&t.value&&S.lib){const tp=await DB.get('templates',t.value);let n=0;for(const sc of tp.sections)for(const it of sc.items)if((it.comments||[]).length)n+=libAdd(S.lib,`${sc.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(S.lib);await rerender();toast(`${n} comment${n===1?'':'s'} added to the library from ${tp.name}`);return}
-  if(d.defc!==undefined&&S.insp){const it=findItem(d.defc);if(!it)return;const L=(it.comments||[]).map(cm),pick=t.value===''?null:L[+t.value],row=d.defr;
+  if(d.defc!==undefined&&S.insp){const it=findItem(d.defc);if(!it)return;const L=(it.comments||[]).map(cm),pick=t.value===''?null:L[+t.value],slot=d.defs||'';
     const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
-    for(const c of L)if(c.def&&c!==pick&&(row===undefined||cRow(it,c)===row))await libApply(it,c.t,x=>{delete x.def});if(pick)await libApply(it,pick.t,x=>{x.def=true;if(ds)Object.assign(x,ds)});
-    if(pick){const r=cRow(it,pick);if(!(it.picked||[]).some(p=>!p.auto&&(row===undefined||cRow(it,p)===r))){const txt=fillRoom(pick.t,secOfItem(it));it.picked=(it.picked||[]).filter(p=>!(p.auto&&(row===undefined||cRow(it,p)===r)));it.picked.push({id:uid(),text:txt,...(txt!==pick.t?{src:pick.t}:{}),...sty(ds?{...pick,...ds}:pick),...(pick.mg?{mg:pick.mg}:{}),auto:true})}}
+    for(const c of L)if(c.def&&c!==pick&&cSlot(it,c)===slot)await libApply(it,c.t,x=>{delete x.def},false,c.mg||'');if(pick)await libApply(it,pick.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,pick.mg||'');
+    if(pick&&(slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,pick))){it.picked=(it.picked||[]).filter(p=>!(p.auto&&cSlot(it,p)===slot));if(!it.picked.some(p=>(p.text===pick.t||p.src===pick.t)&&cRow(it,p)===cRow(it,pick)))it.picked.push(autoPk(ds?{...pick,...ds}:pick,secOfItem(it)))}
 await saveInsp();await rerender();
-    toast(pick?(tp&&tp.locked?'Default set for this report. The template is a locked master, so it was not changed.':'Default comment set. New reports start with it selected.'):'No default comment for this item');return}
+    toast(pick?(tp&&tp.locked?'Default set for this report. The template is a locked master, so it was not changed.':slotAll(slot)?'Default comment set. New reports start with it selected.':`Default comment set for ${mgVal0(slot)}. New reports pick it when ${mgVal0(slot)} is picked.`):slotAll(slot)?'No default comment here':`No default comment for ${mgVal0(slot)}`);return}
   if(d.dauto!==undefined){const x=OFF.discounts[+d.dauto];if(x){if(t.checked)x.auto='return';else delete x.auto;await saveOff()}return}
   if(d.smods!==undefined){const x=OFF.services[+d.smods];if(x){if(t.checked)delete x.mods;else x.mods=false;await saveOff()}return}
   if(d.myinsp!==undefined||d.mestaff!==undefined){const ok=await becomePerson(d.myinsp??d.mestaff);if(ok)toast('This device is now '+WHO());await rerender();return}
@@ -7373,9 +7396,10 @@ const showUses=()=>localGet('showuses')!=='0';
 function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used')a.sort((x,y)=>(y[0].uses||0)-(x[0].uses||0)||x[1]-y[1]);return defFirst(a)}
 /* Apply fn to the matching comment in this item's list, the inspection's template copy and the saved template.
    add=true creates it where missing. */
-async function libApply(it,text,fn,add=false){
+/* mg = where the comment is filed: tells apart two comments with the same words under different options (a linked room has other row ids, so the option name counts then) */
+async function libApply(it,text,fn,add=false,mg){
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
-  const touch=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);let c=list.find(x=>x.t===text);if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c)fn(c);return !!c};
+  const touch=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const tw=list.filter(x=>x.t===text);let c=mg!==undefined&&tw.length>1?tw.find(x=>(x.mg||'')===mg)||tw.find(x=>x.mg&&mg&&mgVal0(x.mg)===mgVal0(mg)):tw[0];if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c)fn(c);return !!c};
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));return ti?[[secs,ti]]:[]};
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[[S.insp.sections,it],...inSecs(S.insp.library),...inT];
   /* A list shared by several rooms (11b): the change goes to the linked rooms, and this room's name is saved as {room} */
@@ -7782,7 +7806,7 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&
 /* Tap the buttons: manufacturer/size/fuel material buttons, the age comment, and data plate lines for serial and model */
 async function plateApply(it,r){if(!r)return;
   if(r.addph){const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});it.photos.push(id)}
-  it.mat=it.mat||[];const newOpts=[],newRows=[];
+  it.mat=it.mat||[];const newOpts=[],newRows=[],was=optSnap(it);
   for(const s of r.steps){
     if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
     else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text)&&!ages.has(p.src));if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
@@ -7791,6 +7815,7 @@ async function plateApply(it,r){if(!r)return;
     else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
       it.msel={...(it.msel||{}),[s.rid]:[s.opt]}}
     if(s.k==='fuel'&&s.how==='btn'){const T=new Set(Object.values(PLATE_TYPES).flat().map(pNorm));it.mat=it.mat.filter(x=>x===s.opt||!T.has(pNorm(x)))}}
+  optSync(it,was);
   /* A new Type row goes into the template too */
   if(newRows.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(!ti)return false;for(const s of newRows){ti.mrows=mrowsOf(ti).slice();let row=ti.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};ti.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])]}return true};
     add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections))await DB.put('templates',t)}
@@ -8126,8 +8151,8 @@ function shPut(it,p,c,keys){const mg=shMg(it,p,c.mg);let q=p.comments.find(x=>x.
     p.comments.splice(k<0?p.comments.length:k,0,q);keys=null}
   for(const k of keys||new Set([...Object.keys(c),...Object.keys(q)])){if(SHKEEP.has(k))continue;if(c[k]===undefined)delete q[k];else q[k]=shClone(c[k])}
   if((!keys||keys.includes('mg'))&&mg!==null){if(mg)q.mg=mg;else delete q.mg}
-  /* one star per row */
-  if(q.def&&(!keys||keys.includes('def'))){const r=cRow(p,q);for(const x of p.comments)if(x!==q&&x.def&&cRow(p,x)===r)delete x.def}
+  /* one star per option */
+  if(q.def&&(!keys||keys.includes('def'))){const r=cSlot(p,q);for(const x of p.comments)if(x!==q&&x.def&&cSlot(p,x)===r)delete x.def}
   return true}
 /* Rows, choices and row names that changed in `it` go to the linked items too, so a comment's row is there for it */
 function shPushRows(it,sn,peers){const has=new Map(sn.rows.map(r=>[r.id,r])),add=(a,b)=>b.filter(v=>!a.includes(v));
@@ -8267,13 +8292,13 @@ function shJoin(it,s,p,s2,A,B,mode,fresh,whole){const by=new Map(),had=B.some(c=
   for(const c of A){if(!c.sc||p.comments.some(x=>x.sc===c.sc))continue;const L=by.get(shNorm(c.t,s)),q=L&&L.shift();
     if(q){q.sc=c.sc;delete q.own;delete q.osc;const star=q.def,mg=q.mg;shPut(it,p,c,Object.keys({...c,...q}).filter(k=>k!=='def'&&k!=='mg'));if(star)q.def=star;if(mg)q.mg=mg;
       /* sharing the whole item: a comment that sat in General goes to the row it has here */
-      if(whole&&mode!=='match'&&(mode==='exact'||!cRow(p,q))){const m=shMg(it,p,c.mg);if(m){q.mg=m;if(q.def&&p.comments.some(x=>x!==q&&x.def&&cRow(p,x)===cRow(p,q)))delete q.def}else if(mode==='exact')delete q.mg}}}
+      if(whole&&mode!=='match'&&(mode==='exact'||!cRow(p,q))){const m=shMg(it,p,c.mg);if(m){q.mg=m;if(q.def&&p.comments.some(x=>x!==q&&x.def&&cSlot(p,x)===cSlot(p,q)))delete q.def}else if(mode==='exact')delete q.mg}}}
   if(mode==='exact'&&!fresh)p.comments=p.comments.filter(c=>!B.includes(c)||c.sc||!c.t.trim());
   if(!fresh)for(const c of B)if(!c.sc&&c.t.trim())c.own=1;
   const all=mode!=='match'||fresh||!had;
   /* Added comments don't bring their star (unless the row is new or left without one), so linking doesn't change what is pre-picked on a report */
   for(const c of A)if(c.sc&&!p.comments.some(x=>x.sc===c.sc)){if(all){p.scx=(p.scx||[]).filter(k=>k!==c.sc);if(!p.scx.length)delete p.scx;shPut(it,p,fresh?c:{...c,def:undefined},null)}else p.scx=[...new Set([...(p.scx||[]),c.sc])]}
-  if(mode==='exact')for(const c of A)if(c.def&&c.sc){const q=p.comments.find(x=>x.sc===c.sc),row=q&&cRow(p,q);if(q&&!p.comments.some(x=>x.def&&cRow(p,x)===row))q.def=true}}
+  if(mode==='exact')for(const c of A)if(c.def&&c.sc){const q=p.comments.find(x=>x.sc===c.sc),row=q&&cSlot(p,q);if(q&&!p.comments.some(x=>x.def&&cSlot(p,x)===row))q.def=true}}
 /* Link items to `it`. Comments they already have in common become one shared comment; what only one room has stays there
    (mode 'match'), or this item's go to the others too ('add'), or the others also lose what this item doesn't have ('exact'). An empty list gets everything. */
 function shLink(secs,s,it,picks,fix=[],mode='match'){it.comments=(it.comments||[]).map(cm);for(const k of fix){const c=it.comments[k];if(c)c.t=shToRoom(c.t,s)}
@@ -10099,24 +10124,24 @@ $app.addEventListener('click',async e=>{
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();await rerender();break}
   case 'delphoto':{if(!(await ask('Remove this photo?','Remove')))return;const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);hpUnlink(b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;S.insp.sections[S.sec].items.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});await saveInsp();render();break}
-  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v;it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
-  case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v;it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];await saveInsp();
+  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
+  case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);await saveInsp();
     if((it.comments||[]).some(c=>c.mg)){await rerender();break}const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
   case 'plrowdel':{const it=findItem(b.dataset.item),rid=b.dataset.r;if(!it)break;it.mrows=mrowsOf(it).filter(x=>x.id!==rid);if(it.msel)delete it.msel[rid];await saveInsp();const y=scrollY;await render();scrollTo(0,y);break}
-  case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;
-    if(!(row.opts||[]).includes(v))row.opts=[...(row.opts||[]),v];it.msel=it.msel||{};it.msel[rid]=[...new Set([...(it.msel[rid]||[]),v])];
+  case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;const was=optSnap(it);
+    if(!(row.opts||[]).includes(v))row.opts=[...(row.opts||[]),v];it.msel=it.msel||{};it.msel[rid]=[...new Set([...(it.msel[rid]||[]),v])];optSync(it,was);
     const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const tr=ti&&mrowsOf(ti).find(x=>x.id===rid);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
     inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t);
     await saveInsp();await rerender();toast(`"${v}" added`);break}
   case 'matedit':{const prev=S.matEdit;S.matEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('mt_'+id))document.getElementById('mt_'+id).innerHTML=matChips(findItem(id));break}
-  case 'matdel':{const it=findItem(b.dataset.item),v=b.dataset.v;await matApply(it,l=>l.filter(x=>x!==v));it.mat=(it.mat||[]).filter(x=>x!==v);await saveInsp();document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
+  case 'matdel':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);await matApply(it,l=>l.filter(x=>x!==v));it.mat=(it.mat||[]).filter(x=>x!==v);optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
   case 'matadd':{const it=findItem(b.dataset.item);const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><label class="f">New material / type for ${esc(itemBase(it))}<input type="text" id="newmat" placeholder="e.g. Fiber cement"></label>
      <div class="muted">Saved to your template, so it shows on every future inspection.</div>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add</button></div></form>`;
     document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=ip.value.trim();o.remove();if(!v)return;
-      await matApply(it,l=>l.includes(v)?l:[...l,v]);it.mat=[...new Set([...(it.mat||[]),v])];await saveInsp();document.getElementById('mt_'+it.id).innerHTML=matChips(it);toast(`"${v}" added`)};break}
+      const was=optSnap(it);await matApply(it,l=>l.includes(v)?l:[...l,v]);it.mat=[...new Set([...(it.mat||[]),v])];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg))await rerender();else document.getElementById('mt_'+it.id).innerHTML=matChips(it);toast(`"${v}" added`)};break}
   case 'loc':{const it=findItem(b.dataset.item),v=b.dataset.v;it.loc=it.loc||[];it.loc=it.loc.includes(v)?it.loc.filter(x=>x!==v):[...it.loc,v];await saveInsp();document.getElementById('lc_'+it.id).innerHTML=locChips(it);break}
   case 'locedit':{const prev=S.locEdit;S.locEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('lc_'+id))document.getElementById('lc_'+id).innerHTML=locChips(findItem(id));break}
   case 'locdel':{const it=findItem(b.dataset.item),v=b.dataset.v;await locApply(it,l=>l.filter(x=>x!==v));it.loc=(it.loc||[]).filter(x=>x!==v);await saveInsp();document.getElementById('lc_'+it.id).innerHTML=locChips(it);break}
@@ -10158,10 +10183,10 @@ $app.addEventListener('click',async e=>{
       for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;renameSec(s,n);await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
-    const ix=it.picked.findIndex(p=>p.text===c.t||p.src===c.t);
+    const ix=it.picked.findIndex(p=>pkIs(it,p,c));
     const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
     let txt=c.t;if(ix<0&&(hasChoice(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it));if(txt===null)break}
-    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1,false,c.mg||'')}
     await saveInsp();await rerender();break}
   case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
     if(b.dataset.a==='pksep'){const L=it.picked.find(x=>x.id===p.under);delete p.under;it.picked=it.picked.filter(x=>x!==p);const last=L?Math.max(...it.picked.map((x,k)=>x===L||x.under===L.id?k:-1)):-1;it.picked.splice(last+1,0,p);toast('Now its own comment')}
@@ -10259,10 +10284,11 @@ $app.addEventListener('click',async e=>{
   case 'tclead':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;L[ci]=cm(L[ci]);const c=L[ci];
     if(/:\s*$/.test(c.t)){toast('This one ends with a colon, so it is always a lead-in. Remove the colon to turn it off.');break}
     if(c.lead)delete c.lead;else c.lead=true;if(!tcRedraw(si,ii,S.tpl.sections[si].items[ii],ci))await tiPatch(si+':'+ii);toast(c.lead?'Lead-in on: comments picked after it go under it as a list. Tap Save template to keep it.':'Lead-in off. Tap Save template to keep it.');break}
-  case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number),TI=S.tpl.sections[si].items[ii];const L=TI.comments;const was=!!cm(L[ci]).def,row=cRow(TI,cm(L[ci])),same=x=>cRow(TI,cm(x))===row;L.forEach((x,k)=>{L[k]=cm(x);if(same(L[k]))delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}{/* The ★ comment moves to the top of its row (or back): follow it there */await tiPatch(si+':'+ii);const nb=tcBox(TI,ci);if(nb)nb.scrollIntoView({block:'center'})}toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. It shows first in its row. Tap Save template to keep it.');break}
+  case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number),TI=S.tpl.sections[si].items[ii];const L=TI.comments;const was=!!cm(L[ci]).def,row=cSlot(TI,cm(L[ci])),same=x=>cSlot(TI,cm(x))===row;L.forEach((x,k)=>{L[k]=cm(x);if(same(L[k]))delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}{/* The ★ comment moves to the top of its row (or back): follow it there */await tiPatch(si+':'+ii);const nb=tcBox(TI,ci);if(nb)nb.scrollIntoView({block:'center'})}const on=slotAll(row)?'':mgVal0(row);toast((was?`No default comment${on?' for '+on:''}.`:on?`Default comment set for ${on}. It prints only when ${on} is picked.`:'Default comment set. It shows first in its row.')+' Tap Save template to keep it.');break}
   case 'cgpick':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],rid=b.dataset.r,R=rid==='m'?null:mrowsOf(it).find(x=>x.id===rid);
     const rn=R?(R.name||'this row'):matLbl(it),r=await cgPickDlg(it,rid,rn);if(!r)break;it.comments=it.comments.map(cm);
     for(const k of r.add)it.comments[k]={...it.comments[k],mg:rid+'|*'};for(const k of r.drop){const c={...it.comments[k]};delete c.mg;it.comments[k]=c}
+    {const mv=[...r.add,...r.drop],seen=new Set(it.comments.filter((c,k)=>c.def&&!mv.includes(k)).map(c=>cSlot(it,c)));for(const k of mv){const c=it.comments[k];if(!c.def)continue;const s=cSlot(it,c);if(seen.has(s))delete c.def;seen.add(s)}}
     if(b.dataset.det)OPEN.add(b.dataset.det);await tiPatch(si+':'+ii);if(r.add.length||r.drop.length)toast(`${r.add.length?r.add.length+' moved to '+rn:''}${r.add.length&&r.drop.length?', ':''}${r.drop.length?r.drop.length+' moved to Other comments':''}`);break}
   case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',...(S.lastCSt||{}),uses:0,...(b.dataset.mg?{mg:b.dataset.mg}:{})});if(b.dataset.det)OPEN.add(b.dataset.det);if(!tcAddFast(si,ii,it))await tiPatch(si+':'+ii);
     const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);if(el){el.scrollIntoView({block:'center'});el.focus()}break}
@@ -10542,7 +10568,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.tmatn){const [si,ii]=d.tmatn.split(':').map(Number),ti=S.tpl.sections[si].items[ii];if(t.value.trim())ti.matName=t.value;else delete ti.matName}
   else if(d.tmrn){const [si,ii,ri]=d.tmrn.split(':').map(Number);S.tpl.sections[si].items[ii].mrows[ri].name=t.value}
   else if(d.tmro){const [si,ii,ri]=d.tmro.split(':').map(Number);S.tpl.sections[si].items[ii].mrows[ri].opts=t.value.split(',').map(x=>x.trim()).filter(Boolean)}
-  else if(d.tcmg){const [si,ii,ci]=d.tcmg.split(':').map(Number),L=S.tpl.sections[si].items[ii].comments;L[ci]=cm(L[ci]);if(t.value)L[ci].mg=t.value;else delete L[ci].mg;tiPatch(si+':'+ii)}
+  else if(d.tcmg){const [si,ii,ci]=d.tcmg.split(':').map(Number),L=S.tpl.sections[si].items[ii].comments;L[ci]=cm(L[ci]);if(t.value)L[ci].mg=t.value;else delete L[ci].mg;{const TI=S.tpl.sections[si].items[ii],s=cSlot(TI,L[ci]);if(L[ci].def&&L.some((x,k)=>k!==ci&&cm(x).def&&cSlot(TI,cm(x))===s)){delete L[ci].def;toast('There is already a ★ default there, so this one is no longer a default.')}}tiPatch(si+':'+ii)}
   else if(d.tc){const [si,ii,ci]=d.tc.split(':').map(Number);S.tpl.sections[si].items[ii].comments[ci].t=t.value}
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
@@ -10632,7 +10658,7 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
   const pid=blob?'tmpex-'+uid():null;if(pid)await DB.put('photos',{id:pid,blob,ref:true},true);
   const R=['S','M','D'];let n=0;
   const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments.find(k=>k.def)||it.comments.find(k=>k.label)||it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating='';const own=c&&(c.label||c.color||c.hl);if(!((it.picked||[]).length>1))it.picked=c?[{id:uid(),text:fillRoom(c.t,x).replace(FILL_RE,(m,g)=>g.split('|')[0]),...sty(c),...(c.label?{label:c.label}:{}),...(own?{}:{color:{S:'green',M:'orange',D:'red'}[r]}),...(c.mg?{mg:c.mg}:{}),...(c.def?{auto:true}:{})}]:[];
-    if((it.mats||MATS[it.name]||[]).length)it.mat=[(it.mats||MATS[it.name])[0]];if(r==='D'&&pid&&!ph){it.photos=[pid];ph=true}});return x});
+    if((it.mats||MATS[it.name]||[]).length){const was=optSnap(it);it.mat=[(it.mats||MATS[it.name])[0]];optSync(it,was)}if(r==='D'&&pid&&!ph){it.photos=[pid];ph=true}});return x});
   const insp={id:'exr-'+uid(),example:true,_tpl:t,templateName:t.name,library:t.sections,cover:pid,
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
     sections,createdAt:Date.now(),updatedAt:Date.now()};
