@@ -439,7 +439,7 @@ $app.addEventListener('click',async e=>{
     S.insp={id:uid(),dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),
       library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{})};
     await saveInsp();S.stack=[{view:'home',sec:0}];S.view='insp';render();break}
-  case 'open':S.insp=await DB.get('inspections',b.dataset.id);if(S.insp.jobId&&!(S.insp.agreement&&S.insp.agreement.signedAt)){const jj=await DB.get('jobs',S.insp.jobId);if(jj){await linkAgree(jj);S.insp=await DB.get('inspections',S.insp.id)}}go('insp');break;
+  case 'open':S.foldFor=null;S.insp=await DB.get('inspections',b.dataset.id);if(S.insp.jobId&&!(S.insp.agreement&&S.insp.agreement.signedAt)){const jj=await DB.get('jobs',S.insp.jobId);if(jj){await linkAgree(jj);S.insp=await DB.get('inspections',S.insp.id)}}go('insp');break;
   case 'cfopen':await saveInsp();S.insp=await DB.get('inspections',b.dataset.id);S.stack.pop();go('insp');break;
   case 'cfkeep':{const i=S.insp,orig=i.conflictOf||i.id;const all=await DB.all('inspections'),drop=all.filter(x=>x.id!==i.id&&(x.id===orig||x.conflictOf===orig));
     if(!(await ask(`Keep this version and delete the other${drop.length>1?' '+drop.length:''}? Photos only in the other version are deleted.`,'Keep this one',false)))break;
@@ -466,7 +466,7 @@ $app.addEventListener('click',async e=>{
     for(const i of await DB.all('inspections')){if(i.example||(i.updatedAt||0)>cut)continue;if(await ARCH.why(i)){skip++;continue}await ARCH.put(i);n++}
     toast(n?`Removed ${n} inspection${n===1?'':'s'} older than ${d} days. They are still in Google Drive.`:`Nothing older than ${d} days to remove${skip?` (${skip} not sent to Google yet)`:''}.`);await rerender();break}
   case 'sec':S.sec=+b.dataset.ix;go('sec');break;
-  case 'mfgo':{S.sec=+b.dataset.ix;go('sec');const id=b.dataset.item;if(id)setTimeout(()=>{const el=document.getElementById('it_'+id);if(el){scrollTo(0,el.getBoundingClientRect().top+scrollY-(document.querySelector('.top')?.offsetHeight||56)-12);el.style.outline='3px solid var(--warn)';setTimeout(()=>el.style.outline='',2500)}},250);break}
+  case 'mfgo':{S.sec=+b.dataset.ix;go('sec');const id=b.dataset.item;if(id)setTimeout(()=>{const el=document.getElementById('it_'+id);if(el){itFold(findItem(id),false);scrollTo(0,el.getBoundingClientRect().top+scrollY-(document.querySelector('.top')?.offsetHeight||56)-12);el.style.outline='3px solid var(--warn)';setTimeout(()=>el.style.outline='',2500)}},250);break}
   case 'mfok':S.insp.mergeFlags=(S.insp.mergeFlags||[]).filter(f=>f.i!==b.dataset.item);if(!S.insp.mergeFlags.length)delete S.insp.mergeFlags;await saveInsp();await rerender();break;
   case 'mfdone':delete S.insp.mergeFlags;await saveInsp();await rerender();toast('Marked as checked');break;
   case 'info':go('info');break;
@@ -477,7 +477,7 @@ $app.addEventListener('click',async e=>{
     for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
     if(S.view==='info')saveInspSoon();const el=document.getElementById('clsugg');if(el)el.innerHTML='';toast('Filled in '+x.name);break}
   case 'mic':{if(!SRec){toast('Voice typing is not available in this browser');break}const id=b.dataset.t;if(VOICE.t===id&&VOICE.rec){VOICE.stop();break}VOICE.start(id);break}
-  case 'nextun':OPEN.delete(xtKey(findItem(b.dataset.item)));await saveInsp();await rerender();await nextUnrated(b.dataset.item);break;
+  case 'nextun':OPEN.delete(xtKey(findItem(b.dataset.item)));for(const k of foldKeys(findItem(b.dataset.item)))OPEN.delete(k);await saveInsp();await rerender();await nextUnrated(b.dataset.item);break;
   case 'prevadd':{const it=findItem(b.dataset.item),p=(it.prev||[])[+b.dataset.pi];if(!p)break;it.picked=it.picked||[];const ix=it.picked.findIndex(x=>x.text===p.text);
     if(ix>=0)it.picked.splice(ix,1);else{const c=(it.comments||[]).map(cm).find(c=>c.t===p.text);it.picked.push({id:uid(),text:p.text,...(p.st||(c?sty(c):{color:'',hl:''}))})}
     await saveInsp();await rerender();break}
@@ -497,7 +497,7 @@ $app.addEventListener('click',async e=>{
   case 'secdone':await saveInsp();back();scrollTo(0,0);break;
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();await rerender();break}
   case 'delphoto':{if(!(await ask('Remove this photo?','Remove')))return;const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);hpUnlink(b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
-  case 'additem':{const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;S.insp.sections[S.sec].items.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});await saveInsp();render();break}
+  case 'additem':{const L=S.insp.sections[S.sec].items;const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;L.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});itFold(L[L.length-1],false);await saveInsp();render();break}
   case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
   case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);await saveInsp();
     if((it.comments||[]).some(c=>c.mg)){await rerender();break}const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
@@ -516,11 +516,11 @@ $app.addEventListener('click',async e=>{
     document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=ip.value.trim();o.remove();if(!v)return;
       const was=optSnap(it);await matApply(it,l=>l.includes(v)?l:[...l,v]);it.mat=[...new Set([...(it.mat||[]),v])];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg))await rerender();else document.getElementById('mt_'+it.id).innerHTML=matChips(it);toast(`"${v}" added`)};break}
-  case 'loc':{const it=findItem(b.dataset.item),v=b.dataset.v;it.loc=it.loc||[];it.loc=it.loc.includes(v)?it.loc.filter(x=>x!==v):[...it.loc,v];await saveInsp();document.getElementById('lc_'+it.id).innerHTML=locChips(it);break}
-  case 'locedit':{const prev=S.locEdit;S.locEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('lc_'+id))document.getElementById('lc_'+id).innerHTML=locChips(findItem(id));break}
-  case 'locdel':{const it=findItem(b.dataset.item),v=b.dataset.v;await locApply(it,l=>l.filter(x=>x!==v));it.loc=(it.loc||[]).filter(x=>x!==v);await saveInsp();document.getElementById('lc_'+it.id).innerHTML=locChips(it);break}
+  case 'loc':{const it=findItem(b.dataset.item),v=b.dataset.v;it.loc=it.loc||[];it.loc=it.loc.includes(v)?it.loc.filter(x=>x!==v):[...it.loc,v];await saveInsp();locPaint(it);break}
+  case 'locedit':{const prev=S.locEdit;S.locEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('lc_'+id))locPaint(findItem(id));break}
+  case 'locdel':{const it=findItem(b.dataset.item),v=b.dataset.v;await locApply(it,l=>l.filter(x=>x!==v));it.loc=(it.loc||[]).filter(x=>x!==v);await saveInsp();locPaint(it);break}
   case 'locadd':{const it=findItem(b.dataset.item);const v=((await promptText(`New location tag for ${itemBase(it)}`,'e.g. Northeast corner','Saved to your template for this item, so it shows on every future inspection.'))||'').trim();if(!v)break;
-    await locApply(it,l=>l.includes(v)?l:[...l,v]);it.loc=[...new Set([...(it.loc||[]),v])];await saveInsp();document.getElementById('lc_'+it.id).innerHTML=locChips(it);toast(`"${v}" added`);break}
+    await locApply(it,l=>l.includes(v)?l:[...l,v]);it.loc=[...new Set([...(it.loc||[]),v])];await saveInsp();locPaint(it);toast(`"${v}" added`);break}
   case 'secedit':S.secEdit=!S.secEdit;render();break;
   case 'secup':{const x=S.insp.sections,k=+b.dataset.ix;if(k>0){[x[k-1],x[k]]=[x[k],x[k-1]];await saveInsp();await rerender()}break}
   case 'seccopy':{const k=+b.dataset.ix,s=S.insp.sections[k];if(!s)break;const ix=addCopy(baseName(s),s.unit);await saveInsp();await rerender();toast(`Added ${S.insp.sections[ix].name}`);break}
@@ -530,7 +530,7 @@ $app.addEventListener('click',async e=>{
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){same[0].name=base+' 1';same[0].base=base}
     let n=same.length+1;while(s.items.some(x=>x.name===`${base} ${n}`))n++;
-    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base};
+    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base};itFold(ni,false);
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
   case 'delitem':{if(!(await ask(`Remove "${findItem(b.dataset.item).name}" and its rating, comments and photos from this inspection?`,'Remove')))return;const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
@@ -856,6 +856,13 @@ $app.addEventListener('click',async e=>{
     if(S.pkOpen)delete S.pkOpen[p.id];await saveInsp();await rerender();break}
   case 'xtog':{const k=xtKey(findItem(b.dataset.item));if(OPEN.has(k))OPEN.delete(k);else OPEN.add(k);await rerender();$app.querySelector(`.xtbtn[data-item="${b.dataset.item}"]`)?.focus({preventScroll:true});break}
   case 'pklblx':{S.pkOpen=S.pkOpen||{};S.pkOpen[b.dataset.pk]=!S.pkOpen[b.dataset.pk];await rerender();break}
+  case 'ifold':{const it=findItem(b.dataset.item);itFold(it,!itShut(it));if(!itShut(it)&&CBOX.bars)CBOX.bars();break}
+  case 'ifoldall':{const sh=foldAnyOpen();for(const it of S.insp.sections[S.sec].items)itFold(it,sh);break}
+  case 'loctog':{const it=findItem(b.dataset.item),o=locOpen(it);if(S.locEdit===it.id)S.locEdit=null;OPEN.delete((o?'lo_':'lh_')+it.id);OPEN.add((o?'lh_':'lo_')+it.id);locPaint(it);document.getElementById('lcb_'+it.id)?.focus({preventScroll:true});break}
+  /* Edit template: how sections open in the report editor. data-si = one section, none = every section; data-k = one item */
+  case 'tfold':{const v=b.dataset.v==='1',L=b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections;for(const s of L){if(v)s.fold=1;else delete s.fold;if(b.dataset.si===undefined)for(const it of s.items)delete it.fold}await rerender();break}
+  case 'tlocshow':{const v=b.dataset.v==='1';for(const s of b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections){if(v)s.locShow=1;else delete s.locShow}await rerender();break}
+  case 'tifold':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.fold;else it.fold=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'edshut':edShutToggle(b.closest('.edsec'));break;
   case 'tplgo':tplGo(b.dataset.to);break;
   case 'edshutall':{const on=b.dataset.v==='1',set=new Set(on?S.tpl.sections.map(x=>x.id):[]);edShutSave(S.tpl,set);document.querySelectorAll('.edsec[data-sid]').forEach(box=>{box.classList.toggle('shut',on);const h=box.querySelector('.edsecno');h.setAttribute('aria-expanded',!on);h.querySelector('.edcar').innerHTML=on?'&#9656; Open':'&#9662; Minimize'});break}
