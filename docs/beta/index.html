@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 8:55 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 8:57 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -630,6 +630,10 @@ const isLead=p=>!!(p&&(p.lead||/:\s*$/.test(p.text||'')));
    On the inspection screen they stay hidden until the lead-in is picked, then show right under it, indented, ready to tap. */
 const cLead=c=>isLead({lead:c.lead,text:c.t});
 const folOf=(L,c)=>c.lid?(L||[]).map((x,k)=>[cm(x),k]).filter(([x])=>x.ul===c.lid&&x!==c):[];
+/* ★ default comments always come first in their row, whatever they are filed "Under:" (Jacob 2026-12-22). Only the order on screen changes, so a comment
+   goes back to its place when the ★ is turned off. A default lead-in brings its follow-ons along. L = [comment, index] pairs of one row. */
+const defFirst=L=>{const D=L.filter(([c])=>c.def);if(!D.length)return L;const top=new Set(D.flatMap(x=>[x,...(x[0].lid&&cLead(x[0])?L.filter(([y])=>!y.def&&y.ul===x[0].lid):[])]));return [...top,...L.filter(x=>!top.has(x))]};
+const defPinned=(it,c)=>!!(c.def||(folLead(it.comments,c)||{}).def);
 const folLead=(L,c)=>c.ul?(L||[]).map(cm).find(x=>x.lid===c.ul&&cLead(x)):null;
 const lastLead=it=>[...(it.picked||[])].reverse().find(isLead);
 const isSub=(it,p)=>!!(p.under&&(it.picked||[]).some(x=>x.id===p.under&&isLead(x)));
@@ -2152,7 +2156,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.827 test","t":1797990918887};
+const APP_BUILD={"v":"1.829 test","t":1797991058956};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2368,9 +2372,14 @@ document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest(
 function tcBoxHTML(si,ii,it,c,ci){const FL=folLead(it.comments,c);return `<div class="tcbox${FL?' isfol':''}">${FL?`<div class="tcfol">&#8627; Follow-on of: ${esc(FL.t.length>60?FL.t.slice(0,57)+'…':FL.t)}</div>`:''}<div class="tcbar"><button class="mini" data-a="tcdef" data-k="${si}:${ii}:${ci}" aria-label="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}" aria-pressed="${!!c.def}" title="Default comment: pre-selected on new reports" style="${c.def?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">${c.def?'&#9733;':'&#9734;'}</button>${mgKeys(it).length?`<select class="tcmg" data-tcmg="${si}:${ii}:${ci}" data-lz="1" aria-label="Show this comment under" title="Show this comment under a material / type">${tcmgOpts(it,c,true)}</select>`:''}<button class="mini" data-a="tclead" data-k="${si}:${ii}:${ci}" aria-pressed="${isLead({lead:c.lead,text:c.t})}" aria-label="Lead-in" title="${/:\s*$/.test(c.t)?'Lead-in (ends with a colon)':'Lead-in: comments picked after it go under it as a list'}" style="width:auto;padding:0 8px;font-size:13px;${isLead({lead:c.lead,text:c.t})?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}">&#9776; Lead-in</button>${cLead(c)?`<button class="mini" data-a="tcfol" data-k="${si}:${ii}:${ci}" title="Pick the comments that appear under this lead-in once it is picked" style="width:auto;padding:0 8px;font-size:13px">&#8627; Follow-ons (${folOf(it.comments,c).length})</button>`:''}${shChip(si,ii,it,c,ci)}<button type="button" class="mini tcinsb" data-a="tcins" aria-expanded="false" title="Add {room}, word choices or a list to this comment">{ } Insert</button><button class="mini" data-a="tcstyle" data-k="${si}:${ii}:${ci}" aria-label="Color and highlight" style="${styleCSS(c)};font-weight:700">Aa</button><button class="mini" data-a="tcup" data-k="${si}:${ii}:${ci}" aria-label="Move comment up">&#8593;</button><button class="mini" data-a="tcdel" data-k="${si}:${ii}:${ci}" aria-label="Delete comment">&times;</button><span class="tclbls" role="group" aria-label="Label">${labelsOf(S.tpl).map(l=>`<button type="button" class="lbl tclbl${c.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="tclbl" data-k="${si}:${ii}:${ci}" data-l="${esc(l.k)}" aria-pressed="${c.label===l.k}">${esc(l.name)}</button>`).join('')}</span></div>
         <textarea id="tc_${it.id}_${ci}" rows="${Math.max(2,Math.ceil(c.t.length/38))}" data-tc="${si}:${ii}:${ci}" style="${styleCSS(c)}">${esc(c.t)}</textarea>${shHint(si,ii,it,c,ci)}</div>`}
 /* Comments that belong to one material/type row, listed inside that row's box in Edit templates (Jacob 2026-12-11) */
-function tcRowCmts(si,ii,it,rid,rname){const keys=mgKeys(it).filter(k=>k.split('|')[0]===rid),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>c.mg&&keys.includes(c.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]);
+function tcRowList(it,rid){const keys=mgKeys(it).filter(k=>k.split('|')[0]===rid);
+  return defFirst((it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>c.mg&&keys.includes(c.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]))}
+/* The small heading a comment sits below in its row's box: Default, one option (Brick), or any */
+const tcHeadKey=(it,c)=>defPinned(it,c)?'def':c.mg;
+const tcHeadTxt=(k,rname)=>{if(k==='def')return '&#9733; Default';const v=mgVal0(k);return v==='*'?'Any '+esc(rname.toLowerCase()):esc(v)};
+function tcRowCmts(si,ii,it,rid,rname){const L=tcRowList(it,rid);
   const det='tcr_'+it.id+'_'+rid;let last=null;
-  return `<details class="cmts tcrow" data-det="${det}"${OPEN.has(det)?' open':''}><summary>&#128172; Comments for ${esc(rname)} (${L.length})</summary>${L.map(([c,ci])=>{let hd='';if(c.mg!==last){last=c.mg;const v=mgVal0(last);hd=`<div class="tcsub">${v==='*'?'Any '+esc(rname.toLowerCase()):esc(v)}</div>`}return hd+tcBoxHTML(si,ii,it,c,ci)}).join('')}
+  return `<details class="cmts tcrow" data-det="${det}"${OPEN.has(det)?' open':''}><summary>&#128172; Comments for ${esc(rname)} (${L.length})</summary>${L.map(([c,ci])=>{let hd='';const k=tcHeadKey(it,c);if(k!==last){last=k;hd=`<div class="tcsub">${tcHeadTxt(k,rname)}</div>`}return hd+tcBoxHTML(si,ii,it,c,ci)}).join('')}
     <div class="row" style="margin-top:6px;gap:6px"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}" data-mg="${esc(rid)}|*" data-det="${det}">+ Comment for ${esc(rname)}</button><button class="btn small grow" data-a="cgpick" data-k="${si}:${ii}" data-r="${esc(rid)}" data-det="${det}">&#9745; Pick comments for ${esc(rname)}</button></div></details>`}
 /* Pick which of an item's comments belong to one row (Jacob 2026-12-15): tick them in one list instead of changing "Under:" one at a time */
 function cgPickDlg(it,rid,rname){const keys=mgKeys(it),C=(it.comments||[]).map(cm),cur=c=>c.mg&&keys.includes(c.mg)?c.mg:'';
@@ -2400,8 +2409,8 @@ function cmtChipsHTML(it,chip){const all=orderComments(it.comments),keys=mgKeys(
    holding only that row's comments, and the rest go under "Other comments". */
 const cmtChip0=(it,fol)=>([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);return `<button class="chip ${on?'on':''}${fol?' fol':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`}
 const pkOn=(it,c)=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);
-const cmtChip=it=>([c,ci])=>{const ld=folLead(it.comments,c);if(ld&&!(pkOn(it,c)&&!pkOn(it,ld)))return '';
-  const f=cLead(c)&&pkOn(it,c)?folOf(it.comments,c):[];
+const cmtChip=it=>([c,ci])=>{const ld=folLead(it.comments,c);if(ld&&!c.def&&!(pkOn(it,c)&&!pkOn(it,ld)))return '';
+  const f=cLead(c)&&pkOn(it,c)?folOf(it.comments,c).filter(([x])=>!x.def):[];
   return cmtChip0(it)([c,ci])+(f.length?`<div class="folgrp" role="group" aria-label="Follow-on comments">${f.map(x=>cmtChip0(it,1)(x)).join('')}</div>`:'')};
 
 const cmtDefSel=(it,row,rname)=>`<label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default ${rname?esc(rname.toLowerCase())+' ':''}comment<select data-defc="${it.id}"${row!==undefined?` data-defr="${esc(row)}"`:''} style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(rname||it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>row!==undefined&&cRow(it,c)!==row?'':`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label>`;
@@ -2423,10 +2432,10 @@ function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=c
     return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${last}</details>`};
   const blocks=[];
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
-    const by=new Map();for(const x of L){if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
+    const D=L.filter(([c])=>c.def),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
     const opt=rk.filter(k=>by.has(k)&&!k.endsWith('|*')),on=opt.filter(k=>mgOn(it,k)),off=opt.filter(k=>!mgOn(it,k)),any=by.get(R.id+'|*')||[];
     const grp=k=>`<div class="cgh">${esc(mgVal0(k))}</div>`+by.get(k).map(chip).join(''),rn=(R.n||'type').toLowerCase();
-    let body=on.map(grp).join('');if(any.length)body+=(on.length?`<div class="cgh gen">Any ${esc(rn)}</div>`:'')+any.map(chip).join('');
+    let body=(D.length&&byOpt?'<div class="cgh">&#9733; Default</div>':'')+D.map(chip).join('')+on.map(grp).join('');if(any.length)body+=(on.length||(D.length&&byOpt)?`<div class="cgh gen">Any ${esc(rn)}</div>`:'')+any.map(chip).join('');
     if(off.length)body+=`<details class="cgoff"${on.length||any.length?'':' open'}><summary>${on.length||any.length?'Show the other '+esc(rn)+' choices':'By '+esc(rn)}</summary>${off.map(grp).join('')}</details>`;
     blocks.push({id:R.id,R,L,body,label:R.n?R.n+' comments':'Comments'})}
   const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
@@ -3192,16 +3201,16 @@ function tcReindex(si,ii,it,from,d){const w=$app.querySelector(`[data-tiw="${si}
 function tcDelFast(si,ii,it,ci){const box=tcBox(it,ci);if(!box||!S.tpl||S.view!=='tpl')return false;
   const prev=box.previousElementSibling,next=box.nextElementSibling;if(prev&&prev.classList.contains('tcsub')&&!(next&&next.classList.contains('tcbox')))prev.remove();
   tcCounts(si,ii,-1,box);box.remove();tcReindex(si,ii,it,ci+1,-1);tplPreviewSoon();return true}
-/* The comment just above (d=-1) or below (d=1) this one on screen: the nearest one under the same row, so the arrows never swap with another row's comment */
-function tcStep(it,ci,d){const keys=mgKeys(it),at=k=>{const m=cm(it.comments[k]).mg;return keys.includes(m)?m:''},g=at(ci);
+/* The comment just above (d=-1) or below (d=1) this one on screen: the nearest one under the same row, so the arrows never swap with another row's comment, or with the default that stays on top */
+function tcStep(it,ci,d){const keys=mgKeys(it),at=k=>{const c=cm(it.comments[k]),m=c.mg;return (c.def?'def ':defPinned(it,c)?'fol ':'')+(keys.includes(m)?m:'')},g=at(ci);
   for(let k=ci+d;k>=0&&k<it.comments.length;k+=d)if(at(k)===g)return k;return -1}
 function tcAddFast(si,ii,it){const ci=it.comments.length-1,c=cm(it.comments[ci]);if(S.view!=='tpl')return false;
-  if(c.mg&&mgKeys(it).includes(c.mg)){const rid=c.mg.split('|')[0],keys=mgKeys(it).filter(k=>k.split('|')[0]===rid);
-    const L=it.comments.map((x,k)=>[cm(x),k]).filter(([x])=>x.mg&&keys.includes(x.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]),pos=L.findIndex(x=>x[1]===ci),prev=L[pos-1],next=L[pos+1];
+  if(c.mg&&mgKeys(it).includes(c.mg)){const rid=c.mg.split('|')[0],hk=x=>tcHeadKey(it,x[0]);
+    const L=tcRowList(it,rid),pos=L.findIndex(x=>x[1]===ci),prev=L[pos-1],next=L[pos+1];
     const add=$app.querySelector(`[data-tiw="${si}:${ii}"] [data-a="tcadd"][data-mg="${CSS.escape(rid)}|*"]`),row=add&&add.closest('.tcrow');if(!row)return false;row.open=true;
-    let at=next?tcBox(it,next[1]):add;if(!at)return false;if(next&&next[0].mg!==c.mg&&at.previousElementSibling&&at.previousElementSibling.classList.contains('tcsub'))at=at.previousElementSibling;
+    let at=next?tcBox(it,next[1]):add;if(!at)return false;if(next&&hk(next)!==c.mg&&at.previousElementSibling&&at.previousElementSibling.classList.contains('tcsub'))at=at.previousElementSibling;
     const n=tcBoxEl(si,ii,it,ci);at.before(n);
-    if(!prev||prev[0].mg!==c.mg){const v=mgVal0(c.mg),h=document.createElement('div');h.className='tcsub';const rn=(row.querySelector(':scope>summary').textContent.match(/Comments for (.*) \(\d+\)\s*$/)||[])[1]||'';h.innerHTML=v==='*'?'Any '+esc(rn.toLowerCase()):esc(v);n.before(h)}
+    if(!prev||hk(prev)!==c.mg){const h=document.createElement('div');h.className='tcsub';const rn=(row.querySelector(':scope>summary').textContent.match(/Comments for (.*) \(\d+\)\s*$/)||[])[1]||'';h.innerHTML=tcHeadTxt(c.mg,rn);n.before(h)}
     tcCounts(si,ii,1,n);tplPreviewSoon();return true}const ab=$app.querySelector(`[data-tiw="${si}:${ii}"] [data-a="tcadd"]:not([data-mg])`),row=ab&&ab.closest('.row');if(!row)return false;
   const n=tcBoxEl(si,ii,it,ci);row.before(n);tcCounts(si,ii,1,n);tplPreviewSoon();return true}
 function tcRedraw(si,ii,it,...cis){for(const ci of cis){const box=tcBox(it,ci);if(!box)return false;box.replaceWith(tcBoxEl(si,ii,it,ci))}tplPreviewSoon();return true}
@@ -3212,8 +3221,8 @@ function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" styl
       <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add a row (its own comment button, e.g. Approx. age)</button>
       <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
       ${plateTplHTML(it,si,ii)}
-      <div class="row" style="align-items:center;gap:8px"><b class="grow" style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><button type="button" class="btn small" data-a="tplkeys">? Shortcuts</button></div><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment from the same row. Each row (and Other comments) can have its own default.</div>
-      ${(()=>{const keys=mgKeys(it),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>!(c.mg&&keys.includes(c.mg)));return (keys.length?`<div class="cgh gen" style="margin-top:8px">General comments (any material) · ${L.length}</div>`:'')+L.map(([c,ci])=>tcBoxHTML(si,ii,it,c,ci)).join('')})()}
+      <div class="row" style="align-items:center;gap:8px"><b class="grow" style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><button type="button" class="btn small" data-a="tplkeys">? Shortcuts</button></div><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment from the same row. It always shows first in its row. Each row (and Other comments) can have its own default.</div>
+      ${(()=>{const keys=mgKeys(it),L=defFirst((it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>!(c.mg&&keys.includes(c.mg))));return (keys.length?`<div class="cgh gen" style="margin-top:8px">General comments (any material) · ${L.length}</div>`:'')+L.map(([c,ci])=>tcBoxHTML(si,ii,it,c,ci)).join('')})()}
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
       <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}</div>`}
 /* Re-draw only the given items ("si:ii") of Edit template. On a big template (thousands of comments) a full render takes 0.5 s on a PC and about 2 s on a phone. Falls back to a full render if an item isn't on screen. */
@@ -3260,7 +3269,7 @@ const TPLKEYS=[
     'These work in an item\'s comments only, not in notes or always-in-report text. Don\'t put [ | ] choices in a ★ default comment: it is picked for you, so the app never asks.'],
   ['Buttons on a comment',[
     ['{ } Insert','Tap to put {room}, word choices or a list colon in the comment without typing it.'],
-    ['☆','Default: already picked on new reports.'],
+    ['☆','Default: already picked on new reports, and always first in its row.'],
     ['☰ Lead-in','Same as ending the comment with a colon.'],
     ['↳ Follow-ons','Choose the comments that appear under a lead-in.'],
     ['Under:','Puts the comment under one material or row.'],
@@ -7359,7 +7368,7 @@ function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
 async function rerender(){const y=scrollY;await render();scrollTo(0,y)}
 const cmtOrder=()=>localGet('cmtorder')||'used';
 const showUses=()=>localGet('showuses')!=='0';
-function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used')a.sort((x,y)=>(y[0].uses||0)-(x[0].uses||0)||x[1]-y[1]);return a}
+function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used')a.sort((x,y)=>(y[0].uses||0)-(x[0].uses||0)||x[1]-y[1]);return defFirst(a)}
 /* Apply fn to the matching comment in this item's list, the inspection's template copy and the saved template.
    add=true creates it where missing. */
 async function libApply(it,text,fn,add=false){
@@ -10248,7 +10257,7 @@ $app.addEventListener('click',async e=>{
   case 'tclead':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;L[ci]=cm(L[ci]);const c=L[ci];
     if(/:\s*$/.test(c.t)){toast('This one ends with a colon, so it is always a lead-in. Remove the colon to turn it off.');break}
     if(c.lead)delete c.lead;else c.lead=true;if(!tcRedraw(si,ii,S.tpl.sections[si].items[ii],ci))await tiPatch(si+':'+ii);toast(c.lead?'Lead-in on: comments picked after it go under it as a list. Tap Save template to keep it.':'Lead-in off. Tap Save template to keep it.');break}
-  case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number),TI=S.tpl.sections[si].items[ii];const L=TI.comments;const was=!!cm(L[ci]).def,row=cRow(TI,cm(L[ci])),same=x=>cRow(TI,cm(x))===row,olds=L.map((x,k)=>cm(x).def&&same(x)?k:-1).filter(k=>k>=0&&k!==ci);L.forEach((x,k)=>{L[k]=cm(x);if(same(L[k]))delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}if(!tcRedraw(si,ii,S.tpl.sections[si].items[ii],ci,...olds))await tiPatch(si+':'+ii);toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
+  case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number),TI=S.tpl.sections[si].items[ii];const L=TI.comments;const was=!!cm(L[ci]).def,row=cRow(TI,cm(L[ci])),same=x=>cRow(TI,cm(x))===row;L.forEach((x,k)=>{L[k]=cm(x);if(same(L[k]))delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}{/* The ★ comment moves to the top of its row (or back): follow it there */await tiPatch(si+':'+ii);const nb=tcBox(TI,ci);if(nb)nb.scrollIntoView({block:'center'})}toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. It shows first in its row. Tap Save template to keep it.');break}
   case 'cgpick':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],rid=b.dataset.r,R=rid==='m'?null:mrowsOf(it).find(x=>x.id===rid);
     const rn=R?(R.name||'this row'):matLbl(it),r=await cgPickDlg(it,rid,rn);if(!r)break;it.comments=it.comments.map(cm);
     for(const k of r.add)it.comments[k]={...it.comments[k],mg:rid+'|*'};for(const k of r.drop){const c={...it.comments[k]};delete c.mg;it.comments[k]=c}
@@ -10260,7 +10269,7 @@ $app.addEventListener('click',async e=>{
   case 'tcdel':case 'tcup':case 'tcstyle':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;
     const it=S.tpl.sections[si].items[ii];
     if(a==='tcdel'){/* Always ask first (Jacob 2026-12-18) */const tx=String(list[ci].t||'').trim();const sd=await shDelAsk(it,list[ci],S.tpl.sections[si].name);if(sd===false)break;if(sd===null&&!(await ask(tx?`Delete this comment from the template?\n\n"${tx.length>140?tx.slice(0,137)+'…':tx}"`:'Delete this blank comment from the template?','Delete')))break;list.splice(ci,1);if(tcDelFast(si,ii,it,ci))break}
-    else if(a==='tcup'){const pv=tcStep(it,ci,-1);if(pv<0)break;[list[pv],list[ci]]=[list[ci],list[pv]];const b1=tcBox(it,pv),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,pv,ci)){const nb=tcBox(it,pv);if(nb)nb.scrollIntoView({block:'nearest'});break}}
+    else if(a==='tcup'){const pv=tcStep(it,ci,-1);if(pv<0){if(cm(list[ci]).def)toast('The default comment always stays first');break}[list[pv],list[ci]]=[list[ci],list[pv]];const b1=tcBox(it,pv),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,pv,ci)){const nb=tcBox(it,pv);if(nb)nb.scrollIntoView({block:'nearest'});break}}
     else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r));S.lastCSt=sty(r);if(tcRedraw(si,ii,it,ci))break}
     await tiPatch(si+':'+ii);break}
   case 'tcsort':{const [si,ii]=b.dataset.k.split(':').map(Number);S.tpl.sections[si].items[ii].comments.sort((x,y)=>(y.uses||0)-(x.uses||0));await tiPatch(si+':'+ii);toast('Sorted by most used');break}
@@ -10292,7 +10301,7 @@ $app.addEventListener('click',async e=>{
     await DB.put('inspections',n);S.insp=await DB.get('inspections',n.id);S.stack=[{view:'home'}];S.view='insp';S.sec=0;render();toast('Re-inspection started');break}
   case 'secnp':{const D=designFrom(S.tpl);D.np={...(D.np||{}),[b.dataset.n]:b.dataset.v==='1'};S.tpl.design=D;OPEN.add('dzflow');await rerender();break}
   case 'flup':case 'tmrup':case 'mv':{const k=a==='mv'?b.dataset.mvk:a;if(k==='tcup'&&b.dataset.dir==='to'){await cmtMove(b.dataset.k);break}
-    if(k==='tcup'){const [si,ii,ci]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],nx=tcStep(it,ci,1);if(nx<0)break;[it.comments[ci],it.comments[nx]]=[it.comments[nx],it.comments[ci]];await tiPatch(si+':'+ii);break}
+    if(k==='tcup'){const [si,ii,ci]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],nx=tcStep(it,ci,1);if(nx<0){if(cm(it.comments[ci]).def)toast('The default comment always stays first');break}[it.comments[ci],it.comments[nx]]=[it.comments[nx],it.comments[ci]];await tiPatch(si+':'+ii);break}
     if(k==='tiup'&&b.dataset.dir==='to'){await itemMove(+b.dataset.si,+b.dataset.ii,'move');break}const L=mvList(k,b.dataset);if(!L)break;const n=L.a.length,ix=L.ix;let to;
     if(a==='flup'||a==='tmrup')to=ix-1;else if(b.dataset.dir==='1')to=ix+2;else{to=await moveDlg(L.nm(L.a[ix]),L.a.map(L.nm),ix);if(to==null)break}
     if(a==='flup'||a==='tmrup'){if(ix<=0)break;moveIn(L.a,ix,ix-1)}else{if(to<0||to>n||(b.dataset.dir==='1'&&ix>=n-1))break;moveIn(L.a,ix,to)}

@@ -34,7 +34,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   const box=sel=>p.evaluate(sel=>[...document.querySelectorAll(sel)].map(x=>x.classList.contains('tcsub')?'['+x.textContent.toLowerCase()+']':x.querySelector('textarea').value),sel);
   const R=rid=>box(`details[data-det="tcr_st_${rid}"] .tcsub, details[data-det="tcr_st_${rid}"] .tcbox`),same=(a,b,t)=>ok(JSON.stringify(a)===JSON.stringify(b),name+': '+t+(JSON.stringify(a)===JSON.stringify(b)?'':' got '+JSON.stringify(a)));
   let m=await R('m');ok(m[0]==='[★ default]'&&m[1].startsWith('The brick steps')&&m.filter(x=>x.startsWith('The brick steps')).length===1,name+': template, a default under Brick is first in its row');
-  ok(m.includes('[brick]')&&m.length===9,name+': the others stay under their own headings');
+  ok(m.includes('[brick]')&&m.length===10,name+': the others stay under their own headings');
   same((await R('rl')).slice(0,3),['[★ default]','Railing appeared secure.','[any railing]'],'each row has its own default first');
   same((await box('[data-tiw="0:0"] .tplsec > .tcbox')),['General default.','General one.'],'general comments too');
   await p.locator('details[data-det="tcr_st_m"]').scrollIntoViewIfNeeded();await p.evaluate(()=>{document.querySelector('details[data-det="tcr_st_m"]').scrollIntoView();scrollBy(0,-120)});await shot('1-template');
@@ -46,8 +46,8 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   await p.click('details[data-det="tcr_st_rl"] [data-a="tcadd"]');same(await R('rl'),['[★ default]','Railing appeared secure.','[any railing]','Railing was loose.',''],'a new comment goes below');
   await T(`(S.tpl.sections[0].items[0].comments.pop(),1)`);await T(`tiPatch('0:0')`);
   /* change "Under:", move the star, take it off */
-  await p.locator('[data-tcmg="0:0:3"]').selectOption('m|Wood');await p.waitForTimeout(200);ok((await R('m'))[1].startsWith('The brick steps'),name+': changing Under keeps it first');
-  await p.locator('[data-tcmg="0:0:3"]').selectOption('m|Brick');await p.waitForTimeout(200);
+  await p.locator('[data-tcmg="0:0:3"]').focus();await p.locator('[data-tcmg="0:0:3"]').selectOption('m|Wood');await p.waitForTimeout(200);ok((await R('m'))[1].startsWith('The brick steps'),name+': changing Under keeps it first');
+  await p.locator('[data-tcmg="0:0:3"]').focus();await p.locator('[data-tcmg="0:0:3"]').selectOption('m|Brick');await p.waitForTimeout(200);
   await p.click('[data-a="tcdef"][data-k="0:0:0"]');await p.waitForTimeout(300);const n=await R('m');ok(n[1]==='Concrete steps were cracked.'&&n.indexOf('The brick steps appeared serviceable.')>n.indexOf('[brick]'),name+': a new star goes first, the old one goes back under Brick');
   ok(await p.evaluate(()=>{const r=document.getElementById('tc_st_0').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}),name+': the starred comment stays on screen');
   await p.click('[data-a="tcdef"][data-k="0:0:0"]');await p.waitForTimeout(300);ok(!(await R('m')).includes('[★ default]'),name+': no star, no Default heading');
