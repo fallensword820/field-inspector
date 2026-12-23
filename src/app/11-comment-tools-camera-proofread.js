@@ -30,19 +30,19 @@ async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSl
   if(on&&hasChoice(c.t)){toast('This comment asks you to choose a word each time, so it can\'t be a default.');return}
   const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
   const was=(it.comments||[]).map(cm).filter(x=>x.def&&cSlot(it,x)===slot).map(x=>({...x})),clear=async L=>{for(const x of L)await libApply(it,x.t,y=>{delete y.def},false,x.mg||'')};
-  let added=null,gone=[];await clear(was);
-  if(on){await libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
+  let added=null,gone=[];await clear(was);const setOn=()=>libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
+  const setOff=async()=>{if(on)await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'');for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'')};
+  if(on){await setOn();
     if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
       if(!it.picked.some(p=>(p.text===c.t||p.src===c.t)&&cRow(it,p)===cRow(it,c))){added=autoPk(ds?{...c,...ds}:c,secOfItem(it));it.picked.push(added)}}}
-  await saveInsp();await rerender();
+  await saveInsp();
+  /* ↶ and ↷ also change the ★ in the template */
+  const st=HIST.past[HIST.past.length-1];if(st){st.star=async back=>{it=findItem(id);if(!it)return;if(back)await setOff();else{await clear(was);if(on)await setOn()}};st.what=`${it.name}: ★ default ${on?'set':'off'}`;HIST.paint()}
+  await rerender();
   /* say where it was saved: the template only counts when it really holds this comment */
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''}),ts=tp&&tp.sections.find(x=>x.name===base),ti=ts&&ts.items.find(x=>x.name===itemBase(it)),has=!!ti&&(ti.comments||[]).some(x=>cm(x).t===c.t);
   const f=slotAll(slot)?'':' for '+mgVal0(slot),where=has&&!tp.locked?'Saved to the template too.':has?'In this report only: the template is locked.':'In this report only.';
-  const insp=S.insp.id;UNDO.show(`★ Default${f} ${on?'set':'off'}. ${where}`,async()=>{it=S.insp&&S.insp.id===insp&&findItem(id);if(!it)throw new Error('open the inspection first');
-    if(on){await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'')}
-    for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'');
-    if(added)it.picked=it.picked.filter(p=>p.id!==added.id);for(const p of gone)if(!it.picked.some(q=>q.id===p.id))it.picked.push(p);
-    await saveInsp();await rerender()})}
+  UNDO.show(`★ Default${f} ${on?'set':'off'}. ${where}`,async()=>{if(!st||!HIST.past.includes(st))throw new Error('open the inspection first');await HIST.go(true,st)})}
 /* Save an inspection comment back to the template (Jacob 2026-12-19). pkOrig = the template comment a pick came from.
    The button shows when the text is not in the template: typed comments, and picks edited by hand (p.ed; fill-in picks only once edited). */
 const pkOrig=(it,p)=>{const L=(it.comments||[]).map(cm);return (p.src&&L.find(c=>c.t===p.src))||L.find(c=>c.t===p.text)||null};
@@ -537,11 +537,11 @@ const gridHTML=(urls,D,per,cls='rgrid',st='')=>{const Z=D._phsz||{},L=urls.map(u
   if(!PROOF&&!L.some(x=>x.n))return `<div class="${cls}" style="grid-template-columns:repeat(${per},minmax(0,1fr))${st}">${urls.map(x=>`<img src="${x}" alt="">`).join('')}</div>`;
   const d=6/per;return `<div class="${cls}" style="grid-template-columns:repeat(6,minmax(0,1fr))${st}">${L.map(x=>{const n=Math.min(6,x.n||d);return `<img src="${x.u}" alt="" style="grid-column:span ${n}${n>=4?`;max-height:${n>=6?6.2:4.6}in`:''}"${PROOF&&x.pid?` data-a="pfph" data-k="${x.pid}"`:''}>`}).join('')}</div>`};
 /* Turn a photo a quarter turn (deg 90 = right, -90 = left). The markup lines turn with it, so it can still be re-edited. */
-async function rotPhoto(pid,deg){const r=await DB.get('photos',pid);if(!r)return false;
+async function rotPhoto(pid,deg){const r=await DB.get('photos',pid);if(!r)return false;const was={...r};
   const turn=async b=>{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.height;c.height=bm.width;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(bm,-bm.width/2,-bm.height/2);
     return {b:await new Promise(res=>c.toBlob(res,'image/jpeg',.9)),W:bm.width,H:bm.height}};
   if(r.orig){const o=await turn(r.orig);r.orig=o.b;r.marks=(r.marks||[]).map(m=>({...m,p:m.p.map(([x,y])=>deg>0?[o.H-y,x]:[y,o.W-x])}))}
-  r.blob=(await turn(r.blob)).b;await DB.put('photos',r);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}return true}
+  r.blob=(await turn(r.blob)).b;await DB.put('photos',r);HIST.photo(pid,was,'Photo turned');const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}return true}
 /* Where a photo lives in this inspection: an item, a section's own photos, a header spot or the cover */
 function pfWhere(pid){const i=S.insp;if(i.cover===pid)return {cover:true};
   for(const s of i.sections){for(const it of s.items)if((it.photos||[]).includes(pid))return {s,it,list:it.photos};if((s.photos||[]).includes(pid))return {s,it:secPhItem(s),list:s.photos};
@@ -724,9 +724,9 @@ async function openMarkup(it,pid){
     else if(t.hasAttribute('data-cover')){const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85));const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
       if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo')}
     else if(t.hasAttribute('data-save')){
-      rec.orig=rec.orig||rec.blob;rec.marks=marks;
+      const was={...rec};rec.orig=rec.orig||rec.blob;rec.marks=marks;
       rec.blob=marks.length?await new Promise(r=>cv.toBlob(r,'image/jpeg',0.8)):rec.orig;
-      await DB.put('photos',rec);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}
+      await DB.put('photos',rec);HIST.photo(pid,was,'Photo markup changed');const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}
       S.insp.updatedAt=Date.now();await saveInsp();close();await rerender();toast('Photo saved')}
   });
 }
