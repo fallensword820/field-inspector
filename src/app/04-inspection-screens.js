@@ -743,7 +743,9 @@ const inoteHTML=t=>{const L=String(t).split('\n'),out=[];
   return out.join('\n').replace(/<\/div>\n/g,'</div>')};
 /* Jacob 2026-12-23: each item's Extra notes box, Camera and Gallery (and its photos) sit behind a "++" button, closed until tapped, because he
    groups his photos at the bottom of the section. When closed, an item that has notes or photos shows them in one small line; tapping it opens them.
-   Jacob 2026-12-23 (later): "+ Add comment" and "Next item not done" moved in there too; the quick + beside the Comments button stays out. */
+   Jacob 2026-12-23 (later): "+ Add comment" and "Next item not done" moved in there too; the quick + beside the Comments button stays out.
+   Jacob 2026-12-23: the pin and ++ sit on the item's top line, left of "+ Another", so they don't take a line of their own. What they open shows right
+   under that line, next to the button that was tapped. */
 const xtKey=it=>'xt_'+it.id,xtOpen=it=>OPEN.has(xtKey(it));
 const xtBtn=it=>{const o=xtOpen(it);return `<button type="button" class="btn small xtbtn${o?' on':''}" data-a="xtog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} more for ${esc(it.name)}: add comment, notes, camera, gallery, next item" title="${o?'Hide':'Show'} add comment, notes, camera, gallery and next item">${o?'&minus;&minus;':'++'}</button>`};
 async function xtLine(it){const ph=it.photos||[],n=String(it.notes||'').trim(),MAX=n?2:3;if(!ph.length&&!n)return '';
@@ -774,8 +776,10 @@ function foldStart(i,s,T){if(S.foldFor!==i.id){S.foldFor=i.id;for(const k of [..
    s.matHide is for the section, it.matHide (0 or 2) when one item differs. A row with something picked always shows, because it prints in the report. */
 const matHidden=it=>{const h=(S.matHide&&S.matHide.get(it.id))||0;return !!h&&!(it.mat||[]).length&&S.matEdit!==it.id&&(h===2||!matsOf(it).length)};
 const locOpen=it=>OPEN.has('lo_'+it.id)||(S.locDef&&!OPEN.has('lh_'+it.id));
-const locBtn=it=>{const o=locOpen(it),v=(it.loc||[]).join(', ');return `<button type="button" class="btn small lcbtn${o?' on':''}" id="lcb_${it.id}" data-a="loctog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} location tags for ${esc(it.name)}${v?' (picked: '+esc(v)+')':''}" title="${o?'Hide':'Show'} location tags"><span aria-hidden="true">&#128205;</span>${v?`<span class="lcv">${esc(v)}</span>`:''}</button>`};
-function locPaint(it){const el=document.getElementById('lc_'+it.id),b=document.getElementById('lcb_'+it.id);if(el){el.innerHTML=locChips(it);el.hidden=!locOpen(it)}if(b)b.outerHTML=locBtn(it)}
+const locBtn=it=>{const o=locOpen(it),v=(it.loc||[]).join(', ');return `<button type="button" class="btn small lcbtn${o?' on':''}${v?' has':''}" id="lcb_${it.id}" data-a="loctog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} location tags for ${esc(it.name)}${v?' (picked: '+esc(v)+')':''}" title="${o?'Hide':'Show'} location tags"><span aria-hidden="true">&#128205;</span>${v?`<span class="lcv">${esc(v)}</span>`:''}</button>`};
+/* On phones the picked tags show in small print under the item's name, so the buttons still fit beside it */
+const locNote=it=>(it.loc||[]).length&&!locOpen(it)?esc(it.loc.join(', ')):'';
+function locPaint(it){const n=document.getElementById('lcn_'+it.id);if(n)n.innerHTML=locNote(it);const el=document.getElementById('lc_'+it.id),b=document.getElementById('lcb_'+it.id);if(el){el.innerHTML=locChips(it);el.hidden=!locOpen(it)}if(b)b.outerHTML=locBtn(it)}
 async function vSection(){
   const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
@@ -786,7 +790,15 @@ async function vSection(){
     const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph${hpIn.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button>${hpIn.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back under the item">&#10003; In header</button>`:hpBtns(pid,hpO)}<span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button><button class="mv" data-a="mvphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Move photo to another item">Move</button></div>`)}
     const cg=cgOn(it),cgBlocks=cg?cgParts(it):null;
     parts.push(`<div class="card item r-${kindOf(it)}${itShut(it)?' fold':''}" id="it_${it.id}" style="--ic:${itCol(S.sec,s.items.indexOf(it))}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
-     <div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="ifold" data-item="${it.id}" aria-expanded="${!itShut(it)}" title="Tap to minimize or open">${esc(it.name)}</button>${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div><div class="isum" data-a="ifold" data-item="${it.id}">${itSum(it)}</div>
+     <div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="ifold" data-item="${it.id}" aria-expanded="${!itShut(it)}" title="Tap to minimize or open">${esc(it.name)}</button>${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}<span class="lcn" id="lcn_${it.id}">${locNote(it)}</span></h3><span class="itbtns">${locBtn(it)}${xtBtn(it)}<button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></span></div><div class="isum" data-a="ifold" data-item="${it.id}">${itSum(it)}</div>
+     <div class="qchips" id="lc_${it.id}"${locOpen(it)?'':' hidden'}>${locChips(it)}</div>
+     ${xtOpen(it)?`<div class="xtbox">
+     <button class="btn small" style="align-self:flex-start" data-a="addcmt" data-item="${it.id}">+ Add comment</button>
+     <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
+     ${SRec?`<div class="row">${micBtn('nt_'+it.id,'Talk notes')}</div>`:''}
+     ${photos.length?`<div class="photos">${photos.join('')}</div>`:''}
+     <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
+     <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button></div>`:await xtLine(it)}
      ${rwBox(it,0,`<div class="qchips" id="mt_${it.id}"${matHidden(it)?' hidden':''}>${matChips(it)}</div>${cg?cgBlocks.m:''}`,(!matHidden(it)&&(matsOf(it).length||matName(it)))||(cg&&cgBlocks.m))}
      ${cg?cgBlocks.rows:mrowsOf(it).some(r=>(r.opts||[]).length)?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}${plateLinesHTML(it)}
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
@@ -799,14 +811,6 @@ async function vSection(){
        ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
        <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
-     <div class="qchips" id="lc_${it.id}"${locOpen(it)?'':' hidden'}>${locChips(it)}</div>
-     <div class="row xtrow">${xtOpen(it)?`<button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>`:await xtLine(it)}<span class="grow"></span><span class="xtpair">${locBtn(it)}${xtBtn(it)}</span></div>
-     ${xtOpen(it)?`<div class="xtbox">
-     <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
-     ${SRec?`<div class="row">${micBtn('nt_'+it.id,'Talk notes')}</div>`:''}
-     ${photos.length?`<div class="photos">${photos.join('')}</div>`:''}
-     <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
-     <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button></div>`:''}
      <input type="file" id="cam_${it.id}" data-photo="${it.id}" accept="image/*" capture="environment" hidden>
      <input type="file" id="gal_${it.id}" data-photo="${it.id}" accept="image/*" multiple hidden>
      ${!EMBEDDED&&plateCfgT(i._tpl||T0,s,it).on?`<label class="btn small block plbtn" for="plate_${it.id}">&#128269; Read data plate (brand, model, serial, age)</label><input type="file" id="plate_${it.id}" data-plate="${it.id}" accept="image/*" hidden>`:''}

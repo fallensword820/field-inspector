@@ -30,16 +30,20 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   const fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.lcbtn,.xtbtn,.ihead')].filter(x=>x.offsetWidth).every(x=>{const q=x.getBoundingClientRect(),c=x.closest('.card').getBoundingClientRect();return q.right<=c.right&&q.height>=44}));
   /* location tags */
   ok(await shut()===0&&!await vis('#lc_ma')&&!await vis('#lc_mb'),name+': items start open and location tags start hidden');
-  ok(/North/.test(await p.locator('#lcb_ma').innerText())&&!/[a-z]/i.test(await p.locator('#lcb_mb').innerText()),name+': picked tags still show on the pin button');
+  const tag=async id=>(await p.locator('#lcb_'+id).innerText())+' '+(await p.locator('#lcn_'+id).innerText());
+  ok(/North/.test(await tag('ma'))&&!/[a-z]/i.test(await tag('mb')),name+': picked tags show on the pin button, or under the name on a phone');
   ok(await fits(),name+': pin and ++ buttons fit, 44px tall');await shot('1-location-hidden');
+  /* the pin and ++ sit on the item's top line, left of + Another */
+  for(const w of touch?[360,412]:[768,1280]){await p.setViewportSize({width:w,height:860});ok(await p.evaluate(()=>[...document.querySelectorAll('.card.item')].every(c=>{const R=s=>c.querySelector(s).getBoundingClientRect(),h=R('.ihead'),a=R('.lcbtn'),x=R('.xtbtn'),d=R('[data-a="dupitem"]');return h.right<=a.left+1&&a.right<x.left&&x.right<d.left&&Math.abs(a.top-d.top)<4&&a.top<h.bottom&&h.top<a.bottom})),name+': pin and ++ are beside the name, left of + Another, at '+w)}
+  await p.setViewportSize(vp);
   await p.click('#lcb_mb');ok(await vis('#lc_mb')&&!await vis('#lc_ma'),name+': the pin opens only that item');
-  await p.locator('#lc_mb [data-v="South"]').click();await p.waitForTimeout(200);ok(await vis('#lc_mb')&&/South/.test(await p.locator('#lcb_mb').innerText()),name+': picking a tag keeps them open and shows it on the pin');
+  await p.locator('#lc_mb [data-v="South"]').click();await p.waitForTimeout(200);ok(await vis('#lc_mb')&&await p.locator('#lcb_mb.has').count()===1,name+': picking a tag keeps them open and marks the pin');
   await p.locator('#it_mb').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-150));await shot('2-location-open');
-  await p.click('#lcb_mb');ok(!await vis('#lc_mb')&&await T(`(async()=>(await DB.get('inspections','demo-insp-2')).sections[0].items[1].loc.join())()`)==='South',name+': hiding them keeps the picked tag');
+  await p.click('#lcb_mb');ok(!await vis('#lc_mb')&&/South/.test(await tag('mb'))&&await T(`(async()=>(await DB.get('inspections','demo-insp-2')).sections[0].items[1].loc.join())()`)==='South',name+': hiding them keeps the picked tag');
   /* the pin stays right beside ++ on every screen and text size, also with long tags and ++ open */
   {const far=[];await T(`(()=>{S.insp.sections[0].items[2].loc=['North','South','East','West','1st Floor','Basement']})()`);
    for(const w of [320,412,768,1280])for(const z of [100,150])for(const op of [0,1]){await p.setViewportSize({width:w,height:860});await T(`(async()=>{localSet('uizoom','${z}');applyZoom();OPEN.clear();if(${op})for(const it of S.insp.sections[0].items)OPEN.add('xt_'+it.id);await render()})()`);
-    if(!await p.evaluate(w=>[...document.querySelectorAll('.lcbtn')].every(x=>{const a=x.getBoundingClientRect(),q=x.nextElementSibling,b=q.getBoundingClientRect(),c=x.closest('.card').getBoundingClientRect();return q.matches('.xtbtn')&&Math.abs(a.top+a.bottom-b.top-b.bottom)<4&&b.left>=a.right&&b.left-a.right<14&&b.right<=c.right&&b.right<=w}),w))far.push([w,z,op].join('/'))}
+    if(!await p.evaluate(w=>document.documentElement.scrollWidth<=w+1&&[...document.querySelectorAll('.lcbtn')].every(x=>{const a=x.getBoundingClientRect(),q=x.nextElementSibling,b=q.getBoundingClientRect(),c=x.closest('.card').getBoundingClientRect();return q.matches('.xtbtn')&&Math.abs(a.top+a.bottom-b.top-b.bottom)<4&&b.left>=a.right&&b.left-a.right<14&&b.right<=c.right&&b.right<=w}),w))far.push([w,z,op].join('/'))}
    ok(!far.length,name+': the pin is right beside ++ at every size '+far.join(' '));
    await p.setViewportSize(vp);await T(`(async()=>{localSet('uizoom','100');applyZoom();S.insp.sections[0].items[2].loc=[];OPEN.clear();await render()})()`)}
   /* minimize by hand */
