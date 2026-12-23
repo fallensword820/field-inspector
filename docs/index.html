@@ -46,6 +46,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   display:flex;align-items:center;gap:8px;min-height:56px}
 .top h1{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
 .top .ver{flex:none;text-align:right;font-size:11.5px;line-height:1.35;opacity:.85;margin-right:2px}.top .ver b{display:block;font-weight:650}.top .ver span{display:block;white-space:nowrap}
+.topst,.topbtns{display:flex;align-items:center;gap:8px;flex:none}@media (min-width:641px){.topst{order:1}}
+@media (max-width:640px){.top{flex-wrap:wrap}.topst{margin-left:auto}.top h1{flex:1 1 84px;min-width:84px;white-space:normal;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.topbtns{flex:1 0 100%;justify-content:flex-end}.top .slight{margin-left:-6px;margin-right:-6px}}
 .top .sub{display:block;font-size:12px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis}
 .inotetx{white-space:pre-wrap;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.inotetx .inoteh{display:inline-block;margin-top:6px}.inotetx .codelink{display:inline-block;margin:2px 0}.inotetb{overflow-x:auto;margin:2px 0 6px}.inotetb table{border-collapse:collapse;font-size:13px;white-space:nowrap;letter-spacing:-.2px}.inotetb th,.inotetb td{border:1px solid var(--line);padding:2px 4px;text-align:center}.inotetb th:first-child{position:sticky;left:0;background:var(--surface);white-space:normal;min-width:64px}.inotetb tr:first-child th{background:var(--surface-2);font-size:12px}.inotetb th:first-child{text-align:left}
 .codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
@@ -137,11 +139,13 @@ textarea{min-height:70px;resize:vertical}
 .isrch{flex:1;min-width:0;font-size:15px;margin:0}
 .cmts.cg:not([open]) .isrch{display:none}.cmts.cg>summary.cmtsum{margin:2px 0 4px}.cmts.cg .cmtbtn{font-size:16px;padding:10px 14px;min-height:44px}.qmk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-right:5px;border-radius:999px;background:#f9c513;color:#3a2a00;font:800 14px/1 system-ui,sans-serif;box-shadow:0 0 0 1.5px #fff;vertical-align:middle}
 .cgpk{background:#1e8e3e;color:#fff;border-radius:999px;padding:2px 9px;font-size:14px;font-weight:700;box-shadow:0 0 0 1.5px #fff}
-.cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0;max-height:min(460px,calc(55*var(--vh)));overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);margin-top:0}
+.cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0;max-height:min(var(--cbh,min(460px,55*var(--svh))),80*var(--svh));overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);margin-top:0}
 .lblside{width:180px;flex:none;display:flex;flex-direction:column;gap:7px}.lblside .h{font-size:12.5px;color:var(--ink-2);font-weight:600}
 .lblside .lbl{padding:9px 8px;border-radius:9px}.lblside .lbl.on{outline:3px solid var(--accent);outline-offset:1px}.lblside .nol{color:var(--ink-2)}
 @media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
 .chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
+.crow{display:flex;gap:2px;align-items:stretch}.crow>.chip{flex:1;min-width:0}.crow:has(>.chip[style*="display: none"]){display:none}
+.cstar{flex:none;width:44px;min-height:44px;margin-right:-4px;padding:0;border:0;background:none;color:var(--ink-2);font:24px/1 system-ui,sans-serif;cursor:pointer;border-radius:9px}.cstar.on{color:var(--accent)}
 .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
 /* How a picked comment is marked in the comment list (Jacob 2026-12-13), per device: data-selsty on <html>.
    None of these touch the background, so each comment's own highlight color stays visible. */
@@ -151,14 +155,14 @@ textarea{min-height:70px;resize:vertical}
 :root[data-selsty="box"] .chip[aria-pressed]>.uses{order:9;margin-left:auto}
 :root[data-selsty="box"] .chip[aria-pressed]::before{content:"";flex:none;width:22px;height:22px;border:2px solid var(--ink-2);border-radius:5px;background:var(--surface);box-sizing:border-box;margin-top:-1px;font:800 15px/18px system-ui,sans-serif;text-align:center;color:var(--accent-ink)}
 :root[data-selsty="box"] .chip.on::before{content:"\2713";background:var(--accent);border-color:var(--accent)}
-:root[data-selsty="dim"] .chips:has(>.chip.on) .chip[aria-pressed]:not(.on),:root[data-selsty="dim"] .cgoff:has(.chip.on) .chip[aria-pressed]:not(.on){opacity:.45}
-:root[data-selsty="dim"] .chips:has(>.chip.on) .chip[aria-pressed]:not(.on):hover{opacity:.8}
+:root[data-selsty="dim"] .chips:has(>.chip.on,>.crow>.chip.on) .chip[aria-pressed]:not(.on),:root[data-selsty="dim"] .cgoff:has(.chip.on) .chip[aria-pressed]:not(.on){opacity:.45}
+:root[data-selsty="dim"] .chips:has(>.chip.on,>.crow>.chip.on) .chip[aria-pressed]:not(.on):hover{opacity:.8}
 .picked{display:flex;flex-direction:column;gap:18px;margin-top:14px}
 details.tcrow{display:block!important;margin-top:2px}details.tcrow>summary{width:100%}.tcrow>summary{font-size:13.5px;font-weight:700;color:var(--accent)}.tcsub{font-size:12px;font-weight:700;color:var(--ink-2);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.03em}
 .tmrow{border:1px dashed var(--line);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .tcmg{width:auto;max-width:190px;font-size:12px;padding:3px 4px}
 .cgh{font-size:12.5px;font-weight:700;color:#fff;background:var(--accent);border-radius:7px;padding:4px 10px;margin:6px 0 2px}.cgh.gen{background:#57606a}
-.cgoff{margin-top:8px}.cgoff>summary{font-size:13px;font-weight:600;color:var(--accent);border:1px dashed var(--accent);border-radius:8px;padding:7px;text-align:center;cursor:pointer;list-style:none}.cgoff[open]>summary{margin-bottom:4px}.cgoff .chips,.cgoff{display:block}.cgoff>.chip{display:block;width:100%;margin-top:6px}
+.cgoff{margin-top:8px}.cgoff>summary{font-size:13px;font-weight:600;color:var(--accent);border:1px dashed var(--accent);border-radius:8px;padding:7px;text-align:center;cursor:pointer;list-style:none}.cgoff[open]>summary{margin-bottom:4px}.cgoff .chips,.cgoff{display:block}.cgoff>.crow{margin-top:6px}
 .pk{display:flex;flex-direction:column;gap:6px;border:4px solid #000;border-radius:12px;padding:12px 8px 8px;background:var(--surface);position:relative;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pk{border-color:var(--ink)}}
 :root[data-theme="dark"] .pk{border-color:var(--ink)}
@@ -308,6 +312,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .linkbtn{background:none;border:0;padding:2px 0;font:inherit;font-size:12px;color:var(--ink-2);text-decoration:underline;cursor:pointer;align-self:flex-start}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .btn.xtbtn{min-width:56px;min-height:44px;font-size:20px;line-height:1;border-color:var(--accent);color:var(--accent)}.btn.xtbtn.on{background:var(--accent);color:var(--accent-ink)}
+.xtrow{gap:8px;flex-wrap:nowrap}.xtrow .xtline{flex:1 1 0;width:auto;min-width:0}.xtrow .xtline+.grow{display:none}.xtrow .xtbtn{flex:none}
 .xtbox{display:flex;flex-direction:column;gap:10px}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .xtnote{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xtph{flex:none;display:flex;align-items:center;gap:4px}.xtph img{width:36px;height:36px;object-fit:cover;border-radius:6px}.xtph b{margin-left:4px;font-size:13px}
@@ -318,7 +323,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .stickybar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
   padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
 .stickybar .btn{flex:1}
-@media (max-width:480px){.schedbar{gap:6px;padding-left:10px;padding-right:10px}.schedbar .btn{padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14px}.schedbar .wd{display:none}}@media (max-width:380px){.schedbar{gap:4px;padding-left:6px;padding-right:6px}.schedbar .btn{padding-left:5px;padding-right:5px;font-size:13px;letter-spacing:-.2px}}
+@media (max-width:480px){.schedbar{flex-wrap:wrap;gap:6px;padding-left:10px;padding-right:10px}.schedbar .btn{padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14px}.schedbar .wd{display:none}}@media (max-width:380px){.schedbar{gap:4px;padding-left:6px;padding-right:6px}.schedbar .btn{padding-left:5px;padding-right:5px;font-size:13px;letter-spacing:-.2px}}
 .tplsec{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface-2)}
 .secrow{display:flex;gap:6px;align-items:stretch}.secrow>.secli{flex:1;min-width:0}.secact{display:flex;flex-direction:column;gap:4px;flex:none}.secact .mini{width:auto;flex:1;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap}
 @media (max-width:640px){.secact .mini{padding:0 6px;font-size:12px}}
@@ -338,7 +343,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 :root[data-rbr] .rwon+.rwon{margin-top:6px}:root[data-rbr] .item>.rwon+.rwon{margin-top:0}
 :root[data-rbr] .rwon .cmtbtn{background:var(--rc)}:root[data-rbr] .rwon .cmtplus{border-color:var(--rc);color:color-mix(in srgb,var(--rc) 75%,var(--ink))}
 :root[data-rbr] .rwon .tcrow>summary,:root[data-rbr] .rwon>.qchips>.muted{color:color-mix(in srgb,var(--rc) 70%,var(--ink))}
-:root[data-rbc] :is(.chips,.cgoff,.folgrp)>.chip{border-left:9px solid var(--kc,var(--line))!important}
+:root[data-rbc] :is(.chips,.cgoff,.folgrp)>.crow>.chip{border-left:9px solid var(--kc,var(--line))!important}
 :root[data-rbc] .tcbox{border-left:9px solid var(--kc,var(--line));border-radius:6px;padding-left:9px}
 :root[data-rbc] .picked>.pk{border-color:var(--kc,#000)}:root[data-rbc] .picked>.pk>.pknum{background:var(--kc,#000);color:#fff}
 .edsec{border:2px solid var(--sc);border-left-width:8px;border-radius:12px;margin-top:18px;padding:0 10px 12px;background:var(--surface-2);background:color-mix(in srgb,var(--sc) 7%,var(--surface));box-shadow:0 3px 10px rgba(0,0,0,.10)}
@@ -372,6 +377,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
    "Size of text and buttons" setting taken out (plain vh grows with it, which pushed boxes off the top). Use N*var(--vh), not Nvh.
    --kbt/--kbb/--kbl/--kbr (boxFit) keep the box above the on-screen keyboard, and in view when the page behind it is too wide. */
 :root{--vh:calc(1vh / var(--uz,1))}@supports(height:1dvh){:root{--vh:calc(1dvh / var(--uz,1))}}
+/* --svh: the same, but it stays put when the browser's address bar hides or shows. Use it for boxes in the page itself, so they don't change size while scrolling */
+:root{--svh:calc(1vh / var(--uz,1))}@supports(height:1svh){:root{--svh:calc(1svh / var(--uz,1))}}
 .overlay>.dialog{max-height:100%;overflow-y:auto;overscroll-behavior:contain}:where(.overlay>.dialog>*){flex-shrink:0}
 .overlay{position:fixed;inset:var(--kbt,0px) var(--kbr,0px) var(--kbb,0px) var(--kbl,0px);background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
@@ -561,6 +568,15 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .splitbar:hover i,.splitbar:focus-visible i,.splitting .splitbar i{background-color:var(--accent)}
 .splitting,.splitting *{cursor:col-resize!important;user-select:none!important;-webkit-user-select:none!important}
 @media (any-pointer:coarse){.wide2,.mgwrap,.dzgrid{--sbw:24px!important}.splitbar i{width:14px;height:72px}.splitbar i::before{inset:-12px -15px}}
+/* Bar under a comment list: drag for a taller or shorter box (04c-comment-box.js, Jacob 2026-12-22) */
+.cbgrip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;margin-top:5px}.cbgrip[hidden]{display:none}
+/* a box made bigger can fill the screen: at the end of its list the swipe moves the page, so nobody gets stuck in it */
+.cbset .cbody>.chips{overscroll-behavior:auto}
+.cbgrip i{grid-column:2;display:flex;align-items:center;justify-content:center;width:130px;height:44px;cursor:row-resize;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+.cbgrip i::before{content:"";width:84px;height:14px;border-radius:7px;background:radial-gradient(circle,var(--surface) 1.5px,transparent 2px) 50% 50%/10px 10px,var(--ink-2)}
+.cbgrip i:hover::before,.cbgrip i:focus-visible::before,.cbsizing .cbgrip i::before{background-color:var(--accent)}
+.cbbig{grid-column:3;justify-self:end;font:600 14px/1.2 system-ui,sans-serif;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.cbsizing,.cbsizing *{cursor:row-resize!important;user-select:none!important;-webkit-user-select:none!important}
 .undobar{display:flex;gap:14px;align-items:center;padding:8px 8px 8px 16px}
 .undobar button{font:inherit;font-weight:700;background:transparent;color:var(--accent-ink,#fff);border:2px solid currentColor;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;color:inherit}
 /* Touch screens (phone, Surface): every tap target at least 44 px (Jacob 2026-12-16). Small photo-corner buttons keep their
@@ -587,6 +603,9 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tplkeysdlg kbd{display:inline-block;font:600 14px/1.4 ui-monospace,Consolas,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
 .tkex{margin-top:3px;font-size:14px;color:var(--ink-2)}.tkex span{display:block}.tkex b{color:var(--ink)}
 @media (min-width:700px){.tplkeysdlg{max-width:720px!important;width:100%}.tplkeysdlg dl{display:grid;grid-template-columns:max-content 1fr;gap:9px 14px}.tplkeysdlg dt:not(:first-child){margin-top:0}.tplkeysdlg dd{margin:1px 0 0}}
+/* Pinch changes the text size (04d-pinch-size.js): the browser may still scroll, but not zoom */
+html.pinchsz{touch-action:pan-x pan-y}
+#pinchtip{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font-weight:700;font-size:22px;padding:14px 22px;border-radius:14px;box-shadow:0 4px 16px #0004;white-space:nowrap}
 .toast{box-shadow:0 4px 16px #0004;line-height:1.35;text-align:center}
 .toast.tok{border-left:6px solid var(--ok)}
 .toast.tbad{background:var(--bad);color:#fff}
@@ -2204,9 +2223,11 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.866","t":1797994563443};
+const APP_BUILD={"v":"1.889","t":1797998128959};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
-const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
+/* Every screen has the version and the sync light at the top (Jacob 2026-12-22), so they live here and not in the screens.
+   right = the screen's own buttons. A ⋮ stays beside the light; word buttons (Word, PDF, Preview) get their own row on phones. */
+const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><div class="topst">${verTag()}${slBtn()}${right.includes('&#8942;')?right:''}</div>${right&&!right.includes('&#8942;')?`<div class="topbtns">${right}</div>`:''}</header>`;
 
 /* Home search: inspections on this device, ones kept only in Google Drive, scheduled jobs and contacts */
 async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();if(!q)return '<div id="homeres"></div>';const ws=q.split(/\s+/),m=txt=>{txt=txt.toLowerCase();return ws.every(w=>txt.includes(w))};
@@ -2231,7 +2252,7 @@ async function vHome(){
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
-  return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?slBtn('syncnow'):''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>').replace('</h1>','</h1>'+verTag())+
+  return topbar('Field Inspector',Sync.label(),'none','<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>').replace('<span class="sub">','<span class="sub" data-syncst>')+
   `<main>${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
@@ -2457,16 +2478,14 @@ function cmtChipsHTML(it,chip){const all=orderComments(it),keys=mgKeys(it);if(!a
 /* Item comments on the inspection screen. One "Comments" button holds all of an item's comments, unless comments sit under the item's rows
    (Jacob 2026-12-15: "a different comment button for roof covering, approx age, and condition"): then each row gets its own button right under it,
    holding only that row's comments, and the rest go under "Other comments". */
-const cmtChip0=(it,fol)=>([c,ci])=>{const on=pkOn(it,c);return `<button class="chip ${on?'on':''}${fol?' fol':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`}
+const cmtChip0=(it,fol)=>([c,ci])=>{const on=pkOn(it,c);return `<div class="crow"><button class="chip ${on?'on':''}${fol?' fol':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>${cStar(it,c,ci)}</div>`}
+/* ★ beside every comment (Jacob 2026-12-22): tap it to make the comment the default for its option. Replaces the "Default for..." pickers that sat under each list. */
+const cStar=(it,c,ci)=>`<button type="button" class="cstar${c.def?' on':''}" data-a="cdef" data-item="${it.id}" data-c="${ci}" aria-pressed="${!!c.def}" aria-label="Default comment: ${esc(c.t.slice(0,60))}" title="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}">${c.def?'&#9733;':'&#9734;'}</button>`;
 const pkOn=(it,c)=>(it.picked||[]).some(p=>pkIs(it,p,c));
 const cmtChip=it=>([c,ci])=>{const ld=folLead(it.comments,c);if(ld&&!c.def&&!(pkOn(it,c)&&!pkOn(it,ld)))return '';
   const f=cLead(c)&&pkOn(it,c)?folOf(it.comments,c).filter(([x])=>!x.def):[];
   return cmtChip0(it)([c,ci])+(f.length?`<div class="folgrp" role="group" aria-label="Follow-on comments">${f.map(x=>cmtChip0(it,1)(x)).join('')}</div>`:'')};
 
-/* Pick the default here too: one picker for "any", and one for each option that is picked (or already has a default) */
-const cmtDefSel=(it,row)=>{const C=it.comments.map(cm),keys=['',...mgKeys(it)].filter(k=>row===undefined||k.split('|')[0]===row).filter(k=>C.some(c=>cSlot(it,c)===k)&&(slotAll(k)||mgOn(it,k)||C.some(c=>c.def&&cSlot(it,c)===k)));
-  if(!keys.length)return '<div class="muted" style="font-size:13px;margin-top:6px">&#9733; Tap an option above to choose its default comment.</div>';
-  return keys.map(k=>`<label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px"><span>${defHead(it,k)}</span><select data-defc="${it.id}" data-defs="${esc(k)}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(k?mgName(it,k):it.name)}"><option value="">None</option>${C.map((c,ci)=>cSlot(it,c)!==k?'':`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label>`).join('')};
 /* Quick + between a Comments button and its search box (Jacob 2026-12-22): type your own comment without scrolling to "+ Add comment".
    row = the item row the comment goes under ('' = none), so it prints with that row. */
 const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="addcmt" data-item="${it.id}" data-row="${esc(row)}" title="Type your own comment" aria-label="Type your own comment: ${esc(label)}">+</button>`;
@@ -2474,15 +2493,14 @@ const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="add
 const typedN=(it,row)=>{const L=(it.comments||[]).map(cm);return (it.picked||[]).filter(p=>!L.some(c=>c.t===p.text||c.t===p.src)&&(row===undefined||cRow(it,p)===row)).length};
 function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
   const pk=it.comments.map(cm).filter(c=>pkOn(it,c)).length+typedN(it);
-  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>
-      ${cmtDefSel(it)}</details>`}
+  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
 function cgParts(it){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
-  const box=(det,row,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
-    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${last}</details>`};
+  const box=(det,row,label,L,body)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
   const blocks=[],mgOn1=([c])=>+(slotAll(c.mg)||mgOn(it,c.mg));
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const D=L.filter(([c])=>c.def).sort((x,y)=>mgOn1(y)-mgOn1(x)||rk.indexOf(x[0].mg)-rk.indexOf(y[0].mg)),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
@@ -2493,7 +2511,7 @@ function cgParts(it){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it
     blocks.push({id:R.id,R,L,body,label:R.n?R.n+' comments':'Comments'})}
   const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
   const lastIx=blocks.map(b=>!!b.L).lastIndexOf(true);
-  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body,cmtDefSel(it,b.id)):'';
+  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body):'';
     if(b.id==='m')out.m=h;else if(b.id){const x=((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h;if(x)out.rows+=rwBox(it,bi,x)}else out.gen=h});
   return out}
 function mrowChips(it){return mrowsOf(it).map((r,ri)=>(r.opts||[]).length?rwBox(it,ri+1,mrowLine(it,r)):'').join('')}
@@ -2757,10 +2775,11 @@ const inoteHTML=t=>{const L=String(t).split('\n'),out=[];
     out.push(`<div class="inotetb"><table>${rows.map((r,n)=>`<tr>${r.map((c,ci)=>{const tg=n===0||ci===0?'th':'td';return `<${tg}>${esc(c.trim())}</${tg}>`}).join('')}</tr>`).join('')}</table></div>`)}
   return out.join('\n').replace(/<\/div>\n/g,'</div>')};
 /* Jacob 2026-12-23: each item's Extra notes box, Camera and Gallery (and its photos) sit behind a "++" button, closed until tapped, because he
-   groups his photos at the bottom of the section. When closed, an item that has notes or photos shows them in one small line; tapping it opens them. */
+   groups his photos at the bottom of the section. When closed, an item that has notes or photos shows them in one small line; tapping it opens them.
+   Jacob 2026-12-23 (later): "+ Add comment" and "Next item not done" moved in there too; the quick + beside the Comments button stays out. */
 const xtKey=it=>'xt_'+it.id,xtOpen=it=>OPEN.has(xtKey(it));
-const xtBtn=it=>{const o=xtOpen(it);return `<button type="button" class="btn small xtbtn${o?' on':''}" data-a="xtog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} notes, camera and gallery for ${esc(it.name)}" title="${o?'Hide':'Show'} notes, camera and gallery">${o?'&minus;&minus;':'++'}</button>`};
-async function xtLine(it){const ph=it.photos||[],n=String(it.notes||'').trim(),MAX=3;if(!ph.length&&!n)return '';
+const xtBtn=it=>{const o=xtOpen(it);return `<button type="button" class="btn small xtbtn${o?' on':''}" data-a="xtog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} more for ${esc(it.name)}: add comment, notes, camera, gallery, next item" title="${o?'Hide':'Show'} add comment, notes, camera, gallery and next item">${o?'&minus;&minus;':'++'}</button>`};
+async function xtLine(it){const ph=it.photos||[],n=String(it.notes||'').trim(),MAX=n?2:3;if(!ph.length&&!n)return '';
   const th=(await Promise.all(ph.slice(0,MAX).map(async p=>`<img alt="" src="${await photoURL(p)}">`))).join('');
   return `<button type="button" class="xtline" data-a="xtog" data-item="${it.id}" aria-label="Show ${[n&&'notes',ph.length&&ph.length+' photo'+(ph.length>1?'s':'')].filter(Boolean).join(' and ')} for ${esc(it.name)}">${n?`<span class="xtnote">&#128221; ${esc(n)}</span>`:''}${ph.length?`<span class="xtph">${th}<b>${ph.length} photo${ph.length>1?'s':''}</b></span>`:''}</button>`}
 async function vSection(){
@@ -2786,17 +2805,16 @@ async function vSection(){
        ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
        <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
-     <div class="row" style="gap:6px"><button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button><span class="grow"></span>${xtBtn(it)}</div>
+     <div class="row xtrow">${xtOpen(it)?`<button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>`:await xtLine(it)}<span class="grow"></span>${xtBtn(it)}</div>
      ${xtOpen(it)?`<div class="xtbox">
      <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
      ${SRec?`<div class="row">${micBtn('nt_'+it.id,'Talk notes')}</div>`:''}
      ${photos.length?`<div class="photos">${photos.join('')}</div>`:''}
      <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
-     </div>`:await xtLine(it)}
+     <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button></div>`:''}
      <input type="file" id="cam_${it.id}" data-photo="${it.id}" accept="image/*" capture="environment" hidden>
      <input type="file" id="gal_${it.id}" data-photo="${it.id}" accept="image/*" multiple hidden>
      ${!EMBEDDED&&plateCfgT(i._tpl||T0,s,it).on?`<label class="btn small block plbtn" for="plate_${it.id}">&#128269; Read data plate (brand, model, serial, age)</label><input type="file" id="plate_${it.id}" data-plate="${it.id}" accept="image/*" hidden>`:''}
-     <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button>
     </div>`);
   }
   const ss=secStats(s);
@@ -2853,6 +2871,99 @@ document.addEventListener('pointercancel',e=>SPLIT.end(e,false));
 $app.addEventListener('keydown',e=>{if(!e.target.classList.contains('splitbar')||e.altKey||e.ctrlKey||e.metaKey)return;const s=SPLIT.find();if(!s)return;
   if(e.key==='Home'){e.preventDefault();SPLIT.set(s,0);SPLIT.save(s)}
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const G=SPLIT.geo(s);SPLIT.set(s,SPLIT.pct(s,SPLIT.now(s)/100*G.w+(e.key==='ArrowRight'?20:-20)));SPLIT.save(s)}});
+/* ---------- Comment list box: steady size, drag taller ---------- */
+/* The box around an item's comment list keeps one size while the page scrolls and scrolls inside itself (Jacob 2026-12-22). Its size is
+   measured with --svh, not --vh: --vh follows the browser's address bar as it hides and shows, which made the box grow and shrink.
+   The bar under the box makes it taller or shorter: drag the grip, or tap Bigger / Normal size. One size for every comment box, kept on this device. */
+const CBMIN=130,CBGRIP='<div class="cbgrip" hidden><i role="separator" aria-orientation="horizontal" aria-label="Comment box height" tabindex="0" title="Drag to change the height of the comment boxes"></i><button type="button" class="cbbig" data-cbbig></button></div>';
+const CBOX={
+  size(){const v=+localGet('cmtbox');return v>0?Math.max(v,CBMIN):0},
+  /* CSS keeps the size to 80% of the screen, so there is always page left to scroll with */
+  show(){const h=CBOX.size(),e=document.documentElement;if(h)e.style.setProperty('--cbh',h+'px');else e.style.removeProperty('--cbh');e.classList.toggle('cbset',!!h);CBOX.bars()},
+  save(h){localSet('cmtbox',h?Math.round(h):'');CBOX.show()},
+  /* What the page header and the bottom buttons leave free, in screen px */
+  room(){const t=$app.querySelector('.top'),b=$app.querySelector('.stickybar');return {t:t?t.getBoundingClientRect().bottom:0,b:b?b.getBoundingClientRect().top:innerHeight}},
+  /* Bigger = the box and its bar fill the free part of the screen. When that is hardly bigger (tablet on its side, large text): 80% of the screen */
+  full(c,g){const p=document.createElement('div');p.style.cssText='position:absolute;visibility:hidden;height:calc(100*var(--svh))';document.body.appendChild(p);const sv=p.offsetHeight;p.remove();
+    const z=c.getBoundingClientRect().height/c.offsetHeight||1,R=CBOX.room(),h=sv-(R.t+Math.max(0,innerHeight-R.b))/z-g.offsetHeight-20;return h>c.offsetHeight*1.2?h:sv*.8},
+  /* no bar under a short list that fits by itself */
+  bars(){const h=CBOX.size();for(const g of $app.querySelectorAll('.cbgrip')){const c=CBOX.chips(g);if(!c||!c.offsetHeight)continue;
+    g.hidden=!(c.scrollHeight>c.clientHeight+1||(h&&c.scrollHeight>CBMIN+20));const b=g.lastElementChild;b.innerHTML=h?'&#8597; Normal size':'&#8597; Bigger'}},
+  chips:g=>g.previousElementSibling&&g.previousElementSibling.querySelector('.chips'),
+  /* Boxes higher up the page change too: hold this spot still on the screen while they do */
+  hold(el,fn){const y=el.getBoundingClientRect().top;fn();for(let k=0;k<3;k++){const d=el.getBoundingClientRect().top-y;if(Math.abs(d)<1)break;scrollBy(0,d)}},
+  /* Where each open list was scrolled to, so checking a comment does not jump the list back to its top */
+  spots(){const m=new Map();for(const c of $app.querySelectorAll('.cbody>.chips'))if(c.scrollTop)m.set(c.closest('details').dataset.det,c.scrollTop);return m},
+  back(m){if(m.size)for(const c of $app.querySelectorAll('.cbody>.chips')){const y=m.get(c.closest('details').dataset.det);if(y)c.scrollTop=y}},
+  drag:null,
+  end(e,keep){const d=CBOX.drag;if(!d||e.pointerId!==d.id)return;CBOX.drag=null;document.documentElement.classList.remove('cbsizing');
+    CBOX.hold(d.g,()=>{d.c.style.maxHeight='';if(keep&&d.h)CBOX.save(d.h)})}
+};
+CBOX.show();
+$app.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.cmts'))CBOX.bars()},true);
+$app.addEventListener('input',e=>{if(e.target.matches('[data-isearch],[data-csearch]'))setTimeout(CBOX.bars)});
+addEventListener('resize',()=>CBOX.bars());
+$app.addEventListener('click',e=>{const b=e.target.closest('[data-cbbig]');if(!b)return;e.preventDefault();e.stopPropagation();const g=b.parentElement,c=CBOX.chips(g),big=!CBOX.size();
+  CBOX.hold(c,()=>CBOX.save(big?CBOX.full(c,g):0));
+  /* bring the box on screen, just under the page header */
+  const r=c.getBoundingClientRect(),R=CBOX.room(),low=g.getBoundingClientRect().bottom-R.b;
+  if(r.top<R.t)scrollBy(0,r.top-R.t-8);else if(low>0)scrollBy(0,Math.min(low+4,r.top-R.t-8))},true);
+$app.addEventListener('pointerdown',e=>{const i=e.target.closest('.cbgrip>i');if(!i||e.button>0||CBOX.drag)return;const g=i.parentElement,c=CBOX.chips(g);if(!c)return;
+  const r=c.getBoundingClientRect(),z=r.height/c.offsetHeight||1;CBOX.drag={g,c,z,id:e.pointerId,y:e.clientY,h0:c.offsetHeight,h:0};document.documentElement.classList.add('cbsizing');try{i.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{const d=CBOX.drag;if(!d||e.pointerId!==d.id||!d.g.isConnected)return;if(!d.h&&Math.abs(e.clientY-d.y)<4)return;
+  /* never taller than its own list, so the bar stays under the finger */
+  d.h=Math.max(CBMIN,Math.min(d.h0+(e.clientY-d.y)/d.z,d.c.scrollHeight+2));d.c.style.maxHeight=`min(${d.h}px,calc(80*var(--svh)))`});
+document.addEventListener('pointerup',e=>CBOX.end(e,true));
+document.addEventListener('pointercancel',e=>CBOX.end(e,false));
+$app.addEventListener('keydown',e=>{if(!e.target.matches('.cbgrip>i')||!['ArrowUp','ArrowDown','Home'].includes(e.key))return;e.preventDefault();const g=e.target.parentElement,c=CBOX.chips(g);
+  CBOX.hold(g,()=>CBOX.save(e.key==='Home'?0:Math.max(CBMIN,c.offsetHeight+(e.key==='ArrowDown'?30:-30))))});
+/* ---------- Pinch to change the size of text and buttons ---------- */
+/* Two fingers on the screen step through the same sizes as More > This device > Size of text and buttons (Jacob 2026-12-22).
+   On or off per device, on to start with. Where a picture or a report page is showing, a pinch still zooms in on it, as it always has:
+   to keep that on a new screen, add what it shows to PINCH.look. */
+const PINCH={
+  look:'.mk,main .paper:not(.dzprev *),.overlay :is(img,canvas,video,iframe,.paper),main iframe',
+  on:()=>localGet('pinchsize')!=='0',
+  set(v){localSet('pinchsize',v?'1':'0');PINCH.sync()},
+  /* The page is already zoomed in (say, on a photo just closed): leave the pinch to the browser, so it can zoom back out */
+  free:()=>!PINCH.on()||(window.visualViewport&&visualViewport.scale>1.02)||!!document.querySelector(PINCH.look),
+  sync(){document.documentElement.classList.toggle('pinchsz',!PINCH.free())},
+  g:null,
+  dist:t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),
+  /* The size nearest to z. It takes a little extra to leave the size now showing, so it doesn't flicker between two. */
+  step(z){const now=uiZoom(),far=x=>Math.abs(Math.log(z/x)),n=UIZ.reduce((a,b)=>far(b)<far(a)?b:a);return far(n)+.02<far(now)?n:now},
+  /* Change the size and keep what is between the fingers where it is */
+  apply(z,x,y){const el=document.elementFromPoint(x,y),hold=e=>{const r=e.getBoundingClientRect(),part=r.height?(y-r.top)/r.height:0;return ()=>{const q=e.getBoundingClientRect();return q.top+q.height*part-y}};
+    let sc=el;while(sc&&sc!==document.body&&!(sc.scrollHeight>sc.clientHeight+1&&/auto|scroll/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;
+    if(sc===document.body)sc=null;const off=el&&hold(el),box=sc&&hold(sc),page=n=>scrollBy({top:n,behavior:'instant'});
+    localSet('uizoom',String(z));applyZoom();dispatchEvent(new Event('resize'));/* boxes measured on a size change follow */
+    /* Inside a list that scrolls by itself: first the page puts the list back, then the list its own rows */
+    if(box){page(box());sc.scrollTop+=off()/(z/100)}if(off)page(off());
+    /* The size card in More, if it is showing */
+    const n=document.querySelector('[data-uizpct]');if(n){n.textContent=z+'%';document.querySelectorAll('[data-a="uiz"][data-z]').forEach(b=>b.classList.toggle('on',+b.dataset.z===z))}
+    PINCH.tell(z)},
+  tell(z){let d=document.getElementById('pinchtip');if(!d){d=document.createElement('div');d.id='pinchtip';d.setAttribute('role','status');document.body.appendChild(d)}
+    d.textContent='Size '+z+'%';clearTimeout(PINCH.tm);PINCH.tm=setTimeout(()=>d.remove(),1400)}
+};
+/* The first finger may have started a Schedule swipe: put the days back as the second one lands (pointerdown comes before touchstart, and
+   the Schedule would then follow the second finger, so that is ended in touchstart as well) */
+PINCH.unswipe=()=>{if(SW)swipeEnd({pointerId:SW.id,type:'pointercancel'})};
+document.addEventListener('pointerdown',e=>{if(SW&&e.pointerType==='touch'&&!e.isPrimary&&!PINCH.free())PINCH.unswipe()},true);
+document.addEventListener('touchstart',e=>{PINCH.g=null;if(e.touches.length!==2||document.documentElement.matches('.splitting,.cbsizing')||PINCH.free())return;
+  PINCH.unswipe();
+  PINCH.g={d:PINCH.dist(e.touches),z:0}},{passive:true,capture:true});
+document.addEventListener('touchmove',e=>{const g=PINCH.g,t=e.touches;if(!g||t.length!==2)return;const d=PINCH.dist(t);
+  /* The first 24 px don't count, so scrolling or resting two fingers changes nothing */
+  if(!g.z){if(Math.abs(d-g.d)<24)return;g.d=d;g.z=uiZoom()}
+  const z=PINCH.step(g.z*d/g.d);if(z===uiZoom())return;
+  PINCH.apply(z,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)},{passive:true,capture:true});
+for(const k of ['touchend','touchcancel'])document.addEventListener(k,()=>{PINCH.g=null},{passive:true,capture:true});
+/* Screens replace what is in $app, pop-up boxes are added to body */
+{const m=new MutationObserver(PINCH.sync);m.observe($app,{childList:true});m.observe(document.body,{childList:true});}
+if(window.visualViewport)visualViewport.addEventListener('resize',PINCH.sync);
+$app.addEventListener('change',e=>{if(e.target.dataset.pinch!==undefined){PINCH.set(e.target.checked);toast(e.target.checked?'Pinch changes the size of text and buttons':'Pinch zooms the screen')}});
+PINCH.sync();
+
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -3167,7 +3278,7 @@ const edColCard=()=>`<div class="card" style="padding:10px 12px"><div class="row
    Comments are colored by their place in the list (CSS), so adding, deleting or sorting them needs no redraw. Only their left edge is colored: words and highlight belong to the label. */
 const RBNAMES=[['rbi','Item colors','The whole line, like Walls or Electric'],['rbr','Row colors','A line inside an item, like Outlets or Lights'],['rbc','Comment colors','A color stripe beside each comment']];
 const rbPal=n=>EDPAL[n%EDPAL.length],itCol=(si,ii)=>rbPal(si+1+ii),rwCol=(si,ii,ri)=>rbPal(si+4+ii+2*ri);
-{const st=document.createElement('style');st.textContent=EDPAL.map((c,k)=>`:root[data-rbc] :is(:is(.chips,.cgoff,.folgrp)>.chip:nth-child(${EDPAL.length}n+${k+1} of .chip),.tcbox:nth-child(${EDPAL.length}n+${k+1} of .tcbox),.picked>.pk:nth-child(${EDPAL.length}n+${k+1})){--kc:${c}}`).join('\n');document.head.append(st)}
+{const st=document.createElement('style');st.textContent=EDPAL.map((c,k)=>`:root[data-rbc] :is(:is(.chips,.cgoff,.folgrp)>.crow:nth-child(${EDPAL.length}n+${k+1} of .crow),.tcbox:nth-child(${EDPAL.length}n+${k+1} of .tcbox),.picked>.pk:nth-child(${EDPAL.length}n+${k+1})){--kc:${c}}`).join('\n');document.head.append(st)}
 /* Colored card headings (Jacob 2026-12-08, option A): on the job screen each card's title sits on a color bar, colors follow Section colors (rainbow / one / plain). */
 const CBAR_VIEWS=new Set(['job','home','npma']);
 function colorCards(root){if(!CBAR_VIEWS.has(S.view)&&!(S.view==='insp'&&S.insp&&NP.isWdi(S.insp)&&S.wdiFull!==S.insp.id))return;const m=(root||$app).querySelector('main')||root;if(!m)return;let i=0;
@@ -3734,8 +3845,9 @@ async function menuRaw(){return `
    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">${THEMES.map(([k,l,col])=>`<button type="button" class="btn ${uiTheme()===k?'primary':''}" data-a="uitheme" data-v="${k}" style="gap:6px"><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${col};border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)"></span>${l}</button>`).join('')}
     <label class="btn ${uiTheme().startsWith('#')?'primary':''}" style="gap:6px">Custom <input type="color" data-uicolor value="${themeCols().a}" style="width:30px;height:24px;border:0;padding:0;background:none"></label></div></div>
   <!--§zoom--><div class="card"><b>Size of text and buttons</b><div class="muted">Makes all text, buttons, icons and menus bigger or smaller on this device. Each phone and computer has its own size. Reports are not affected.</div>
-   <div class="row" style="align-items:center;gap:8px"><button class="btn" data-a="uiz" data-v="-1" aria-label="Smaller" style="font-size:20px;min-width:52px">A&minus;</button><div class="grow" style="text-align:center;font-weight:700">${uiZoom()}%</div><button class="btn" data-a="uiz" data-v="1" aria-label="Bigger" style="font-size:20px;min-width:52px">A+</button></div>
-   <div class="seg">${UIZ.map(z=>`<button type="button" class="${uiZoom()===z?'on':''}" data-a="uiz" data-z="${z}">${z}%</button>`).join('')}</div></div>
+   <div class="row" style="align-items:center;gap:8px"><button class="btn" data-a="uiz" data-v="-1" aria-label="Smaller" style="font-size:20px;min-width:52px">A&minus;</button><div class="grow" style="text-align:center;font-weight:700" data-uizpct>${uiZoom()}%</div><button class="btn" data-a="uiz" data-v="1" aria-label="Bigger" style="font-size:20px;min-width:52px">A+</button></div>
+   <div class="seg">${UIZ.map(z=>`<button type="button" class="${uiZoom()===z?'on':''}" data-a="uiz" data-z="${z}">${z}%</button>`).join('')}</div>
+   <label style="display:flex;gap:10px;align-items:flex-start;margin-top:4px"><input type="checkbox" data-pinch ${PINCH.on()?'checked':''} style="margin-top:3px"><span><b>Pinch to change the size</b><span class="muted" style="display:block">On any screen, spread two fingers apart for bigger or pinch them together for smaller. On photos and report pages a pinch still zooms in. Turn this off to have a pinch zoom the screen everywhere.</span></span></label></div>
   <!--§photo--><div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
   <!--§rptpdf-->${await rptSetCard()}
@@ -4492,7 +4604,7 @@ function dayTight(list){const out=[],seen=new Set();for(const j of list)for(cons
 
 /* ---------- Views ---------- */
 const oStatus=()=>`<span class="sub" data-ost>${esc(OG.label())}</span>`;
-const oTop=(title,right='')=>topbar(title,'x','back',`${OG.on()&&!EMBEDDED?slBtn('o-sync'):''}${right}`).replace(/<span class="sub">x<\/span>/,oStatus());
+const oTop=(title,right='')=>topbar(title,'x','back',right).replace(/<span class="sub">x<\/span>/,oStatus());
 function jobLi(j,showDate){if(isOff(j)){const col=offColor(j);
     return `<button class="li jobli offli" data-a="o-off" data-id="${j.id}" style="border-left:6px solid ${col}"><div class="grow"><div class="t">Time off · ${esc(offName(j))}${offStaff(j)?' (office)':''}</div><div class="muted">${esc(offWhen(j))}${j.note?' · '+esc(j.note):''}</div></div><span class="pill na">Unavailable</span></button>`}
   const ins=insOf(j),c=j.client||{},cx=j.status==='cancelled',col=cx?CX_GRAY:inspColor(jIns(j)[0]);
@@ -4563,7 +4675,7 @@ function calPickTap(a,b,e){const P=S.calPick;
   if(a==='o-day'){P.date=b.dataset.d;if(S.cal.mode==='month')S.cal.day=P.date;rerender();return true}
   if(a==='o-mode'&&S.cal.mode!==b.dataset.v){S.cal.mode=b.dataset.v;S.cal.day=P.date;weekSnap(S.cal);rerender();return true}
   if(a==='o-calpickok'){calPickUse();return true}
-  return !['o-today','o-nav','o-ifilt','o-sync','o-mode'].includes(a)}
+  return !['o-today','o-nav','o-ifilt','o-sync','syncnow','slightoff','o-mode'].includes(a)}
 function calPickEnd(){if(S.calPick){S.cal=S.calPick.cal;S.calPick=null}}
 /* The picker only counts while the job screen is right behind it; anything else drops back to the normal Schedule */
 function calPickOn(){const P=S.calPick;if(P&&!(S.job&&S.job.id===P.id&&(S.stack[S.stack.length-1]||{}).view==='job'))calPickEnd();return S.calPick||null}
@@ -4618,7 +4730,7 @@ async function vSched(){const P=calPickOn(),C=calInit();
    ${modes}
    ${grid}</main>
    <nav class="stickybar"><button class="btn" data-a="back" style="flex:0 0 auto">Cancel</button><button class="btn primary" data-a="o-calpickok">Use ${esc(shortDay(P.date))}, ${esc(t12(P.start))}</button></nav>`;
-  return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`).replace('</h1>','</h1>'+verTag())+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${await EQ.banner(all)}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
+  return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`)+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${await EQ.banner(all)}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
    ${insps.length?`<div class="qchips">${chips}${officeChips()}</div>`:officeChips()?`<div class="qchips">${officeChips()}</div>`:''}
    ${calLegend(C)}
    ${modes}
@@ -6967,12 +7079,6 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}
   if(d.libfill!==undefined&&t.value&&S.lib){const tp=await DB.get('templates',t.value);let n=0;for(const sc of tp.sections)for(const it of sc.items)if((it.comments||[]).length)n+=libAdd(S.lib,`${sc.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(S.lib);await rerender();toast(`${n} comment${n===1?'':'s'} added to the library from ${tp.name}`);return}
-  if(d.defc!==undefined&&S.insp){const it=findItem(d.defc);if(!it)return;const L=(it.comments||[]).map(cm),pick=t.value===''?null:L[+t.value],slot=d.defs||'';
-    const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
-    for(const c of L)if(c.def&&c!==pick&&cSlot(it,c)===slot)await libApply(it,c.t,x=>{delete x.def},false,c.mg||'');if(pick)await libApply(it,pick.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,pick.mg||'');
-    if(pick&&(slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,pick))){it.picked=(it.picked||[]).filter(p=>!(p.auto&&cSlot(it,p)===slot));if(!it.picked.some(p=>(p.text===pick.t||p.src===pick.t)&&cRow(it,p)===cRow(it,pick)))it.picked.push(autoPk(ds?{...pick,...ds}:pick,secOfItem(it)))}
-await saveInsp();await rerender();
-    toast(pick?(tp&&tp.locked?'Default set for this report. The template is a locked master, so it was not changed.':slotAll(slot)?'Default comment set. New reports start with it selected.':`Default comment set for ${mgVal0(slot)}. New reports pick it when ${mgVal0(slot)} is picked.`):slotAll(slot)?'No default comment here':`No default comment for ${mgVal0(slot)}`);return}
   if(d.dauto!==undefined){const x=OFF.discounts[+d.dauto];if(x){if(t.checked)x.auto='return';else delete x.auto;await saveOff()}return}
   if(d.smods!==undefined){const x=OFF.services[+d.smods];if(x){if(t.checked)delete x.mods;else x.mods=false;await saveOff()}return}
   if(d.myinsp!==undefined||d.mestaff!==undefined){const ok=await becomePerson(d.myinsp??d.mestaff);if(ok)toast('This device is now '+WHO());await rerender();return}
@@ -7465,7 +7571,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;SPLIT.add();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);saveBar();if(S.view==='tpl')tplNavSync()}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);CBOX.bars();CBOX.back(spots);saveBar();if(S.view==='tpl')tplNavSync()}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -7500,6 +7606,25 @@ async function libApply(it,text,fn,add=false,mg){
   if(inT.length)await DB.put('templates',t);
   return text;
 }
+/* The ★ beside a comment on the inspection screen (Jacob 2026-12-22): makes it the default for its option, or turns that off. One default per option.
+   Saved in this inspection and in its template (unless that is a locked master). Undo puts the old default, its look and the picks back. */
+async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSlot(it,c),on=!c.def;
+  if(on&&hasChoice(c.t)){toast('This comment asks you to choose a word each time, so it can\'t be a default.');return}
+  const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
+  const was=(it.comments||[]).map(cm).filter(x=>x.def&&cSlot(it,x)===slot).map(x=>({...x})),clear=async L=>{for(const x of L)await libApply(it,x.t,y=>{delete y.def},false,x.mg||'')};
+  let added=null,gone=[];await clear(was);
+  if(on){await libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
+    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
+      if(!it.picked.some(p=>(p.text===c.t||p.src===c.t)&&cRow(it,p)===cRow(it,c))){added=autoPk(ds?{...c,...ds}:c,secOfItem(it));it.picked.push(added)}}}
+  await saveInsp();await rerender();
+  /* say where it was saved: the template only counts when it really holds this comment */
+  const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''}),ts=tp&&tp.sections.find(x=>x.name===base),ti=ts&&ts.items.find(x=>x.name===itemBase(it)),has=!!ti&&(ti.comments||[]).some(x=>cm(x).t===c.t);
+  const f=slotAll(slot)?'':' for '+mgVal0(slot),where=has&&!tp.locked?'Saved to the template too.':has?'In this report only: the template is locked.':'In this report only.';
+  const insp=S.insp.id;UNDO.show(`★ Default${f} ${on?'set':'off'}. ${where}`,async()=>{it=S.insp&&S.insp.id===insp&&findItem(id);if(!it)throw new Error('open the inspection first');
+    if(on){await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'')}
+    for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'');
+    if(added)it.picked=it.picked.filter(p=>p.id!==added.id);for(const p of gone)if(!it.picked.some(q=>q.id===p.id))it.picked.push(p);
+    await saveInsp();await rerender()})}
 /* Save an inspection comment back to the template (Jacob 2026-12-19). pkOrig = the template comment a pick came from.
    The button shows when the text is not in the template: typed comments, and picks edited by hand (p.ed; fill-in picks only once edited). */
 const pkOrig=(it,p)=>{const L=(it.comments||[]).map(cm);return (p.src&&L.find(c=>c.t===p.src))||L.find(c=>c.t===p.text)||null};
@@ -7633,7 +7758,7 @@ async function exportInspection(insp){
    "Hand back" does the same in the other direction. Each hand-off has a number (n); an older file never overwrites newer work,
    and if both copies were changed anyway, both are kept and the inspection asks which one to keep. */
 const HO_VIEWS=['insp','sec','info','agree','docs'];
-const HO_OK=new Set(['back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','syncnow','photo','viewphoto','zoom']);
+const HO_OK=new Set(['back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','syncnow','o-sync','slightoff','photo','viewphoto','zoom']);
 const hoOut=i=>!!(i&&i.handoff&&i.handoff.state==='out');
 const hoWhen=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
 const hoDevName=()=>{const m=WHO(),ua=navigator.userAgent;return (m&&m!=='Unnamed device'?m+"'s ":'')+(/Android|iPhone/i.test(ua)?'phone':/Windows/i.test(ua)?'Windows tablet or PC':'computer')};
@@ -10061,8 +10186,11 @@ function slState(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2||EMBEDDED)retur
   if(!bad&&on2&&OS.part)return 'warn';
   return bad?'bad':'ok'}
 const slText=st=>SGUARD.paused()?SGUARD.msg:st==='warn'?(OG.on()?OG.label():Sync.label()):st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
-function slBtn(a){const st=slState();if(!st)return '';return `<button class="iconbtn slight ${st}" data-a="${a}" data-slight aria-label="${esc(slText(st))}. Tap to sync now" title="${esc(slText(st))}"><i></i></button>`}
-function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.setAttribute('aria-label',slText(st)+'. Tap to sync now');b.title=slText(st)}}
+/* On every screen (topbar). Gray = sync is off on this device; the tap then only says where to turn it on. */
+const slAct=()=>OG.on()?'o-sync':Sync.on()?'syncnow':'slightoff';
+const slTip=st=>st?slText(st):'Sync is off on this device',slAria=st=>slTip(st)+(st?'. Tap to sync now':'');
+function slBtn(){if(EMBEDDED)return '';const st=slState();return `<button class="iconbtn slight ${st}" data-a="${slAct()}" data-slight aria-label="${esc(slAria(st))}" title="${esc(slTip(st))}"><i></i></button>`}
+function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.dataset.a=slAct();b.setAttribute('aria-label',slAria(st));b.title=slTip(st)}}
 /* Sync tile: same colors as the top bar light. */
 function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<button type="button" data-a="menu"><span class="bkdot"></span><span><b>Sync</b>Off · saved on this device</span></button>`;
   let l,w;const busy=(on1&&Sync.state==='busy')||(on2&&OS.busy),err=(on1&&Sync.state==='error')||(on2&&OS.err),wifi=(on1&&!NET.ok('insp'))||(on2&&!NET.ok('office'));
@@ -10221,7 +10349,7 @@ $app.addEventListener('click',async e=>{
     for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
     if(S.view==='info')saveInspSoon();const el=document.getElementById('clsugg');if(el)el.innerHTML='';toast('Filled in '+x.name);break}
   case 'mic':{if(!SRec){toast('Voice typing is not available in this browser');break}const id=b.dataset.t;if(VOICE.t===id&&VOICE.rec){VOICE.stop();break}VOICE.start(id);break}
-  case 'nextun':await saveInsp();await nextUnrated(b.dataset.item);break;
+  case 'nextun':OPEN.delete(xtKey(findItem(b.dataset.item)));await saveInsp();await rerender();await nextUnrated(b.dataset.item);break;
   case 'prevadd':{const it=findItem(b.dataset.item),p=(it.prev||[])[+b.dataset.pi];if(!p)break;it.picked=it.picked||[];const ix=it.picked.findIndex(x=>x.text===p.text);
     if(ix>=0)it.picked.splice(ix,1);else{const c=(it.comments||[]).map(cm).find(c=>c.t===p.text);it.picked.push({id:uid(),text:p.text,...(p.st||(c?sty(c):{color:'',hl:''}))})}
     await saveInsp();await rerender();break}
@@ -10306,6 +10434,7 @@ $app.addEventListener('click',async e=>{
     let txt=c.t;if(ix<0&&(hasChoice(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it));if(txt===null)break}
     if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1,false,c.mg||'')}
     await saveInsp();await rerender();break}
+  case 'cdef':{const it=findItem(b.dataset.item);if(it&&it.comments[+b.dataset.c])await starDef(it,+b.dataset.c);break}
   case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
     if(b.dataset.a==='pksep'){const L=it.picked.find(x=>x.id===p.under);delete p.under;it.picked=it.picked.filter(x=>x!==p);const last=L?Math.max(...it.picked.map((x,k)=>x===L||x.under===L.id?k:-1)):-1;it.picked.splice(last+1,0,p);toast('Now its own comment')}
     else{const L=lastLead(it);if(!L)break;p.under=L.id;toast('Added to the list')}
@@ -10375,6 +10504,7 @@ $app.addEventListener('click',async e=>{
   case 'photoq':localSet('photoq',b.dataset.v);render();toast(`New photos: ${pq().l}`);break;
   case 'syncon':{const el=document.getElementById('gcid');if(el){const v=el.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');return}localSet('gcid',v)}
     try{await Sync.connect();toast('Google Drive connected');render();Sync.run()}catch(e){toast(e.message)}break}
+  case 'slightoff':toast('Sync is off on this device. Turn it on in More, under Google and automations.');break;
   case 'syncnow':NET.forceNow();SGUARD.resume();if(OG.on()&&!OG.token()&&STAY.ready())await STAY.fetch();if(OG.on()&&!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();return}
     if(!Sync.token()){if(OG.on()&&RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
