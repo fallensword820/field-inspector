@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 11:09 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 11:10 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -49,7 +49,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .topst,.topbtns{display:flex;align-items:center;gap:8px;flex:none}.hdtog{display:none}
 /* Phones: one line, the same height at every text size (its zoom undoes the app's). .open shows the rest, in the chosen text size. */
 @media (max-width:640px){body::before,.top{zoom:calc(1/var(--uz,1))}.top{flex-wrap:wrap;min-height:44px;padding-block:0;gap:0 4px;cursor:pointer}.topst{gap:0;order:1}
-  .top h1{flex:0 1 auto;max-width:calc(100% - 170px)}.top:not(:has([data-a="back"])) h1{max-width:calc(100% - 130px)}
+  .top h1{flex:0 1 auto;max-width:calc(100% - 170px)}.top:has(.histb) h1{max-width:calc(100% - 214px)}.top:has(.histb[data-a="hredo"]:not([hidden])) h1{max-width:calc(100% - 258px)}.top:not(:has([data-a="back"])) h1{max-width:calc(100% - 130px)}
   .hdtog{display:flex;align-items:center;justify-content:center;flex:1 0 26px;justify-content:flex-start;padding:0 0 0 6px;height:44px;border:0;background:none;color:inherit;cursor:pointer}.hdtog i{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);opacity:.8}.top.open .hdtog i{transform:translateY(2px) rotate(225deg)}
   .top .sub,.top .ver,.topbtns{display:none}
   .top.open h1{white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:10px 0;font-size:calc(17px*var(--uz,1))}.top.open .sub{display:block;font-size:calc(12px*var(--uz,1))}
@@ -64,6 +64,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .palplus{display:grid;place-items:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)!important;overflow:hidden}.palplus input{opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .iconbtn{background:transparent;border:0;color:inherit;font-size:22px;width:44px;height:44px;border-radius:10px;cursor:pointer;flex:none}
+.histb i{font-style:normal;font-size:26px;line-height:1}.histb span{display:none}.histb:disabled{opacity:.35;cursor:default}.histb[hidden]{display:none}@media (min-width:900px){.histb{width:auto;display:flex;align-items:center;gap:5px;padding:0 10px}.histb[hidden]{display:none}.histb span{display:inline;font-size:14px;font-weight:700}}
 .iconbtn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
 .hgrp{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--cc,var(--line));border-radius:14px;padding:0 12px 12px;margin:14px 0;overflow:hidden}.hgrp>h2{margin:0 -12px 12px -12px;padding:10px 12px;background:var(--cc,var(--line));color:#fff;font-size:15px;text-transform:none;letter-spacing:0;font-weight:700}.hgrp>details.card{margin-top:10px}
@@ -1563,8 +1564,8 @@ const UNDO={t:null,pend:null,
     document.body.appendChild(el);this.t=setTimeout(()=>el.remove(),8000)},
   /* Before an inspection action: remember the inspection; saveInsp offers Undo once the change is saved */
   before(a){if(!this.ACTS[a]||!S.insp)return;this.pend={a,id:S.insp.id,json:JSON.stringify(S.insp),t:Date.now()}},
-  async saved(){const p=this.pend;if(!p||!S.insp||S.insp.id!==p.id||Date.now()-p.t>60000)return;this.pend=null;
-    this.show(this.ACTS[p.a],async()=>{const x=JSON.parse(p.json);await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);if(S.insp&&S.insp.id===x.id)S.insp=x;await rerender()})},
+  async saved(){const p=this.pend;if(!p||!S.insp||S.insp.id!==p.id||Date.now()-p.t>60000)return;this.pend=null;const st=p.a==='agreset'?null:HIST.past[HIST.past.length-1];
+    this.show(this.ACTS[p.a],async()=>{if(st&&HIST.past.includes(st)&&S.insp&&S.insp.id===p.id)return HIST.go(true,st);const x=JSON.parse(p.json);await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);if(S.insp&&S.insp.id===x.id)S.insp=x;await rerender()})},
   /* A deleted record went to Recently deleted: offer to bring it back */
   binned(k,s){if(this.skip||s==='photos')return;clearTimeout(this.bt);this.bt=setTimeout(()=>this.show(`${BIN.KIND[s]||'Item'} deleted`,async()=>{await BIN.restore(k);await rerender()}),300)}};
 /* ---------- Usability 5-10 (Jacob 2026-12-16) ---------- */
@@ -1606,7 +1607,7 @@ function saveBar(){const g=GUARD[S.view];if(!g||!g.save||S.view==='agree'||docum
   const nav=document.createElement('nav');nav.className='stickybar savebar';nav.innerHTML=`<button type="button" class="btn primary">${esc(orig.textContent.trim()||'Save')}</button>`;
   nav.firstChild.onclick=()=>orig.click();$app.appendChild(nav)}
 /* 5. Keyboard shortcuts on a PC */
-const KEYS=[['Ctrl + S','Save the screen you are on'],['Esc','Close a box, or go back'],['Ctrl + F  or  /','Search on this screen'],['Alt + → / Alt + ←','Next / previous section (in an inspection)'],['Alt + ↓ / Alt + ↑','Next / previous item in a section'],['?','Show these shortcuts']];
+const KEYS=[['Ctrl + S','Save the screen you are on'],['Esc','Close a box, or go back'],['Ctrl + F  or  /','Search on this screen'],['Ctrl + Z','Undo the last change in an inspection'],['Ctrl + Y','Put back what you undid'],['Alt + → / Alt + ←','Next / previous section (in an inspection)'],['Alt + ↓ / Alt + ↑','Next / previous item in a section'],['?','Show these shortcuts']];
 function showKeys(){pick('Keyboard shortcuts',KEYS.map(([k,d])=>k+':  '+d).join('\n'),[['ok','OK','primary']])}
 if(!EMBEDDED)document.addEventListener('keydown',e=>{const tg=e.target||{},typing=/INPUT|TEXTAREA|SELECT/.test(tg.tagName||'')||tg.isContentEditable,ctrl=e.ctrlKey||e.metaKey,k=(e.key||'').toLowerCase();
   if(e.key==='Escape'){const ov=[...document.querySelectorAll('.overlay')].pop();if(ov){const c=ov.querySelector('[data-x=""],[data-x="0"],[data-x="ok"]');if(c)c.click();else ov.remove();e.preventDefault();return}
@@ -1615,6 +1616,8 @@ if(!EMBEDDED)document.addEventListener('keydown',e=>{const tg=e.target||{},typin
   if(ctrl&&k==='s'){e.preventDefault();tg.blur&&tg.blur();const g=GUARD[S.view],act=g&&g.save&&(typeof g.save==='function'?g.save():g.save),b=act&&document.querySelector(`#app [data-a="${act}"]`);
     if(b){b.click();if(S.view==='tpl'&&typing&&tg.isConnected)tg.focus({preventScroll:true});return}if(S.insp&&['insp','sec','info'].includes(S.view)){saveInsp().then(()=>toast('Saved'));return}toast('This screen saves by itself');return}
   if((ctrl&&k==='f')||(!typing&&!ctrl&&e.key==='/')){const q=document.querySelector('#app input[type=search]');if(q){e.preventDefault();q.focus();q.select()}return}
+  /* While typing, Ctrl+Z is the box's own undo */
+  if(!typing&&ctrl&&(k==='z'||k==='y')&&HIST.on()){e.preventDefault();HIST.go(k==='z'&&!e.shiftKey);return}
   if(typing||ctrl)return;
   if(e.altKey&&S.view==='sec'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();const b=document.querySelector(`#app .stickybar [data-a="${e.key==='ArrowRight'?'next':'prev'}"]`);if(b&&!b.disabled)b.click();return}
   if(e.altKey&&S.view==='sec'&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();const L=[...document.querySelectorAll('#app .card.item')],top=90;
@@ -2182,13 +2185,13 @@ addEventListener('beforeunload',e=>{if(FLOG.leaving)return;if(isDirty()||S.saveP
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S.savePending)saveInsp()});
 
 let saveTimer=null;
-function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;saveTimer=setTimeout(saveInsp,400)}
+function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;HIST.tk=(document.activeElement||{}).id||'typing';saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp))return;const me=S.insp,cur=await DB.get('inspections',me.id);if(S.insp!==me)return;
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const me=S.insp,cur=await DB.get('inspections',me.id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
-    if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}}}
+    if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}HIST.look()}}
   if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();
   try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
   try{RNS.log(S.insp)}catch(e){}
@@ -2232,14 +2235,14 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.906 test","t":1798042189285};
+const APP_BUILD={"v":"1.909 test","t":1798042206042};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
    Phones: one skinny line that stays the same height at every text size. A tap on it shows the full title, version and word buttons; another tap hides them.
    S.hdOpen = the screen whose bar is open. */
 const topbar=(title,sub='',left='back',right='')=>{const own=right.includes('&#8942;'),op=S.hdOpen===S.view;
-  return `<header class="top${op?' open':''}">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><button type="button" class="hdtog" data-a="hdtog" aria-label="Show title, version and buttons" aria-expanded="${op}"><i aria-hidden="true"></i></button>${right&&!own?`<div class="topbtns">${right}</div>`:''}${verTag()}<div class="topst">${slBtn()}${own?right:'<button class="iconbtn" data-a="barmenu" aria-label="More">&#8942;</button>'}</div></header>`};
+  return `<header class="top${op?' open':''}">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><button type="button" class="hdtog" data-a="hdtog" aria-label="Show title, version and buttons" aria-expanded="${op}"><i aria-hidden="true"></i></button>${right&&!own?`<div class="topbtns">${right}</div>`:''}${verTag()}<div class="topst">${HIST.btns()}${slBtn()}${own?right:'<button class="iconbtn" data-a="barmenu" aria-label="More">&#8942;</button>'}</div></header>`};
 $app.addEventListener('click',e=>{const h=e.target.closest('.top');if(!h||e.target.closest('button:not(.hdtog)'))return;
   const op=h.classList.toggle('open');S.hdOpen=op?S.view:'';h.querySelector('.hdtog').setAttribute('aria-expanded',op)});
 /* ⋮ on any screen. In More it closes More. On phones the word buttons are folded away, so it lists them first. */
@@ -2440,7 +2443,7 @@ function locChips(it){const list=locsOf(it),sel=it.loc||[],edit=S.locEdit===it.i
   return `<span class="muted" style="align-self:center;font-weight:600">${qMark(!edit&&list.length&&!sel.length,'Location')}&#128205; Location:</span>`+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'locdel':'loc'}" data-item="${it.id}" data-v="${esc(o)}">${esc(o)}${edit?' &times;':''}</button>`).join('')+
    `<button type="button" class="qchip add" data-a="locadd" data-item="${it.id}" aria-label="Add a location tag">+</button>${list.length?`<button type="button" class="qchip add" data-a="locedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}`}
 /* Save an item's location tag list to the item, the inspection's template copy and the saved template */
-async function locApply(it,fn){it.locs=fn([...locsOf(it)]);
+async function locApply(it,fn){HIST.tpl=true;it.locs=fn([...locsOf(it)]);
   const base=baseName(secOfItem(it).name?secOfItem(it):{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.locs=[...it.locs];return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
@@ -2559,7 +2562,7 @@ function matChips(it){const list=matsOf(it),sel=it.mat||[],edit=S.matEdit===it.i
 function promptText(label,ph='',note=''){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog"><label class="f">${esc(label)}<input type="text" placeholder="${esc(ph)}"></label>${note?`<div class="muted">${esc(note)}</div>`:''}<div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add</button></div></form>`;
   document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();o.remove();res(ip.value)}})}
-async function matApply(it,fn){it.mats=fn([...matsOf(it)]);
+async function matApply(it,fn){HIST.tpl=true;it.mats=fn([...matsOf(it)]);
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
@@ -2998,6 +3001,91 @@ if(window.visualViewport)visualViewport.addEventListener('resize',PINCH.sync);
 $app.addEventListener('change',e=>{if(e.target.dataset.pinch!==undefined){PINCH.set(e.target.checked);toast(e.target.checked?'Pinch changes the size of text and buttons':'Pinch zooms the screen')}});
 PINCH.sync();
 
+/* ---------- Undo and redo in an inspection (Jacob 2026-12-23) ----------
+   ↶ and ↷ in the top bar of the inspection screens and Proofread & edit take back (or put back) the last changes, one at a time.
+   Every save of the open inspection goes through saveInsp, which calls HIST.note(): the inspection is compared piece by piece (each
+   item, each section's own settings, each property field) with how it was before, and only the pieces that changed are kept as a step.
+   A step puts back only its own pieces, so work that came in from another device in the meantime is not touched.
+   Typing in one box is one step until a pause. Steps last while the inspection is open in the app; History keeps older versions.
+   Not covered on purpose: the agreement and its signature, what was emailed, and hand-off. Templates keep their changes, except a ★. */
+const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:false,
+  VIEWS:['insp','sec','info','docs','proof','report','npma'],TOP:['notes','cover','docs','phsz','split','npma','radon','units'],
+  /* The inspection as a map of small pieces. null = ids are missing or repeated (a very old record), then there is no undo. */
+  pieces(i){const M=new Map(),old=this.cur,put=(k,v)=>{if(M.has(k))return false;const j=JSON.stringify(v);if(j!==undefined)M.set(k,old&&old.get(k)===j?old.get(k):j);return true};
+    for(const k of this.TOP)put('t:'+k,i[k]);for(const k of Object.keys(i.info||{}))put('f:'+k,i.info[k]);
+    put('o',i.sections.map(s=>s.id));
+    for(const s of i.sections){const items=s.items;if(!s.id||!put('s:'+s.id,{...s,items:items.map(x=>x.id)}))return null;
+      for(const it of items)if(!it.id||!put(`i:${s.id}/${it.id}`,it))return null}
+    return M},
+  /* A different inspection was opened, or this one was replaced by a synced copy: start comparing from how it is now */
+  look(){const i=S.insp;if(i!==this.obj){if(!i||!this.obj||i.id!==this.obj.id){this.past=[];this.next=[]}this.obj=i;this.cur=i?this.pieces(i):null;this.tk=null;this.tpl=false}this.paint()},
+  add(st){this.past.push(st);if(this.past.length>this.MAX)this.past.shift();this.next=[];this.paint()},
+  note(){const i=S.insp;if(!i||this.busy)return;if(i!==this.obj)return this.look();
+    const tk=this.tk,tpl=this.tpl;this.tk=null;this.tpl=false;if(!this.cur)return;const M=this.pieces(i);if(!M){this.cur=null;this.past=[];this.next=[];return this.paint()}
+    const ch=new Map();for(const k of new Set([...this.cur.keys(),...M.keys()]))if(this.cur.get(k)!==M.get(k))ch.set(k,[this.cur.get(k),M.get(k)]);
+    this.cur=M;if(!ch.size)return;
+    const l=this.past[this.past.length-1];
+    if(tk&&l&&l.tk===tk&&!this.next.length&&Date.now()-l.t<4000&&[...ch.keys()].every(k=>l.ch.has(k))){for(const [k,[,a]] of ch)l.ch.get(k)[1]=a;l.t=Date.now();
+      if([...l.ch.values()].every(([b,a])=>b===a))this.past.pop();return this.paint()}
+    this.add({ch,tk,tpl,t:Date.now()})},
+  /* A photo that was turned or marked up: the picture itself changed, not the inspection. rec = the photo as it was */
+  photo(pid,rec,what){if(!S.insp)return;this.note();this.add({ch:new Map(),ph:{pid,rec},what,t:Date.now()})},
+  /* What a step did, in plain words */
+  name(st){if(st.what)return st.what;const J=x=>x===undefined?undefined:JSON.parse(x),K=[...st.ch.keys()],val=k=>st.ch.get(k).map(J);
+    if(K.includes('o')){const [b,a]=val('o'),nm=(id,x)=>(J((st.ch.get('s:'+id)||[])[x])||{}).name||'Section',n=a.find(x=>!b.includes(x)),g=b.find(x=>!a.includes(x));
+      return n?nm(n,1)+' added':g?nm(g,0)+' removed':'Sections moved'}
+    const T={notes:'General notes',cover:'Cover photo',docs:'Documents',phsz:'Photo size',split:'Fill pages',npma:'NPMA-33 form',radon:'Radon test',units:'Units'};
+    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
+    const vis=seen.filter(([,b,a])=>!b||!a||txt(b)!==txt(a));
+    if(vis.length>1){const same=vis.every(([,b,a])=>b&&a&&(b.photos||[]).length!==(a.photos||[]).length);return same&&vis.length===2?'Photo moved':vis.length+' items changed'}
+    if(vis.length){const [,b,a]=vis[0],n=x=>(x||[]).length,I=(a||b).name||'Item',e=(x,y)=>JSON.stringify(x||'')===JSON.stringify(y||'');
+      const w=!b?'item added':!a?'item removed':n(a.photos)>n(b.photos)?'photo added':n(a.photos)<n(b.photos)?'photo removed':!e(a.photos,b.photos)?'photos moved':
+        !e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
+        !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':'renamed';return I+': '+w}
+    const f=K.filter(k=>k[0]==='f');if(f.length)return f.length>1?'Property & client changed':((FMAP[f[0].slice(2)]||{}).l||'Property & client')+' changed';
+    const t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Inspection')+' changed';
+    const s=K.find(k=>k[0]==='s');if(s){const [b,a]=val(s),p=x=>JSON.stringify([x.photos,x.hphoto,x.hpL,x.hpR]);return ((a||b||{}).name||'Section')+': '+(b&&a&&b.name!==a.name?'renamed':b&&a&&p(b)!==p(a)?'photos changed':'section changed')}
+    return seen.length?((seen[0][1]||seen[0][2]).name||'Item')+': comment list changed':'Change'},
+  /* Puts pieces into the open inspection. Objects that did not change stay the same ones. */
+  set(P){const i=S.insp,J=k=>JSON.parse(P.get(k)),fill=(o,v)=>{for(const k of Object.keys(o))delete o[k];return Object.assign(o,v)};
+    for(const [k,v] of P){const n=k.slice(2),o=k[0]==='t'?i:k[0]==='f'?(i.info=i.info||{}):null;if(!o)continue;if(v===undefined)delete o[n];else o[n]=JSON.parse(v)}
+    const S0=new Map(i.sections.map(s=>[s.id,s])),order=P.has('o')?J('o'):i.sections.map(s=>s.id);
+    i.sections=order.map(id=>{const s=S0.get(id)||{id,items:[]},its=new Map(s.items.map(x=>[x.id,x]));let list=s.items.map(x=>x.id);
+      if(P.get('s:'+id)!==undefined){fill(s,J('s:'+id));list=s.items}
+      s.items=list.map(x=>{const k=`i:${id}/${x}`,o=its.get(x)||{};return P.get(k)!==undefined?fill(o,J(k)):o});return s})},
+  async step(back){const from=back?this.past:this.next,to=back?this.next:this.past,st=from[from.length-1];if(!st)return null;
+    const x=back?0:1,y=1-x;
+    /* The same piece came in changed from another device since: leave that alone */
+    if([...st.ch].some(([k,v])=>this.cur.get(k)!==v[y])){from.pop();throw new Error('that part was changed on another device since')}
+    if(st.ph){const now=await DB.get('photos',st.ph.pid),r=st.ph.rec;if(!now){from.pop();throw new Error('that photo is no longer here')}
+      await DB.put('photos',{...r,_u:now._u,_base:now._base});st.ph.rec=now;const u=urlCache.get(st.ph.pid);if(u){URL.revokeObjectURL(u);urlCache.delete(st.ph.pid)}S.insp.updatedAt=Date.now()}
+    if(st.star)await st.star(back);
+    const was=inspPhotoIds(S.insp);this.set(new Map([...st.ch].map(([k,v])=>[k,v[x]])));this.cur=this.pieces(S.insp);
+    /* Photos that come back are taken out of Recently deleted; ones that go away are put there */
+    await BIN.photosBack(S.insp);const now=inspPhotoIds(S.insp);for(const p of was)if(!now.has(p)&&!String(S.insp.id).startsWith('tst-'))await DB.del('photos',p);
+    from.pop();to.push(st);return st},
+  /* back = undo, else redo. upTo = undo up to and including that step (the Undo button in the message bar) */
+  async go(back,upTo){if(this.busy||!S.insp||hoOut(S.insp))return;this.note();if(!(back?this.past:this.next).length||!this.cur)return;
+    document.querySelectorAll('.undobar').forEach(e=>e.remove());const ae=document.activeElement,key=ae&&ae.dataset&&ae.dataset.a;if(ae&&ae.blur)ae.blur();
+    const sid=(S.insp.sections[S.sec]||{}).id;let st=null,err=null;this.busy=true;
+    try{do{st=await this.step(back)}while(upTo&&st&&st!==upTo&&this.past.length);await saveInsp()}catch(e){err=e}finally{this.busy=false}
+    if(!st&&err){await rerender();toast('Could not undo: '+(err.message||err));return}
+    await this.showAt(st,sid);if(key==='hundo'||key==='hredo'){const b=$app.querySelector(`[data-a="${key}"]`);if(b&&!b.disabled)b.focus({preventScroll:true})}
+    if(err)throw err;if(!upTo)toast(`${back?'Undone':'Redone'}: ${this.name(st)}${st.tpl?'. The template keeps its change.':''}`)},
+  /* Go to what changed, when it is on this kind of screen */
+  async showAt(st,sid){const L=S.insp.sections,IK=[...st.ch.keys()].filter(k=>k[0]==='i'),ik=IK.find(k=>k.startsWith('i:'+sid+'/'))||IK[0],[ks,ki]=ik?ik.slice(2).split('/'):[],pid=st.ph&&st.ph.pid,own=pid?(()=>{for(const s of L)for(const it of s.items)if((it.photos||[]).includes(pid))return [s.id,it.id];return []})():[ks,ki];
+    if(S.view==='sec'){const at=L.findIndex(s=>s.id===own[0]),same=L.findIndex(s=>s.id===sid);
+      if(at>=0)S.sec=at;else if(same>=0)S.sec=same;else{S.sec=0;back();return}}
+    if(S.view==='proof')S.pfY=scrollY;await rerender();if(S.view==='proof')await S.pfP;if(!own[1])return;
+    const el=S.view==='sec'?document.getElementById('it_'+own[1]):S.view==='proof'?document.querySelector(`#pfsheet [data-k="${CSS.escape(own[1])}"],#pfsheet [data-k^="${CSS.escape(own[1])}:"]`):null;if(!el)return;
+    const r=el.getBoundingClientRect();if(r.bottom<110||r.top>innerHeight-60)scrollBy(0,r.top-Math.min(150,innerHeight/4));
+    if(S.view==='sec'){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1300)}},
+  on(){return this.VIEWS.includes(S.view)&&!!S.insp&&!hoOut(S.insp)},
+  btns(){if(!this.on())return '';const b=(a,ic,l)=>`<button type="button" class="iconbtn histb" data-a="${a}" aria-label="${l}" title="${l}" disabled><i aria-hidden="true">${ic}</i><span aria-hidden="true">${l}</span></button>`;
+    return b('hundo','&#8630;','Undo')+b('hredo','&#8631;','Redo')},
+  /* Undo is gray when there is nothing to undo; Redo only shows after an undo, so the bar stays short */
+  paint(){for(const [a,L,l,k] of [['hundo',this.past,'Undo','Ctrl+Z'],['hredo',this.next,'Redo','Ctrl+Y']]){const b=$app.querySelector(`.top [data-a="${a}"]`);if(!b)continue;const st=L[L.length-1];
+    b.disabled=!st;if(a==='hredo')b.hidden=!st;const t=st?`${l}: ${this.name(st)}`:`Nothing to ${l.toLowerCase()}`;b.setAttribute('aria-label',t);b.title=st?`${t} (${k})`:t}}};
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -7673,7 +7761,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);CBOX.bars();CBOX.back(spots);saveBar();if(S.view==='tpl')tplNavSync()}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();HIST.look();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);CBOX.bars();CBOX.back(spots);saveBar();if(S.view==='tpl')tplNavSync()}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -7714,19 +7802,19 @@ async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSl
   if(on&&hasChoice(c.t)){toast('This comment asks you to choose a word each time, so it can\'t be a default.');return}
   const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
   const was=(it.comments||[]).map(cm).filter(x=>x.def&&cSlot(it,x)===slot).map(x=>({...x})),clear=async L=>{for(const x of L)await libApply(it,x.t,y=>{delete y.def},false,x.mg||'')};
-  let added=null,gone=[];await clear(was);
-  if(on){await libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
+  let added=null,gone=[];await clear(was);const setOn=()=>libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
+  const setOff=async()=>{if(on)await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'');for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'')};
+  if(on){await setOn();
     if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
       if(!it.picked.some(p=>(p.text===c.t||p.src===c.t)&&cRow(it,p)===cRow(it,c))){added=autoPk(ds?{...c,...ds}:c,secOfItem(it));it.picked.push(added)}}}
-  await saveInsp();await rerender();
+  await saveInsp();
+  /* ↶ and ↷ also change the ★ in the template */
+  const st=HIST.past[HIST.past.length-1];if(st){st.star=async back=>{it=findItem(id);if(!it)return;if(back)await setOff();else{await clear(was);if(on)await setOn()}};st.what=`${it.name}: ★ default ${on?'set':'off'}`;HIST.paint()}
+  await rerender();
   /* say where it was saved: the template only counts when it really holds this comment */
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''}),ts=tp&&tp.sections.find(x=>x.name===base),ti=ts&&ts.items.find(x=>x.name===itemBase(it)),has=!!ti&&(ti.comments||[]).some(x=>cm(x).t===c.t);
   const f=slotAll(slot)?'':' for '+mgVal0(slot),where=has&&!tp.locked?'Saved to the template too.':has?'In this report only: the template is locked.':'In this report only.';
-  const insp=S.insp.id;UNDO.show(`★ Default${f} ${on?'set':'off'}. ${where}`,async()=>{it=S.insp&&S.insp.id===insp&&findItem(id);if(!it)throw new Error('open the inspection first');
-    if(on){await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'')}
-    for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'');
-    if(added)it.picked=it.picked.filter(p=>p.id!==added.id);for(const p of gone)if(!it.picked.some(q=>q.id===p.id))it.picked.push(p);
-    await saveInsp();await rerender()})}
+  UNDO.show(`★ Default${f} ${on?'set':'off'}. ${where}`,async()=>{if(!st||!HIST.past.includes(st))throw new Error('open the inspection first');await HIST.go(true,st)})}
 /* Save an inspection comment back to the template (Jacob 2026-12-19). pkOrig = the template comment a pick came from.
    The button shows when the text is not in the template: typed comments, and picks edited by hand (p.ed; fill-in picks only once edited). */
 const pkOrig=(it,p)=>{const L=(it.comments||[]).map(cm);return (p.src&&L.find(c=>c.t===p.src))||L.find(c=>c.t===p.text)||null};
@@ -8221,11 +8309,11 @@ const gridHTML=(urls,D,per,cls='rgrid',st='')=>{const Z=D._phsz||{},L=urls.map(u
   if(!PROOF&&!L.some(x=>x.n))return `<div class="${cls}" style="grid-template-columns:repeat(${per},minmax(0,1fr))${st}">${urls.map(x=>`<img src="${x}" alt="">`).join('')}</div>`;
   const d=6/per;return `<div class="${cls}" style="grid-template-columns:repeat(6,minmax(0,1fr))${st}">${L.map(x=>{const n=Math.min(6,x.n||d);return `<img src="${x.u}" alt="" style="grid-column:span ${n}${n>=4?`;max-height:${n>=6?6.2:4.6}in`:''}"${PROOF&&x.pid?` data-a="pfph" data-k="${x.pid}"`:''}>`}).join('')}</div>`};
 /* Turn a photo a quarter turn (deg 90 = right, -90 = left). The markup lines turn with it, so it can still be re-edited. */
-async function rotPhoto(pid,deg){const r=await DB.get('photos',pid);if(!r)return false;
+async function rotPhoto(pid,deg){const r=await DB.get('photos',pid);if(!r)return false;const was={...r};
   const turn=async b=>{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.height;c.height=bm.width;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(bm,-bm.width/2,-bm.height/2);
     return {b:await new Promise(res=>c.toBlob(res,'image/jpeg',.9)),W:bm.width,H:bm.height}};
   if(r.orig){const o=await turn(r.orig);r.orig=o.b;r.marks=(r.marks||[]).map(m=>({...m,p:m.p.map(([x,y])=>deg>0?[o.H-y,x]:[y,o.W-x])}))}
-  r.blob=(await turn(r.blob)).b;await DB.put('photos',r);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}return true}
+  r.blob=(await turn(r.blob)).b;await DB.put('photos',r);HIST.photo(pid,was,'Photo turned');const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}return true}
 /* Where a photo lives in this inspection: an item, a section's own photos, a header spot or the cover */
 function pfWhere(pid){const i=S.insp;if(i.cover===pid)return {cover:true};
   for(const s of i.sections){for(const it of s.items)if((it.photos||[]).includes(pid))return {s,it,list:it.photos};if((s.photos||[]).includes(pid))return {s,it:secPhItem(s),list:s.photos};
@@ -8408,9 +8496,9 @@ async function openMarkup(it,pid){
     else if(t.hasAttribute('data-cover')){const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85));const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
       if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo')}
     else if(t.hasAttribute('data-save')){
-      rec.orig=rec.orig||rec.blob;rec.marks=marks;
+      const was={...rec};rec.orig=rec.orig||rec.blob;rec.marks=marks;
       rec.blob=marks.length?await new Promise(r=>cv.toBlob(r,'image/jpeg',0.8)):rec.orig;
-      await DB.put('photos',rec);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}
+      await DB.put('photos',rec);HIST.photo(pid,was,'Photo markup changed');const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}
       S.insp.updatedAt=Date.now();await saveInsp();close();await rerender();toast('Photo saved')}
   });
 }
@@ -10395,8 +10483,10 @@ async function importFile(f){
 }
 
 $app.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;UNDO.before(a);
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(S.savePending)HIST.note();/* what was typed just before is its own undo step */UNDO.before(a);
   switch(a){
+  case 'hundo':await HIST.go(true);break;
+  case 'hredo':await HIST.go(false);break;
   case 'back':await saveInsp();if(['insp','sec','info','agree'].includes(S.view))Sync.soon(1500);back();break;
   case 'menu':go('menu');break;
   case 'barmenu':await barMenu();break;
@@ -10480,7 +10570,7 @@ $app.addEventListener('click',async e=>{
   case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;const was=optSnap(it);
     if(!(row.opts||[]).includes(v))row.opts=[...(row.opts||[]),v];it.msel=it.msel||{};it.msel[rid]=[...new Set([...(it.msel[rid]||[]),v])];optSync(it,was);
     const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const tr=ti&&mrowsOf(ti).find(x=>x.id===rid);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
-    inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t);
+    inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){await DB.put('templates',t);HIST.tpl=true}
     await saveInsp();await rerender();toast(`"${v}" added`);break}
   case 'matedit':{const prev=S.matEdit;S.matEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('mt_'+id))document.getElementById('mt_'+id).innerHTML=matChips(findItem(id));break}
   case 'matdel':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);await matApply(it,l=>l.filter(x=>x!==v));it.mat=(it.mat||[]).filter(x=>x!==v);optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
@@ -10544,13 +10634,13 @@ $app.addEventListener('click',async e=>{
     else{const L=lastLead(it);if(!L)break;p.under=L.id;toast('Added to the list')}
     await saveInsp();await rerender();break}
   case 'pktpl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
-    const r=await tplSaveDlg(it,p);if(!r)break;const t=await tplSaveCmt(it,p,r.t,r.orig,r.m);await saveInsp();await rerender();
+    const r=await tplSaveDlg(it,p);if(!r)break;const t=await tplSaveCmt(it,p,r.t,r.orig,r.m);HIST.tpl=!!t;await saveInsp();await rerender();
     toast(t?(r.m==='upd'?'Template comment updated':'Added to the template'):'Saved in this inspection only. The template is locked or was not found.');break}
   case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
     const inLib=(it.comments||[]).some(c=>cm(c).t===p.text);
     const r=await styleDialog(p,{text:p.text,saveLabel:inLib?'Always use this style for this comment':''});if(!r)break;
-    Object.assign(p,sty(r));if(r.save)await libApply(it,p.text,x=>Object.assign(x,sty(r)));
+    Object.assign(p,sty(r));if(r.save){HIST.tpl=true;await libApply(it,p.text,x=>Object.assign(x,sty(r)))}
     await saveInsp();await rerender();if(r.save)toast('Style saved for this comment');break}
   /* Type your own comment and tap its label in one box (Jacob 2026-12-22: a label instead of the color step). The label also gives the comment its style. */
   case 'addcmt':{const it=findItem(b.dataset.item);if(!Array.isArray(REP.labels))await refreshMLbl();const LB=uniLabels();const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
@@ -10564,7 +10654,7 @@ $app.addEventListener('click',async e=>{
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;if(!t){ta.focus();return}shut();
       const r={...sty(lb||{}),...(lb?{label:lb.k}:{})};
       dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...r,...(mg?{mg}:{})})}
-      if(lib){const lt=await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);if(lt!==t)it.picked[it.picked.length-1].src=lt}
+      if(lib){HIST.tpl=true;const lt=await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);if(lt!==t)it.picked[it.picked.length-1].src=lt}
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
   case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
     if(f.k==='date'&&v==='Today')inp.value=today();
