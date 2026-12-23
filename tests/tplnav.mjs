@@ -45,6 +45,6 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
     const add=p.locator(`.edsec[data-sid="${ids[1]}"] [data-a="tcadd"]:not([data-mg])`);if(await add.count()){const t=await p.evaluate(async s=>{const t=performance.now();document.querySelector(s).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return Math.round(performance.now()-t)},`.edsec[data-sid="${ids[1]}"] [data-a="tcadd"]:not([data-mg])`);console.log('pc add comment ms',t);ok(await p.locator('.edsec[data-keep]').count()===1,'pc: adding a comment does not redraw the page')}
     await shot('5-comments');
     await T(`(async()=>{S.tpl.locked=true;await rerender()})()`);await p.click(`.tplnav [data-to="${ids[5]}"]`);ok(await at()===ids[5],'pc: links work on a locked master');
-  }else{await p.click('[data-a="tpljump"]');await p.waitForTimeout(1500);ok(await p.evaluate(()=>document.getElementById('tplprev').getBoundingClientRect().top<innerHeight),name+': Preview button goes to the preview')}
+  }else{if(await p.locator('.hdtog').isVisible())await p.click('.hdtog');await p.click('[data-a="tpljump"]');await p.waitForTimeout(1500);ok(await p.evaluate(()=>document.getElementById('tplprev').getBoundingClientRect().top<innerHeight),name+': Preview button goes to the preview')}
   await ctx.close()}));
 await b.close();srv.close();if(bad.length){console.log('\nFAILED:\n'+bad.join('\n'));process.exit(1)}console.log('\nAll template editor layout checks passed');
