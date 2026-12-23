@@ -2,12 +2,13 @@
 async function rerender(){const y=scrollY;await render();scrollTo(0,y)}
 const cmtOrder=()=>localGet('cmtorder')||'used';
 const showUses=()=>localGet('showuses')!=='0';
-function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used')a.sort((x,y)=>(y[0].uses||0)-(x[0].uses||0)||x[1]-y[1]);return a}
+function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used')a.sort((x,y)=>(y[0].uses||0)-(x[0].uses||0)||x[1]-y[1]);return defFirst(a)}
 /* Apply fn to the matching comment in this item's list, the inspection's template copy and the saved template.
    add=true creates it where missing. */
-async function libApply(it,text,fn,add=false){
+/* mg = where the comment is filed: tells apart two comments with the same words under different options (a linked room has other row ids, so the option name counts then) */
+async function libApply(it,text,fn,add=false,mg){
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
-  const touch=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);let c=list.find(x=>x.t===text);if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c)fn(c);return !!c};
+  const touch=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const tw=list.filter(x=>x.t===text);let c=mg!==undefined&&tw.length>1?tw.find(x=>(x.mg||'')===mg)||tw.find(x=>x.mg&&mg&&mgVal0(x.mg)===mgVal0(mg)):tw[0];if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c)fn(c);return !!c};
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));return ti?[[secs,ti]]:[]};
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[[S.insp.sections,it],...inSecs(S.insp.library),...inT];
   /* A list shared by several rooms (11b): the change goes to the linked rooms, and this room's name is saved as {room} */
@@ -414,7 +415,7 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&
 /* Tap the buttons: manufacturer/size/fuel material buttons, the age comment, and data plate lines for serial and model */
 async function plateApply(it,r){if(!r)return;
   if(r.addph){const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});it.photos.push(id)}
-  it.mat=it.mat||[];const newOpts=[],newRows=[];
+  it.mat=it.mat||[];const newOpts=[],newRows=[],was=optSnap(it);
   for(const s of r.steps){
     if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
     else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text)&&!ages.has(p.src));if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
@@ -423,6 +424,7 @@ async function plateApply(it,r){if(!r)return;
     else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
       it.msel={...(it.msel||{}),[s.rid]:[s.opt]}}
     if(s.k==='fuel'&&s.how==='btn'){const T=new Set(Object.values(PLATE_TYPES).flat().map(pNorm));it.mat=it.mat.filter(x=>x===s.opt||!T.has(pNorm(x)))}}
+  optSync(it,was);
   /* A new Type row goes into the template too */
   if(newRows.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(!ti)return false;for(const s of newRows){ti.mrows=mrowsOf(ti).slice();let row=ti.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};ti.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])]}return true};
     add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections))await DB.put('templates',t)}

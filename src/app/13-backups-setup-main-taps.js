@@ -492,24 +492,24 @@ $app.addEventListener('click',async e=>{
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();await rerender();break}
   case 'delphoto':{if(!(await ask('Remove this photo?','Remove')))return;const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);hpUnlink(b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;S.insp.sections[S.sec].items.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});await saveInsp();render();break}
-  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v;it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
-  case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v;it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];await saveInsp();
+  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
+  case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);await saveInsp();
     if((it.comments||[]).some(c=>c.mg)){await rerender();break}const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
   case 'plrowdel':{const it=findItem(b.dataset.item),rid=b.dataset.r;if(!it)break;it.mrows=mrowsOf(it).filter(x=>x.id!==rid);if(it.msel)delete it.msel[rid];await saveInsp();const y=scrollY;await render();scrollTo(0,y);break}
-  case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;
-    if(!(row.opts||[]).includes(v))row.opts=[...(row.opts||[]),v];it.msel=it.msel||{};it.msel[rid]=[...new Set([...(it.msel[rid]||[]),v])];
+  case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;const was=optSnap(it);
+    if(!(row.opts||[]).includes(v))row.opts=[...(row.opts||[]),v];it.msel=it.msel||{};it.msel[rid]=[...new Set([...(it.msel[rid]||[]),v])];optSync(it,was);
     const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const tr=ti&&mrowsOf(ti).find(x=>x.id===rid);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
     inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t);
     await saveInsp();await rerender();toast(`"${v}" added`);break}
   case 'matedit':{const prev=S.matEdit;S.matEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('mt_'+id))document.getElementById('mt_'+id).innerHTML=matChips(findItem(id));break}
-  case 'matdel':{const it=findItem(b.dataset.item),v=b.dataset.v;await matApply(it,l=>l.filter(x=>x!==v));it.mat=(it.mat||[]).filter(x=>x!==v);await saveInsp();document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
+  case 'matdel':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);await matApply(it,l=>l.filter(x=>x!==v));it.mat=(it.mat||[]).filter(x=>x!==v);optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
   case 'matadd':{const it=findItem(b.dataset.item);const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><label class="f">New material / type for ${esc(itemBase(it))}<input type="text" id="newmat" placeholder="e.g. Fiber cement"></label>
      <div class="muted">Saved to your template, so it shows on every future inspection.</div>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add</button></div></form>`;
     document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=ip.value.trim();o.remove();if(!v)return;
-      await matApply(it,l=>l.includes(v)?l:[...l,v]);it.mat=[...new Set([...(it.mat||[]),v])];await saveInsp();document.getElementById('mt_'+it.id).innerHTML=matChips(it);toast(`"${v}" added`)};break}
+      const was=optSnap(it);await matApply(it,l=>l.includes(v)?l:[...l,v]);it.mat=[...new Set([...(it.mat||[]),v])];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg))await rerender();else document.getElementById('mt_'+it.id).innerHTML=matChips(it);toast(`"${v}" added`)};break}
   case 'loc':{const it=findItem(b.dataset.item),v=b.dataset.v;it.loc=it.loc||[];it.loc=it.loc.includes(v)?it.loc.filter(x=>x!==v):[...it.loc,v];await saveInsp();document.getElementById('lc_'+it.id).innerHTML=locChips(it);break}
   case 'locedit':{const prev=S.locEdit;S.locEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('lc_'+id))document.getElementById('lc_'+id).innerHTML=locChips(findItem(id));break}
   case 'locdel':{const it=findItem(b.dataset.item),v=b.dataset.v;await locApply(it,l=>l.filter(x=>x!==v));it.loc=(it.loc||[]).filter(x=>x!==v);await saveInsp();document.getElementById('lc_'+it.id).innerHTML=locChips(it);break}
@@ -551,10 +551,10 @@ $app.addEventListener('click',async e=>{
       for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;renameSec(s,n);await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
-    const ix=it.picked.findIndex(p=>p.text===c.t||p.src===c.t);
+    const ix=it.picked.findIndex(p=>pkIs(it,p,c));
     const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
     let txt=c.t;if(ix<0&&(hasChoice(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it));if(txt===null)break}
-    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1)}
+    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1,false,c.mg||'')}
     await saveInsp();await rerender();break}
   case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
     if(b.dataset.a==='pksep'){const L=it.picked.find(x=>x.id===p.under);delete p.under;it.picked=it.picked.filter(x=>x!==p);const last=L?Math.max(...it.picked.map((x,k)=>x===L||x.under===L.id?k:-1)):-1;it.picked.splice(last+1,0,p);toast('Now its own comment')}
@@ -652,10 +652,11 @@ $app.addEventListener('click',async e=>{
   case 'tclead':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const L=S.tpl.sections[si].items[ii].comments;L[ci]=cm(L[ci]);const c=L[ci];
     if(/:\s*$/.test(c.t)){toast('This one ends with a colon, so it is always a lead-in. Remove the colon to turn it off.');break}
     if(c.lead)delete c.lead;else c.lead=true;if(!tcRedraw(si,ii,S.tpl.sections[si].items[ii],ci))await tiPatch(si+':'+ii);toast(c.lead?'Lead-in on: comments picked after it go under it as a list. Tap Save template to keep it.':'Lead-in off. Tap Save template to keep it.');break}
-  case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number),TI=S.tpl.sections[si].items[ii];const L=TI.comments;const was=!!cm(L[ci]).def,row=cRow(TI,cm(L[ci])),same=x=>cRow(TI,cm(x))===row,olds=L.map((x,k)=>cm(x).def&&same(x)?k:-1).filter(k=>k>=0&&k!==ci);L.forEach((x,k)=>{L[k]=cm(x);if(same(L[k]))delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}if(!tcRedraw(si,ii,S.tpl.sections[si].items[ii],ci,...olds))await tiPatch(si+':'+ii);toast(was?'No default comment. Tap Save template to keep it.':'Default comment set. Tap Save template to keep it.');break}
+  case 'tcdef':{const [si,ii,ci]=b.dataset.k.split(':').map(Number),TI=S.tpl.sections[si].items[ii];const L=TI.comments;const was=!!cm(L[ci]).def,row=cSlot(TI,cm(L[ci])),same=x=>cSlot(TI,cm(x))===row;L.forEach((x,k)=>{L[k]=cm(x);if(same(L[k]))delete L[k].def});if(!was){L[ci].def=true;if(S.tpl.defStyle)Object.assign(L[ci],defSty(S.tpl.defStyle))}{/* The ★ comment moves to the top of its row (or back): follow it there */await tiPatch(si+':'+ii);const nb=tcBox(TI,ci);if(nb)nb.scrollIntoView({block:'center'})}const on=slotAll(row)?'':mgVal0(row);toast((was?`No default comment${on?' for '+on:''}.`:on?`Default comment set for ${on}. It prints only when ${on} is picked.`:'Default comment set. It shows first in its row.')+' Tap Save template to keep it.');break}
   case 'cgpick':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],rid=b.dataset.r,R=rid==='m'?null:mrowsOf(it).find(x=>x.id===rid);
     const rn=R?(R.name||'this row'):matLbl(it),r=await cgPickDlg(it,rid,rn);if(!r)break;it.comments=it.comments.map(cm);
     for(const k of r.add)it.comments[k]={...it.comments[k],mg:rid+'|*'};for(const k of r.drop){const c={...it.comments[k]};delete c.mg;it.comments[k]=c}
+    {const mv=[...r.add,...r.drop],seen=new Set(it.comments.filter((c,k)=>c.def&&!mv.includes(k)).map(c=>cSlot(it,c)));for(const k of mv){const c=it.comments[k];if(!c.def)continue;const s=cSlot(it,c);if(seen.has(s))delete c.def;seen.add(s)}}
     if(b.dataset.det)OPEN.add(b.dataset.det);await tiPatch(si+':'+ii);if(r.add.length||r.drop.length)toast(`${r.add.length?r.add.length+' moved to '+rn:''}${r.add.length&&r.drop.length?', ':''}${r.drop.length?r.drop.length+' moved to Other comments':''}`);break}
   case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',...(S.lastCSt||{}),uses:0,...(b.dataset.mg?{mg:b.dataset.mg}:{})});if(b.dataset.det)OPEN.add(b.dataset.det);if(!tcAddFast(si,ii,it))await tiPatch(si+':'+ii);
     const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);if(el){el.scrollIntoView({block:'center'});el.focus()}break}
@@ -664,7 +665,7 @@ $app.addEventListener('click',async e=>{
   case 'tcdel':case 'tcup':case 'tcstyle':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;
     const it=S.tpl.sections[si].items[ii];
     if(a==='tcdel'){/* Always ask first (Jacob 2026-12-18) */const tx=String(list[ci].t||'').trim();const sd=await shDelAsk(it,list[ci],S.tpl.sections[si].name);if(sd===false)break;if(sd===null&&!(await ask(tx?`Delete this comment from the template?\n\n"${tx.length>140?tx.slice(0,137)+'…':tx}"`:'Delete this blank comment from the template?','Delete')))break;list.splice(ci,1);if(tcDelFast(si,ii,it,ci))break}
-    else if(a==='tcup'){const pv=tcStep(it,ci,-1);if(pv<0)break;[list[pv],list[ci]]=[list[ci],list[pv]];const b1=tcBox(it,pv),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,pv,ci)){const nb=tcBox(it,pv);if(nb)nb.scrollIntoView({block:'nearest'});break}}
+    else if(a==='tcup'){const pv=tcStep(it,ci,-1);if(pv<0){if(cm(list[ci]).def)toast('The default comment always stays first');break}[list[pv],list[ci]]=[list[ci],list[pv]];const b1=tcBox(it,pv),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,pv,ci)){const nb=tcBox(it,pv);if(nb)nb.scrollIntoView({block:'nearest'});break}}
     else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r));S.lastCSt=sty(r);if(tcRedraw(si,ii,it,ci))break}
     await tiPatch(si+':'+ii);break}
   case 'tcsort':{const [si,ii]=b.dataset.k.split(':').map(Number);S.tpl.sections[si].items[ii].comments.sort((x,y)=>(y.uses||0)-(x.uses||0));await tiPatch(si+':'+ii);toast('Sorted by most used');break}
@@ -696,7 +697,7 @@ $app.addEventListener('click',async e=>{
     await DB.put('inspections',n);S.insp=await DB.get('inspections',n.id);S.stack=[{view:'home'}];S.view='insp';S.sec=0;render();toast('Re-inspection started');break}
   case 'secnp':{const D=designFrom(S.tpl);D.np={...(D.np||{}),[b.dataset.n]:b.dataset.v==='1'};S.tpl.design=D;OPEN.add('dzflow');await rerender();break}
   case 'flup':case 'tmrup':case 'mv':{const k=a==='mv'?b.dataset.mvk:a;if(k==='tcup'&&b.dataset.dir==='to'){await cmtMove(b.dataset.k);break}
-    if(k==='tcup'){const [si,ii,ci]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],nx=tcStep(it,ci,1);if(nx<0)break;[it.comments[ci],it.comments[nx]]=[it.comments[nx],it.comments[ci]];await tiPatch(si+':'+ii);break}
+    if(k==='tcup'){const [si,ii,ci]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],nx=tcStep(it,ci,1);if(nx<0){if(cm(it.comments[ci]).def)toast('The default comment always stays first');break}[it.comments[ci],it.comments[nx]]=[it.comments[nx],it.comments[ci]];await tiPatch(si+':'+ii);break}
     if(k==='tiup'&&b.dataset.dir==='to'){await itemMove(+b.dataset.si,+b.dataset.ii,'move');break}const L=mvList(k,b.dataset);if(!L)break;const n=L.a.length,ix=L.ix;let to;
     if(a==='flup'||a==='tmrup')to=ix-1;else if(b.dataset.dir==='1')to=ix+2;else{to=await moveDlg(L.nm(L.a[ix]),L.a.map(L.nm),ix);if(to==null)break}
     if(a==='flup'||a==='tmrup'){if(ix<=0)break;moveIn(L.a,ix,ix-1)}else{if(to<0||to>n||(b.dataset.dir==='1'&&ix>=n-1))break;moveIn(L.a,ix,to)}
@@ -935,7 +936,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.tmatn){const [si,ii]=d.tmatn.split(':').map(Number),ti=S.tpl.sections[si].items[ii];if(t.value.trim())ti.matName=t.value;else delete ti.matName}
   else if(d.tmrn){const [si,ii,ri]=d.tmrn.split(':').map(Number);S.tpl.sections[si].items[ii].mrows[ri].name=t.value}
   else if(d.tmro){const [si,ii,ri]=d.tmro.split(':').map(Number);S.tpl.sections[si].items[ii].mrows[ri].opts=t.value.split(',').map(x=>x.trim()).filter(Boolean)}
-  else if(d.tcmg){const [si,ii,ci]=d.tcmg.split(':').map(Number),L=S.tpl.sections[si].items[ii].comments;L[ci]=cm(L[ci]);if(t.value)L[ci].mg=t.value;else delete L[ci].mg;tiPatch(si+':'+ii)}
+  else if(d.tcmg){const [si,ii,ci]=d.tcmg.split(':').map(Number),L=S.tpl.sections[si].items[ii].comments;L[ci]=cm(L[ci]);if(t.value)L[ci].mg=t.value;else delete L[ci].mg;{const TI=S.tpl.sections[si].items[ii],s=cSlot(TI,L[ci]);if(L[ci].def&&L.some((x,k)=>k!==ci&&cm(x).def&&cSlot(TI,cm(x))===s)){delete L[ci].def;toast('There is already a ★ default there, so this one is no longer a default.')}}tiPatch(si+':'+ii)}
   else if(d.tc){const [si,ii,ci]=d.tc.split(':').map(Number);S.tpl.sections[si].items[ii].comments[ci].t=t.value}
   else if(d.titem){const [si,ii]=d.titem.split(':').map(Number);S.tpl.sections[si].items[ii].name=t.value}
 });
@@ -1025,7 +1026,7 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
   const pid=blob?'tmpex-'+uid():null;if(pid)await DB.put('photos',{id:pid,blob,ref:true},true);
   const R=['S','M','D'];let n=0;
   const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments.find(k=>k.def)||it.comments.find(k=>k.label)||it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating='';const own=c&&(c.label||c.color||c.hl);if(!((it.picked||[]).length>1))it.picked=c?[{id:uid(),text:fillRoom(c.t,x).replace(FILL_RE,(m,g)=>g.split('|')[0]),...sty(c),...(c.label?{label:c.label}:{}),...(own?{}:{color:{S:'green',M:'orange',D:'red'}[r]}),...(c.mg?{mg:c.mg}:{}),...(c.def?{auto:true}:{})}]:[];
-    if((it.mats||MATS[it.name]||[]).length)it.mat=[(it.mats||MATS[it.name])[0]];if(r==='D'&&pid&&!ph){it.photos=[pid];ph=true}});return x});
+    if((it.mats||MATS[it.name]||[]).length){const was=optSnap(it);it.mat=[(it.mats||MATS[it.name])[0]];optSync(it,was)}if(r==='D'&&pid&&!ph){it.photos=[pid];ph=true}});return x});
   const insp={id:'exr-'+uid(),example:true,_tpl:t,templateName:t.name,library:t.sections,cover:pid,
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
     sections,createdAt:Date.now(),updatedAt:Date.now()};

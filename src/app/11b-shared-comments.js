@@ -54,8 +54,8 @@ function shPut(it,p,c,keys){const mg=shMg(it,p,c.mg);let q=p.comments.find(x=>x.
     p.comments.splice(k<0?p.comments.length:k,0,q);keys=null}
   for(const k of keys||new Set([...Object.keys(c),...Object.keys(q)])){if(SHKEEP.has(k))continue;if(c[k]===undefined)delete q[k];else q[k]=shClone(c[k])}
   if((!keys||keys.includes('mg'))&&mg!==null){if(mg)q.mg=mg;else delete q.mg}
-  /* one star per row */
-  if(q.def&&(!keys||keys.includes('def'))){const r=cRow(p,q);for(const x of p.comments)if(x!==q&&x.def&&cRow(p,x)===r)delete x.def}
+  /* one star per option */
+  if(q.def&&(!keys||keys.includes('def'))){const r=cSlot(p,q);for(const x of p.comments)if(x!==q&&x.def&&cSlot(p,x)===r)delete x.def}
   return true}
 /* Rows, choices and row names that changed in `it` go to the linked items too, so a comment's row is there for it */
 function shPushRows(it,sn,peers){const has=new Map(sn.rows.map(r=>[r.id,r])),add=(a,b)=>b.filter(v=>!a.includes(v));
@@ -195,13 +195,13 @@ function shJoin(it,s,p,s2,A,B,mode,fresh,whole){const by=new Map(),had=B.some(c=
   for(const c of A){if(!c.sc||p.comments.some(x=>x.sc===c.sc))continue;const L=by.get(shNorm(c.t,s)),q=L&&L.shift();
     if(q){q.sc=c.sc;delete q.own;delete q.osc;const star=q.def,mg=q.mg;shPut(it,p,c,Object.keys({...c,...q}).filter(k=>k!=='def'&&k!=='mg'));if(star)q.def=star;if(mg)q.mg=mg;
       /* sharing the whole item: a comment that sat in General goes to the row it has here */
-      if(whole&&mode!=='match'&&(mode==='exact'||!cRow(p,q))){const m=shMg(it,p,c.mg);if(m){q.mg=m;if(q.def&&p.comments.some(x=>x!==q&&x.def&&cRow(p,x)===cRow(p,q)))delete q.def}else if(mode==='exact')delete q.mg}}}
+      if(whole&&mode!=='match'&&(mode==='exact'||!cRow(p,q))){const m=shMg(it,p,c.mg);if(m){q.mg=m;if(q.def&&p.comments.some(x=>x!==q&&x.def&&cSlot(p,x)===cSlot(p,q)))delete q.def}else if(mode==='exact')delete q.mg}}}
   if(mode==='exact'&&!fresh)p.comments=p.comments.filter(c=>!B.includes(c)||c.sc||!c.t.trim());
   if(!fresh)for(const c of B)if(!c.sc&&c.t.trim())c.own=1;
   const all=mode!=='match'||fresh||!had;
   /* Added comments don't bring their star (unless the row is new or left without one), so linking doesn't change what is pre-picked on a report */
   for(const c of A)if(c.sc&&!p.comments.some(x=>x.sc===c.sc)){if(all){p.scx=(p.scx||[]).filter(k=>k!==c.sc);if(!p.scx.length)delete p.scx;shPut(it,p,fresh?c:{...c,def:undefined},null)}else p.scx=[...new Set([...(p.scx||[]),c.sc])]}
-  if(mode==='exact')for(const c of A)if(c.def&&c.sc){const q=p.comments.find(x=>x.sc===c.sc),row=q&&cRow(p,q);if(q&&!p.comments.some(x=>x.def&&cRow(p,x)===row))q.def=true}}
+  if(mode==='exact')for(const c of A)if(c.def&&c.sc){const q=p.comments.find(x=>x.sc===c.sc),row=q&&cSlot(p,q);if(q&&!p.comments.some(x=>x.def&&cSlot(p,x)===row))q.def=true}}
 /* Link items to `it`. Comments they already have in common become one shared comment; what only one room has stays there
    (mode 'match'), or this item's go to the others too ('add'), or the others also lose what this item doesn't have ('exact'). An empty list gets everything. */
 function shLink(secs,s,it,picks,fix=[],mode='match'){it.comments=(it.comments||[]).map(cm);for(const k of fix){const c=it.comments[k];if(c)c.t=shToRoom(c.t,s)}

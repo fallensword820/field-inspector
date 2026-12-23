@@ -435,6 +435,24 @@ const linkA=(l,txt)=>`<a class="codelink" href="${esc(l.u)}" target="_blank" rel
    Jacob 2026-12-15: one default per row (e.g. Roof Visibility and its "Inspected from" row each have their own). cRow = the row a comment sits under ('' = other comments);
    picking a comment only drops the default of its own row. */
 function cRow(it,c){const k=c&&c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''}
+/* Default per option (Jacob 2026-12-22): each choice under "Under:" can have its own ★ (Underground, Overhead service, any type). cSlot = where a comment is filed.
+   A default filed under one option is picked only while that option is; one filed under "any" (or under no row) is picked whatever the option. */
+const cSlot=(it,c)=>c&&c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';
+const slotAll=k=>!k||mgVal0(k)==='*';
+const slotDefs=(it,keep)=>{const seen=new Set();return (it.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t)return false;const k=cSlot(it,c);if(seen.has(k)||!keep(k))return false;seen.add(k);return true})};
+/* Is template comment c the one behind pick p? Two options can have the same words ("No visible damage"): then "Under:" tells them apart,
+   except for a default that stands for both picked options at once (it prints once). */
+const pkIs=(it,p,c)=>(p.text===c.t||p.src===c.t)&&(!p.mg||(p.mg||'')===(c.mg||'')||(!!p.auto&&!!c.def&&!!c.mg&&mgOn(it,c.mg))||!(it.comments||[]).some(x=>{x=cm(x);return x.t===c.t&&x.mg===p.mg}));
+const autoPk=(c,sec)=>{const t=sec?fillRoom(c.t,sec):c.t;return {id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}};
+/* Something other than a default was picked in this row, so its defaults stay out */
+const rowBusy=(it,row)=>{const D=slotDefs(it,()=>true);return (it.picked||[]).some(p=>!p.auto&&cRow(it,p)===row&&!D.some(c=>pkIs(it,p,c)))};
+/* Options tapped on or off: take optSnap(it) before the change, call optSync(it,was) after it. Only the rows that changed are touched,
+   so a default he removed by hand doesn't come back. */
+const optSnap=it=>new Set(mgKeys(it).filter(k=>!slotAll(k)&&mgOn(it,k)));
+function optSync(it,was){if(S.insp&&S.insp.kind==='reinsp')return;const now=optSnap(it),ro=k=>k.split('|')[0],rows=new Set([...[...was].filter(k=>!now.has(k)),...[...now].filter(k=>!was.has(k))].map(ro));if(!rows.size)return;
+  const D=slotDefs(it,k=>now.has(k)&&rows.has(ro(k))),same=(p,c)=>(p.text===c.t||p.src===c.t)&&p.mg&&ro(p.mg)===ro(c.mg);
+  it.picked=(it.picked||[]).flatMap(p=>{if(!p.auto||p.ed||slotAll(p.mg)||!rows.has(ro(p.mg))||now.has(p.mg))return [p];const c=D.find(c=>same(p,c));return c?[{...p,mg:c.mg}]:[]});
+  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it)))}
 /* Fill-ins (Jacob 2026-12-14): a comment can hold tap-pick choices like [bricks|stones|tiles] and {room} (the room's name).
    Tapping one asks for each choice (one tap per blank) and fills {room} from the section, so one comment replaces a group of look-alikes. */
 const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
@@ -460,7 +478,7 @@ function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolv
     const b=e.target.closest('[data-g]');if(!b)return;pick[+b.dataset.g]=groups[+b.dataset.g][+b.dataset.w];
     if(pick.every(x=>x!==null)){let n=0;o.remove();res(t.replace(FILL_RE,()=>pick[n++]));return}draw()});
   document.body.appendChild(o)})}
-const defPick=ti=>{const seen=new Set();return (ti.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t)return false;const r=cRow(ti,c);if(seen.has(r))return false;seen.add(r);return true}).map(c=>({id:uid(),text:c.t,...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}))};
+const defPick=ti=>{const x={...ti,mat:ti.defMat||[],msel:{}},L=slotDefs(x,k=>slotAll(k)||mgOn(x,k));return L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t&&cRow(x,y)===cRow(x,c))).map(c=>autoPk(c))};
 const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||(row!==undefined&&cRow(it,p)!==row))};
 const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),...(ti.share?{share:ti.share}:{}),...(ti.scx?{scx:[...ti.scx]}:{}),...(ti.mrk?{mrk:ti.mrk}:{}),...(ti.mown?{mown:1}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
