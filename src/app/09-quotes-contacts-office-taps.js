@@ -699,12 +699,6 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}
   if(d.libfill!==undefined&&t.value&&S.lib){const tp=await DB.get('templates',t.value);let n=0;for(const sc of tp.sections)for(const it of sc.items)if((it.comments||[]).length)n+=libAdd(S.lib,`${sc.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(S.lib);await rerender();toast(`${n} comment${n===1?'':'s'} added to the library from ${tp.name}`);return}
-  if(d.defc!==undefined&&S.insp){const it=findItem(d.defc);if(!it)return;const L=(it.comments||[]).map(cm),pick=t.value===''?null:L[+t.value],slot=d.defs||'';
-    const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
-    for(const c of L)if(c.def&&c!==pick&&cSlot(it,c)===slot)await libApply(it,c.t,x=>{delete x.def},false,c.mg||'');if(pick)await libApply(it,pick.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,pick.mg||'');
-    if(pick&&(slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,pick))){it.picked=(it.picked||[]).filter(p=>!(p.auto&&cSlot(it,p)===slot));if(!it.picked.some(p=>(p.text===pick.t||p.src===pick.t)&&cRow(it,p)===cRow(it,pick)))it.picked.push(autoPk(ds?{...pick,...ds}:pick,secOfItem(it)))}
-await saveInsp();await rerender();
-    toast(pick?(tp&&tp.locked?'Default set for this report. The template is a locked master, so it was not changed.':slotAll(slot)?'Default comment set. New reports start with it selected.':`Default comment set for ${mgVal0(slot)}. New reports pick it when ${mgVal0(slot)} is picked.`):slotAll(slot)?'No default comment here':`No default comment for ${mgVal0(slot)}`);return}
   if(d.dauto!==undefined){const x=OFF.discounts[+d.dauto];if(x){if(t.checked)x.auto='return';else delete x.auto;await saveOff()}return}
   if(d.smods!==undefined){const x=OFF.services[+d.smods];if(x){if(t.checked)delete x.mods;else x.mods=false;await saveOff()}return}
   if(d.myinsp!==undefined||d.mestaff!==undefined){const ok=await becomePerson(d.myinsp??d.mestaff);if(ok)toast('This device is now '+WHO());await rerender();return}

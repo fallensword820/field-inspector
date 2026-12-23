@@ -52,7 +52,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   await p.waitForSelector('#app .chip[data-a="cmt"]');await p.waitForTimeout(400);
   ok(apart(await ec('.secv .item>.row:has(>h3)','backgroundColor')),name+': inspection, item headings differ');
   ok(apart(await ec('.secv .item:nth-of-type(n) .rwon','borderLeftColor')),name+': inspection, rows differ');
-  ok(apart(await ec('.cg[open] .chips>.chip','borderLeftColor')),name+': inspection, comments differ');
+  ok(apart(await ec('.cg[open] .chips>.crow>.chip','borderLeftColor')),name+': inspection, comments differ');
   const on=await label();await only();ok(await label()===on,name+': inspection, label colors are untouched');
   ok((await p.evaluate(()=>[...document.querySelectorAll('.rwg')].every(e=>getComputedStyle(e).display==='contents'))),name+': with Plain, row boxes take no room');
   const top=async(sel,n)=>{await p.evaluate(sel=>{document.querySelector(sel).scrollIntoView();scrollBy(0,-110)},sel);await shot(n)};

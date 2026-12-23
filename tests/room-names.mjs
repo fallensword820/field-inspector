@@ -49,7 +49,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   await p.locator('[data-a="dupsec"]').first().click();await p.waitForTimeout(300);
   await eq('Kitchen 1',['An outlet in the kitchen 1 was loose by the sink.','Typed: the kitchen was full of boxes.'],'a hand edit is kept, a typed comment is left alone');
   /* default comment chosen on the inspection screen */
-  await at('Living Room');await p.evaluate(k=>{const d=document.querySelector('[data-defc]');d.value=String(k);d.dispatchEvent(new Event('change',{bubbles:true}))},await T(`S.insp.sections[S.sec].items[0].comments.findIndex(c=>c.t.includes('loose'))`));await p.waitForTimeout(500);
+  await at('Living Room');await p.evaluate(()=>[...document.querySelectorAll('#app .crow')].find(x=>x.textContent.includes('loose')).querySelector('.cstar').click());await p.waitForTimeout(500);
   await eq('Living Room',['An outlet in the living room was loose.'],'a default picked during an inspection prints the room name');
   /* a filled-in room, duplicated all three ways: the new one is blank, the first keeps everything (Jacob 2026-12-22) */
   await T(`(async()=>{const s=S.insp.sections.find(x=>x.name==='Living Room'),it=s.items[0];await DB.put('photos',{id:'ph1',blob:new Blob(['x'],{type:'image/jpeg'}),inspectionId:'RI'});

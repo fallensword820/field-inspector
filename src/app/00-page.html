@@ -137,6 +137,8 @@ textarea{min-height:70px;resize:vertical}
 .lblside .lbl{padding:9px 8px;border-radius:9px}.lblside .lbl.on{outline:3px solid var(--accent);outline-offset:1px}.lblside .nol{color:var(--ink-2)}
 @media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
 .chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
+.crow{display:flex;gap:2px;align-items:stretch}.crow>.chip{flex:1;min-width:0}.crow:has(>.chip[style*="display: none"]){display:none}
+.cstar{flex:none;width:44px;min-height:44px;margin-right:-4px;padding:0;border:0;background:none;color:var(--ink-2);font:24px/1 system-ui,sans-serif;cursor:pointer;border-radius:9px}.cstar.on{color:var(--accent)}
 .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
 /* How a picked comment is marked in the comment list (Jacob 2026-12-13), per device: data-selsty on <html>.
    None of these touch the background, so each comment's own highlight color stays visible. */
@@ -146,14 +148,14 @@ textarea{min-height:70px;resize:vertical}
 :root[data-selsty="box"] .chip[aria-pressed]>.uses{order:9;margin-left:auto}
 :root[data-selsty="box"] .chip[aria-pressed]::before{content:"";flex:none;width:22px;height:22px;border:2px solid var(--ink-2);border-radius:5px;background:var(--surface);box-sizing:border-box;margin-top:-1px;font:800 15px/18px system-ui,sans-serif;text-align:center;color:var(--accent-ink)}
 :root[data-selsty="box"] .chip.on::before{content:"\2713";background:var(--accent);border-color:var(--accent)}
-:root[data-selsty="dim"] .chips:has(>.chip.on) .chip[aria-pressed]:not(.on),:root[data-selsty="dim"] .cgoff:has(.chip.on) .chip[aria-pressed]:not(.on){opacity:.45}
-:root[data-selsty="dim"] .chips:has(>.chip.on) .chip[aria-pressed]:not(.on):hover{opacity:.8}
+:root[data-selsty="dim"] .chips:has(>.chip.on,>.crow>.chip.on) .chip[aria-pressed]:not(.on),:root[data-selsty="dim"] .cgoff:has(.chip.on) .chip[aria-pressed]:not(.on){opacity:.45}
+:root[data-selsty="dim"] .chips:has(>.chip.on,>.crow>.chip.on) .chip[aria-pressed]:not(.on):hover{opacity:.8}
 .picked{display:flex;flex-direction:column;gap:18px;margin-top:14px}
 details.tcrow{display:block!important;margin-top:2px}details.tcrow>summary{width:100%}.tcrow>summary{font-size:13.5px;font-weight:700;color:var(--accent)}.tcsub{font-size:12px;font-weight:700;color:var(--ink-2);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.03em}
 .tmrow{border:1px dashed var(--line);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .tcmg{width:auto;max-width:190px;font-size:12px;padding:3px 4px}
 .cgh{font-size:12.5px;font-weight:700;color:#fff;background:var(--accent);border-radius:7px;padding:4px 10px;margin:6px 0 2px}.cgh.gen{background:#57606a}
-.cgoff{margin-top:8px}.cgoff>summary{font-size:13px;font-weight:600;color:var(--accent);border:1px dashed var(--accent);border-radius:8px;padding:7px;text-align:center;cursor:pointer;list-style:none}.cgoff[open]>summary{margin-bottom:4px}.cgoff .chips,.cgoff{display:block}.cgoff>.chip{display:block;width:100%;margin-top:6px}
+.cgoff{margin-top:8px}.cgoff>summary{font-size:13px;font-weight:600;color:var(--accent);border:1px dashed var(--accent);border-radius:8px;padding:7px;text-align:center;cursor:pointer;list-style:none}.cgoff[open]>summary{margin-bottom:4px}.cgoff .chips,.cgoff{display:block}.cgoff>.crow{margin-top:6px}
 .pk{display:flex;flex-direction:column;gap:6px;border:4px solid #000;border-radius:12px;padding:12px 8px 8px;background:var(--surface);position:relative;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pk{border-color:var(--ink)}}
 :root[data-theme="dark"] .pk{border-color:var(--ink)}
@@ -334,7 +336,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 :root[data-rbr] .rwon+.rwon{margin-top:6px}:root[data-rbr] .item>.rwon+.rwon{margin-top:0}
 :root[data-rbr] .rwon .cmtbtn{background:var(--rc)}:root[data-rbr] .rwon .cmtplus{border-color:var(--rc);color:color-mix(in srgb,var(--rc) 75%,var(--ink))}
 :root[data-rbr] .rwon .tcrow>summary,:root[data-rbr] .rwon>.qchips>.muted{color:color-mix(in srgb,var(--rc) 70%,var(--ink))}
-:root[data-rbc] :is(.chips,.cgoff,.folgrp)>.chip{border-left:9px solid var(--kc,var(--line))!important}
+:root[data-rbc] :is(.chips,.cgoff,.folgrp)>.crow>.chip{border-left:9px solid var(--kc,var(--line))!important}
 :root[data-rbc] .tcbox{border-left:9px solid var(--kc,var(--line));border-radius:6px;padding-left:9px}
 :root[data-rbc] .picked>.pk{border-color:var(--kc,#000)}:root[data-rbc] .picked>.pk>.pknum{background:var(--kc,#000);color:#fff}
 .edsec{border:2px solid var(--sc);border-left-width:8px;border-radius:12px;margin-top:18px;padding:0 10px 12px;background:var(--surface-2);background:color-mix(in srgb,var(--sc) 7%,var(--surface));box-shadow:0 3px 10px rgba(0,0,0,.10)}
