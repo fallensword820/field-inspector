@@ -209,6 +209,8 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 /* Phone: label buttons size to their words and wrap to a second line when they do not fit (Jacob 2026-12-18: "Maintenance" was cut off under "Safety") */
 @media (max-width:640px){.tclbls{margin-left:0;width:100%;flex-wrap:wrap}.tclbl{flex:1 1 auto;min-width:0;font-size:11.5px;padding:3px 6px;line-height:1.15}}
 .tcrow textarea{flex:1;min-height:0;font-size:14px;padding:8px}
+/* Comment boxes are exactly as tall as their wording, also while typing (Jacob 2026-12-23: "a lot of blank space for no reason"). Browsers without field-sizing use the rows guess. */
+textarea:is([data-tc],[data-lc],[data-pk],[data-pfc]){field-sizing:content;min-height:44px}
 .ph .edit{all:unset;display:block;width:100%;height:100%;cursor:pointer}
 .ph button.mv{top:auto;bottom:4px;right:4px;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}
 .mic.on{background:var(--bad);border-color:var(--bad);color:#fff}
@@ -596,7 +598,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .cbgrip i:hover::before,.cbgrip i:focus-visible::before,.cbsizing .cbgrip i::before{background-color:var(--accent)}
 .cbbig{grid-column:3;justify-self:end;font:600 14px/1.2 system-ui,sans-serif;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
 .cbsizing,.cbsizing *{cursor:row-resize!important;user-select:none!important;-webkit-user-select:none!important}
-.undobar{display:flex;gap:14px;align-items:center;padding:8px 8px 8px 16px}
+.undobar{z-index:19;display:flex;gap:14px;align-items:center;padding:8px 8px 8px 16px}
 .undobar button{font:inherit;font-weight:700;background:transparent;color:var(--accent-ink,#fff);border:2px solid currentColor;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;color:inherit}
 /* Touch screens (phone, Surface): every tap target at least 44 px (Jacob 2026-12-16). Small photo-corner buttons keep their
    look but get a bigger invisible tap area. Mouse-only PCs keep the compact sizes. */
