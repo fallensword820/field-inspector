@@ -840,7 +840,7 @@ function cmtMoveDlg(si,ii,ci){const T=S.tpl,src=T.sections[si].items[ii],txt=c=>
   const n=()=>st.sel.size,what=()=>n()===1?`“${esc(txt(src.comments[[...st.sel][0]]).slice(0,60))}${txt(src.comments[[...st.sel][0]]).length>60?'…':''}”`:`${n()} comments`;
   const itemBtn=(s2,i2)=>{const it=T.sections[s2].items[i2],same=s2===si&&i2===ii;return `<button type="button" class="btn mvit${same?' here':''}" data-dest="${s2}:${i2}"><span class="grow">${esc(it.name||'Unnamed item')}${same?' <span class="muted">(this item)</span>':''}</span><span class="muted">${(it.comments||[]).length}</span></button>`};
   const step1=()=>{const q=st.q.trim().toLowerCase();let list;
-    if(q){const hits=[];T.sections.forEach((s,s2)=>s.items.forEach((it,i2)=>{if((it.name||'').toLowerCase().includes(q)||(s.name||'').toLowerCase().includes(q))hits.push(`<div class="mvsec">${esc(s.name)}</div>`+itemBtn(s2,i2))}));list=hits.join('')||'<div class="muted">No item matches.</div>'}
+    if(q){const hits=[];T.sections.forEach((s,s2)=>s.items.forEach((it,i2)=>{if(hasWords((s.name||'')+' '+(it.name||''),q))hits.push(`<div class="mvsec">${esc(s.name)}</div>`+itemBtn(s2,i2))}));list=hits.join('')||'<div class="muted">No item matches.</div>'}
     else list=T.sections.map((s,s2)=>`<details class="mvgrp" data-s="${s2}"${st.open.has(s2)?' open':''}><summary>${esc(s.name||'Unnamed section')}${s2===si?' <span class="muted">(this section)</span>':''} <span class="muted">· ${s.items.length}</span></summary>${s.items.map((_,i2)=>itemBtn(s2,i2)).join('')}</details>`).join('');
     d.innerHTML=`<b>Move ${what()}</b>
     <div class="mvbody">
@@ -904,7 +904,7 @@ async function itemMoveDlg(si,ii,mode){const T=S.tpl,src=T.sections[si].items[ii
   const st={copy:mode==='copy',tid:T.id,q:'',dest:null};
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const d=document.createElement('div');d.className='dialog mvdlg';o.appendChild(d);
   const tp=()=>all.find(x=>x.id===st.tid)||T;
-  const step1=()=>{const t=tp(),q=st.q.trim().toLowerCase(),secs=t.sections.map((s,k)=>[s,k]).filter(([s])=>!q||(s.name||'').toLowerCase().includes(q)||s.items.some(x=>(x.name||'').toLowerCase().includes(q)));
+  const step1=()=>{const t=tp(),q=st.q.trim().toLowerCase(),secs=t.sections.map((s,k)=>[s,k]).filter(([s])=>hasWords(s.name,q)||s.items.some(x=>hasWords((s.name||'')+' '+(x.name||''),q)));
     d.innerHTML=`<b>${st.copy?'Copy':'Move'} “${esc(nm)}”</b>
     <div class="mvbody">
      <div class="seg" role="group" aria-label="Move or copy"><button type="button" class="${st.copy?'':'on'}" data-mode="move">&#8645; Move</button><button type="button" class="${st.copy?'on':''}" data-mode="copy">&#10697; Copy</button></div>

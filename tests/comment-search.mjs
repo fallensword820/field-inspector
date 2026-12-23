@@ -4,7 +4,7 @@ import http from 'node:http';import fs from 'node:fs';import path from 'node:pat
 import {readApp} from '../appsrc.mjs';
 const require=createRequire(import.meta.url);let chromium;
 try{({chromium}=require('playwright'))}catch(e){({chromium}=await import('playwright'))}
-const ROOT=path.resolve('docs'),PORT=8811,SHOTS=process.env.SHOTS||'',bad=[];
+const ROOT=path.resolve('docs'),PORT=8851,SHOTS=process.env.SHOTS||'',bad=[];
 const TYPES={'.html':'text/html','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png'};
 const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(ROOT,p);
   if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':TYPES[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
@@ -45,6 +45,11 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   v=await p.evaluate(()=>[...document.querySelectorAll('#tsr_0 .chip')].map(x=>x.textContent));ok(only(v,1),name+': Edit template search '+JSON.stringify(v));
   await T(`(()=>{window.__d=libPick(S.tpl.sections[0].items[0])})()`);await p.fill('#lp_q','trim side');v=await vis('#lp_l label');ok(only(v,1),name+': add from library '+JSON.stringify(v));await p.click('.overlay [data-x]');
   await T(`(()=>{window.__d=cgPickDlg(S.tpl.sections[0].items[0],'rc','Condition')})()`);await p.fill('.overlay [data-q]','trim side');v=await vis('.overlay .mvck');ok(only(v,1),name+': pick comments for a row '+JSON.stringify(v));await p.click('.overlay [data-x]');
+  // "Find an item or section" boxes when moving a comment or an item
+  await T(`(()=>{S.tpl.sections.push({id:'cs-g',name:'Detached Garage',items:[{id:'cs-g1',name:'Overhead Door Opener',comments:[]},{id:'cs-g2',name:'Floor',comments:[]}]});window.__d=cmtMoveDlg(0,0,0)})()`);
+  const mv=p.locator('.overlay [data-mvq]');await mv.fill('opener garage');await p.waitForTimeout(200);v=await vis('.overlay .mvlist .mvit, .overlay .mvsec ~ .mvit');ok(v.length===1&&/Overhead Door Opener/.test(v[0]),name+': find an item when moving a comment '+JSON.stringify(v));await shot('3-find-item');
+  await mv.fill('garage');await p.waitForTimeout(200);ok((await vis('.overlay .mvsec')).length===2,name+': a section name still lists its items');await p.click('.overlay [data-mvx]');
+  await T(`(()=>{window.__d=itemMoveDlg(0,0,'move')})()`);await mv.fill('door detached');await p.waitForTimeout(200);v=await vis('.overlay .mvlist .mvit');ok(v.length===1&&/Detached Garage/.test(v[0]),name+': find a section when moving an item '+JSON.stringify(v));await p.click('.overlay [data-mvx]');
   const lib=JSON.parse(await T(`(async()=>{S.libq='trim side';const d=document.createElement('div');d.innerHTML=await vCmtLib();return JSON.stringify([...d.querySelectorAll('[data-lc]')].map(x=>x.value))})()`));ok(only(lib,1),name+': comment library '+JSON.stringify(lib));
   await ctx.close()}
 await b.close();srv.close();console.log(bad.length?'\nFAILED:\n'+bad.join('\n'):'\nall good');process.exit(bad.length?1:0);
