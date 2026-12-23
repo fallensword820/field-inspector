@@ -420,8 +420,8 @@ async function importFile(f){
 $app.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(S.savePending)HIST.note();/* what was typed just before is its own undo step */UNDO.before(a);
   switch(a){
-  case 'hundo':await HIST.go(true);break;
-  case 'hredo':await HIST.go(false);break;
+  case 'hundo':await HIST.now().go(true);break;
+  case 'hredo':await HIST.now().go(false);break;
   case 'back':await saveInsp();if(['insp','sec','info','agree'].includes(S.view))Sync.soon(1500);back();break;
   case 'menu':go('menu');break;
   case 'barmenu':await barMenu();break;

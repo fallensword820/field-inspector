@@ -432,6 +432,9 @@ function tplPreviewSoon(){shFlush();clearTimeout(tplPrevTimer);tplPrevTimer=setT
 function tplSearch(si,raw){const q=(raw||'').trim().toLowerCase(),box=document.getElementById('tsr_'+si);if(!box)return;if(!q){box.innerHTML='';return}
   const sec=S.tpl.sections[si],hits=[];sec.items.forEach((it,ii)=>(it.comments||[]).map(cm).forEach((c,ci)=>{if(hasWords(it.name+' '+c.t,q))hits.push([it,ii,c,ci])}));
   box.innerHTML=hits.length?`<div class="muted">${hits.length} match${hits.length===1?'':'es'}. Tap one to edit it.</div>`+hits.slice(0,40).map(([it,ii,c,ci])=>`<button class="chip" data-a="tsgo" data-k="${si}:${ii}" data-ci="${ci}" style="${styleCSS(c)}"><b style="color:var(--ink-2);font-size:12px">${esc(it.name)}:</b> ${esc(c.t)}</button>`).join(''):'<div class="muted">No matching comments in this section.</div>'}
+/* Which item has its comments open is kept as "section:item" numbers. When a section or item above it is deleted or moved, follow the item instead of opening its neighbor. */
+const openMark=()=>{const [a,b]=String(S.openCmt||'').split(':'),s=S.openCmt&&S.tpl.sections[+a];S.openAt={t:S.tpl,k:S.openCmt,it:s&&s.items[+b]}};
+function openFollow(){const o=S.openAt;if(o&&o.it&&o.t===S.tpl&&o.k===S.openCmt){const si=S.tpl.sections.findIndex(s=>s.items.includes(o.it));S.openCmt=si<0?null:si+':'+S.tpl.sections[si].items.indexOf(o.it)}openMark()}
 async function vTplEdit(){S.tplMasterName=S.tpl.masterId?((await DB.get('templates',S.tpl.masterId))||{name:'(deleted)'}).name:'';S.tplPrev=await tplPreviewHTML(S.tpl);for(const s of S.tpl.sections)for(const k of ['hphoto','hpL','hpR'])if(s[k])REFURL[s[k]]=await photoURL(s[k]);for(const r of (S.tpl.overview&&S.tpl.overview.refs)||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);for(const s of S.tpl.sections)for(const r of s.refs||[])if(r.pid)REFURL[r.pid]=await photoURL(r.pid);return vTplEditSync()}
 /* In-place comment changes in Edit template: touch only the one comment box (and fix the numbers after it), so a 450-comment item stays instant on the phone.
    Each returns false when the layout is not the simple case; the caller then re-draws the item (tiPatch). */
@@ -474,7 +477,7 @@ function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" styl
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
       <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}</div>`}
 /* Re-draw only the given items ("si:ii") of Edit template. On a big template (thousands of comments) a full render takes 0.5 s on a PC and about 2 s on a phone. Falls back to a full render if an item isn't on screen. */
-async function tiPatch(...keys){if(S.view!=='tpl'||!S.tpl)return rerender();shFlush();const t=S.tpl;
+async function tiPatch(...keys){if(S.view!=='tpl'||!S.tpl)return rerender();shFlush();openMark();const t=S.tpl;
   for(const k of keys){if(!k)continue;const [si,ii]=k.split(':').map(Number),s=t.sections[si],it=s&&s.items[ii],old=$app.querySelector(`[data-tiw="${k}"]`);if(!it||!old)return rerender();
     it.comments=(it.comments||[]).map(cm);const tp=document.createElement('template');tp.innerHTML=tiHTML(s,si,it,ii);const nu=tp.content.firstElementChild;old.replaceWith(nu);addMoveBtns(nu);roleHide(nu);
     const sum=nu.closest('.edsec')&&nu.closest('.edsec').querySelector('.edsum');if(sum){const nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);sum.innerHTML=` &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}`}}
@@ -528,6 +531,8 @@ const TPLKEYS=[
     ['🔗 Share only …','The same for one group in an item, such as Lights.']]],
   ['PC keyboard',[
     ['Ctrl + S','Save the template and keep editing.'],
+    ['Ctrl + Z','Undo the last change. While you are typing in a box, it undoes the typing.'],
+    ['Ctrl + Y','Put back what you undid.'],
     ['Ctrl + F','Go to a section\'s comment search.'],
     ['Esc','Close a box, or go back.'],
     ['?','Show this list (when you are not typing in a box).']],'',true]];
@@ -539,7 +544,7 @@ const foldSeg=(a,on,si,L)=>`<div class="seg">${L.map(([v,l])=>`<button type="but
 const foldAll=(L,k)=>{const n=L.filter(s=>s[k]).length;return !n?0:n===L.length?1:-1};
 const foldOpts=(L,si)=>`<div class="foldopt"><span>Items start</span>${foldSeg('tfold',si===undefined&&L.some(s=>s.items.some(i=>i.fold!=null))?-1:foldAll(L,'fold'),si,[[0,'Open'],[1,'Minimized']])}</div><div class="foldopt"><span>&#128205; Location tags start</span>${foldSeg('tlocshow',foldAll(L,'locShow'),si,[[0,'Hidden'],[1,'Showing']])}</div>`;
 function vTplEditSync(){
-  const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);shFlush();
+  const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);shFlush();openFollow();
   return topbar('Edit template',t.name,'back',`<button class="iconbtn tplkeys" data-a="tplkeys" aria-label="Shortcuts" title="Shortcuts you can use in this editor"><b>?</b><span> Shortcuts</span></button><button class="iconbtn" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<div class="wide2 tplw">${tplNavHTML(t)}<main id="tplmain">${byLine(t)}<div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
   ${t.locked?`<div class="card"><div class="banner" style="margin:0"><b>&#128274; Locked master template.</b> It can't be changed, so it stays a clean master. Make a working copy to change and use, or unlock it to change the master.</div>
    <div class="row" style="margin-top:8px"><button class="btn primary grow" data-a="tplcopy">Make a working copy</button><button class="btn grow" data-a="tplunlock">Unlock</button></div>
