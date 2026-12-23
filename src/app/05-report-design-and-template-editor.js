@@ -16,7 +16,15 @@ const HPIN=['0.75','1','1.25','1.5','1.75','2','2.5','3'];
 const HPGAP={'0':{l:'None',px:0,tw:0},S:{l:'Small',px:6,tw:60},M:{l:'Medium',px:14,tw:180},L:{l:'Large',px:26,tw:360}};
 const hpPx=D=>D.hpIn?Math.round(parseFloat(D.hpIn)*96):HPH[D.hph||'M'].h;
 const hpGapOf=D=>HPGAP[D.hpGap||'S']||HPGAP.S;
+/* One header photo across the full page width (Jacob 2026-12-23), set per section in Edit template. s.hpW = which spot's photo is used (hpL / hphoto / hpR);
+   s.hpH = its height in inches ('' = the whole photo); a shorter height trims the top and bottom, and s.hpY (top / bottom, '' = middle) picks the part kept. */
+const HPWH=['1','1.5','2','2.5','3','3.5','4','5'],HPWMAX=7.5,PAGEIN=7;
+const HPY={top:0,'':.5,bottom:1};
+/* Heights are a share of the page width (cqw), so a small preview trims the photo exactly like the printed page */
+const wideHPHTML=(u,o,gap)=>{const h=parseFloat(o.h)||0,q=x=>(x/PAGEIN*100).toFixed(2)+'cqw';
+  return `<div class="hpwide" style="container-type:inline-size;margin:0 0 ${gap}px"><img alt="" src="${u}" style="display:block;border-radius:4px;${h?`width:100%;height:auto;max-height:${q(h)};object-fit:cover;object-position:50% ${100*(HPY[o.y||'']??.5)}%`:`width:100%;height:auto;max-height:${q(HPWMAX)};object-fit:contain`}"></div>`};
 function headRowHTML(u,D){const h=hpPx(D),g=hpGapOf(D);
+  if(u.w)return wideHPHTML(u.w,u.wo||{},g.px);
   if(u.l||u.r){const im=(x,al)=>`<div style="flex:1;min-width:0;text-align:${al}">${x?`<img alt="" src="${x}" style="max-width:100%;max-height:${h}px;border-radius:4px">`:''}</div>`;
     return `<div style="display:flex;gap:8px;align-items:center;margin:0 0 ${g.px}px">${im(u.l,'left')}${im(u.c,'center')}${im(u.r,'right')}</div>`}
   if(u.c)return `<div style="text-align:center;margin:0 0 ${g.px}px"><img alt="" src="${u.c}" style="max-width:${D.hpIn?100:Math.round(HPH[D.hph||'M'].w/6.4)}%;max-height:${h}px;border-radius:4px"></div>`;
@@ -123,7 +131,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
   return o}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   d._phsz=insp.phsz||{};return withSecOpts(d,t)}
-const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
+const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
 /* Where a section's always-in-report comments print: top / bottom of the section, or above / below one item (refsPos 'before:Item' / 'after:Item', Jacob 2026-12-06). */
 const refsWhere=(s,D)=>{const v=(D.rp&&D.rp[baseName(s)])||D.refsPos||'';const m=/^(before|after):(.*)$/.exec(v);
@@ -139,16 +147,23 @@ const HPK=[['l','hpL','Left','hpl'],['c','hphoto','Center','hp'],['r','hpR','Rig
 const hpOff=s=>!!s.hpOff||s.hphoto===false;
 const tplHP=(s,D)=>{const off=hpOff(s),b=baseName(s),o={};for(const [k,,,dk] of HPK)o[k]=off?null:(D[dk]&&D[dk][b])||null;return o};
 const ownHP=s=>({l:typeof s.hpL==='string'?s.hpL:null,c:typeof s.hphoto==='string'?s.hphoto:null,r:typeof s.hpR==='string'?s.hpR:null});
-const headPids=(s,D)=>{const T=tplHP(s,D),O=ownHP(s);return {l:T.l||O.l,c:O.c||T.c,r:T.r||O.r}};
+/* Full-width header of this section: {f: spot used, h, y}, or null for the usual left / center / right */
+const wideOf=(s,D)=>(D.hpw&&D.hpw[baseName(s)])||null;
+const HPWIDE='Full-width';
+const headPids=(s,D)=>{const T=tplHP(s,D),O=ownHP(s),W=wideOf(s,D);
+  if(W){const k=HPK.find(x=>x[1]===W.f)[0];return {l:null,c:null,r:null,w:k==='c'?O.c||T.c:T[k]||O[k]}}
+  return {l:T.l||O.l,c:O.c||T.c,r:T.r||O.r}};
 /* Item photos placed in a header spot: left out of the item photos so they print once */
 const secAllPh=s=>[...(s.photos||[]),...s.items.flatMap(it=>it.photos||[])];
-const hpItemSet=(s,D)=>{const H=headPids(s,D),all=new Set(secAllPh(s));return new Set([H.l,H.c,H.r].filter(p=>p&&all.has(p)))};
-const hpStrip=(s,D)=>{const X=hpItemSet(s,D);return X.size?{...s,photos:(s.photos||[]).filter(p=>!X.has(p)),items:s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:it.photos.filter(p=>!X.has(p))}:it)}:s};
+const hpItemSet=(s,D)=>{const H=headPids(s,D),all=new Set(secAllPh(s));return new Set([H.l,H.c,H.r,H.w].filter(p=>p&&all.has(p)))};
+/* With a full-width header, this inspection's own photos in the other spots print with the section photos, so none goes missing */
+const hpLeft=(s,D)=>{const W=wideOf(s,D);return W?HPK.map(([,f])=>f).filter(f=>f!==W.f&&typeof s[f]==='string'&&!isItemPid(s,s[f])).map(f=>s[f]):[]};
+const hpStrip=(s,D)=>{const X=hpItemSet(s,D),L=hpLeft(s,D);if(L.length)s={...s,photos:[...(s.photos||[]),...L]};return X.size?{...s,photos:(s.photos||[]).filter(p=>!X.has(p)),items:s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:it.photos.filter(p=>!X.has(p))}:it)}:s};
 const isItemPid=(s,pid)=>secAllPh(s).includes(pid);
 /* Spots with no template photo and no photo of this inspection yet */
-const hpOpen=(s,D)=>{const T=tplHP(s,D),O=ownHP(s);return HPK.filter(([k])=>!T[k]&&!O[k])};
+const hpOpen=(s,D)=>{const T=tplHP(s,D),O=ownHP(s),W=wideOf(s,D);if(W)return HPK.filter(([k,f])=>f===W.f&&!T[k]&&!O[k]).map(([k,f,,d])=>[k,f,HPWIDE,d]);return HPK.filter(([k])=>!T[k]&&!O[k])};
 /* One-tap buttons on a photo for each open header spot (Jacob 2026-12-16: "Top Left" / "Top Right" above Move, no menu) */
-const hpBtns=(pid,open)=>open.length?`<span class="hpbs">${open.map(([,f,l])=>`<button type="button" class="hpb" data-a="hpto" data-k="${f}" data-pid="${pid}" aria-label="Put this photo in the top ${l.toLowerCase()} header spot">Top ${l}</button>`).join('')}</span>`:'';
+const hpBtns=(pid,open)=>open.length?`<span class="hpbs">${open.map(([,f,l])=>`<button type="button" class="hpb" data-a="hpto" data-k="${f}" data-pid="${pid}" aria-label="Put this photo in the top ${l.toLowerCase()} header spot">${l===HPWIDE?'Full width':'Top '+l}</button>`).join('')}</span>`:'';
 /* Take a photo out of every header spot (it was deleted or moved to another item) */
 const hpUnlink=pid=>{for(const s of S.insp.sections)for(const [,f] of HPK)if(s[f]===pid)delete s[f]};
 const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
@@ -190,7 +205,7 @@ async function sectionHTML(s0,D){const s=hpStrip(s0,D);
       aft=aft.replace('<div class="ritem">',`<div class="ritem" style="margin-top:2px;${had?LN:''}">`).replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;')}
     items+=ih+aft}
   const rtop=(await take('top')).replace('<div class="ritem">','<div class="ritem" style="margin-top:0">').replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;'),rbot=await take('bottom');
-  const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const head=headRowHTML({l:await U('l'),c:await U('c'),r:await U('r')},D);
+  const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const head=headRowHTML({l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},D);
   for(const p of s.photos||[])secG.push(await photoURL(p));
   const sg=secG.length?gridHTML(secG,D,PHOTO[D.photo].per,'rgrid rsecph',';margin-top:10px'):'';
   return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot+sg}
@@ -251,7 +266,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
    <div class="muted">Always-in-report comments &amp; photos (default; each section can change it in Edit templates)</div>${seg('refsPos',[['top','Above the comments'],['bottom','Below the comments']])}
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
-   <div class="muted">Section header photo height${D.hpIn?'':` (now ${HPH[D.hph||'M'].l.toLowerCase()}, about ${(HPH[D.hph||'M'].h/96).toFixed(1)}")`}. All header photos print this tall, side by side.</div>${seg('hpIn',HPIN.map(v=>[v,v+'"']))}
+   <div class="muted">Section header photo height${D.hpIn?'':` (now ${HPH[D.hph||'M'].l.toLowerCase()}, about ${(HPH[D.hph||'M'].h/96).toFixed(1)}")`}. All header photos print this tall, side by side. A full-width header photo has its own height, in Edit template.</div>${seg('hpIn',HPIN.map(v=>[v,v+'"']))}
    <div class="muted">Space under the header photos</div>${seg('hpGap',Object.entries(HPGAP).map(([k,v])=>[k,v.l]))}
    <div class="muted">Final walk-through note on page 2</div>${seg('walk',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}
@@ -385,6 +400,20 @@ function tplMerge(dst,src){let n=0;const cl=x=>JSON.parse(JSON.stringify(x));
       di.comments=di.comments||[];for(const c of (mi.comments||[]).map(cm))if(!di.comments.some(x=>cm(x).t.trim()===c.t.trim())){di.comments.push({...cl(c),uses:0});n++}
       if(mi.mats){di.mats=[...new Set([...(di.mats||MATS[di.name]||[]),...mi.mats])]}}}
   return n}
+/* Header photos of one section in Edit template: left, center, right, or one photo across the full width with its own height */
+function hpTplHTML(s,si){const W=s.hpW,inp=(k,l,has)=>`<label class="btn small" for="thp_${k}_${s.id}" style="width:100%">${has?'Change '+l:'+ '+l}</label><input type="file" id="thp_${k}_${s.id}" data-thphoto="${si}" data-k="${k}" accept="image/*" hidden>`;
+  const seg=(k,cur,opts,lbl)=>`<div class="seg" role="group" aria-label="${lbl}">${opts.map(([v,l])=>`<button type="button" class="${cur===v?'on':''}" aria-pressed="${cur===v}" data-a="thpw" data-si="${si}" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const mode=seg('hpW',W?'1':'',[['','Left, center, right'],['1','One photo, full width']],'Header photo layout');
+  const top=`<div class="muted" style="font-size:13px;margin-top:4px">Header photos (print under the section heading). Leave a spot empty and an inspection photo can fill it.</div>${mode}`;
+  if(!W)return `${top}
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0">${[['hpL','Left'],['hphoto','Center'],['hpR','Right']].map(([k,l])=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:88px">${s[k]?`<div style="position:relative"><img alt="" src="${REFURL[s[k]]||''}" style="width:72px;height:48px;object-fit:cover;border-radius:6px"><button class="mini" data-a="thpdel" data-si="${si}" data-k="${k}" aria-label="Remove ${l.toLowerCase()} header photo" style="position:absolute;top:-8px;right:-14px">&times;</button></div>`:''}${inp(k,s[k]?l.toLowerCase():l,s[k])}</div>`).join('')}</div>`;
+  const have=HPK.filter(([,f])=>s[f]),pick=have.length>1||(have.length&&!s[W]);
+  return `${top}
+    <div class="hpwbox">${pick?`<div class="muted">Which photo to use (the others are kept but don't print)</div>${seg('use',W,have.map(([,f,l])=>[f,l]),'Which photo to use')}`:''}
+     ${s[W]?`<div style="position:relative">${wideHPHTML(REFURL[s[W]]||'',{h:s.hpH,y:s.hpY},0)}<button class="mini" data-a="thpdel" data-si="${si}" data-k="${W}" aria-label="Remove full-width header photo" style="position:absolute;top:4px;right:4px">&times;</button></div>`:''}
+     ${inp(W,'full-width photo',s[W])}
+     <div class="muted">Height on the page</div>${seg('hpH',s.hpH||'',[['','Whole photo'],...HPWH.map(v=>[v,v+'"'])],'Height on the page')}
+     ${s.hpH?`<div class="muted">The photo keeps the full width, so a shorter height trims it. Part to keep:</div>${seg('hpY',s.hpY||'',[['top','Top'],['','Middle'],['bottom','Bottom']],'Part of the photo to keep')}`:''}</div>`}
 /* Live report preview for the template being edited: overview page, then each section with the first comment of each item as a sample */
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
   let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
@@ -553,8 +582,7 @@ function vTplEditSync(){
     ${s.items.map((it,ii)=>tiHTML(s,si,it,ii)).join('')}
     <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
     ${s.items.some(it=>(it.comments||[]).length)?`<input type="search" id="tsq_${s.id}" data-tsearch="${si}" placeholder="Search comments in ${esc(s.name)}" style="font-size:14px;padding:8px;margin-top:4px" aria-label="Search comments in this section"><div id="tsr_${si}" style="display:flex;flex-direction:column;gap:4px"></div>`:''}
-    <div class="muted" style="font-size:13px;margin-top:4px">Header photos (print under the section heading: left, center, right). Leave a spot empty and an inspection photo can fill it.</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0">${[['hpL','Left'],['hphoto','Center'],['hpR','Right']].map(([k,l])=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:88px">${s[k]?`<div style="position:relative"><img alt="" src="${REFURL[s[k]]||''}" style="width:72px;height:48px;object-fit:cover;border-radius:6px"><button class="mini" data-a="thpdel" data-si="${si}" data-k="${k}" aria-label="Remove ${l.toLowerCase()} header photo" style="position:absolute;top:-8px;right:-14px">&times;</button></div>`:''}<label class="btn small" for="thp_${k}_${s.id}" style="width:100%">${s[k]?'Change '+l.toLowerCase():'+ '+l}</label><input type="file" id="thp_${k}_${s.id}" data-thphoto="${si}" data-k="${k}" accept="image/*" hidden></div>`).join('')}</div>
+    ${hpTplHTML(s,si)}
     <div class="row" style="gap:6px;margin:2px 0 4px"><button class="stylebtn" data-a="shsedit" data-si="${si}" data-k="hs" style="${s.hs?hsCSS(s.hs,''):''}">Aa Section heading${s.hs?'':' (default)'}</button>${s.hs?`<button class="mini" data-a="shsreset" data-si="${si}" data-k="hs" aria-label="Use template heading style">&times;</button>`:''}
      <button class="stylebtn" data-a="shsedit" data-si="${si}" data-k="ihs" style="${s.ihs?hsCSS(s.ihs,''):''}">Aa Item headings${s.ihs?'':' (default)'}</button>${s.ihs?`<button class="mini" data-a="shsreset" data-si="${si}" data-k="ihs" aria-label="Use template item heading style">&times;</button>`:''}</div>
     <details class="cmts" data-det="tlk_${s.id}"${OPEN.has('tlk_'+s.id)?' open':''}><summary>Code links (${(s.links||[]).length})</summary>

@@ -29,6 +29,12 @@ async function exportWord(insp){
       /* Keep about twice the printed size: sharp on paper, much smaller file */
       const tw=Math.min(bm.width,w*2);if(tw<bm.width*0.9){const c=document.createElement('canvas');c.width=tw;c.height=Math.round(bm.height*tw/bm.width);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);out=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',0.75))}}catch(e){}
     return new ImageRun({type:'jpg',data:await out.arrayBuffer(),transformation:{width:w,height:h}})};
+  /* The Word page is A4 (docx default) with 0.75" margins, so its text is 649 px (6.76") wide */
+  /* Full-width header photo: page width, trimmed top and bottom to the height set in Edit template (same as wideHPHTML) */
+  const fitWide=async(blob,o)=>{const PW=649,h=parseFloat(o.h)||0;if(!h)return fit(blob,PW,HPWMAX*96);
+    let src=blob;try{const bm=await createImageBitmap(blob),ch=Math.round(bm.width*h*96/PW);if(ch<bm.height){const c=document.createElement('canvas');c.width=bm.width;c.height=ch;
+      c.getContext('2d').drawImage(bm,0,-Math.round((bm.height-ch)*(HPY[o.y||'']??.5)));src=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9))}}catch(e){}
+    return fit(src,PW,HPWMAX*96)};
   const band=(text,o={},h=D.secHead||H0)=>{const bg=barOf(h,D);
     if(D.headStyle==='bar'&&bg)return new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:bg,color:'auto'},...o,children:[new TextRun(hsRun('  '+text,h,isLight(bg)?INK:'FFFFFF',Z(30)))]});
     if(D.headStyle==='bar')return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},...o,children:[new TextRun(hsRun(text,h,NAVY,Z(32)))]});
@@ -153,7 +159,8 @@ async function exportWord(insp){
   for(const [six,s0] of insp.sections.entries()){const s=hpStrip(s0,D);
     {const o={pageBreakBefore:secNP(s,D)&&body.length>0};body.push(isBlankH(secHS(s,D))?new Paragraph({...o,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}):band(s.name,o,secHS(s,D)))}const IH=itemHS(s,D);
     {const HP=headPids(s,D),z=HPH[D.hph||'M'],zh=hpPx(D),gt=hpGapOf(D).tw;
-     if(HP.l||HP.r){const cell=async(pid,al)=>{const ph=pid&&await DB.get('photos',pid);return new TableCell({width:{size:33,type:WidthType.PERCENTAGE},verticalAlign:VerticalAlign.CENTER,children:[new Paragraph({alignment:al,children:ph?[await fit(ph.blob,Math.min(z.w,200),zh)]:[]})]})};
+     if(HP.w){const ph=await DB.get('photos',HP.w);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fitWide(ph.blob,wideOf(s,D))]}))}
+     else if(HP.l||HP.r){const cell=async(pid,al)=>{const ph=pid&&await DB.get('photos',pid);return new TableCell({width:{size:33,type:WidthType.PERCENTAGE},verticalAlign:VerticalAlign.CENTER,children:[new Paragraph({alignment:al,children:ph?[await fit(ph.blob,Math.min(z.w,200),zh)]:[]})]})};
        body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[await cell(HP.l,AlignmentType.LEFT),await cell(HP.c,AlignmentType.CENTER),await cell(HP.r,AlignmentType.RIGHT)]})]}),new Paragraph({spacing:{before:0,after:gt,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
      else{const ph=HP.c&&await DB.get('photos',HP.c);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fit(ph.blob,D.hpIn?624:z.w,zh)]}))}}
     const G=refGroups(s,D);
