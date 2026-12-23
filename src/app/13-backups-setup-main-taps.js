@@ -116,7 +116,7 @@ const SETUP=()=>{const c=autoCfg(),ppl=(()=>{try{return people2().filter(p=>p.na
   {g:'Scripts',id:'wform',t:'Put the request form on your website',d:'Tap Copy website form, then paste it into your website.',opt:1,show:()=>WREQ.ready(),go:['o-offset','st-wreq']},
   {g:'Check over',id:'prices',t:'Verify services and prices',d:'Prices, discounts, travel fee, age and size add-ons.',go:['o-pricing','st-svc']},
   {g:'Check over',id:'tpls',t:'Verify templates',d:'Sections, items and pre-typed comments.',go:['templates','']},
-  {g:'Check over',id:'agree',t:'Verify the agreement wording',d:'What clients sign before the inspection.',go:['repset','st-agree']},
+  {g:'Check over',id:'agree',t:'Verify the agreement wording',d:'What clients sign before the inspection.',go:['agrset','st-agree']},
   {g:'Check over',id:'rcpt',t:'Verify invoices and receipts',d:'Logo, colors, text and how to pay.',go:['o-rcset','']}
 ].filter(x=>!x.show||x.show())};
 /* state of one step: 'auto' done, 'tick' done by hand, 'skip' not needed, '' still to do */
@@ -715,9 +715,13 @@ $app.addEventListener('click',async e=>{
   case 'ovtsvc':{const a=REP.ovTypes[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.ovTypes)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
   case 'ovtdel':{const a=REP.ovTypes[+b.dataset.ix];if(!(await ask(`Delete the overview "${a.name||'(no name)'}"? Reports from its services go back to the template's overview.`,'Delete')))break;REP.ovTypes.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
   case 'tplovedit':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;OPEN.add('tov');go('tpl');{const sc=n=>{const el=document.querySelector('[data-det="tov"]');if(el&&S.view==='tpl')el.scrollIntoView({block:'start'});else if(n)setTimeout(()=>sc(n-1),100)};setTimeout(()=>sc(30),50)}break;
-  case 'agxadd':{REP.agreements=REP.agreements||[];REP.agreements.push({id:'ag-'+uid(),name:'',text:REP.agreement,svcs:[]});saveRepSoon();await rerender();toast('Added. It starts as a copy of the standard agreement.');break}
-  case 'agxsvc':{const a=REP.agreements[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.agreements)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
-  case 'agxdel':{const a=REP.agreements[+b.dataset.ix];if(!(await ask(`Delete "${a.name||'this agreement'}"? Agreements clients already signed keep their wording.`,'Delete')))break;REP.agreements.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
+  case 'agrset':go('agrset');break;
+  case 'agxadd':{const id='ag-'+uid();REP.agreements=REP.agreements||[];REP.agreements.push({id,name:'',text:REP.agreement,svcs:[]});OPEN.add('ag_'+id);saveRepSoon();await rerender();const el=document.getElementById('agn_'+id);if(el){el.scrollIntoView({block:'center'});el.focus()}toast('Added. Its wording starts as a copy of the standard agreement.');break}
+  case 'agxsvc':{const sid=b.dataset.sid,id=b.dataset.id,on=agIdsForSvc(sid);if(on.includes(id)&&on.length===1){toast('Each inspection needs at least one agreement. Turn on another one first.');break}
+    agSvcSet(sid,on.includes(id)?on.filter(x=>x!==id):[...on,id]);saveRepSoon();await rerender();break}
+  case 'agxdel':{const id=b.dataset.id,a=(REP.agreements||[]).find(x=>x.id===id);if(!a)break;const only=OFF.services.filter(x=>agIdsForSvc(x.id).join()===id).map(x=>x.name||'(no name)');
+    if(!(await ask(`Delete "${a.name||'this agreement'}"?${only.length?` ${only.join(', ')} will use "${AGS()[0].name}" instead.`:''} Agreements clients already signed keep their wording.`,'Delete')))break;
+    REP.agreements=REP.agreements.filter(x=>x.id!==id);REP.agStd=(REP.agStd||[]).filter(sid=>REP.agreements.some(x=>(x.svcs||[]).includes(sid)));saveRepSoon();await rerender();break}
   case 'agpick':{const cur=[...(S.agIds||['std'])],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);
     S.insp.agreement={...(S.insp.agreement||{}),aids:AGS().map(a=>a.id).filter(x=>cur.includes(x))};const fe=document.getElementById('ag_fee');if(fe)Object.assign(S.insp.agreement,await agFeeSave(S.insp,fe.value.trim()));await saveInsp();render();break}
   case 'agfeejob':{const g={...(S.insp.agreement||{})};delete g.fee;delete g.feeHand;S.insp.agreement=g;await saveInsp();await rerender();break}
@@ -920,7 +924,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.gnotes!==undefined){S.insp.notes=t.value;saveInspSoon()}
   else if(d.info&&S.view==='info'){S.insp.info[d.info]=t.value;saveInspSoon()}
   else if(d.ovt!==undefined){const a=(REP.ovTypes||[])[+d.ovt];if(a){a[d.ovf]=t.value;saveRepSoon()}}
-  else if(d.agx!==undefined){const a=(REP.agreements||[])[+d.agx];if(a){a[d.agf]=t.value;saveRepSoon()}}
+  else if(d.agx!==undefined){const a=(REP.agreements||[]).find(x=>x.id===d.agx);if(a){a[d.agf]=t.value;saveRepSoon()}}
   else if(d.rs){REP[d.rs]=t.value;saveRepSoon()}
   else if(d.tinote!==undefined){S.tpl.sections[+d.tinote].inote=t.value}
   else if(d.tlk){const [si,li,k]=d.tlk.split(':');S.tpl.sections[+si].links[+li][k]=t.value}
@@ -997,6 +1001,9 @@ $app.addEventListener('change',async e=>{const t=e.target;
 });
 $app.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.isrch'))e.preventDefault()},true);
 $app.addEventListener('keyup',e=>{if(e.target.classList&&e.target.classList.contains('isrch')&&(e.key===' '||e.key==='Enter'))e.preventDefault()},true);
+/* Agreements screen: a new name shows on the buttons above while it is typed */
+$app.addEventListener('input',e=>{const d=e.target.dataset,id=d.rs==='agName'?'std':d.agf==='name'?d.agx:'';if(!id)return;const nm=e.target.value.trim()||(id==='std'?'Standard agreement':'(no name)');
+  for(const x of $app.querySelectorAll('[data-agn]'))if(x.dataset.agn===id)x.textContent=nm});
 $app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det)}},true);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden){await saveInsp();if(Sync.on()&&Sync.waiting)Sync.run()}});
 

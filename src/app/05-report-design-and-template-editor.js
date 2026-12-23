@@ -603,24 +603,13 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
    <label class="f">Final walk-through note (blank = the template's text)<textarea data-ovt="${k}" data-ovf="walkthrough" rows="3">${esc(a.walkthrough||'')}</textarea></label>
    <button type="button" class="btn danger" data-a="ovtdel" data-ix="${k}">Delete this overview</button></div>`).join('')}
   <button type="button" class="btn" data-a="ovtadd">+ Add an overview for an inspection type</button></div>
-  <!--§agree--><div class="card" id="st-agree"><b>Pre-inspection agreement</b><div class="muted">The client signs this on your phone before the inspection. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording.</div>
-  <label class="f">Standard agreement${(REP.agreements||[]).length?' (used for any service not tied to another agreement below)':''}<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea></label>
-  <label class="btn small" for="agimp_std" style="align-self:flex-start">Replace with a Word file (.docx)…</label><input type="file" id="agimp_std" data-agimp="std" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
-  ${(REP.agreements||[]).map((a,k)=>`<div class="card" style="background:var(--surface-2)"><label class="f">Agreement name<input type="text" data-agx="${k}" data-agf="name" value="${esc(a.name||'')}" placeholder="Septic inspection agreement"></label>
-   <div class="f fld"><span>Use it for these services</span><div class="qchips">${OFF.services.map(x=>`<button type="button" class="qchip${(a.svcs||[]).includes(x.id)?' on':''}" data-a="agxsvc" data-ix="${k}" data-sid="${x.id}">${esc(x.name)}</button>`).join('')}</div>
-   <div class="muted">A job with only these services uses just this agreement. A job that also has other services gets this one and the standard one, signed together.</div></div>
-   <label class="f">Agreement text<textarea data-agx="${k}" data-agf="text" rows="12">${esc(a.text||'')}</textarea></label>
-   <label class="btn small" for="agimp_${k}" style="align-self:flex-start">Replace with a Word file (.docx)…</label><input type="file" id="agimp_${k}" data-agimp="${k}" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
-   <button type="button" class="btn danger" data-a="agxdel" data-ix="${k}">Delete this agreement</button></div>`).join('')}
-  <div class="row"><button type="button" class="btn grow" data-a="agxadd">+ Add another agreement</button><label class="btn grow" for="agimp_new">+ Add from a Word file…</label></div><input type="file" id="agimp_new" data-agimp="new" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
-  <label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label></div>
   <!--§npma-->${npFormsCard()}
   <!--§radon-->${rnSetCard()}
   <!--§mold-->${eqSetCard()}
   <!--§rc--><div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   `;
   if(raw)return H;
-  return topbar('Report settings')+'<main><div class="muted">Comment labels, the summary, the overview page and the agreement, for every report. Company name, logo and the delete PIN are under More &gt; Company and people.</div>'+mgPick(H,['labels','summary','overview','agree'])+'<button class="btn primary block" data-a="back">Done</button></main>'}
+  return topbar('Report settings')+'<main><div class="muted">Comment labels, the summary and the overview page, for every report. Agreements have their own button under More &gt; Reports, Templates, &amp; Agreements. Company name, logo and the delete PIN are under More &gt; Company and people.</div>'+mgPick(H,['labels','summary','overview'])+'<button class="btn primary block" data-a="back">Done</button></main>'}
 /* More > Final reports in Google Drive (office-wide switch, off by default) */
 async function rptSetCard(){if(EMBEDDED)return '';let n=0;for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-'))n++;
   return `<div class="card" id="st-pdf"><label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:flex-start"><input type="checkbox" data-rptdrive ${RPT.on()?'checked':''} style="margin-top:3px"><span><b>&#128196; Keep final report PDFs in Google Drive</b><span class="muted" style="display:block">Each inspection gets an <b>Add the final PDF</b> button, and can hold more PDFs (radon, sewer scope, re-inspection). PDFs go to the folder <b>${esc(RPT.ROOT)}</b>, one folder per year, in the connected Google account, and stays there for good. Removing an old inspection's photos from a phone never removes its report. Only the PDF is kept, not the Word file, since the app can make the Word file again from the inspection. Same setting on every device.</span></span></label>

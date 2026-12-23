@@ -678,13 +678,17 @@ $app.addEventListener('input',e=>{const t=e.target,i=S.insp;if(!i)return;
   if(t.dataset.npv===undefined||t.type==='checkbox')return;const k=t.dataset.npv;
   i.npma=i.npma||{};if(t.value===(NP.auto(i)[k]||''))delete i.npma[k];else i.npma[k]=t.value;saveInspSoon()});
 /* ---------- Pre-inspection agreement with signature ---------- */
-/* Several agreements: the standard one (REP.agreement) plus extra ones in REP.agreements [{id,name,text,svcs:[service ids]}].
-   A job uses the agreement tied to each of its services, and the standard one for any other service. If a job needs more than one,
+/* Several agreements: the standard one (REP.agreement, named REP.agName) plus extra ones in REP.agreements [{id,name,text,svcs:[service ids]}].
+   Each service (inspection type) gets one or more (Jacob 2026-12-22): every extra one that lists it in svcs, plus the standard one if no
+   extra does or if the service is in REP.agStd. A job gets the agreements of all its services, each once. If that is more than one,
    the client signs them together as one document. A job (agreeIds) or an inspection (agreement.aids) can pick by hand instead. */
-const AGS=()=>[{id:'std',name:'Standard agreement',text:REP.agreement},...(REP.agreements||[])];
+const AGS=()=>[{id:'std',name:(REP.agName||'').trim()||'Standard agreement',text:REP.agreement},...(REP.agreements||[])];
+const agIdsForSvc=sid=>{const x=(REP.agreements||[]).filter(a=>(a.svcs||[]).includes(sid)).map(a=>a.id);return !x.length||(REP.agStd||[]).includes(sid)?['std',...x]:x};
+const agSvcSet=(sid,ids)=>{const x=ids.filter(i=>i!=='std');for(const a of REP.agreements||[]){a.svcs=(a.svcs||[]).filter(s=>s!==sid);if(x.includes(a.id))a.svcs.push(sid)}
+  REP.agStd=(REP.agStd||[]).filter(s=>s!==sid);if(x.length&&ids.includes('std'))REP.agStd.push(sid)};
 const agById=id=>AGS().find(a=>a.id===id);
-const agIdsForJob=j=>{let ids=((j&&j.agreeIds)||[]).filter(agById);if(ids.length)return ids;ids=[];
-  for(const x of (j&&j.services)||[]){const a=(REP.agreements||[]).find(a=>(a.svcs||[]).includes(x.id)),id=a?a.id:'std';if(!ids.includes(id))ids.push(id)}return ids.length?ids:['std']};
+const agIdsForJob=j=>{let ids=((j&&j.agreeIds)||[]).filter(agById);if(ids.length)return ids;
+  const need=new Set(((j&&j.services)||[]).flatMap(x=>agIdsForSvc(x.id)));ids=AGS().map(a=>a.id).filter(x=>need.has(x));return ids.length?ids:['std']};
 /* Read the text of a Word (.docx) file on the device: a .docx is a zip; take word/document.xml and keep one line per paragraph */
 async function docxText(file){const buf=new Uint8Array(await file.arrayBuffer()),dv=new DataView(buf.buffer);
   let e=buf.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('That file is not a Word .docx file');
@@ -697,8 +701,12 @@ async function docxText(file){const buf=new Uint8Array(await file.arrayBuffer())
   const doc=new DOMParser().parseFromString(xml,'application/xml'),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   return [...doc.getElementsByTagNameNS(W,'p')].map(pp=>[...pp.getElementsByTagNameNS('*','*')].map(x=>x.localName==='t'?x.textContent:x.localName==='tab'?'\t':x.localName==='br'?'\n':'').join('').replace(/[  ]+$/,'')).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
 const AG_HEAD='Client: {client}\nProperty: {address}\nInspection date: {date}\nInspection fee: {fee}\nInspector: {inspector}, {company}\n\n';
-const agText=ids=>ids.map(agById).filter(Boolean).map(a=>a.text).join('\n\n');
-async function agIdsForInsp(i){const a=((i.agreement||{}).aids||[]).filter(agById);if(a.length)return a;const j=i.jobId?await DB.get('jobs',i.jobId):null;return j?agIdsForJob(j):['std']}
+/* More than one: a line above each says which one starts there, because they are signed as one document */
+const agText=ids=>{const L=ids.map(agById).filter(Boolean);return L.map((a,k)=>(L.length>1?`Agreement ${k+1} of ${L.length}${(a.name||'').trim()?': '+a.name.trim():''}\n\n`:'')+(a.text||'')).join('\n\n')};
+async function agIdsForInsp(i){const a=((i.agreement||{}).aids||[]).filter(agById);if(a.length)return a;const j=i.jobId?await DB.get('jobs',i.jobId):null;if(j)return agIdsForJob(j);
+  /* no job: go by the services that use this inspection's template (More > Booking and prices), when they all have the same agreements */
+  const t=(await DB.all('templates')).find(x=>x.name===i.templateName),L=t?OFF.services.filter(x=>x.tpl===t.id).map(x=>agIdsForSvc(x.id)):[];
+  return L.length&&L.every(x=>x.join()===L[0].join())?L[0]:['std']}
 /* The price an agreement shows (Jacob 2026-12-22): the client's invoice total on the job as it stands now, not the price from when the
    inspection was started. A fee typed by hand on the agreement (feeHand) wins. Without a job: the saved fee, then the default fee. */
 const agJobFee=j=>{if(!j||!(j.services||[]).length&&!jobTotal(j))return '';const m=billTotal(j,'main');return money(m||jobTotal(j))};
@@ -722,19 +730,36 @@ async function agreeDocOf(j){if(j.agreeDoc&&j.agreeDoc.sig)return {text:j.agreeD
 async function agreeHTML(i){const g=i.agreement;if(!g||!g.signedAt)return '';
   return `<div class="pagree">${g.text.split('\n').map(l=>l.trim()?`<p>${esc(l)}</p>`:'').join('')}
     <div class="psig"><img src="${await photoURL(g.sig)}" alt="Client signature"><div><b>${esc(g.name)}</b>, Client</div><div class="pmuted">Signed ${esc(new Date(g.signedAt).toLocaleString([],{dateStyle:'long',timeStyle:'short'}))}</div></div></div>`}
+/* More > Reports, Templates, & Agreements > Agreements (Jacob 2026-12-22): which inspection gets which, then the wording of each one */
+function vAgrSet(){const L=AGS(),sv=OFF.services;
+  const used=id=>sv.filter(x=>agIdsForSvc(x.id).includes(id)).map(x=>x.name||'(no name)').join(', ');
+  const docx='accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden';
+  return topbar('Agreements')+`<main>
+  <div class="card" id="st-agmap"><b>Which inspection gets which agreement</b><div class="muted">Tap the agreements each inspection needs. You can turn on more than one. A job gets the agreements for everything booked on it, and the client signs them together with one signature.</div>
+   ${sv.map(x=>{const on=agIdsForSvc(x.id);return `<div class="agmap" data-svc="${esc(x.id)}"><b>${esc(x.name||'(no name)')}</b><div class="qchips">${L.map(a=>{const y=on.includes(a.id);return `<button type="button" class="qchip${y?' on':''}" data-a="agxsvc" data-id="${esc(a.id)}" data-sid="${esc(x.id)}" aria-pressed="${y}">${y?'&#10003; ':''}<span data-agn="${esc(a.id)}">${esc(a.name||'(no name)')}</span></button>`}).join('')}</div></div>`}).join('')||'<div class="muted">Add services under More &gt; Booking and prices first.</div>'}
+   ${L.length===1?'<div class="muted">You have one agreement, so every inspection uses it. Add another below.</div>':''}</div>
+  <div class="card" id="st-agree"><b>Your agreements</b><div class="muted">Tap one to change its name or wording. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording. Agreements already signed keep their wording.</div>
+  ${L.map(a=>{const std=a.id==='std',u=used(a.id),det='ag_'+a.id;return `<details class="agdoc" data-det="${esc(det)}"${OPEN.has(det)?' open':''}><summary><span class="grow"><b data-agn="${esc(a.id)}">${esc(a.name||'(no name)')}</b><span class="muted">${u?'Used for: '+esc(u):'<span style="color:var(--bad)">Not used yet. Turn it on for an inspection above.</span>'}</span></span></summary><div class="agdocb">
+   <label class="f">Agreement name${std?`<input type="text" id="rs_agname" data-rs="agName" value="${esc(REP.agName||'')}" placeholder="Standard agreement">`:`<input type="text" id="agn_${esc(a.id)}" data-agx="${esc(a.id)}" data-agf="name" value="${esc(a.name||'')}" placeholder="Septic inspection agreement">`}</label>
+   ${std?'<div class="muted">Any inspection with no other agreement turned on uses this one, so it can\'t be deleted.</div>':''}
+   <label class="f">Agreement wording${std?`<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea>`:`<textarea id="agt_${esc(a.id)}" data-agx="${esc(a.id)}" data-agf="text" rows="14">${esc(a.text||'')}</textarea>`}</label>
+   <div class="row" style="flex-wrap:wrap"><label class="btn small" for="agimp_${esc(a.id)}">Replace with a Word file (.docx)…</label>${std?'':`<button type="button" class="btn small danger" data-a="agxdel" data-id="${esc(a.id)}">Delete this agreement</button>`}</div><input type="file" id="agimp_${esc(a.id)}" data-agimp="${esc(a.id)}" ${docx}></div></details>`}).join('')}
+  <div class="row"><button type="button" class="btn grow" data-a="agxadd">+ Add an agreement</button><label class="btn grow" for="agimp_new">+ Add from a Word file…</label></div><input type="file" id="agimp_new" data-agimp="new" ${docx}></div>
+  <div class="card"><label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label><div class="muted">Fills in {fee} when an inspection has no job. With a job, the agreement shows the job's invoice total.</div></div>
+  <button class="btn primary block" data-a="back">Done</button></main>`}
 async function vAgree(){const i=S.insp,g=i.agreement||{};
   if(g.signedAt)return topbar('Agreement',i.info.address||'')+`<main><div class="card"><span class="pill ok" style="align-self:flex-start">Signed</span>${await agreeHTML(i)}</div>
     <label class="row card" style="gap:8px;flex-direction:row;align-items:center"><input type="checkbox" data-agattach ${g.attach?'checked':''}> Add the signed agreement to the end of the Word and PDF reports</label>
     <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="agpdf">Save agreement as PDF</button>'}<button class="btn grow danger" data-a="agreset">Remove signature</button></div></main>`;
   const jf=agJobFee(await agJobOfInsp(i)),fee=agFeeFor(g,jf),aids=await agIdsForInsp(i);S.agIds=aids;
   return topbar('Agreement',i.info.address||'')+`<main>
-   ${(REP.agreements||[]).length?`<div class="card"><b>Which agreement</b>${agChips(aids,'agpick')}<div class="muted">Pick more than one and the client signs them together.</div></div>`:''}
+   ${(REP.agreements||[]).length?`<div class="card"><b>Which agreement</b>${agChips(aids,'agpick')}<div class="muted">Pick more than one and the client signs them together, with one signature.</div></div>`:''}
    <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label>${jf?`<div class="muted">${fee===jf?"This is the client's invoice total on the job.":`Typed by hand. The client's invoice on the job is ${esc(jf)}. <button type="button" class="linkbtn" data-a="agfeejob">Use ${esc(jf)}</button>`}</div>`:''}</div>
    <div class="card agtext" id="agtext">${agreeFill(agText(aids),i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
    <div class="card"><label class="f">Client name (printed)<input type="text" id="ag_name" value="${esc(g.name||i.info.client||'')}" autocomplete="off"></label>
     <div class="muted">Client signs with a finger in the box below</div><canvas id="agsig" class="sigpad" aria-label="Signature pad"></canvas>
     <div class="row"><button class="btn grow" data-a="agclear">Clear</button><button class="btn primary grow" data-a="agsign">Sign agreement</button></div></div>
-   <div class="muted">Change the wording in More, then Report settings.</div></main>`}
+   <div class="muted">Change the wording in More &gt; Reports, Templates, &amp; Agreements &gt; Agreements.</div></main>`}
 function sigPad(){const cv=document.getElementById('agsig');if(!cv||cv._on)return;cv._on=1;const dpr=devicePixelRatio||1,r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;
   const x=cv.getContext('2d');x.scale(dpr,dpr);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0b1d30';cv._ink=false;let last=null;
   const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
