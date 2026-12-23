@@ -166,7 +166,9 @@ const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+d
 /* ---------- Views ---------- */
 const APP_BUILD=/*APP_BUILD*/{v:'dev',t:0};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
-const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
+/* Every screen has the version and the sync light at the top (Jacob 2026-12-22), so they live here and not in the screens.
+   right = the screen's own buttons. A ⋮ stays beside the light; word buttons (Word, PDF, Preview) get their own row on phones. */
+const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><div class="topst">${verTag()}${slBtn()}${right.includes('&#8942;')?right:''}</div>${right&&!right.includes('&#8942;')?`<div class="topbtns">${right}</div>`:''}</header>`;
 
 /* Home search: inspections on this device, ones kept only in Google Drive, scheduled jobs and contacts */
 async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();if(!q)return '<div id="homeres"></div>';const ws=q.split(/\s+/),m=txt=>{txt=txt.toLowerCase();return ws.every(w=>txt.includes(w))};
@@ -191,7 +193,7 @@ async function vHome(){
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
-  return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?slBtn('syncnow'):''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>').replace('</h1>','</h1>'+verTag())+
+  return topbar('Field Inspector',Sync.label(),'none','<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>').replace('<span class="sub">','<span class="sub" data-syncst>')+
   `<main>${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}

@@ -157,7 +157,7 @@ async function exportInspection(insp){
    "Hand back" does the same in the other direction. Each hand-off has a number (n); an older file never overwrites newer work,
    and if both copies were changed anyway, both are kept and the inspection asks which one to keep. */
 const HO_VIEWS=['insp','sec','info','agree','docs'];
-const HO_OK=new Set(['back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','syncnow','photo','viewphoto','zoom']);
+const HO_OK=new Set(['back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','syncnow','o-sync','slightoff','photo','viewphoto','zoom']);
 const hoOut=i=>!!(i&&i.handoff&&i.handoff.state==='out');
 const hoWhen=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
 const hoDevName=()=>{const m=WHO(),ua=navigator.userAgent;return (m&&m!=='Unnamed device'?m+"'s ":'')+(/Android|iPhone/i.test(ua)?'phone':/Windows/i.test(ua)?'Windows tablet or PC':'computer')};
