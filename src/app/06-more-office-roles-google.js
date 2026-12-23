@@ -81,7 +81,7 @@ async function menuRaw(){return `
   <!--§corder--><div class="card"><b>Pre-typed comment order</b><div class="row">
    <button class="btn grow ${cmtOrder()==='used'?'primary':''}" data-a="corder" data-v="used">Most used first</button>
    <button class="btn grow ${cmtOrder()==='mine'?'primary':''}" data-a="corder" data-v="mine">My order</button></div>
-   <div class="muted">"My order" follows the order you set in Edit templates.</div>
+   <div class="muted">"Most used first" keeps comments in place while an inspection is open, and sorts them again the next time you open it. "My order" follows the order you set in Edit templates.</div>
    <b style="margin-top:6px">Times-used count (1×, 2×, 3×) on comments</b><div class="row">
    <button class="btn grow ${showUses()?'primary':''}" data-a="cuses" data-v="1">Show</button>
    <button class="btn grow ${showUses()?'':'primary'}" data-a="cuses" data-v="0">Hide</button></div>

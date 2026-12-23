@@ -31,7 +31,7 @@ const REP={id:'report',company:'',inspectorName:'',license:'',phone:'',email:'',
 let repTimer=null;const saveRepSoon=()=>{clearTimeout(repTimer);repTimer=setTimeout(()=>DB.put('settings',{...REP}),400)};
 const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
-function go(view,extra={}){S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
+function go(view,extra={}){if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
   if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} const r=render();scrollTo(0,0);return r}
 function back(fromPop){
   if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
@@ -407,7 +407,7 @@ function cgPickDlg(it,rid,rname){const keys=mgKeys(it),C=(it.comments||[]).map(c
     d.querySelector('[data-q]').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();pk.innerHTML=list()});
     document.body.appendChild(o)})}
 /* Comment chips: when comments sit under materials, the picked materials' groups come first, then General, then the rest folded away */
-function cmtChipsHTML(it,chip){const all=orderComments(it.comments),keys=mgKeys(it);if(!all.some(([c])=>c.mg&&keys.includes(c.mg)))return all.map(chip).join('');
+function cmtChipsHTML(it,chip){const all=orderComments(it),keys=mgKeys(it);if(!all.some(([c])=>c.mg&&keys.includes(c.mg)))return all.map(chip).join('');
   const by=new Map();for(const x of all){const k=x[0].mg&&keys.includes(x[0].mg)?x[0].mg:'';if(!by.has(k))by.set(k,[]);by.get(k).push(x)}
   const on=keys.filter(k=>by.has(k)&&mgOn(it,k)),off=keys.filter(k=>by.has(k)&&!mgOn(it,k));
   const grp=(k,h)=>`<div class="cgh">${esc(h)}</div>`+by.get(k).map(chip).join('');
@@ -438,7 +438,7 @@ function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
       ${cmtDefSel(it)}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
-function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
+function cgParts(it){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
   const box=(det,row,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
