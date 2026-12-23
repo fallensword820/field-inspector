@@ -2,7 +2,7 @@
 import fs from 'fs';
 import {readApp} from './appsrc.mjs';
 import {execSync} from 'child_process';
-const app=readApp().replace("/*SIGN_GS*/''",()=>JSON.stringify(fs.readFileSync('src/signing.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*REQ_GS*/''",()=>JSON.stringify(fs.readFileSync('src/requests.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*AUTO_GS*/''",()=>JSON.stringify(fs.readFileSync('src/automations.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*STAY_GS*/''",()=>JSON.stringify(fs.readFileSync('src/stay.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*APP_BUILD*/{v:'dev',t:0}",()=>JSON.stringify({v:'1.'+execSync('git rev-list --count HEAD').toString().trim()+'',t:Date.now()}));
+const app=readApp().replace("/*SIGN_GS*/''",()=>JSON.stringify(fs.readFileSync('src/signing.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*SIGN_HTML*/''",()=>JSON.stringify(fs.readFileSync('src/sign.html','utf8')).replace(/<\//g,'<\\/').replace(/<!/g,'<\\u0021')).replace("/*REQ_GS*/''",()=>JSON.stringify(fs.readFileSync('src/requests.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*AUTO_GS*/''",()=>JSON.stringify(fs.readFileSync('src/automations.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*STAY_GS*/''",()=>JSON.stringify(fs.readFileSync('src/stay.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*APP_BUILD*/{v:'dev',t:0}",()=>JSON.stringify({v:'1.'+execSync('git rev-list --count HEAD').toString().trim()+'',t:Date.now()}));
 const V=Date.now().toString(36);
 fs.mkdirSync('docs/vendor',{recursive:true});
 const head=`<!doctype html>

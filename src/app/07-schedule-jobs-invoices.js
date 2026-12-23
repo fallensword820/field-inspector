@@ -447,6 +447,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${j.agree&&j.agree.at?`<div class="row" style="flex-wrap:wrap">${j.agreeDoc&&j.agreeDoc.pdf?`<a class="btn grow" style="text-decoration:none;text-align:center" href="${esc(j.agreeDoc.pdf)}" target="_blank" rel="noopener">&#128196; Open signed PDF (Google Drive)</a>`:''}${EMBEDDED?'':'<button class="btn grow" data-a="o-agpdf">&#11015; Save signed PDF</button>'}</div>`:''}
    ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?(ESIGN.on()?`<div class="row"><button class="btn grow${j.esign?'':' primary'}" data-a="o-esend">${j.esign?'Email the link again':'Email agreement to sign'}</button>${j.esign?'<button class="btn grow" data-a="o-echeck">Check now</button>':''}</div>`
      :'<div class="muted">To have clients sign by email before the inspection, set up Email signing in Office settings.</div>'):''}
+   ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?'<button type="button" class="btn" data-a="agp-open" data-job="1">&#128065; Preview what the client sees</button>':''}
    ${esXHTML(j)}
    ${!S.jobNew&&!(j.agree&&j.agree.at)&&j.status!=='cancelled'&&!(j.inspectionId&&!insp&&!more.length)?'<button class="btn'+(ESIGN.on()&&!j.esign?'':' primary')+'" data-a="o-signnow">Have client sign now</button>':''}</div>
   ${eqJobCard(j)}
