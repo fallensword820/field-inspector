@@ -589,20 +589,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     const v=await pinAsk('Your own PIN','To see everyone\'s PINs.','Show');if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}await rerender();break}
   case 'o-pinhide':VAULT.lock();await rerender();break;
   case 'o-pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
-  case 'o-ppin':{const x=OFF.inspectors.find(i=>i.id===b.dataset.id)||(OFF.staff||[]).find(i=>i.id===b.dataset.id);if(!x)break;
-    if(!canSetPins()){toast('Only the owner or a manager can change PINs.');break}
-    if(!VAULT.key&&pinMode()){const me=mePerson();if(me&&me.pinH){const v=await pinAsk('Your own PIN','Needed to change PINs.','OK');if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}}}
-    if(b.dataset.rm!==undefined&&pinMode()&&pinPeople().length===1&&pinPeople()[0].id===x.id&&!(await ask('This is the last PIN. Without it, the app goes back to the shared office PIN. Remove it?','Remove')))break;
-    if(b.dataset.rm!==undefined){if(await ask(`Remove ${x.name||'this person'}'s PIN?`,'Remove')){delete x.pinH;delete x.pinE;delete VAULT.plain[x.id];await VAULT.refresh();await saveOff();toast('PIN removed');await rerender()}break}
-    const a=await pinAsk(`PIN for ${x.name||'this person'}`,'4 to 12 digits. Needed to switch a phone or computer to them.','Next');if(a===null)break;
-    const b2=await pinAsk('Type it again','','Save');if(b2===null)break;if(b2!==a){toast("PINs didn't match");break}
-    {let dup=false;for(const p of people2())if(p.id!==x.id&&p.pinH&&await personPinHash(p.id,a.trim())===p.pinH){dup=true;break}if(dup){toast('Someone else already has that PIN. Pick another.');break}}
-    const first=!pinMode(),me=mePerson();x.pinH=await personPinHash(x.id,a.trim());
-    if(first&&!VAULT.key){VAULT.raw=crypto.getRandomValues(new Uint8Array(32));VAULT.key=await crypto.subtle.importKey('raw',VAULT.raw,'AES-GCM',false,['encrypt','decrypt']);OFF.pinVault={wraps:{}}}
-    await VAULT.setPin(x,a.trim());await VAULT.refresh();
-    /* The first PIN, or my own new PIN, keeps this device logged in as me */
-    if(me&&me.id===x.id)pinLoginAs({...x,kind:OFF.inspectors.some(i=>i.id===x.id)?'insp':'staff'});
-    await saveOff();toast(first?'PIN saved. From now on the app asks for a PIN on every device. Give yourself a PIN too.':'PIN saved');await rerender();break}
+  case 'o-ppin':await pinChange(b.dataset.id,b.dataset.rm!==undefined);break;
+  case 'o-flog':await forceLogout(b.dataset.id);break;
   case 'o-roledef':{if(!(await ask('Put every role back to the suggested access?','Reset')))break;delete OFF.roles;await saveOff();await rerender();break}
   case 'o-stdel':{const x=OFF.staff[+b.dataset.ix];if(!(await ask(`Remove ${x.name||'this person'}? The Change log keeps their name on past changes.`,'Remove')))break;OFF.staff.splice(+b.dataset.ix,1);if(localGet('mestaff')===x.id)localSet('mestaff','');await saveOff();await rerender();break}
   case 'o-iadd':{const used=OFF.inspectors.map(x=>x.color);OFF.inspectors.push({id:'ins-'+uid(),name:'',color:ICOL.find(c=>!used.includes(c))||ICOL[0]});await saveOff();await rerender();
