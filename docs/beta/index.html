@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 10:55 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 8:58 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -45,9 +45,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   display:flex;align-items:center;gap:8px;min-height:56px}
 .top h1{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
 .top .ver{flex:none;text-align:right;font-size:11.5px;line-height:1.35;opacity:.85;margin-right:2px}.top .ver b{display:block;font-weight:650}.top .ver span{display:block;white-space:nowrap}
-.topst,.topbtns{display:flex;align-items:center;gap:8px;flex:none}@media (min-width:641px){.topst{order:1}}
-@media (max-width:640px){.top{flex-wrap:wrap}.topst{margin-left:auto}.top h1{flex:1 1 84px;min-width:84px;white-space:normal;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.topbtns{flex:1 0 100%;justify-content:flex-end}.top .slight{margin-left:-6px;margin-right:-6px}}
 .top .sub{display:block;font-size:12px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+.topst,.topbtns{display:flex;align-items:center;gap:8px;flex:none}.hdtog{display:none}
+/* Phones: one line, the same height at every text size (its zoom undoes the app's). .open shows the rest, in the chosen text size. */
+@media (max-width:640px){body::before,.top{zoom:calc(1/var(--uz,1))}.top{flex-wrap:wrap;min-height:44px;padding-block:0;gap:0 4px;cursor:pointer}.topst{gap:0;order:1}
+  .top h1{flex:0 1 auto;max-width:calc(100% - 170px)}.top:not(:has([data-a="back"])) h1{max-width:calc(100% - 130px)}
+  .hdtog{display:flex;align-items:center;justify-content:center;flex:1 0 26px;justify-content:flex-start;padding:0 0 0 6px;height:44px;border:0;background:none;color:inherit;cursor:pointer}.hdtog i{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);opacity:.8}.top.open .hdtog i{transform:translateY(2px) rotate(225deg)}
+  .top .sub,.top .ver,.topbtns{display:none}
+  .top.open h1{white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:10px 0;font-size:calc(17px*var(--uz,1))}.top.open .sub{display:block;font-size:calc(12px*var(--uz,1))}
+  .top.open .ver{display:block;order:2;flex:1 0 100%;text-align:left;padding:0 8px 10px;font-size:calc(11.5px*var(--uz,1))}
+  .top.open .topbtns{display:flex;order:3;flex:1 0 100%;flex-wrap:wrap;padding-bottom:4px}}
 .inotetx{white-space:pre-wrap;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.inotetx .inoteh{display:inline-block;margin-top:6px}.inotetx .codelink{display:inline-block;margin:2px 0}.inotetb{overflow-x:auto;margin:2px 0 6px}.inotetb table{border-collapse:collapse;font-size:13px;white-space:nowrap;letter-spacing:-.2px}.inotetb th,.inotetb td{border:1px solid var(--line);padding:2px 4px;text-align:center}.inotetb th:first-child{position:sticky;left:0;background:var(--surface);white-space:normal;min-width:64px}.inotetb tr:first-child th{background:var(--surface-2);font-size:12px}.inotetb th:first-child{text-align:left}
 .codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
 .rtebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.rtebar .sw{width:26px;height:26px}.rtebar .hlbtn{min-height:30px;padding:3px 8px}
@@ -2089,12 +2096,12 @@ const REP={id:'report',company:'',inspectorName:'',license:'',phone:'',email:'',
 let repTimer=null;const saveRepSoon=()=>{clearTimeout(repTimer);repTimer=setTimeout(()=>DB.put('settings',{...REP}),400)};
 const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
-function go(view,extra={}){if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
+function go(view,extra={}){S.hdOpen='';if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
   if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} const r=render();scrollTo(0,0);return r}
 function back(fromPop){
   if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
   const pk=S.view==='sched'&&S.calPick;if(pk)calPickEnd();
-  delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} const r=render();if(pk)r.then(()=>scrollTo(0,pk.y));}
+  S.hdOpen='';delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} const r=p&&p.keep?keepBack(p.keep).then(render):render();if(pk)r.then(()=>scrollTo(0,pk.y));}
 /* ---------- Calendar: step and swipe ---------- */
 /* n = -1 or 1. Single arrows move 1 day (1 month in Month view); big (double arrows and swipes) moves a whole page: 3 days or a week */
 const calSpan=C=>C.mode==='3day'?3:C.mode==='week'?7:1;
@@ -2222,11 +2229,35 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.889 test","t":1797998129105};
+const APP_BUILD={"v":"1.890 test","t":1798034323007};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
-/* Every screen has the version and the sync light at the top (Jacob 2026-12-22), so they live here and not in the screens.
-   right = the screen's own buttons. A ⋮ stays beside the light; word buttons (Word, PDF, Preview) get their own row on phones. */
-const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><div class="topst">${verTag()}${slBtn()}${right.includes('&#8942;')?right:''}</div>${right&&!right.includes('&#8942;')?`<div class="topbtns">${right}</div>`:''}</header>`;
+/* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
+   right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
+   Phones: one skinny line that stays the same height at every text size. A tap on it shows the full title, version and word buttons; another tap hides them.
+   S.hdOpen = the screen whose bar is open. */
+const topbar=(title,sub='',left='back',right='')=>{const own=right.includes('&#8942;'),op=S.hdOpen===S.view;
+  return `<header class="top${op?' open':''}">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><button type="button" class="hdtog" data-a="hdtog" aria-label="Show title, version and buttons" aria-expanded="${op}"><i aria-hidden="true"></i></button>${right&&!own?`<div class="topbtns">${right}</div>`:''}${verTag()}<div class="topst">${slBtn()}${own?right:'<button class="iconbtn" data-a="barmenu" aria-label="More">&#8942;</button>'}</div></header>`};
+$app.addEventListener('click',e=>{const h=e.target.closest('.top');if(!h||e.target.closest('button:not(.hdtog)'))return;
+  const op=h.classList.toggle('open');S.hdOpen=op?S.view:'';h.querySelector('.hdtog').setAttribute('aria-expanded',op)});
+/* ⋮ on any screen. In More it closes More. On phones the word buttons are folded away, so it lists them first. */
+async function barMenu(){if(S.view==='menu'||(S.view==='mgrp'&&(S.stack[S.stack.length-1]||{}).view==='menu'))return back();
+  const L=matchMedia('(max-width:640px)').matches?[...document.querySelectorAll('#app .topbtns button')].filter(b=>b.style.display!=='none'):[];if(!L.length)return openMore();
+  const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-label="Options">${L.map((b,k)=>`<button type="button" class="btn" data-k="${k}">${esc(b.getAttribute('aria-label')||b.textContent.trim())}</button>`).join('')}<button type="button" class="btn" data-more>More (settings)</button><button type="button" class="btn" data-x>Cancel</button></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b&&e.target!==o)return;o.remove();if(!b)return;if(b.dataset.k)L[+b.dataset.k].click();else if('more' in b.dataset)openMore()});
+  document.body.appendChild(o)}
+/* Opens More from any screen, so that Back returns to the same record even if another one was opened from More.
+   Unsaved changes are asked about first; after that, or from a booking not made yet, More takes the screen's place. */
+async function openMore(){const v=S.view,dirty=isDirty();if(dirty&&!(await leaveOK()))return;
+  if(dirty||(v==='job'&&S.jobNew)){delete LSNAP[v];S.hdOpen='';S.view='menu';await render();scrollTo(0,0);return}
+  await saveInsp();if(v==='quote')await qSave();if(S.view!==v)return;
+  const keep={};if(S.insp)keep.insp=S.insp;if(v==='tpl'||v==='design')keep.tpl=S.tpl;if(v==='contact')keep.contact=S.contact;
+  const r=go('menu'),p=S.stack[S.stack.length-1];p.keep=keep;if(v==='job'||v==='quote')p.job=S.job;return r}
+/* Back from More: if another record was opened meanwhile, read this screen's own one again */
+async function keepBack(k){
+  if(k.insp&&(S.insp||{}).id!==k.insp.id)S.insp=await DB.get('inspections',k.insp.id)||k.insp;
+  if(k.tpl&&S.tpl!==k.tpl)S.tpl=await DB.get('templates',k.tpl.id)||k.tpl;
+  if(k.contact&&S.contact!==k.contact)S.contact={...k.contact,r:await DB.get(k.contact.k,k.contact.r.id)||k.contact.r}}
 
 /* Home search: inspections on this device, ones kept only in Google Drive, scheduled jobs and contacts */
 async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();if(!q)return '<div id="homeres"></div>';const ws=q.split(/\s+/),m=txt=>{txt=txt.toLowerCase();return ws.every(w=>txt.includes(w))};
@@ -2251,7 +2282,7 @@ async function vHome(){
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
-  return topbar('Field Inspector',Sync.label(),'none','<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>').replace('<span class="sub">','<span class="sub" data-syncst>')+
+  return topbar('Field Inspector',Sync.label(),'none').replace('<span class="sub">','<span class="sub" data-syncst>')+
   `<main>${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
@@ -2817,7 +2848,7 @@ async function vSection(){
     </div>`);
   }
   const ss=secStats(s);
-  return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',`<button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
+  return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',hoOut(i)?'':`<button class="iconbtn" data-a="secmenu" aria-label="Section options and More">&#8942;</button>`)+
   `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${esc(x.name)}<span class="muted" style="display:block">${q.done}/${q.total} done${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span></span></button>`}).join('')}</aside>
   <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
   ${await secPhCard(s)}
@@ -4729,7 +4760,7 @@ async function vSched(){const P=calPickOn(),C=calInit();
    ${modes}
    ${grid}</main>
    <nav class="stickybar"><button class="btn" data-a="back" style="flex:0 0 auto">Cancel</button><button class="btn primary" data-a="o-calpickok">Use ${esc(shortDay(P.date))}, ${esc(t12(P.start))}</button></nav>`;
-  return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`)+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${await EQ.banner(all)}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
+  return oTop('Schedule')+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${await EQ.banner(all)}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
    ${insps.length?`<div class="qchips">${chips}${officeChips()}</div>`:officeChips()?`<div class="qchips">${officeChips()}</div>`:''}
    ${calLegend(C)}
    ${modes}
@@ -7757,7 +7788,7 @@ async function exportInspection(insp){
    "Hand back" does the same in the other direction. Each hand-off has a number (n); an older file never overwrites newer work,
    and if both copies were changed anyway, both are kept and the inspection asks which one to keep. */
 const HO_VIEWS=['insp','sec','info','agree','docs'];
-const HO_OK=new Set(['back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','syncnow','o-sync','slightoff','photo','viewphoto','zoom']);
+const HO_OK=new Set(['back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','barmenu','hdtog','syncnow','o-sync','slightoff','photo','viewphoto','zoom']);
 const hoOut=i=>!!(i&&i.handoff&&i.handoff.state==='out');
 const hoWhen=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
 const hoDevName=()=>{const m=WHO(),ua=navigator.userAgent;return (m&&m!=='Unnamed device'?m+"'s ":'')+(/Android|iPhone/i.test(ua)?'phone':/Windows/i.test(ua)?'Windows tablet or PC':'computer')};
@@ -10296,6 +10327,7 @@ $app.addEventListener('click',async e=>{
   switch(a){
   case 'back':await saveInsp();if(['insp','sec','info','agree'].includes(S.view))Sync.soon(1500);back();break;
   case 'menu':go('menu');break;
+  case 'barmenu':await barMenu();break;
   case 'new':go('new');break;
   case 'create':{
     const t=await DB.get('templates',document.getElementById('n_tpl').value);
@@ -10421,8 +10453,9 @@ $app.addEventListener('click',async e=>{
     o.innerHTML=`<form class="dialog"><label class="f">Section name<input type="text" id="secrename" value="${esc(s.name)}"></label>
     <button type="button" class="btn" data-dup>+ Add another ${esc(baseName(s))}</button>
     <button type="button" class="btn danger" data-del>Remove this section</button>
+    <button type="button" class="btn" data-more>More (settings)</button>
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save name</button></div></form>`;
-    document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();
+    document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-more]').onclick=()=>{o.remove();openMore()};
     o.querySelector('[data-dup]').onclick=async()=>{o.remove();const ix=addCopy(baseName(s),s.unit);await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`)};
     o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove'))||!(await delPinCheck()))return;
       for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
