@@ -31,7 +31,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   const show=async(mode='3day')=>{await T(`S.stack=[];S.view='home';S.jobDirty=false;S.cal={mode:'${mode}',day:'${mode==='week'?'2027-02-28':D[0]}',who:'',cx:true};go('sched')`);await p.waitForSelector('.tcol');await p.waitForTimeout(450)};
   const tap=sel=>touch?p.tap(sel):p.click(sel);
   /* a real tap at an hour of a day; fx = how far across the column */
-  const hour=async(day,h,fx=.5)=>{const at=()=>p.evaluate(([day,h,fx])=>{const c=[...document.querySelectorAll('.tcol')].find(x=>x.dataset.d===day),y=()=>c.getBoundingClientRect().top+(h-c.dataset.h0+.5)*c.dataset.px;if(y()>innerHeight-120||y()<160)scrollBy(0,y()-innerHeight/2);const r=c.getBoundingClientRect();return {x:r.left+r.width*fx,y:y()}},[day,h,fx]);const q=await at();await(touch?p.touchscreen.tap(q.x,q.y):p.mouse.click(q.x,q.y));await p.waitForTimeout(500)};
+  const hour=async(day,h,fx=.5)=>{const at=()=>p.evaluate(([day,h,fx])=>{const c=[...document.querySelectorAll('.tcol')].find(x=>x.dataset.d===day),y=()=>c.getBoundingClientRect().top+(h-c.dataset.h0+.25)*c.dataset.px;if(y()>innerHeight-120||y()<160)scrollBy(0,y()-innerHeight/2);const r=c.getBoundingClientRect();return {x:r.left+r.width*fx,y:y()}},[day,h,fx]);const q=await at();await(touch?p.touchscreen.tap(q.x,q.y):p.mouse.click(q.x,q.y));await p.waitForTimeout(500)};
   const st=()=>T(`S.view+' '+(S.job||{}).date+' '+(S.job||{}).start`),count=()=>T(`(async()=>(await DB.all('jobs')).length)()`);
   const n0=await count();
   await show();if(SHOTS){await p.locator('#calhead').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-(innerWidth<600?130:110)));await shot('1-schedule')}await hour(D[2],10);ok(await st()===`job ${D[2]} 10:00`&&!await p.locator('.overlay').count(),name+': an open time goes straight to a new inspection');
@@ -47,6 +47,26 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   await show();await p.locator('.toff[data-id="o1"]').focus();await p.keyboard.press('Enter');await p.waitForTimeout(400);ok(await p.locator('#of_d').count()===1,name+': the keyboard still opens the time off');await tap('.overlay [data-x]');
   await show();await hour(D[1],14);ok(await T(`S.view+S.job.id`)==='jobj1'&&!await p.locator('.slotbar').count(),name+': a job still opens, without the choices');
   /* visit and back, keeping what was typed */
+  /* half hours */
+  await show();await hour(D[2],9.5);ok(await st()===`job ${D[2]} 09:30`&&await p.inputValue('[data-j="start"]')==='09:30',name+': the lower half of an hour starts at the half hour');await shot('7-half');
+  /* the free inspector: Alex (this device) is off Tuesday and busy Wednesday 1-4 PM, Sam is off Wednesday 9-12 */
+  await T(`localSet('myinsp','demo-ins-1')`);const who=()=>T(`S.job.insp+'|'+(((document.getElementById('slotwhy')||{}).textContent)||'')`);
+  await show();await hour(D[2],10);ok(await who()==='demo-ins-1|',name+': free, so this device\'s inspector is picked, no note');
+  await show();await hour(D[0],14);let w=await who();ok(/^demo-ins-2\|Sam Rivera is picked\. Alex Carter is off all day \(Vacation\)\.$/.test(w),name+': off, so the free inspector is picked and it says why '+w);await shot('8-free');
+  ok(await p.locator('#jclash .banner').count()===1&&/Sam/.test(await p.locator('.ichip.on').innerText()),name+': no busy warning for the free one');
+  await p.fill('[data-j="start"]','15:00');await p.waitForTimeout(400);ok(await p.locator('#slotwhy').count()===0,name+': the note goes when the time changes');await T('S.jobDirty=false');
+  await show();await hour(D[1],14.25,.98);w=await who();if(await T('S.job.id')==='j1'){await show();await hour(D[1],12.5);w=await who()}ok(/^demo-ins-2\|Sam Rivera is picked\. Alex Carter already has 1:00/.test(w),name+': busy, so the free inspector is picked '+w);
+  await show();await T(`(async()=>{await putO('jobs',{id:'o9',kind:'off',insp:'demo-ins-2',date:'${D[0]}',endDate:'',allDay:true,start:'08:00',dur:240,note:'',status:'booked',createdAt:1});await rerender()})()`);await p.waitForTimeout(300);
+  await hour(D[0],14);ok(await who()==='demo-ins-1|'&&/off all day/.test(await p.locator('#jclash').innerText()),name+': nobody free keeps this device\'s inspector, with the warning');await T(`DB.del('jobs','o9',true)`);
+  /* no inspector set on this device: only picks when one person is left */
+  await T(`localSet('myinsp','')`);await show();await hour(D[2],10);ok(await who()==='|',name+': no inspector on this device and both free picks nobody');
+  await show();await hour(D[0],14);ok(/^demo-ins-2\|/.test(await who()),name+': only one free picks that one');await T(`localSet('myinsp','demo-ins-1')`);
+  /* the name picked at the top of the Schedule wins, also for Work and Time off */
+  const only=async id=>{await show();await T(`S.cal.who='${id}';rerender()`);await p.waitForTimeout(300)};
+  await only('demo-ins-2');await shot('9-follow-schedule');await hour(D[2],10);ok(await who()==='demo-ins-2|',name+': showing only Sam books for Sam');await shot('9-follow');
+  await tap('.slotbar [data-v="off"]');await p.waitForSelector('#of_d');ok(/Sam/.test(await p.locator('.overlay .ichip.on').innerText()),name+': Time off is for Sam too');await tap('.overlay [data-x]');
+  await tap('.slotbar [data-v="work"]');await p.waitForSelector('#wk_w');ok(await p.locator('.overlay [data-ins].on').count()===1&&/Sam/.test(await p.locator('.overlay [data-ins].on').innerText()),name+': Work is for Sam too');await tap('.overlay [data-x]');
+  await only('demo-ins-1');await hour(D[0],14);ok(await who()==='demo-ins-1|'&&/off all day/.test(await p.locator('#jclash').innerText()),name+': a picked name who is off stays picked, with the warning');
   await show();await hour(D[2],10);await p.fill('[data-j="address"]','12 Elm St');const sv=await T('JSON.stringify([S.job.services,S.job.dur])');
   await tap('.slotbar [data-v="visit"]');await p.waitForTimeout(300);ok(await T('S.job.visit&&S.job.dur===60&&!S.job.services.length&&S.job.address')==='12 Elm St',name+': Visit is one hour, no services, typing kept');await shot('3-visit');
   await tap('.slotbar [data-v="insp"]');await p.waitForTimeout(300);ok(await T('JSON.stringify([S.job.services,S.job.dur])')===sv&&!await T('!!S.job.visit'),name+': back to Inspection brings services and length back');
