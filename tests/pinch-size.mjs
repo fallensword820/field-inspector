@@ -64,6 +64,21 @@ for(const [name,vp,mobile] of [['phone',{width:412,height:860},true],['tablet',{
     if(v==='report'&&mobile){await go('sec');await wait(200);await pinch(420,300);q=await size();ok(is(q,100),name+': still zoomed in from the report: a pinch zooms back out first ('+q+')')}
     else{await pinch(420,100);await pinch(420,100)}}
 
+  // Every screen: a pinch changes the size, except where a report page, receipt or agreement is what you look at
+  await setSize(100);const zoomers=['report','proof','receipt'],got=[],failed=[];
+  await T(`(async()=>{S.stack=[{view:'home',sec:0}];S.insp=await DB.get('inspections','demo-insp-2');S.sec=0;S.cid=S.insp.id;S.tpl=await DB.get('templates','tpl-master')||(await DB.all('templates'))[0]})()`);
+  for(const v of await T('Object.keys(VIEWS)')){try{await T(`(async()=>{${v==='quote'?"S.job=await newQuote();":v==='contact'?"S.contact={k:'clients',r:{...(await DB.get('clients','demo-cl-1'))}};S.contactNew=false;":['job','receipt','rcptset'].includes(v)?"S.job=JSON.parse(JSON.stringify(await DB.get('jobs','demo-job-1')));":''}S.view='${v}';await render()})()`)}catch(e){failed.push(v+': '+e.message.split('\n')[0]);continue}
+    await wait(30);if(!await p.evaluate(()=>document.documentElement.classList.contains('pinchsz')))got.push(v)}
+  ok(!failed.length,name+': every screen opened '+failed);console.log('     normal zoom on:',got.join(', '));ok(got.every(v=>zoomers.includes(v))&&zoomers.every(v=>got.includes(v)),name+': only the page screens keep the normal zoom');
+
+  // Edit template: every built-in template, and with the fingers on a box to type in (Jacob 2026-12-23: it magnified there)
+  for(const id of await T(`(async()=>(await DB.all('templates')).map(t=>t.id))()`)){await setSize(100);await T(`(async()=>{S.tpl=await DB.get('templates','${id}');S.view='tpl';await render()})()`);await wait(150);await p.evaluate(()=>scrollTo(0,500));
+    await pinch(150,250);q=await size();ok(q[0]>100&&is(q,q[0]),name+': Edit template '+id+': pinch changes the size ('+q+')')}
+  if(await p.locator('.rte').count()){await setSize(100);const r=await p.evaluate(()=>{const e=document.querySelector('.rte');for(let d=e.closest('details');d;d=d.parentElement.closest('details'))d.open=true;e.scrollIntoView({block:'center'});e.focus();const q=e.getBoundingClientRect();return {x:q.left+q.width/2,y:q.top+q.height/2}});
+    await pinch(150,250,r);q=await size();ok(q[0]>100&&is(q,q[0]),name+': Edit template: also while typing in the overview text ('+q+')')}else ok(false,name+': Edit template has no .rte box to check');
+  await setSize(100);await T(`(async()=>{S.tpl=await DB.get('templates','tpl-master');await render()})()`);await p.evaluate(()=>scrollTo(0,700));await wait(1500);await shot('6-template-before');await pinch(150,205,{hold:async()=>{await wait(60);await shot('7-template-pinching')}});
+  await setSize(100);
+
   // Schedule: pinch does not swipe, swipe still does
   for(const mode of ['day','week']){await T(`(async()=>{S.stack=[{view:'home',sec:0}];S.view='sched';await render();if(S.cal){S.cal.mode='${mode}'}await render()})()`);await wait(500);
     const day=()=>T(`S.cal.day`),d0=await day(),at=()=>p.evaluate(x=>{const e=document.querySelector('#calbody');scrollTo(0,0);scrollTo({top:e.getBoundingClientRect().top-200,behavior:'instant'});const y=[450,500,400,550].find(y=>[x-110,x+100].every(x=>document.elementFromPoint(x,y).closest('#calbody')));return y||-1},vp.width/2);let y=await at();
