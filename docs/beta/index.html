@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 9:09 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 9:31 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2043,7 +2043,7 @@ const REP={id:'report',company:'',inspectorName:'',license:'',phone:'',email:'',
 let repTimer=null;const saveRepSoon=()=>{clearTimeout(repTimer);repTimer=setTimeout(()=>DB.put('settings',{...REP}),400)};
 const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
-function go(view,extra={}){S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
+function go(view,extra={}){if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
   if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} const r=render();scrollTo(0,0);return r}
 function back(fromPop){
   if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
@@ -2176,7 +2176,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.841 test","t":1797991774020};
+const APP_BUILD={"v":"1.846 test","t":1797993077229};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
 
@@ -2419,7 +2419,7 @@ function cgPickDlg(it,rid,rname){const keys=mgKeys(it),C=(it.comments||[]).map(c
     d.querySelector('[data-q]').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();pk.innerHTML=list()});
     document.body.appendChild(o)})}
 /* Comment chips: when comments sit under materials, the picked materials' groups come first, then General, then the rest folded away */
-function cmtChipsHTML(it,chip){const all=orderComments(it.comments),keys=mgKeys(it);if(!all.some(([c])=>c.mg&&keys.includes(c.mg)))return all.map(chip).join('');
+function cmtChipsHTML(it,chip){const all=orderComments(it),keys=mgKeys(it);if(!all.some(([c])=>c.mg&&keys.includes(c.mg)))return all.map(chip).join('');
   const by=new Map();for(const x of all){const k=x[0].mg&&keys.includes(x[0].mg)?x[0].mg:'';if(!by.has(k))by.set(k,[]);by.get(k).push(x)}
   const on=keys.filter(k=>by.has(k)&&mgOn(it,k)),off=keys.filter(k=>by.has(k)&&!mgOn(it,k));
   const grp=(k,h)=>`<div class="cgh">${esc(h)}</div>`+by.get(k).map(chip).join('');
@@ -2450,7 +2450,7 @@ function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
       ${cmtDefSel(it)}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
-function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
+function cgParts(it){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
   const box=(det,row,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
@@ -3678,7 +3678,7 @@ async function menuRaw(){return `
   <!--§corder--><div class="card"><b>Pre-typed comment order</b><div class="row">
    <button class="btn grow ${cmtOrder()==='used'?'primary':''}" data-a="corder" data-v="used">Most used first</button>
    <button class="btn grow ${cmtOrder()==='mine'?'primary':''}" data-a="corder" data-v="mine">My order</button></div>
-   <div class="muted">"My order" follows the order you set in Edit templates.</div>
+   <div class="muted">"Most used first" keeps comments in place while an inspection is open, and sorts them again the next time you open it. "My order" follows the order you set in Edit templates.</div>
    <b style="margin-top:6px">Times-used count (1×, 2×, 3×) on comments</b><div class="row">
    <button class="btn grow ${showUses()?'primary':''}" data-a="cuses" data-v="1">Show</button>
    <button class="btn grow ${showUses()?'':'primary'}" data-a="cuses" data-v="0">Hide</button></div>
@@ -7393,7 +7393,14 @@ function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
 async function rerender(){const y=scrollY;await render();scrollTo(0,y)}
 const cmtOrder=()=>localGet('cmtorder')||'used';
 const showUses=()=>localGet('showuses')!=='0';
-function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used')a.sort((x,y)=>(y[0].uses||0)-(x[0].uses||0)||x[1]-y[1]);return defFirst(a)}
+/* Comments keep their place while an inspection is open (Jacob 2026-12-22): "Most used first" sorts by the counts from when it was opened, so checking
+   a comment never moves it. go('insp') or go('new') clears this, so the next time the inspection opens it sorts by the new counts.
+   A comment is known by its words and row, or by its own record once its words are edited. One added while open goes last. */
+const CORD={id:null,items:new Map(),reset(){this.id=null;this.items.clear()},
+  uses(it){const id=(S.insp||{}).id;if(this.id!==id){this.reset();this.id=id}
+    const C=(it.comments||[]).map(cm),key=c=>(c.mg||'')+'\u0001'+c.t;let o=this.items.get(it.id);const first=!o;if(first)this.items.set(it.id,o={k:new Map(),r:new WeakMap()});
+    return C.map(c=>{let u=o.r.get(c);if(u===undefined)u=o.k.get(key(c));if(u===undefined)u=first?c.uses||0:-1;o.r.set(c,u);o.k.set(key(c),u);return u})}};
+function orderComments(it){const a=(it.comments||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used'){const U=CORD.uses(it);a.sort((x,y)=>U[y[1]]-U[x[1]]||x[1]-y[1])}return defFirst(a)}
 /* Apply fn to the matching comment in this item's list, the inspection's template copy and the saved template.
    add=true creates it where missing. */
 /* mg = where the comment is filed: tells apart two comments with the same words under different options (a linked room has other row ids, so the option name counts then) */
