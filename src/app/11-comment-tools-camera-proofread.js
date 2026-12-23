@@ -2,7 +2,7 @@
 async function rerender(){const y=scrollY;await render();scrollTo(0,y)}
 const cmtOrder=()=>localGet('cmtorder')||'used';
 const showUses=()=>localGet('showuses')!=='0';
-function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used')a.sort((x,y)=>(y[0].uses||0)-(x[0].uses||0)||x[1]-y[1]);return a}
+function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used')a.sort((x,y)=>(y[0].uses||0)-(x[0].uses||0)||x[1]-y[1]);return defFirst(a)}
 /* Apply fn to the matching comment in this item's list, the inspection's template copy and the saved template.
    add=true creates it where missing. */
 async function libApply(it,text,fn,add=false){

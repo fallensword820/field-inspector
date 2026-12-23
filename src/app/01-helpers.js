@@ -50,6 +50,10 @@ const isLead=p=>!!(p&&(p.lead||/:\s*$/.test(p.text||'')));
    On the inspection screen they stay hidden until the lead-in is picked, then show right under it, indented, ready to tap. */
 const cLead=c=>isLead({lead:c.lead,text:c.t});
 const folOf=(L,c)=>c.lid?(L||[]).map((x,k)=>[cm(x),k]).filter(([x])=>x.ul===c.lid&&x!==c):[];
+/* ★ default comments always come first in their row, whatever they are filed "Under:" (Jacob 2026-12-22). Only the order on screen changes, so a comment
+   goes back to its place when the ★ is turned off. A default lead-in brings its follow-ons along. L = [comment, index] pairs of one row. */
+const defFirst=L=>{const D=L.filter(([c])=>c.def);if(!D.length)return L;const top=new Set(D.flatMap(x=>[x,...(x[0].lid&&cLead(x[0])?L.filter(([y])=>!y.def&&y.ul===x[0].lid):[])]));return [...top,...L.filter(x=>!top.has(x))]};
+const defPinned=(it,c)=>!!(c.def||(folLead(it.comments,c)||{}).def);
 const folLead=(L,c)=>c.ul?(L||[]).map(cm).find(x=>x.lid===c.ul&&cLead(x)):null;
 const lastLead=it=>[...(it.picked||[])].reverse().find(isLead);
 const isSub=(it,p)=>!!(p.under&&(it.picked||[]).some(x=>x.id===p.under&&isLead(x)));

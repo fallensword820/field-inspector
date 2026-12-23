@@ -411,16 +411,16 @@ function tcReindex(si,ii,it,from,d){const w=$app.querySelector(`[data-tiw="${si}
 function tcDelFast(si,ii,it,ci){const box=tcBox(it,ci);if(!box||!S.tpl||S.view!=='tpl')return false;
   const prev=box.previousElementSibling,next=box.nextElementSibling;if(prev&&prev.classList.contains('tcsub')&&!(next&&next.classList.contains('tcbox')))prev.remove();
   tcCounts(si,ii,-1,box);box.remove();tcReindex(si,ii,it,ci+1,-1);tplPreviewSoon();return true}
-/* The comment just above (d=-1) or below (d=1) this one on screen: the nearest one under the same row, so the arrows never swap with another row's comment */
-function tcStep(it,ci,d){const keys=mgKeys(it),at=k=>{const m=cm(it.comments[k]).mg;return keys.includes(m)?m:''},g=at(ci);
+/* The comment just above (d=-1) or below (d=1) this one on screen: the nearest one under the same row, so the arrows never swap with another row's comment, or with the default that stays on top */
+function tcStep(it,ci,d){const keys=mgKeys(it),at=k=>{const c=cm(it.comments[k]),m=c.mg;return (c.def?'def ':defPinned(it,c)?'fol ':'')+(keys.includes(m)?m:'')},g=at(ci);
   for(let k=ci+d;k>=0&&k<it.comments.length;k+=d)if(at(k)===g)return k;return -1}
 function tcAddFast(si,ii,it){const ci=it.comments.length-1,c=cm(it.comments[ci]);if(S.view!=='tpl')return false;
-  if(c.mg&&mgKeys(it).includes(c.mg)){const rid=c.mg.split('|')[0],keys=mgKeys(it).filter(k=>k.split('|')[0]===rid);
-    const L=it.comments.map((x,k)=>[cm(x),k]).filter(([x])=>x.mg&&keys.includes(x.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]),pos=L.findIndex(x=>x[1]===ci),prev=L[pos-1],next=L[pos+1];
+  if(c.mg&&mgKeys(it).includes(c.mg)){const rid=c.mg.split('|')[0],hk=x=>tcHeadKey(it,x[0]);
+    const L=tcRowList(it,rid),pos=L.findIndex(x=>x[1]===ci),prev=L[pos-1],next=L[pos+1];
     const add=$app.querySelector(`[data-tiw="${si}:${ii}"] [data-a="tcadd"][data-mg="${CSS.escape(rid)}|*"]`),row=add&&add.closest('.tcrow');if(!row)return false;row.open=true;
-    let at=next?tcBox(it,next[1]):add;if(!at)return false;if(next&&next[0].mg!==c.mg&&at.previousElementSibling&&at.previousElementSibling.classList.contains('tcsub'))at=at.previousElementSibling;
+    let at=next?tcBox(it,next[1]):add;if(!at)return false;if(next&&hk(next)!==c.mg&&at.previousElementSibling&&at.previousElementSibling.classList.contains('tcsub'))at=at.previousElementSibling;
     const n=tcBoxEl(si,ii,it,ci);at.before(n);
-    if(!prev||prev[0].mg!==c.mg){const v=mgVal0(c.mg),h=document.createElement('div');h.className='tcsub';const rn=(row.querySelector(':scope>summary').textContent.match(/Comments for (.*) \(\d+\)\s*$/)||[])[1]||'';h.innerHTML=v==='*'?'Any '+esc(rn.toLowerCase()):esc(v);n.before(h)}
+    if(!prev||hk(prev)!==c.mg){const h=document.createElement('div');h.className='tcsub';const rn=(row.querySelector(':scope>summary').textContent.match(/Comments for (.*) \(\d+\)\s*$/)||[])[1]||'';h.innerHTML=tcHeadTxt(c.mg,rn);n.before(h)}
     tcCounts(si,ii,1,n);tplPreviewSoon();return true}const ab=$app.querySelector(`[data-tiw="${si}:${ii}"] [data-a="tcadd"]:not([data-mg])`),row=ab&&ab.closest('.row');if(!row)return false;
   const n=tcBoxEl(si,ii,it,ci);row.before(n);tcCounts(si,ii,1,n);tplPreviewSoon();return true}
 function tcRedraw(si,ii,it,...cis){for(const ci of cis){const box=tcBox(it,ci);if(!box)return false;box.replaceWith(tcBoxEl(si,ii,it,ci))}tplPreviewSoon();return true}
@@ -431,8 +431,8 @@ function tiHTML(s,si,it,ii){return `<div class="tiw" data-tiw="${si}:${ii}" styl
       <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add a row (its own comment button, e.g. Approx. age)</button>
       <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
       ${plateTplHTML(it,si,ii)}
-      <div class="row" style="align-items:center;gap:8px"><b class="grow" style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><button type="button" class="btn small" data-a="tplkeys">? Shortcuts</button></div><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment from the same row. Each row (and Other comments) can have its own default.</div>
-      ${(()=>{const keys=mgKeys(it),L=(it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>!(c.mg&&keys.includes(c.mg)));return (keys.length?`<div class="cgh gen" style="margin-top:8px">General comments (any material) · ${L.length}</div>`:'')+L.map(([c,ci])=>tcBoxHTML(si,ii,it,c,ci)).join('')})()}
+      <div class="row" style="align-items:center;gap:8px"><b class="grow" style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><button type="button" class="btn small" data-a="tplkeys">? Shortcuts</button></div><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment from the same row. It always shows first in its row. Each row (and Other comments) can have its own default.</div>
+      ${(()=>{const keys=mgKeys(it),L=defFirst((it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>!(c.mg&&keys.includes(c.mg))));return (keys.length?`<div class="cgh gen" style="margin-top:8px">General comments (any material) · ${L.length}</div>`:'')+L.map(([c,ci])=>tcBoxHTML(si,ii,it,c,ci)).join('')})()}
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
       <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}</div>`}
 /* Re-draw only the given items ("si:ii") of Edit template. On a big template (thousands of comments) a full render takes 0.5 s on a PC and about 2 s on a phone. Falls back to a full render if an item isn't on screen. */
@@ -479,7 +479,7 @@ const TPLKEYS=[
     'These work in an item\'s comments only, not in notes or always-in-report text. Don\'t put [ | ] choices in a ★ default comment: it is picked for you, so the app never asks.'],
   ['Buttons on a comment',[
     ['{ } Insert','Tap to put {room}, word choices or a list colon in the comment without typing it.'],
-    ['☆','Default: already picked on new reports.'],
+    ['☆','Default: already picked on new reports, and always first in its row.'],
     ['☰ Lead-in','Same as ending the comment with a colon.'],
     ['↳ Follow-ons','Choose the comments that appear under a lead-in.'],
     ['Under:','Puts the comment under one material or row.'],
