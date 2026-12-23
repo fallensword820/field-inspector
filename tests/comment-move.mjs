@@ -63,9 +63,11 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   ok(await row(1,1,'m|Metal')==='An outlet had reve / Metal comment.',name+': under one choice of a row');
   await open('An outlet was');await p.click('[data-dest="0:1"]');ok(await p.locator('.mvspot').count()===0,name+': an item without rows keeps the plain list');await p.click('[data-to="0"]');await gone();
   ok(await row(0,1,'')==='An outlet was loos / Wall one. / Wall two.',name+': top of an item without rows');
-  /* arrows stay inside the row */
-  let before=await row(0,0,'al|*');const L=before.split(' / ');await p.locator(`[data-a="tcup"][data-k="0:0:${await findIn(L[1],'al|*')}"]`).click();await p.waitForTimeout(200);
-  ok(await row(0,0,'al|*')===[L[1],L[0],...L.slice(2)].join(' / '),name+': up arrow moves within the row');const up=await row(0,0,'al|*');
-  await p.locator(`[data-a="mv"][data-mvk="tcup"][data-dir="1"][data-k="0:0:${await findIn(L[1],'al|*')}"]`).click();await p.waitForTimeout(200);ok(up!==before&&await row(0,0,'al|*')===before,name+': down arrow moves within the row');
+  /* arrows stay inside the row, and never pass its default comment, which always shows first (Jacob 2026-12-22) */
+  let before=await row(0,0,'al|*');const L=before.split(' / ');ok(L.length===3&&L[0].startsWith('Lights app'),name+': Lights has its default and two more');
+  const up1=async t=>{await p.locator(`[data-a="tcup"][data-k="0:0:${await findIn(t,'al|*')}"]`).click();await p.waitForTimeout(200)};
+  await up1(L[1]);ok(await row(0,0,'al|*')===before,name+': up arrow does not pass the default');
+  await up1(L[2]);ok(await row(0,0,'al|*')===[L[0],L[2],L[1]].join(' / '),name+': up arrow moves within the row');const up=await row(0,0,'al|*');
+  await p.locator(`[data-a="mv"][data-mvk="tcup"][data-dir="1"][data-k="0:0:${await findIn(L[2],'al|*')}"]`).click();await p.waitForTimeout(200);ok(up!==before&&await row(0,0,'al|*')===before,name+': down arrow moves within the row');
   await ctx.close()}));
 await b.close();srv.close();if(bad.length){console.log('\nFAILED:\n'+bad.join('\n'));process.exit(1)}console.log('\nAll comment move checks passed');
