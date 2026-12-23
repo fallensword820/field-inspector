@@ -8,7 +8,9 @@ const themeCols=()=>{const t=uiTheme(),p=THEMES.find(x=>x[0]===t);if(p)return {a
 const SELSTY=[['box','Check boxes','A box beside every comment, checked when picked'],['ring','Check + ring','A check mark and a thick ring around it'],['dim','Fade the rest','Check + ring, and the comments you did not pick fade out'],['bar','Thin bar (old)','A thin blue bar on the left, as before']];
 const selSty=()=>{const v=(()=>{try{return localStorage.getItem('fi_'+'selsty')}catch(e){return null}})();return SELSTY.some(x=>x[0]===v)?v:'box'};
 const cmtTrue=()=>{try{return localStorage.getItem('fi_'+'cmttrue')!=='0'}catch(e){return true}};
-const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute('data-cmtc',cmtTrue()?'true':'soft');r.setAttribute('data-selsty',selSty());if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m==='outdoor'?'light':m);r.toggleAttribute('data-hc',m==='outdoor');
+/* Rainbow colors below the section (Jacob 2026-12-22), each on its own, per device: rbi items, rbr rows, rbc comments. Shown by CSS from data-rbi / data-rbr / data-rbc on <html>. */
+const RBK=['rbi','rbr','rbc'],rbOn=k=>{try{return localStorage.getItem('fi_'+k)==='1'}catch(e){return false}};
+const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute('data-cmtc',cmtTrue()?'true':'soft');r.setAttribute('data-selsty',selSty());for(const k of RBK)r.toggleAttribute('data-'+k,rbOn(k));if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m==='outdoor'?'light':m);r.toggleAttribute('data-hc',m==='outdoor');
   const {a,b}=themeCols(),da=mixC(a,'#ffffff',.38),db=mixC(a,'#000000',.78),dk=`--accent:${da};--accent-ink:#0b1622;--bar:${db}`;
   let el=document.getElementById('uitheme');if(!el){el=document.createElement('style');el.id='uitheme';document.head.appendChild(el)}
   el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}html:root[data-hc]{--accent:${uiTheme()==='blue'?'#0f4c92':mixC(a,'#000000',.2)}}`;/* Outdoor: the picked color, a little darker */

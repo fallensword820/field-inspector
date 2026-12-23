@@ -114,6 +114,8 @@ Main areas: standard template, Storage (`DB`, IndexedDB stores `templates, inspe
 
 More lists 8 groups (`MG` in `src/app/06-more-office-roles-google.js`); each group opens its own page (`vMgrp`), or shows beside the list on wide screens. The cards are cut from `menuRaw()`, `vOffSet(true)` and `vRepSet(true)` at `<!--§key-->` markers. To add a setting: write its card in one of those with a marker, and add `'m.key'` / `'o.key'` / `'r.key'` to a group's `x` list. "Find a setting" searches every card's text automatically. Screens that jump to a card use `data-a="o-offset" data-st="<card id>"`; `MGID` maps the card id to its group. A group with `tabs` (Equipment: Radon, Mold) shows one tab's cards at a time (`S.eqTab`).
 
+**Agreements** (More > Reports, Templates, & Agreements > Agreements, `vAgrSet` in `src/app/12-reports-and-forms.js`): the standard one is `REP.agreement` (name `REP.agName`), extra ones are `REP.agreements [{id,name,text,svcs}]`. Each service can have several: `agIdsForSvc` returns every extra agreement listing the service in `svcs`, plus the standard one when no extra does or the service is in `REP.agStd`. A job gets the agreements of all its services and the client signs them as one document (`agText`). Test: `tests/agreements.mjs`. "Preview what the client sees" (`vAgPrev` in `src/app/10-apps-script-features.js`) runs the real email, signing page and PDF code (`src/signing.gs`, `src/sign.html`) in a sandboxed frame with nothing sent; test: `tests/agreement-preview.mjs`.
+
 ### Branches and release flow
 
 - `staging`: where all work happens (edit `src/`).

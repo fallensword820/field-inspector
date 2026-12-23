@@ -685,9 +685,9 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
     if(!txt){toast('No text found in that Word file');return}
     const head=/\{client\}/.test(txt)?'':(await ask('Add a heading with the client, property, date, fee and inspector filled in automatically? (Your Word file has no blanks for them.)','Add heading',false))?AG_HEAD:'';txt=head+txt;
     if(d.agimp==='std'){if(REP.agreement&&REP.agreement.trim()&&!(await ask('Replace the standard agreement text with "'+f.name+'"?','Replace',false)))return;REP.agreement=txt}
-    else if(d.agimp==='new'){REP.agreements=REP.agreements||[];REP.agreements.push({id:'ag-'+uid(),name:f.name.replace(/\.docx$/i,''),text:txt,svcs:[]})}
-    else{const a=(REP.agreements||[])[+d.agimp];if(!a)return;if(!(await ask('Replace this agreement\'s text with "'+f.name+'"?','Replace',false)))return;a.text=txt}
-    clearTimeout(repTimer);await DB.put('settings',{...REP});await rerender();toast('Agreement loaded from '+f.name+'. Check it over below.');return}
+    else if(d.agimp==='new'){REP.agreements=REP.agreements||[];const id='ag-'+uid();REP.agreements.push({id,name:f.name.replace(/\.docx$/i,''),text:txt,svcs:[]});OPEN.add('ag_'+id)}
+    else{const a=(REP.agreements||[]).find(x=>x.id===d.agimp);if(!a)return;if(!(await ask('Replace this agreement\'s text with "'+f.name+'"?','Replace',false)))return;a.text=txt}
+    clearTimeout(repTimer);await DB.put('settings',{...REP});await rerender();toast('Agreement loaded from '+f.name+'. Check it over, then turn it on for the inspections that need it.');return}
   if(d.jvisit!==undefined&&S.job){S.job.visit=t.checked;S.jobDirty=true;await rerender();return}
   if(d.tpcfg!==undefined){const [si,ii,k]=d.tpcfg.split(':'),ti=S.tpl.sections[+si].items[+ii];const c=ti.pcfg?{on:ti.pcfg.on,f:{...ti.pcfg.f}}:plateDef(ti);if(k==='on'){c.on=t.checked;if(c.on&&!Object.values(c.f).some(Boolean))c.f={brand:true,age:true,serial:true}}else c.f[k]=t.checked;ti.pcfg=c;await rerender();return}
   if(d.ttable!==undefined){S.tpl.sections[+d.ttable].table=t.checked;toast(t.checked?'This section prints as a table':'This section prints as normal items');return}

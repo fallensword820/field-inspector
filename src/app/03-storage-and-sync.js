@@ -524,7 +524,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(this.pending&&S.insp&&S.insp.id===this.pending.id&&document.querySelector('.overlay')){clearTimeout(this._ap);this._ap=setTimeout(()=>this.apply(),1500);return}
     if(this.pending){const p=this.pending;this.pending=null;if(S.insp&&S.insp.id===p.id){await saveInsp();if(S.insp&&S.insp.id===p.id&&this.openBase){this.openBase=null;S.insp=p}}}
     const busy=document.querySelector('.overlay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-    if(!busy&&!['tpl','design','repset','rcptset'].includes(S.view))render()}
+    if(!busy&&!['tpl','design','repset','agrset','agprev','rcptset'].includes(S.view))render()}
 };
 
 /* MERGE START */

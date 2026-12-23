@@ -2,7 +2,14 @@
 async function rerender(){const y=scrollY;await render();scrollTo(0,y)}
 const cmtOrder=()=>localGet('cmtorder')||'used';
 const showUses=()=>localGet('showuses')!=='0';
-function orderComments(list){const a=(list||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used')a.sort((x,y)=>(y[0].uses||0)-(x[0].uses||0)||x[1]-y[1]);return defFirst(a)}
+/* Comments keep their place while an inspection is open (Jacob 2026-12-22): "Most used first" sorts by the counts from when it was opened, so checking
+   a comment never moves it. go('insp') or go('new') clears this, so the next time the inspection opens it sorts by the new counts.
+   A comment is known by its words and row, or by its own record once its words are edited. One added while open goes last. */
+const CORD={id:null,items:new Map(),reset(){this.id=null;this.items.clear()},
+  uses(it){const id=(S.insp||{}).id;if(this.id!==id){this.reset();this.id=id}
+    const C=(it.comments||[]).map(cm),key=c=>(c.mg||'')+'\u0001'+c.t;let o=this.items.get(it.id);const first=!o;if(first)this.items.set(it.id,o={k:new Map(),r:new WeakMap()});
+    return C.map(c=>{let u=o.r.get(c);if(u===undefined)u=o.k.get(key(c));if(u===undefined)u=first?c.uses||0:-1;o.r.set(c,u);o.k.set(key(c),u);return u})}};
+function orderComments(it){const a=(it.comments||[]).map((c,i)=>[cm(c),i]);if(cmtOrder()==='used'){const U=CORD.uses(it);a.sort((x,y)=>U[y[1]]-U[x[1]]||x[1]-y[1])}return defFirst(a)}
 /* Apply fn to the matching comment in this item's list, the inspection's template copy and the saved template.
    add=true creates it where missing. */
 /* mg = where the comment is filed: tells apart two comments with the same words under different options (a linked room has other row ids, so the option name counts then) */
