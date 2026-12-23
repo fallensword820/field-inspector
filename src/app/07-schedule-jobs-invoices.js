@@ -884,9 +884,9 @@ async function cmtMove(k){const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,src=
   if(!same&&!r.copy&&r.sel.some(k2=>{const c=cm(src.comments[k2]);return c.sc&&(dst.comments||[]).some(x=>x&&x.sc===c.sc)})){toast('These two sections share this comment, so it is already there');return}
   src.comments=src.comments.map(cm);dst.comments=(dst.comments||[]).map(cm);
   let moving=r.sel.map(k2=>({...src.comments[k2]}));
-  /* File it under the row picked. A row keeps its own default comment, so a moved default only stays one where there is none yet. */
-  const row=(r.mg||'').split('|')[0],taken=dst.comments.some((y,k2)=>y.def&&!(same&&r.sel.includes(k2))&&cRow(dst,y)===row);
-  moving=moving.map(c=>{const x={...c},was=same?cRow(src,c):null;if(r.mg)x.mg=r.mg;else delete x.mg;if(was!==row&&taken)delete x.def;return x});
+  /* File it under the row picked. Each option keeps its own default comment, so a moved default only stays one where there is none yet. */
+  const row=(r.mg||'').split('|')[0],taken=dst.comments.some((y,k2)=>y.def&&!(same&&r.sel.includes(k2))&&cSlot(dst,y)===(r.mg||''));
+  moving=moving.map(c=>{const x={...c},was=same?cSlot(src,c):null;if(r.mg)x.mg=r.mg;else delete x.mg;if(was!==(r.mg||'')&&taken)delete x.def;return x});
   if(r.mg)OPEN.add('tcr_'+dst.id+'_'+row);
   if(r.copy)moving=moving.map(c=>{const x={...c,uses:0};delete x.def;return x});
   /* A shared comment moved out of its list leaves this room only; the linked rooms keep theirs */

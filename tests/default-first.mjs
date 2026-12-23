@@ -33,7 +33,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   await p.waitForSelector('.tcbox');await p.waitForTimeout(300);
   const box=sel=>p.evaluate(sel=>[...document.querySelectorAll(sel)].map(x=>x.classList.contains('tcsub')?'['+x.textContent.toLowerCase()+']':x.querySelector('textarea').value),sel);
   const R=rid=>box(`details[data-det="tcr_st_${rid}"] .tcsub, details[data-det="tcr_st_${rid}"] .tcbox`),same=(a,b,t)=>ok(JSON.stringify(a)===JSON.stringify(b),name+': '+t+(JSON.stringify(a)===JSON.stringify(b)?'':' got '+JSON.stringify(a)));
-  let m=await R('m');ok(m[0]==='[★ default]'&&m[1].startsWith('The brick steps')&&m.filter(x=>x.startsWith('The brick steps')).length===1,name+': template, a default under Brick is first in its row');
+  let m=await R('m');ok(m[0]==='[★ default for brick]'&&m[1].startsWith('The brick steps')&&m.filter(x=>x.startsWith('The brick steps')).length===1,name+': template, a default under Brick is first in its row');
   ok(m.includes('[brick]')&&m.length===10,name+': the others stay under their own headings');
   same((await R('rl')).slice(0,3),['[★ default]','Railing appeared secure.','[any railing]'],'each row has its own default first');
   same((await box('[data-tiw="0:0"] .tplsec > .tcbox')),['General default.','General one.'],'general comments too');
@@ -48,9 +48,9 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   /* change "Under:", move the star, take it off */
   await p.locator('[data-tcmg="0:0:3"]').focus();await p.locator('[data-tcmg="0:0:3"]').selectOption('m|Wood');await p.waitForTimeout(200);ok((await R('m'))[1].startsWith('The brick steps'),name+': changing Under keeps it first');
   await p.locator('[data-tcmg="0:0:3"]').focus();await p.locator('[data-tcmg="0:0:3"]').selectOption('m|Brick');await p.waitForTimeout(200);
-  await p.click('[data-a="tcdef"][data-k="0:0:0"]');await p.waitForTimeout(300);const n=await R('m');ok(n[1]==='Concrete steps were cracked.'&&n.indexOf('The brick steps appeared serviceable.')>n.indexOf('[brick]'),name+': a new star goes first, the old one goes back under Brick');
+  await p.click('[data-a="tcdef"][data-k="0:0:0"]');await p.waitForTimeout(300);const n=await R('m');same(n.slice(0,4),['[★ default for concrete]','Concrete steps were cracked.','[★ default for brick]','The brick steps appeared serviceable.'],'a star under another option: each option keeps its own');
   ok(await p.evaluate(()=>{const r=document.getElementById('tc_st_0').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}),name+': the starred comment stays on screen');
-  await p.click('[data-a="tcdef"][data-k="0:0:0"]');await p.waitForTimeout(300);ok(!(await R('m')).includes('[★ default]'),name+': no star, no Default heading');
+  await p.click('[data-a="tcdef"][data-k="0:0:0"]');await p.waitForTimeout(300);await p.click('[data-a="tcdef"][data-k="0:0:3"]');await p.waitForTimeout(300);ok(!(await R('m')).some(x=>/★/.test(x)),name+': no star, no Default heading');
   await p.click('[data-a="tcdef"][data-k="0:0:3"]');await p.waitForTimeout(300);same(await R('m'),m,'back as it was');
   await T(`(S.openCmt='0:1',rerender())`);await p.waitForTimeout(300);same(await box('[data-tiw="0:1"] .tplsec > .tcbox'),['These were seen:','Follow one.','Wall crack.','Wall stain.'],'a default lead-in brings its follow-ons');
   /* the inspection */

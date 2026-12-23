@@ -482,7 +482,7 @@ const TPLKEYS=[
     ['☆','Default: already picked on new reports, and always first in its row.'],
     ['☰ Lead-in','Same as ending the comment with a colon.'],
     ['↳ Follow-ons','Choose the comments that appear under a lead-in.'],
-    ['Under:','Puts the comment under one material or row.'],
+    ['Under:','Puts the comment under one option or row. A ★ default under one option prints only when that option is picked; under "Any type" it always prints.'],
     ['Aa','Color, highlight, bold and underline.'],
     ['Label buttons','Give the comment that label and its look.'],
     ['🔗 All sections','The comment is shared with other sections. A change here changes them all; tap it to keep a change in this section only.'],

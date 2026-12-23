@@ -383,11 +383,13 @@ function tcBoxHTML(si,ii,it,c,ci){const FL=folLead(it.comments,c);return `<div c
 function tcRowList(it,rid){const keys=mgKeys(it).filter(k=>k.split('|')[0]===rid);
   return defFirst((it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>c.mg&&keys.includes(c.mg)).sort((x,y)=>keys.indexOf(x[0].mg)-keys.indexOf(y[0].mg)||x[1]-y[1]))}
 /* The small heading a comment sits below in its row's box: Default, one option (Brick), or any */
-const tcHeadKey=(it,c)=>defPinned(it,c)?'def':c.mg;
-const tcHeadTxt=(k,rname)=>{if(k==='def')return '&#9733; Default';const v=mgVal0(k);return v==='*'?'Any '+esc(rname.toLowerCase()):esc(v)};
+const tcHeadKey=(it,c)=>defPinned(it,c)?'def:'+cSlot(it,c.def?c:folLead(it.comments,c)):c.mg;
+/* "★ Default for Underground", "★ Default for any type"; just "★ Default" when the row has no options to tell apart */
+const defHead=(it,k)=>'&#9733; Default'+(slotAll(k)&&!mgKeys(it).some(x=>!slotAll(x)&&x.split('|')[0]===k.split('|')[0])?'':' for '+(slotAll(k)?'any '+esc(((mgRow(it,k)?mgRow(it,k).name:matLbl(it))||'type').toLowerCase()):esc(mgVal0(k))));
+const tcHeadTxt=(it,k,rname)=>{if(k.startsWith('def:'))return defHead(it,k.slice(4));const v=mgVal0(k);return v==='*'?'Any '+esc(rname.toLowerCase()):esc(v)};
 function tcRowCmts(si,ii,it,rid,rname){const L=tcRowList(it,rid);
   const det='tcr_'+it.id+'_'+rid;let last=null;
-  return `<details class="cmts tcrow" data-det="${det}"${OPEN.has(det)?' open':''}><summary>&#128172; Comments for ${esc(rname)} (${L.length})</summary>${L.map(([c,ci])=>{let hd='';const k=tcHeadKey(it,c);if(k!==last){last=k;hd=`<div class="tcsub">${tcHeadTxt(k,rname)}</div>`}return hd+tcBoxHTML(si,ii,it,c,ci)}).join('')}
+  return `<details class="cmts tcrow" data-det="${det}"${OPEN.has(det)?' open':''}><summary>&#128172; Comments for ${esc(rname)} (${L.length})</summary>${L.map(([c,ci])=>{let hd='';const k=tcHeadKey(it,c);if(k!==last){last=k;hd=`<div class="tcsub">${tcHeadTxt(it,k,rname)}</div>`}return hd+tcBoxHTML(si,ii,it,c,ci)}).join('')}
     <div class="row" style="margin-top:6px;gap:6px"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}" data-mg="${esc(rid)}|*" data-det="${det}">+ Comment for ${esc(rname)}</button><button class="btn small grow" data-a="cgpick" data-k="${si}:${ii}" data-r="${esc(rid)}" data-det="${det}">&#9745; Pick comments for ${esc(rname)}</button></div></details>`}
 /* Pick which of an item's comments belong to one row (Jacob 2026-12-15): tick them in one list instead of changing "Under:" one at a time */
 function cgPickDlg(it,rid,rname){const keys=mgKeys(it),C=(it.comments||[]).map(cm),cur=c=>c.mg&&keys.includes(c.mg)?c.mg:'';
@@ -415,40 +417,43 @@ function cmtChipsHTML(it,chip){const all=orderComments(it.comments),keys=mgKeys(
 /* Item comments on the inspection screen. One "Comments" button holds all of an item's comments, unless comments sit under the item's rows
    (Jacob 2026-12-15: "a different comment button for roof covering, approx age, and condition"): then each row gets its own button right under it,
    holding only that row's comments, and the rest go under "Other comments". */
-const cmtChip0=(it,fol)=>([c,ci])=>{const on=(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);return `<button class="chip ${on?'on':''}${fol?' fol':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`}
-const pkOn=(it,c)=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);
+const cmtChip0=(it,fol)=>([c,ci])=>{const on=pkOn(it,c);return `<button class="chip ${on?'on':''}${fol?' fol':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`}
+const pkOn=(it,c)=>(it.picked||[]).some(p=>pkIs(it,p,c));
 const cmtChip=it=>([c,ci])=>{const ld=folLead(it.comments,c);if(ld&&!c.def&&!(pkOn(it,c)&&!pkOn(it,ld)))return '';
   const f=cLead(c)&&pkOn(it,c)?folOf(it.comments,c).filter(([x])=>!x.def):[];
   return cmtChip0(it)([c,ci])+(f.length?`<div class="folgrp" role="group" aria-label="Follow-on comments">${f.map(x=>cmtChip0(it,1)(x)).join('')}</div>`:'')};
 
-const cmtDefSel=(it,row,rname)=>`<label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px">&#9733; Default ${rname?esc(rname.toLowerCase())+' ':''}comment<select data-defc="${it.id}"${row!==undefined?` data-defr="${esc(row)}"`:''} style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(rname||it.name)}"><option value="">None</option>${it.comments.map(cm).map((c,ci)=>row!==undefined&&cRow(it,c)!==row?'':`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label>`;
+/* Pick the default here too: one picker for "any", and one for each option that is picked (or already has a default) */
+const cmtDefSel=(it,row)=>{const C=it.comments.map(cm),keys=['',...mgKeys(it)].filter(k=>row===undefined||k.split('|')[0]===row).filter(k=>C.some(c=>cSlot(it,c)===k)&&(slotAll(k)||mgOn(it,k)||C.some(c=>c.def&&cSlot(it,c)===k)));
+  if(!keys.length)return '<div class="muted" style="font-size:13px;margin-top:6px">&#9733; Tap an option above to choose its default comment.</div>';
+  return keys.map(k=>`<label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px"><span>${defHead(it,k)}</span><select data-defc="${it.id}" data-defs="${esc(k)}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(k?mgName(it,k):it.name)}"><option value="">None</option>${C.map((c,ci)=>cSlot(it,c)!==k?'':`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label>`).join('')};
 /* Quick + between a Comments button and its search box (Jacob 2026-12-22): type your own comment without scrolling to "+ Add comment".
    row = the item row the comment goes under ('' = none), so it prints with that row. */
 const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="addcmt" data-item="${it.id}" data-row="${esc(row)}" title="Type your own comment" aria-label="Type your own comment: ${esc(label)}">+</button>`;
 /* Typed comments (not in the item's list) count on the button of the row they were typed under */
 const typedN=(it,row)=>{const L=(it.comments||[]).map(cm);return (it.picked||[]).filter(p=>!L.some(c=>c.t===p.text||c.t===p.src)&&(row===undefined||cRow(it,p)===row)).length};
 function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
-  const pk=it.comments.map(cm).filter(c=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t)).length+typedN(it);
+  const pk=it.comments.map(cm).filter(c=>pkOn(it,c)).length+typedN(it);
   return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>
       ${cmtDefSel(it)}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
 function cgParts(it){const all=orderComments(it.comments),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
-  const isOn=c=>(it.picked||[]).some(p=>p.text===c.t||p.src===c.t);
+  const isOn=c=>pkOn(it,c);
   const box=(det,row,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
     return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${last}</details>`};
-  const blocks=[];
+  const blocks=[],mgOn1=([c])=>+(slotAll(c.mg)||mgOn(it,c.mg));
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
-    const D=L.filter(([c])=>c.def),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
+    const D=L.filter(([c])=>c.def).sort((x,y)=>mgOn1(y)-mgOn1(x)||rk.indexOf(x[0].mg)-rk.indexOf(y[0].mg)),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
     const opt=rk.filter(k=>by.has(k)&&!k.endsWith('|*')),on=opt.filter(k=>mgOn(it,k)),off=opt.filter(k=>!mgOn(it,k)),any=by.get(R.id+'|*')||[];
     const grp=k=>`<div class="cgh">${esc(mgVal0(k))}</div>`+by.get(k).map(chip).join(''),rn=(R.n||'type').toLowerCase();
-    let body=(D.length&&byOpt?'<div class="cgh">&#9733; Default</div>':'')+D.map(chip).join('')+on.map(grp).join('');if(any.length)body+=(on.length||(D.length&&byOpt)?`<div class="cgh gen">Any ${esc(rn)}</div>`:'')+any.map(chip).join('');
+    let body=D.map((x,k)=>(byOpt&&(!k||D[k-1][0].mg!==x[0].mg)?`<div class="cgh">${defHead(it,x[0].mg)}</div>`:'')+chip(x)).join('')+on.map(grp).join('');if(any.length)body+=(on.length||(D.length&&byOpt)?`<div class="cgh gen">Any ${esc(rn)}</div>`:'')+any.map(chip).join('');
     if(off.length)body+=`<details class="cgoff"${on.length||any.length?'':' open'}><summary>${on.length||any.length?'Show the other '+esc(rn)+' choices':'By '+esc(rn)}</summary>${off.map(grp).join('')}</details>`;
     blocks.push({id:R.id,R,L,body,label:R.n?R.n+' comments':'Comments'})}
   const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
   const lastIx=blocks.map(b=>!!b.L).lastIndexOf(true);
-  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body,cmtDefSel(it,b.id,b.id?b.R.n:'')):'';
+  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body,cmtDefSel(it,b.id)):'';
     if(b.id==='m')out.m=h;else if(b.id)out.rows+=((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h;else out.gen=h});
   return out}
 function mrowChips(it){return mrowsOf(it).filter(r=>(r.opts||[]).length).map(r=>mrowLine(it,r)).join('')}
