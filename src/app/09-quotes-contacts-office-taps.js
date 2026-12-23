@@ -386,6 +386,7 @@ async function syncPickup(j){const no={what:''};if(!isJob(j)||j.hold)return no;c
 
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]');if(!b)return;const a=b.dataset.a,j=S.job,C=calInit();
   if(S.view==='sched'&&S.calPick&&calPickTap(a,b,e))return;
+  if(b.closest('.dayside')){daySideTap(a,b,e);return}
   switch(a){
   case 'o-sched':go('sched');break;
   case 'o-calpick':if(document.activeElement)document.activeElement.blur();await calPickStart();break;
@@ -648,6 +649,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
     if(d.j==='realtor.name'){if(j.realtorId)delete j.realtorId;DB.all('realtors').then(l=>{const el=document.getElementById('rsugg');if(el)el.innerHTML=agentList(l,t.value)})}
     if(/^client\.(phone|email)$/.test(d.j)){clearTimeout(S.retT);S.retT=setTimeout(returnCheck,1200)}
     if(isPick(j)&&['date','start'].includes(d.j))j.auto=false;
+    if(['date','start','dur'].includes(d.j))daySideDraw();else if(d.j==='address')daySideName();
     if(['date','start','dur'].includes(d.j)||d.j==='insp')clashHTML(j).then(h=>{const el=document.getElementById('jclash');if(el)el.innerHTML=h});
     priceRefresh(j);return}
   if(d.off!==undefined){let v=t.value;if(d.num!==undefined)v=v===''?'':+v;setPath(OFF,d.off,v);

@@ -495,7 +495,10 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 @media (hover:hover){.dpbtn:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}}
 /* Picking a time: taps go through the jobs to the hour under them, because two inspectors can be booked at once */
 .calpick .tev,.calpick .toff,.calpick .tnow,.calpick .list .li{pointer-events:none}
-.tghost{position:absolute;left:1px;right:1px;box-sizing:border-box;border:3px solid #f5a300;border-radius:8px;background:rgba(255,193,7,.32);box-shadow:0 0 0 1px #000;pointer-events:none;z-index:2;overflow:hidden}.tghost.half{left:50%}
+.tghost{position:absolute;left:1px;right:1px;box-sizing:border-box;border:3px solid #f5a300;border-radius:8px;background:rgba(255,193,7,.32);box-shadow:0 0 0 1px #000;z-index:2;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.tghost.half{left:50%}
+.gdrag,.gdrag *{cursor:grabbing!important}.gdrag .tghost{box-shadow:0 0 0 1px #000,0 6px 16px rgba(0,0,0,.35)}
+.tghost::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:9px;margin:-4px 0 0 -11px;border-block:3px solid rgba(0,0,0,.55);border-radius:2px;pointer-events:none}.tghost.tiny::after{display:none}
+.evb.gchip{background:#ffc21a;color:#000;border:2px solid #000;font-weight:800;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.mday.over{outline:3px solid #f5a300;outline-offset:-3px}
 .tghost b{display:block;background:#ffc21a;color:#000;font-size:12px;line-height:1.25;padding:2px 4px;overflow-wrap:anywhere}.tg.w7 .tghost b{font-size:10px;padding:1px 2px}
 .tg.tgs{display:flex;align-items:stretch}.tg .tghr{flex:none}.tg .tgh0{height:56px;background:var(--surface-2)}
 .tg .tgvp{flex:1;min-width:0;overflow:hidden}
@@ -576,6 +579,15 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
  .secnavb:hover{border-color:var(--sc)}
  .tplnav{gap:4px}.tplnav .secnavb{min-height:38px;padding:4px 7px}.tplnav .secnavb.plain{--sc:var(--accent)}
 }
+/* Big screens: the booking's day beside the open job (07b-booking-day.js, Jacob 2026-12-23) */
+.dayside{display:none}
+@media (min-width:1000px){
+ .bookw{display:grid;--sbw:14px;grid-template-columns:360px var(--sbw) minmax(0,1fr);max-width:1190px;margin:0 auto;padding:0 16px}
+ .bookw>main{max-width:none;margin:0;padding-left:0;padding-right:0;min-width:0}
+ .dayside{display:flex;flex-direction:column;gap:8px;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100*var(--vh) - 180px);padding:14px 4px 0 0;min-width:0}
+ .dayside .calhead{margin:0}.dayside .daybody{overflow:auto;min-height:0;overscroll-behavior:contain;border-radius:10px}
+ .dayside .tgh,.dayside .tgh0{display:none}.dayside .tgstrip{width:100%;transform:none;will-change:auto}
+}
 /* Edit template: sections in one full-width column on every screen, report preview below them (Jacob 2026-12-22) */
 .dzgrid.tplgrid{display:flex;gap:14px;align-items:stretch}.tplgrid .dzprev{position:static;width:100%;max-width:860px;margin:14px auto 0}
 /* Drag bar between side-by-side panels (04b-side-by-side.js, Jacob 2026-12-22). The whole strip can be dragged; the grip sits at the top, just under the page header, and stays there while scrolling */
@@ -583,7 +595,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 /* a preview squeezed narrower than its table scrolls by itself instead of making the whole page slide sideways */
 @media (min-width:900px){.dzgrid:not(.tplgrid)>.dzprev{overflow-x:auto}}
 @media (min-width:900px){.dzgrid>.splitbar{display:block}}
-@media (min-width:1000px){:is(.wide2,.mgwrap)>.splitbar{display:block}}
+@media (min-width:1000px){:is(.wide2,.mgwrap,.bookw)>.splitbar{display:block}}
 .splitbar{position:relative;z-index:1;align-self:stretch;min-width:0;cursor:col-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none}
 .splitbar::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--line);opacity:.55}
 .splitbar i{position:sticky;z-index:1;display:block;top:calc(84px + env(safe-area-inset-top,0px));width:10px;height:56px;margin:22px auto;border-radius:6px;background:radial-gradient(circle,var(--surface) 1.5px,transparent 2px) 50% 50%/10px 10px,var(--ink-2);touch-action:none}
@@ -591,7 +603,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .splitbar:hover::after,.splitbar:focus-visible::after,.splitting .splitbar::after{background:var(--accent);opacity:1}
 .splitbar:hover i,.splitbar:focus-visible i,.splitting .splitbar i{background-color:var(--accent)}
 .splitting,.splitting *{cursor:col-resize!important;user-select:none!important;-webkit-user-select:none!important}
-@media (any-pointer:coarse){.wide2,.mgwrap,.dzgrid{--sbw:24px!important}.splitbar i{width:14px;height:72px}.splitbar i::before{inset:-12px -15px}}
+@media (any-pointer:coarse){.wide2,.mgwrap,.bookw,.dzgrid{--sbw:24px!important}.splitbar i{width:14px;height:72px}.splitbar i::before{inset:-12px -15px}}
 /* Bar under a comment list: drag for a taller or shorter box (04c-comment-box.js, Jacob 2026-12-22) */
 .cbgrip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;margin-top:5px}.cbgrip[hidden]{display:none}
 /* a box made bigger can fill the screen: at the end of its list the swipe moves the page, so nobody gets stuck in it */
