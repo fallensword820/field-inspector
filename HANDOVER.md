@@ -168,6 +168,8 @@ A drive that is not an inspection (supply store, agent meeting) is a record in t
 
 ### Picking a job's time on the Schedule
 
+Not enough time between two visits: `tightGaps` in `06-more-office-roles-google.js` finds them, and the Schedule shows them under the search box for the days on screen (`TIGHT`, `tightBanner` in `07-schedule-jobs-invoices.js`), two at a time. A dismissed one is kept per device (localStorage `fi_tightx`) by day, times, inspectors and drive time, so any change shows it again. The job screen always shows it. Test: `node tests/tight-warnings.mjs`.
+
 The calendar button in a job's Date box (`dateBox`) opens the Schedule in pick mode (`S.calPick`, functions `calPick…` in `07-schedule-jobs-invoices.js`). The open job stays in `S.job`, so unsaved typing is kept, and nothing is saved until its Save button. Test: `node tests/calpick.mjs`.
 
 The fee on an unsigned agreement is the client's current invoice total (`agJobFee` in `12-reports-and-forms.js`), for signing in the app and by email. A fee typed on the agreement itself wins (`agreement.feeHand`). A signed agreement keeps its text. Test: `node tests/agreement-price.mjs`.
@@ -196,6 +198,8 @@ Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright in
 Every comment search uses `hasWords` (`01-helpers.js`): a comment matches when all typed words are in it, in any order. Use it for new searches too. Test: `node tests/comment-search.mjs`.
 
 Undo and redo: `HIST` in `04e-undo-steps.js`. Every save of the open inspection (`saveInsp`) calls `HIST.note()`, which keeps only the pieces that changed (one item, one section's settings, one property field) as a step. New inspection features are covered by themselves when they change `S.insp` and call `saveInsp`; a new top-level field must be added to `HIST.TOP`. A changed photo file is kept with `HIST.photo`. Steps are in memory only, 60 per inspection. Test: `node tests/undo-steps.mjs`.
+
+Full-width section header photo: template section fields `hpW` (which spot prints: `hpL`, `hphoto` or `hpR`; unset = left, center, right), `hpH` (height in inches, unset = whole photo) and `hpY` (`top` / `bottom` = part kept when trimmed, unset = middle). `wideOf` / `wideHPHTML` in `05-report-design-and-template-editor.js` draw it for the screen and PDF, `fitWide` in `12-reports-and-forms.js` for Word. Test: `node tests/header-wide.mjs`.
 
 Default comments: the ★ beside each comment on the inspection screen (`starDef` in `11-comment-tools-camera-proofread.js`) sets one default per option, in the inspection and its template, with Undo. Test: `node tests/option-defaults.mjs`.
 

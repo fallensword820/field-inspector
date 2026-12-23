@@ -50,13 +50,15 @@ const calStrip=()=>document.querySelector('#calbody .tgstrip');
 const stripTo=(st,px,ms)=>{st.style.transition=ms?`transform ${ms}ms cubic-bezier(.25,.8,.3,1)`:'none';st.style.transform=`translateX(calc(-33.3333% + ${px}px))`};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const calMotion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
-async function calLand(dir,big){calNav(dir,big);await rerender()}
+/* Warnings above the calendar come and go with the days: scroll by the difference, so the arrows and the calendar stay under the finger */
+async function calHold(){const y=()=>{const e=document.getElementById('calbody');return e?e.getBoundingClientRect().top:null},a=y();await rerender();const b=y();if(a!=null&&b!=null&&Math.abs(b-a)>1)scrollBy(0,b-a)}
+async function calLand(dir,big){calNav(dir,big);await calHold()}
 async function calGo(dir,big){const C=S.cal;if(!C||calBusy)return;calBusy=true;try{
   const st=calStrip();
   if(st&&calMotion()){const vw=st.parentNode.offsetWidth,step=big?vw:vw/calSpan(C);stripTo(st,-dir*step,260);await wait(260);return await calLand(dir,big)}
   const el=document.getElementById('calbody'),W=(el&&el.offsetWidth)||400;
   if(el&&calMotion()){el.style.transition='transform .14s ease-in,opacity .14s';el.style.transform=`translateX(${-dir*W*.6}px)`;el.style.opacity='0';await wait(140)}
-  calNav(dir,big);await rerender();const nb=document.getElementById('calbody');
+  calNav(dir,big);await calHold();const nb=document.getElementById('calbody');
   if(nb&&el&&calMotion()){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}
  }finally{calBusy=false}}
 let SW=null,swipedAt=0;
@@ -73,12 +75,12 @@ async function swipeEnd(e){if(!SW||e.pointerId!==SW.id)return;const s=SW;SW=null
     const v=Date.now()-s.vt<100?s.v:0,proj=s.dx+v*220;let n=Math.round(-proj/cw);
     if(!n&&Math.abs(s.dx)>Math.min(40,cw*.3))n=s.dx<0?1:-1;n=Math.max(-span,Math.min(span,n));
     if(!n){stripTo(s.st,0,220);return}
-    calBusy=true;try{const ms=Math.max(140,Math.min(320,Math.abs(-n*cw-s.dx)*.9));stripTo(s.st,-n*cw,ms);await wait(ms);const d=parseYmd(S.cal.day);d.setDate(d.getDate()+n);S.cal.day=ymd(d);await rerender()}finally{calBusy=false}return}
+    calBusy=true;try{const ms=Math.max(140,Math.min(320,Math.abs(-n*cw-s.dx)*.9));stripTo(s.st,-n*cw,ms);await wait(ms);const d=parseYmd(S.cal.day);d.setDate(d.getDate()+n);S.cal.day=ymd(d);await calHold()}finally{calBusy=false}return}
   if(e.type==='pointercancel'||(!fast&&Math.abs(s.dx)<Math.min(70,W*.18))){if(s.st)stripTo(s.st,0,220);else{s.el.style.transition='transform .2s,opacity .2s';s.el.style.transform='';s.el.style.opacity=''}return}
   const dir=s.dx<0?1:-1;
   if(s.st){calBusy=true;try{const left=Math.abs(-dir*W-s.dx);stripTo(s.st,-dir*W,Math.max(120,Math.min(280,left*.9)));await wait(Math.max(120,Math.min(280,left*.9)));await calLand(dir,true)}finally{calBusy=false}return}
   s.el.style.transition='transform .16s ease-in,opacity .16s';s.el.style.transform=`translateX(${-dir*W}px)`;s.el.style.opacity='0';await wait(160);
-  calNav(dir,true);await render();const nb=document.getElementById('calbody');
+  calNav(dir,true);await calHold();const nb=document.getElementById('calbody');
   if(nb){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}}
 $app.addEventListener('pointerup',swipeEnd);$app.addEventListener('pointercancel',swipeEnd);
 /* A swipe that ends on a job or a day must not also open it */
@@ -495,7 +497,7 @@ async function matApply(it,fn){HIST.tpl=true;it.mats=fn([...matsOf(it)]);
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
-async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&(T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[];
+async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&!!(wideOf(s,D)?HPK.some(([k,f])=>f===wideOf(s,D).f&&T[k]):T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[],W=wideOf(s,D),left=hpLeft(s,D),SP=W?HPK.filter(([,f])=>f===W.f).map(([k,f])=>[k,f,HPWIDE]):HPK;
   const slot=async([k,f,l])=>{const tp=T[k],op=O[k];
     if(op&&(k==='c'||!tp)){const it=isItemPid(s,op);return `<div class="hps"><div class="hpimg"><img alt="${l} header photo" src="${await photoURL(op)}"><button class="mini" data-a="hpdel" data-k="${f}" aria-label="Take the photo out of the ${l.toLowerCase()} spot">&times;</button></div><div class="hpl">${l}: ${it?'your photo':'this inspection'}</div></div>`}
     if(tp)return `<div class="hps"><div class="hpimg fixed"><img alt="${l} template image" src="${await photoURL(tp)}"></div><div class="hpl">${l}: always on</div></div>`;
@@ -509,12 +511,12 @@ async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(
    <div class="row"><button class="btn small grow" data-a="multicam" data-item="${sid}">Camera (take several)</button><label class="btn small grow" for="gal_${sid}">Gallery (pick several)</label></div>
    <input type="file" id="cam_${sid}" data-photo="${sid}" accept="image/*" capture="environment" hidden><input type="file" id="gal_${sid}" data-photo="${sid}" accept="image/*" multiple hidden>
    <div style="font-weight:700;margin-top:12px">Header spots</div>
-   <div class="hprow">${(await Promise.all(HPK.map(slot))).join('')}</div>
-   <div class="muted" style="margin-top:6px">${n?'Tap an open spot, or tap <b>Top Left</b> / <b>Top Right</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
+   <div class="hprow${W?' wide':''}">${(await Promise.all(SP.map(slot))).join('')}</div>
+   <div class="muted" style="margin-top:6px">${left.length?`${left.length===1?'A photo':left.length+' photos'} you added to the left, center or right spot will print with the section photos, because this header is one full-width photo. `:''}${n&&W?'Tap the open spot, or tap <b>Full width</b> on any photo in this section. That photo then prints across the header instead of with the other photos.':n?'Tap an open spot, or tap <b>Top Left</b> / <b>Top Right</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
    ${hasT?'<button class="linkbtn" data-a="hpoff">Hide the template images in this report</button>':off?'<button class="linkbtn" data-a="hpon">Show the template images again</button>':''}
    <input type="file" id="hpc_${s.id}" data-hphoto accept="image/*" capture="environment" hidden><input type="file" id="hpg_${s.id}" data-hphoto accept="image/*" hidden></details>`}
 /* Pick what goes in an open header spot: camera, gallery or one of this section's photos */
-async function hpPick(s,f){const D=await designOf(S.insp),l=(HPK.find(x=>x[1]===f)||[])[2]||'',used=hpItemSet(s,D);
+async function hpPick(s,f){const D=await designOf(S.insp),l=wideOf(s,D)?HPWIDE:(HPK.find(x=>x[1]===f)||[])[2]||'',used=hpItemSet(s,D);
   const ph=[];for(const p of s.photos||[])if(!used.has(p))ph.push(`<button type="button" class="hpopt" data-pid="${p}" aria-label="Use this section photo"><img alt="" src="${await photoURL(p)}"><span>Section photo</span></button>`);
   for(const it of s.items)for(const p of it.photos||[])if(!used.has(p))ph.push(`<button type="button" class="hpopt" data-pid="${p}" aria-label="Use this photo from ${esc(it.name)}"><img alt="" src="${await photoURL(p)}"><span>${esc(it.name)}</span></button>`);
   const o=document.createElement('div');o.className='overlay';
@@ -575,7 +577,7 @@ async function nextUnrated(fromId){const i=S.insp;const s=i.sections[S.sec],ix=s
   if(!hit)for(let k=0;k<S.sec&&!hit;k++){hit=i.sections[k].items.find(un);if(hit)si=k}
   if(!hit){toast('Every item has been looked at');return}
   if(si!==S.sec){S.sec=si;await render();scrollTo(0,0)}
-  const el=document.getElementById('it_'+hit.id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}}
+  itFold(hit,false);const el=document.getElementById('it_'+hit.id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}}
 /* 9. A new inspection of the same house for a new client: property facts and room layout only. No client, agent, day details, ratings, comments or photos.
    Last time's Defect and Maintenance comments show on each item as "Last inspection" to re-verify, each one added again with a tap. */
 const DAYKEYS=['client','phone','email','date','time','endTime','inspector','weather','recentRain','ground','temp','lowTemp','occupancy','utilities','present'];
@@ -747,19 +749,41 @@ const xtBtn=it=>{const o=xtOpen(it);return `<button type="button" class="btn sma
 async function xtLine(it){const ph=it.photos||[],n=String(it.notes||'').trim(),MAX=n?2:3;if(!ph.length&&!n)return '';
   const th=(await Promise.all(ph.slice(0,MAX).map(async p=>`<img alt="" src="${await photoURL(p)}">`))).join('');
   return `<button type="button" class="xtline" data-a="xtog" data-item="${it.id}" aria-label="Show ${[n&&'notes',ph.length&&ph.length+' photo'+(ph.length>1?'s':'')].filter(Boolean).join(' and ')} for ${esc(it.name)}">${n?`<span class="xtnote">&#128221; ${esc(n)}</span>`:''}${ph.length?`<span class="xtph">${th}<b>${ph.length} photo${ph.length>1?'s':''}</b></span>`:''}</button>`}
+/* Minimized items and hidden location tags (Jacob 2026-12-23). The template says how each section opens on this screen: s.fold = its items start
+   minimized, s.locShow = location tags start showing (hidden unless set), it.fold = 1 or 0 when one item differs from its section. The settings are
+   read from the template, so they also work in inspections already started. A tap here lasts until the inspection is opened again.
+   Minimized items are hidden with CSS, not left out, so the section's comment search still finds their comments. */
+const foldKeys=it=>['fo_'+it.id,'fs_'+it.id];
+const itShut=it=>OPEN.has('fo_'+it.id)?false:OPEN.has('fs_'+it.id)||!!(S.foldDef&&S.foldDef.has(it.id));
+function itFold(it,shut){const [o,s]=foldKeys(it);OPEN.delete(shut?o:s);OPEN.add(shut?s:o);foldSync(it)}
+function foldSync(it){const el=document.getElementById('it_'+it.id);if(!el)return;const sh=itShut(it);el.classList.toggle('fold',sh);el.querySelector('.ihead').setAttribute('aria-expanded',!sh);el.querySelector('.isum').innerHTML=itSum(it);foldAllSync()}
+const foldAnyOpen=()=>S.insp.sections[S.sec].items.some(it=>!itShut(it));
+const foldAllTxt=()=>foldAnyOpen()?'&#9652; Minimize all':'&#9662; Open all';
+function foldAllSync(){const b=$app.querySelector('[data-a="ifoldall"]');if(b)b.innerHTML=foldAllTxt()}
+/* One line under a minimized item's name: what has been filled in */
+function itSum(it){const k=kindOf(it),n=(it.picked||[]).length,p=(it.photos||[]).length,opts=[...(it.mat||[]),...mrowsOf(it).flatMap(r=>(it.msel||{})[r.id]||[])];
+  const L=[opts.length&&esc(opts.join(', ')),n&&`${n} comment${n>1?'s':''}`,p&&`${p} photo${p>1?'s':''}`,String(it.notes||'').trim()&&'notes',(it.loc||[]).length&&`&#128205; ${esc(it.loc.join(', '))}`].filter(Boolean);
+  return `${k==='D'?'<span class="pill bad">D</span> ':k==='M'?'<span class="pill warn">M</span> ':''}${isDone(it)?'<span class="cgpk">&#10003;</span> ':qMark(true,it.name)+' '}${L.join(' &middot; ')||'Nothing picked yet'}`}
+/* How this section's template wants its items and location tags to start */
+function foldStart(i,s,T){if(S.foldFor!==i.id){S.foldFor=i.id;for(const k of [...OPEN])if(/^(fo|fs|lo|lh)_/.test(k))OPEN.delete(k)}
+  const at=L=>(L||[]).find(x=>x.name===baseName(s)||x.name===s.name),ts=at(T&&T.sections)||at(i.library)||{};S.locDef=!!ts.locShow;
+  S.foldDef=new Set(s.items.filter(it=>{const ti=(ts.items||[]).find(x=>x.name===it.name)||(ts.items||[]).find(x=>x.name===itemBase(it));return ti&&ti.fold!=null?ti.fold:ts.fold}).map(it=>it.id))}
+const locOpen=it=>OPEN.has('lo_'+it.id)||(S.locDef&&!OPEN.has('lh_'+it.id));
+const locBtn=it=>{const o=locOpen(it),v=(it.loc||[]).join(', ');return `<button type="button" class="btn small lcbtn${o?' on':''}" id="lcb_${it.id}" data-a="loctog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} location tags for ${esc(it.name)}${v?' (picked: '+esc(v)+')':''}" title="${o?'Hide':'Show'} location tags"><span aria-hidden="true">&#128205;</span>${v?`<span class="lcv">${esc(v)}</span>`:''}</button>`};
+function locPaint(it){const el=document.getElementById('lc_'+it.id),b=document.getElementById('lcb_'+it.id);if(el){el.innerHTML=locChips(it);el.hidden=!locOpen(it)}if(b)b.outerHTML=locBtn(it)}
 async function vSection(){
   const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
   const inote=((T0&&(T0.sections||[]).find(x=>x.name===baseName(s)||x.name===s.name))||{}).inote||'';
+  foldStart(i,s,T0);
   const parts=[],HD=await designOf(i),hpIn=hpItemSet(s,HD),hpO=hpOpen(s,HD);
   for(const it of s.items){
     const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph${hpIn.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button>${hpIn.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back under the item">&#10003; In header</button>`:hpBtns(pid,hpO)}<span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button><button class="mv" data-a="mvphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Move photo to another item">Move</button></div>`)}
     const cg=cgOn(it),cgBlocks=cg?cgParts(it):null;
-    parts.push(`<div class="card item r-${kindOf(it)}" id="it_${it.id}" style="--ic:${itCol(S.sec,s.items.indexOf(it))}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
-     <div class="row"><h3 class="grow">${esc(it.name)}${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div>
+    parts.push(`<div class="card item r-${kindOf(it)}${itShut(it)?' fold':''}" id="it_${it.id}" style="--ic:${itCol(S.sec,s.items.indexOf(it))}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
+     <div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="ifold" data-item="${it.id}" aria-expanded="${!itShut(it)}" title="Tap to minimize or open">${esc(it.name)}</button>${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}</h3><button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></div><div class="isum" data-a="ifold" data-item="${it.id}">${itSum(it)}</div>
      ${rwBox(it,0,`<div class="qchips" id="mt_${it.id}">${matChips(it)}</div>${cg?cgBlocks.m:''}`,matsOf(it).length||matName(it)||(cg&&cgBlocks.m))}
      ${cg?cgBlocks.rows:mrowsOf(it).some(r=>(r.opts||[]).length)?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}${plateLinesHTML(it)}
-     <div class="qchips" id="lc_${it.id}">${locChips(it)}</div>
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
      ${cg?cgBlocks.gen:cmtOneHTML(it)}
@@ -770,7 +794,8 @@ async function vSection(){
        ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
        <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
-     <div class="row xtrow">${xtOpen(it)?`<button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>`:await xtLine(it)}<span class="grow"></span>${xtBtn(it)}</div>
+     <div class="qchips" id="lc_${it.id}"${locOpen(it)?'':' hidden'}>${locChips(it)}</div>
+     <div class="row xtrow">${xtOpen(it)?`<button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>`:await xtLine(it)}<span class="grow"></span><span class="xtpair">${locBtn(it)}${xtBtn(it)}</span></div>
      ${xtOpen(it)?`<div class="xtbox">
      <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
      ${SRec?`<div class="row">${micBtn('nt_'+it.id,'Talk notes')}</div>`:''}
@@ -785,7 +810,7 @@ async function vSection(){
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',hoOut(i)?'':`<button class="iconbtn" data-a="secmenu" aria-label="Section options and More">&#8942;</button>`)+
   `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${esc(x.name)}<span class="muted" style="display:block">${q.done}/${q.total} done${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span></span></button>`}).join('')}</aside>
-  <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
+  <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><div class="row foldrow"><button class="btn grow" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.length>1?`<button class="btn" data-a="ifoldall">${foldAllTxt()}</button>`:''}</div>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
   ${await secPhCard(s)}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main></div>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button>${S.sec>=i.sections.length-1?'<button class="btn primary" data-a="secdone">Done &#10003;</button>':'<button class="btn primary" data-a="next">Next &#8594;</button>'}</nav>`;

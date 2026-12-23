@@ -75,6 +75,7 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
       if(at>=0)S.sec=at;else if(same>=0)S.sec=same;else{S.sec=0;back();return}}
     if(S.view==='proof')S.pfY=scrollY;await rerender();if(S.view==='proof')await S.pfP;if(!own[1])return;
     const el=S.view==='sec'?document.getElementById('it_'+own[1]):S.view==='proof'?document.querySelector(`#pfsheet [data-k="${CSS.escape(own[1])}"],#pfsheet [data-k^="${CSS.escape(own[1])}:"]`):null;if(!el)return;
+    if(S.view==='sec')itFold(findItem(own[1]),false);
     const r=el.getBoundingClientRect();if(r.bottom<110||r.top>innerHeight-60)scrollBy(0,r.top-Math.min(150,innerHeight/4));
     if(S.view==='sec'){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1300)}},
   on(){return this.VIEWS.includes(S.view)&&!!S.insp&&!hoOut(S.insp)},

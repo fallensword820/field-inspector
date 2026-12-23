@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 12:17 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 12:30 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -321,7 +321,8 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .btn.xtbtn{min-width:56px;min-height:44px;font-size:20px;line-height:1;border-color:var(--accent);color:var(--accent)}.btn.xtbtn.on{background:var(--accent);color:var(--accent-ink)}
 .xtrow{gap:8px;flex-wrap:nowrap}.xtrow .xtline{flex:1 1 0;width:auto;min-width:0}.xtrow .xtline+.grow{display:none}.xtrow .xtbtn{flex:none}
-.btn.lcbtn{flex:0 1 auto;min-width:48px;max-width:60%;min-height:44px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:5px;overflow:hidden}.btn.lcbtn.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}.lcv{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn.lcbtn{flex:0 1 auto;min-width:48px;min-height:44px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:5px;overflow:hidden}.btn.lcbtn.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}.lcv{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xtpair{display:flex;gap:8px;flex:0 1 auto;min-width:0;max-width:max(60%,114px);margin-left:auto}.xtrow:has(>[data-a="addcmt"]){flex-wrap:wrap}.xtrow:has(>[data-a="addcmt"])>.grow{display:none}/* the pin always stays right beside ++ */
 .qchips[hidden]{display:none}
 .ihead{font:inherit;color:inherit;background:none;border:0;padding:8px 0;margin:-8px 0;min-height:44px;text-align:left;cursor:pointer}.ihead::before{content:'\25BE';display:inline-block;width:1.1em;opacity:.65}.fold .ihead::before{content:'\25B8'}
 .isum{display:none;cursor:pointer;font-size:14px;color:var(--ink-2);padding-left:18px;margin-top:-4px;overflow-wrap:anywhere}
@@ -2248,7 +2249,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.926 test","t":1798046257487};
+const APP_BUILD={"v":"1.932 test","t":1798047009955};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2877,7 +2878,7 @@ async function vSection(){
        <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
      <div class="qchips" id="lc_${it.id}"${locOpen(it)?'':' hidden'}>${locChips(it)}</div>
-     <div class="row xtrow">${xtOpen(it)?`<button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>`:await xtLine(it)}<span class="grow"></span>${locBtn(it)}${xtBtn(it)}</div>
+     <div class="row xtrow">${xtOpen(it)?`<button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>`:await xtLine(it)}<span class="grow"></span><span class="xtpair">${locBtn(it)}${xtBtn(it)}</span></div>
      ${xtOpen(it)?`<div class="xtbox">
      <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
      ${SRec?`<div class="row">${micBtn('nt_'+it.id,'Talk notes')}</div>`:''}
@@ -5705,7 +5706,7 @@ async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell
 async function exportRcptWord(j,bid){try{await loadDocx()}catch(e){toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer}=window.docx;
   const doc=new Document({creator:REP.company||'Field Inspector',title:(billIsReceipt(j,bid)?'Receipt ':'Invoice ')+billNo(j,bid),styles:{default:{document:{run:{font:'Calibri',size:22,color:'1B2530'}}}},
-    sections:[{properties:{page:{margin:{top:1080,bottom:1080,left:1080,right:1080}}},children:await rcptDocx(j,bid)}]});
+    sections:[{properties:{page:{size:LETTER,margin:{top:1080,bottom:1080,left:1080,right:1080}}},children:await rcptDocx(j,bid)}]});
   await saveBlob(billFile(j,bid)+'.docx',await Packer.toBlob(doc),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
 /* Which receipts go in this inspection's report, and where (Report design & layout) */
 async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobId)return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
@@ -8936,6 +8937,8 @@ const WP={o:null,n:0,total:1,
   set(pct,lbl){if(!this.o)return;pct=Math.max(0,Math.min(100,Math.round(pct)));this.o.querySelector('[data-pct]').textContent=pct+'%';this.o.querySelector('[data-bar]').style.width=pct+'%';if(lbl)this.o.querySelector('[data-lbl]').textContent=lbl},
   step(lbl){this.n++;this.set(this.n/this.total*92,lbl)},
   close(){if(this.o){this.o.remove();this.o=null}}};
+/* US Letter for every Word file, like the PDF (Jacob 2026-12-23; docx uses A4 unless told). With 0.75" margins the text is 7" (672 px) wide. */
+const LETTER={width:12240,height:15840};
 async function exportWord(insp){
   try{await loadDocx()}catch(e){WP.close();toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType,Header,Footer,PageNumber,VerticalAlign}=window.docx;
@@ -8954,10 +8957,9 @@ async function exportWord(insp){
       /* Keep about twice the printed size: sharp on paper, much smaller file */
       const tw=Math.min(bm.width,w*2);if(tw<bm.width*0.9){const c=document.createElement('canvas');c.width=tw;c.height=Math.round(bm.height*tw/bm.width);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);out=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',0.75))}}catch(e){}
     return new ImageRun({type:'jpg',data:await out.arrayBuffer(),transformation:{width:w,height:h}})};
-  /* The Word page is A4 (docx default) with 0.75" margins, so its text is 649 px (6.76") wide */
   /* Full-width header photo: page width, trimmed top and bottom to the height set in Edit template (same as wideHPHTML) */
-  const fitWide=async(blob,o)=>{const PW=649,h=parseFloat(o.h)||0;if(!h)return fit(blob,PW,HPWMAX*96);
-    let src=blob;try{const bm=await createImageBitmap(blob),ch=Math.round(bm.width*h*96/PW);if(ch<bm.height){const c=document.createElement('canvas');c.width=bm.width;c.height=ch;
+  const fitWide=async(blob,o)=>{const PW=PAGEIN*96,h=parseFloat(o.h)||0;if(!h)return fit(blob,PW,HPWMAX*96);
+    let src=blob;try{const bm=await createImageBitmap(blob),ch=Math.round(bm.width*h/PAGEIN);if(ch<bm.height){const c=document.createElement('canvas');c.width=bm.width;c.height=ch;
       c.getContext('2d').drawImage(bm,0,-Math.round((bm.height-ch)*(HPY[o.y||'']??.5)));src=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9))}}catch(e){}
     return fit(src,PW,HPWMAX*96)};
   const band=(text,o={},h=D.secHead||H0)=>{const bg=barOf(h,D);
@@ -9055,7 +9057,7 @@ async function exportWord(insp){
   {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:body.length>0}));
     for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
       for(const f of d.files||[]){const im=docImgs(f);if(!im.length){body.push(P('Attached separately: '+(f.name||'file'),{run:{italics:true,color:MUTED}}));continue}
-        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,820)]}))}}}}}
+        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,750)]}))}}}}}
   };
   const agreeBlock=async()=>{
   {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:body.length>0}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
@@ -9076,7 +9078,7 @@ async function exportWord(insp){
     let half=[];const flush=()=>{if(!half.length)return;const c=[];for(const [k,v] of half)c.push(L(k,22),V(v,28));if(half.length<2)c.push(L('',22),V('',28));rows.push(new TableRow({cantSplit:true,children:c}));half=[]};
     for(const r of det){if(r[2]){flush();rows.push(new TableRow({cantSplit:true,children:[L(r[0],22),V(r[1],78,3)]}))}else{half.push(r);if(half.length===2)flush()}}flush();
     if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},rows}));
-    for(const pid of C.pages){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({pageBreakBefore:true,alignment:AlignmentType.CENTER,children:[await fit(ph.blob,672,880)]}))}};
+    for(const pid of C.pages){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({pageBreakBefore:true,alignment:AlignmentType.CENTER,children:[await fit(ph.blob,672,850)]}))}};
   /* ---- Report order (Report design > Order of the report): blocks before the first section, or after a section ---- */
   const runB=async k=>{if(k==='radon')await radonBlock();else if(k==='overview')await ovBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
   const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
@@ -9155,7 +9157,7 @@ async function exportWord(insp){
       children:o[k].split('\n').map(l=>new Paragraph({alignment:AL3[k],children:[new TextRun({children:hfRuns(l),size:hsz,color:MUTED})]}))}))})]}),new Paragraph({spacing:{after:0},children:[new TextRun({text:'',size:2})]})]};
   const header=new Header({children:hfBlock(HF.head,true)});
   const footer=new Footer({children:hfBlock(HF.foot,false)});
-  const page={margin:{top:1080,bottom:1080,left:1080,right:1080}};
+  const page={size:LETTER,margin:{top:1080,bottom:1080,left:1080,right:1080}};
   const doc=new Document({creator:inspectorName||'Field Inspector',title:'Home Inspection Report',
     styles:{default:{document:{run:{font:'Calibri',size:Z(22),color:INK}}}},
     sections:[...(D.coverOn?[{properties:{page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});

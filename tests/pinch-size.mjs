@@ -33,7 +33,7 @@ for(const [name,vp,mobile] of [['phone',{width:412,height:860},true],['tablet',{
   // the first start still opens the Schedule by itself: wait for it
   await p.waitForSelector('#calbody');await wait(800);await go('sec');await wait(300);await p.evaluate(()=>scrollTo(0,600));await wait(100);await shot('1-before');
   const mid=()=>p.evaluate(()=>{const e=window.__mk;const r=e.getBoundingClientRect();return r.top+r.height/2});
-  await p.evaluate(x=>{window.__mk=document.elementFromPoint(x,430)},vp.width/2);
+  await p.evaluate(x=>{/* a button or line of text, not the gap between them: there the whole item card would be measured */for(let y=430;y<600;y+=6){window.__mk=document.elementFromPoint(x,y);if(window.__mk.getBoundingClientRect().height<150)break}},vp.width/2);
   const at=await p.evaluate(()=>{const r=window.__mk.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}),y0=await mid();
   await pinch(150,250,{...at,hold:async()=>{await wait(50);ok(await p.locator('#pinchtip').innerText()==='Size '+(await size())[0]+'%',name+': the new size shows while pinching');await shot('2-pinching')}});
   let q=await size();ok(q[0]>100&&is(q,q[0]),name+': spreading two fingers makes it bigger ('+q+')');

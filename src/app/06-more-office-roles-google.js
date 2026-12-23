@@ -874,10 +874,10 @@ const CAL={
 
 /* ---------- Google Maps: driving miles from the office ---------- */
 async function driveMiles(dest){
-  if(!(OFF.mapsKey||'').trim())throw new Error('Add the Google Maps key in Office settings first, or type the miles.');
+  if(!(OFF.mapsKey||'').trim())throw new Error('Add the Google Maps key in More > Booking and prices first, or type the miles.');
   if(!OFF.address)throw new Error('Add the office address in Office settings first.');
   return route(OFF.address,dest)}
-async function route(from,dest){const key=(OFF.mapsKey||'').trim();if(!key)throw new Error('Add the Google Maps key in Office settings first.');
+async function route(from,dest){const key=(OFF.mapsKey||'').trim();if(!key)throw new Error('Add the Google Maps key in More > Booking and prices first.');
   if(!navigator.onLine)throw new Error('No signal. Type the miles for now.');
   const r=await fetchT('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'routes.distanceMeters,routes.duration'},
     body:JSON.stringify({origin:{address:from},destination:{address:dest},travelMode:'DRIVE',units:'IMPERIAL'})});
@@ -905,7 +905,7 @@ function tightGaps(j,all){const out=[];
 const visitName=j=>isWork(j)?workName(j):isPick(j)?'the radon pickup at '+(j.address||'(no address)'):(j.address||'(no address)');
 function gapText(g){const buf=bufMin();
   return `${g.who.map(y=>(inspById(y)||{}).name||'Inspector').join(' & ')}: ${g.gap>0?'only '+durText(g.gap):'no time'} between ${visitName(g.from)} (ends ${endT(g.from)}) and ${visitName(g.to)} (starts ${t12(g.to.start)}). `+
-    (g.drive!=null?`The drive is about ${durText(g.drive)}${buf?`, plus your ${buf} min buffer`:''}.`:`Your buffer is ${buf} min${(OFF.mapsKey||'').trim()?'':'. Add a Google Maps key in Office settings to count the drive too'}.`)}
+    (g.drive!=null?`The drive is about ${durText(g.drive)}${buf?`, plus your ${buf} min buffer`:''}.`:`Your buffer is ${buf} min${(OFF.mapsKey||'').trim()?'':'. Add a Google Maps key in More > Booking and prices to count the drive too'}.`)}
 /* Every tight spot on a set of days, one per pair of visits */
 function dayTight(list){const out=[],seen=new Set();for(const j of list)for(const g of tightGaps(j,list)){const k=g.from.id+'>'+g.to.id;if(!seen.has(k)){seen.add(k);out.push(g)}}return out}
 
