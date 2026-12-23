@@ -855,7 +855,7 @@ async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell
 async function exportRcptWord(j,bid){try{await loadDocx()}catch(e){toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer}=window.docx;
   const doc=new Document({creator:REP.company||'Field Inspector',title:(billIsReceipt(j,bid)?'Receipt ':'Invoice ')+billNo(j,bid),styles:{default:{document:{run:{font:'Calibri',size:22,color:'1B2530'}}}},
-    sections:[{properties:{page:{margin:{top:1080,bottom:1080,left:1080,right:1080}}},children:await rcptDocx(j,bid)}]});
+    sections:[{properties:{page:{size:LETTER,margin:{top:1080,bottom:1080,left:1080,right:1080}}},children:await rcptDocx(j,bid)}]});
   await saveBlob(billFile(j,bid)+'.docx',await Packer.toBlob(doc),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
 /* Which receipts go in this inspection's report, and where (Report design & layout) */
 async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobId)return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;

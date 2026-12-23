@@ -11,6 +11,8 @@ const WP={o:null,n:0,total:1,
   set(pct,lbl){if(!this.o)return;pct=Math.max(0,Math.min(100,Math.round(pct)));this.o.querySelector('[data-pct]').textContent=pct+'%';this.o.querySelector('[data-bar]').style.width=pct+'%';if(lbl)this.o.querySelector('[data-lbl]').textContent=lbl},
   step(lbl){this.n++;this.set(this.n/this.total*92,lbl)},
   close(){if(this.o){this.o.remove();this.o=null}}};
+/* US Letter for every Word file, like the PDF (Jacob 2026-12-23; docx uses A4 unless told). With 0.75" margins the text is 7" (672 px) wide. */
+const LETTER={width:12240,height:15840};
 async function exportWord(insp){
   try{await loadDocx()}catch(e){WP.close();toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType,Header,Footer,PageNumber,VerticalAlign}=window.docx;
@@ -29,10 +31,9 @@ async function exportWord(insp){
       /* Keep about twice the printed size: sharp on paper, much smaller file */
       const tw=Math.min(bm.width,w*2);if(tw<bm.width*0.9){const c=document.createElement('canvas');c.width=tw;c.height=Math.round(bm.height*tw/bm.width);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);out=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',0.75))}}catch(e){}
     return new ImageRun({type:'jpg',data:await out.arrayBuffer(),transformation:{width:w,height:h}})};
-  /* The Word page is A4 (docx default) with 0.75" margins, so its text is 649 px (6.76") wide */
   /* Full-width header photo: page width, trimmed top and bottom to the height set in Edit template (same as wideHPHTML) */
-  const fitWide=async(blob,o)=>{const PW=649,h=parseFloat(o.h)||0;if(!h)return fit(blob,PW,HPWMAX*96);
-    let src=blob;try{const bm=await createImageBitmap(blob),ch=Math.round(bm.width*h*96/PW);if(ch<bm.height){const c=document.createElement('canvas');c.width=bm.width;c.height=ch;
+  const fitWide=async(blob,o)=>{const PW=PAGEIN*96,h=parseFloat(o.h)||0;if(!h)return fit(blob,PW,HPWMAX*96);
+    let src=blob;try{const bm=await createImageBitmap(blob),ch=Math.round(bm.width*h/PAGEIN);if(ch<bm.height){const c=document.createElement('canvas');c.width=bm.width;c.height=ch;
       c.getContext('2d').drawImage(bm,0,-Math.round((bm.height-ch)*(HPY[o.y||'']??.5)));src=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9))}}catch(e){}
     return fit(src,PW,HPWMAX*96)};
   const band=(text,o={},h=D.secHead||H0)=>{const bg=barOf(h,D);
@@ -130,7 +131,7 @@ async function exportWord(insp){
   {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:body.length>0}));
     for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
       for(const f of d.files||[]){const im=docImgs(f);if(!im.length){body.push(P('Attached separately: '+(f.name||'file'),{run:{italics:true,color:MUTED}}));continue}
-        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,820)]}))}}}}}
+        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,750)]}))}}}}}
   };
   const agreeBlock=async()=>{
   {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:body.length>0}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
@@ -151,7 +152,7 @@ async function exportWord(insp){
     let half=[];const flush=()=>{if(!half.length)return;const c=[];for(const [k,v] of half)c.push(L(k,22),V(v,28));if(half.length<2)c.push(L('',22),V('',28));rows.push(new TableRow({cantSplit:true,children:c}));half=[]};
     for(const r of det){if(r[2]){flush();rows.push(new TableRow({cantSplit:true,children:[L(r[0],22),V(r[1],78,3)]}))}else{half.push(r);if(half.length===2)flush()}}flush();
     if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},rows}));
-    for(const pid of C.pages){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({pageBreakBefore:true,alignment:AlignmentType.CENTER,children:[await fit(ph.blob,672,880)]}))}};
+    for(const pid of C.pages){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({pageBreakBefore:true,alignment:AlignmentType.CENTER,children:[await fit(ph.blob,672,850)]}))}};
   /* ---- Report order (Report design > Order of the report): blocks before the first section, or after a section ---- */
   const runB=async k=>{if(k==='radon')await radonBlock();else if(k==='overview')await ovBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
   const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
@@ -230,7 +231,7 @@ async function exportWord(insp){
       children:o[k].split('\n').map(l=>new Paragraph({alignment:AL3[k],children:[new TextRun({children:hfRuns(l),size:hsz,color:MUTED})]}))}))})]}),new Paragraph({spacing:{after:0},children:[new TextRun({text:'',size:2})]})]};
   const header=new Header({children:hfBlock(HF.head,true)});
   const footer=new Footer({children:hfBlock(HF.foot,false)});
-  const page={margin:{top:1080,bottom:1080,left:1080,right:1080}};
+  const page={size:LETTER,margin:{top:1080,bottom:1080,left:1080,right:1080}};
   const doc=new Document({creator:inspectorName||'Field Inspector',title:'Home Inspection Report',
     styles:{default:{document:{run:{font:'Calibri',size:Z(22),color:INK}}}},
     sections:[...(D.coverOn?[{properties:{page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});

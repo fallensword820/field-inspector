@@ -43,7 +43,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   let r=await R();ok(Math.abs(r.w-1)<.01&&Math.abs(r.r-.6)<.02,name+': whole photo fills the width and keeps its shape');
   await shot('2-whole',box);
   await tap('hpH','2.5');r=await R();ok(Math.abs(r.w-1)<.01&&Math.abs(r.r-2.5/7)<.02,name+': 2.5" height keeps the full width');
-  await tap('hpY','bottom');await shot('3-height',box);
+  await tap('hpH','1');await tap('hpY','bottom');await shot('3-one-inch',box);await tap('hpH','2.5');await shot('3-height',box);
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+': nothing runs off the side');
   ok(await T(`(()=>{const x=S.tpl.sections[__si];return x.hpL==='ref-yard'&&x.hphoto==='ref-logo'})()`),name+': no photo is lost');
   await p.locator('[data-a="tplsave"],[data-a="tsave"]').first().click();await p.waitForTimeout(700);
@@ -55,7 +55,13 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   const word=async()=>T(`(async()=>{const i=await DB.get('inspections','demo-insp-2');let bl;const was=saveBlob;saveBlob=async(n,b)=>{bl=b};try{await exportWord(i)}finally{saveBlob=was}const a=new Uint8Array(await bl.arrayBuffer());let s='';for(let k=0;k<a.length;k+=8192)s+=String.fromCharCode(...a.subarray(k,k+8192));return btoa(s)})()`);
   fs.mkdirSync('/tmp/hw',{recursive:true});fs.writeFileSync(`/tmp/hw/${name}.docx`,Buffer.from(await word(),'base64'));
   const {execFileSync}=await import('node:child_process');const xml=execFileSync('unzip',['-p',`/tmp/hw/${name}.docx`,'word/document.xml'],{maxBuffer:1e9}).toString();
-  ok(xml.includes(`cx="${649*9525}" cy="${240*9525}"`),name+': Word has it as wide as its page and 2.5" tall');
+  ok(xml.includes(`cx="${672*9525}" cy="${240*9525}"`),name+': Word has it 7" wide and 2.5" tall');
+  ok(/w:pgSz w:w="12240" w:h="15840"/.test(xml)&&!xml.includes('w:w="11906"'),name+': Word pages are US Letter, like the PDF');
+  /* The shortest height, 1", in the report page and Word */
+  await T(`(async()=>{const t=await DB.get('templates',__tid);t.sections[__si].hpH='1';await DB.put('templates',t)})()`);r=await rep();
+  ok(r.w===672&&Math.abs(r.h-96)<=1,`${name}: a 1" tall photo still prints 7" wide (${r.w} x ${r.h})`);
+  fs.writeFileSync(`/tmp/hw/${name}-1in.docx`,Buffer.from(await word(),'base64'));
+  ok(execFileSync('unzip',['-p',`/tmp/hw/${name}-1in.docx`,'word/document.xml'],{maxBuffer:1e9}).toString().includes(`cx="${672*9525}" cy="${96*9525}"`),name+': Word has it 7" wide and 1" tall');
   /* An open full-width spot takes a photo from the inspection; a photo set for another spot still prints */
   await T(`(async()=>{const t=await DB.get('templates',__tid),x=t.sections[__si];delete x.hpL;await DB.put('templates',t);const i=await DB.get('inspections','demo-insp-2');i.sections[0].photos=['own1'];delete i.sections[0].hpL;await DB.put('inspections',i);
     S.tpl=null;S.insp=i;S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.sec=0;OPEN.add('sp_'+i.sections[0].id);S.view='sec';await render()})()`);
@@ -66,8 +72,8 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   const n0=r.n;
   await T(`(async()=>{const i=S.insp;await DB.put('photos',{...(await DB.get('photos','own1')),id:'own2'});i.sections[0].hpR='own2';await saveInsp()})()`);r=await rep();ok(r.n===n0+1,name+': a photo of this inspection in the right spot is not lost');
   await T(`(async()=>{const i=S.insp,s=i.sections[0];delete s.hpR;delete s.hpL;s.photos=[];await saveInsp();const t=await DB.get('templates',__tid),x=t.sections[__si];x.hpL='ref-yard';await DB.put('templates',t)})()`);
-  if(SHOTS&&name==='pc'){fs.copyFileSync(`/tmp/hw/${name}.docx`,`${SHOTS}/report.docx`);await T(`window.print=()=>{};localSet('colorhint','1');0`);
-    for(const [nm,set] of [['before','delete x.hpW'],['after',"x.hpW='hpL';x.hpH='2.5';x.hpY='bottom'"],['whole',"x.hpW='hpL';delete x.hpH"]]){
+  if(SHOTS&&name==='pc'){fs.copyFileSync(`/tmp/hw/${name}-1in.docx`,`${SHOTS}/report.docx`);await T(`window.print=()=>{};localSet('colorhint','1');0`);
+    for(const [nm,set] of [['before','delete x.hpW'],['after',"x.hpW='hpL';x.hpH='1';x.hpY='bottom'"],['whole',"x.hpW='hpL';delete x.hpH"]]){
       await T(`(async()=>{const t=await DB.get('templates',__tid),x=t.sections[__si];${set};await DB.put('templates',t);await printDoc(await pdfHTML(await DB.get('inspections','demo-insp-2')))})()`);
       await p.waitForTimeout(500);await p.pdf({path:`${SHOTS}/report-${nm}.pdf`,preferCSSPageSize:true,printBackground:true});await p.evaluate(()=>dispatchEvent(new Event('afterprint')))}}
   await ctx.close();
