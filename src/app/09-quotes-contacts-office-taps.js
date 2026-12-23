@@ -419,12 +419,14 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-gdisc':if(await ask('Disconnect this device from the company Google account? Jobs stay on this device but stop syncing and stop going to Google Calendar.','Disconnect')){OG.off();await rerender()}break;
   case 'o-mode':{const t=today(),e=parseYmd(C.day);e.setDate(e.getDate()+calSpan(C)-1);if(C.mode!=='month'&&t>=C.day&&t<=ymd(e))C.day=t;C.mode=b.dataset.v;weekSnap(C);render();break}
   case 'o-today':{if(b.dataset.v)C.mode=b.dataset.v;C.day=today();weekSnap(C);await render();
-    const el=C.mode==='month'?document.getElementById('daylist'):document.querySelector('.tg');
-    if(el){const top=el.getBoundingClientRect().top+scrollY-(document.querySelector('header.top')||{offsetHeight:60}).offsetHeight-10;scrollTo({top:Math.max(0,top),behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}
+    const el=C.mode==='month'?document.getElementById('daylist'):document.querySelector('.tg'),see=document.querySelector('#caltight .banner')||el;
+    if(el){const top=see.getBoundingClientRect().top+scrollY-(document.querySelector('header.top')||{offsetHeight:60}).offsetHeight-10;scrollTo({top:Math.max(0,top),behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}
     toast('Today: '+longDay(today()));break}
   case 'o-nav':await calGo(+b.dataset.v,!!b.dataset.big);break;
-  case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='day'}await rerender();break;
+  case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='day';await rerender()}else await calHold();break;
   case 'o-ifilt':{C.who=C.who===b.dataset.id?'':b.dataset.id;await rerender();break}
+  case 'o-tightx':await TIGHT.dismiss(b.dataset.k,b.dataset.d);break;
+  case 'o-tightall':{const k=C.mode+C.day;TIGHT.all=TIGHT.all===k?'':k;await rerender();break}
   case 'o-slot':if(e.target===b)slotBook(b,e);break;
   case 'o-slotk':await slotKind(b.dataset.v);break;
   case 'o-newjob':S.accNote=false;S.job=newJob(C.day&&C.day>=today()?C.day:today());if(b.dataset.visit){S.job.visit=true;S.job.services=[];S.job.dur=60}S.jobNew=true;S.jobDirty=false;go('job');break;
@@ -660,7 +662,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.lgn!==undefined&&S.lib){S.lib.groups[+d.lgn].name=t.value;libSaveSoon();return}
   if(d.lc!==undefined&&S.lib){const [gi,ci]=d.lc.split(':').map(Number);S.lib.groups[gi].comments[ci].t=t.value;libSaveSoon();return}
   if(d.lgq!==undefined){S.chlog.q=t.value;clearTimeout(S.lgT);S.lgT=setTimeout(()=>swapParts(['lgres']),200);return}
-  if(d.calq!==undefined){calInit().q=t.value;clearTimeout(S.calT);S.calT=setTimeout(async()=>{await swapParts(['calres']);const cb=document.getElementById('calbody'),ch=document.getElementById('calhead');if(cb)cb.hidden=!!t.value.trim();if(ch)ch.hidden=!!t.value.trim()},200);return}
+  if(d.calq!==undefined){calInit().q=t.value;clearTimeout(S.calT);S.calT=setTimeout(async()=>{await swapParts(['calres']);const cb=document.getElementById('calbody'),ch=document.getElementById('calhead'),ct=document.getElementById('caltight');if(ct)ct.hidden=!!t.value.trim();if(cb)cb.hidden=!!t.value.trim();if(ch)ch.hidden=!!t.value.trim()},200);return}
   if(d.rptq!==undefined){S.rptQ=t.value;clearTimeout(rptT);rptT=setTimeout(rptSearch,450);return}
   if(d.homeq!==undefined){S.homeQ=t.value;clearTimeout(S.homeT);S.homeT=setTimeout(async()=>{await swapParts(['homeres']);const hb=document.getElementById('homebody');if(hb)hb.hidden=!!t.value.trim()},200);return}
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}

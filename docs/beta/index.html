@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 11:10 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 12:05 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -254,6 +254,7 @@ button.stbox{border-color:var(--accent);cursor:pointer;width:44px;height:44px;mi
 .rtstop{display:flex;gap:8px;align-items:flex-start}.rtn{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;margin-top:12px}
 .rtleg{font-size:12.5px;color:var(--ink-2);padding:2px 0 2px 34px}
 .ph button.hpb{left:4px;right:auto;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}.ph .hpbs{position:absolute;right:4px;bottom:32px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}.ph .hpbs button.hpb{position:relative;height:30px;min-width:76px;font-size:12px;background:#1f5fa8}.ph button.hpb.on{background:#1d7a3a}.ph.inhp{outline:3px solid #1d7a3a;outline-offset:-3px}
+.hpwbox{display:flex;flex-direction:column;gap:6px;margin:6px 0;max-width:680px}.hprow.wide{grid-template-columns:minmax(0,1fr)}.hprow.wide .hpimg{aspect-ratio:auto;max-height:260px}.hprow.wide .hpimg.empty{min-height:72px}
 .hprow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}.hps{display:flex;flex-direction:column;gap:4px;min-width:0}
 .hpimg{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--na-bg);border:1px solid var(--line)}.hpimg img{width:100%;height:100%;object-fit:cover;display:block}.hpimg.fixed img{object-fit:contain;background:#fff}
 .hpimg .mini{position:absolute;top:4px;right:4px;width:30px;height:30px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:50%;font-size:17px}
@@ -533,6 +534,9 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .evb{font-size:10.5px;line-height:1.3;border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .evb.cx{text-decoration:line-through}.evb.hold,.tg .tev.hold{background:var(--surface)!important;color:var(--ink)!important;border:2px dashed var(--ic);text-shadow:none}.evb.hold{padding:0 2px}.evb.work,.tg .tev.work{background:linear-gradient(to right,color-mix(in srgb,var(--ic) 14%,var(--surface)) 50%,color-mix(in srgb,var(--ic2,var(--ic)) 14%,var(--surface)) 50%)!important;color:var(--ink)!important;border:1px solid var(--ic);border-left:4px solid var(--ic);text-shadow:none}.evb.work.two,.tg .tev.work.two{border-right:4px solid var(--ic2)}.jobli.hold{border-style:dashed}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
 .banner.tight{background:var(--warn-bg);color:var(--ink)}
+.caltight{display:grid;gap:6px}.caltight[hidden],.caltight:empty{display:none}.caltight .banner{display:flex;align-items:center;gap:10px}.caltight .grow{min-width:0;overflow-wrap:anywhere}
+.btn.small.tightx{flex:none;min-height:44px}#calres:empty{display:none}
+@media (max-width:640px){.caltight .banner{flex-direction:column;align-items:stretch;gap:4px}.tightx{align-self:flex-end}}
 .jobli.cx{background:color-mix(in srgb,#a7b0ba 28%,var(--surface))}.jobli.cx .t{text-decoration:line-through}
 .wday{display:flex;flex-direction:column;gap:6px}.wdh{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;padding:6px 2px 0}.wday.today .wdh{color:var(--accent)}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.6)}.ichip{display:inline-flex;align-items:center;gap:6px}.ichip.faded{opacity:.45}.wkwho .ichip{font-weight:500}.wkwho .ichip.on{font-weight:800}.wkwho .ichip.faded{opacity:.5}.ichip .lastn{margin-left:-6px}
@@ -2121,13 +2125,15 @@ const calStrip=()=>document.querySelector('#calbody .tgstrip');
 const stripTo=(st,px,ms)=>{st.style.transition=ms?`transform ${ms}ms cubic-bezier(.25,.8,.3,1)`:'none';st.style.transform=`translateX(calc(-33.3333% + ${px}px))`};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const calMotion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
-async function calLand(dir,big){calNav(dir,big);await rerender()}
+/* Warnings above the calendar come and go with the days: scroll by the difference, so the arrows and the calendar stay under the finger */
+async function calHold(){const y=()=>{const e=document.getElementById('calbody');return e?e.getBoundingClientRect().top:null},a=y();await rerender();const b=y();if(a!=null&&b!=null&&Math.abs(b-a)>1)scrollBy(0,b-a)}
+async function calLand(dir,big){calNav(dir,big);await calHold()}
 async function calGo(dir,big){const C=S.cal;if(!C||calBusy)return;calBusy=true;try{
   const st=calStrip();
   if(st&&calMotion()){const vw=st.parentNode.offsetWidth,step=big?vw:vw/calSpan(C);stripTo(st,-dir*step,260);await wait(260);return await calLand(dir,big)}
   const el=document.getElementById('calbody'),W=(el&&el.offsetWidth)||400;
   if(el&&calMotion()){el.style.transition='transform .14s ease-in,opacity .14s';el.style.transform=`translateX(${-dir*W*.6}px)`;el.style.opacity='0';await wait(140)}
-  calNav(dir,big);await rerender();const nb=document.getElementById('calbody');
+  calNav(dir,big);await calHold();const nb=document.getElementById('calbody');
   if(nb&&el&&calMotion()){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}
  }finally{calBusy=false}}
 let SW=null,swipedAt=0;
@@ -2144,12 +2150,12 @@ async function swipeEnd(e){if(!SW||e.pointerId!==SW.id)return;const s=SW;SW=null
     const v=Date.now()-s.vt<100?s.v:0,proj=s.dx+v*220;let n=Math.round(-proj/cw);
     if(!n&&Math.abs(s.dx)>Math.min(40,cw*.3))n=s.dx<0?1:-1;n=Math.max(-span,Math.min(span,n));
     if(!n){stripTo(s.st,0,220);return}
-    calBusy=true;try{const ms=Math.max(140,Math.min(320,Math.abs(-n*cw-s.dx)*.9));stripTo(s.st,-n*cw,ms);await wait(ms);const d=parseYmd(S.cal.day);d.setDate(d.getDate()+n);S.cal.day=ymd(d);await rerender()}finally{calBusy=false}return}
+    calBusy=true;try{const ms=Math.max(140,Math.min(320,Math.abs(-n*cw-s.dx)*.9));stripTo(s.st,-n*cw,ms);await wait(ms);const d=parseYmd(S.cal.day);d.setDate(d.getDate()+n);S.cal.day=ymd(d);await calHold()}finally{calBusy=false}return}
   if(e.type==='pointercancel'||(!fast&&Math.abs(s.dx)<Math.min(70,W*.18))){if(s.st)stripTo(s.st,0,220);else{s.el.style.transition='transform .2s,opacity .2s';s.el.style.transform='';s.el.style.opacity=''}return}
   const dir=s.dx<0?1:-1;
   if(s.st){calBusy=true;try{const left=Math.abs(-dir*W-s.dx);stripTo(s.st,-dir*W,Math.max(120,Math.min(280,left*.9)));await wait(Math.max(120,Math.min(280,left*.9)));await calLand(dir,true)}finally{calBusy=false}return}
   s.el.style.transition='transform .16s ease-in,opacity .16s';s.el.style.transform=`translateX(${-dir*W}px)`;s.el.style.opacity='0';await wait(160);
-  calNav(dir,true);await render();const nb=document.getElementById('calbody');
+  calNav(dir,true);await calHold();const nb=document.getElementById('calbody');
   if(nb){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}}
 $app.addEventListener('pointerup',swipeEnd);$app.addEventListener('pointercancel',swipeEnd);
 /* A swipe that ends on a job or a day must not also open it */
@@ -2235,7 +2241,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.909 test","t":1798042206042};
+const APP_BUILD={"v":"1.920 test","t":1798045539597};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2566,7 +2572,7 @@ async function matApply(it,fn){HIST.tpl=true;it.mats=fn([...matsOf(it)]);
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
-async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&(T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[];
+async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&!!(wideOf(s,D)?HPK.some(([k,f])=>f===wideOf(s,D).f&&T[k]):T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[],W=wideOf(s,D),left=hpLeft(s,D),SP=W?HPK.filter(([,f])=>f===W.f).map(([k,f])=>[k,f,HPWIDE]):HPK;
   const slot=async([k,f,l])=>{const tp=T[k],op=O[k];
     if(op&&(k==='c'||!tp)){const it=isItemPid(s,op);return `<div class="hps"><div class="hpimg"><img alt="${l} header photo" src="${await photoURL(op)}"><button class="mini" data-a="hpdel" data-k="${f}" aria-label="Take the photo out of the ${l.toLowerCase()} spot">&times;</button></div><div class="hpl">${l}: ${it?'your photo':'this inspection'}</div></div>`}
     if(tp)return `<div class="hps"><div class="hpimg fixed"><img alt="${l} template image" src="${await photoURL(tp)}"></div><div class="hpl">${l}: always on</div></div>`;
@@ -2580,12 +2586,12 @@ async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(
    <div class="row"><button class="btn small grow" data-a="multicam" data-item="${sid}">Camera (take several)</button><label class="btn small grow" for="gal_${sid}">Gallery (pick several)</label></div>
    <input type="file" id="cam_${sid}" data-photo="${sid}" accept="image/*" capture="environment" hidden><input type="file" id="gal_${sid}" data-photo="${sid}" accept="image/*" multiple hidden>
    <div style="font-weight:700;margin-top:12px">Header spots</div>
-   <div class="hprow">${(await Promise.all(HPK.map(slot))).join('')}</div>
-   <div class="muted" style="margin-top:6px">${n?'Tap an open spot, or tap <b>Top Left</b> / <b>Top Right</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
+   <div class="hprow${W?' wide':''}">${(await Promise.all(SP.map(slot))).join('')}</div>
+   <div class="muted" style="margin-top:6px">${left.length?`${left.length===1?'A photo':left.length+' photos'} you added to the left, center or right spot will print with the section photos, because this header is one full-width photo. `:''}${n&&W?'Tap the open spot, or tap <b>Full width</b> on any photo in this section. That photo then prints across the header instead of with the other photos.':n?'Tap an open spot, or tap <b>Top Left</b> / <b>Top Right</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
    ${hasT?'<button class="linkbtn" data-a="hpoff">Hide the template images in this report</button>':off?'<button class="linkbtn" data-a="hpon">Show the template images again</button>':''}
    <input type="file" id="hpc_${s.id}" data-hphoto accept="image/*" capture="environment" hidden><input type="file" id="hpg_${s.id}" data-hphoto accept="image/*" hidden></details>`}
 /* Pick what goes in an open header spot: camera, gallery or one of this section's photos */
-async function hpPick(s,f){const D=await designOf(S.insp),l=(HPK.find(x=>x[1]===f)||[])[2]||'',used=hpItemSet(s,D);
+async function hpPick(s,f){const D=await designOf(S.insp),l=wideOf(s,D)?HPWIDE:(HPK.find(x=>x[1]===f)||[])[2]||'',used=hpItemSet(s,D);
   const ph=[];for(const p of s.photos||[])if(!used.has(p))ph.push(`<button type="button" class="hpopt" data-pid="${p}" aria-label="Use this section photo"><img alt="" src="${await photoURL(p)}"><span>Section photo</span></button>`);
   for(const it of s.items)for(const p of it.photos||[])if(!used.has(p))ph.push(`<button type="button" class="hpopt" data-pid="${p}" aria-label="Use this photo from ${esc(it.name)}"><img alt="" src="${await photoURL(p)}"><span>${esc(it.name)}</span></button>`);
   const o=document.createElement('div');o.className='overlay';
@@ -3104,7 +3110,15 @@ const HPIN=['0.75','1','1.25','1.5','1.75','2','2.5','3'];
 const HPGAP={'0':{l:'None',px:0,tw:0},S:{l:'Small',px:6,tw:60},M:{l:'Medium',px:14,tw:180},L:{l:'Large',px:26,tw:360}};
 const hpPx=D=>D.hpIn?Math.round(parseFloat(D.hpIn)*96):HPH[D.hph||'M'].h;
 const hpGapOf=D=>HPGAP[D.hpGap||'S']||HPGAP.S;
+/* One header photo across the full page width (Jacob 2026-12-23), set per section in Edit template. s.hpW = which spot's photo is used (hpL / hphoto / hpR);
+   s.hpH = its height in inches ('' = the whole photo); a shorter height trims the top and bottom, and s.hpY (top / bottom, '' = middle) picks the part kept. */
+const HPWH=['1','1.5','2','2.5','3','3.5','4','5'],HPWMAX=7.5,PAGEIN=7;
+const HPY={top:0,'':.5,bottom:1};
+/* Heights are a share of the page width (cqw), so a small preview trims the photo exactly like the printed page */
+const wideHPHTML=(u,o,gap)=>{const h=parseFloat(o.h)||0,q=x=>(x/PAGEIN*100).toFixed(2)+'cqw';
+  return `<div class="hpwide" style="container-type:inline-size;margin:0 0 ${gap}px"><img alt="" src="${u}" style="display:block;border-radius:4px;${h?`width:100%;height:auto;max-height:${q(h)};object-fit:cover;object-position:50% ${100*(HPY[o.y||'']??.5)}%`:`width:100%;height:auto;max-height:${q(HPWMAX)};object-fit:contain`}"></div>`};
 function headRowHTML(u,D){const h=hpPx(D),g=hpGapOf(D);
+  if(u.w)return wideHPHTML(u.w,u.wo||{},g.px);
   if(u.l||u.r){const im=(x,al)=>`<div style="flex:1;min-width:0;text-align:${al}">${x?`<img alt="" src="${x}" style="max-width:100%;max-height:${h}px;border-radius:4px">`:''}</div>`;
     return `<div style="display:flex;gap:8px;align-items:center;margin:0 0 ${g.px}px">${im(u.l,'left')}${im(u.c,'center')}${im(u.r,'right')}</div>`}
   if(u.c)return `<div style="text-align:center;margin:0 0 ${g.px}px"><img alt="" src="${u.c}" style="max-width:${D.hpIn?100:Math.round(HPH[D.hph||'M'].w/6.4)}%;max-height:${h}px;border-radius:4px"></div>`;
@@ -3211,7 +3225,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
   return o}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   d._phsz=insp.phsz||{};return withSecOpts(d,t)}
-const withSecOpts=(d,t)=>{d.hp={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
+const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
 /* Where a section's always-in-report comments print: top / bottom of the section, or above / below one item (refsPos 'before:Item' / 'after:Item', Jacob 2026-12-06). */
 const refsWhere=(s,D)=>{const v=(D.rp&&D.rp[baseName(s)])||D.refsPos||'';const m=/^(before|after):(.*)$/.exec(v);
@@ -3227,16 +3241,23 @@ const HPK=[['l','hpL','Left','hpl'],['c','hphoto','Center','hp'],['r','hpR','Rig
 const hpOff=s=>!!s.hpOff||s.hphoto===false;
 const tplHP=(s,D)=>{const off=hpOff(s),b=baseName(s),o={};for(const [k,,,dk] of HPK)o[k]=off?null:(D[dk]&&D[dk][b])||null;return o};
 const ownHP=s=>({l:typeof s.hpL==='string'?s.hpL:null,c:typeof s.hphoto==='string'?s.hphoto:null,r:typeof s.hpR==='string'?s.hpR:null});
-const headPids=(s,D)=>{const T=tplHP(s,D),O=ownHP(s);return {l:T.l||O.l,c:O.c||T.c,r:T.r||O.r}};
+/* Full-width header of this section: {f: spot used, h, y}, or null for the usual left / center / right */
+const wideOf=(s,D)=>(D.hpw&&D.hpw[baseName(s)])||null;
+const HPWIDE='Full-width';
+const headPids=(s,D)=>{const T=tplHP(s,D),O=ownHP(s),W=wideOf(s,D);
+  if(W){const k=HPK.find(x=>x[1]===W.f)[0];return {l:null,c:null,r:null,w:k==='c'?O.c||T.c:T[k]||O[k]}}
+  return {l:T.l||O.l,c:O.c||T.c,r:T.r||O.r}};
 /* Item photos placed in a header spot: left out of the item photos so they print once */
 const secAllPh=s=>[...(s.photos||[]),...s.items.flatMap(it=>it.photos||[])];
-const hpItemSet=(s,D)=>{const H=headPids(s,D),all=new Set(secAllPh(s));return new Set([H.l,H.c,H.r].filter(p=>p&&all.has(p)))};
-const hpStrip=(s,D)=>{const X=hpItemSet(s,D);return X.size?{...s,photos:(s.photos||[]).filter(p=>!X.has(p)),items:s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:it.photos.filter(p=>!X.has(p))}:it)}:s};
+const hpItemSet=(s,D)=>{const H=headPids(s,D),all=new Set(secAllPh(s));return new Set([H.l,H.c,H.r,H.w].filter(p=>p&&all.has(p)))};
+/* With a full-width header, this inspection's own photos in the other spots print with the section photos, so none goes missing */
+const hpLeft=(s,D)=>{const W=wideOf(s,D);return W?HPK.map(([,f])=>f).filter(f=>f!==W.f&&typeof s[f]==='string'&&!isItemPid(s,s[f])).map(f=>s[f]):[]};
+const hpStrip=(s,D)=>{const X=hpItemSet(s,D),L=hpLeft(s,D);if(L.length)s={...s,photos:[...(s.photos||[]),...L]};return X.size?{...s,photos:(s.photos||[]).filter(p=>!X.has(p)),items:s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:it.photos.filter(p=>!X.has(p))}:it)}:s};
 const isItemPid=(s,pid)=>secAllPh(s).includes(pid);
 /* Spots with no template photo and no photo of this inspection yet */
-const hpOpen=(s,D)=>{const T=tplHP(s,D),O=ownHP(s);return HPK.filter(([k])=>!T[k]&&!O[k])};
+const hpOpen=(s,D)=>{const T=tplHP(s,D),O=ownHP(s),W=wideOf(s,D);if(W)return HPK.filter(([k,f])=>f===W.f&&!T[k]&&!O[k]).map(([k,f,,d])=>[k,f,HPWIDE,d]);return HPK.filter(([k])=>!T[k]&&!O[k])};
 /* One-tap buttons on a photo for each open header spot (Jacob 2026-12-16: "Top Left" / "Top Right" above Move, no menu) */
-const hpBtns=(pid,open)=>open.length?`<span class="hpbs">${open.map(([,f,l])=>`<button type="button" class="hpb" data-a="hpto" data-k="${f}" data-pid="${pid}" aria-label="Put this photo in the top ${l.toLowerCase()} header spot">Top ${l}</button>`).join('')}</span>`:'';
+const hpBtns=(pid,open)=>open.length?`<span class="hpbs">${open.map(([,f,l])=>`<button type="button" class="hpb" data-a="hpto" data-k="${f}" data-pid="${pid}" aria-label="Put this photo in the top ${l.toLowerCase()} header spot">${l===HPWIDE?'Full width':'Top '+l}</button>`).join('')}</span>`:'';
 /* Take a photo out of every header spot (it was deleted or moved to another item) */
 const hpUnlink=pid=>{for(const s of S.insp.sections)for(const [,f] of HPK)if(s[f]===pid)delete s[f]};
 const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
@@ -3278,7 +3299,7 @@ async function sectionHTML(s0,D){const s=hpStrip(s0,D);
       aft=aft.replace('<div class="ritem">',`<div class="ritem" style="margin-top:2px;${had?LN:''}">`).replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;')}
     items+=ih+aft}
   const rtop=(await take('top')).replace('<div class="ritem">','<div class="ritem" style="margin-top:0">').replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;'),rbot=await take('bottom');
-  const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const head=headRowHTML({l:await U('l'),c:await U('c'),r:await U('r')},D);
+  const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const head=headRowHTML({l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},D);
   for(const p of s.photos||[])secG.push(await photoURL(p));
   const sg=secG.length?gridHTML(secG,D,PHOTO[D.photo].per,'rgrid rsecph',';margin-top:10px'):'';
   return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot+sg}
@@ -3339,7 +3360,7 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
    <div class="muted">Always-in-report comments &amp; photos (default; each section can change it in Edit templates)</div>${seg('refsPos',[['top','Above the comments'],['bottom','Below the comments']])}
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
-   <div class="muted">Section header photo height${D.hpIn?'':` (now ${HPH[D.hph||'M'].l.toLowerCase()}, about ${(HPH[D.hph||'M'].h/96).toFixed(1)}")`}. All header photos print this tall, side by side.</div>${seg('hpIn',HPIN.map(v=>[v,v+'"']))}
+   <div class="muted">Section header photo height${D.hpIn?'':` (now ${HPH[D.hph||'M'].l.toLowerCase()}, about ${(HPH[D.hph||'M'].h/96).toFixed(1)}")`}. All header photos print this tall, side by side. A full-width header photo has its own height, in Edit template.</div>${seg('hpIn',HPIN.map(v=>[v,v+'"']))}
    <div class="muted">Space under the header photos</div>${seg('hpGap',Object.entries(HPGAP).map(([k,v])=>[k,v.l]))}
    <div class="muted">Final walk-through note on page 2</div>${seg('walk',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}
@@ -3473,6 +3494,20 @@ function tplMerge(dst,src){let n=0;const cl=x=>JSON.parse(JSON.stringify(x));
       di.comments=di.comments||[];for(const c of (mi.comments||[]).map(cm))if(!di.comments.some(x=>cm(x).t.trim()===c.t.trim())){di.comments.push({...cl(c),uses:0});n++}
       if(mi.mats){di.mats=[...new Set([...(di.mats||MATS[di.name]||[]),...mi.mats])]}}}
   return n}
+/* Header photos of one section in Edit template: left, center, right, or one photo across the full width with its own height */
+function hpTplHTML(s,si){const W=s.hpW,inp=(k,l,has)=>`<label class="btn small" for="thp_${k}_${s.id}" style="width:100%">${has?'Change '+l:'+ '+l}</label><input type="file" id="thp_${k}_${s.id}" data-thphoto="${si}" data-k="${k}" accept="image/*" hidden>`;
+  const seg=(k,cur,opts,lbl)=>`<div class="seg" role="group" aria-label="${lbl}">${opts.map(([v,l])=>`<button type="button" class="${cur===v?'on':''}" aria-pressed="${cur===v}" data-a="thpw" data-si="${si}" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const mode=seg('hpW',W?'1':'',[['','Left, center, right'],['1','One photo, full width']],'Header photo layout');
+  const top=`<div class="muted" style="font-size:13px;margin-top:4px">Header photos (print under the section heading). Leave a spot empty and an inspection photo can fill it.</div>${mode}`;
+  if(!W)return `${top}
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0">${[['hpL','Left'],['hphoto','Center'],['hpR','Right']].map(([k,l])=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:88px">${s[k]?`<div style="position:relative"><img alt="" src="${REFURL[s[k]]||''}" style="width:72px;height:48px;object-fit:cover;border-radius:6px"><button class="mini" data-a="thpdel" data-si="${si}" data-k="${k}" aria-label="Remove ${l.toLowerCase()} header photo" style="position:absolute;top:-8px;right:-14px">&times;</button></div>`:''}${inp(k,s[k]?l.toLowerCase():l,s[k])}</div>`).join('')}</div>`;
+  const have=HPK.filter(([,f])=>s[f]),pick=have.length>1||(have.length&&!s[W]);
+  return `${top}
+    <div class="hpwbox">${pick?`<div class="muted">Which photo to use (the others are kept but don't print)</div>${seg('use',W,have.map(([,f,l])=>[f,l]),'Which photo to use')}`:''}
+     ${s[W]?`<div style="position:relative">${wideHPHTML(REFURL[s[W]]||'',{h:s.hpH,y:s.hpY},0)}<button class="mini" data-a="thpdel" data-si="${si}" data-k="${W}" aria-label="Remove full-width header photo" style="position:absolute;top:4px;right:4px">&times;</button></div>`:''}
+     ${inp(W,'full-width photo',s[W])}
+     <div class="muted">Height on the page</div>${seg('hpH',s.hpH||'',[['','Whole photo'],...HPWH.map(v=>[v,v+'"'])],'Height on the page')}
+     ${s.hpH?`<div class="muted">The photo keeps the full width, so a shorter height trims it. Part to keep:</div>${seg('hpY',s.hpY||'',[['top','Top'],['','Middle'],['bottom','Bottom']],'Part of the photo to keep')}`:''}</div>`}
 /* Live report preview for the template being edited: overview page, then each section with the first comment of each item as a sample */
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
   let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
@@ -3641,8 +3676,7 @@ function vTplEditSync(){
     ${s.items.map((it,ii)=>tiHTML(s,si,it,ii)).join('')}
     <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
     ${s.items.some(it=>(it.comments||[]).length)?`<input type="search" id="tsq_${s.id}" data-tsearch="${si}" placeholder="Search comments in ${esc(s.name)}" style="font-size:14px;padding:8px;margin-top:4px" aria-label="Search comments in this section"><div id="tsr_${si}" style="display:flex;flex-direction:column;gap:4px"></div>`:''}
-    <div class="muted" style="font-size:13px;margin-top:4px">Header photos (print under the section heading: left, center, right). Leave a spot empty and an inspection photo can fill it.</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0">${[['hpL','Left'],['hphoto','Center'],['hpR','Right']].map(([k,l])=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:88px">${s[k]?`<div style="position:relative"><img alt="" src="${REFURL[s[k]]||''}" style="width:72px;height:48px;object-fit:cover;border-radius:6px"><button class="mini" data-a="thpdel" data-si="${si}" data-k="${k}" aria-label="Remove ${l.toLowerCase()} header photo" style="position:absolute;top:-8px;right:-14px">&times;</button></div>`:''}<label class="btn small" for="thp_${k}_${s.id}" style="width:100%">${s[k]?'Change '+l.toLowerCase():'+ '+l}</label><input type="file" id="thp_${k}_${s.id}" data-thphoto="${si}" data-k="${k}" accept="image/*" hidden></div>`).join('')}</div>
+    ${hpTplHTML(s,si)}
     <div class="row" style="gap:6px;margin:2px 0 4px"><button class="stylebtn" data-a="shsedit" data-si="${si}" data-k="hs" style="${s.hs?hsCSS(s.hs,''):''}">Aa Section heading${s.hs?'':' (default)'}</button>${s.hs?`<button class="mini" data-a="shsreset" data-si="${si}" data-k="hs" aria-label="Use template heading style">&times;</button>`:''}
      <button class="stylebtn" data-a="shsedit" data-si="${si}" data-k="ihs" style="${s.ihs?hsCSS(s.ihs,''):''}">Aa Item headings${s.ihs?'':' (default)'}</button>${s.ihs?`<button class="mini" data-a="shsreset" data-si="${si}" data-k="ihs" aria-label="Use template item heading style">&times;</button>`:''}</div>
     <details class="cmts" data-det="tlk_${s.id}"${OPEN.has('tlk_'+s.id)?' open':''}><summary>Code links (${(s.links||[]).length})</summary>
@@ -4741,10 +4775,10 @@ const CAL={
 
 /* ---------- Google Maps: driving miles from the office ---------- */
 async function driveMiles(dest){
-  if(!(OFF.mapsKey||'').trim())throw new Error('Add the Google Maps key in Office settings first, or type the miles.');
+  if(!(OFF.mapsKey||'').trim())throw new Error('Add the Google Maps key in More > Booking and prices first, or type the miles.');
   if(!OFF.address)throw new Error('Add the office address in Office settings first.');
   return route(OFF.address,dest)}
-async function route(from,dest){const key=(OFF.mapsKey||'').trim();if(!key)throw new Error('Add the Google Maps key in Office settings first.');
+async function route(from,dest){const key=(OFF.mapsKey||'').trim();if(!key)throw new Error('Add the Google Maps key in More > Booking and prices first.');
   if(!navigator.onLine)throw new Error('No signal. Type the miles for now.');
   const r=await fetchT('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'routes.distanceMeters,routes.duration'},
     body:JSON.stringify({origin:{address:from},destination:{address:dest},travelMode:'DRIVE',units:'IMPERIAL'})});
@@ -4772,7 +4806,7 @@ function tightGaps(j,all){const out=[];
 const visitName=j=>isWork(j)?workName(j):isPick(j)?'the radon pickup at '+(j.address||'(no address)'):(j.address||'(no address)');
 function gapText(g){const buf=bufMin();
   return `${g.who.map(y=>(inspById(y)||{}).name||'Inspector').join(' & ')}: ${g.gap>0?'only '+durText(g.gap):'no time'} between ${visitName(g.from)} (ends ${endT(g.from)}) and ${visitName(g.to)} (starts ${t12(g.to.start)}). `+
-    (g.drive!=null?`The drive is about ${durText(g.drive)}${buf?`, plus your ${buf} min buffer`:''}.`:`Your buffer is ${buf} min${(OFF.mapsKey||'').trim()?'':'. Add a Google Maps key in Office settings to count the drive too'}.`)}
+    (g.drive!=null?`The drive is about ${durText(g.drive)}${buf?`, plus your ${buf} min buffer`:''}.`:`Your buffer is ${buf} min${(OFF.mapsKey||'').trim()?'':'. Add a Google Maps key in More > Booking and prices to count the drive too'}.`)}
 /* Every tight spot on a set of days, one per pair of visits */
 function dayTight(list){const out=[],seen=new Set();for(const j of list)for(const g of tightGaps(j,list)){const k=g.from.id+'>'+g.to.id;if(!seen.has(k)){seen.add(k);out.push(g)}}return out}
 
@@ -4807,7 +4841,7 @@ async function vRoute(){const R=S.route||(S.route={day:today(),who:localGet('myi
   const stops=[OFF.address||'',...list.map(addrOf)];let need=false;
   for(let k=0;k<stops.length-1;k++)if(stops[k]&&stops[k+1]&&dtGet(stops[k],stops[k+1])==null)need=true;
   if(need&&!S.rtFetching){S.rtFetching=1;(async()=>{let got=false;for(let k=0;k<stops.length-1;k++)if(stops[k]&&stops[k+1]&&dtGet(stops[k],stops[k+1])==null)got=(await dtFetch(stops[k],stops[k+1]))||got;S.rtFetching=0;if(got&&S.view==='route')rerender()})()}
-  const leg=(a,b)=>{if(!a||!b)return '';const m=dtGet(a,b);return `<div class="rtleg">&#128663; ${m==null?'Drive time unknown'+((OFF.mapsKey||'').trim()?'':' (add the Google Maps key in Office settings)'):'About '+durText(m)+' drive'}</div>`};
+  const leg=(a,b)=>{if(!a||!b)return '';const m=dtGet(a,b);return `<div class="rtleg">&#128663; ${m==null?'Drive time unknown'+((OFF.mapsKey||'').trim()?'':' (add the Google Maps key in More &gt; Booking and prices)'):'About '+durText(m)+' drive'}</div>`};
   const d=parseYmd(R.day),lbl=R.day===today()?'Today':d.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});
   const way=list.map(addrOf).filter(Boolean),full=way.length?'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(way[way.length-1])+(way.length>1?'&waypoints='+encodeURIComponent(way.slice(0,-1).slice(0,9).join('|')):''):'';
   const chips=[{id:'',name:'Everyone',color:'#5f6b77'},...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color}))];
@@ -4877,7 +4911,7 @@ function calPickTap(a,b,e){const P=S.calPick;
   if(a==='o-day'){P.date=b.dataset.d;if(S.cal.mode==='month')S.cal.day=P.date;rerender();return true}
   if(a==='o-mode'&&S.cal.mode!==b.dataset.v){S.cal.mode=b.dataset.v;S.cal.day=P.date;weekSnap(S.cal);rerender();return true}
   if(a==='o-calpickok'){calPickUse();return true}
-  return !['o-today','o-nav','o-ifilt','o-sync','syncnow','slightoff','o-mode'].includes(a)}
+  return !['o-today','o-nav','o-ifilt','o-tightx','o-tightall','o-sync','syncnow','slightoff','o-mode'].includes(a)}
 function calPickEnd(){if(S.calPick){S.cal=S.calPick.cal;S.calPick=null}}
 /* The picker only counts while the job screen is right behind it; anything else drops back to the normal Schedule */
 function calPickOn(){const P=S.calPick;if(P&&!(S.job&&S.job.id===P.id&&(S.stack[S.stack.length-1]||{}).view==='job'))calPickEnd();return S.calPick||null}
@@ -4890,18 +4924,19 @@ async function vSched(){const P=calPickOn(),C=calInit();
   const shown=id=>!C.who||C.who===(inspById(id)?id:'none'),vis=j=>(isOff(j)?(offStaff(j)?!C.who:shown(j.insp||'none')):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
   const by=new Map(),add=(k,j)=>{if(!by.has(k))by.set(k,[]);by.get(k).push(j)};for(const j of all)if(vis(j)){if(isOff(j))offDays(j).forEach(k=>add(k,j));else add(j.date,j)}
   for(const l of by.values())l.sort((a,b)=>(isOff(b)-isOff(a))||((a.allDay?'':a.start)||'').localeCompare((b.allDay?'':b.start)||''));
-  const d=parseYmd(C.day),t=today();let body='',label='',hasT=true;const none=`<div class="empty">${P?'Nothing else booked.':'Nothing booked. Tap <b>Book inspection</b> below.'}</div>`;
+  const d=parseYmd(C.day),t=today();let body='',label='',hasT=true,tight='';const none=`<div class="empty">${P?'Nothing else booked.':'Nothing booked. Tap <b>Book inspection</b> below.'}</div>`;
   if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});hasT=t.slice(0,7)===ymd(first).slice(0,7);
     let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
       cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===(P?P.date:C.day)?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
        <span class="dn">${x.getDate()}</span>${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${offColor(j)}"><span class="ofw">Off </span>${esc(offName(j).split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work'+(jIns(j).length>1?' two':''):''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}${isWork(j)&&jIns(j).length>1?`;--ic2:${inspColor(jIns(j)[1])}`:''}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isWork(j)?esc(j.what||'Work'):isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
-    const dl=by.get(C.day)||[];
+    const dl=by.get(C.day)||[];tight=tightBanner(dl);
     body=`<div class="mgrid">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
-     <h2 id="daylist">${esc(longDay(C.day))}</h2>${tightBanner(dl)}<div class="list">${dl.map(j=>jobLi(j)).join('')||none}</div>`}
+     <h2 id="daylist">${esc(longDay(C.day))}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||none}</div>`}
   else{const wk=C.mode==='week',one=C.mode==='day',s0=new Date(d);
     const span=wk?7:one?1:3,days=Array.from({length:span},(_,k)=>{const x=new Date(s0);x.setDate(s0.getDate()+k);return ymd(x)});
     const sdays=Array.from({length:span*3},(_,k)=>{const x=new Date(s0);x.setDate(s0.getDate()+k-span);return ymd(x)});
     const e=parseYmd(days[days.length-1]);hasT=days.includes(t);label=one?(days[0]===t?'Today, ':'')+longDay(days[0]):`${s0.toLocaleDateString([],{month:'short',day:'numeric'})} – ${e.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}`;
+    tight=tightBanner(days.flatMap(k=>by.get(k)||[]));
     const mins=hm=>{const [h,m]=(hm||'09:00').split(':').map(Number);return h*60+(m||0)};let h0=7,h1=21;
     for(const k of sdays)for(const j of [...(by.get(k)||[]),...(P&&P.date===k?[P]:[])]){if(j.allDay)continue;const a=mins(j.start);h0=Math.min(h0,Math.floor(a/60));h1=Math.max(h1,Math.ceil((a+(+j.dur||180))/60))}
     /* An all-day time off has its name at the top of the column: keep the first hour clear so an early job can't cover it (two hours where the name may run down the block) */
@@ -4922,9 +4957,9 @@ async function vSched(){const P=calPickOn(),C=calInit();
         const top=(a-h0*60)/60*PX+1,over=a+(+j.dur||180)>24*60,ht=Math.max(22,Math.min((+j.dur||180)/60*PX-2,H-top-1));
         return `<button data-a="${isWork(j)?'o-work':'o-job'}" data-id="${j.id}" title="${esc(tShort(j.start)+' '+(isWork(j)?workName(j)+' ':isPick(j)?'Radon pickup ':'')+(j.address||'')+' '+who+(over?' (ends '+endT(j)+' next day)':''))}" style="top:${top}px;height:${ht}px;${over?'border-bottom:3px dashed rgba(255,255,255,.85);':''}left:calc(${lane.get(j)*100/n}% + ${wk?1:2}px);width:calc(${100/n}% - ${wk?2:4}px);background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}${isWork(j)&&jIns(j).length>1?`;--ic2:${inspColor(jIns(j)[1])}`:''}" class="tev${short?' short':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work'+(jIns(j).length>1?' two':''):''}${j.status==='cancelled'?' cx':''}">${j.hold?'<b>HOLD</b>':''}${j.visit?'<b>VISIT</b>':''}${line}${over&&!short&&!wk?`<i>Continues to ${esc(endT(j))}</i>`:''}</button>`}).join('')}${P&&P.date===k?`<div class="tghost${/* beside a job it overlaps, so both can be read */js.some(j=>mins(j.start)<mins(P.start)+P.dur&&mins(P.start)<mins(j.start)+(+j.dur||180))?' half':''}" style="top:${(mins(P.start)-h0*60)/60*PX}px;height:${Math.max(24,Math.min(P.dur/60*PX,H-(mins(P.start)-h0*60)/60*PX))}px"><b>${esc(tShort(P.start))}${wk?'':' '+esc(S.job.address||'This job')}</b></div>`:''}</div>`}
     const hrs=Array.from({length:h1-h0},(_,i)=>`<div style="height:${PX}px" class="thr">${i?`<span>${tShort(pad2(h0+i)+':00')}</span>`:''}</div>`).join('');
-    body=`<div class="tg tgs${wk?' w7':''}"><div class="tghr" style="width:${wk?32:38}px"><div class="tgh0"></div><div>${hrs}</div></div><div class="tgvp"><div class="tgstrip" style="grid-template-columns:repeat(${sdays.length},minmax(0,1fr))">${sdays.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}"${days.includes(k)?'':' tabindex="-1"'}>${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}${cols}</div></div></div>${tightBanner(days.flatMap(k=>(by.get(k)||[]).filter(x=>!isOff(x))),true)}<div class="muted" style="margin-top:6px">${P?`Tap a time to pick it. ${one?'':'Tap a day at the top to keep the same time on that day. '}`:`Tap an open time to book an inspection. Tap a job, or the name on a time off, to open it. ${one?'':'Tap a day to see its list. '}`}${one?'Slide left or right for the next or previous day.':'Slide to move a day at a time, or flick to move further.'}</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));const nw=dl.filter(isWork).length,nj=dl.length-nw;return `<h2 id="daylist">${nj||!nw?`${nj} job${nj===1?'':'s'}`:''}${nj&&nw?', ':''}${nw?`${nw} work appointment${nw===1?'':'s'}`:''}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||none}</div>`})():''}`}
+    body=`<div class="tg tgs${wk?' w7':''}"><div class="tghr" style="width:${wk?32:38}px"><div class="tgh0"></div><div>${hrs}</div></div><div class="tgvp"><div class="tgstrip" style="grid-template-columns:repeat(${sdays.length},minmax(0,1fr))">${sdays.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}"${days.includes(k)?'':' tabindex="-1"'}>${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}${cols}</div></div></div><div class="muted" style="margin-top:6px">${P?`Tap a time to pick it. ${one?'':'Tap a day at the top to keep the same time on that day. '}`:`Tap an open time to book an inspection. Tap a job, or the name on a time off, to open it. ${one?'':'Tap a day to see its list. '}`}${one?'Slide left or right for the next or previous day.':'Slide to move a day at a time, or flick to move further.'}</div>${one?(()=>{const dl=(by.get(days[0])||[]).filter(x=>!isOff(x));const nw=dl.filter(isWork).length,nj=dl.length-nw;return `<h2 id="daylist">${nj||!nw?`${nj} job${nj===1?'':'s'}`:''}${nj&&nw?', ':''}${nw?`${nw} work appointment${nw===1?'':'s'}`:''}</h2><div class="list">${dl.map(j=>jobLi(j)).join('')||none}</div>`})():''}`}
   const insps=[...OFF.inspectors.map(x=>({id:x.id,name:x.name||'(no name)',color:x.color})),...(noIns?[{id:'none',name:'No inspector',color:'#5f6b77'}]:[])];
-  const chips=`${insps.map(x=>`<button class="qchip ichip${C.who?(C.who===x.id?' on inspon':' faded'):' on'}" aria-pressed="${C.who===x.id}" title="${C.who===x.id?'Tap to show everyone':'Tap to show only '+esc(x.name)}" data-a="o-ifilt" data-id="${x.id}" style="${C.who&&C.who!==x.id?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${x.id==='none'?esc(x.name):chipName(x.name)}</button>`).join('')}`,modes=`<div class="row calmodes"><div class="seg">${CAL_MODES.map(([k,l])=>`<button class="${C.mode===k?'on':''}" data-a="${k==='day'?'o-today':'o-mode'}" data-v="${k}">${l}</button>`).join('')}</div><label class="muted calcx"><input type="checkbox" data-ocx ${C.cx?'checked':''}><span>Show cancelled</span></label></div>`,grid=`<div class="calhead" id="calhead"${(C.q||'').trim()?' hidden':''}>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="-1" data-big="1" aria-label="Back ${C.mode==='week'?'a week':'3 days'}" title="Back ${C.mode==='week'?'a week':'3 days'}">${ARW(-1,true)}</button>`:''}<button class="calarw" data-a="o-nav" data-v="-1" aria-label="Back ${C.mode==='month'?'a month':'a day'}" title="Back ${C.mode==='month'?'a month':'a day'}">${ARW(-1)}</button><b class="grow" style="text-align:center">${esc(label)}${hasT?'':` <button class="linkbtn" data-a="o-today" style="font-size:13px">Go to today</button>`}</b><button class="calarw" data-a="o-nav" data-v="1" aria-label="Forward ${C.mode==='month'?'a month':'a day'}" title="Forward ${C.mode==='month'?'a month':'a day'}">${ARW(1)}</button>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="1" data-big="1" aria-label="Forward ${C.mode==='week'?'a week':'3 days'}" title="Forward ${C.mode==='week'?'a week':'3 days'}">${ARW(1,true)}</button>`:''}</div>
+  const chips=`${insps.map(x=>`<button class="qchip ichip${C.who?(C.who===x.id?' on inspon':' faded'):' on'}" aria-pressed="${C.who===x.id}" title="${C.who===x.id?'Tap to show everyone':'Tap to show only '+esc(x.name)}" data-a="o-ifilt" data-id="${x.id}" style="${C.who&&C.who!==x.id?'':`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`}"><span class="dot" style="background:${x.color}"></span>${x.id==='none'?esc(x.name):chipName(x.name)}</button>`).join('')}`,modes=`<div class="row calmodes"><div class="seg">${CAL_MODES.map(([k,l])=>`<button class="${C.mode===k?'on':''}" data-a="${k==='day'?'o-today':'o-mode'}" data-v="${k}">${l}</button>`).join('')}</div><label class="muted calcx"><input type="checkbox" data-ocx ${C.cx?'checked':''}><span>Show cancelled</span></label></div>`,grid=`<div id="caltight" class="caltight"${(C.q||'').trim()?' hidden':''}>${tight}</div><div class="calhead" id="calhead"${(C.q||'').trim()?' hidden':''}>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="-1" data-big="1" aria-label="Back ${C.mode==='week'?'a week':'3 days'}" title="Back ${C.mode==='week'?'a week':'3 days'}">${ARW(-1,true)}</button>`:''}<button class="calarw" data-a="o-nav" data-v="-1" aria-label="Back ${C.mode==='month'?'a month':'a day'}" title="Back ${C.mode==='month'?'a month':'a day'}">${ARW(-1)}</button><b class="grow" style="text-align:center">${esc(label)}${hasT?'':` <button class="linkbtn" data-a="o-today" style="font-size:13px">Go to today</button>`}</b><button class="calarw" data-a="o-nav" data-v="1" aria-label="Forward ${C.mode==='month'?'a month':'a day'}" title="Forward ${C.mode==='month'?'a month':'a day'}">${ARW(1)}</button>${C.mode==='3day'||C.mode==='week'?`<button class="calarw" data-a="o-nav" data-v="1" data-big="1" aria-label="Forward ${C.mode==='week'?'a week':'3 days'}" title="Forward ${C.mode==='week'?'a week':'3 days'}">${ARW(1,true)}</button>`:''}</div>
    <div id="calbody" class="calbody"${(C.q||'').trim()?' hidden':''}>${body}</div>`;
   if(P)return topbar('Pick a date and time',S.job.address||'')+`<main class="calpick">
    <div class="banner">${S.job.date?`Now ${esc(shortDay(S.job.date))}${S.job.start?' at '+esc(t12(S.job.start)):''}, ${esc(durText(P.dur))}. `:''}Tap an open time below.</div>
@@ -4963,9 +4998,19 @@ async function calSearch(all){const q=((S.cal&&S.cal.q)||'').trim().toLowerCase(
   const up=hit.filter(j=>(j.date||'')>=t).sort((a,b)=>((a.date||'')+(a.start||'')).localeCompare((b.date||'')+(b.start||''))),past=hit.filter(j=>(j.date||'')<t).sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')));
   const grp=(h,l)=>l.length?`<h2>${h} (${l.length})</h2><div class="list">${l.slice(0,100).map(j=>jobLi(j,true)).join('')}</div>${l.length>100?'<div class="muted">Showing the first 100. Add another word to narrow it down.</div>':''}`:'';
   return `<div id="calres">${hit.length?grp('Upcoming',up)+grp('Past',past):'<div class="empty">No jobs match. Try a last name, street or phone number.</div>'}</div>`}
-/* Tight spots (not enough time to drive between visits) for the shown days */
-function tightBanner(list,withDay){const g=dayTight(list.filter(x=>!isOff(x)));
-  return g.length?`<div class="banner tight" role="note">${g.map(x=>`&#9201; ${withDay?`<b>${esc(shortDay(x.to.date))}</b> · `:''}${esc(gapText(x))}`).join('<br>')}</div>`:''}
+/* Tight spots (not enough time to drive between visits) for the shown days, at the top under the search box, each with its own dismiss button (Jacob 2026-12-23).
+   A dismissed one is remembered on this device. Its key holds the day, times, inspectors and drive time, so a change to any of them shows it again. The job screen always shows it. */
+const TIGHT={MAX:2,all:'',
+  key:g=>[g.from.id,g.to.id,g.to.date,g.from.start,g.from.dur||'',g.to.start,g.who.slice().sort().join('+'),g.drive==null?'':g.drive].join('|'),
+  get(){try{return JSON.parse(localGet('tightx')||'{}')||{}}catch(e){return {}}},
+  /* k: day of the visit, so old ones are cleared out after two months */
+  set(k,day){const o=this.get(),old=new Date();old.setDate(old.getDate()-60);const min=ymd(old);if(day)o[k]=day;else delete o[k];
+    for(const x in o)if(x!==k&&o[x]<min)delete o[x];localSet('tightx',JSON.stringify(o))},
+  async dismiss(k,day){this.set(k,day);await rerender();UNDO.show('Warning dismissed',async()=>{this.set(k);if(S.view==='sched')await rerender()})}};
+function tightBanner(list){const x=TIGHT.get(),g=dayTight(list.filter(j=>!isOff(j))).filter(t=>!x[TIGHT.key(t)]).sort((a,b)=>(a.to.date+a.to.start).localeCompare(b.to.date+b.to.start));
+  const all=TIGHT.all===S.cal.mode+S.cal.day,more=g.length-TIGHT.MAX;
+  return (all?g:g.slice(0,TIGHT.MAX)).map(t=>`<div class="banner tight" role="note"><span class="grow">&#9201; <b>${esc(shortDay(t.to.date))}</b> · ${esc(gapText(t))}</span><button class="btn small tightx" data-a="o-tightx" data-k="${esc(TIGHT.key(t))}" data-d="${esc(t.to.date)}" aria-label="Dismiss this warning">Dismiss</button></div>`).join('')+
+    (more>0?`<button class="btn small block" data-a="o-tightall" aria-expanded="${all}">${all?'Show fewer warnings':`Show ${more} more warning${more===1?'':'s'}`}</button>`:'')}
 async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: scheduling works here, but Google Calendar and Maps need the installed app.</div>';
   if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-google" style="font-size:13px">Set it up in More &gt; Google and automations</button></div>`;
   /* An ran-out sign-in renews quietly on the next tap; only ask for the account picker when that did not work */
@@ -5196,7 +5241,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <div id="jclash">${await clashHTML(j,all)}</div></div>
   <div class="card" data-ck="prop"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
-   <div class="muted" id="jmilesnote">${j.mins?`About ${durText(j.mins)} drive from the office. `:''}${OFF.mapsKey?'Miles fill in from Google Maps when you enter the address.':'Type the miles, or add a Google Maps key in Office settings to fill them in.'}</div>
+   <div class="muted" id="jmilesnote">${j.mins?`About ${durText(j.mins)} drive from the office. `:''}${OFF.mapsKey?'Miles fill in from Google Maps when you enter the address.':'Type the miles, or add a Google Maps key in More &gt; Booking and prices to fill them in.'}</div>
    ${jIns(j).length>1?`<div class="f fld" id="jdrove" style="margin-top:8px"><span>Who drove <span class="muted" style="font-weight:400">(each one gets the round trip in their own mileage log)</span></span><div class="qchips">${jIns(j).map(id=>{const x=inspById(id)||{},on=jDrivers(j).includes(id),c=inspColor(id);return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jdrove" data-id="${esc(id)}" aria-pressed="${on}" style="${on?`background:${c};border-color:${c};color:${inkOn(c)}`:''}"><span class="dot" style="background:${c}"></span>${esc(x.name||'(no name)')}</button>`}).join('')}</div><div class="muted">Rode together? Untap the one who rode along.</div></div>`:''}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
    ${(S.job.address||'').trim()?`<a class="btn" href="${navURL(addrOf(S.job))}" target="_blank" rel="noopener" style="width:100%;text-decoration:none;text-align:center">&#128663; Navigate (Google Maps)</a>`:''}
@@ -7002,12 +7047,14 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-gdisc':if(await ask('Disconnect this device from the company Google account? Jobs stay on this device but stop syncing and stop going to Google Calendar.','Disconnect')){OG.off();await rerender()}break;
   case 'o-mode':{const t=today(),e=parseYmd(C.day);e.setDate(e.getDate()+calSpan(C)-1);if(C.mode!=='month'&&t>=C.day&&t<=ymd(e))C.day=t;C.mode=b.dataset.v;weekSnap(C);render();break}
   case 'o-today':{if(b.dataset.v)C.mode=b.dataset.v;C.day=today();weekSnap(C);await render();
-    const el=C.mode==='month'?document.getElementById('daylist'):document.querySelector('.tg');
-    if(el){const top=el.getBoundingClientRect().top+scrollY-(document.querySelector('header.top')||{offsetHeight:60}).offsetHeight-10;scrollTo({top:Math.max(0,top),behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}
+    const el=C.mode==='month'?document.getElementById('daylist'):document.querySelector('.tg'),see=document.querySelector('#caltight .banner')||el;
+    if(el){const top=see.getBoundingClientRect().top+scrollY-(document.querySelector('header.top')||{offsetHeight:60}).offsetHeight-10;scrollTo({top:Math.max(0,top),behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}
     toast('Today: '+longDay(today()));break}
   case 'o-nav':await calGo(+b.dataset.v,!!b.dataset.big);break;
-  case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='day'}await rerender();break;
+  case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='day';await rerender()}else await calHold();break;
   case 'o-ifilt':{C.who=C.who===b.dataset.id?'':b.dataset.id;await rerender();break}
+  case 'o-tightx':await TIGHT.dismiss(b.dataset.k,b.dataset.d);break;
+  case 'o-tightall':{const k=C.mode+C.day;TIGHT.all=TIGHT.all===k?'':k;await rerender();break}
   case 'o-slot':if(e.target===b)slotBook(b,e);break;
   case 'o-slotk':await slotKind(b.dataset.v);break;
   case 'o-newjob':S.accNote=false;S.job=newJob(C.day&&C.day>=today()?C.day:today());if(b.dataset.visit){S.job.visit=true;S.job.services=[];S.job.dur=60}S.jobNew=true;S.jobDirty=false;go('job');break;
@@ -7243,7 +7290,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.lgn!==undefined&&S.lib){S.lib.groups[+d.lgn].name=t.value;libSaveSoon();return}
   if(d.lc!==undefined&&S.lib){const [gi,ci]=d.lc.split(':').map(Number);S.lib.groups[gi].comments[ci].t=t.value;libSaveSoon();return}
   if(d.lgq!==undefined){S.chlog.q=t.value;clearTimeout(S.lgT);S.lgT=setTimeout(()=>swapParts(['lgres']),200);return}
-  if(d.calq!==undefined){calInit().q=t.value;clearTimeout(S.calT);S.calT=setTimeout(async()=>{await swapParts(['calres']);const cb=document.getElementById('calbody'),ch=document.getElementById('calhead');if(cb)cb.hidden=!!t.value.trim();if(ch)ch.hidden=!!t.value.trim()},200);return}
+  if(d.calq!==undefined){calInit().q=t.value;clearTimeout(S.calT);S.calT=setTimeout(async()=>{await swapParts(['calres']);const cb=document.getElementById('calbody'),ch=document.getElementById('calhead'),ct=document.getElementById('caltight');if(ct)ct.hidden=!!t.value.trim();if(cb)cb.hidden=!!t.value.trim();if(ch)ch.hidden=!!t.value.trim()},200);return}
   if(d.rptq!==undefined){S.rptQ=t.value;clearTimeout(rptT);rptT=setTimeout(rptSearch,450);return}
   if(d.homeq!==undefined){S.homeQ=t.value;clearTimeout(S.homeT);S.homeT=setTimeout(async()=>{await swapParts(['homeres']);const hb=document.getElementById('homebody');if(hb)hb.hidden=!!t.value.trim()},200);return}
   if(d.crmq!==undefined){S.crmQ=t.value;clearTimeout(S.crmT);S.crmT=setTimeout(()=>swapParts(['crmres']),200);return}
@@ -8869,6 +8916,12 @@ async function exportWord(insp){
       /* Keep about twice the printed size: sharp on paper, much smaller file */
       const tw=Math.min(bm.width,w*2);if(tw<bm.width*0.9){const c=document.createElement('canvas');c.width=tw;c.height=Math.round(bm.height*tw/bm.width);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);out=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',0.75))}}catch(e){}
     return new ImageRun({type:'jpg',data:await out.arrayBuffer(),transformation:{width:w,height:h}})};
+  /* The Word page is A4 (docx default) with 0.75" margins, so its text is 649 px (6.76") wide */
+  /* Full-width header photo: page width, trimmed top and bottom to the height set in Edit template (same as wideHPHTML) */
+  const fitWide=async(blob,o)=>{const PW=649,h=parseFloat(o.h)||0;if(!h)return fit(blob,PW,HPWMAX*96);
+    let src=blob;try{const bm=await createImageBitmap(blob),ch=Math.round(bm.width*h*96/PW);if(ch<bm.height){const c=document.createElement('canvas');c.width=bm.width;c.height=ch;
+      c.getContext('2d').drawImage(bm,0,-Math.round((bm.height-ch)*(HPY[o.y||'']??.5)));src=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9))}}catch(e){}
+    return fit(src,PW,HPWMAX*96)};
   const band=(text,o={},h=D.secHead||H0)=>{const bg=barOf(h,D);
     if(D.headStyle==='bar'&&bg)return new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:bg,color:'auto'},...o,children:[new TextRun(hsRun('  '+text,h,isLight(bg)?INK:'FFFFFF',Z(30)))]});
     if(D.headStyle==='bar')return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},...o,children:[new TextRun(hsRun(text,h,NAVY,Z(32)))]});
@@ -8993,7 +9046,8 @@ async function exportWord(insp){
   for(const [six,s0] of insp.sections.entries()){const s=hpStrip(s0,D);
     {const o={pageBreakBefore:secNP(s,D)&&body.length>0};body.push(isBlankH(secHS(s,D))?new Paragraph({...o,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}):band(s.name,o,secHS(s,D)))}const IH=itemHS(s,D);
     {const HP=headPids(s,D),z=HPH[D.hph||'M'],zh=hpPx(D),gt=hpGapOf(D).tw;
-     if(HP.l||HP.r){const cell=async(pid,al)=>{const ph=pid&&await DB.get('photos',pid);return new TableCell({width:{size:33,type:WidthType.PERCENTAGE},verticalAlign:VerticalAlign.CENTER,children:[new Paragraph({alignment:al,children:ph?[await fit(ph.blob,Math.min(z.w,200),zh)]:[]})]})};
+     if(HP.w){const ph=await DB.get('photos',HP.w);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fitWide(ph.blob,wideOf(s,D))]}))}
+     else if(HP.l||HP.r){const cell=async(pid,al)=>{const ph=pid&&await DB.get('photos',pid);return new TableCell({width:{size:33,type:WidthType.PERCENTAGE},verticalAlign:VerticalAlign.CENTER,children:[new Paragraph({alignment:al,children:ph?[await fit(ph.blob,Math.min(z.w,200),zh)]:[]})]})};
        body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[await cell(HP.l,AlignmentType.LEFT),await cell(HP.c,AlignmentType.CENTER),await cell(HP.r,AlignmentType.RIGHT)]})]}),new Paragraph({spacing:{before:0,after:gt,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
      else{const ph=HP.c&&await DB.get('photos',HP.c);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fit(ph.blob,D.hpIn?624:z.w,zh)]}))}}
     const G=refGroups(s,D);
@@ -10860,7 +10914,7 @@ $app.addEventListener('click',async e=>{
   case 'hpdel':{const s=S.insp.sections[S.sec],f=b.dataset.k||'hphoto',pid=s[f];if(typeof pid!=='string')break;const it=isItemPid(s,pid);
     if(!it&&!(await ask('Remove this header photo?','Remove')))break;if(!it)await DB.del('photos',pid);delete s[f];await saveInsp();await rerender();if(it)toast('Photo is back where it was');break}
   case 'hpadd':await hpPick(S.insp.sections[S.sec],b.dataset.k);break;
-  case 'hpto':{const s=S.insp.sections[S.sec],l=(HPK.find(x=>x[1]===b.dataset.k)||[])[2]||'';hpUnlink(b.dataset.pid);s[b.dataset.k]=b.dataset.pid;await saveInsp();await rerender();toast('Photo is now in the top '+l.toLowerCase()+' spot');break}
+  case 'hpto':{const s=S.insp.sections[S.sec],l=(HPK.find(x=>x[1]===b.dataset.k)||[])[2]||'';hpUnlink(b.dataset.pid);s[b.dataset.k]=b.dataset.pid;await saveInsp();await rerender();toast(wideOf(s,await designOf(S.insp))?'Photo is now the full-width header':'Photo is now in the top '+l.toLowerCase()+' spot');break}
   case 'hpitem':await hpFromItem(S.insp.sections[S.sec],b.dataset.pid);break;
   case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back where it was');break}
   case 'hpoff':{S.insp.sections[S.sec].hpOff=true;await saveInsp();await rerender();break}
@@ -10869,6 +10923,11 @@ $app.addEventListener('click',async e=>{
     const T=tplHP(s,await designOf(S.insp));for(const [k,f] of HPK)if(T[k]&&k!=='c'&&typeof s[f]==='string'){if(!isItemPid(s,s[f]))await DB.del('photos',s[f]);delete s[f]}
     await saveInsp();await rerender();break}
   case 'trefal':{const sec=S.tpl.sections[+b.dataset.si],r=sec.refs[+b.dataset.ri],v=b.dataset.v;if(!v||(v==='left'&&!r.pid))delete r.align;else r.align=v;OPEN.add('tref_'+sec.id);await rerender();break}
+  /* Full-width header photo: on/off, which photo, height, part kept */
+  case 'thpw':{const sec=S.tpl.sections[+b.dataset.si],k=b.dataset.k,v=b.dataset.v;
+    if(k==='hpW'){if(!v)delete sec.hpW;else if(!sec.hpW)sec.hpW=['hphoto','hpL','hpR'].find(f=>sec[f])||'hphoto'}
+    else if(k==='use')sec.hpW=v;else if(v)sec[k]=v;else delete sec[k];
+    await rerender();break}
   case 'thpdel':{const sec=S.tpl.sections[+b.dataset.si];delete sec[b.dataset.k||'hphoto'];await rerender();break}
   case 'hsedit':{const D=designFrom(S.tpl),k=b.dataset.k;const r=await styleDialog(D[k]||H0,{fonts:true,bg:k==='secHead'?D.accent:false,title:k==='secHead'?'Section headings':'Item headings',text:k==='secHead'?'Grounds & Site':'Driveway'});
     if(r){const {save,...h}=r;D[k]=h;S.tpl.design=D;await rerender();toast('Heading style changed. Tap Save template to keep it.')}break}
@@ -11114,7 +11173,7 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},
     sections,createdAt:Date.now(),updatedAt:Date.now()};
   return {insp,done:()=>{if(pid)setTimeout(()=>DB.del('photos',pid,false,false).catch(()=>{}),15000)}}}
-async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){const hq=headPids(s,DD);n+=[hq.l,hq.c,hq.r].filter(Boolean).length;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
+async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){const hq=headPids(s,DD);n+=[hq.l,hq.c,hq.r,hq.w].filter(Boolean).length;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
   n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;if(RN.is(i))n+=(i.radon&&i.radon.chart?1:0)+RN.cfg().pages.length;WP.open(n);
   try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}}
 /* ---------- TEST VERSION ONLY: fake data (added by build-beta.mjs, never in the live app) ----------

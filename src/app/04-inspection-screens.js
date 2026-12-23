@@ -50,13 +50,15 @@ const calStrip=()=>document.querySelector('#calbody .tgstrip');
 const stripTo=(st,px,ms)=>{st.style.transition=ms?`transform ${ms}ms cubic-bezier(.25,.8,.3,1)`:'none';st.style.transform=`translateX(calc(-33.3333% + ${px}px))`};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const calMotion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
-async function calLand(dir,big){calNav(dir,big);await rerender()}
+/* Warnings above the calendar come and go with the days: scroll by the difference, so the arrows and the calendar stay under the finger */
+async function calHold(){const y=()=>{const e=document.getElementById('calbody');return e?e.getBoundingClientRect().top:null},a=y();await rerender();const b=y();if(a!=null&&b!=null&&Math.abs(b-a)>1)scrollBy(0,b-a)}
+async function calLand(dir,big){calNav(dir,big);await calHold()}
 async function calGo(dir,big){const C=S.cal;if(!C||calBusy)return;calBusy=true;try{
   const st=calStrip();
   if(st&&calMotion()){const vw=st.parentNode.offsetWidth,step=big?vw:vw/calSpan(C);stripTo(st,-dir*step,260);await wait(260);return await calLand(dir,big)}
   const el=document.getElementById('calbody'),W=(el&&el.offsetWidth)||400;
   if(el&&calMotion()){el.style.transition='transform .14s ease-in,opacity .14s';el.style.transform=`translateX(${-dir*W*.6}px)`;el.style.opacity='0';await wait(140)}
-  calNav(dir,big);await rerender();const nb=document.getElementById('calbody');
+  calNav(dir,big);await calHold();const nb=document.getElementById('calbody');
   if(nb&&el&&calMotion()){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}
  }finally{calBusy=false}}
 let SW=null,swipedAt=0;
@@ -73,12 +75,12 @@ async function swipeEnd(e){if(!SW||e.pointerId!==SW.id)return;const s=SW;SW=null
     const v=Date.now()-s.vt<100?s.v:0,proj=s.dx+v*220;let n=Math.round(-proj/cw);
     if(!n&&Math.abs(s.dx)>Math.min(40,cw*.3))n=s.dx<0?1:-1;n=Math.max(-span,Math.min(span,n));
     if(!n){stripTo(s.st,0,220);return}
-    calBusy=true;try{const ms=Math.max(140,Math.min(320,Math.abs(-n*cw-s.dx)*.9));stripTo(s.st,-n*cw,ms);await wait(ms);const d=parseYmd(S.cal.day);d.setDate(d.getDate()+n);S.cal.day=ymd(d);await rerender()}finally{calBusy=false}return}
+    calBusy=true;try{const ms=Math.max(140,Math.min(320,Math.abs(-n*cw-s.dx)*.9));stripTo(s.st,-n*cw,ms);await wait(ms);const d=parseYmd(S.cal.day);d.setDate(d.getDate()+n);S.cal.day=ymd(d);await calHold()}finally{calBusy=false}return}
   if(e.type==='pointercancel'||(!fast&&Math.abs(s.dx)<Math.min(70,W*.18))){if(s.st)stripTo(s.st,0,220);else{s.el.style.transition='transform .2s,opacity .2s';s.el.style.transform='';s.el.style.opacity=''}return}
   const dir=s.dx<0?1:-1;
   if(s.st){calBusy=true;try{const left=Math.abs(-dir*W-s.dx);stripTo(s.st,-dir*W,Math.max(120,Math.min(280,left*.9)));await wait(Math.max(120,Math.min(280,left*.9)));await calLand(dir,true)}finally{calBusy=false}return}
   s.el.style.transition='transform .16s ease-in,opacity .16s';s.el.style.transform=`translateX(${-dir*W}px)`;s.el.style.opacity='0';await wait(160);
-  calNav(dir,true);await render();const nb=document.getElementById('calbody');
+  calNav(dir,true);await calHold();const nb=document.getElementById('calbody');
   if(nb){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}}
 $app.addEventListener('pointerup',swipeEnd);$app.addEventListener('pointercancel',swipeEnd);
 /* A swipe that ends on a job or a day must not also open it */
@@ -495,7 +497,7 @@ async function matApply(it,fn){HIST.tpl=true;it.mats=fn([...matsOf(it)]);
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
-async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&(T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[];
+async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&!!(wideOf(s,D)?HPK.some(([k,f])=>f===wideOf(s,D).f&&T[k]):T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[],W=wideOf(s,D),left=hpLeft(s,D),SP=W?HPK.filter(([,f])=>f===W.f).map(([k,f])=>[k,f,HPWIDE]):HPK;
   const slot=async([k,f,l])=>{const tp=T[k],op=O[k];
     if(op&&(k==='c'||!tp)){const it=isItemPid(s,op);return `<div class="hps"><div class="hpimg"><img alt="${l} header photo" src="${await photoURL(op)}"><button class="mini" data-a="hpdel" data-k="${f}" aria-label="Take the photo out of the ${l.toLowerCase()} spot">&times;</button></div><div class="hpl">${l}: ${it?'your photo':'this inspection'}</div></div>`}
     if(tp)return `<div class="hps"><div class="hpimg fixed"><img alt="${l} template image" src="${await photoURL(tp)}"></div><div class="hpl">${l}: always on</div></div>`;
@@ -509,12 +511,12 @@ async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(
    <div class="row"><button class="btn small grow" data-a="multicam" data-item="${sid}">Camera (take several)</button><label class="btn small grow" for="gal_${sid}">Gallery (pick several)</label></div>
    <input type="file" id="cam_${sid}" data-photo="${sid}" accept="image/*" capture="environment" hidden><input type="file" id="gal_${sid}" data-photo="${sid}" accept="image/*" multiple hidden>
    <div style="font-weight:700;margin-top:12px">Header spots</div>
-   <div class="hprow">${(await Promise.all(HPK.map(slot))).join('')}</div>
-   <div class="muted" style="margin-top:6px">${n?'Tap an open spot, or tap <b>Top Left</b> / <b>Top Right</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
+   <div class="hprow${W?' wide':''}">${(await Promise.all(SP.map(slot))).join('')}</div>
+   <div class="muted" style="margin-top:6px">${left.length?`${left.length===1?'A photo':left.length+' photos'} you added to the left, center or right spot will print with the section photos, because this header is one full-width photo. `:''}${n&&W?'Tap the open spot, or tap <b>Full width</b> on any photo in this section. That photo then prints across the header instead of with the other photos.':n?'Tap an open spot, or tap <b>Top Left</b> / <b>Top Right</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
    ${hasT?'<button class="linkbtn" data-a="hpoff">Hide the template images in this report</button>':off?'<button class="linkbtn" data-a="hpon">Show the template images again</button>':''}
    <input type="file" id="hpc_${s.id}" data-hphoto accept="image/*" capture="environment" hidden><input type="file" id="hpg_${s.id}" data-hphoto accept="image/*" hidden></details>`}
 /* Pick what goes in an open header spot: camera, gallery or one of this section's photos */
-async function hpPick(s,f){const D=await designOf(S.insp),l=(HPK.find(x=>x[1]===f)||[])[2]||'',used=hpItemSet(s,D);
+async function hpPick(s,f){const D=await designOf(S.insp),l=wideOf(s,D)?HPWIDE:(HPK.find(x=>x[1]===f)||[])[2]||'',used=hpItemSet(s,D);
   const ph=[];for(const p of s.photos||[])if(!used.has(p))ph.push(`<button type="button" class="hpopt" data-pid="${p}" aria-label="Use this section photo"><img alt="" src="${await photoURL(p)}"><span>Section photo</span></button>`);
   for(const it of s.items)for(const p of it.photos||[])if(!used.has(p))ph.push(`<button type="button" class="hpopt" data-pid="${p}" aria-label="Use this photo from ${esc(it.name)}"><img alt="" src="${await photoURL(p)}"><span>${esc(it.name)}</span></button>`);
   const o=document.createElement('div');o.className='overlay';
