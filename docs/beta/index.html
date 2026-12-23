@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 10:25 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 10:30 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -320,7 +320,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .stickybar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
   padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
 .stickybar .btn{flex:1}
-@media (max-width:480px){.schedbar{gap:6px;padding-left:10px;padding-right:10px}.schedbar .btn{padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14px}.schedbar .wd{display:none}}@media (max-width:380px){.schedbar{gap:4px;padding-left:6px;padding-right:6px}.schedbar .btn{padding-left:5px;padding-right:5px;font-size:13px;letter-spacing:-.2px}}
+@media (max-width:480px){.schedbar{flex-wrap:wrap;gap:6px;padding-left:10px;padding-right:10px}.schedbar .btn{padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14px}.schedbar .wd{display:none}}@media (max-width:380px){.schedbar{gap:4px;padding-left:6px;padding-right:6px}.schedbar .btn{padding-left:5px;padding-right:5px;font-size:13px;letter-spacing:-.2px}}
 .tplsec{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface-2)}
 .secrow{display:flex;gap:6px;align-items:stretch}.secrow>.secli{flex:1;min-width:0}.secact{display:flex;flex-direction:column;gap:4px;flex:none}.secact .mini{width:auto;flex:1;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap}
 @media (max-width:640px){.secact .mini{padding:0 6px;font-size:12px}}
@@ -600,6 +600,9 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tplkeysdlg kbd{display:inline-block;font:600 14px/1.4 ui-monospace,Consolas,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
 .tkex{margin-top:3px;font-size:14px;color:var(--ink-2)}.tkex span{display:block}.tkex b{color:var(--ink)}
 @media (min-width:700px){.tplkeysdlg{max-width:720px!important;width:100%}.tplkeysdlg dl{display:grid;grid-template-columns:max-content 1fr;gap:9px 14px}.tplkeysdlg dt:not(:first-child){margin-top:0}.tplkeysdlg dd{margin:1px 0 0}}
+/* Pinch changes the text size (04d-pinch-size.js): the browser may still scroll, but not zoom */
+html.pinchsz{touch-action:pan-x pan-y}
+#pinchtip{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font-weight:700;font-size:22px;padding:14px 22px;border-radius:14px;box-shadow:0 4px 16px #0004;white-space:nowrap}
 .toast{box-shadow:0 4px 16px #0004;line-height:1.35;text-align:center}
 .toast.tok{border-left:6px solid var(--ok)}
 .toast.tbad{background:var(--bad);color:#fff}
@@ -2217,7 +2220,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.878 test","t":1797996356528};
+const APP_BUILD={"v":"1.882 test","t":1797996616041};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version and the sync light at the top (Jacob 2026-12-22), so they live here and not in the screens.
    right = the screen's own buttons. A ⋮ stays beside the light; word buttons (Word, PDF, Preview) get their own row on phones. */
@@ -2914,6 +2917,53 @@ document.addEventListener('pointerup',e=>CBOX.end(e,true));
 document.addEventListener('pointercancel',e=>CBOX.end(e,false));
 $app.addEventListener('keydown',e=>{if(!e.target.matches('.cbgrip>i')||!['ArrowUp','ArrowDown','Home'].includes(e.key))return;e.preventDefault();const g=e.target.parentElement,c=CBOX.chips(g);
   CBOX.hold(g,()=>CBOX.save(e.key==='Home'?0:Math.max(CBMIN,c.offsetHeight+(e.key==='ArrowDown'?30:-30))))});
+/* ---------- Pinch to change the size of text and buttons ---------- */
+/* Two fingers on the screen step through the same sizes as More > This device > Size of text and buttons (Jacob 2026-12-22).
+   On or off per device, on to start with. Where a picture or a report page is showing, a pinch still zooms in on it, as it always has:
+   to keep that on a new screen, add what it shows to PINCH.look. */
+const PINCH={
+  look:'.mk,main .paper:not(.dzprev *),.overlay :is(img,canvas,video,iframe,.paper),main iframe',
+  on:()=>localGet('pinchsize')!=='0',
+  set(v){localSet('pinchsize',v?'1':'0');PINCH.sync()},
+  /* The page is already zoomed in (say, on a photo just closed): leave the pinch to the browser, so it can zoom back out */
+  free:()=>!PINCH.on()||(window.visualViewport&&visualViewport.scale>1.02)||!!document.querySelector(PINCH.look),
+  sync(){document.documentElement.classList.toggle('pinchsz',!PINCH.free())},
+  g:null,
+  dist:t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),
+  /* The size nearest to z. It takes a little extra to leave the size now showing, so it doesn't flicker between two. */
+  step(z){const now=uiZoom(),far=x=>Math.abs(Math.log(z/x)),n=UIZ.reduce((a,b)=>far(b)<far(a)?b:a);return far(n)+.02<far(now)?n:now},
+  /* Change the size and keep what is between the fingers where it is */
+  apply(z,x,y){const el=document.elementFromPoint(x,y),hold=e=>{const r=e.getBoundingClientRect(),part=r.height?(y-r.top)/r.height:0;return ()=>{const q=e.getBoundingClientRect();return q.top+q.height*part-y}};
+    let sc=el;while(sc&&sc!==document.body&&!(sc.scrollHeight>sc.clientHeight+1&&/auto|scroll/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;
+    if(sc===document.body)sc=null;const off=el&&hold(el),box=sc&&hold(sc),page=n=>scrollBy({top:n,behavior:'instant'});
+    localSet('uizoom',String(z));applyZoom();dispatchEvent(new Event('resize'));/* boxes measured on a size change follow */
+    /* Inside a list that scrolls by itself: first the page puts the list back, then the list its own rows */
+    if(box){page(box());sc.scrollTop+=off()/(z/100)}if(off)page(off());
+    /* The size card in More, if it is showing */
+    const n=document.querySelector('[data-uizpct]');if(n){n.textContent=z+'%';document.querySelectorAll('[data-a="uiz"][data-z]').forEach(b=>b.classList.toggle('on',+b.dataset.z===z))}
+    PINCH.tell(z)},
+  tell(z){let d=document.getElementById('pinchtip');if(!d){d=document.createElement('div');d.id='pinchtip';d.setAttribute('role','status');document.body.appendChild(d)}
+    d.textContent='Size '+z+'%';clearTimeout(PINCH.tm);PINCH.tm=setTimeout(()=>d.remove(),1400)}
+};
+/* The first finger may have started a Schedule swipe: put the days back as the second one lands (pointerdown comes before touchstart, and
+   the Schedule would then follow the second finger, so that is ended in touchstart as well) */
+PINCH.unswipe=()=>{if(SW)swipeEnd({pointerId:SW.id,type:'pointercancel'})};
+document.addEventListener('pointerdown',e=>{if(SW&&e.pointerType==='touch'&&!e.isPrimary&&!PINCH.free())PINCH.unswipe()},true);
+document.addEventListener('touchstart',e=>{PINCH.g=null;if(e.touches.length!==2||document.documentElement.matches('.splitting,.cbsizing')||PINCH.free())return;
+  PINCH.unswipe();
+  PINCH.g={d:PINCH.dist(e.touches),z:0}},{passive:true,capture:true});
+document.addEventListener('touchmove',e=>{const g=PINCH.g,t=e.touches;if(!g||t.length!==2)return;const d=PINCH.dist(t);
+  /* The first 24 px don't count, so scrolling or resting two fingers changes nothing */
+  if(!g.z){if(Math.abs(d-g.d)<24)return;g.d=d;g.z=uiZoom()}
+  const z=PINCH.step(g.z*d/g.d);if(z===uiZoom())return;
+  PINCH.apply(z,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)},{passive:true,capture:true});
+for(const k of ['touchend','touchcancel'])document.addEventListener(k,()=>{PINCH.g=null},{passive:true,capture:true});
+/* Screens replace what is in $app, pop-up boxes are added to body */
+{const m=new MutationObserver(PINCH.sync);m.observe($app,{childList:true});m.observe(document.body,{childList:true});}
+if(window.visualViewport)visualViewport.addEventListener('resize',PINCH.sync);
+$app.addEventListener('change',e=>{if(e.target.dataset.pinch!==undefined){PINCH.set(e.target.checked);toast(e.target.checked?'Pinch changes the size of text and buttons':'Pinch zooms the screen')}});
+PINCH.sync();
+
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -3795,8 +3845,9 @@ async function menuRaw(){return `
    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">${THEMES.map(([k,l,col])=>`<button type="button" class="btn ${uiTheme()===k?'primary':''}" data-a="uitheme" data-v="${k}" style="gap:6px"><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${col};border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)"></span>${l}</button>`).join('')}
     <label class="btn ${uiTheme().startsWith('#')?'primary':''}" style="gap:6px">Custom <input type="color" data-uicolor value="${themeCols().a}" style="width:30px;height:24px;border:0;padding:0;background:none"></label></div></div>
   <!--§zoom--><div class="card"><b>Size of text and buttons</b><div class="muted">Makes all text, buttons, icons and menus bigger or smaller on this device. Each phone and computer has its own size. Reports are not affected.</div>
-   <div class="row" style="align-items:center;gap:8px"><button class="btn" data-a="uiz" data-v="-1" aria-label="Smaller" style="font-size:20px;min-width:52px">A&minus;</button><div class="grow" style="text-align:center;font-weight:700">${uiZoom()}%</div><button class="btn" data-a="uiz" data-v="1" aria-label="Bigger" style="font-size:20px;min-width:52px">A+</button></div>
-   <div class="seg">${UIZ.map(z=>`<button type="button" class="${uiZoom()===z?'on':''}" data-a="uiz" data-z="${z}">${z}%</button>`).join('')}</div></div>
+   <div class="row" style="align-items:center;gap:8px"><button class="btn" data-a="uiz" data-v="-1" aria-label="Smaller" style="font-size:20px;min-width:52px">A&minus;</button><div class="grow" style="text-align:center;font-weight:700" data-uizpct>${uiZoom()}%</div><button class="btn" data-a="uiz" data-v="1" aria-label="Bigger" style="font-size:20px;min-width:52px">A+</button></div>
+   <div class="seg">${UIZ.map(z=>`<button type="button" class="${uiZoom()===z?'on':''}" data-a="uiz" data-z="${z}">${z}%</button>`).join('')}</div>
+   <label style="display:flex;gap:10px;align-items:flex-start;margin-top:4px"><input type="checkbox" data-pinch ${PINCH.on()?'checked':''} style="margin-top:3px"><span><b>Pinch to change the size</b><span class="muted" style="display:block">On any screen, spread two fingers apart for bigger or pinch them together for smaller. On photos and report pages a pinch still zooms in. Turn this off to have a pinch zoom the screen everywhere.</span></span></label></div>
   <!--§photo--><div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
   <!--§rptpdf-->${await rptSetCard()}
