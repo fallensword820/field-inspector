@@ -88,6 +88,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `03-storage-and-sync.js` | IndexedDB (`DB`), data safety, Google Drive sync (`merge3`), device space, Client ID (`GCID_DEFAULT`) |
 | `04-inspection-screens.js` | Photos, app state (`S`), calendar swipes, unsaved-changes guard, Home, New, Inspection and Section screens |
 | `04b-side-by-side.js` | Drag bar between side-by-side panels (`SPLITS`) |
+| `04c-comment-box.js` | Height of the comment list boxes: steady while scrolling, drag bar, Bigger / Normal size (`CBOX`) |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
@@ -152,6 +153,10 @@ The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and
 ### Drag bar between side-by-side panels
 
 `04b-side-by-side.js` puts a bar between the two panels of the open section, Edit template, More, Report design and Receipt design. `SPLITS` lists those boxes with the narrowest width of each side; `render()` calls `SPLIT.add()`. Each screen's width is kept per device (localStorage `fi_split_…`, percent). A new side-by-side screen needs a line in `SPLITS` and a column rule with `var(--sbw)` in `00-page.html`. Test: `node tests/side-by-side.mjs`.
+
+### Comment list boxes
+
+The box around an item's comment list scrolls inside itself. Its height uses `--svh` (steady), not `--vh` (follows the browser's address bar, so the box changed size while the page scrolled). `CBOX` in `04c-comment-box.js` draws the bar under a list that does not fit: drag it or tap Bigger / Normal size. One height for all comment boxes per device (localStorage `fi_cmtbox`). Test: `node tests/comment-box.mjs`.
 
 ### Work appointments
 
