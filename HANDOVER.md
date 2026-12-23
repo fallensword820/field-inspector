@@ -89,6 +89,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04-inspection-screens.js` | Photos, app state (`S`), calendar swipes, unsaved-changes guard, Home, New, Inspection and Section screens |
 | `04b-side-by-side.js` | Drag bar between side-by-side panels (`SPLITS`) |
 | `04c-comment-box.js` | Height of the comment list boxes: steady while scrolling, drag bar, Bigger / Normal size (`CBOX`) |
+| `04d-pinch-size.js` | Pinch the screen to change the size of text and buttons (`PINCH`) |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
@@ -153,6 +154,8 @@ The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and
 ### Drag bar between side-by-side panels
 
 `04b-side-by-side.js` puts a bar between the two panels of the open section, Edit template, More, Report design and Receipt design. `SPLITS` lists those boxes with the narrowest width of each side; `render()` calls `SPLIT.add()`. Each screen's width is kept per device (localStorage `fi_split_…`, percent). A new side-by-side screen needs a line in `SPLITS` and a column rule with `var(--sbw)` in `00-page.html`. Test: `node tests/side-by-side.mjs`.
+
+`04d-pinch-size.js` lets two fingers step through the sizes in More > This device > Size of text and buttons (`UIZ`). On or off per device (localStorage `fi_pinchsize`, on unless `0`). While it is on, `html.pinchsz` stops the browser's own pinch zoom, except where something in `PINCH.look` is showing (photos, markup, report pages). Add new picture or report screens to that list. Test: `node tests/pinch-size.mjs`.
 
 ### Comment list boxes
 
