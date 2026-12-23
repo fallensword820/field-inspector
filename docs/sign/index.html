@@ -21,11 +21,13 @@ label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color
 <script>
 (function(){
   var m=document.getElementById('m'),h=new URLSearchParams(location.hash.slice(1)),T=h.get('t')||'',S=h.get('s')||'';
+  /* The app's "What the client sees" screen sets this inside its own frame: shows the page with that data, contacts nobody */
+  var PV=window.__PREVIEW||null;
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function paras(t){return String(t||'').split('\n').filter(function(l){return l.trim()}).map(function(l){return '<p>'+esc(l)+'</p>'}).join('')}
   function msg(title,text,retry){m.innerHTML='<div class="card"><h1>'+esc(title)+'</h1><p>'+esc(text)+'</p>'+(retry?'<button type="button" class="primary" id="re">Try again</button>':'')+'</div>';if(retry)document.getElementById('re').onclick=load}
-  if(!/^[A-Za-z0-9]{20,64}$/.test(T)||!/^[A-Za-z0-9_-]{20,120}$/.test(S)){msg('Link not complete','This signing link is missing a part. Please open it again from the email, or contact your inspector.');return}
-  function api(body){return fetch('https://script.google.com/macros/s/'+S+'/exec',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)})
+  if(!PV&&(!/^[A-Za-z0-9]{20,64}$/.test(T)||!/^[A-Za-z0-9_-]{20,120}$/.test(S))){msg('Link not complete','This signing link is missing a part. Please open it again from the email, or contact your inspector.');return}
+  function api(body){if(PV)return Promise.resolve(body.action==='view'?PV:{ok:true,result:'ok'});return fetch('https://script.google.com/macros/s/'+S+'/exec',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)})
     .then(function(r){return r.json()}).then(function(j){if(j.error)throw Object.assign(new Error(j.error),{server:true});return j})}
   function done(d){msg('Signed. Thank you!',(d.name?d.name+' signed the agreement'+(d.address?' for '+d.address:'')+(d.at?' on '+d.at:'')+'. ':'')+(d.nomail?'Your signature is saved. We could not email your copy just now; your inspector will send it to you.':'A copy of the signed agreement is on its way to your email.'))}
   function load(){m.innerHTML='<div class="card"><p class="muted">Loading your agreement…</p></div>';
