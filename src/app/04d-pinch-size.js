@@ -1,9 +1,10 @@
 /* ---------- Pinch to change the size of text and buttons ---------- */
 /* Two fingers on the screen step through the same sizes as More > This device > Size of text and buttons (Jacob 2026-12-22).
    On or off per device, on to start with. Where a picture or a report page is showing, a pinch still zooms in on it, as it always has:
-   to keep that on a new screen, add what it shows to PINCH.look. */
+   to keep that on a new screen, add what it shows to PINCH.look. A box to type in (.rte) only looks like a report page and doesn't count,
+   nor does a sample preview beside settings (.dzprev). */
 const PINCH={
-  look:'.mk,main .paper:not(.dzprev *),.overlay :is(img,canvas,video,iframe,.paper),main iframe',
+  look:'.mk,main .paper:not(.dzprev *,.rte),.overlay :is(img,canvas,video,iframe,.paper:not(.rte)),main iframe',
   on:()=>localGet('pinchsize')!=='0',
   set(v){localSet('pinchsize',v?'1':'0');PINCH.sync()},
   /* The page is already zoomed in (say, on a photo just closed): leave the pinch to the browser, so it can zoom back out */
