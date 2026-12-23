@@ -312,7 +312,7 @@ const edColCard=()=>`<div class="card" style="padding:10px 12px"><div class="row
    Comments are colored by their place in the list (CSS), so adding, deleting or sorting them needs no redraw. Only their left edge is colored: words and highlight belong to the label. */
 const RBNAMES=[['rbi','Item colors','The whole line, like Walls or Electric'],['rbr','Row colors','A line inside an item, like Outlets or Lights'],['rbc','Comment colors','A color stripe beside each comment']];
 const rbPal=n=>EDPAL[n%EDPAL.length],itCol=(si,ii)=>rbPal(si+1+ii),rwCol=(si,ii,ri)=>rbPal(si+4+ii+2*ri);
-{const st=document.createElement('style');st.textContent=EDPAL.map((c,k)=>`:root[data-rbc] :is(:is(.chips,.cgoff,.folgrp)>.chip:nth-child(${EDPAL.length}n+${k+1} of .chip),.tcbox:nth-child(${EDPAL.length}n+${k+1} of .tcbox),.picked>.pk:nth-child(${EDPAL.length}n+${k+1})){--kc:${c}}`).join('\n');document.head.append(st)}
+{const st=document.createElement('style');st.textContent=EDPAL.map((c,k)=>`:root[data-rbc] :is(:is(.chips,.cgoff,.folgrp)>.crow:nth-child(${EDPAL.length}n+${k+1} of .crow),.tcbox:nth-child(${EDPAL.length}n+${k+1} of .tcbox),.picked>.pk:nth-child(${EDPAL.length}n+${k+1})){--kc:${c}}`).join('\n');document.head.append(st)}
 /* Colored card headings (Jacob 2026-12-08, option A): on the job screen each card's title sits on a color bar, colors follow Section colors (rainbow / one / plain). */
 const CBAR_VIEWS=new Set(['job','home','npma']);
 function colorCards(root){if(!CBAR_VIEWS.has(S.view)&&!(S.view==='insp'&&S.insp&&NP.isWdi(S.insp)&&S.wdiFull!==S.insp.id))return;const m=(root||$app).querySelector('main')||root;if(!m)return;let i=0;

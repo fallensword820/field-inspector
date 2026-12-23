@@ -20,7 +20,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
   const T=s=>p.evaluate(s=>window.__T(s),s),shot=async n=>{if(SHOTS){await p.waitForTimeout(400);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.screenshot({path:`${SHOTS}/${n}-${name}.png`})}},is=(c,t)=>ok(c,name+': '+t);
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
   await p.waitForSelector('#app .top');await p.waitForTimeout(1500);
   await T(`(async()=>{const C=(t,x)=>({t,color:'',hl:'',uses:0,...x}),it=id=>({id,name:'Electric',share:'SH1',comments:[C('The outlets in the {room} appeared functional.',{def:true,sc:'c1'}),C('An outlet in the {room} was loose.',{sc:'c2'}),C('{room} light did not work. {room} fan wobbled.',{sc:'c3'}),C('Floor in the {room} was [tile|wood].',{sc:'c4'})]});
     const t={id:'rt',name:'Room test',sections:['Living Room','Bedroom','Bathroom','Kitchen'].map((n,i)=>({id:'q'+i,name:n,items:[it('i'+i)]}))};await DB.put('templates',t);
@@ -49,7 +49,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   await p.locator('[data-a="dupsec"]').first().click();await p.waitForTimeout(300);
   await eq('Kitchen 1',['An outlet in the kitchen 1 was loose by the sink.','Typed: the kitchen was full of boxes.'],'a hand edit is kept, a typed comment is left alone');
   /* default comment chosen on the inspection screen */
-  await at('Living Room');await p.evaluate(k=>{const d=document.querySelector('[data-defc]');d.value=String(k);d.dispatchEvent(new Event('change',{bubbles:true}))},await T(`S.insp.sections[S.sec].items[0].comments.findIndex(c=>c.t.includes('loose'))`));await p.waitForTimeout(500);
+  await at('Living Room');await p.evaluate(()=>[...document.querySelectorAll('#app .crow')].find(x=>x.textContent.includes('loose')).querySelector('.cstar').click());await p.waitForTimeout(500);
   await eq('Living Room',['An outlet in the living room was loose.'],'a default picked during an inspection prints the room name');
   /* a filled-in room, duplicated all three ways: the new one is blank, the first keeps everything (Jacob 2026-12-22) */
   await T(`(async()=>{const s=S.insp.sections.find(x=>x.name==='Living Room'),it=s.items[0];await DB.put('photos',{id:'ph1',blob:new Blob(['x'],{type:'image/jpeg'}),inspectionId:'RI'});

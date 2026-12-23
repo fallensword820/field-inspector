@@ -20,7 +20,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
   const T=s=>p.evaluate(s=>window.__T(s),s),shot=async n=>{if(SHOTS){await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.locator('#calhead').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-140));await p.waitForTimeout(400);await p.screenshot({path:`${SHOTS}/${n}-${name}.png`})}};
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
   /* long first names, like the real ones */
   await T(`(async()=>{OFF.inspectors[0].name='Jacob Carter';OFF.inspectors[1].name='Anthony Rivera';OFF.staff[0].name='Maryleslie Example';await saveOff()})()`);
   /* a quiet week: Mon both off all day; Tue one all day, the other 1-5 PM, and a 7 AM job; Wed one off 9-12 while the other has a job */

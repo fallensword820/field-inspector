@@ -311,8 +311,11 @@ function slState(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2||EMBEDDED)retur
   if(!bad&&on2&&OS.part)return 'warn';
   return bad?'bad':'ok'}
 const slText=st=>SGUARD.paused()?SGUARD.msg:st==='warn'?(OG.on()?OG.label():Sync.label()):st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
-function slBtn(a){const st=slState();if(!st)return '';return `<button class="iconbtn slight ${st}" data-a="${a}" data-slight aria-label="${esc(slText(st))}. Tap to sync now" title="${esc(slText(st))}"><i></i></button>`}
-function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.setAttribute('aria-label',slText(st)+'. Tap to sync now');b.title=slText(st)}}
+/* On every screen (topbar). Gray = sync is off on this device; the tap then only says where to turn it on. */
+const slAct=()=>OG.on()?'o-sync':Sync.on()?'syncnow':'slightoff';
+const slTip=st=>st?slText(st):'Sync is off on this device',slAria=st=>slTip(st)+(st?'. Tap to sync now':'');
+function slBtn(){if(EMBEDDED)return '';const st=slState();return `<button class="iconbtn slight ${st}" data-a="${slAct()}" data-slight aria-label="${esc(slAria(st))}" title="${esc(slTip(st))}"><i></i></button>`}
+function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.dataset.a=slAct();b.setAttribute('aria-label',slAria(st));b.title=slTip(st)}}
 /* Sync tile: same colors as the top bar light. */
 function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<button type="button" data-a="menu"><span class="bkdot"></span><span><b>Sync</b>Off · saved on this device</span></button>`;
   let l,w;const busy=(on1&&Sync.state==='busy')||(on2&&OS.busy),err=(on1&&Sync.state==='error')||(on2&&OS.err),wifi=(on1&&!NET.ok('insp'))||(on2&&!NET.ok('office'));
@@ -471,7 +474,7 @@ $app.addEventListener('click',async e=>{
     for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
     if(S.view==='info')saveInspSoon();const el=document.getElementById('clsugg');if(el)el.innerHTML='';toast('Filled in '+x.name);break}
   case 'mic':{if(!SRec){toast('Voice typing is not available in this browser');break}const id=b.dataset.t;if(VOICE.t===id&&VOICE.rec){VOICE.stop();break}VOICE.start(id);break}
-  case 'nextun':await saveInsp();await nextUnrated(b.dataset.item);break;
+  case 'nextun':OPEN.delete(xtKey(findItem(b.dataset.item)));await saveInsp();await rerender();await nextUnrated(b.dataset.item);break;
   case 'prevadd':{const it=findItem(b.dataset.item),p=(it.prev||[])[+b.dataset.pi];if(!p)break;it.picked=it.picked||[];const ix=it.picked.findIndex(x=>x.text===p.text);
     if(ix>=0)it.picked.splice(ix,1);else{const c=(it.comments||[]).map(cm).find(c=>c.t===p.text);it.picked.push({id:uid(),text:p.text,...(p.st||(c?sty(c):{color:'',hl:''}))})}
     await saveInsp();await rerender();break}
@@ -556,6 +559,7 @@ $app.addEventListener('click',async e=>{
     let txt=c.t;if(ix<0&&(hasChoice(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it));if(txt===null)break}
     if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1,false,c.mg||'')}
     await saveInsp();await rerender();break}
+  case 'cdef':{const it=findItem(b.dataset.item);if(it&&it.comments[+b.dataset.c])await starDef(it,+b.dataset.c);break}
   case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
     if(b.dataset.a==='pksep'){const L=it.picked.find(x=>x.id===p.under);delete p.under;it.picked=it.picked.filter(x=>x!==p);const last=L?Math.max(...it.picked.map((x,k)=>x===L||x.under===L.id?k:-1)):-1;it.picked.splice(last+1,0,p);toast('Now its own comment')}
     else{const L=lastLead(it);if(!L)break;p.under=L.id;toast('Added to the list')}
@@ -625,6 +629,7 @@ $app.addEventListener('click',async e=>{
   case 'photoq':localSet('photoq',b.dataset.v);render();toast(`New photos: ${pq().l}`);break;
   case 'syncon':{const el=document.getElementById('gcid');if(el){const v=el.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');return}localSet('gcid',v)}
     try{await Sync.connect();toast('Google Drive connected');render();Sync.run()}catch(e){toast(e.message)}break}
+  case 'slightoff':toast('Sync is off on this device. Turn it on in More, under Google and automations.');break;
   case 'syncnow':NET.forceNow();SGUARD.resume();if(OG.on()&&!OG.token()&&STAY.ready())await STAY.fetch();if(OG.on()&&!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();return}
     if(!Sync.token()){if(OG.on()&&RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;

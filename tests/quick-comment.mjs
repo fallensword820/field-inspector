@@ -20,7 +20,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
   const T=s=>p.evaluate(s=>window.__T(s),s),shot=async n=>{if(SHOTS){await p.waitForTimeout(400);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.screenshot({path:`${SHOTS}/${n}-${name}.png`})}};
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
   await T(`(async()=>{const i=S.insp=await DB.get('inspections','demo-insp-2'),s=i.sections[0];window.__n=s.items.length;
     s.items.unshift({id:'qa',name:'Roof Covering',matName:'Material',mats:['3 tab','Metal'],mat:['3 tab'],photos:[],picked:[],notes:'',mrows:[{id:'rc',name:'Condition',opts:[]}],
       comments:[{t:'3 Tab Asphalt Shingles (Average life expectancy is about 15-20 years)',uses:7,mg:'m|3 tab'},{t:'Metal roofs can last 40 years or more',mg:'m|Metal'},{t:'Shingles were curling',mg:'rc|*'},{t:'Moss was growing on the roof'}]},

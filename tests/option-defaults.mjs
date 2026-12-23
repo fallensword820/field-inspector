@@ -20,7 +20,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
   const T=s=>p.evaluate(s=>window.__T(s),s),shot=async n=>{if(SHOTS){await p.waitForTimeout(400);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.screenshot({path:`${SHOTS}/${n}-${name}.png`})}};
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
   /* let the start-up screen finish drawing first, or it can replace the editor */
   await p.waitForSelector('#app .top');await p.waitForTimeout(1500);
   const nd='No visible damage or deterioration.';
@@ -64,10 +64,26 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   await tap('mat','Overhead service');await tap('mat','Overhead service');ok((await pk()).includes(O),name+': picked again after the problem is taken off');
   /* removed by hand stays removed */
   await p.locator('#app .chip.on[data-a="cmt"]',{hasText:nd}).click();await p.waitForTimeout(300);await tap('msel','200 amp');ok(!(await pk()).includes(O),name+': a default taken off by hand stays off');
-  /* the pickers under the comments: one per picked option */
-  same(await p.evaluate(()=>[...document.querySelectorAll('#app select[data-defs]')].map(x=>x.dataset.defs)),['m|Underground','m|Overhead service','m|*','am|100 amp','am|*'],'a default picker per option');
-  await p.locator('#app select[data-defs="m|Overhead service"]').selectOption('');await p.waitForTimeout(400);
-  same(await T('S.insp.sections[0].items[0].comments.map(c=>!!cm(c).def)'),[true,false,false,false,true,true,true],'clearing one option leaves the other, same words or not');
-  await p.locator('#app select[data-defs="m|Overhead service"]').selectOption('2');await p.waitForTimeout(400);ok((await pk()).includes('m|Overhead service>The mast was loose.'),name+': a default set here is picked right away');
+  /* the ★ beside each comment (Jacob 2026-12-22); the "Default for..." boxes are gone */
+  ok(await p.locator('#app .cg select').count()===0,name+': no default boxes under the comments');
+  const defs=()=>T('S.insp.sections[0].items[0].comments.map(c=>!!cm(c).def)'),star=async ci=>{await p.evaluate(()=>document.querySelectorAll('#app .cgoff').forEach(x=>{x.open=true}));const q=p.locator(`#app .cstar[data-c="${ci}"]`);await q.scrollIntoViewIfNeeded();if(touch)await q.tap();else await q.click();await p.waitForTimeout(400)};
+  const undo=async()=>{await p.locator('.undobar button').click();await p.waitForTimeout(400)};
+  ok(await p.evaluate(()=>{const L=[...document.querySelectorAll('#app .chip[data-a="cmt"]')];return L.length===7&&L.every(x=>x.parentElement.querySelector('.cstar'))&&[...document.querySelectorAll('#app .cstar')].filter(x=>x.offsetWidth).every(x=>x.offsetWidth>=44&&x.offsetHeight>=44)}),name+': a big enough star beside every comment');
+  const d0=await defs(),p0=await T('JSON.stringify(S.insp.sections[0].items[0])');
+  await star(1);same(await defs(),[true,false,false,false,true,true,true],'star off clears one option, same words or not');
+  await undo();same(await defs(),d0,'Undo puts it back');
+  await star(2);same(await defs(),[true,false,true,false,true,true,true],'a new star replaces the old one for that option only');ok((await pk()).includes('m|Overhead service>The mast was loose.'),name+': a default set here is picked right away');
+  ok(/Overhead service/.test(await p.evaluate(()=>document.querySelector('.undobar').textContent)),name+': the message names the option');
+  await undo();ok(await T('JSON.stringify(S.insp.sections[0].items[0])')===p0,name+': Undo puts the old default and picks back exactly');
+  /* saved to the template: a new inspection starts with it; a locked master stays as it was */
+  const tdef=()=>T("DB.get('templates','odtest').then(t=>t.sections[0].items[0].comments.map(c=>!!c.def))");
+  await T("(async()=>{await DB.put('templates',JSON.parse(JSON.stringify(S.tpl)));S.insp.templateName='Option default test';await saveInsp()})()");
+  await star(2);same(await tdef(),[true,false,true,false,true,true,true],'saved to the template');ok(/Saved to the template too/.test(await p.evaluate(()=>document.querySelector('.undobar').textContent)),name+': and the message says so');if(SHOTS)await p.screenshot({path:`${SHOTS}/5-star-${name}.png`});
+  await T("(async()=>{const t=await DB.get('templates','odtest');t.locked=true;await DB.put('templates',t)})()");
+  await star(2);same(await tdef(),[true,false,true,false,true,true,true],'a locked master is not changed');ok(/template is locked/.test(await p.evaluate(()=>document.querySelector('.undobar').textContent)),name+': and the message says so');
+  /* a comment with words to choose can't be a default */
+  await T("(S.insp.sections[0].items[0].comments[3].t='The conduit was [bent|broken].',rerender())");await p.waitForTimeout(300);const d1=await defs();await star(3);same(await defs(),d1,'a comment with words to choose stays without a star');
+  /* searching hides the star with its comment */
+  await p.locator('#app .cg[open] .isrch').first().fill('mast');await p.waitForTimeout(300);ok(await p.evaluate(()=>[...document.querySelector('#app .cg[open]').querySelectorAll('.cstar')].filter(x=>x.offsetWidth).length)===1,name+': search hides stars of hidden comments');
   await ctx.close()}));
 await b.close();srv.close();console.log(bad.length?`${bad.length} problem(s):\n`+bad.join('\n'):'All good');process.exit(bad.length?1:0);

@@ -27,7 +27,7 @@ for(const [name,width,height,touch,zooms] of SIZES){
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
   const T=s=>p.evaluate(s=>window.__T(s),s),shot=async n=>{if(SHOTS){await p.waitForTimeout(300);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.screenshot({path:`${SHOTS}/${n}.png`})}};
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
   await p.waitForSelector('#app .top');await p.waitForTimeout(1500);
   await T(`(async()=>{S.tpl={id:'boxtest',name:'Box test',sections:Array.from({length:14},(_,s)=>({id:'s'+s,name:'Room '+s,items:Array.from({length:4},(_,i)=>({id:'i'+s+i,name:'Item '+i,mats:[],mrows:[{id:'r'+s+i+'a',name:'Outlets',opts:[]},{id:'r'+s+i+'b',name:'Lights',opts:[]}],comments:Array.from({length:4},(_,c)=>({t:'The outlet was loose and needs repair, number '+c}))}))}))};S.openCmt='0:0';return go('tpl')})()`);
   await p.waitForSelector('.edsec');

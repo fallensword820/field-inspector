@@ -39,6 +39,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   display:flex;align-items:center;gap:8px;min-height:56px}
 .top h1{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
 .top .ver{flex:none;text-align:right;font-size:11.5px;line-height:1.35;opacity:.85;margin-right:2px}.top .ver b{display:block;font-weight:650}.top .ver span{display:block;white-space:nowrap}
+.topst,.topbtns{display:flex;align-items:center;gap:8px;flex:none}@media (min-width:641px){.topst{order:1}}
+@media (max-width:640px){.top{flex-wrap:wrap}.topst{margin-left:auto}.top h1{flex:1 1 84px;min-width:84px;white-space:normal;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.topbtns{flex:1 0 100%;justify-content:flex-end}.top .slight{margin-left:-6px;margin-right:-6px}}
 .top .sub{display:block;font-size:12px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis}
 .inotetx{white-space:pre-wrap;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.inotetx .inoteh{display:inline-block;margin-top:6px}.inotetx .codelink{display:inline-block;margin:2px 0}.inotetb{overflow-x:auto;margin:2px 0 6px}.inotetb table{border-collapse:collapse;font-size:13px;white-space:nowrap;letter-spacing:-.2px}.inotetb th,.inotetb td{border:1px solid var(--line);padding:2px 4px;text-align:center}.inotetb th:first-child{position:sticky;left:0;background:var(--surface);white-space:normal;min-width:64px}.inotetb tr:first-child th{background:var(--surface-2);font-size:12px}.inotetb th:first-child{text-align:left}
 .codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
@@ -130,11 +132,13 @@ textarea{min-height:70px;resize:vertical}
 .isrch{flex:1;min-width:0;font-size:15px;margin:0}
 .cmts.cg:not([open]) .isrch{display:none}.cmts.cg>summary.cmtsum{margin:2px 0 4px}.cmts.cg .cmtbtn{font-size:16px;padding:10px 14px;min-height:44px}.qmk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-right:5px;border-radius:999px;background:#f9c513;color:#3a2a00;font:800 14px/1 system-ui,sans-serif;box-shadow:0 0 0 1.5px #fff;vertical-align:middle}
 .cgpk{background:#1e8e3e;color:#fff;border-radius:999px;padding:2px 9px;font-size:14px;font-weight:700;box-shadow:0 0 0 1.5px #fff}
-.cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0;max-height:min(460px,calc(55*var(--vh)));overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);margin-top:0}
+.cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0;max-height:min(var(--cbh,min(460px,55*var(--svh))),80*var(--svh));overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);margin-top:0}
 .lblside{width:180px;flex:none;display:flex;flex-direction:column;gap:7px}.lblside .h{font-size:12.5px;color:var(--ink-2);font-weight:600}
 .lblside .lbl{padding:9px 8px;border-radius:9px}.lblside .lbl.on{outline:3px solid var(--accent);outline-offset:1px}.lblside .nol{color:var(--ink-2)}
 @media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
 .chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
+.crow{display:flex;gap:2px;align-items:stretch}.crow>.chip{flex:1;min-width:0}.crow:has(>.chip[style*="display: none"]){display:none}
+.cstar{flex:none;width:44px;min-height:44px;margin-right:-4px;padding:0;border:0;background:none;color:var(--ink-2);font:24px/1 system-ui,sans-serif;cursor:pointer;border-radius:9px}.cstar.on{color:var(--accent)}
 .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
 /* How a picked comment is marked in the comment list (Jacob 2026-12-13), per device: data-selsty on <html>.
    None of these touch the background, so each comment's own highlight color stays visible. */
@@ -144,14 +148,14 @@ textarea{min-height:70px;resize:vertical}
 :root[data-selsty="box"] .chip[aria-pressed]>.uses{order:9;margin-left:auto}
 :root[data-selsty="box"] .chip[aria-pressed]::before{content:"";flex:none;width:22px;height:22px;border:2px solid var(--ink-2);border-radius:5px;background:var(--surface);box-sizing:border-box;margin-top:-1px;font:800 15px/18px system-ui,sans-serif;text-align:center;color:var(--accent-ink)}
 :root[data-selsty="box"] .chip.on::before{content:"\2713";background:var(--accent);border-color:var(--accent)}
-:root[data-selsty="dim"] .chips:has(>.chip.on) .chip[aria-pressed]:not(.on),:root[data-selsty="dim"] .cgoff:has(.chip.on) .chip[aria-pressed]:not(.on){opacity:.45}
-:root[data-selsty="dim"] .chips:has(>.chip.on) .chip[aria-pressed]:not(.on):hover{opacity:.8}
+:root[data-selsty="dim"] .chips:has(>.chip.on,>.crow>.chip.on) .chip[aria-pressed]:not(.on),:root[data-selsty="dim"] .cgoff:has(.chip.on) .chip[aria-pressed]:not(.on){opacity:.45}
+:root[data-selsty="dim"] .chips:has(>.chip.on,>.crow>.chip.on) .chip[aria-pressed]:not(.on):hover{opacity:.8}
 .picked{display:flex;flex-direction:column;gap:18px;margin-top:14px}
 details.tcrow{display:block!important;margin-top:2px}details.tcrow>summary{width:100%}.tcrow>summary{font-size:13.5px;font-weight:700;color:var(--accent)}.tcsub{font-size:12px;font-weight:700;color:var(--ink-2);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.03em}
 .tmrow{border:1px dashed var(--line);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .tcmg{width:auto;max-width:190px;font-size:12px;padding:3px 4px}
 .cgh{font-size:12.5px;font-weight:700;color:#fff;background:var(--accent);border-radius:7px;padding:4px 10px;margin:6px 0 2px}.cgh.gen{background:#57606a}
-.cgoff{margin-top:8px}.cgoff>summary{font-size:13px;font-weight:600;color:var(--accent);border:1px dashed var(--accent);border-radius:8px;padding:7px;text-align:center;cursor:pointer;list-style:none}.cgoff[open]>summary{margin-bottom:4px}.cgoff .chips,.cgoff{display:block}.cgoff>.chip{display:block;width:100%;margin-top:6px}
+.cgoff{margin-top:8px}.cgoff>summary{font-size:13px;font-weight:600;color:var(--accent);border:1px dashed var(--accent);border-radius:8px;padding:7px;text-align:center;cursor:pointer;list-style:none}.cgoff[open]>summary{margin-bottom:4px}.cgoff .chips,.cgoff{display:block}.cgoff>.crow{margin-top:6px}
 .pk{display:flex;flex-direction:column;gap:6px;border:4px solid #000;border-radius:12px;padding:12px 8px 8px;background:var(--surface);position:relative;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pk{border-color:var(--ink)}}
 :root[data-theme="dark"] .pk{border-color:var(--ink)}
@@ -301,6 +305,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .linkbtn{background:none;border:0;padding:2px 0;font:inherit;font-size:12px;color:var(--ink-2);text-decoration:underline;cursor:pointer;align-self:flex-start}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .btn.xtbtn{min-width:56px;min-height:44px;font-size:20px;line-height:1;border-color:var(--accent);color:var(--accent)}.btn.xtbtn.on{background:var(--accent);color:var(--accent-ink)}
+.xtrow{gap:8px;flex-wrap:nowrap}.xtrow .xtline{flex:1 1 0;width:auto;min-width:0}.xtrow .xtline+.grow{display:none}.xtrow .xtbtn{flex:none}
 .xtbox{display:flex;flex-direction:column;gap:10px}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .xtnote{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xtph{flex:none;display:flex;align-items:center;gap:4px}.xtph img{width:36px;height:36px;object-fit:cover;border-radius:6px}.xtph b{margin-left:4px;font-size:13px}
@@ -311,7 +316,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .stickybar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
   padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
 .stickybar .btn{flex:1}
-@media (max-width:480px){.schedbar{gap:6px;padding-left:10px;padding-right:10px}.schedbar .btn{padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14px}.schedbar .wd{display:none}}@media (max-width:380px){.schedbar{gap:4px;padding-left:6px;padding-right:6px}.schedbar .btn{padding-left:5px;padding-right:5px;font-size:13px;letter-spacing:-.2px}}
+@media (max-width:480px){.schedbar{flex-wrap:wrap;gap:6px;padding-left:10px;padding-right:10px}.schedbar .btn{padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14px}.schedbar .wd{display:none}}@media (max-width:380px){.schedbar{gap:4px;padding-left:6px;padding-right:6px}.schedbar .btn{padding-left:5px;padding-right:5px;font-size:13px;letter-spacing:-.2px}}
 .tplsec{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface-2)}
 .secrow{display:flex;gap:6px;align-items:stretch}.secrow>.secli{flex:1;min-width:0}.secact{display:flex;flex-direction:column;gap:4px;flex:none}.secact .mini{width:auto;flex:1;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap}
 @media (max-width:640px){.secact .mini{padding:0 6px;font-size:12px}}
@@ -331,7 +336,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 :root[data-rbr] .rwon+.rwon{margin-top:6px}:root[data-rbr] .item>.rwon+.rwon{margin-top:0}
 :root[data-rbr] .rwon .cmtbtn{background:var(--rc)}:root[data-rbr] .rwon .cmtplus{border-color:var(--rc);color:color-mix(in srgb,var(--rc) 75%,var(--ink))}
 :root[data-rbr] .rwon .tcrow>summary,:root[data-rbr] .rwon>.qchips>.muted{color:color-mix(in srgb,var(--rc) 70%,var(--ink))}
-:root[data-rbc] :is(.chips,.cgoff,.folgrp)>.chip{border-left:9px solid var(--kc,var(--line))!important}
+:root[data-rbc] :is(.chips,.cgoff,.folgrp)>.crow>.chip{border-left:9px solid var(--kc,var(--line))!important}
 :root[data-rbc] .tcbox{border-left:9px solid var(--kc,var(--line));border-radius:6px;padding-left:9px}
 :root[data-rbc] .picked>.pk{border-color:var(--kc,#000)}:root[data-rbc] .picked>.pk>.pknum{background:var(--kc,#000);color:#fff}
 .edsec{border:2px solid var(--sc);border-left-width:8px;border-radius:12px;margin-top:18px;padding:0 10px 12px;background:var(--surface-2);background:color-mix(in srgb,var(--sc) 7%,var(--surface));box-shadow:0 3px 10px rgba(0,0,0,.10)}
@@ -365,6 +370,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
    "Size of text and buttons" setting taken out (plain vh grows with it, which pushed boxes off the top). Use N*var(--vh), not Nvh.
    --kbt/--kbb/--kbl/--kbr (boxFit) keep the box above the on-screen keyboard, and in view when the page behind it is too wide. */
 :root{--vh:calc(1vh / var(--uz,1))}@supports(height:1dvh){:root{--vh:calc(1dvh / var(--uz,1))}}
+/* --svh: the same, but it stays put when the browser's address bar hides or shows. Use it for boxes in the page itself, so they don't change size while scrolling */
+:root{--svh:calc(1vh / var(--uz,1))}@supports(height:1svh){:root{--svh:calc(1svh / var(--uz,1))}}
 .overlay>.dialog{max-height:100%;overflow-y:auto;overscroll-behavior:contain}:where(.overlay>.dialog>*){flex-shrink:0}
 .overlay{position:fixed;inset:var(--kbt,0px) var(--kbr,0px) var(--kbb,0px) var(--kbl,0px);background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
@@ -554,6 +561,15 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .splitbar:hover i,.splitbar:focus-visible i,.splitting .splitbar i{background-color:var(--accent)}
 .splitting,.splitting *{cursor:col-resize!important;user-select:none!important;-webkit-user-select:none!important}
 @media (any-pointer:coarse){.wide2,.mgwrap,.dzgrid{--sbw:24px!important}.splitbar i{width:14px;height:72px}.splitbar i::before{inset:-12px -15px}}
+/* Bar under a comment list: drag for a taller or shorter box (04c-comment-box.js, Jacob 2026-12-22) */
+.cbgrip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;margin-top:5px}.cbgrip[hidden]{display:none}
+/* a box made bigger can fill the screen: at the end of its list the swipe moves the page, so nobody gets stuck in it */
+.cbset .cbody>.chips{overscroll-behavior:auto}
+.cbgrip i{grid-column:2;display:flex;align-items:center;justify-content:center;width:130px;height:44px;cursor:row-resize;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+.cbgrip i::before{content:"";width:84px;height:14px;border-radius:7px;background:radial-gradient(circle,var(--surface) 1.5px,transparent 2px) 50% 50%/10px 10px,var(--ink-2)}
+.cbgrip i:hover::before,.cbgrip i:focus-visible::before,.cbsizing .cbgrip i::before{background-color:var(--accent)}
+.cbbig{grid-column:3;justify-self:end;font:600 14px/1.2 system-ui,sans-serif;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.cbsizing,.cbsizing *{cursor:row-resize!important;user-select:none!important;-webkit-user-select:none!important}
 .undobar{display:flex;gap:14px;align-items:center;padding:8px 8px 8px 16px}
 .undobar button{font:inherit;font-weight:700;background:transparent;color:var(--accent-ink,#fff);border:2px solid currentColor;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;color:inherit}
 /* Touch screens (phone, Surface): every tap target at least 44 px (Jacob 2026-12-16). Small photo-corner buttons keep their
@@ -580,6 +596,9 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .tplkeysdlg kbd{display:inline-block;font:600 14px/1.4 ui-monospace,Consolas,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
 .tkex{margin-top:3px;font-size:14px;color:var(--ink-2)}.tkex span{display:block}.tkex b{color:var(--ink)}
 @media (min-width:700px){.tplkeysdlg{max-width:720px!important;width:100%}.tplkeysdlg dl{display:grid;grid-template-columns:max-content 1fr;gap:9px 14px}.tplkeysdlg dt:not(:first-child){margin-top:0}.tplkeysdlg dd{margin:1px 0 0}}
+/* Pinch changes the text size (04d-pinch-size.js): the browser may still scroll, but not zoom */
+html.pinchsz{touch-action:pan-x pan-y}
+#pinchtip{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font-weight:700;font-size:22px;padding:14px 22px;border-radius:14px;box-shadow:0 4px 16px #0004;white-space:nowrap}
 .toast{box-shadow:0 4px 16px #0004;line-height:1.35;text-align:center}
 .toast.tok{border-left:6px solid var(--ok)}
 .toast.tbad{background:var(--bad);color:#fff}

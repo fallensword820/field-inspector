@@ -166,7 +166,9 @@ const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+d
 /* ---------- Views ---------- */
 const APP_BUILD=/*APP_BUILD*/{v:'dev',t:0};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
-const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
+/* Every screen has the version and the sync light at the top (Jacob 2026-12-22), so they live here and not in the screens.
+   right = the screen's own buttons. A ⋮ stays beside the light; word buttons (Word, PDF, Preview) get their own row on phones. */
+const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><div class="topst">${verTag()}${slBtn()}${right.includes('&#8942;')?right:''}</div>${right&&!right.includes('&#8942;')?`<div class="topbtns">${right}</div>`:''}</header>`;
 
 /* Home search: inspections on this device, ones kept only in Google Drive, scheduled jobs and contacts */
 async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();if(!q)return '<div id="homeres"></div>';const ws=q.split(/\s+/),m=txt=>{txt=txt.toLowerCase();return ws.every(w=>txt.includes(w))};
@@ -191,7 +193,7 @@ async function vHome(){
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
-  return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?slBtn('syncnow'):''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>').replace('</h1>','</h1>'+verTag())+
+  return topbar('Field Inspector',Sync.label(),'none','<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>').replace('<span class="sub">','<span class="sub" data-syncst>')+
   `<main>${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
@@ -417,16 +419,14 @@ function cmtChipsHTML(it,chip){const all=orderComments(it),keys=mgKeys(it);if(!a
 /* Item comments on the inspection screen. One "Comments" button holds all of an item's comments, unless comments sit under the item's rows
    (Jacob 2026-12-15: "a different comment button for roof covering, approx age, and condition"): then each row gets its own button right under it,
    holding only that row's comments, and the rest go under "Other comments". */
-const cmtChip0=(it,fol)=>([c,ci])=>{const on=pkOn(it,c);return `<button class="chip ${on?'on':''}${fol?' fol':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${c.def?'<span title="Default comment" aria-label="Default">&#9733; </span>':''}${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>`}
+const cmtChip0=(it,fol)=>([c,ci])=>{const on=pkOn(it,c);return `<div class="crow"><button class="chip ${on?'on':''}${fol?' fol':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(c.t))}</button>${cStar(it,c,ci)}</div>`}
+/* ★ beside every comment (Jacob 2026-12-22): tap it to make the comment the default for its option. Replaces the "Default for..." pickers that sat under each list. */
+const cStar=(it,c,ci)=>`<button type="button" class="cstar${c.def?' on':''}" data-a="cdef" data-item="${it.id}" data-c="${ci}" aria-pressed="${!!c.def}" aria-label="Default comment: ${esc(c.t.slice(0,60))}" title="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}">${c.def?'&#9733;':'&#9734;'}</button>`;
 const pkOn=(it,c)=>(it.picked||[]).some(p=>pkIs(it,p,c));
 const cmtChip=it=>([c,ci])=>{const ld=folLead(it.comments,c);if(ld&&!c.def&&!(pkOn(it,c)&&!pkOn(it,ld)))return '';
   const f=cLead(c)&&pkOn(it,c)?folOf(it.comments,c).filter(([x])=>!x.def):[];
   return cmtChip0(it)([c,ci])+(f.length?`<div class="folgrp" role="group" aria-label="Follow-on comments">${f.map(x=>cmtChip0(it,1)(x)).join('')}</div>`:'')};
 
-/* Pick the default here too: one picker for "any", and one for each option that is picked (or already has a default) */
-const cmtDefSel=(it,row)=>{const C=it.comments.map(cm),keys=['',...mgKeys(it)].filter(k=>row===undefined||k.split('|')[0]===row).filter(k=>C.some(c=>cSlot(it,c)===k)&&(slotAll(k)||mgOn(it,k)||C.some(c=>c.def&&cSlot(it,c)===k)));
-  if(!keys.length)return '<div class="muted" style="font-size:13px;margin-top:6px">&#9733; Tap an option above to choose its default comment.</div>';
-  return keys.map(k=>`<label class="row muted" style="gap:6px;align-items:center;font-size:13px;margin-top:6px"><span>${defHead(it,k)}</span><select data-defc="${it.id}" data-defs="${esc(k)}" style="width:auto;max-width:60%;padding:4px 6px;font-size:13px" aria-label="Default comment for ${esc(k?mgName(it,k):it.name)}"><option value="">None</option>${C.map((c,ci)=>cSlot(it,c)!==k?'':`<option value="${ci}" ${c.def?'selected':''}>${esc(c.t.length>60?c.t.slice(0,57)+'…':c.t)}</option>`).join('')}</select></label>`).join('')};
 /* Quick + between a Comments button and its search box (Jacob 2026-12-22): type your own comment without scrolling to "+ Add comment".
    row = the item row the comment goes under ('' = none), so it prints with that row. */
 const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="addcmt" data-item="${it.id}" data-row="${esc(row)}" title="Type your own comment" aria-label="Type your own comment: ${esc(label)}">+</button>`;
@@ -434,15 +434,14 @@ const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="add
 const typedN=(it,row)=>{const L=(it.comments||[]).map(cm);return (it.picked||[]).filter(p=>!L.some(c=>c.t===p.text||c.t===p.src)&&(row===undefined||cRow(it,p)===row)).length};
 function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
   const pk=it.comments.map(cm).filter(c=>pkOn(it,c)).length+typedN(it);
-  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>
-      ${cmtDefSel(it)}</details>`}
+  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
 function cgParts(it){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
-  const box=(det,row,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
-    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${last}</details>`};
+  const box=(det,row,label,L,body)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
   const blocks=[],mgOn1=([c])=>+(slotAll(c.mg)||mgOn(it,c.mg));
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const D=L.filter(([c])=>c.def).sort((x,y)=>mgOn1(y)-mgOn1(x)||rk.indexOf(x[0].mg)-rk.indexOf(y[0].mg)),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
@@ -453,7 +452,7 @@ function cgParts(it){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it
     blocks.push({id:R.id,R,L,body,label:R.n?R.n+' comments':'Comments'})}
   const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
   const lastIx=blocks.map(b=>!!b.L).lastIndexOf(true);
-  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body,cmtDefSel(it,b.id)):'';
+  blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body):'';
     if(b.id==='m')out.m=h;else if(b.id){const x=((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h;if(x)out.rows+=rwBox(it,bi,x)}else out.gen=h});
   return out}
 function mrowChips(it){return mrowsOf(it).map((r,ri)=>(r.opts||[]).length?rwBox(it,ri+1,mrowLine(it,r)):'').join('')}
@@ -717,10 +716,11 @@ const inoteHTML=t=>{const L=String(t).split('\n'),out=[];
     out.push(`<div class="inotetb"><table>${rows.map((r,n)=>`<tr>${r.map((c,ci)=>{const tg=n===0||ci===0?'th':'td';return `<${tg}>${esc(c.trim())}</${tg}>`}).join('')}</tr>`).join('')}</table></div>`)}
   return out.join('\n').replace(/<\/div>\n/g,'</div>')};
 /* Jacob 2026-12-23: each item's Extra notes box, Camera and Gallery (and its photos) sit behind a "++" button, closed until tapped, because he
-   groups his photos at the bottom of the section. When closed, an item that has notes or photos shows them in one small line; tapping it opens them. */
+   groups his photos at the bottom of the section. When closed, an item that has notes or photos shows them in one small line; tapping it opens them.
+   Jacob 2026-12-23 (later): "+ Add comment" and "Next item not done" moved in there too; the quick + beside the Comments button stays out. */
 const xtKey=it=>'xt_'+it.id,xtOpen=it=>OPEN.has(xtKey(it));
-const xtBtn=it=>{const o=xtOpen(it);return `<button type="button" class="btn small xtbtn${o?' on':''}" data-a="xtog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} notes, camera and gallery for ${esc(it.name)}" title="${o?'Hide':'Show'} notes, camera and gallery">${o?'&minus;&minus;':'++'}</button>`};
-async function xtLine(it){const ph=it.photos||[],n=String(it.notes||'').trim(),MAX=3;if(!ph.length&&!n)return '';
+const xtBtn=it=>{const o=xtOpen(it);return `<button type="button" class="btn small xtbtn${o?' on':''}" data-a="xtog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} more for ${esc(it.name)}: add comment, notes, camera, gallery, next item" title="${o?'Hide':'Show'} add comment, notes, camera, gallery and next item">${o?'&minus;&minus;':'++'}</button>`};
+async function xtLine(it){const ph=it.photos||[],n=String(it.notes||'').trim(),MAX=n?2:3;if(!ph.length&&!n)return '';
   const th=(await Promise.all(ph.slice(0,MAX).map(async p=>`<img alt="" src="${await photoURL(p)}">`))).join('');
   return `<button type="button" class="xtline" data-a="xtog" data-item="${it.id}" aria-label="Show ${[n&&'notes',ph.length&&ph.length+' photo'+(ph.length>1?'s':'')].filter(Boolean).join(' and ')} for ${esc(it.name)}">${n?`<span class="xtnote">&#128221; ${esc(n)}</span>`:''}${ph.length?`<span class="xtph">${th}<b>${ph.length} photo${ph.length>1?'s':''}</b></span>`:''}</button>`}
 async function vSection(){
@@ -746,17 +746,16 @@ async function vSection(){
        ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
        <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
-     <div class="row" style="gap:6px"><button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button><span class="grow"></span>${xtBtn(it)}</div>
+     <div class="row xtrow">${xtOpen(it)?`<button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>`:await xtLine(it)}<span class="grow"></span>${xtBtn(it)}</div>
      ${xtOpen(it)?`<div class="xtbox">
      <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
      ${SRec?`<div class="row">${micBtn('nt_'+it.id,'Talk notes')}</div>`:''}
      ${photos.length?`<div class="photos">${photos.join('')}</div>`:''}
      <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
-     </div>`:await xtLine(it)}
+     <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button></div>`:''}
      <input type="file" id="cam_${it.id}" data-photo="${it.id}" accept="image/*" capture="environment" hidden>
      <input type="file" id="gal_${it.id}" data-photo="${it.id}" accept="image/*" multiple hidden>
      ${!EMBEDDED&&plateCfgT(i._tpl||T0,s,it).on?`<label class="btn small block plbtn" for="plate_${it.id}">&#128269; Read data plate (brand, model, serial, age)</label><input type="file" id="plate_${it.id}" data-plate="${it.id}" accept="image/*" hidden>`:''}
-     <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button>
     </div>`);
   }
   const ss=secStats(s);
