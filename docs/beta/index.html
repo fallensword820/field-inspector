@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 9:52 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 10:15 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -45,6 +45,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   display:flex;align-items:center;gap:8px;min-height:56px}
 .top h1{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
 .top .ver{flex:none;text-align:right;font-size:11.5px;line-height:1.35;opacity:.85;margin-right:2px}.top .ver b{display:block;font-weight:650}.top .ver span{display:block;white-space:nowrap}
+.topst,.topbtns{display:flex;align-items:center;gap:8px;flex:none}@media (min-width:641px){.topst{order:1}}
+@media (max-width:640px){.top{flex-wrap:wrap}.topst{margin-left:auto}.top h1{flex:1 1 84px;min-width:84px;white-space:normal;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.topbtns{flex:1 0 100%;justify-content:flex-end}.top .slight{margin-left:-6px;margin-right:-6px}}
 .top .sub{display:block;font-size:12px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis}
 .inotetx{white-space:pre-wrap;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.inotetx .inoteh{display:inline-block;margin-top:6px}.inotetx .codelink{display:inline-block;margin:2px 0}.inotetb{overflow-x:auto;margin:2px 0 6px}.inotetb table{border-collapse:collapse;font-size:13px;white-space:nowrap;letter-spacing:-.2px}.inotetb th,.inotetb td{border:1px solid var(--line);padding:2px 4px;text-align:center}.inotetb th:first-child{position:sticky;left:0;background:var(--surface);white-space:normal;min-width:64px}.inotetb tr:first-child th{background:var(--surface-2);font-size:12px}.inotetb th:first-child{text-align:left}
 .codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
@@ -2203,9 +2205,11 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.863 test","t":1797994350347};
+const APP_BUILD={"v":"1.868 test","t":1797995735269};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
-const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1>${right}</header>`;
+/* Every screen has the version and the sync light at the top (Jacob 2026-12-22), so they live here and not in the screens.
+   right = the screen's own buttons. A ⋮ stays beside the light; word buttons (Word, PDF, Preview) get their own row on phones. */
+const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><div class="topst">${verTag()}${slBtn()}${right.includes('&#8942;')?right:''}</div>${right&&!right.includes('&#8942;')?`<div class="topbtns">${right}</div>`:''}</header>`;
 
 /* Home search: inspections on this device, ones kept only in Google Drive, scheduled jobs and contacts */
 async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();if(!q)return '<div id="homeres"></div>';const ws=q.split(/\s+/),m=txt=>{txt=txt.toLowerCase();return ws.every(w=>txt.includes(w))};
@@ -2230,7 +2234,7 @@ async function vHome(){
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
-  return topbar('Field Inspector',Sync.label(),'none',`${Sync.on()&&!EMBEDDED?slBtn('syncnow'):''}<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>`).replace('<span class="sub">','<span class="sub" data-syncst>').replace('</h1>','</h1>'+verTag())+
+  return topbar('Field Inspector',Sync.label(),'none','<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>').replace('<span class="sub">','<span class="sub" data-syncst>')+
   `<main>${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
@@ -4491,7 +4495,7 @@ function dayTight(list){const out=[],seen=new Set();for(const j of list)for(cons
 
 /* ---------- Views ---------- */
 const oStatus=()=>`<span class="sub" data-ost>${esc(OG.label())}</span>`;
-const oTop=(title,right='')=>topbar(title,'x','back',`${OG.on()&&!EMBEDDED?slBtn('o-sync'):''}${right}`).replace(/<span class="sub">x<\/span>/,oStatus());
+const oTop=(title,right='')=>topbar(title,'x','back',right).replace(/<span class="sub">x<\/span>/,oStatus());
 function jobLi(j,showDate){if(isOff(j)){const col=offColor(j);
     return `<button class="li jobli offli" data-a="o-off" data-id="${j.id}" style="border-left:6px solid ${col}"><div class="grow"><div class="t">Time off · ${esc(offName(j))}${offStaff(j)?' (office)':''}</div><div class="muted">${esc(offWhen(j))}${j.note?' · '+esc(j.note):''}</div></div><span class="pill na">Unavailable</span></button>`}
   const ins=insOf(j),c=j.client||{},cx=j.status==='cancelled',col=cx?CX_GRAY:inspColor(jIns(j)[0]);
@@ -4562,7 +4566,7 @@ function calPickTap(a,b,e){const P=S.calPick;
   if(a==='o-day'){P.date=b.dataset.d;if(S.cal.mode==='month')S.cal.day=P.date;rerender();return true}
   if(a==='o-mode'&&S.cal.mode!==b.dataset.v){S.cal.mode=b.dataset.v;S.cal.day=P.date;weekSnap(S.cal);rerender();return true}
   if(a==='o-calpickok'){calPickUse();return true}
-  return !['o-today','o-nav','o-ifilt','o-sync','o-mode'].includes(a)}
+  return !['o-today','o-nav','o-ifilt','o-sync','syncnow','slightoff','o-mode'].includes(a)}
 function calPickEnd(){if(S.calPick){S.cal=S.calPick.cal;S.calPick=null}}
 /* The picker only counts while the job screen is right behind it; anything else drops back to the normal Schedule */
 function calPickOn(){const P=S.calPick;if(P&&!(S.job&&S.job.id===P.id&&(S.stack[S.stack.length-1]||{}).view==='job'))calPickEnd();return S.calPick||null}
@@ -4617,7 +4621,7 @@ async function vSched(){const P=calPickOn(),C=calInit();
    ${modes}
    ${grid}</main>
    <nav class="stickybar"><button class="btn" data-a="back" style="flex:0 0 auto">Cancel</button><button class="btn primary" data-a="o-calpickok">Use ${esc(shortDay(P.date))}, ${esc(t12(P.start))}</button></nav>`;
-  return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`).replace('</h1>','</h1>'+verTag())+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${await EQ.banner(all)}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
+  return oTop('Schedule',`<button class="iconbtn" data-a="menu" aria-label="Settings">&#8942;</button>`)+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${await EQ.banner(all)}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
    ${insps.length?`<div class="qchips">${chips}${officeChips()}</div>`:officeChips()?`<div class="qchips">${officeChips()}</div>`:''}
    ${calLegend(C)}
    ${modes}
@@ -7632,7 +7636,7 @@ async function exportInspection(insp){
    "Hand back" does the same in the other direction. Each hand-off has a number (n); an older file never overwrites newer work,
    and if both copies were changed anyway, both are kept and the inspection asks which one to keep. */
 const HO_VIEWS=['insp','sec','info','agree','docs'];
-const HO_OK=new Set(['back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','syncnow','photo','viewphoto','zoom']);
+const HO_OK=new Set(['back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','syncnow','o-sync','slightoff','photo','viewphoto','zoom']);
 const hoOut=i=>!!(i&&i.handoff&&i.handoff.state==='out');
 const hoWhen=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
 const hoDevName=()=>{const m=WHO(),ua=navigator.userAgent;return (m&&m!=='Unnamed device'?m+"'s ":'')+(/Android|iPhone/i.test(ua)?'phone':/Windows/i.test(ua)?'Windows tablet or PC':'computer')};
@@ -10060,8 +10064,11 @@ function slState(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2||EMBEDDED)retur
   if(!bad&&on2&&OS.part)return 'warn';
   return bad?'bad':'ok'}
 const slText=st=>SGUARD.paused()?SGUARD.msg:st==='warn'?(OG.on()?OG.label():Sync.label()):st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
-function slBtn(a){const st=slState();if(!st)return '';return `<button class="iconbtn slight ${st}" data-a="${a}" data-slight aria-label="${esc(slText(st))}. Tap to sync now" title="${esc(slText(st))}"><i></i></button>`}
-function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.setAttribute('aria-label',slText(st)+'. Tap to sync now');b.title=slText(st)}}
+/* On every screen (topbar). Gray = sync is off on this device; the tap then only says where to turn it on. */
+const slAct=()=>OG.on()?'o-sync':Sync.on()?'syncnow':'slightoff';
+const slTip=st=>st?slText(st):'Sync is off on this device',slAria=st=>slTip(st)+(st?'. Tap to sync now':'');
+function slBtn(){if(EMBEDDED)return '';const st=slState();return `<button class="iconbtn slight ${st}" data-a="${slAct()}" data-slight aria-label="${esc(slAria(st))}" title="${esc(slTip(st))}"><i></i></button>`}
+function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.dataset.a=slAct();b.setAttribute('aria-label',slAria(st));b.title=slTip(st)}}
 /* Sync tile: same colors as the top bar light. */
 function syncTile(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2)return `<button type="button" data-a="menu"><span class="bkdot"></span><span><b>Sync</b>Off · saved on this device</span></button>`;
   let l,w;const busy=(on1&&Sync.state==='busy')||(on2&&OS.busy),err=(on1&&Sync.state==='error')||(on2&&OS.err),wifi=(on1&&!NET.ok('insp'))||(on2&&!NET.ok('office'));
@@ -10374,6 +10381,7 @@ $app.addEventListener('click',async e=>{
   case 'photoq':localSet('photoq',b.dataset.v);render();toast(`New photos: ${pq().l}`);break;
   case 'syncon':{const el=document.getElementById('gcid');if(el){const v=el.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');return}localSet('gcid',v)}
     try{await Sync.connect();toast('Google Drive connected');render();Sync.run()}catch(e){toast(e.message)}break}
+  case 'slightoff':toast('Sync is off on this device. Turn it on in More, under Google and automations.');break;
   case 'syncnow':NET.forceNow();SGUARD.resume();if(OG.on()&&!OG.token()&&STAY.ready())await STAY.fetch();if(OG.on()&&!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();return}
     if(!Sync.token()){if(OG.on()&&RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
