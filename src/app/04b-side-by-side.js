@@ -3,7 +3,7 @@
    of the two panels together, so it still fits when the window or the text size changes. Double-tap the bar to go back to the normal width.
    To give a new side-by-side screen a bar: add its box here, and a --sbw / grid-template-columns rule beside .splitbar in 00-page.html.
    [css selector, saved name, narrowest left panel, narrowest right panel] */
-const SPLITS=[['.wide2.tplw','tpl',120,420],['.wide2','sec',120,420],['.mgwrap','more',270,360],['.dzgrid:not(.tplgrid)','dz',280,280]];
+const SPLITS=[['.wide2.tplw','tpl',120,420],['.wide2','sec',120,420],['.mgwrap','more',270,360],['.dzgrid:not(.tplgrid)','dz',280,320]];
 const SPLIT={
   key:k=>'split_'+(k==='dz'?S.view:k),
   find(){for(const [q,k,l,r] of SPLITS){const g=$app.querySelector(q);if(g)return {g,k:SPLIT.key(k),l,r}}return null},

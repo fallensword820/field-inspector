@@ -36,22 +36,23 @@ await Promise.all([['pc',{width:1440,height:900},false,100],['surface',{width:13
   const drag=async dx=>{const g=await geo();if(touch){await tch('touchStart',g.x,g.y);for(let k=1;k<=8;k++)await tch('touchMove',g.x+dx*k/8,g.y+(k%2));await tch('touchEnd')}
     else{await p.mouse.move(g.x,g.y);await p.mouse.down();await p.mouse.move(g.x+dx,g.y,{steps:8});await p.mouse.up()}await p.waitForTimeout(80);return [g,await geo()]};
   const tap2=async()=>{const g=await geo();for(let k=0;k<2;k++){if(touch)await p.touchscreen.tap(g.x,g.y);else await p.mouse.click(g.x,g.y,{clickCount:k+1});if(!k)await p.waitForTimeout(120)}await p.waitForTimeout(120)};
+  const atTop=()=>p.evaluate(()=>{const h=document.querySelector('#app .top').getBoundingClientRect().bottom,i=document.querySelector('.splitbar i').getBoundingClientRect().top-h;return i>=0&&i<70});
   await open();
   const kept={};
   for(const [k,go] of Object.entries(SCREENS)){
     await T(go);await p.waitForTimeout(500);const n=await p.locator('.splitbar').count(),vis=n&&await p.locator('.splitbar').isVisible();
     if(name==='phone'){ok(!vis,`phone ${k}: no drag bar`);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`phone ${k}: no sideways scrolling`);await shot(k);continue}
     ok(vis&&n===1,`${name} ${k}: one drag bar`);if(!vis)continue;
-    const g0=await geo();ok(g0.vis,`${name} ${k}: grip is on screen`);ok(Math.abs(g0.gap-g0.sw)<1,`${name} ${k}: the bar fills the gap`);await shot(k+'-1-normal');
+    const g0=await geo();ok(g0.vis,`${name} ${k}: grip is on screen`);ok(await atTop(),`${name} ${k}: grip is at the top, under the header`);ok(Math.abs(g0.gap-g0.sw)<1,`${name} ${k}: the bar fills the gap`);await shot(k+'-1-normal');
     const [a,c]=await drag(90);ok(Math.abs(c.bar-a.bar-90)<4&&Math.abs(c.l-a.l-90)<4,`${name} ${k}: bar follows the drag (${Math.round(c.bar-a.bar)})`);ok(c.over<=0,`${name} ${k}: no sideways scrolling`);await shot(k+'-2-wider');
     const [,lo]=await drag(-2000);ok(lo.l>=100&&lo.l<a.l+1,`${name} ${k}: stops at the narrowest left panel (${Math.round(lo.l)})`);if(k==='sec'||k==='tpl')ok(await p.evaluate(()=>[...document.querySelectorAll('.secnavb')].every(b=>b.scrollHeight<=b.clientHeight+1)),`${name} ${k}: names fit their buttons at the narrowest`);await shot(k+'-3-narrow');
-    const [,hi]=await drag(2000);ok(hi.r>=270&&hi.over<=0,`${name} ${k}: stops at the narrowest right panel (${Math.round(hi.r)})`);await shot(k+'-4-widest');
+    const [,hi]=await drag(2000);if(k==='rcptset'){/* fonts differ between computers: wider letters must not push the page sideways */const st=await p.addStyleTag({content:'.dzprev *{letter-spacing:2px!important}'});ok((await geo()).over<=0,`${name} ${k}: wide letters in the preview do not push the page sideways`);await st.evaluate(e=>e.remove())}ok(hi.r>=270&&hi.over<=0,`${name} ${k}: stops at the narrowest right panel (${Math.round(hi.r)})`);await shot(k+'-4-widest');
     await tap2();const r=await geo();ok(Math.abs(r.l-g0.l)<1,`${name} ${k}: double-tap goes back to normal`);ok(await T('uiZoom()')===zoom,`${name} ${k}: the double-tap pressed nothing else`);
     const d=k==='sec'?120:60;kept[k]=(await drag(d))[1].l;
     await T('rerender()');await p.waitForTimeout(200);ok(Math.abs((await geo()).l-kept[k])<1,`${name} ${k}: width stays after a redraw`)}
   if(name!=='phone'){
     await open();for(const [k,go] of Object.entries(SCREENS)){await T(go);await p.waitForTimeout(400);ok(Math.abs((await geo()).l-kept[k])<1,`${name} ${k}: own width remembered after reopening`)}
-    await T(SCREENS.sec);await p.waitForTimeout(300);await p.evaluate(()=>scrollTo(0,700));await p.waitForTimeout(200);ok((await geo()).vis,`${name}: grip stays in view while scrolling`);
+    await T(SCREENS.sec);await p.waitForTimeout(300);await p.evaluate(()=>scrollTo(0,700));await p.waitForTimeout(200);ok((await geo()).vis,`${name}: grip stays in view while scrolling`);ok(await atTop(),`${name}: grip stays just under the header while scrolling`);await shot('sec-5-scrolled');
     if(touch){/* an up-down swipe that starts on the bar still scrolls the page and leaves the width alone */
       await p.evaluate(()=>scrollTo(0,0));const g=await geo(),y=g.y+230;await tch('touchStart',g.x,y);for(let k=1;k<=10;k++){await tch('touchMove',g.x+k%2,y-k*25);await p.waitForTimeout(16)}await tch('touchEnd');await p.waitForTimeout(500);
       ok(await p.evaluate(()=>scrollY>50),`${name}: swiping up on the bar scrolls`);ok(Math.abs((await geo()).l-g.l)<1,`${name}: and does not change the width`)}
