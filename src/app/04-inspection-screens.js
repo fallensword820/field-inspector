@@ -795,7 +795,7 @@ async function vSection(){
        <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
      <div class="qchips" id="lc_${it.id}"${locOpen(it)?'':' hidden'}>${locChips(it)}</div>
-     <div class="row xtrow">${xtOpen(it)?`<button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>`:await xtLine(it)}<span class="grow"></span>${locBtn(it)}${xtBtn(it)}</div>
+     <div class="row xtrow">${xtOpen(it)?`<button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>`:await xtLine(it)}<span class="grow"></span><span class="xtpair">${locBtn(it)}${xtBtn(it)}</span></div>
      ${xtOpen(it)?`<div class="xtbox">
      <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
      ${SRec?`<div class="row">${micBtn('nt_'+it.id,'Talk notes')}</div>`:''}

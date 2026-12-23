@@ -36,6 +36,12 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   await p.locator('#lc_mb [data-v="South"]').click();await p.waitForTimeout(200);ok(await vis('#lc_mb')&&/South/.test(await p.locator('#lcb_mb').innerText()),name+': picking a tag keeps them open and shows it on the pin');
   await p.locator('#it_mb').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-150));await shot('2-location-open');
   await p.click('#lcb_mb');ok(!await vis('#lc_mb')&&await T(`(async()=>(await DB.get('inspections','demo-insp-2')).sections[0].items[1].loc.join())()`)==='South',name+': hiding them keeps the picked tag');
+  /* the pin stays right beside ++ on every screen and text size, also with long tags and ++ open */
+  {const far=[];await T(`(()=>{S.insp.sections[0].items[2].loc=['North','South','East','West','1st Floor','Basement']})()`);
+   for(const w of [320,412,768,1280])for(const z of [100,150])for(const op of [0,1]){await p.setViewportSize({width:w,height:860});await T(`(async()=>{localSet('uizoom','${z}');applyZoom();OPEN.clear();if(${op})for(const it of S.insp.sections[0].items)OPEN.add('xt_'+it.id);await render()})()`);
+    if(!await p.evaluate(w=>[...document.querySelectorAll('.lcbtn')].every(x=>{const a=x.getBoundingClientRect(),q=x.nextElementSibling,b=q.getBoundingClientRect(),c=x.closest('.card').getBoundingClientRect();return q.matches('.xtbtn')&&Math.abs(a.top+a.bottom-b.top-b.bottom)<4&&b.left>=a.right&&b.left-a.right<14&&b.right<=c.right&&b.right<=w}),w))far.push([w,z,op].join('/'))}
+   ok(!far.length,name+': the pin is right beside ++ at every size '+far.join(' '));
+   await p.setViewportSize(vp);await T(`(async()=>{localSet('uizoom','100');applyZoom();S.insp.sections[0].items[2].loc=[];OPEN.clear();await render()})()`)}
   /* minimize by hand */
   await p.click('#it_ma .ihead');ok(await shut()===1&&!await vis('#it_ma .xtbtn')&&/Brick, Vinyl.*1 comment.*2 photos.*North/.test((await p.locator('#it_ma .isum').innerText()).replace(/\s+/g,' ')),name+': tapping a name minimizes it to one line');
   await p.click('#it_ma .isum');ok(await shut()===0&&await vis('#it_ma .xtbtn'),name+': tapping the line opens it');
