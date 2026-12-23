@@ -27,7 +27,7 @@ await Promise.all([['pc',{width:1440,height:900},false,100],['surface',{width:13
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   const T=s=>p.evaluate(s=>window.__T(s),s);
   const open=async()=>{await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
-    for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+    for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
     await p.waitForSelector('#app .top');await p.waitForTimeout(1500)};
   const shot=async n=>{if(SHOTS){await p.waitForTimeout(300);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.screenshot({path:`${SHOTS}/${name}-${n}.png`})}};
   const geo=()=>p.evaluate(()=>{const b=document.querySelector('.splitbar'),i=b.querySelector('i').getBoundingClientRect(),l=b.previousElementSibling.getBoundingClientRect(),r=b.nextElementSibling.getBoundingClientRect(),s=b.getBoundingClientRect();return {l:l.width,r:r.width,bar:s.left+s.width/2,x:i.left+i.width/2,y:i.top+i.height/2,vis:i.top>=0&&i.bottom<=innerHeight,over:document.documentElement.scrollWidth-innerWidth,gap:r.left-l.right,sw:s.width}});

@@ -20,7 +20,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
   const T=s=>p.evaluate(s=>window.__T(s),s),shot=async n=>{if(SHOTS){await p.waitForTimeout(400);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.screenshot({path:`${SHOTS}/${n}-${name}.png`})}};
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
   /* a busy day, then open tomorrow's job and type something without saving */
   await T(`(async()=>{const js=(await DB.all('jobs')).filter(x=>isJob(x)&&!x.hold&&x.status!=='cancelled'&&x.id!=='tp-1'&&x.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));window.__id=js[0].id;S.cal=null;const j=js[0];j.date=dDay(2);j.start='11:00';j.dur=180;await putO('jobs',j)})()`);
   if(process.env.HC)await p.evaluate(()=>{document.documentElement.dataset.theme='light';document.documentElement.dataset.hc='1'});

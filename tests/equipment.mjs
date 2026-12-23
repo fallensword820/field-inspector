@@ -20,7 +20,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
   const T=s=>p.evaluate(s=>window.__T(s),s),shot=async n=>{if(SHOTS){await p.waitForTimeout(400);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.screenshot({path:`${SHOTS}/${n}-${name}.png`})}};
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
   const tap=s=>touch?p.tap(s):p.click(s),js=s=>T(`(async()=>{${s}})()`),left=id=>T(`EQ.stock('${id}').left`),txt=s=>p.locator(s).innerText();
   await js(`for(const j of await DB.all('jobs'))if(j.id.startsWith('demo-mold-')){const now=new Date();if(j.id==='demo-mold-1'){j.date=today();j.start='00:01';j.dur=1438}await putO('jobs',j)}return go('sched')`);
   /* reminders on the Schedule */

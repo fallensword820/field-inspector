@@ -20,7 +20,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
   const T=s=>p.evaluate(s=>window.__T(s),s),shot=async n=>{if(SHOTS){await p.waitForTimeout(400);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.screenshot({path:`${SHOTS}/${n}-${name}.png`})}};
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
   const CM=`[{t:'The trim on the north side was broken'},{t:'Trim was loose at the garage'},{t:'Paint was peeling on the south side'},{t:'Siding was cracked'}]`;
   const A='The trim on the north side was broken',vis=s=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(x=>x.getClientRects().length).map(x=>x.textContent.trim()),s);
   const only=(l,n)=>l.length===n&&l.some(x=>x.includes(A));

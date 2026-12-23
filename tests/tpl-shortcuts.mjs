@@ -20,7 +20,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
   const T=s=>p.evaluate(s=>window.__T(s),s),shot=async n=>{if(SHOTS){await p.waitForTimeout(400);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.screenshot({path:`${SHOTS}/${n}-${name}.png`})}};
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
   /* let the start-up screen finish drawing first, or it can replace the editor */
   await p.waitForSelector('#app .top');await p.waitForTimeout(1500);
   await T(`(async()=>{const t={id:'keytest',name:'Shortcut test',sections:[{id:'s1',name:'Kitchen',links:[{t:'Ch. 3',u:'https://example.com'}],items:[{id:'i1',name:'Outlets',comments:[{t:'The outlet in the {room} was [loose|damaged|missing]'},{t:'The outlets were:'},{t:'cracked'},{t:'See R311.7'},{t:'Fine in the {room} [a|b]',def:true}]}]}]};

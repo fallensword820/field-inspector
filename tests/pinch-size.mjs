@@ -20,7 +20,7 @@ for(const [name,vp,mobile] of [['phone',{width:412,height:860},true],['tablet',{
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   await p.goto(`http://localhost:${AT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
   const T=s=>p.evaluate(s=>window.__T(s),s),wait=ms=>p.waitForTimeout(ms),shot=async n=>{if(SHOTS)await p.screenshot({path:`${SHOTS}/${n}-${name}.png`})};
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await wait(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await wait(250)}
   const cdp=await ctx.newCDPSession(p),send=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))});
   // Real touches, two fingers one above the other around (x,y), from a to b px apart
   const pinch=async(a,z,{x=vp.width/2,y=430,hold}={})=>{const at=d=>[[x,y-d/2],[x,y+d/2]];await send('touchStart',[at(a)[0]]);await send('touchStart',at(a));

@@ -20,7 +20,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
   await p.goto(`http://localhost:${PORT}/beta/`);await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
   const T=s=>p.evaluate(s=>window.__T(s),s),shot=async n=>{if(SHOTS){await p.waitForTimeout(400);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.screenshot({path:`${SHOTS}/${n}-${name}.png`})}};
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
   await T(`(async()=>{const cv=document.createElement('canvas');cv.width=cv.height=200;const g=cv.getContext('2d');for(let n=1;n<5;n++){g.fillStyle=['','#8a5a3a','#5b7f95','#6b8f5a','#777'][n];g.fillRect(0,0,200,200);g.fillStyle='#fff8';g.fillRect(20*n,40,70,120);
       await DB.put('photos',{id:'xp'+n,blob:await new Promise(r=>cv.toBlob(r,'image/jpeg',.8)),inspectionId:'demo-insp-2'})}
     const i=S.insp=await DB.get('inspections','demo-insp-2'),s=i.sections[0],I=(id,name,x)=>({id,name,photos:[],picked:[],notes:'',comments:[{t:'Repair as needed'}],...x});

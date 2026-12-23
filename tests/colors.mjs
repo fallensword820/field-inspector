@@ -24,7 +24,7 @@ try{for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{w
   const shot=async n=>{if(SHOTS){await p.waitForTimeout(500);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.screenshot({path:`${SHOTS}/${n}-${name}.png`})}};
   await p.goto(`http://localhost:${PORT}/beta/`);await ready();
   ok(await look()==='outdoor #ffffff','a new device starts in Outdoor: '+await look());
-  for(let k=0;k<120;k++){if(await T(`(async()=>!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}
+  for(let k=0;k<120;k++){if(await T(`(async()=>!!document.querySelector('#calbody')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;/* #calbody: the app has drawn its opening screen, and won't draw it over the test's */await p.waitForTimeout(250)}
   await p.waitForTimeout(1500);await T(`S.stack=[{view:'home',sec:0}];S.view='sched';render()`);await shot('1-schedule');
   await T(`(async()=>{S.insp=await DB.get('inspections','demo-insp-2');S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.sec=0;S.view='sec';await render()})()`);await shot('2-section');
   const menu=async()=>{await T(`(async()=>{S.stack=[{view:'home',sec:0}];S.view=mgWide()?'menu':'mgrp';S.mg='device';await render()})()`);await p.locator('[data-a="uimode"][data-v="outdoor"]').waitFor()};
