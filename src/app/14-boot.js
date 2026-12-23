@@ -13,7 +13,7 @@ async function seedExample(tpl){
     sections:sec,createdAt:Date.now(),updatedAt:Date.now()});
 }
 /* PIN login (Jacob 2026-12-17). Once anyone has a personal PIN (Office settings > PIN login), every device asks for a PIN when the app opens,
-   and the PIN decides who the device is (that person's role and calendar). The device stays logged in until "Log out" or until that person's PIN changes.
+   and the PIN decides who the device is (that person's role and calendar). The device stays logged in until "Log out", until that person's PIN changes, or until an owner or manager logs them out (FLOG).
    Until anyone has a personal PIN, the old office PIN below is used, asked once per device.
    Wrong PINs: after 5 tries the screen waits 30 s, doubling each time (up to 15 min). */
 const PIN_HASH='72f00fc45a558eb516abf0b10776799b81c0cdb2fc1aa44aa207d947680e02f4';
@@ -21,20 +21,22 @@ async function pinHash(p){const b=await crypto.subtle.digest('SHA-256',new TextE
 const pinPeople=()=>{try{return people2().filter(x=>x.pinH)}catch(e){return []}};
 const pinMode=()=>pinPeople().length>0;
 /* Is this device logged in as someone whose PIN is still the same? */
-function pinSession(){const id=localGet('pinwho'),h=localGet('pinok2');const x=id&&pinPeople().find(p=>p.id===id);return x&&h===x.pinH?x:null}
-function pinLoginAs(x){localSet('pinwho',x.id);localSet('pinok2',x.pinH);if(x.kind==='insp'){localSet('myinsp',x.id);localSet('mestaff','')}else localSet('mestaff',x.id)}
+function pinSession(){const id=localGet('pinwho'),h=localGet('pinok2');const x=id&&pinPeople().find(p=>p.id===id);return x&&h===x.pinH&&FLOG.at(id)<=(+localGet('pinmk')||0)?x:null}
+function pinLoginAs(x){localSet('pinwho',x.id);localSet('pinok2',x.pinH);localSet('pinmk',String(FLOG.at(x.id)));if(x.kind==='insp'){localSet('myinsp',x.id);localSet('mestaff','')}else localSet('mestaff',x.id)}
 function pinLogout(){localSet('pinwho','');localSet('pinok2','');location.reload()}
 const PINWAIT={get(){try{return JSON.parse(localGet('pinfail')||'{}')}catch(e){return {}}},
   left(){const f=this.get();return Math.max(0,Math.ceil(((f.until||0)-Date.now())/1000))},
   fail(){const f=this.get();f.n=(f.n||0)+1;if(f.n>=5&&f.n%5===0)f.until=Date.now()+Math.min(900,30*2**(f.n/5-1))*1000;localSet('pinfail',JSON.stringify(f))},
   ok(){localSet('pinfail','')}};
 async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
-  try{await DB.open();const of=await DB.get('settings','office');if(of)loadOff(of)}catch(e){}
+  try{await DB.open();const of=await DB.get('settings','office');if(of)loadOff(of);await FLOG.load()}catch(e){}
   const per=pinMode();
   if(per){const x=pinSession();if(x){pinLoginAs(x);return}}
   else if(localGet('pinok')===PIN_HASH)return;
-  return new Promise(res=>{const o=document.createElement('div');o.className='overlay pinlogin';o.style.background='var(--bg,#eef1f4)';
-    o.innerHTML=`<form class="dialog" style="max-width:340px;text-align:center" autocomplete="off"><div style="font-size:34px">&#128274;</div><b style="font-size:18px">Field Inspector</b>
+  return pinForm(per,per?FLOG.why():'')}
+/* The PIN screen. Resolves with the person who logged in. */
+function pinForm(per,note=''){return new Promise(res=>{const o=document.createElement('div');o.className='overlay pinlogin';o.style.background='var(--bg,#eef1f4)';
+    o.innerHTML=`<form class="dialog" style="max-width:340px;text-align:center" autocomplete="off"><div style="font-size:34px">&#128274;</div><b style="font-size:18px">Field Inspector</b>${note?`<div class="pinnote" role="status">${esc(note)}</div>`:''}
      <div class="muted">${per?'Enter your PIN. It opens the app as you on this device.':'Enter the office PIN to use the app on this device. You only need it once here.'}</div>
      <input id="pin_in" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" aria-label="PIN" style="text-align:center;font-size:26px;letter-spacing:8px">
      <div id="pin_err" class="muted" style="color:var(--bad);min-height:1.2em" role="alert"></div><button class="btn primary block">Log in</button>
@@ -43,7 +45,7 @@ async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
     let tm=null;const wait=()=>{clearInterval(tm);const t=()=>{const l=PINWAIT.left();btn.disabled=l>0;i.disabled=l>0;er.textContent=l>0?`Too many wrong PINs. Try again in ${l>60?Math.ceil(l/60)+' min':l+' s'}.`:'';if(!l){clearInterval(tm);i.focus()}};t();if(PINWAIT.left())tm=setInterval(t,1000)};wait();
     o.querySelector('form').onsubmit=async e=>{e.preventDefault();if(PINWAIT.left())return wait();const v=i.value.trim();i.value='';
       if(per){let who=null;for(const x of pinPeople())if(await personPinHash(x.id,v)===x.pinH){who=x;break}
-        if(who){PINWAIT.ok();pinLoginAs(who);o.remove();res();setTimeout(()=>{try{toast('Hi '+(who.name||''))}catch(e){}},600);return}}
+        if(who){PINWAIT.ok();try{await FLOG.load()}catch(e){}pinLoginAs(who);o.remove();res(who);setTimeout(()=>{try{toast('Hi '+(who.name||''))}catch(e){}},600);return}}
       else if(await pinHash(v)===PIN_HASH){PINWAIT.ok();localSet('pinok',PIN_HASH);o.remove();res();return}
       PINWAIT.fail();er.textContent='Wrong PIN. Try again.';wait();i.focus()}})}
 (async()=>{

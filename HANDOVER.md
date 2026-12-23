@@ -90,8 +90,9 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04b-side-by-side.js` | Drag bar between side-by-side panels (`SPLITS`) |
 | `04c-comment-box.js` | Height of the comment list boxes: steady while scrolling, drag bar, Bigger / Normal size (`CBOX`) |
 | `04d-pinch-size.js` | Pinch the screen to change the size of text and buttons (`PINCH`) |
+| `04e-undo-steps.js` | Undo and redo buttons in the inspection and Proofread & edit (`HIST`) |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
-| `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, Google sign-in, office sync, Start fresh, Calendar, Maps |
+| `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
@@ -193,6 +194,8 @@ node tests/smoke.mjs
 Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`, or set `NODE_PATH` to a global install). It serves `docs/` locally, opens `/beta/` at phone and PC sizes, walks the main screens, every inspection section, the Word report, backup file, photo stamps, time limits, time zone and error log. `.github/workflows/tests.yml` runs it, `tests/combine.mjs` and `tests/weak-signal.mjs` on every push to `staging` that touches `src/`, `tests/` or `build-beta.mjs`.
 
 Every comment search uses `hasWords` (`01-helpers.js`): a comment matches when all typed words are in it, in any order. Use it for new searches too. Test: `node tests/comment-search.mjs`.
+
+Undo and redo: `HIST` in `04e-undo-steps.js`. Every save of the open inspection (`saveInsp`) calls `HIST.note()`, which keeps only the pieces that changed (one item, one section's settings, one property field) as a step. New inspection features are covered by themselves when they change `S.insp` and call `saveInsp`; a new top-level field must be added to `HIST.TOP`. A changed photo file is kept with `HIST.photo`. Steps are in memory only, 60 per inspection. Test: `node tests/undo-steps.mjs`.
 
 Default comments: the ★ beside each comment on the inspection screen (`starDef` in `11-comment-tools-camera-proofread.js`) sets one default per option, in the inspection and its template, with Undo. Test: `node tests/option-defaults.mjs`.
 

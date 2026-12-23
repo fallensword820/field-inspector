@@ -38,7 +38,7 @@ await Promise.all(sizes.map(async([name,vp,zoom])=>{const touch=vp.width<500,ph=
     await p.waitForTimeout(60);
     const look=()=>p.evaluate(()=>{const H=document.querySelector('#app .top'),R=e=>e&&e.getBoundingClientRect(),W=innerWidth,see=s=>{const e=H.querySelector(s),r=R(e);if(!r||!r.width)return false;const at=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.left>=-1&&r.right<=W+1&&!!at&&(at===e||e.contains(at))};
       const k=[...H.querySelectorAll('h1,.ver,button')].map(R).filter(r=>r.width);
-      return {back:see('[data-a="back"]'),light:see('.slight'),menu:see('[data-a="barmenu"],[data-a="secmenu"]'),more:H.querySelectorAll('.topst .iconbtn').length,ver:see('.ver'),btns:!H.querySelector('.topbtns')||see('.topbtns button'),act:H.querySelector('.slight').dataset.a,h:R(H).height,title:R(H.querySelector('h1')).width,
+      return {back:see('[data-a="back"]'),light:see('.slight'),menu:see('[data-a="barmenu"],[data-a="secmenu"]'),more:H.querySelectorAll('.topst .iconbtn:not(.histb)').length,ver:see('.ver'),btns:!H.querySelector('.topbtns')||see('.topbtns button'),act:H.querySelector('.slight').dataset.a,h:R(H).height,title:R(H.querySelector('h1')).width,
         over:k.some((a,i)=>k.some((c,j)=>j>i&&Math.min(a.right,c.right)-Math.max(a.left,c.left)>2&&Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top)>2))}});
     const r=await look(),base=r=>(r.back||view==='home')&&r.light&&r.menu&&r.more===2&&r.act==='o-sync'&&!r.over;
     ok(base(r)&&(ph?r.h<=46&&!r.ver&&r.title>20:r.ver&&r.btns&&r.h<=100),`${name} ${view}: ${JSON.stringify(r)}`);
