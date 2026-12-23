@@ -845,6 +845,7 @@ $app.addEventListener('click',async e=>{
   case 'pklbl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk),l=(S.lbls||[])[+b.dataset.li];if(!p||!l)break;
     if(p.label===l.k){Object.assign(p,sty({}));delete p.label}else{Object.assign(p,sty(l));p.label=l.k}
     if(S.pkOpen)delete S.pkOpen[p.id];await saveInsp();await rerender();break}
+  case 'xtog':{const k=xtKey(findItem(b.dataset.item));if(OPEN.has(k))OPEN.delete(k);else OPEN.add(k);await rerender();$app.querySelector(`.xtbtn[data-item="${b.dataset.item}"]`)?.focus({preventScroll:true});break}
   case 'pklblx':{S.pkOpen=S.pkOpen||{};S.pkOpen[b.dataset.pk]=!S.pkOpen[b.dataset.pk];await rerender();break}
   case 'edshut':edShutToggle(b.closest('.edsec'));break;
   case 'tplgo':tplGo(b.dataset.to);break;
