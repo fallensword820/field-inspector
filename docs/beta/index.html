@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 10:20 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 22, 2026, 10:25 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -138,7 +138,7 @@ textarea{min-height:70px;resize:vertical}
 .isrch{flex:1;min-width:0;font-size:15px;margin:0}
 .cmts.cg:not([open]) .isrch{display:none}.cmts.cg>summary.cmtsum{margin:2px 0 4px}.cmts.cg .cmtbtn{font-size:16px;padding:10px 14px;min-height:44px}.qmk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-right:5px;border-radius:999px;background:#f9c513;color:#3a2a00;font:800 14px/1 system-ui,sans-serif;box-shadow:0 0 0 1.5px #fff;vertical-align:middle}
 .cgpk{background:#1e8e3e;color:#fff;border-radius:999px;padding:2px 9px;font-size:14px;font-weight:700;box-shadow:0 0 0 1.5px #fff}
-.cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0;max-height:min(460px,calc(55*var(--vh)));overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);margin-top:0}
+.cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0;max-height:min(var(--cbh,min(460px,55*var(--svh))),80*var(--svh));overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);margin-top:0}
 .lblside{width:180px;flex:none;display:flex;flex-direction:column;gap:7px}.lblside .h{font-size:12.5px;color:var(--ink-2);font-weight:600}
 .lblside .lbl{padding:9px 8px;border-radius:9px}.lblside .lbl.on{outline:3px solid var(--accent);outline-offset:1px}.lblside .nol{color:var(--ink-2)}
 @media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
@@ -374,6 +374,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
    "Size of text and buttons" setting taken out (plain vh grows with it, which pushed boxes off the top). Use N*var(--vh), not Nvh.
    --kbt/--kbb/--kbl/--kbr (boxFit) keep the box above the on-screen keyboard, and in view when the page behind it is too wide. */
 :root{--vh:calc(1vh / var(--uz,1))}@supports(height:1dvh){:root{--vh:calc(1dvh / var(--uz,1))}}
+/* --svh: the same, but it stays put when the browser's address bar hides or shows. Use it for boxes in the page itself, so they don't change size while scrolling */
+:root{--svh:calc(1vh / var(--uz,1))}@supports(height:1svh){:root{--svh:calc(1svh / var(--uz,1))}}
 .overlay>.dialog{max-height:100%;overflow-y:auto;overscroll-behavior:contain}:where(.overlay>.dialog>*){flex-shrink:0}
 .overlay{position:fixed;inset:var(--kbt,0px) var(--kbr,0px) var(--kbb,0px) var(--kbl,0px);background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
@@ -563,6 +565,15 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .splitbar:hover i,.splitbar:focus-visible i,.splitting .splitbar i{background-color:var(--accent)}
 .splitting,.splitting *{cursor:col-resize!important;user-select:none!important;-webkit-user-select:none!important}
 @media (any-pointer:coarse){.wide2,.mgwrap,.dzgrid{--sbw:24px!important}.splitbar i{width:14px;height:72px}.splitbar i::before{inset:-12px -15px}}
+/* Bar under a comment list: drag for a taller or shorter box (04c-comment-box.js, Jacob 2026-12-22) */
+.cbgrip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;margin-top:5px}.cbgrip[hidden]{display:none}
+/* a box made bigger can fill the screen: at the end of its list the swipe moves the page, so nobody gets stuck in it */
+.cbset .cbody>.chips{overscroll-behavior:auto}
+.cbgrip i{grid-column:2;display:flex;align-items:center;justify-content:center;width:130px;height:44px;cursor:row-resize;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+.cbgrip i::before{content:"";width:84px;height:14px;border-radius:7px;background:radial-gradient(circle,var(--surface) 1.5px,transparent 2px) 50% 50%/10px 10px,var(--ink-2)}
+.cbgrip i:hover::before,.cbgrip i:focus-visible::before,.cbsizing .cbgrip i::before{background-color:var(--accent)}
+.cbbig{grid-column:3;justify-self:end;font:600 14px/1.2 system-ui,sans-serif;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.cbsizing,.cbsizing *{cursor:row-resize!important;user-select:none!important;-webkit-user-select:none!important}
 .undobar{display:flex;gap:14px;align-items:center;padding:8px 8px 8px 16px}
 .undobar button{font:inherit;font-weight:700;background:transparent;color:var(--accent-ink,#fff);border:2px solid currentColor;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;color:inherit}
 /* Touch screens (phone, Surface): every tap target at least 44 px (Jacob 2026-12-16). Small photo-corner buttons keep their
@@ -2206,7 +2217,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.873 test","t":1797996043566};
+const APP_BUILD={"v":"1.878 test","t":1797996356528};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version and the sync light at the top (Jacob 2026-12-22), so they live here and not in the screens.
    right = the screen's own buttons. A ⋮ stays beside the light; word buttons (Word, PDF, Preview) get their own row on phones. */
@@ -2478,7 +2489,7 @@ const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="add
 const typedN=(it,row)=>{const L=(it.comments||[]).map(cm);return (it.picked||[]).filter(p=>!L.some(c=>c.t===p.text||c.t===p.src)&&(row===undefined||cRow(it,p)===row)).length};
 function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
   const pk=it.comments.map(cm).filter(c=>pkOn(it,c)).length+typedN(it);
-  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>
+  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}
       ${cmtDefSel(it)}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
@@ -2486,7 +2497,7 @@ function cgParts(it){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
   const box=(det,row,label,L,body,last)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
-    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${last}</details>`};
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}${last}</details>`};
   const blocks=[],mgOn1=([c])=>+(slotAll(c.mg)||mgOn(it,c.mg));
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const D=L.filter(([c])=>c.def).sort((x,y)=>mgOn1(y)-mgOn1(x)||rk.indexOf(x[0].mg)-rk.indexOf(y[0].mg)),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
@@ -2857,6 +2868,52 @@ document.addEventListener('pointercancel',e=>SPLIT.end(e,false));
 $app.addEventListener('keydown',e=>{if(!e.target.classList.contains('splitbar')||e.altKey||e.ctrlKey||e.metaKey)return;const s=SPLIT.find();if(!s)return;
   if(e.key==='Home'){e.preventDefault();SPLIT.set(s,0);SPLIT.save(s)}
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const G=SPLIT.geo(s);SPLIT.set(s,SPLIT.pct(s,SPLIT.now(s)/100*G.w+(e.key==='ArrowRight'?20:-20)));SPLIT.save(s)}});
+/* ---------- Comment list box: steady size, drag taller ---------- */
+/* The box around an item's comment list keeps one size while the page scrolls and scrolls inside itself (Jacob 2026-12-22). Its size is
+   measured with --svh, not --vh: --vh follows the browser's address bar as it hides and shows, which made the box grow and shrink.
+   The bar under the box makes it taller or shorter: drag the grip, or tap Bigger / Normal size. One size for every comment box, kept on this device. */
+const CBMIN=130,CBGRIP='<div class="cbgrip" hidden><i role="separator" aria-orientation="horizontal" aria-label="Comment box height" tabindex="0" title="Drag to change the height of the comment boxes"></i><button type="button" class="cbbig" data-cbbig></button></div>';
+const CBOX={
+  size(){const v=+localGet('cmtbox');return v>0?Math.max(v,CBMIN):0},
+  /* CSS keeps the size to 80% of the screen, so there is always page left to scroll with */
+  show(){const h=CBOX.size(),e=document.documentElement;if(h)e.style.setProperty('--cbh',h+'px');else e.style.removeProperty('--cbh');e.classList.toggle('cbset',!!h);CBOX.bars()},
+  save(h){localSet('cmtbox',h?Math.round(h):'');CBOX.show()},
+  /* What the page header and the bottom buttons leave free, in screen px */
+  room(){const t=$app.querySelector('.top'),b=$app.querySelector('.stickybar');return {t:t?t.getBoundingClientRect().bottom:0,b:b?b.getBoundingClientRect().top:innerHeight}},
+  /* Bigger = the box and its bar fill the free part of the screen. When that is hardly bigger (tablet on its side, large text): 80% of the screen */
+  full(c,g){const p=document.createElement('div');p.style.cssText='position:absolute;visibility:hidden;height:calc(100*var(--svh))';document.body.appendChild(p);const sv=p.offsetHeight;p.remove();
+    const z=c.getBoundingClientRect().height/c.offsetHeight||1,R=CBOX.room(),h=sv-(R.t+Math.max(0,innerHeight-R.b))/z-g.offsetHeight-20;return h>c.offsetHeight*1.2?h:sv*.8},
+  /* no bar under a short list that fits by itself */
+  bars(){const h=CBOX.size();for(const g of $app.querySelectorAll('.cbgrip')){const c=CBOX.chips(g);if(!c||!c.offsetHeight)continue;
+    g.hidden=!(c.scrollHeight>c.clientHeight+1||(h&&c.scrollHeight>CBMIN+20));const b=g.lastElementChild;b.innerHTML=h?'&#8597; Normal size':'&#8597; Bigger'}},
+  chips:g=>g.previousElementSibling&&g.previousElementSibling.querySelector('.chips'),
+  /* Boxes higher up the page change too: hold this spot still on the screen while they do */
+  hold(el,fn){const y=el.getBoundingClientRect().top;fn();for(let k=0;k<3;k++){const d=el.getBoundingClientRect().top-y;if(Math.abs(d)<1)break;scrollBy(0,d)}},
+  /* Where each open list was scrolled to, so checking a comment does not jump the list back to its top */
+  spots(){const m=new Map();for(const c of $app.querySelectorAll('.cbody>.chips'))if(c.scrollTop)m.set(c.closest('details').dataset.det,c.scrollTop);return m},
+  back(m){if(m.size)for(const c of $app.querySelectorAll('.cbody>.chips')){const y=m.get(c.closest('details').dataset.det);if(y)c.scrollTop=y}},
+  drag:null,
+  end(e,keep){const d=CBOX.drag;if(!d||e.pointerId!==d.id)return;CBOX.drag=null;document.documentElement.classList.remove('cbsizing');
+    CBOX.hold(d.g,()=>{d.c.style.maxHeight='';if(keep&&d.h)CBOX.save(d.h)})}
+};
+CBOX.show();
+$app.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.cmts'))CBOX.bars()},true);
+$app.addEventListener('input',e=>{if(e.target.matches('[data-isearch],[data-csearch]'))setTimeout(CBOX.bars)});
+addEventListener('resize',()=>CBOX.bars());
+$app.addEventListener('click',e=>{const b=e.target.closest('[data-cbbig]');if(!b)return;e.preventDefault();e.stopPropagation();const g=b.parentElement,c=CBOX.chips(g),big=!CBOX.size();
+  CBOX.hold(c,()=>CBOX.save(big?CBOX.full(c,g):0));
+  /* bring the box on screen, just under the page header */
+  const r=c.getBoundingClientRect(),R=CBOX.room(),low=g.getBoundingClientRect().bottom-R.b;
+  if(r.top<R.t)scrollBy(0,r.top-R.t-8);else if(low>0)scrollBy(0,Math.min(low+4,r.top-R.t-8))},true);
+$app.addEventListener('pointerdown',e=>{const i=e.target.closest('.cbgrip>i');if(!i||e.button>0||CBOX.drag)return;const g=i.parentElement,c=CBOX.chips(g);if(!c)return;
+  const r=c.getBoundingClientRect(),z=r.height/c.offsetHeight||1;CBOX.drag={g,c,z,id:e.pointerId,y:e.clientY,h0:c.offsetHeight,h:0};document.documentElement.classList.add('cbsizing');try{i.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{const d=CBOX.drag;if(!d||e.pointerId!==d.id||!d.g.isConnected)return;if(!d.h&&Math.abs(e.clientY-d.y)<4)return;
+  /* never taller than its own list, so the bar stays under the finger */
+  d.h=Math.max(CBMIN,Math.min(d.h0+(e.clientY-d.y)/d.z,d.c.scrollHeight+2));d.c.style.maxHeight=`min(${d.h}px,calc(80*var(--svh)))`});
+document.addEventListener('pointerup',e=>CBOX.end(e,true));
+document.addEventListener('pointercancel',e=>CBOX.end(e,false));
+$app.addEventListener('keydown',e=>{if(!e.target.matches('.cbgrip>i')||!['ArrowUp','ArrowDown','Home'].includes(e.key))return;e.preventDefault();const g=e.target.parentElement,c=CBOX.chips(g);
+  CBOX.hold(g,()=>CBOX.save(e.key==='Home'?0:Math.max(CBMIN,c.offsetHeight+(e.key==='ArrowDown'?30:-30))))});
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -7469,7 +7526,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow();$app.innerHTML=h;SPLIT.add();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);saveBar();if(S.view==='tpl')tplNavSync()}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);CBOX.bars();CBOX.back(spots);saveBar();if(S.view==='tpl')tplNavSync()}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
