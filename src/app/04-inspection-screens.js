@@ -31,12 +31,12 @@ const REP={id:'report',company:'',inspectorName:'',license:'',phone:'',email:'',
 let repTimer=null;const saveRepSoon=()=>{clearTimeout(repTimer);repTimer=setTimeout(()=>DB.put('settings',{...REP}),400)};
 const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
-function go(view,extra={}){if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
+function go(view,extra={}){S.hdOpen='';if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
   if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} const r=render();scrollTo(0,0);return r}
 function back(fromPop){
   if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
   const pk=S.view==='sched'&&S.calPick;if(pk)calPickEnd();
-  delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} const r=render();if(pk)r.then(()=>scrollTo(0,pk.y));}
+  S.hdOpen='';delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} const r=p&&p.keep?keepBack(p.keep).then(render):render();if(pk)r.then(()=>scrollTo(0,pk.y));}
 /* ---------- Calendar: step and swipe ---------- */
 /* n = -1 or 1. Single arrows move 1 day (1 month in Month view); big (double arrows and swipes) moves a whole page: 3 days or a week */
 const calSpan=C=>C.mode==='3day'?3:C.mode==='week'?7:1;
@@ -166,9 +166,33 @@ const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+d
 /* ---------- Views ---------- */
 const APP_BUILD=/*APP_BUILD*/{v:'dev',t:0};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
-/* Every screen has the version and the sync light at the top (Jacob 2026-12-22), so they live here and not in the screens.
-   right = the screen's own buttons. A ⋮ stays beside the light; word buttons (Word, PDF, Preview) get their own row on phones. */
-const topbar=(title,sub='',left='back',right='')=>`<header class="top">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><div class="topst">${verTag()}${slBtn()}${right.includes('&#8942;')?right:''}</div>${right&&!right.includes('&#8942;')?`<div class="topbtns">${right}</div>`:''}</header>`;
+/* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
+   right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
+   Phones: one skinny line that stays the same height at every text size. A tap on it shows the full title, version and word buttons; another tap hides them.
+   S.hdOpen = the screen whose bar is open. */
+const topbar=(title,sub='',left='back',right='')=>{const own=right.includes('&#8942;'),op=S.hdOpen===S.view;
+  return `<header class="top${op?' open':''}">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><button type="button" class="hdtog" data-a="hdtog" aria-label="Show title, version and buttons" aria-expanded="${op}"><i aria-hidden="true"></i></button>${right&&!own?`<div class="topbtns">${right}</div>`:''}${verTag()}<div class="topst">${slBtn()}${own?right:'<button class="iconbtn" data-a="barmenu" aria-label="More">&#8942;</button>'}</div></header>`};
+$app.addEventListener('click',e=>{const h=e.target.closest('.top');if(!h||e.target.closest('button:not(.hdtog)'))return;
+  const op=h.classList.toggle('open');S.hdOpen=op?S.view:'';h.querySelector('.hdtog').setAttribute('aria-expanded',op)});
+/* ⋮ on any screen. In More it closes More. On phones the word buttons are folded away, so it lists them first. */
+async function barMenu(){if(S.view==='menu'||(S.view==='mgrp'&&(S.stack[S.stack.length-1]||{}).view==='menu'))return back();
+  const L=matchMedia('(max-width:640px)').matches?[...document.querySelectorAll('#app .topbtns button')].filter(b=>b.style.display!=='none'):[];if(!L.length)return openMore();
+  const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-label="Options">${L.map((b,k)=>`<button type="button" class="btn" data-k="${k}">${esc(b.getAttribute('aria-label')||b.textContent.trim())}</button>`).join('')}<button type="button" class="btn" data-more>More (settings)</button><button type="button" class="btn" data-x>Cancel</button></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b&&e.target!==o)return;o.remove();if(!b)return;if(b.dataset.k)L[+b.dataset.k].click();else if('more' in b.dataset)openMore()});
+  document.body.appendChild(o)}
+/* Opens More from any screen, so that Back returns to the same record even if another one was opened from More.
+   Unsaved changes are asked about first; after that, or from a booking not made yet, More takes the screen's place. */
+async function openMore(){const v=S.view,dirty=isDirty();if(dirty&&!(await leaveOK()))return;
+  if(dirty||(v==='job'&&S.jobNew)){delete LSNAP[v];S.hdOpen='';S.view='menu';await render();scrollTo(0,0);return}
+  await saveInsp();if(v==='quote')await qSave();if(S.view!==v)return;
+  const keep={};if(S.insp)keep.insp=S.insp;if(v==='tpl'||v==='design')keep.tpl=S.tpl;if(v==='contact')keep.contact=S.contact;
+  const r=go('menu'),p=S.stack[S.stack.length-1];p.keep=keep;if(v==='job'||v==='quote')p.job=S.job;return r}
+/* Back from More: if another record was opened meanwhile, read this screen's own one again */
+async function keepBack(k){
+  if(k.insp&&(S.insp||{}).id!==k.insp.id)S.insp=await DB.get('inspections',k.insp.id)||k.insp;
+  if(k.tpl&&S.tpl!==k.tpl)S.tpl=await DB.get('templates',k.tpl.id)||k.tpl;
+  if(k.contact&&S.contact!==k.contact)S.contact={...k.contact,r:await DB.get(k.contact.k,k.contact.r.id)||k.contact.r}}
 
 /* Home search: inspections on this device, ones kept only in Google Drive, scheduled jobs and contacts */
 async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();if(!q)return '<div id="homeres"></div>';const ws=q.split(/\s+/),m=txt=>{txt=txt.toLowerCase();return ws.every(w=>txt.includes(w))};
@@ -193,7 +217,7 @@ async function vHome(){
     <div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}</div>
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
-  return topbar('Field Inspector',Sync.label(),'none','<button class="iconbtn" data-a="menu" aria-label="More">&#8942;</button>').replace('<span class="sub">','<span class="sub" data-syncst>')+
+  return topbar('Field Inspector',Sync.label(),'none').replace('<span class="sub">','<span class="sub" data-syncst>')+
   `<main>${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
@@ -759,7 +783,7 @@ async function vSection(){
     </div>`);
   }
   const ss=secStats(s);
-  return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',`<button class="iconbtn" data-a="secmenu" aria-label="Section options">&#8942;</button>`)+
+  return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',hoOut(i)?'':`<button class="iconbtn" data-a="secmenu" aria-label="Section options and More">&#8942;</button>`)+
   `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${esc(x.name)}<span class="muted" style="display:block">${q.done}/${q.total} done${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span></span></button>`}).join('')}</aside>
   <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><button class="btn" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
   ${await secPhCard(s)}

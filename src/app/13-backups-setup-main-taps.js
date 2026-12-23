@@ -422,6 +422,7 @@ $app.addEventListener('click',async e=>{
   switch(a){
   case 'back':await saveInsp();if(['insp','sec','info','agree'].includes(S.view))Sync.soon(1500);back();break;
   case 'menu':go('menu');break;
+  case 'barmenu':await barMenu();break;
   case 'new':go('new');break;
   case 'create':{
     const t=await DB.get('templates',document.getElementById('n_tpl').value);
@@ -547,8 +548,9 @@ $app.addEventListener('click',async e=>{
     o.innerHTML=`<form class="dialog"><label class="f">Section name<input type="text" id="secrename" value="${esc(s.name)}"></label>
     <button type="button" class="btn" data-dup>+ Add another ${esc(baseName(s))}</button>
     <button type="button" class="btn danger" data-del>Remove this section</button>
+    <button type="button" class="btn" data-more>More (settings)</button>
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save name</button></div></form>`;
-    document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();
+    document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-more]').onclick=()=>{o.remove();openMore()};
     o.querySelector('[data-dup]').onclick=async()=>{o.remove();const ix=addCopy(baseName(s),s.unit);await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`)};
     o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove'))||!(await delPinCheck()))return;
       for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
