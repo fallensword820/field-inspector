@@ -868,6 +868,8 @@ $app.addEventListener('click',async e=>{
   /* Edit template: how sections open in the report editor. data-si = one section, none = every section; data-k = one item */
   case 'tfold':{const v=b.dataset.v==='1',L=b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections;for(const s of L){if(v)s.fold=1;else delete s.fold;if(b.dataset.si===undefined)for(const it of s.items)delete it.fold}await rerender();break}
   case 'tlocshow':{const v=b.dataset.v==='1';for(const s of b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections){if(v)s.locShow=1;else delete s.locShow}await rerender();break}
+  case 'tmathide':{const v=+b.dataset.v,L=b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections;for(const s of L){if(v)s.matHide=v;else delete s.matHide;if(b.dataset.si===undefined)for(const it of s.items)delete it.matHide}await rerender();break}
+  case 'timat':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.matHide;else it.matHide=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'tifold':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.fold;else it.fold=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'edshut':edShutToggle(b.closest('.edsec'));break;
   case 'tplgo':tplGo(b.dataset.to);break;

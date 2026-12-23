@@ -139,7 +139,7 @@ const THIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,tk:null,busy:false
     const I=[...st.ch.keys()].filter(k=>k[0]==='i'),m=this.main(st),here=m&&loc(m.slice(2)),only=I.length&&I.length===st.ch.size&&I.every(k=>!st.ch.get(k).includes(undefined));
     let ci=-1;if(here){const v=st.ch.get(m),now=JSON.stringify(T[+here.split(':')[0]].items[+here.split(':')[1]]),A=v.map(x=>x===undefined?null:JSON.parse(x)),cur=v[0]===now?A[0]:A[1],oth=v[0]===now?A[1]:A[0];
       if(cur&&oth){const L=(oth.comments||[]).map(x=>JSON.stringify(x));ci=(cur.comments||[]).findIndex(c=>{const k=L.indexOf(JSON.stringify(c));if(k<0)return true;L.splice(k,1)});
-        const f=x=>JSON.stringify([x.comments,x.mats,x.mrows,x.matName,x.locs,x.fold,x.pcfg]);if(f(cur)!==f(oth))S.openCmt=here;else S.openCmt=was?loc(was):null}else S.openCmt=was?loc(was):null}
+        const f=x=>JSON.stringify([x.comments,x.mats,x.mrows,x.matName,x.locs,x.fold,x.matHide,x.pcfg]);if(f(cur)!==f(oth))S.openCmt=here;else S.openCmt=was?loc(was):null}else S.openCmt=was?loc(was):null}
     else S.openCmt=was?loc(was):null;
     S.openAt=null;if(only&&I.length<=12)await tiPatch(...new Set([...I.map(k=>loc(k.slice(2))),was&&loc(was),S.openCmt].filter(Boolean)));else await rerender();shCounts();
     const sid=m?m.slice(2).split('/')[0]:([...st.ch.keys()].find(k=>k[0]==='s'&&T.some(s=>'s:'+s.id===k))||'').slice(2),box=sid&&tplSecEl(sid);if(!box)return;
