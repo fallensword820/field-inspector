@@ -50,13 +50,15 @@ const calStrip=()=>document.querySelector('#calbody .tgstrip');
 const stripTo=(st,px,ms)=>{st.style.transition=ms?`transform ${ms}ms cubic-bezier(.25,.8,.3,1)`:'none';st.style.transform=`translateX(calc(-33.3333% + ${px}px))`};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const calMotion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
-async function calLand(dir,big){calNav(dir,big);await rerender()}
+/* Warnings above the calendar come and go with the days: scroll by the difference, so the arrows and the calendar stay under the finger */
+async function calHold(){const y=()=>{const e=document.getElementById('calbody');return e?e.getBoundingClientRect().top:null},a=y();await rerender();const b=y();if(a!=null&&b!=null&&Math.abs(b-a)>1)scrollBy(0,b-a)}
+async function calLand(dir,big){calNav(dir,big);await calHold()}
 async function calGo(dir,big){const C=S.cal;if(!C||calBusy)return;calBusy=true;try{
   const st=calStrip();
   if(st&&calMotion()){const vw=st.parentNode.offsetWidth,step=big?vw:vw/calSpan(C);stripTo(st,-dir*step,260);await wait(260);return await calLand(dir,big)}
   const el=document.getElementById('calbody'),W=(el&&el.offsetWidth)||400;
   if(el&&calMotion()){el.style.transition='transform .14s ease-in,opacity .14s';el.style.transform=`translateX(${-dir*W*.6}px)`;el.style.opacity='0';await wait(140)}
-  calNav(dir,big);await rerender();const nb=document.getElementById('calbody');
+  calNav(dir,big);await calHold();const nb=document.getElementById('calbody');
   if(nb&&el&&calMotion()){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}
  }finally{calBusy=false}}
 let SW=null,swipedAt=0;
@@ -73,12 +75,12 @@ async function swipeEnd(e){if(!SW||e.pointerId!==SW.id)return;const s=SW;SW=null
     const v=Date.now()-s.vt<100?s.v:0,proj=s.dx+v*220;let n=Math.round(-proj/cw);
     if(!n&&Math.abs(s.dx)>Math.min(40,cw*.3))n=s.dx<0?1:-1;n=Math.max(-span,Math.min(span,n));
     if(!n){stripTo(s.st,0,220);return}
-    calBusy=true;try{const ms=Math.max(140,Math.min(320,Math.abs(-n*cw-s.dx)*.9));stripTo(s.st,-n*cw,ms);await wait(ms);const d=parseYmd(S.cal.day);d.setDate(d.getDate()+n);S.cal.day=ymd(d);await rerender()}finally{calBusy=false}return}
+    calBusy=true;try{const ms=Math.max(140,Math.min(320,Math.abs(-n*cw-s.dx)*.9));stripTo(s.st,-n*cw,ms);await wait(ms);const d=parseYmd(S.cal.day);d.setDate(d.getDate()+n);S.cal.day=ymd(d);await calHold()}finally{calBusy=false}return}
   if(e.type==='pointercancel'||(!fast&&Math.abs(s.dx)<Math.min(70,W*.18))){if(s.st)stripTo(s.st,0,220);else{s.el.style.transition='transform .2s,opacity .2s';s.el.style.transform='';s.el.style.opacity=''}return}
   const dir=s.dx<0?1:-1;
   if(s.st){calBusy=true;try{const left=Math.abs(-dir*W-s.dx);stripTo(s.st,-dir*W,Math.max(120,Math.min(280,left*.9)));await wait(Math.max(120,Math.min(280,left*.9)));await calLand(dir,true)}finally{calBusy=false}return}
   s.el.style.transition='transform .16s ease-in,opacity .16s';s.el.style.transform=`translateX(${-dir*W}px)`;s.el.style.opacity='0';await wait(160);
-  calNav(dir,true);await render();const nb=document.getElementById('calbody');
+  calNav(dir,true);await calHold();const nb=document.getElementById('calbody');
   if(nb){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}}
 $app.addEventListener('pointerup',swipeEnd);$app.addEventListener('pointercancel',swipeEnd);
 /* A swipe that ends on a job or a day must not also open it */
