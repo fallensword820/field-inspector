@@ -306,8 +306,10 @@ function dropEvents(j){const evs=[j.ev,...Object.values(j.evx||{})].filter(Boole
   if(OG.token())for(const ev of evs)OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1}).catch(()=>{});
   else{const t=JSON.parse(localGet('oevdel')||'[]');t.push(...evs);localSet('oevdel',JSON.stringify(t))}}
 /* Time off / unavailable: one inspector or office person, one day or a range, all day or set hours */
-function offDialog(rec){return new Promise(res=>{const C=S.cal||{};const isNew=!rec,me=meId(),ppl=[...OFF.inspectors,...(OFF.staff||[]).map((x,i)=>({...x,office:true,color:STAFF_COL[i%STAFF_COL.length]}))];
-  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'off-'+uid(),kind:'off',insp:ppl.some(x=>x.id===me)?me:((ppl[0]||{}).id||''),date:C.day&&C.day>=today()?C.day:today(),endDate:'',allDay:true,start:'08:00',dur:240,note:'',status:'booked',createdAt:Date.now()};
+function offDialog(rec,preset){return new Promise(res=>{const C=S.cal||{};const isNew=!rec,me=meId(),ppl=[...OFF.inspectors,...(OFF.staff||[]).map((x,i)=>({...x,office:true,color:STAFF_COL[i%STAFF_COL.length]}))];
+  const r=rec?JSON.parse(JSON.stringify(rec)):{id:'off-'+uid(),kind:'off',insp:ppl.some(x=>x.id===me)?me:((ppl[0]||{}).id||''),date:C.day&&C.day>=today()?C.day:today(),endDate:'',allDay:true,start:'08:00',dur:240,note:'',status:'booked',createdAt:Date.now(),...(preset||{})};
+  /* A late start ends by midnight */
+  if(preset){const [h,m]=r.start.split(':').map(Number);r.dur=Math.min(r.dur,1439-h*60-m)}
   if(!ppl.length){toast('Add your inspectors or office staff in More > Company and people first');res(false);return}
   const o=document.createElement('div');o.className='overlay';
   const draw=()=>{const end=localISO(jobEnd(r)).slice(11,16);

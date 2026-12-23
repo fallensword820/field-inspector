@@ -425,13 +425,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-nav':await calGo(+b.dataset.v,!!b.dataset.big);break;
   case 'o-day':C.day=b.dataset.d;if(C.mode!=='month'){C.mode='day'}await rerender();break;
   case 'o-ifilt':{C.who=C.who===b.dataset.id?'':b.dataset.id;await rerender();break}
-  case 'o-slot':{if(e.target!==b)break;const R=b.getBoundingClientRect(),hr=+b.dataset.h0+Math.floor((e.clientY-R.top)/R.height*(parseFloat(b.style.height)/(+b.dataset.px)));
-    const hh=pad2(Math.min(23,Math.max(0,hr)))+':00',day=b.dataset.d;
-    const cell=document.createElement('div');cell.className='tslot';cell.style.top=(hr-b.dataset.h0)*b.dataset.px+'px';cell.style.height=b.dataset.px+'px';b.appendChild(cell);
-    const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog"><b>${esc(longDay(day))}, ${(hr%12)||12}:00 ${hr<12?'AM':'PM'}</b><div class="muted">What do you want to book at this time?</div>
-      <div class="row"><button type="button" class="btn primary grow" data-k="insp">+ Inspection</button><button type="button" class="btn grow" data-k="visit">+ Visit</button></div><button type="button" class="btn" data-k="work">+ Work appointment</button><button type="button" class="btn" data-k="">Cancel</button></form>`;
-    document.body.appendChild(o);o.addEventListener('click',ev=>{const x=ev.target.closest('[data-k]');if(!x&&ev.target!==o)return;o.remove();cell.remove();const k=x?x.dataset.k:'';if(!k)return;if(k==='work'){workDialog(null,{date:day,start:hh}).then(ok=>{if(ok)rerender()});return}
-      S.accNote=false;S.job=newJob(day);S.job.start=hh;if(k==='visit'){S.job.visit=true;S.job.services=[];S.job.dur=60}S.jobNew=true;S.jobDirty=false;go('job')});break}
+  case 'o-slot':if(e.target===b)slotBook(b,e);break;
+  case 'o-slotk':await slotKind(b.dataset.v);break;
   case 'o-newjob':S.accNote=false;S.job=newJob(C.day&&C.day>=today()?C.day:today());if(b.dataset.visit){S.job.visit=true;S.job.services=[];S.job.dur=60}S.jobNew=true;S.jobDirty=false;go('job');break;
   case 'o-work':{const r=b.dataset.id?await DB.get('jobs',b.dataset.id):null;if(b.dataset.id&&!r){toast('That appointment is gone');await rerender();break}if(await workDialog(r))await rerender();break}
   case 'o-job':{{const w=await DB.get('jobs',b.dataset.id);if(isWork(w)){if(await workDialog(w))await rerender();break}}if(S.view==='job'&&j){if(j.id===b.dataset.id)break;if(S.jobNew){toast(isPick(j)?'Save this pickup first':'Book this job or close it first');break}if(S.jobDirty&&!(await saveJob()))break}
@@ -442,7 +437,9 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-jdrove':{const id=b.dataset.id,d=jDrivers(j),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');break}const no=jIns(j).filter(x=>x===id?on:!d.includes(x));if(no.length)j.noDrive=no;else delete j.noDrive;S.jobDirty=true;await rerender();break}
   case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.at=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-accnote':S.accNote=true;await rerender();document.getElementById('jaccnote')?.focus();break;
-  case 'o-off':{const r=b.dataset.id?await DB.get('jobs',b.dataset.id):null;if(await offDialog(r))await rerender();break}
+  case 'o-off':{/* Only the name at the top of a time off block opens it (with a little room around it for a finger); the rest of the block is still an open slot (Jacob 2026-12-23). A keyboard press has no position, so it opens the time off. */
+    if(b.classList.contains('toff')&&e.detail&&e.clientY>b.querySelector('span').getBoundingClientRect().bottom+12){slotBook(b.closest('.tcol'),e);break}
+    const r=b.dataset.id?await DB.get('jobs',b.dataset.id):null;if(await offDialog(r))await rerender();break}
   case 'o-dsc':{const p=(OFF.discounts||[]).find(x=>x.id===b.dataset.id);if(!p)break;const D=j.discounts||(j.discounts=[]),i=D.findIndex(x=>x.id===p.id);
     if(i>=0)D.splice(i,1);else D.push({id:p.id,name:p.name,kind:p.kind,value:p.value,on:p.on||'job'});S.jobDirty=true;await rerender();break}
   case 'o-dscx':(j.discounts||(j.discounts=[])).push({id:'dsc-x-'+uid(),name:'',kind:'amt',value:'',on:'job'});S.jobDirty=true;await rerender();{const l=[...document.querySelectorAll('[data-j$=".name"][data-j^="discounts."]')].pop();if(l)l.focus()}break;

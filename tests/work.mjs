@@ -118,8 +118,8 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   ok(await T(`(()=>{const n=r=>workDates(r).length;return n({date:'2026-12-21',rep:'weekly'})===52&&n({date:'2026-12-21',rep:'monthly'})===12&&n({date:'2026-12-21',rep:'weekly',repUntil:'2040-01-01'})<=105&&n({date:'2026-12-21',rep:''})===0})()`),name+': no end date means a year, never more than two');
   await p.evaluate(()=>document.querySelectorAll('.undobar').forEach(x=>x.remove()));await T(`S.route={day:today(),who:''};go('route')`);await p.waitForTimeout(500);
   await T(`go('sched');S.cal.mode='day';S.cal.day=today();rerender()`);await p.waitForTimeout(500);
-  await p.evaluate(()=>{const c=document.querySelector('.tcol.today'),r=c.getBoundingClientRect();c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+5,clientY:r.top+20}))});await p.waitForTimeout(400);
-  ok(await p.locator('[data-k="work"]').count()===1,name+': tapping an empty hour offers a work appointment');
-  if(await p.locator('[data-k="work"]').count()){await p.click('[data-k="work"]');await p.waitForSelector('[data-wpast]');await p.locator('[data-wpast]',{hasText:'Home Depot'}).click();ok(await p.inputValue('#wk_m')==='18.4',name+': a past place fills in its miles')}
+  await p.evaluate(()=>{const c=document.querySelector('.tcol.today'),r=c.getBoundingClientRect();c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+5,clientY:r.top+20}))});await p.waitForTimeout(500);
+  ok(await p.locator('.slotbar [data-v="work"]').count()===1,name+': tapping an empty hour offers a work appointment');
+  if(await p.locator('.slotbar [data-v="work"]').count()){await p.click('.slotbar [data-v="work"]');await p.waitForSelector('[data-wpast]');await p.locator('[data-wpast]',{hasText:'Home Depot'}).click();ok(await p.inputValue('#wk_m')==='18.4',name+': a past place fills in its miles')}
   await ctx.close()}));
 await b.close();srv.close();if(bad.length){console.log('\nFAILED:\n'+bad.join('\n'));process.exit(1)}console.log('\nAll work appointment checks passed');
