@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 10:05 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><div style="position:sticky;top:0;z-index:19;background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 11:09 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -386,6 +386,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 /* --svh: the same, but it stays put when the browser's address bar hides or shows. Use it for boxes in the page itself, so they don't change size while scrolling */
 :root{--svh:calc(1vh / var(--uz,1))}@supports(height:1svh){:root{--svh:calc(1svh / var(--uz,1))}}
 .overlay>.dialog{max-height:100%;overflow-y:auto;overscroll-behavior:contain}:where(.overlay>.dialog>*){flex-shrink:0}
+.overlay.pinlogin{z-index:9500}.pinnote{background:#fff4d6;color:#4a3500;border-radius:8px;padding:8px 10px;margin:8px 0;font-weight:600}
 .overlay{position:fixed;inset:var(--kbt,0px) var(--kbr,0px) var(--kbb,0px) var(--kbl,0px);background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
@@ -2176,7 +2177,7 @@ if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if
   if(isDirty()){try{history.pushState({d:S.stack.length},'')}catch(e){}leaveOK().then(ok=>{if(ok)back()});return}
   back(true)});
 /* Closing the tab or browser: the browser shows its own "Leave site?" warning when something is not saved yet */
-addEventListener('beforeunload',e=>{if(isDirty()||S.savePending||(S.calPick&&S.jobDirty)){if(S.savePending)saveInsp();e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(FLOG.leaving)return;if(isDirty()||S.savePending||(S.calPick&&S.jobDirty)){if(S.savePending)saveInsp();e.preventDefault();e.returnValue=''}});
 /* Phone: switching apps or locking the screen saves the open inspection right away */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S.savePending)saveInsp()});
 
@@ -2231,7 +2232,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.902 test","t":1798038332116};
+const APP_BUILD={"v":"1.906 test","t":1798042189285};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4142,12 +4143,61 @@ const VAULT={key:null,plain:{},
     await saveOff()},
   async setPin(x,pin){const r=this.rec(x.id);if(!r)return;if(this.key){r.pinE=await this.seal(this.key,this.te.encode(pin));this.plain[x.id]=pin}else delete r.pinE},
   lock(){this.key=null;this.raw=null;this.plain={}}};
+/* Force log out (Jacob 2026-12-23): an owner or manager sends a person back to the PIN screen on every device they are logged in on.
+   The mark is '!out/<person id>' = when, kept in the office deleted list (o/deleted.json), not in office settings: there the newest time
+   always wins, so an older copy of the settings on some other device can't undo it. A device remembers which mark was there when the person
+   logged in (localStorage pinmk); a later mark ends that login. Nothing on the device is deleted. */
+const FLOG={map:{},K:'!out/',locked:null,
+  at(id){return +this.map[this.K+id]||0},
+  async load(){const t=await DB.get('settings','_otomb');this.map=(t&&t.map)||{}},
+  async send(id){const t=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}},k=this.K+id;t.map[k]=Math.max(Date.now(),(+t.map[k]||0)+1);await DB.put('settings',t,true);this.map=t.map;OS.soon(300)},
+  /* Is the person on this device still logged in? Runs after each office sync and when the app comes back on screen. */
+  async check(){if(this.locked||!localGet('pinwho')||document.querySelector('.pinlogin'))return;try{await this.load()}catch(e){return}
+    if(this.locked||!pinMode()||pinSession())return;this.lock().catch(e=>console.warn('log out',e))},   // not awaited: sync goes on behind the PIN screen, so a new PIN still arrives
+  why(){const id=localGet('pinwho');return id&&this.at(id)>(+localGet('pinmk')||0)?'The owner or a manager logged you out.':id?'Your PIN was changed or removed, so you were logged out.':''},
+  /* The PIN screen goes on top of the app instead of restarting it, so nothing half typed is lost: the same person carries on where they were. */
+  async lock(){this.locked=localGet('pinwho');VAULT.lock();const a=document.activeElement;if(a&&a.blur)a.blur();
+    const own=people2().find(x=>x.id===this.locked),open=isDirty(),hid=[...document.body.children].filter(x=>!x.inert&&!/^(SCRIPT|STYLE)$/.test(x.tagName));for(const x of hid)x.inert=true;
+    const p=pinForm(true,this.why()+(open&&own?` This screen has changes that are not saved. Log in again as ${own.name||'the same person'} to keep them.`:''));
+    if(S.savePending)try{await saveInsp()}catch(e){}
+    const who=await p;if(who.id===this.locked){for(const x of hid)x.inert=false;this.locked=null;rerenderIdle();return}
+    this.leaving=true;location.reload()}};
+/* redraw after logging back in, unless something on the screen is not saved yet */
+const rerenderIdle=()=>{if(!isDirty()&&!document.querySelector('.overlay,.mk'))rerender()};
+if(!EMBEDDED)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')FLOG.check()});
+/* while the PIN screen covers the app, its keyboard shortcuts are off */
+window.addEventListener('keydown',e=>{if(FLOG.locked)e.stopPropagation()},true);
+async function forceLogout(id){if(!canSetPins()){toast('Only the owner or a manager can log someone out.');return}
+  const x=people2().find(p=>p.id===id);if(!x||!x.pinH)return;const n=x.name||'this person';
+  let D=DEV.cache();if(DEV.ok())try{D=await Promise.race([DEV.list(),new Promise(r=>setTimeout(()=>r(D),2500))])}catch(e){}
+  D=D.filter(d=>x.name&&d.w===x.name.slice(0,60)&&d.id!==devId());
+  const c=await shAsk(`Log out ${n}?`,`${D.length?`Last used by ${n}:\n${D.slice(0,5).map(d=>`• ${d.n||'Device'}, synced ${agoText(+d.s||0)}`).join('\n')}\n\n`:''}Every phone and computer logged in as ${n} goes back to the PIN screen the next time it syncs, usually within 2 minutes if the app is open with signal. A device with no signal is logged out once it has signal.\n\nNothing on it is deleted. ${n} can log in again with the same PIN unless you change it too.${OG.on()?'':'\n\nThis device is not connected to Google, so other devices will not hear about it until it is.'}`,
+    [['out','Log out','danger'],['pin','Log out and change PIN']]);if(!c)return;
+  if(c==='pin'&&!(await pinChange(id))){toast(`${n} was not logged out`);return}
+  await FLOG.send(id);toast(!OG.on()?`${n} will be logged out once this device is connected to Google`:navigator.onLine?`${n} is being logged out`:`${n} will be logged out when this device has signal`);await rerender()}
+/* Set (or with rm, remove) a person's PIN. True when it was changed. */
+async function pinChange(id,rm){let x=VAULT.rec(id);if(!x)return false;
+  if(!canSetPins()){toast('Only the owner or a manager can change PINs.');return false}
+  if(!VAULT.key&&pinMode()){const me=mePerson();if(me&&me.pinH){const v=await pinAsk('Your own PIN','Needed to change PINs.','OK');if(v===null)return false;const why=await VAULT.unlock(me,v);if(why){toast(why);return false}}}
+  if(rm&&pinMode()&&pinPeople().length===1&&pinPeople()[0].id===x.id&&!(await ask('This is the last PIN. Without it, the app goes back to the shared office PIN. Remove it?','Remove')))return false;
+  if(rm){if(await ask(`Remove ${x.name||'this person'}'s PIN?`,'Remove')){delete x.pinH;delete x.pinE;delete VAULT.plain[x.id];await VAULT.refresh();await saveOff();toast('PIN removed');await rerender();return true}return false}
+  const a=await pinAsk(`PIN for ${x.name||'this person'}`,'4 to 12 digits. Needed to switch a phone or computer to them.','Next');if(a===null)return false;
+  const b2=await pinAsk('Type it again','','Save');if(b2===null)return false;if(b2!==a){toast("PINs didn't match");return false}
+  {let dup=false;for(const p of people2())if(p.id!==x.id&&p.pinH&&await personPinHash(p.id,a.trim())===p.pinH){dup=true;break}if(dup){toast('Someone else already has that PIN. Pick another.');return false}}
+  const first=!pinMode(),me=mePerson(),h=await personPinHash(id,a.trim());
+  /* a sync may have brought newer office settings while the PIN was typed: change the current record */
+  x=VAULT.rec(id);if(!x)return false;x.pinH=h;
+  /* The first PIN, or my own new PIN, keeps this device logged in as me */
+  if(me&&me.id===x.id)pinLoginAs({...x,kind:OFF.inspectors.some(i=>i.id===x.id)?'insp':'staff'});
+  if(first&&!VAULT.key){VAULT.raw=crypto.getRandomValues(new Uint8Array(32));VAULT.key=await crypto.subtle.importKey('raw',VAULT.raw,'AES-GCM',false,['encrypt','decrypt']);OFF.pinVault={wraps:{}}}
+  await VAULT.setPin(x,a.trim());await VAULT.refresh();
+  await saveOff();toast(first?'PIN saved. From now on the app asks for a PIN on every device. Give yourself a PIN too.':'PIN saved');await rerender();return true}
 function pinCard(){const L=people2(),ed=canSetPins(),me=mePerson(),on=pinMode();
   return `<div class="card" id="pincard"><b>PIN login</b>
    <div class="muted">${on?`Every phone and computer asks for a PIN when the app opens. The PIN decides who the device is. This device is logged in as <b>${esc(me?me.name||'(no name)':'nobody')}</b>.`:'Give each person a PIN. Once anyone has one, every phone and computer asks for a PIN when the app opens, and the PIN decides who the device is.'}</div>
-   ${L.length?`<div class="list" style="margin-top:6px">${L.map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))} · ${x.pinH?(VAULT.key?(VAULT.plain[x.id]?`PIN <b class="pinshow" style="font-size:1.15em;letter-spacing:2px;color:var(--ink)">${esc(VAULT.plain[x.id])}</b>`:'&#128274; PIN hidden (set before PINs could be shown; change it to see it)'):'&#128274; has a PIN'):'no PIN yet'}</span></span>
-     ${ed?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}">${x.pinH?'Change PIN':'Set PIN'}</button>${x.pinH?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}" data-rm>Remove</button>`:''}`:''}</div>`).join('')}</div>`:'<div class="empty">Add people under Inspectors and Office staff first.</div>'}
-   <div class="muted">${ed?'Use 4 to 12 digits; 6 is safer. Each person needs a different PIN. Changing a person\'s PIN logs them out on every device.':'Only the owner or a manager can set or change PINs.'}</div>
+   ${L.length?`<div class="list" style="margin-top:6px">${L.map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow" style="flex:1 1 230px"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))} · ${x.pinH?(VAULT.key?(VAULT.plain[x.id]?`PIN <b class="pinshow" style="font-size:1.15em;letter-spacing:2px;color:var(--ink)">${esc(VAULT.plain[x.id])}</b>`:'&#128274; PIN hidden (set before PINs could be shown; change it to see it)'):'&#128274; has a PIN'):'no PIN yet'}</span></span>
+     ${ed?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}">${x.pinH?'Change PIN':'Set PIN'}</button>${x.pinH?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}" data-rm>Remove</button>${me&&x.id!==me.id?`<button class="btn small" data-a="o-flog" data-id="${esc(x.id)}" aria-label="Log out ${esc(x.name||'this person')}">Log out</button>`:''}`:''}`:''}</div>`).join('')}</div>`:'<div class="empty">Add people under Inspectors and Office staff first.</div>'}
+   <div class="muted">${ed?'Use 4 to 12 digits; 6 is safer. Each person needs a different PIN. Changing a person\'s PIN logs them out on every device. Log out sends a person back to the PIN screen everywhere, with the same PIN.':'Only the owner or a manager can set or change PINs.'}</div>
    ${on&&ed?`<button class="btn" data-a="${VAULT.key?'o-pinhide':'o-pinshow'}">${VAULT.key?'&#128065; Hide PINs':'&#128065; Show PINs'}</button>${VAULT.key?'<div class="muted">PINs show only on this device, until you tap Hide PINs or close the app.</div>':''}`:''}
    ${on?'<button class="btn" data-a="o-pinout">Log out of this device</button>':''}</div>`}
 function whoCard(){if(!OFF.rolesOn||mePerson())return '';
@@ -4374,6 +4424,8 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     /* 3. tidy up: older single-record files that are now in bundles (a few hundred per sync) */
     await pool(legacy.slice(0,300).map(fid=>()=>this.rm(fid).catch(e=>console.warn('office tidy',e))));
     if(dirty||(!tf&&Object.keys(T).length))await this.up('o/deleted.json',T,String(Date.now()),tf&&tf.fid);
+    /* a delete or log out made here while this ran is kept, and goes up with the next sync */
+    for(const [k,v] of Object.entries(((await DB.get('settings','_otomb'))||{}).map||{}))if(!(T[k]>=v))T[k]=v;
     await DB.put('settings',{id:'_otomb',map:T},true)},
   /* 2. bundles: fetch the ones that changed since this device last saw them, then send the ones this device has newer records for */
   async bsync(R,T,stores,np){const pool=async(jobs)=>{let i=0;await Promise.all(Array.from({length:Math.min(np,jobs.length)},async()=>{while(i<jobs.length)await jobs[i++]()}))};
@@ -4404,7 +4456,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     try{const L=await this.list(true);if(!L)return false;const R=new Map();for(const f of L)if(!R.has(f.name))R.set(f.name,{fid:f.id,u:+(f.appProperties||{}).u||0,h:f.h||''});
       const ot=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}},T=ot.map,tf=R.get('o/deleted.json');
       if(tf&&+localGet('otombu')!==tf.u){const rt=await this.down(tf.fid);let ch=false;for(const [k,v] of Object.entries(rt||{}))if(!(T[k]>=v)){T[k]=v;ch=true}
-        if(ch)await DB.put('settings',ot,true);localSet('otombu',String(tf.u))}
+        if(ch){for(const [k,v] of Object.entries(((await DB.get('settings','_otomb'))||{}).map||{}))if(!(T[k]>=v))T[k]=v;await DB.put('settings',ot,true)}localSet('otombu',String(tf.u))}
       await FRESH.check(T);
       const of=R.get('o/settings/office');if(of){const cur=await DB.get('settings','office');if(!cur||(cur._u||0)<of.u){const rec=await this.down(of.fid,of.h);
         if(recOK('settings',rec,'office')){rec._u=of.u;await DB.put('settings',rec,true);loadOff(rec);this.changed=true}}}
@@ -4422,10 +4474,11 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     if(!SGUARD.ok('office'))return;
     this.busy=true;this.changed=false;this.badNew=0;this.part=false;this.qdone=false;this.show();let qok=false;
     try{try{qok=await this.quick()}finally{this.qdone=true}
-      if(qok){this.err='';this.show();if(this.changed)this.redraw()}
+      if(qok){await FLOG.check();this.err='';this.show();if(this.changed)this.redraw()}
       await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();DEV.beat();await CAL.pull();if(pushed)await this.pass();try{if(await invDupFix())await this.pass()}catch(e){console.warn('inv no',e)}localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
     catch(e){this.err=isFull(e)?FULLMSG:e.message||String(e);this.part=qok;if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
     finally{this.busy=false;this.show()}
+    FLOG.check();
     if(this.badNew)toast(`${this.badNew} office item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`);
     try{if(await ESIGN.poll())this.changed=true}catch(e){}
     if(this.changed)this.redraw();
@@ -7031,20 +7084,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     const v=await pinAsk('Your own PIN','To see everyone\'s PINs.','Show');if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}await rerender();break}
   case 'o-pinhide':VAULT.lock();await rerender();break;
   case 'o-pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
-  case 'o-ppin':{const x=OFF.inspectors.find(i=>i.id===b.dataset.id)||(OFF.staff||[]).find(i=>i.id===b.dataset.id);if(!x)break;
-    if(!canSetPins()){toast('Only the owner or a manager can change PINs.');break}
-    if(!VAULT.key&&pinMode()){const me=mePerson();if(me&&me.pinH){const v=await pinAsk('Your own PIN','Needed to change PINs.','OK');if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}}}
-    if(b.dataset.rm!==undefined&&pinMode()&&pinPeople().length===1&&pinPeople()[0].id===x.id&&!(await ask('This is the last PIN. Without it, the app goes back to the shared office PIN. Remove it?','Remove')))break;
-    if(b.dataset.rm!==undefined){if(await ask(`Remove ${x.name||'this person'}'s PIN?`,'Remove')){delete x.pinH;delete x.pinE;delete VAULT.plain[x.id];await VAULT.refresh();await saveOff();toast('PIN removed');await rerender()}break}
-    const a=await pinAsk(`PIN for ${x.name||'this person'}`,'4 to 12 digits. Needed to switch a phone or computer to them.','Next');if(a===null)break;
-    const b2=await pinAsk('Type it again','','Save');if(b2===null)break;if(b2!==a){toast("PINs didn't match");break}
-    {let dup=false;for(const p of people2())if(p.id!==x.id&&p.pinH&&await personPinHash(p.id,a.trim())===p.pinH){dup=true;break}if(dup){toast('Someone else already has that PIN. Pick another.');break}}
-    const first=!pinMode(),me=mePerson();x.pinH=await personPinHash(x.id,a.trim());
-    if(first&&!VAULT.key){VAULT.raw=crypto.getRandomValues(new Uint8Array(32));VAULT.key=await crypto.subtle.importKey('raw',VAULT.raw,'AES-GCM',false,['encrypt','decrypt']);OFF.pinVault={wraps:{}}}
-    await VAULT.setPin(x,a.trim());await VAULT.refresh();
-    /* The first PIN, or my own new PIN, keeps this device logged in as me */
-    if(me&&me.id===x.id)pinLoginAs({...x,kind:OFF.inspectors.some(i=>i.id===x.id)?'insp':'staff'});
-    await saveOff();toast(first?'PIN saved. From now on the app asks for a PIN on every device. Give yourself a PIN too.':'PIN saved');await rerender();break}
+  case 'o-ppin':await pinChange(b.dataset.id,b.dataset.rm!==undefined);break;
+  case 'o-flog':await forceLogout(b.dataset.id);break;
   case 'o-roledef':{if(!(await ask('Put every role back to the suggested access?','Reset')))break;delete OFF.roles;await saveOff();await rerender();break}
   case 'o-stdel':{const x=OFF.staff[+b.dataset.ix];if(!(await ask(`Remove ${x.name||'this person'}? The Change log keeps their name on past changes.`,'Remove')))break;OFF.staff.splice(+b.dataset.ix,1);if(localGet('mestaff')===x.id)localSet('mestaff','');await saveOff();await rerender();break}
   case 'o-iadd':{const used=OFF.inspectors.map(x=>x.color);OFF.inspectors.push({id:'ins-'+uid(),name:'',color:ICOL.find(c=>!used.includes(c))||ICOL[0]});await saveOff();await rerender();
@@ -11356,7 +11397,7 @@ async function seedExample(tpl){
     sections:sec,createdAt:Date.now(),updatedAt:Date.now()});
 }
 /* PIN login (Jacob 2026-12-17). Once anyone has a personal PIN (Office settings > PIN login), every device asks for a PIN when the app opens,
-   and the PIN decides who the device is (that person's role and calendar). The device stays logged in until "Log out" or until that person's PIN changes.
+   and the PIN decides who the device is (that person's role and calendar). The device stays logged in until "Log out", until that person's PIN changes, or until an owner or manager logs them out (FLOG).
    Until anyone has a personal PIN, the old office PIN below is used, asked once per device.
    Wrong PINs: after 5 tries the screen waits 30 s, doubling each time (up to 15 min). */
 const PIN_HASH='72f00fc45a558eb516abf0b10776799b81c0cdb2fc1aa44aa207d947680e02f4';
@@ -11364,20 +11405,22 @@ async function pinHash(p){const b=await crypto.subtle.digest('SHA-256',new TextE
 const pinPeople=()=>{try{return people2().filter(x=>x.pinH)}catch(e){return []}};
 const pinMode=()=>pinPeople().length>0;
 /* Is this device logged in as someone whose PIN is still the same? */
-function pinSession(){const id=localGet('pinwho'),h=localGet('pinok2');const x=id&&pinPeople().find(p=>p.id===id);return x&&h===x.pinH?x:null}
-function pinLoginAs(x){localSet('pinwho',x.id);localSet('pinok2',x.pinH);if(x.kind==='insp'){localSet('myinsp',x.id);localSet('mestaff','')}else localSet('mestaff',x.id)}
+function pinSession(){const id=localGet('pinwho'),h=localGet('pinok2');const x=id&&pinPeople().find(p=>p.id===id);return x&&h===x.pinH&&FLOG.at(id)<=(+localGet('pinmk')||0)?x:null}
+function pinLoginAs(x){localSet('pinwho',x.id);localSet('pinok2',x.pinH);localSet('pinmk',String(FLOG.at(x.id)));if(x.kind==='insp'){localSet('myinsp',x.id);localSet('mestaff','')}else localSet('mestaff',x.id)}
 function pinLogout(){localSet('pinwho','');localSet('pinok2','');location.reload()}
 const PINWAIT={get(){try{return JSON.parse(localGet('pinfail')||'{}')}catch(e){return {}}},
   left(){const f=this.get();return Math.max(0,Math.ceil(((f.until||0)-Date.now())/1000))},
   fail(){const f=this.get();f.n=(f.n||0)+1;if(f.n>=5&&f.n%5===0)f.until=Date.now()+Math.min(900,30*2**(f.n/5-1))*1000;localSet('pinfail',JSON.stringify(f))},
   ok(){localSet('pinfail','')}};
 async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
-  try{await DB.open();const of=await DB.get('settings','office');if(of)loadOff(of)}catch(e){}
+  try{await DB.open();const of=await DB.get('settings','office');if(of)loadOff(of);await FLOG.load()}catch(e){}
   const per=pinMode();
   if(per){const x=pinSession();if(x){pinLoginAs(x);return}}
   else if(localGet('pinok')===PIN_HASH)return;
-  return new Promise(res=>{const o=document.createElement('div');o.className='overlay pinlogin';o.style.background='var(--bg,#eef1f4)';
-    o.innerHTML=`<form class="dialog" style="max-width:340px;text-align:center" autocomplete="off"><div style="font-size:34px">&#128274;</div><b style="font-size:18px">Field Inspector</b>
+  return pinForm(per,per?FLOG.why():'')}
+/* The PIN screen. Resolves with the person who logged in. */
+function pinForm(per,note=''){return new Promise(res=>{const o=document.createElement('div');o.className='overlay pinlogin';o.style.background='var(--bg,#eef1f4)';
+    o.innerHTML=`<form class="dialog" style="max-width:340px;text-align:center" autocomplete="off"><div style="font-size:34px">&#128274;</div><b style="font-size:18px">Field Inspector</b>${note?`<div class="pinnote" role="status">${esc(note)}</div>`:''}
      <div class="muted">${per?'Enter your PIN. It opens the app as you on this device.':'Enter the office PIN to use the app on this device. You only need it once here.'}</div>
      <input id="pin_in" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" aria-label="PIN" style="text-align:center;font-size:26px;letter-spacing:8px">
      <div id="pin_err" class="muted" style="color:var(--bad);min-height:1.2em" role="alert"></div><button class="btn primary block">Log in</button>
@@ -11386,7 +11429,7 @@ async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
     let tm=null;const wait=()=>{clearInterval(tm);const t=()=>{const l=PINWAIT.left();btn.disabled=l>0;i.disabled=l>0;er.textContent=l>0?`Too many wrong PINs. Try again in ${l>60?Math.ceil(l/60)+' min':l+' s'}.`:'';if(!l){clearInterval(tm);i.focus()}};t();if(PINWAIT.left())tm=setInterval(t,1000)};wait();
     o.querySelector('form').onsubmit=async e=>{e.preventDefault();if(PINWAIT.left())return wait();const v=i.value.trim();i.value='';
       if(per){let who=null;for(const x of pinPeople())if(await personPinHash(x.id,v)===x.pinH){who=x;break}
-        if(who){PINWAIT.ok();pinLoginAs(who);o.remove();res();setTimeout(()=>{try{toast('Hi '+(who.name||''))}catch(e){}},600);return}}
+        if(who){PINWAIT.ok();try{await FLOG.load()}catch(e){}pinLoginAs(who);o.remove();res(who);setTimeout(()=>{try{toast('Hi '+(who.name||''))}catch(e){}},600);return}}
       else if(await pinHash(v)===PIN_HASH){PINWAIT.ok();localSet('pinok',PIN_HASH);o.remove();res();return}
       PINWAIT.fail();er.textContent='Wrong PIN. Try again.';wait();i.focus()}})}
 (async()=>{

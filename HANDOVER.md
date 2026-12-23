@@ -92,7 +92,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04d-pinch-size.js` | Pinch the screen to change the size of text and buttons (`PINCH`) |
 | `04e-undo-steps.js` | Undo and redo buttons in the inspection and Proofread & edit (`HIST`) |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
-| `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, Google sign-in, office sync, Start fresh, Calendar, Maps |
+| `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |

@@ -109,7 +109,7 @@ if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if
   if(isDirty()){try{history.pushState({d:S.stack.length},'')}catch(e){}leaveOK().then(ok=>{if(ok)back()});return}
   back(true)});
 /* Closing the tab or browser: the browser shows its own "Leave site?" warning when something is not saved yet */
-addEventListener('beforeunload',e=>{if(isDirty()||S.savePending||(S.calPick&&S.jobDirty)){if(S.savePending)saveInsp();e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(FLOG.leaving)return;if(isDirty()||S.savePending||(S.calPick&&S.jobDirty)){if(S.savePending)saveInsp();e.preventDefault();e.returnValue=''}});
 /* Phone: switching apps or locking the screen saves the open inspection right away */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S.savePending)saveInsp()});
 
