@@ -717,10 +717,11 @@ const inoteHTML=t=>{const L=String(t).split('\n'),out=[];
     out.push(`<div class="inotetb"><table>${rows.map((r,n)=>`<tr>${r.map((c,ci)=>{const tg=n===0||ci===0?'th':'td';return `<${tg}>${esc(c.trim())}</${tg}>`}).join('')}</tr>`).join('')}</table></div>`)}
   return out.join('\n').replace(/<\/div>\n/g,'</div>')};
 /* Jacob 2026-12-23: each item's Extra notes box, Camera and Gallery (and its photos) sit behind a "++" button, closed until tapped, because he
-   groups his photos at the bottom of the section. When closed, an item that has notes or photos shows them in one small line; tapping it opens them. */
+   groups his photos at the bottom of the section. When closed, an item that has notes or photos shows them in one small line; tapping it opens them.
+   Jacob 2026-12-23 (later): "+ Add comment" and "Next item not done" moved in there too; the quick + beside the Comments button stays out. */
 const xtKey=it=>'xt_'+it.id,xtOpen=it=>OPEN.has(xtKey(it));
-const xtBtn=it=>{const o=xtOpen(it);return `<button type="button" class="btn small xtbtn${o?' on':''}" data-a="xtog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} notes, camera and gallery for ${esc(it.name)}" title="${o?'Hide':'Show'} notes, camera and gallery">${o?'&minus;&minus;':'++'}</button>`};
-async function xtLine(it){const ph=it.photos||[],n=String(it.notes||'').trim(),MAX=3;if(!ph.length&&!n)return '';
+const xtBtn=it=>{const o=xtOpen(it);return `<button type="button" class="btn small xtbtn${o?' on':''}" data-a="xtog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} more for ${esc(it.name)}: add comment, notes, camera, gallery, next item" title="${o?'Hide':'Show'} add comment, notes, camera, gallery and next item">${o?'&minus;&minus;':'++'}</button>`};
+async function xtLine(it){const ph=it.photos||[],n=String(it.notes||'').trim(),MAX=n?2:3;if(!ph.length&&!n)return '';
   const th=(await Promise.all(ph.slice(0,MAX).map(async p=>`<img alt="" src="${await photoURL(p)}">`))).join('');
   return `<button type="button" class="xtline" data-a="xtog" data-item="${it.id}" aria-label="Show ${[n&&'notes',ph.length&&ph.length+' photo'+(ph.length>1?'s':'')].filter(Boolean).join(' and ')} for ${esc(it.name)}">${n?`<span class="xtnote">&#128221; ${esc(n)}</span>`:''}${ph.length?`<span class="xtph">${th}<b>${ph.length} photo${ph.length>1?'s':''}</b></span>`:''}</button>`}
 async function vSection(){
@@ -746,17 +747,16 @@ async function vSection(){
        ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
        <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`).join('')}</div>`:''}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
-     <div class="row" style="gap:6px"><button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button><span class="grow"></span>${xtBtn(it)}</div>
+     <div class="row xtrow">${xtOpen(it)?`<button class="btn small" data-a="addcmt" data-item="${it.id}">+ Add comment</button>`:await xtLine(it)}<span class="grow"></span>${xtBtn(it)}</div>
      ${xtOpen(it)?`<div class="xtbox">
      <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
      ${SRec?`<div class="row">${micBtn('nt_'+it.id,'Talk notes')}</div>`:''}
      ${photos.length?`<div class="photos">${photos.join('')}</div>`:''}
      <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
-     </div>`:await xtLine(it)}
+     <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button></div>`:''}
      <input type="file" id="cam_${it.id}" data-photo="${it.id}" accept="image/*" capture="environment" hidden>
      <input type="file" id="gal_${it.id}" data-photo="${it.id}" accept="image/*" multiple hidden>
      ${!EMBEDDED&&plateCfgT(i._tpl||T0,s,it).on?`<label class="btn small block plbtn" for="plate_${it.id}">&#128269; Read data plate (brand, model, serial, age)</label><input type="file" id="plate_${it.id}" data-plate="${it.id}" accept="image/*" hidden>`:''}
-     <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button>
     </div>`);
   }
   const ss=secStats(s);
