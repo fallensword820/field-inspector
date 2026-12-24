@@ -227,6 +227,8 @@ async function wrCopy(text,file,msg){try{await navigator.clipboard.writeText(tex
    invoice lines, signing link) and these settings. No payment system: the invoice email carries the "How to pay" text.
    Off until Office settings > Automations is turned on; each automation has its own switch; practice mode logs only. */
 const AUTO_GS=/*AUTO_GS*/'';
+/* Same number as VERSION in automations.gs */
+const AUVER=2;
 const AUTO0={on:false,url:'',key:'',practice:true,
   confirm:{on:false,subj:'Your inspection is booked: {address}',
     body:'Hi {first},\n\nThank you for choosing {company}. Your inspection is booked:\n\n{address}\n{when}\nInspector: {inspector}\n\n{fee}\n\n{pay}\n\nIf anything here is wrong or you need a different time, reply to this email or call {phone}.\n\nThank you,\n{company}\n{phone}'},
@@ -254,7 +256,7 @@ const autoCfg=()=>{const a=OFF.auto||{},c={...AUTO0,...a};for(const k of AUKEYS)
 var AUTO={busy:false,err:'',log:null,logAt:0,cfgT:null,flT:null,
   on(){return !!autoCfg().on},linked(){const c=autoCfg();return !!(c.url||'').trim()&&!!c.key},ready(){return this.on()&&this.linked()},
   /* The script at script.google.com is a copy: an older one doesn't know the newer automations */
-  old(){return this.linked()&&localGet('auver')==='1'},
+  old(){return this.linked()&&+(localGet('auver')||AUVER)<AUVER},
   async call(body){const c=autoCfg();if(!(c.url||'').trim())throw new Error('Paste the automation Web app URL first.');if(!navigator.onLine)throw new Error('No signal. Try again when you have signal.');let r,j;
     try{r=await fetchT(c.url.trim(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,key:c.key})})}catch(e){throw new Error('Could not reach the automation script. Check the Web app URL, and that access is set to Anyone.')}
     try{j=await r.json()}catch(e){throw new Error('The automation script did not answer. Check it is deployed as a Web app with access for Anyone.')}

@@ -175,6 +175,10 @@ The calendar button in a job's Date box (`dateBox`) opens the Schedule in pick m
 
 The fee on an unsigned agreement is the client's current invoice total (`agJobFee` in `12-reports-and-forms.js`), for signing in the app and by email. A fee typed on the agreement itself wins (`agreement.feeHand`). A signed agreement keeps its text. Test: `node tests/agreement-price.mjs`.
 
+### Automations (emails that go out on their own)
+
+`src/automations.gs` runs in the company Google account every 30 minutes; the app only sends it the jobs (`AUTO.pay`) and the settings (`OFF.auto`, defaults and email texts in `AUTO0`, `10-apps-script-features.js`). Ten emails: `confirm`, `contract`, `remind` (with the fee), `agent`, `moved`, `cancel`, `invoice`, `overdue`, `review`, `yearly`. Each is off by default, and practice mode only writes the Sent log. The fee is always the client's invoice total (`billTotal(j,'main')`); agent emails never show prices. `job_()` in the script decides what is due; what was already sent is in the Jobs sheet (columns contract / invoice / review, and `more` for the rest, explained above `note_()`). "Preview the email" runs the script's own `fill_()` and `html_()`. A job's "No automatic emails" is `j.noAuto`. When `automations.gs` changes, raise its `VERSION` and `AUVER`: the owner has to copy the script again and deploy a new version. Tests: `node tests/automations-gs.test.cjs` (stand-in for Google, movable clock) and `node tests/automations.mjs`.
+
 ### Google sign-in and data sync (basics)
 
 - Sign-in uses Google Identity Services in the browser (no server). The OAuth **Client ID** is set in `GCID_DEFAULT` in `src/app/03-storage-and-sync.js`. A Client ID is public by design; it only works from the origins allowed in the Google Cloud project "Field Inspector" (currently the web.app address). Moving to a new web address means adding that origin there.
