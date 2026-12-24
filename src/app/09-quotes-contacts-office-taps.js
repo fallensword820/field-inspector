@@ -435,8 +435,11 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-work':{const r=b.dataset.id?await DB.get('jobs',b.dataset.id):null;if(b.dataset.id&&!r){toast('That appointment is gone');await rerender();break}if(await workDialog(r))await rerender();break}
   case 'o-job':{{const w=await DB.get('jobs',b.dataset.id);if(isWork(w)){if(await workDialog(w))await rerender();break}}if(S.view==='job'&&j){if(j.id===b.dataset.id)break;if(S.jobNew){toast(isPick(j)?'Save this pickup first':'Book this job or close it first');break}if(S.jobDirty&&!(await saveJob()))break}
     const prev=S.view==='job'&&j?j:null;S.accNote=false;S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');if(prev)S.stack[S.stack.length-1].job=prev;if(S.job.esign&&!(S.job.agree&&S.job.agree.at))ESIGN.poll(true).then(n=>{if(n&&S.view==='job')rerender()}).catch(()=>{});break}
-  case 'o-jag':{const cur=[...agIdsForJob(j)],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);j.agreeIds=AGS().map(a=>a.id).filter(x=>cur.includes(x));S.jobDirty=true;await rerender();break}
-  case 'o-jagauto':delete j.agreeIds;S.jobDirty=true;await rerender();break;
+  case 'o-jag':{const cur=agIdsForJob(j),auto=agIdsForJob({...j,agreeIds:null}),ids=await agPickDlg(cur,auto);if(!ids||S.job!==j||agSame(ids,cur))break;
+    /* links emailed before this was recorded: they have the agreements used until now */
+    for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;
+    if(agSame(ids,auto))delete j.agreeIds;else j.agreeIds=ids;j.agreeAt=Date.now();S.jobDirty=true;await rerender();toast(agOld(j,j.esign)?'Switched. The client still has the old one by email. Email the new one.':'Switched. Tap Save to keep it.');break}
+  case 'o-jagauto':{const cur=agIdsForJob(j);for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;delete j.agreeIds;j.agreeAt=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
   case 'o-jdrove':{const id=b.dataset.id,d=jDrivers(j),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');break}const no=jIns(j).filter(x=>x===id?on:!d.includes(x));if(no.length)j.noDrive=no;else delete j.noDrive;S.jobDirty=true;await rerender();break}
   case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.at=Date.now();S.jobDirty=true;await rerender();break}
