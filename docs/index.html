@@ -73,6 +73,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .iconbtn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
 .hgrp{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--cc,var(--line));border-radius:14px;padding:0 12px 12px;margin:14px 0;overflow:hidden}.hgrp>h2{margin:0 -12px 12px -12px;padding:10px 12px;background:var(--cc,var(--line));color:#fff;font-size:15px;text-transform:none;letter-spacing:0;font-weight:700}.hgrp>details.card{margin-top:10px}
+/* A home heading that minimizes its card; .hbang (red !!! on yellow) shows only while minimized */
+.hgrp>h2.hfold{padding:0}.hfold>button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;box-sizing:border-box;padding:10px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.hfold>button:focus-visible{outline:3px solid #fff;outline-offset:-5px}.hfold .cbchev{margin-left:auto;font-size:18px;flex:none}
+.hbang{display:none;flex:none;background:#ffd60a;color:#b00020;font-weight:900;font-size:18px;line-height:1;letter-spacing:2px;padding:5px 8px 5px 10px;border-radius:8px}.hgrp.min{padding-bottom:0}.hgrp.min>h2{margin-bottom:0}.hgrp.min>:not(h2){display:none}.hgrp.min .hbang{display:inline-block}
 .card.cbar{padding-top:0;overflow:hidden}.cbar>.cbarh{margin:0 -14px;padding:10px 14px;background:var(--cc);color:#fff;font-size:16px;font-weight:700}.cbar>.row.cbarh b{color:#fff}.cbar>.row.cbarh .pill{border:1px solid #fff8}
 .cbar.ck>.cbarh{cursor:pointer;user-select:none;display:flex;align-items:center;gap:10px;min-height:46px;box-sizing:border-box}.cbar.ck>.cbarh .cbchev{margin-left:auto;font-size:18px;flex:none}
 /* NPMA-33 screen (Jacob 2026-12-21): each section card in its own color (follows Section colors: rainbow / one color / plain) */
@@ -99,6 +102,7 @@ main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16p
 .npebox{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
 .npcmb.on{border-style:solid;border-color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,var(--surface));font-weight:600}
 .npmain .npst .qchip.on{background:var(--cc);border-color:var(--cc);color:#fff}
+.dscbody{display:flex;flex-direction:column;gap:8px}.dscbody[hidden],.dscsum[hidden]{display:none}
 .cbsum{font-weight:600;font-size:15px;opacity:.95;margin-left:10px}.cbsum:empty{display:none}.cbar.ck>b.cbarh{white-space:nowrap}.cbar.ck>b.cbarh>.cbsum{margin-left:0;flex:1 1 auto;min-width:0;white-space:normal}.cbar.ck.min{padding-bottom:0;gap:0}.cbar.ck.min>:not(.cbarh){display:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -283,6 +287,8 @@ button.stbox{border-color:var(--accent);cursor:pointer;width:44px;height:44px;mi
 .mkstage canvas{touch-action:none;display:block;background:#222}
 .agmap{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
 .agpbox{max-width:390px;width:100%;margin:0 auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}.agpbox.pc{max-width:none}.agpbox iframe{display:block;width:100%;height:600px;border:0;background:#fff}.agpbox .esprev{border:0;margin:0;border-radius:0}
+.agused{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.agone{font-weight:600;font-size:15px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;overflow-wrap:anywhere}
+.agused .qchip.add{min-height:44px;font-size:15px}.agpl{display:flex;flex-direction:column;gap:8px}.agpk{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:52px;cursor:pointer}.agpk input{width:24px;height:24px;flex:none}.agpk:has(input:checked){border:2px solid var(--accent)}.agpk .muted{display:block;font-size:13px}
 .agdoc{border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.agdoc>summary{display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:56px;cursor:pointer;list-style:none}.agdoc>summary::-webkit-details-marker{display:none}
 .agdoc>summary::after{content:'Edit \25BE';font-weight:600;font-size:14px;color:var(--accent);white-space:nowrap}.agdoc[open]>summary::after{content:'Close \25B4'}.agdoc>summary .muted{display:block;font-size:13px}
 .agdocb{display:flex;flex-direction:column;gap:10px;padding:4px 14px 14px}
@@ -409,7 +415,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 /* --svh: the same, but it stays put when the browser's address bar hides or shows. Use it for boxes in the page itself, so they don't change size while scrolling */
 :root{--svh:calc(1vh / var(--uz,1))}@supports(height:1svh){:root{--svh:calc(1svh / var(--uz,1))}}
 .overlay>.dialog{max-height:100%;overflow-y:auto;overscroll-behavior:contain}:where(.overlay>.dialog>*){flex-shrink:0}
-.overlay.pinlogin{z-index:9500}.pinnote{background:#fff4d6;color:#4a3500;border-radius:8px;padding:8px 10px;margin:8px 0;font-weight:600}
+.overlay.pinlogin{z-index:9500}.overlay.whome{background:var(--bg,#eef1f4);align-items:center}.whome .dialog{max-width:420px}.whome h2{margin:0;font-size:20px;outline:0}.whome .li{min-height:60px}.whobtn{flex:none;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:9px 12px;font-weight:700;font-size:14px}.pinnote{background:#fff4d6;color:#4a3500;border-radius:8px;padding:8px 10px;margin:8px 0;font-weight:600}
 .overlay{position:fixed;inset:var(--kbt,0px) var(--kbr,0px) var(--kbb,0px) var(--kbl,0px);background:rgba(10,15,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:90vw}
@@ -1649,7 +1655,7 @@ function saveBar(){const g=GUARD[S.view];if(!g||!g.save||S.view==='agree'||docum
 const KEYS=[['Ctrl + S','Save the screen you are on'],['Esc','Close a box, or go back'],['Ctrl + F  or  /','Search on this screen'],['Ctrl + Z','Undo the last change in an inspection or template'],['Ctrl + Y','Put back what you undid'],['Alt + → / Alt + ←','Next / previous section (in an inspection)'],['Alt + ↓ / Alt + ↑','Next / previous item in a section'],['?','Show these shortcuts']];
 function showKeys(){pick('Keyboard shortcuts',KEYS.map(([k,d])=>k+':  '+d).join('\n'),[['ok','OK','primary']])}
 if(!EMBEDDED)document.addEventListener('keydown',e=>{const tg=e.target||{},typing=/INPUT|TEXTAREA|SELECT/.test(tg.tagName||'')||tg.isContentEditable,ctrl=e.ctrlKey||e.metaKey,k=(e.key||'').toLowerCase();
-  if(e.key==='Escape'){const ov=[...document.querySelectorAll('.overlay')].pop();if(ov){const c=ov.querySelector('[data-x=""],[data-x="0"],[data-x="ok"]');if(c)c.click();else ov.remove();e.preventDefault();return}
+  if(e.key==='Escape'){const ov=[...document.querySelectorAll('.overlay')].pop();if(ov){if(ov.dataset.lock)return;const c=ov.querySelector('[data-x=""],[data-x="0"],[data-x="ok"]');if(c)c.click();else ov.remove();e.preventDefault();return}
     if(typing){tg.blur();return}const bk=document.querySelector('#app .top [data-a="back"]');if(bk){e.preventDefault();bk.click()}return}
   if(document.querySelector('.overlay'))return;
   if(ctrl&&k==='s'){e.preventDefault();tg.blur&&tg.blur();const g=GUARD[S.view],act=g&&g.save&&(typeof g.save==='function'?g.save():g.save),b=act&&document.querySelector(`#app [data-a="${act}"]`);
@@ -2258,14 +2264,14 @@ function pinAsk(title,msg='',ok='OK'){return new Promise(res=>{const o=document.
    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn grow primary">${esc(ok)}</button></div></form>`;
   document.body.appendChild(o);const i=o.querySelector('input');setTimeout(()=>i.focus(),50);
   o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!/^\d{4,12}$/.test(v)){i.value='';i.placeholder='4 to 12 digits';return}o.remove();res(v)}})}
-/* Delete PIN (Jacob 2026-12-08): deleting an inspection needs it. Its hash is kept in Report settings (REP.delPin), which syncs to every device. */
+/* Delete PIN (Jacob 2026-12-08): deleting an inspection needs it. 2026-12-24: so does deleting a booked inspection or a template; a section does not (it has Undo). Its hash is kept in Report settings (REP.delPin), which syncs to every device. */
 const delHash=async p=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fi-delete:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
 async function saveRepNow(){clearTimeout(repTimer);await DB.put('settings',{...REP})}
-async function delPinNew(title='Create a delete PIN'){const a=await pinAsk(title,'4 to 12 digits. You will need it to delete an inspection, on every device.','Next');if(!a)return false;
+async function delPinNew(title='Create a delete PIN'){const a=await pinAsk(title,'4 to 12 digits. You will need it to delete an inspection, a booked job or a template, on every device.','Next');if(!a)return false;
   const b=await pinAsk('Type the new PIN again','','Save');if(!b)return false;if(a!==b){toast('The PINs did not match. Nothing changed.');return false}
   REP.delPin=await delHash(a);await saveRepNow();toast('Delete PIN saved');return true}
-async function delPinCheck(){if(!REP.delPin){if(!(await ask('Deleting needs a delete PIN. Create one now?','Create PIN',false)))return false;return delPinNew()}
-  for(let n=0;n<3;n++){const v=await pinAsk('Enter the delete PIN',n?'Wrong PIN. Try again.':'This inspection and its photos will be deleted.','Delete');if(v===null)return false;if(await delHash(v)===REP.delPin)return true}
+async function delPinCheck(what='This inspection and its photos will be deleted.',btn='Delete'){if(!REP.delPin){if(!(await ask('Deleting needs a delete PIN. Create one now?','Create PIN',false)))return false;return delPinNew()}
+  for(let n=0;n<3;n++){const v=await pinAsk('Enter the delete PIN',n?'Wrong PIN. Try again.':what,btn);if(v===null)return false;if(await delHash(v)===REP.delPin)return true}
   toast('Wrong PIN. Nothing was deleted.');return false}
 
 /* ---------- Stats ---------- */
@@ -2282,7 +2288,7 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(con
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.991","t":1798076996494};
+const APP_BUILD={"v":"1.1025","t":1798125904518};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2336,7 +2342,7 @@ async function vHome(){
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
   return topbar('Field Inspector',Sync.label(),'none').replace('<span class="sub">','<span class="sub" data-syncst>')+
-  `<main>${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
+  `<main>${await SREM.banner()}${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
   <div class="bkst" data-bkst>${await bkStatus()}</div>
@@ -3270,7 +3276,7 @@ const PLACE={on:false,HRS:4,TOP:['insp','sec','info','proof','report'],UNDER:['h
     toast('Back where you left off')},
   /* Android's Back button (or swipe) with a box or the camera open closes that box and stays on the screen under it. True = handled */
   backBox(){const o=[...document.querySelectorAll('.overlay,.mk')].pop();if(!o)return false;
-    try{history.pushState({d:S.stack.length},'')}catch(e){}if(o.classList.contains('pinlogin'))return true;
+    try{history.pushState({d:S.stack.length},'')}catch(e){}if(o.dataset.lock)return true;
     const c=o.querySelector('[data-x=""],[data-x="0"],[data-cancel],[data-x="ok"]');if(c)c.click();else{o.click();if(o.isConnected&&o.classList.contains('overlay'))o.remove()}return true}};
 addEventListener('scroll',()=>PLACE.tick(),{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)PLACE.save(true)});addEventListener('pagehide',()=>PLACE.save(true));
@@ -3624,7 +3630,8 @@ function colorCards(root){if(!CBAR_VIEWS.has(S.view)&&!(S.view==='insp'&&S.insp&
     if(!h)continue;c.classList.add('cbar');h.classList.add('cbarh');c.style.setProperty('--cc',edCol(i++));if(c.dataset.ck)ckSetup(c,h)}}
 /* Minimize job cards (Jacob 2026-12-20): tap a colored heading to fold the card; the heading then shows the key info (date and time, address, client...).
    Jacob 2026-12-22: a saved job always opens with every card minimized; a new booking opens with every card open.
-   Cards opened by a tap stay open while that job is on screen (CKOPEN, keyed by the job copy that was opened), then fold again next time. */
+   A tap's open/minimized choice stays while that job is on screen (CKOPEN, keyed by the job copy that was opened: 1 open, 0 minimized), then a saved job folds again next time.
+   Jacob 2026-12-24: on a new booking, a section he minimized stayed minimized only until the next tap (any button redraws the screen); now the choice is kept for new bookings too. */
 const CKOPEN=new WeakMap(),ckOpen=()=>{const j=S.job||{};let o=CKOPEN.get(j);if(!o){o={};CKOPEN.set(j,o)}return o};
 function ckSum(k,j){const c=j.client||{},a=j.realtor||{},nm=x=>(x||'').trim();
   switch(k){
@@ -3636,14 +3643,14 @@ function ckSum(k,j){const c=j.client||{},a=j.realtor||{},nm=x=>(x||'').trim();
   case 'pay':{const st=(j.pay||{}).status||'unpaid';return st==='paid'?'Paid':(st==='partial'?'Part paid':'Unpaid')+(jobDue(j)>0?' \u00B7 '+money(jobDue(j))+' due':'')}
   case 'agree':return j.agree&&j.agree.at?'Signed':j.esign?'Not signed \u00B7 link emailed':'Not signed'}
   return ''}
-function ckSetup(c,h,on){const k=c.dataset.ck;if(on===undefined)on=!S.jobNew&&!ckOpen()[k];c.classList.add('ck');c.classList.toggle('min',on);
+function ckSetup(c,h,on){const k=c.dataset.ck;if(on===undefined){const st=ckOpen()[k];on=st===undefined?!S.jobNew:!st}c.classList.add('ck');c.classList.toggle('min',on);
   h.setAttribute('role','button');h.tabIndex=0;h.dataset.ckh=k;h.setAttribute('aria-expanded',on?'false':'true');h.title=on?'Tap to open':'Tap to minimize';
   const t=h.tagName==='B'?h:h.firstElementChild;let sm=t.querySelector('.cbsum');if(!sm){sm=document.createElement('span');sm.className='cbsum';t.appendChild(sm)}
   let v=h.querySelector('.cbchev');if(!v){v=document.createElement('span');v.className='cbchev';v.setAttribute('aria-hidden','true');h.appendChild(v)}
   v.textContent=on?'\u25B8':'\u25BE';let x=on?(c.dataset.cks!==undefined?c.dataset.cks:ckSum(k,S.job||{})):'';
   if(on&&k==='when'){const cl=c.querySelector('#jclash');if(cl&&cl.textContent.trim())x='\u26A0 '+x}
   sm.textContent=x}
-function ckToggle(h){const c=h.closest('.card');if(!c)return;const k=c.dataset.ck,m=ckOpen(),on=!c.classList.contains('min');if(on)delete m[k];else m[k]=1;ckSetup(c,h,on)}
+function ckToggle(h){const c=h.closest('.card');if(!c)return;const k=c.dataset.ck,m=ckOpen(),on=!c.classList.contains('min');m[k]=on?0:1;ckSetup(c,h,on)}
 $app.addEventListener('click',e=>{const h=e.target.closest('[data-ckh]');if(h&&!e.target.closest('button,a,input,select,label'))ckToggle(h)});
 $app.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-ckh]')){e.preventDefault();ckToggle(e.target)}});
 const edCol=si=>edMode()==='plain'?'#8a96a3':edMode()==='one'?edOne():EDPAL[si%EDPAL.length];
@@ -3918,7 +3925,7 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
    <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
   <!--§biz--><div class="card" id="st-biz"><b>Your business</b>${f('company','Company name')}<div class="muted">Each inspector's name and license number are set under Inspectors, below.</div>
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
-  <!--§delpin--><div class="card" id="st-delpin"><b>Delete PIN</b><div class="muted">Deleting an inspection asks for this PIN, on every device.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
+  <!--§delpin--><div class="card" id="st-delpin"><b>Delete PIN</b><div class="muted">Deleting an inspection, a booked job on the Schedule or a whole template asks for this PIN, on every device. Deleting a section inside an inspection does not.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
    <div class="row">${REP.delPin?'<span class="muted" style="align-self:center">&#10003; PIN is set</span><button class="btn grow" data-a="delpinchg">Change PIN</button>':'<button class="btn grow primary" data-a="delpinnew">Create PIN</button>'}</div></div>
   <!--§labels--><div class="card" id="st-labels"><b>Comment labels</b><div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's look. Tap Aa to set the look. Changes save right away.</div>
    <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${lblRowsHTML()}</div></div>
@@ -4028,7 +4035,7 @@ async function safeCard(){await SPACE.check();const p=SPACE.pct(),bin=await BIN.
 const gapi=(path,o)=>OG.on()?OG.api('https://www.googleapis.com/'+path,o):Sync.api(path,o);
 const DEV={last:0,
   ok(){return !EMBEDDED&&navigator.onLine&&(OG.on()?!!OG.token():Sync.on()&&!!Sync.token())},
-  props(){let w='';try{w=WHO()}catch(e){}return {fiDev:'1',id:devId(),n:devLabel().slice(0,60),w:(w==='Unnamed device'?'':w).slice(0,60),s:String(Date.now()),v:String(APP_BUILD.v),q:String(Sync.waiting||0)}},
+  props(){let w='';try{w=WHO()}catch(e){}return {fiDev:'1',id:devId(),n:devLabel().slice(0,60),w:(w==='Unnamed device'?'':w).slice(0,60),s:String(Date.now()),o:localGet('opass')||'',t:/Windows/.test(navigator.userAgent)&&navigator.maxTouchPoints>0?'1':'',i:localGet('mestaff')?'':localGet('myinsp')||'',v:String(APP_BUILD.v),q:String(Sync.waiting||0)}},
   async beat(force){if(!this.ok()||(!force&&Date.now()-this.last<10*60e3))return;this.last=Date.now();const P=this.props(),fid=localGet('devfid');
     try{if(fid){const r=await gapi('drive/v3/files/'+fid,{method:'PATCH',body:JSON.stringify({appProperties:P}),headers:{'Content-Type':'application/json'}}).catch(e=>{if(/404/.test(e.message))return null;throw e});if(r)return}
       const j=await (await gapi('drive/v3/files?fields=id',{method:'POST',body:JSON.stringify({name:'dev/'+devId()+'.json',parents:['appDataFolder'],appProperties:P}),headers:{'Content-Type':'application/json'}})).json();if(j.id)localSet('devfid',j.id)}
@@ -4036,7 +4043,7 @@ const DEV={last:0,
   cache(){try{return JSON.parse(localGet('devcache')||'[]')}catch(e){return []}},
   async list(){if(!this.ok())return this.cache();
     const j=await (await gapi('drive/v3/files?spaces=appDataFolder&pageSize=200&fields=files(id,appProperties)&q='+encodeURIComponent("appProperties has { key='fiDev' and value='1' }"))).json();
-    const L=(j.files||[]).map(f=>({fid:f.id,...(f.appProperties||{})})).sort((a,b)=>(+b.s||0)-(+a.s||0));localSet('devcache',JSON.stringify(L));return L},
+    const L=(j.files||[]).map(f=>({fid:f.id,...(f.appProperties||{})})).sort((a,b)=>(+b.s||0)-(+a.s||0));localSet('devcache',JSON.stringify(L));localSet('devcacheT',String(Date.now()));return L},
   async rm(fid){await gapi('drive/v3/files/'+fid,{method:'DELETE'});localSet('devcache',JSON.stringify(this.cache().filter(x=>x.fid!==fid)))}};
 /* ---------- Missing-photo check (sync fix 4): photos an inspection uses that are neither here nor in Google Drive ---------- */
 const PHCHK={
@@ -4120,10 +4127,10 @@ const MG=[
  {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
  {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, log out',x:['m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.keys']},
- {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.errlog','m.fresh']}];
+ {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, night-before sync reminder, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.srem','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
-  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip'};
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data'};
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
@@ -4164,6 +4171,7 @@ async function menuRaw(){return `
   <!--§setup-->${setupCard()}
   <!--§tsize-->
   <!--§devices--><button class="btn block" data-a="devices">&#128241; Devices and sync check</button>
+  <!--§srem-->${sremCard()}
   <!--§errlog--><button class="btn block" data-a="errlog">&#129520; Error log (${ERRLOG.get().length})</button>
   <!--§keys--><button class="btn block kbonly" data-a="keys">&#9000;&#65039; Keyboard shortcuts</button>
   <!--§wake--><div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
@@ -4522,7 +4530,7 @@ async function pinChange(id,rm){let x=VAULT.rec(id);if(!x)return false;
   await saveOff();toast(first?'PIN saved. From now on the app asks for a PIN on every device. Give yourself a PIN too.':'PIN saved');await rerender();return true}
 function pinCard(){const L=people2(),ed=canSetPins(),me=mePerson(),on=pinMode();
   return `<div class="card" id="pincard"><b>PIN login</b>
-   <div class="muted">${on?`Every phone and computer asks for a PIN when the app opens. The PIN decides who the device is. This device is logged in as <b>${esc(me?me.name||'(no name)':'nobody')}</b>.`:'Give each person a PIN. Once anyone has one, every phone and computer asks for a PIN when the app opens, and the PIN decides who the device is.'}</div>
+   <div class="muted">${on?`Every phone and computer asks for a PIN when the app opens. The PIN decides who the device is, so "This is me" is set by itself. This device is logged in as <b>${esc(me?me.name||'(no name)':'nobody')}</b>.`:'Give each person a PIN. Once anyone has one, every phone and computer asks for a PIN when the app opens, and the PIN decides who the device is ("This is me" is set by itself).'}</div>
    ${L.length?`<div class="list" style="margin-top:6px">${L.map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow" style="flex:1 1 230px"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))} · ${x.pinH?(VAULT.key?(VAULT.plain[x.id]?`PIN <b class="pinshow" style="font-size:1.15em;letter-spacing:2px;color:var(--ink)">${esc(VAULT.plain[x.id])}</b>`:'&#128274; PIN hidden (set before PINs could be shown; change it to see it)'):'&#128274; has a PIN'):'no PIN yet'}</span></span>
      ${ed?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}">${x.pinH?'Change PIN':'Set PIN'}</button>${x.pinH?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}" data-rm>Remove</button>${me&&x.id!==me.id?`<button class="btn small" data-a="o-flog" data-id="${esc(x.id)}" aria-label="Log out ${esc(x.name||'this person')}">Log out</button>`:''}`:''}`:''}</div>`).join('')}</div>`:'<div class="empty">Add people under Inspectors and Office staff first.</div>'}
    <div class="muted">${ed?'Use 4 to 12 digits; 6 is safer. Each person needs a different PIN. Changing a person\'s PIN logs them out on every device. Log out sends a person back to the PIN screen everywhere, with the same PIN.':'Only the owner or a manager can set or change PINs.'}</div>
@@ -4748,7 +4756,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
         else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad('o/'+key,'damaged or cut off')}
           if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');
           const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;
-          rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings')loadOff(rec)})}}
+          rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings'){loadOff(rec);WHOME.look(true)}})}}
     await pool(jobs);
     await this.bsync(R,T,Object.keys(this.NB),4);
     /* 3. tidy up: older single-record files that are now in bundles (a few hundred per sync) */
@@ -4789,7 +4797,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
         if(ch){for(const [k,v] of Object.entries(((await DB.get('settings','_otomb'))||{}).map||{}))if(!(T[k]>=v))T[k]=v;await DB.put('settings',ot,true)}localSet('otombu',String(tf.u))}
       await FRESH.check(T);
       const of=R.get('o/settings/office');if(of){const cur=await DB.get('settings','office');if(!cur||(cur._u||0)<of.u){const rec=await this.down(of.fid,of.h);
-        if(recOK('settings',rec,'office')){rec._u=of.u;await DB.put('settings',rec,true);loadOff(rec);this.changed=true}}}
+        if(recOK('settings',rec,'office')){rec._u=of.u;await DB.put('settings',rec,true);loadOff(rec);WHOME.look(true);this.changed=true}}}
       await this.bsync(R,T,['jobs'],2);await CAL.flush();await CAL.pull();
       localSet('oqlast',String(Date.now()));return true}
     finally{this.qmode=false}},
@@ -4802,13 +4810,13 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     if(!NET.ok('office')){this.wifi=true;this.show();return}
     if(SGUARD.paused()){this.err=SGUARD.msg;this.show();return}
     if(!SGUARD.ok('office'))return;
-    this.busy=true;this.changed=false;this.badNew=0;this.part=false;this.qdone=false;this.show();let qok=false;
+    this.busy=true;this.changed=false;this.badNew=0;this.part=false;this.qdone=false;this.show();let qok=false;const t0=Date.now();
     try{try{qok=await this.quick()}finally{this.qdone=true}
       if(qok){await FLOG.check();this.err='';this.show();if(this.changed)this.redraw()}
-      await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();DEV.beat();await CAL.pull();if(pushed)await this.pass();try{if(await invDupFix())await this.pass()}catch(e){console.warn('inv no',e)}localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
+      await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();localSet('opass',String(t0));DEV.beat(SREM.beat());await CAL.pull();if(pushed)await this.pass();try{if(await invDupFix())await this.pass()}catch(e){console.warn('inv no',e)}localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
     catch(e){this.err=isFull(e)?FULLMSG:e.message||String(e);this.part=qok;if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
     finally{this.busy=false;this.show()}
-    FLOG.check();
+    FLOG.check();if(!this.err)SREM.tick();
     if(this.badNew)toast(`${this.badNew} office item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`);
     try{if(await ESIGN.poll())this.changed=true}catch(e){}
     if(this.changed)this.redraw();
@@ -5023,6 +5031,40 @@ const overText=g=>{const v=j=>`${j.hold?'the hold at ':''}${visitName(j)} (${t12
 /* Every tight spot on a set of days, one per pair of visits */
 function dayTight(list){const out=[],seen=new Set();for(const j of list)for(const g of tightGaps(j,list)){const k=g.from.id+'>'+g.to.id;if(!seen.has(k)){seen.add(k);out.push(g)}}return out}
 
+/* ---------- "This is me" on every device (Jacob 2026-12-24) ----------
+   Whose device this is decides which inspections it keeps, the night-before sync reminder, new bookings and the change log. So a device that
+   nobody has picked yet asks before the app can be used: with the person's own PIN when PINs are used (the PIN screen, pinForm), else by tapping a name.
+   A brand-new device has no list of people until its first Google sync. It is not held up before that; it asks as soon as the list arrives. */
+const WHOME={el:null,busy:false,due:false,tm:null,
+  people:()=>people2().filter(x=>(x.name||'').trim()),
+  need(){return !EMBEDDED&&!mePerson()&&this.people().length>0},
+  /* synced: the list of people just came in from Google. Without that, More is left alone, so names can be typed in there on a first set-up.
+     Never on top of an open box, the camera or a client signing: it waits for those. */
+  look(synced){if(this.el){if(this.need())this.draw();else this.close();return}
+    if(!this.need()){this.due=false;return}if(synced)this.due=true;if(this.busy||(!this.due&&['offset','mgrp','pricing'].includes(S.view)))return;
+    clearTimeout(this.tm);if(S.view==='agree'||document.querySelector('.overlay,.mk')){this.tm=setTimeout(()=>this.look(),1000);return}
+    this.open().catch(e=>console.warn('this is me',e))},
+  async open(){this.busy=true;const a=document.activeElement;if(a&&a.blur)a.blur();
+    this.hid=[...document.body.children].filter(x=>!x.inert&&x.id!=='fiupd'&&!/^(SCRIPT|STYLE)$/.test(x.tagName));for(const x of this.hid)x.inert=true;
+    if(pinMode()){await pinForm(true);this.done();return}
+    const o=this.el=document.createElement('div');o.className='overlay whome';o.dataset.lock='1';
+    o.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.who)this.pick(b.dataset.who);else this.again(b)};
+    document.body.appendChild(o);this.draw();const f=o.querySelector('h2');if(f)f.focus()},
+  draw(){this.el.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="whome_t"><h2 id="whome_t" tabindex="-1">Who uses this ${/Android.*Mobile|iPhone/i.test(navigator.userAgent)?'phone':'device'}?</h2>
+    <div class="muted">Tap your name. The app then knows which inspections, bookings and reminders are yours here. You only pick once on each device.</div>
+    <div class="list">${this.people().map(x=>`<button type="button" class="li" data-who="${esc(x.id)}"><span class="grow"><b>${esc(x.name)}</b><br><span class="muted">${x.pinH?'&#128274; Asks for your PIN':esc(roleLbl(personRole(x)))}</span></span><span class="whobtn">This is me</span></button>`).join('')}</div>
+    <div class="muted">Not listed? The owner or a manager adds you on their device in More &gt; Company and people. Then tap Check again.</div>
+    <button type="button" class="btn">Check again</button></div>`},
+  async pick(id){const x=this.people().find(p=>p.id===id);if(!x)return;
+    if(pinMode()&&!x.pinH){toast(`${x.name} has no PIN yet. The owner or a manager can set one in More > Company and people > PIN login.`);return}
+    if(!(await becomePerson(id)))return;this.done();toast(`This device is now ${WHO()}. Change it in More > Company and people.`)},
+  async again(b){if(!OG.on()){toast('This device is not connected to Google, so it only knows the names listed here.');return}if(!navigator.onLine){toast('No signal. Try again when you have signal.');return}
+    b.disabled=true;b.textContent='Checking…';try{if(!OG.token()&&STAY.ready())await STAY.fetch();if(!OG.token())await OG.connect();await OS.run();if(OS.err)toast(OS.err)}catch(e){toast(e.message)}if(this.el)this.draw()},
+  close(){if(this.el)this.el.remove();this.el=null;for(const x of this.hid||[])x.inert=false;this.hid=null;this.busy=false;this.due=false},
+  /* tell the other devices right away whose this one is, and fetch that person's inspections */
+  done(){this.close();rerenderIdle();if(DEV.ok())DEV.beat(true).catch(()=>{});OS.soon(500);if(Sync.on())Sync.soon(800)}};
+/* while it covers the app, keyboard shortcuts (and Esc, which closes boxes) are off; its own PIN box keeps Esc */
+window.addEventListener('keydown',e=>{if(!WHOME.busy)return;const o=[...document.querySelectorAll('.overlay')].pop();if(!o||o.matches('.whome,.pinlogin'))e.stopPropagation()},true);
 /* ---------- Views ---------- */
 const oStatus=()=>`<span class="sub" data-ost>${esc(OG.label())}</span>`;
 const oTop=(title,right='')=>topbar(title,'x','back',right).replace(/<span class="sub">x<\/span>/,oStatus());
@@ -5184,7 +5226,7 @@ async function vSched(){const P=calPickOn(),C=calInit();
    ${modes}
    ${grid}</main>
    <nav class="stickybar"><button class="btn" data-a="back" style="flex:0 0 auto">Cancel</button><button class="btn primary" data-a="o-calpickok">Use ${esc(shortDay(P.date))}, ${esc(t12(P.start))}</button></nav>`;
-  return oTop('Schedule')+`<main>${browserBanner()}${await oBanner()}${RNS.banner()}${await EQ.banner(all)}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
+  return oTop('Schedule')+`<main>${browserBanner()}${await oBanner()}${await SREM.banner(all)}${RNS.banner()}${await EQ.banner(all)}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
    ${insps.length?`<div class="qchips">${chips}${officeChips()}</div>`:officeChips()?`<div class="qchips">${officeChips()}</div>`:''}
    ${calLegend(C)}
    ${modes}
@@ -5229,7 +5271,7 @@ function tightBanner(list){const x=TIGHT.get(),g=[...dayOver(list),...dayTight(l
   return (all?g:g.slice(0,min)).map(t=>`<div class="banner tight${t.over?' over':''}" role="note"><span class="grow">${t.over?'&#9888;&#65039; <b>Double-booked':'&#9201; <b>'}${t.over?', ':''}${esc(shortDay(t.to.date))}</b> · ${esc(t.over?overText(t):gapText(t))}</span><button class="btn small tightx" data-a="o-tightx" data-k="${esc(TIGHT.key(t))}" data-d="${esc(t.to.date)}" aria-label="Dismiss this warning">Dismiss</button></div>`).join('')+
     (more>0?`<button class="btn small block" data-a="o-tightall" aria-expanded="${all}">${all?'Show fewer warnings':`Show ${more} more warning${more===1?'':'s'}`}</button>`:'')}
 async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: scheduling works here, but Google Calendar and Maps need the installed app.</div>';
-  if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-google" style="font-size:13px">Set it up in More &gt; Google and automations</button></div>`;
+  if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar.${mePerson()?'':' Once connected, this device asks who you are.'} <button class="linkbtn" data-a="o-offset" data-st="st-google" style="font-size:13px">Set it up in More &gt; Google and automations</button></div>`;
   /* An ran-out sign-in renews quietly on the next tap; only ask for the account picker when that did not work */
   if(!OG.token()&&gAuthBad())return `<div class="banner row" style="gap:8px"><span class="grow">Google could not renew the sign-in by itself. Pick the company account once to continue.</span><button class="btn small primary" data-a="o-gconnect">Sign in</button></div>`;
   if(OS.err&&OS.part)return `<div class="banner"><b>Weak signal.</b> Schedule synced ${esc(new Date(OS.qlast()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}. Everything else (clients, quotes, inspections, photos) syncs by itself when signal improves.</div>`;
@@ -5240,16 +5282,20 @@ const newJob=date=>({id:'job-'+uid(),date:date||today(),start:OFF.start||'09:00'
   pay:{status:'unpaid',method:'',amount:'',date:'',note:''},notes:'',status:'booked',taxRate:bkOf().tax.on&&has(bkOf().tax.rate)?+bkOf().tax.rate:'',createdAt:Date.now()});
 async function dscJobHTML(j){const P=OFF.discounts||[],D=j.discounts||[],ret=await isReturnClient(j);
   const sug=ret?P.filter(p=>p.auto==='return'&&!D.some(d=>d.id===p.id)):[];
-  return `<div class="f fld" style="margin-top:8px"><span>Discounts</span>
+  const open=!!ckOpen().dsc,sm=D.length?D.map(d=>dscName(d)+' '+money(-dscAmt(j,d))).join(' \u00B7 '):'None';
+  return `<div class="f fld dscfold" style="margin-top:8px"><div class="row" style="gap:8px;align-items:center"><span class="grow"><b>Discounts</b> <span class="muted dscsum"${open?' hidden':''}>${esc(sm)}</span></span><button type="button" class="mini" data-dscfold aria-expanded="${open}" aria-label="${open?'Hide discounts':'Show discounts'}" style="font-size:20px;font-weight:700;min-width:44px">${open?'&minus;':'+'}</button></div>
    ${sug.map(p=>`<div class="banner" style="margin:4px 0">Return client. <button class="linkbtn" data-a="o-dsc" data-id="${p.id}">Add ${esc(dscName(p))} (${esc(dscVal(p))})</button></div>`).join('')}
-   <div class="qchips">${P.map(p=>{const on=D.some(d=>d.id===p.id);return `<button type="button" class="qchip${on?' on':''}" data-a="o-dsc" data-id="${p.id}" aria-pressed="${on}">${esc(dscName(p))} · ${esc(dscVal(p))}${p.on&&p.on!=='job'?' off '+esc(dscOnLbl(p.on)):''}</button>`}).join('')}<button type="button" class="qchip add" data-a="o-dscx">+ Other discount</button></div>
+   <div class="dscbody"${open?'':' hidden'}><div class="qchips">${P.map(p=>{const on=D.some(d=>d.id===p.id);return `<button type="button" class="qchip${on?' on':''}" data-a="o-dsc" data-id="${p.id}" aria-pressed="${on}">${esc(dscName(p))} · ${esc(dscVal(p))}${p.on&&p.on!=='job'?' off '+esc(dscOnLbl(p.on)):''}</button>`}).join('')}<button type="button" class="qchip add" data-a="o-dscx">+ Other discount</button></div>
    ${D.map((d,ix)=>{const a=dscAmt(j,d),opts=[['job','Whole job'],['termite','Termite inspection'],...(j.services||[]).filter(x=>x.id).map(x=>[x.id,x.name||'Service'])].filter((o,k,l)=>l.findIndex(y=>y[0]===o[0])===k);
      return `<div class="svc" style="flex-wrap:wrap"><input type="text" data-j="discounts.${ix}.name" value="${esc(d.name||'')}" placeholder="Discount" class="grow" aria-label="Discount name" style="min-width:140px">
       <select data-j="discounts.${ix}.kind" aria-label="Dollars or percent" style="width:auto"><option value="amt" ${d.kind!=='pct'?'selected':''}>$</option><option value="pct" ${d.kind==='pct'?'selected':''}>%</option></select>
       <input type="number" inputmode="decimal" step="any" data-j="discounts.${ix}.value" data-num value="${esc(d.value)}" aria-label="Discount amount" style="width:80px">
       <select data-j="discounts.${ix}.on" aria-label="Discount applies to" style="width:auto;max-width:170px">${opts.map(o=>`<option value="${esc(o[0])}" ${d.on===o[0]?'selected':''}>Off ${esc(o[1])}</option>`).join('')}</select>
       <button class="mini" data-a="o-dscdel" data-ix="${ix}" aria-label="Remove ${esc(dscName(d))}" style="color:var(--bad)">&times;</button>
-      ${!a&&+d.value?`<div class="muted" style="flex-basis:100%;font-size:13px">$0 right now: ${dscBase(j,d)>0?'the discounts above already bring it to $0':d.on==='job'||!d.on?'there is no price on this job yet':d.on==='termite'?'no termite service is on this job':'that service is not on this job'}.</div>`:''}</div>`}).join('')}</div>`}
+      ${!a&&+d.value?`<div class="muted" style="flex-basis:100%;font-size:13px">$0 right now: ${dscBase(j,d)>0?'the discounts above already bring it to $0':d.on==='job'||!d.on?'there is no price on this job yet':d.on==='termite'?'no termite service is on this job':'that service is not on this job'}.</div>`:''}</div>`}).join('')}</div></div>`}
+/* Discounts fold (Jacob 2026-12-24): minimized behind a + button; the heading line lists the discounts on the job. Open/closed is kept per job copy like the cards (ckOpen().dsc). */
+$app.addEventListener('click',e=>{const b=e.target.closest('[data-dscfold]');if(!b)return;const w=b.closest('.dscfold'),bd=w&&w.querySelector('.dscbody');if(!bd)return;
+  const open=bd.hidden;bd.hidden=!open;ckOpen().dsc=open?1:0;const sm=w.querySelector('.dscsum');if(sm)sm.hidden=open;b.innerHTML=open?'&minus;':'+';b.setAttribute('aria-expanded',open);b.setAttribute('aria-label',open?'Hide discounts':'Show discounts')});
 function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.miles);
   return `<div class="sumrow"><span>Services${modsApply(j)&&(jobAgeFee(j)||jobSizeFee(j))?' (with home age and size add-ons)':''}</span><span class="price">${money(jobSub(j)+jobAgeFee(j)+jobSizeFee(j))}</span></div>
    <div class="sumrow"><span>Travel${has(j.miles)?` (${esc(j.miles)} mi)`:''}${has(j.travelManual)?' · set by hand':''}</span><span class="price">${money(tr)}</span></div>
@@ -5509,14 +5555,14 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <button class="btn" data-a="o-billadd" style="margin-top:6px">+ Separate invoice for someone else</button>
    <div class="muted">For example a termite inspection the seller pays for. Pick what goes on it; it comes off the client's invoice and gets its own receipt.</div></div>`:`<div class="card" data-ck="pay"><div class="row" style="gap:8px"><b class="grow">Payment</b>${payPill(j)}</div><div class="muted">Your role can't record payments or open invoices.</div></div>`}
   <div class="card" data-ck="agree"><b>Agreement</b>
-   ${(REP.agreements||[]).length&&!(j.agree&&j.agree.at)?`<div class="f fld"><span>Agreement to sign</span>${agChips(agIdsForJob(j),'o-jag')}<div class="muted">${j.agreeIds&&j.agreeIds.length?'Picked by hand. <button type="button" class="linkbtn" data-a="o-jagauto">Pick by service again</button>':'Picked from the services on this job (More &gt; Reports, Templates, &amp; Agreements &gt; Agreements).'}${agIdsForJob(j).length>1?' The client signs them together, with one signature.':''}</div></div>`:''}
+   ${j.agree&&j.agree.at||j.status==='cancelled'?'':`<div class="f fld"><span>${agIdsForJob(j).length>1?'Agreements':'Agreement'} to sign</span>${agUsed(agIdsForJob(j),'o-jag')}<div class="muted">${j.agreeIds&&j.agreeIds.length?'Picked by hand. <button type="button" class="linkbtn" data-a="o-jagauto">Pick by service again</button>':'Picked from the services on this job.'}${agIdsForJob(j).length>1?' The client signs them together, with one signature.':''}</div></div>`}
    <div class="row" style="gap:6px">${j.agree&&j.agree.at?`<span class="pill ok">Agreement signed</span><span class="muted">by ${esc(j.agree.name)}, ${esc(new Date(j.agree.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}</span>`:'<span class="pill warn">Agreement not signed</span>'}</div>
    ${!(j.agree&&j.agree.at)&&ESIGN.waiting(j.id)?`<div class="muted"><span class="pill warn">Waiting for signal</span> The agreement emails to ${esc(((j.client||{}).email||'').trim())} by itself when this device has signal.</div>`:''}
-   ${!(j.agree&&j.agree.at)&&j.esign?`<div class="muted">Signing link emailed to ${esc(j.esign.to)} ${esc(new Date(j.esign.sentAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}. Waiting for the client to sign.</div>`:''}
+   ${!(j.agree&&j.agree.at)&&j.esign?`<div class="muted">Signing link emailed to ${esc(j.esign.to)} ${esc(new Date(j.esign.sentAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}. Waiting for the client to sign.</div>${agOld(j,j.esign)?`<div class="banner agold">The client's link still has the old agreement (${esc(j.esign.ids.map(x=>(agById(x)||{name:'deleted agreement'}).name||'(no name)').join(', '))}). Email the new one so they don't sign the wrong one. The link they already have will then show it too.</div>`:''}`:''}
    ${j.agree&&j.agree.remote?(j.agreeDoc&&j.agreeDoc.mailFail?'<div class="muted">Signed by email link. The signed copy is in the inspection.</div>':'<div class="muted">Signed by email link. The signed copy is in the inspection and was emailed to the client and to the company account.</div>'):''}
    ${j.agree&&j.agree.remote&&j.esign?esDelivHTML(j.agreeDoc,j.esign.token,j.esign.to):''}
-   ${j.agree&&j.agree.at?`<div class="row" style="flex-wrap:wrap">${j.agreeDoc&&j.agreeDoc.pdf?`<a class="btn grow" style="text-decoration:none;text-align:center" href="${esc(j.agreeDoc.pdf)}" target="_blank" rel="noopener">&#128196; Open signed PDF (Google Drive)</a>`:''}${EMBEDDED?'':'<button class="btn grow" data-a="o-agpdf">&#11015; Save signed PDF</button>'}</div>`:''}
-   ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?(ESIGN.on()?`<div class="row"><button class="btn grow${j.esign?'':' primary'}" data-a="o-esend">${j.esign?'Email the link again':'Email agreement to sign'}</button>${j.esign?'<button class="btn grow" data-a="o-echeck">Check now</button>':''}</div>`
+   ${j.agree&&j.agree.at?`<div class="row" style="flex-wrap:wrap">${j.agreeDoc&&j.agreeDoc.pdf?`<a class="btn grow" style="text-decoration:none;text-align:center" href="${esc(j.agreeDoc.pdf)}" target="_blank" rel="noopener">&#128196; Open signed PDF (Google Drive)</a>`:''}${EMBEDDED?'':'<button class="btn grow" data-a="o-agpdf">&#11015; Save signed PDF</button>'}</div><div class="muted">${j.agree.remote?'A signed agreement can\'t be switched.':'A signed agreement can\'t be switched. To use a different one, open the inspection, then Pre-inspection agreement, and tap Remove signature.'}</div>`:''}
+   ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?(ESIGN.on()?`<div class="row"><button class="btn grow${j.esign&&!agOld(j,j.esign)?'':' primary'}" data-a="o-esend">${agOld(j,j.esign)?'Email the new agreement':j.esign?'Email the link again':'Email agreement to sign'}</button>${j.esign?'<button class="btn grow" data-a="o-echeck">Check now</button>':''}</div>`
      :'<div class="muted">To have clients sign by email before the inspection, set up Email signing in Office settings.</div>'):''}
    ${!(j.agree&&j.agree.at)&&j.status!=='cancelled'?'<button type="button" class="btn" data-a="agp-open" data-job="1">&#128065; Preview what the client sees</button>':''}
    ${esXHTML(j)}
@@ -6230,6 +6276,92 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-nd]');if
   else if(a==='pick'){S.needPick=S.needPick===j.id?'':j.id;needDraw()}
   else if(a==='skip'){const s={...(j.needSkip||{})};if(s[k])delete s[k];else s[k]=true;if(Object.keys(s).length)j.needSkip=s;else delete j.needSkip;S.jobDirty=true;needDraw()}
   else if(a==='utils'){const u={...(j.utils||{})};u.how=u.how===b.dataset.v?'':b.dataset.v;u.at=Date.now();j.utils=u;S.jobDirty=true;await rerender()}});
+/* ---------- Night-before sync reminder (Jacob 2026-12-24): "the Surface hasn't synced and you have inspections tomorrow" ----------
+   A tablet that stays off until a rural job without signal has no newer bookings. Each device leaves a marker in Google Drive when it
+   syncs (DEV); this looks at the markers of the devices that go along on inspections. From the set hour the evening before, until the
+   last inspection of the day starts, the inspector's other devices show a banner on Schedule and Home. An entry with an alert also goes
+   on the inspector's Google Calendar, so the phone buzzes with the app closed; it is put there days ahead and taken off once the device has synced.
+   In sync = synced since the start of the evening-before day, and after the last change to that day's inspections.
+   OFF.srem {off, hour, noCal, dev:{<device id>: true/false}}. Without a choice, tablets and touch-screen Windows PCs are checked. */
+const SREM={AHEAD:3,OLD:45*864e5,busy:false,sig:null,show:false,
+  cfg(){const c=OFF.srem||{};return {off:!!c.off,hour:+c.hour||18,noCal:!!c.noCal,dev:c.dev||{}}},
+  async set(o){OFF.srem={...(OFF.srem||{}),...o};await saveOff()},
+  auto:x=>(x.t==='1'||/surface|tablet|ipad/i.test(x.n||''))&&Date.now()-(+x.s||0)<SREM.OLD,
+  on(x){const v=SREM.cfg().dev[x.id];return v===undefined?SREM.auto(x):!!v},
+  insp:x=>OFF.inspectors.find(i=>x.i?i.id===x.i:!!i.name&&i.name.slice(0,60)===x.w),
+  /* the devices to check, newest marker first; an older marker with the same person and name is the same device set up again */
+  devs(){const seen=new Set();return DEV.cache().filter(x=>SREM.insp(x)&&SREM.on(x)).filter(x=>{const k=[SREM.insp(x).id,x.n].join('|');return !seen.has(k)&&seen.add(k)})},
+  name:x=>!x.n||x.n==='Surface / tablet'?'the Surface':/^(phone|tablet|iPad|Windows PC|computer|Mac)$/.test(x.n)?'the '+x.n:x.n,
+  at:x=>+x.o||+x.s||0,
+  plus(day,n){const d=parseYmd(day);d.setDate(d.getDate()+n);return ymd(d)},
+  hourOn(day,h){const d=parseYmd(day);d.setHours(h,0,0,0);return d.getTime()},
+  jobs:(all,id,day)=>all.filter(j=>j.date===day&&isJob(j)&&j.status!=='cancelled'&&!j.hold&&jIns(j).includes(id)).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),
+  chgT(j){const l=(j.log||[])[(j.log||[]).length-1];return (l&&l.t)||j.createdAt||0},
+  chg:L=>Math.max(0,...L.map(SREM.chgT)),
+  synced(x,L,day){const t=SREM.at(x);return t>=SREM.hourOn(SREM.plus(day,-1),0)&&t>=SREM.chg(L)+60e3},
+  /* what to say now on this device: [{x, L, day}] */
+  due(all,now=Date.now(),force){const c=SREM.cfg(),out=[];if(c.off&&!force)return out;const me=localGet('mestaff')&&(OFF.staff||[]).some(s=>s.id===localGet('mestaff'))?'-':localGet('myinsp')||'',t=ymd(new Date(now)),no=SREM.skip();
+    for(const x of SREM.devs()){const i=SREM.insp(x);if(x.id===devId()||(me&&me!==i.id))continue;
+      for(const day of force?Array.from({length:30},(_,k)=>SREM.plus(t,k+1)):[t,SREM.plus(t,1)]){const L=SREM.jobs(all,i.id,day);if(!L.length)continue;
+        if(!force&&(now<SREM.hourOn(SREM.plus(day,-1),c.hour)||now>=jobStart(L[L.length-1]).getTime()||SREM.synced(x,L,day)||no[x.id]===day))continue;
+        out.push({x,L,day});break}}
+    return out},
+  skip(){try{return JSON.parse(localGet('sremno')||'{}')||{}}catch(e){return {}}},
+  text({x,L,day},now=Date.now()){const n=L.length,t=ymd(new Date(now)),wd=day===t?'today':day===SREM.plus(t,1)?'tomorrow':'on '+shortDay(day),nm=SREM.name(x),s=SREM.at(x),nw=L.filter(j=>SREM.chgT(j)+60e3>s).length,Nm=nm[0].toUpperCase()+nm.slice(1);
+    return {h:`Sync ${nm} ${day===t?'before you leave':'tonight'}`,
+      b:`You have ${n} inspection${n===1?'':'s'} ${wd}, ${n===1?'at':'the first at'} ${t12(L[0].start)}. ${Nm} last synced ${s?whenText(s).replace(/^(Today|Yesterday)/,w=>w.toLowerCase()):'never'}${s&&nw?`, and ${nw===1?'1 booking was':nw+' bookings were'} added or changed since`:''}.`}},
+  async banner(all){all=all||await DB.all('jobs');const D=SREM.due(all);SREM.sig=SREM.key(D);let L=D,pv=false;
+    if(SREM.show){SREM.show=false;if(!L.length){L=SREM.due(all,Date.now(),true).slice(0,1);pv=true}}
+    const ck=+localGet('devcacheT')||0;
+    return L.map(d=>{const t=SREM.text(d);return `<div class="banner srem"><b>&#128242; ${esc(t.h)}</b>${pv?' <span class="pill na">Example</span>':''}<div>${esc(t.b)}</div><div>Turn it on where there is Wi-Fi, open the app and wait for the green light.</div>
+      ${!pv&&ck&&Date.now()-ck>30*60e3?`<div class="muted">This device last checked ${esc(agoText(ck))}. It checks again when it has signal.</div>`:''}
+      <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn small primary" data-srem="chk">Check again</button><button type="button" class="btn small" data-srem="${pv?'hide':'no'}" data-id="${esc(d.x.id)}" data-d="${esc(d.day)}">Not taking it</button></div></div>`}).join('')},
+  key:D=>D.map(d=>[d.x.id,d.day,SREM.at(d.x),d.L.map(j=>j.id+j.start).join()].join('|')).join(';'),
+  /* redraw Schedule or Home only when what the banner says has changed */
+  async look(){if(SREM.sig===null||!['sched','home'].includes(S.view)||calPickOn())return;if(SREM.key(SREM.due(await DB.all('jobs')))!==SREM.sig)OS.redraw()},
+  /* after an office sync: read the other devices' markers (at most every 5 minutes), keep the calendar alerts right */
+  async tick(force){if(SREM.busy||!OG.on()||!DEV.ok()||(!force&&SREM.cfg().off&&!localGet('sremcal')))return;SREM.busy=true;
+    try{if(force||Date.now()-(+localGet('devcacheT')||0)>5*60e3)await DEV.list();await SREM.cal();await SREM.look()}catch(e){console.warn('sync reminder',e)}finally{SREM.busy=false}},
+  /* When this device is one that gets checked, its marker is refreshed on every office sync, not every 10 minutes */
+  beat(){const me={id:devId(),...DEV.props()};return !!SREM.insp(me)&&SREM.on(me)&&Date.now()-DEV.last>90e3},
+  /* Calendar entry ids are made from the inspector and the day, so two devices never add the same alert twice (letters a-v and digits only) */
+  evId:(i,day)=>'firem'+[...i.id].map(c=>c.charCodeAt(0).toString(16)).join('')+'d'+day.replace(/-/g,''),
+  /* {at, n, x} when an alert belongs on the calendar for this inspector and day, else null */
+  plan(i,day,all,now){const c=SREM.cfg(),eve=SREM.plus(day,-1),t=ymd(new Date(now));if(c.off||c.noCal||eve<t)return null;
+    const L=SREM.jobs(all,i.id,day);if(!L.length)return null;const X=SREM.devs().filter(x=>SREM.insp(x)===i&&!SREM.synced(x,L,day));if(!X.length)return null;
+    /* a booking made that evening, after the alert: 15 minutes later, but not after 10 PM */
+    let at=SREM.hourOn(eve,c.hour);const ch=SREM.chg(L);if(ch>at)at=Math.ceil((ch+15*60e3)/3e5)*3e5;if(at>SREM.hourOn(eve,22))return null;
+    return {at,n:L.length,x:X.map(SREM.name).join(' and '),s:eve===t?Math.max(...X.map(SREM.at)):0}},
+  async cal(){let K={};try{K=JSON.parse(localGet('sremcal')||'{}')||{}}catch(e){}const now=Date.now(),t=ymd(new Date(now)),all=await DB.all('jobs'),keep={};
+    try{for(const i of OFF.inspectors){if(!i.calId)continue;
+      for(let d=-1;d<=SREM.AHEAD;d++){const day=SREM.plus(t,d),id=SREM.evId(i,day),p=SREM.plan(i,day,all,now),sig=p?JSON.stringify(p):'-';
+        /* the evening is over: the entry goes away the day after. Nothing was ever there for a day without inspections */
+        if(!p&&d===0&&K[id]&&K[id]!=='-'){keep[id]=K[id];continue}
+        if(K[id]===sig||(!p&&!K[id]&&!SREM.jobs(all,i.id,day).length)){if(K[id])keep[id]=sig;continue}
+        if(!p)await OG.api(CAL.evURL(i.calId,id),{method:'DELETE',soft:1});
+        else{const b={summary:`Sync ${p.x} tonight: ${p.n} inspection${p.n===1?'':'s'} ${shortDay(day)}`,description:`Turn on ${p.x} where there is Wi-Fi, open Field Inspector and wait for the green light, so it has every booking if there is no signal at the house.\n\nThis entry goes away by itself after it syncs. Change it in Field Inspector: More > Data and safety > Night-before sync reminder.`,
+            start:{dateTime:localISO(new Date(p.at)),timeZone:CAL.tz()},end:{dateTime:localISO(new Date(p.at+15*60e3)),timeZone:CAL.tz()},transparency:'transparent',status:'confirmed',reminders:{useDefault:false,overrides:[{method:'popup',minutes:0}]},extendedProperties:{private:{fiRem:day}}};
+          const r=await OG.api(CAL.evURL(i.calId,id),{method:'PUT',soft:1,body:JSON.stringify(b)});if(!r.ok)await OG.api(CAL.evURL(i.calId),{method:'POST',body:JSON.stringify({id,...b})})}
+        keep[id]=sig}}
+      K={};
+    }finally{const M={...K,...keep};localSet('sremcal',Object.values(M).some(v=>v!=='-')?JSON.stringify(M):'')}}};
+/* More > Data and safety */
+function sremCard(){const c=SREM.cfg(),L=DEV.cache().filter(x=>SREM.insp(x)&&!/^phone$/.test(x.n||'')),h=k=>t12(pad2(k)+':00');
+  return `<div class="card" id="st-srem"><b>&#128242; Night-before sync reminder</b><div class="muted">If you have an inspection the next day and your tablet hasn't synced, your phone reminds you while you still have Wi-Fi. It goes away by itself once the tablet has synced.</div>
+   <label style="display:flex;gap:10px;align-items:center;margin:6px 0;min-height:44px"><input type="checkbox" data-srems="on" ${c.off?'':'checked'} style="width:auto;flex:none"><span>Remind me the evening before</span></label>
+   ${c.off?'':`<label class="f">Remind me at<select data-srems="hour">${[15,16,17,18,19,20,21].map(k=>`<option value="${k}" ${k===c.hour?'selected':''}>${h(k)}</option>`).join('')}</select></label>
+   <label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0;min-height:44px"><input type="checkbox" data-srems="cal" ${c.noCal?'':'checked'} style="width:auto;flex:none;margin-top:3px"><span>Alert from Google Calendar too<span class="muted" style="display:block">Works with this app closed. The phone's Google Calendar app must show your inspections calendar, with notifications on.</span></span></label>
+   <b>Devices to check</b>${L.length?L.map(x=>`<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-srems="dev" data-id="${esc(x.id)}" ${SREM.on(x)?'checked':''} style="width:auto;flex:none"><span class="grow">${esc([x.n,x.w].filter(Boolean).join(' · '))}<span class="muted" style="display:block">Last synced ${esc(SREM.at(x)?whenText(SREM.at(x)):'never')}</span></span></label>`).join(''):'<div class="muted">No tablet or PC has synced as an inspector yet. Open the app on it once with signal and it shows up here.</div>'}
+   <button type="button" class="btn" data-srem="show" style="margin-top:6px">Show me what it looks like</button>`}</div>`}
+$app.addEventListener('change',async e=>{const t=e.target,k=t.dataset.srems;if(!k)return;
+  if(k==='on')await SREM.set({off:!t.checked});else if(k==='hour')await SREM.set({hour:+t.value});else if(k==='cal')await SREM.set({noCal:!t.checked});
+  else await SREM.set({dev:{...SREM.cfg().dev,[t.dataset.id]:t.checked}});await rerender();SREM.tick(true)});
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-srem]');if(!b)return;const a=b.dataset.srem;
+  if(a==='show'){if(!SREM.due(await DB.all('jobs'),Date.now(),true).length){toast('Nothing to show yet: it needs a checked device, other than this one, and a booked inspection in the next 30 days.');return}SREM.show=true;await go('sched');return}
+  if(a==='no'){const old=SREM.skip(),N={...old,[b.dataset.id]:b.dataset.d};localSet('sremno',JSON.stringify(N));await rerender();UNDO.show('Reminder hidden on this device',async()=>{localSet('sremno',JSON.stringify(old));if(['sched','home'].includes(S.view))await rerender()});return}
+  if(a==='chk'){if(!DEV.ok()){toast(navigator.onLine?'Not connected to Google on this device.':'No signal. It checks again by itself.');return}b.disabled=true;await SREM.tick(true);const n=SREM.due(await DB.all('jobs')).length;toast(n?'Not synced yet. It can take a minute after the green light.':'Synced. You are ready.')}
+  await rerender()});
+setInterval(()=>{SREM.look().catch(()=>{})},60e3);
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
 function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d),q0=m-m%3;
@@ -7132,16 +7264,18 @@ async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{
 function qMail(q,subject,body){const cc=pEmails(jAgents(q));location.href=`mailto:${encodeURIComponent(pEmails(jClients(q)))}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
 async function qFollow(q){if(!q)return;qMail(q,'Following up: inspection quote for '+(q.address||'your property'),qFill(qsOf().follow,q)+`\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`);
   (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await qPut(q);toast('Follow-up written. Send it from your mail app.')}
-/* Home screen: Quotes buttons and the follow-up reminder */
-async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[];
+/* Home screen: Quotes buttons and the follow-up reminder.
+   Jacob 2026-12-24: tap the heading to minimize the list. Minimized, the heading shows a red !!! on yellow, so due follow-ups are not forgotten. Remembered per device (fi_qduemin). */
+async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[],qMin=localGet('qduemin')==='1';
   return `<div class="row"><button class="btn grow" data-a="q-new">+ Quote</button><button class="btn grow" data-a="q-list">&#128172; Quotes${open?` (${open} open)`:''}</button></div>
-  ${due.length?`<section class="hgrp"><h2>Quotes to follow up (${due.length})</h2><div class="list">${due.slice(0,5).map(qRow).join('')}</div>${due.length>5?`<button class="btn block" data-a="q-listdue">Show all ${due.length}</button>`:''}</section>`:''}`}
+  ${due.length?`<section class="hgrp qdue${qMin?' min':''}"><h2 class="hfold"><button type="button" data-a="q-duemin" aria-expanded="${!qMin}" title="${qMin?'Tap to open':'Tap to minimize'}"><span>Quotes to follow up (${due.length})</span><span class="hbang" role="img" aria-label="Needs attention">!!!</span><span class="cbchev" aria-hidden="true">${qMin?'\u25B8':'\u25BE'}</span></button></h2><div class="list">${due.slice(0,5).map(qRow).join('')}</div>${due.length>5?`<button class="btn block" data-a="q-listdue">Show all ${due.length}</button>`:''}</section>`:''}`}
 
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="q-"]');if(!b)return;const a=b.dataset.a,q=S.job&&S.job.kind==='quote'?S.job:null;
   switch(a){
   case 'q-new':S.job=await newQuote();S.jobNew=true;S.jobDirty=false;S.qLostPick=false;go('quote');break;
   case 'q-list':S.qTab='open';go('quotes');break;
   case 'q-listdue':S.qTab='follow';if(S.view==='quotes')await rerender();else go('quotes');break;
+  case 'q-duemin':{const c=b.closest('.hgrp'),on=!c.classList.contains('min');localSet('qduemin',on?'1':'');c.classList.toggle('min',on);b.setAttribute('aria-expanded',String(!on));b.title=on?'Tap to open':'Tap to minimize';b.querySelector('.cbchev').textContent=on?'\u25B8':'\u25BE';break}
   case 'q-tab':S.qTab=b.dataset.v;await rerender();break;
   case 'q-track':go('qtrack');break;
   case 'q-open':await qOpenId(b.dataset.id);break;
@@ -7409,8 +7543,11 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-work':{const r=b.dataset.id?await DB.get('jobs',b.dataset.id):null;if(b.dataset.id&&!r){toast('That appointment is gone');await rerender();break}if(await workDialog(r))await rerender();break}
   case 'o-job':{{const w=await DB.get('jobs',b.dataset.id);if(isWork(w)){if(await workDialog(w))await rerender();break}}if(S.view==='job'&&j){if(j.id===b.dataset.id)break;if(S.jobNew){toast(isPick(j)?'Save this pickup first':'Book this job or close it first');break}if(S.jobDirty&&!(await saveJob()))break}
     const prev=S.view==='job'&&j?j:null;S.accNote=false;S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');if(prev)S.stack[S.stack.length-1].job=prev;if(S.job.esign&&!(S.job.agree&&S.job.agree.at))ESIGN.poll(true).then(n=>{if(n&&S.view==='job')rerender()}).catch(()=>{});break}
-  case 'o-jag':{const cur=[...agIdsForJob(j)],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);j.agreeIds=AGS().map(a=>a.id).filter(x=>cur.includes(x));S.jobDirty=true;await rerender();break}
-  case 'o-jagauto':delete j.agreeIds;S.jobDirty=true;await rerender();break;
+  case 'o-jag':{const cur=agIdsForJob(j),auto=agIdsForJob({...j,agreeIds:null}),ids=await agPickDlg(cur,auto);if(!ids||S.job!==j||agSame(ids,cur))break;
+    /* links emailed before this was recorded: they have the agreements used until now */
+    for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;
+    if(agSame(ids,auto))delete j.agreeIds;else j.agreeIds=ids;j.agreeAt=Date.now();S.jobDirty=true;await rerender();toast(agOld(j,j.esign)?'Switched. The client still has the old one by email. Email the new one.':'Switched. Tap Save to keep it.');break}
+  case 'o-jagauto':{const cur=agIdsForJob(j);for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;delete j.agreeIds;j.agreeAt=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
   case 'o-jdrove':{const id=b.dataset.id,d=jDrivers(j),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');break}const no=jIns(j).filter(x=>x===id?on:!d.includes(x));if(no.length)j.noDrive=no;else delete j.noDrive;S.jobDirty=true;await rerender();break}
   case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.at=Date.now();S.jobDirty=true;await rerender();break}
@@ -7450,9 +7587,9 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-jsave':if(S.saving)break;S.saving=true;{const wasHold=S.job&&S.job.hold;if(wasHold)delete S.job.hold;try{S.pkMsg='';if(!(await saveJob())){if(wasHold)S.job.hold=true}else{toast((OG.on()?'Saved. Going on Google Calendar…':'Saved')+(S.pkMsg?' '+S.pkMsg+'.':''));S.pkMsg='';back()}}finally{S.saving=false}}break;
   case 'o-jcancel':{const cx=j.status!=='cancelled',pk=isPick(j),pkn=pk?'pickup':'job';if(cx&&!(await ask(`Cancel this ${pkn}? It comes off Google Calendar. You can restore it later.${!pk&&pkHours(j)?' Its radon pickup is cancelled too.':''}`,'Cancel '+pkn)))break;
     j.status=cx?'cancelled':'booked';if(pk){if(cx)j.cxSelf=true;else delete j.cxSelf}else if(cx)ESQC.add(esOpenToks(j,true),'cancelled');else ESQC.drop(esOpenToks(j,true));j.calDirty=true;await putO('jobs',j);if(!pk)await syncPickup(j);OS.soon(800);S.jobDirty=false;toast(pk?(cx?'Pickup cancelled':'Pickup restored'):(cx?'Job cancelled':'Job restored'));await rerender();break}
-  case 'o-jdel':{const pk=isPick(j);if(!pk&&(j.invNo||jobPaid(j)>0||jobRefund(j)>0)){if(!(await ask(`This job has invoice ${rcptNo(j)}${jobPaid(j)?' and payments':''}. To keep your tax records complete it will be voided instead of deleted: it comes off the calendar and stays in your records marked VOID.`,'Void job')))break;
+  case 'o-jdel':{const pk=isPick(j);if(!pk&&(j.invNo||jobPaid(j)>0||jobRefund(j)>0)){if(!(await ask(`This job has invoice ${rcptNo(j)}${jobPaid(j)?' and payments':''}. To keep your tax records complete it will be voided instead of deleted: it comes off the calendar and stays in your records marked VOID.`,'Void job'))||!(await delPinCheck('This job will be voided.','Void job')))break;
     j.void={at:Date.now(),by:WHO()};j.status='cancelled';ESQC.add(esOpenToks(j,true),'cancelled');j.calDirty=true;await putO('jobs',j);await syncPickup(j);OS.soon(800);S.jobDirty=false;toast('Job voided');await rerender();break}
-    if(await ask(pk?'Delete this radon pickup? It also comes off Google Calendar. The inspection job will not add it again unless you tap Add pickup visit.':'Delete this job for good? It also comes off Google Calendar.'+(pkHours(j)?' Its radon pickup is deleted too.':''))){ESQC.add(esOpenToks(j,true),'cancelled');await delO('jobs',j.id);dropEvents(j);
+    if(await ask(pk?'Delete this radon pickup? It also comes off Google Calendar. The inspection job will not add it again unless you tap Add pickup visit.':'Delete this job for good? It also comes off Google Calendar.'+(pkHours(j)?' Its radon pickup is deleted too.':''))&&(pk||await delPinCheck('This job will be deleted.'))){ESQC.add(esOpenToks(j,true),'cancelled');await delO('jobs',j.id);dropEvents(j);
     if(pk){const par=j.parentId&&await DB.get('jobs',j.parentId);if(par){par.noPick=true;await putO('jobs',par)}}
     else for(const x of (await DB.all('jobs')).filter(x=>isPick(x)&&x.parentId===j.id)){await delO('jobs',x.id);dropEvents(x)}
     S.jobDirty=false;back();toast(pk?'Pickup deleted':'Job deleted')}break}
@@ -7704,7 +7841,7 @@ function esXHTML(j){const L=(j.clients2||[]).filter(pOK);if(!L.length||S.jobNew|
     if(x&&x.agree)return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="pill ok">Signed</span> <span class="muted">${dt(x.agree.at)}</span></span>${x.doc&&x.doc.pdf?`<a class="btn" style="text-decoration:none" href="${esc(x.doc.pdf)}" target="_blank" rel="noopener">&#128196; PDF</a>`:''}</div>${esDelivHTML(x.doc,x.token,x.to)}`;
     if(!ESIGN.on())return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="muted">Set up Email signing in Office settings to send them a copy.</span></span></div>`;
     if(!/^\S+@\S+\.\S+$/.test(em))return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="muted">Add their email above to send them the agreement.</span></span></div>`;
-    return `<div class="xsrow"><span class="grow"><b>${nm}</b><br>${x?`<span class="pill warn">Waiting</span> <span class="muted">sent ${dt(x.sentAt)}</span>`:'<span class="muted">Not sent</span>'}</span><button class="btn" data-a="o-esend2" data-e="${esc(em)}">${x?'Email again':'Also send to sign'}</button></div>`}).join('')}</div>`}
+    return `<div class="xsrow"><span class="grow"><b>${nm}</b><br>${x?`<span class="pill warn">Waiting</span> <span class="muted">sent ${dt(x.sentAt)}${agOld(j,x)?'. <b>Still has the old agreement.</b>':''}</span>`:'<span class="muted">Not sent</span>'}</span><button class="btn" data-a="o-esend2" data-e="${esc(em)}">${x?'Email again':'Also send to sign'}</button></div>`}).join('')}</div>`}
 /* Signing script 2026-12-17: the signed copy email or PDF can fail after the client signed. The status says so (mail 'failed',
    mailErr, pdfErr); the job shows it with a Resend button (script action 'resend' makes a missing PDF and emails the copy again). */
 const esWhy=m=>/too many times|quota|limit/i.test(m||'')?'Google\'s daily email limit was reached. Try again tomorrow':/invalid email|recipient/i.test(m||'')?'the client\'s email address was refused. Check it, then resend':(m||'unknown reason');
@@ -7792,12 +7929,12 @@ const ESIGN={busy:false,last:0,
     const token=old&&old.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
     ESQC.drop([token]);
     const r=await this.call({action:'send',token,job:j.id,to:em,...esMsg(j),client:p.name||'',page:esPage()});
-    const e={token,to:em,name:p.name||'',sentAt:Date.now(),url:r.url||''};j.esignX=(j.esignX||[]).filter(x=>x!==old);j.esignX.push(e)},
+    const e={token,to:em,name:p.name||'',ids:agIdsForJob(j),sentAt:Date.now(),url:r.url||''};j.esignX=(j.esignX||[]).filter(x=>x!==old);j.esignX.push(e)},
   async send(j){const c=j.client||{};
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
     ESQC.drop([token]);
     const r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),...esMsg(j),page:esPage()});
-    j.esign={token,to:c.email.trim(),sentAt:Date.now(),url:r.url||''};j.calDirty=true},
+    j.esign={token,to:c.email.trim(),ids:agIdsForJob(j),sentAt:Date.now(),url:r.url||''};j.calDirty=true},
   /* Returns how many jobs came back signed */
   async poll(force){if(!this.on()||!navigator.onLine||this.busy)return 0;await ESQC.flush();if(!force&&Date.now()-this.last<60000)return 0;
     const list=await this.pending();if(!list.length)return 0;this.busy=true;this.last=Date.now();let n=0;
@@ -8220,7 +8357,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();if(S.view==='tpl')tplNavSync();if(S.view==='job')daySideScroll()}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();if(S.view==='tpl')tplNavSync();if(S.view==='job')daySideScroll();WHOME.look()}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;document.querySelector('main.secv')?.classList.toggle('srch',!!q);
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -10150,7 +10287,8 @@ async function docxText(file){const buf=new Uint8Array(await file.arrayBuffer())
 const AG_HEAD='Client: {client}\nProperty: {address}\nInspection date: {date}\nInspection fee: {fee}\nInspector: {inspector}, {company}\n\n';
 /* More than one: a line above each says which one starts there, because they are signed as one document */
 const agText=ids=>{const L=ids.map(agById).filter(Boolean);return L.map((a,k)=>(L.length>1?`Agreement ${k+1} of ${L.length}${(a.name||'').trim()?': '+a.name.trim():''}\n\n`:'')+(a.text||'')).join('\n\n')};
-async function agIdsForInsp(i){const a=((i.agreement||{}).aids||[]).filter(agById);if(a.length)return a;const j=i.jobId?await DB.get('jobs',i.jobId):null;if(j)return agIdsForJob(j);
+/* Picked by hand on the inspection and on the job: the later pick wins */
+async function agIdsForInsp(i){const g=i.agreement||{},a=(g.aids||[]).filter(agById),j=i.jobId?await DB.get('jobs',i.jobId):null;if(a.length&&!(j&&(j.agreeAt||0)>(g.aidsAt||0)))return a;if(j)return agIdsForJob(j);
   /* no job: go by the services that use this inspection's template (More > Booking and prices), when they all have the same agreements */
   const t=(await DB.all('templates')).find(x=>x.name===i.templateName),L=t?OFF.services.filter(x=>x.tpl===t.id).map(x=>agIdsForSvc(x.id)):[];
   return L.length&&L.every(x=>x.join()===L[0].join())?L[0]:['std']}
@@ -10161,7 +10299,21 @@ const agFeeFor=(g,jf)=>jf&&!g.feeHand?jf:g.fee!=null?g.fee:(jf||REP.fee||'');
 const agJobOfInsp=async i=>i.jobId?await DB.get('jobs',i.jobId):null;
 /* What to save for the fee box: only a price that differs from the job's counts as typed by hand */
 const agFeeSave=async(i,fee)=>{const jf=agJobFee(await agJobOfInsp(i));return {fee,feeHand:!!jf&&fee!==jf}};
-const agChips=(ids,act)=>(REP.agreements||[]).length?`<div class="qchips">${AGS().map(a=>`<button type="button" class="qchip${ids.includes(a.id)?' on':''}" data-a="${act}" data-id="${a.id}">${esc(a.name||'(no name)')}</button>`).join('')}</div>`:'';
+/* The agreements in use, with a + to switch them (Jacob 2026-12-24): on the booking's Agreement card and on the signing screen */
+const agUsed=(ids,act)=>`<div class="agused">${ids.map(agById).filter(Boolean).map(a=>`<span class="agone">&#128196; ${esc(a.name||'(no name)')}</span>`).join('')}<button type="button" class="qchip add" data-a="${act}">+ Switch agreement</button></div>`;
+/* Pick from all agreements. cur: ids in use; auto: what the services call for. Gives the new ids, or null if closed. */
+const agPickDlg=(cur,auto)=>new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Switch agreement"><b>Which agreement?</b><div class="muted">Tick the one to use. Tick more than one and the client signs them together.</div>
+   <div class="agpl">${AGS().map(a=>`<label class="agpk"><input type="checkbox" value="${esc(a.id)}"${cur.includes(a.id)?' checked':''}><span class="grow"><b>${esc(a.name||'(no name)')}</b>${auto.includes(a.id)?'<span class="muted">Normal for this inspection</span>':''}</span></label>`).join('')}</div>
+   ${can('office')?`<button type="button" class="linkbtn" data-n style="align-self:flex-start">${AGS().length===1?'You have one agreement so far. Add another':'Add or edit agreements'}</button>`:''}
+   <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Use this</button></div></form>`;
+  document.body.appendChild(o);const end=v=>{o.remove();res(v)},q=x=>o.querySelector(x),boxes=[...o.querySelectorAll('.agpk input')],on=()=>boxes.filter(x=>x.checked).map(x=>x.value);
+  const lbl=()=>{const n=on().length,b=q('.btn.primary');b.disabled=!n;b.textContent=n>1?`Use these ${n}`:'Use this'};lbl();o.addEventListener('change',lbl);
+  q('[data-x]').onclick=()=>end(null);if(q('[data-n]'))q('[data-n]').onclick=()=>{end(null);go('agrset')};
+  q('form').onsubmit=e=>{e.preventDefault();if(on().length)end(on())}});
+const agSame=(a,b)=>[...a].sort().join()===[...b].sort().join();
+/* An emailed signing link (j.esign, or another client's in j.esignX) that still has other agreements than the job uses now */
+const agOld=(j,e)=>!!(e&&e.ids&&!e.agree&&!agSame(e.ids,agIdsForJob(j)));
 const agreeFill=(txt,i,fee)=>String(txt||'').replace(/\{(client|address|date|fee|company|inspector)\}/g,(m,k)=>({client:i.info.client||'the Client',address:[i.info.address,i.info.city].filter(Boolean).join(', ')||'the property',
   date:fmtDate(i.info.date)||'the inspection date',fee:fee||REP.fee||'as agreed',company:REP.company||REP.inspectorName||'the Inspector',inspector:i.info.inspector||REP.inspectorName||'the Inspector'})[k]);
 /* The signed agreement laid out like the PDF the signing script makes: header, agreement, signature, signature record */
@@ -10201,7 +10353,7 @@ async function vAgree(){const i=S.insp,g=i.agreement||{};
     <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="agpdf">Save agreement as PDF</button>'}<button class="btn grow danger" data-a="agreset">Remove signature</button></div></main>`;
   const jf=agJobFee(await agJobOfInsp(i)),fee=agFeeFor(g,jf),aids=await agIdsForInsp(i);S.agIds=aids;
   return topbar('Agreement',i.info.address||'')+`<main>
-   ${(REP.agreements||[]).length?`<div class="card"><b>Which agreement</b>${agChips(aids,'agpick')}<div class="muted">Pick more than one and the client signs them together, with one signature.</div></div>`:''}
+   <div class="card"><b>Which agreement</b>${agUsed(aids,'agpick')}${aids.length>1?'<div class="muted">The client signs them together, with one signature.</div>':''}</div>
    <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label>${jf?`<div class="muted">${fee===jf?"This is the client's invoice total on the job.":`Typed by hand. The client's invoice on the job is ${esc(jf)}. <button type="button" class="linkbtn" data-a="agfeejob">Use ${esc(jf)}</button>`}</div>`:''}</div>
    <div class="card agtext" id="agtext">${agreeFill(agText(aids),i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
    <div class="card"><label class="f">Client name (printed)<input type="text" id="ag_name" value="${esc(g.name||i.info.client||'')}" autocomplete="off"></label>
@@ -10779,7 +10931,7 @@ const SETUP=()=>{const c=autoCfg(),ppl=(()=>{try{return people2().filter(p=>p.na
   {g:'Company',id:'insp',t:'Add the inspectors',d:'Each gets a color and their own Google Calendar.',auto:()=>(OFF.inspectors||[]).some(x=>(x.name||'').trim()),go:['o-offset','st-insp']},
   {g:'Company',id:'staff',t:'Add office staff',d:'Whoever answers the phones and books jobs.',auto:()=>(OFF.staff||[]).some(x=>(x.name||'').trim()),opt:1,go:['o-offset','st-staff']},
   {g:'Company',id:'pin',t:'A PIN for each person',d:'Each person logs in with their own PIN.',auto:()=>ppl.length>0&&ppl.every(p=>p.pinH),opt:1,go:['o-offset','pincard'],note:()=>{const n=ppl.filter(p=>!p.pinH).length;return ppl.length&&n?`${n} of ${ppl.length} ${ppl.length===1?'person has':'people have'} no PIN yet`:''}},
-  {g:'Company',id:'delpin',t:'Delete PIN',d:'Asked before an inspection can be deleted.',auto:()=>!!REP.delPin,go:['repset','st-delpin']},
+  {g:'Company',id:'delpin',t:'Delete PIN',d:'Asked before an inspection, a booked job or a template can be deleted.',auto:()=>!!REP.delPin,go:['repset','st-delpin']},
   {g:'Company',id:'maps',t:'Google Maps key',d:'Fills in driving miles and the travel fee by itself.',auto:()=>!!(OFF.mapsKey||'').trim(),opt:1,go:['o-offset','st-maps']},
   {g:'Scripts',id:'sign',t:'Set up email signing',d:'Clients sign the agreement from an email link.',auto:()=>ESIGN.on(),opt:1,go:['o-offset','st-sign']},
   {g:'Scripts',id:'auto',t:'Set up and enable automations',d:'Reminders with the fee, invoices, review requests and more go out on their own.',auto:()=>AUTO.ready(),opt:1,go:['o-offset','aucard'],note:()=>c.on&&!AUTO.ready()?'Turned on, but the script is not set up yet':''},
@@ -11196,8 +11348,8 @@ $app.addEventListener('click',async e=>{
   case 'secedit':S.secEdit=!S.secEdit;render();break;
   case 'secup':{const x=S.insp.sections,k=+b.dataset.ix;if(k>0){[x[k-1],x[k]]=[x[k],x[k-1]];await saveInsp();await rerender()}break}
   case 'seccopy':{const k=+b.dataset.ix,s=S.insp.sections[k];if(!s)break;const ix=addCopy(baseName(s),s.unit);await saveInsp();await rerender();toast(`Added ${S.insp.sections[ix].name}`);break}
-  case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`))||!(await delPinCheck()))break;
-    for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();toast(`${s.name} deleted`);break}
+  case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`)))break;
+    for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();break}/* no toast: it would cover the Undo button */
   case 'dupitem':{const s=S.insp.sections[S.sec];const it=s.items.find(x=>x.id===b.dataset.item);const base=itemBase(it);
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){same[0].name=base+' 1';same[0].base=base}
@@ -11226,7 +11378,7 @@ $app.addEventListener('click',async e=>{
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save name</button></div></form>`;
     document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-more]').onclick=()=>{o.remove();openMore()};
     o.querySelector('[data-dup]').onclick=async()=>{o.remove();const ix=addCopy(baseName(s),s.unit);await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`)};
-    o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove'))||!(await delPinCheck()))return;
+    o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove')))return;UNDO.before('secdel');
       for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;renameSec(s,n);await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
@@ -11403,8 +11555,9 @@ $app.addEventListener('click',async e=>{
   case 'agxdel':{const id=b.dataset.id,a=(REP.agreements||[]).find(x=>x.id===id);if(!a)break;const only=OFF.services.filter(x=>agIdsForSvc(x.id).join()===id).map(x=>x.name||'(no name)');
     if(!(await ask(`Delete "${a.name||'this agreement'}"?${only.length?` ${only.join(', ')} will use "${AGS()[0].name}" instead.`:''} Agreements clients already signed keep their wording.`,'Delete')))break;
     REP.agreements=REP.agreements.filter(x=>x.id!==id);REP.agStd=(REP.agStd||[]).filter(sid=>REP.agreements.some(x=>(x.svcs||[]).includes(sid)));saveRepSoon();await rerender();break}
-  case 'agpick':{const cur=[...(S.agIds||['std'])],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);
-    S.insp.agreement={...(S.insp.agreement||{}),aids:AGS().map(a=>a.id).filter(x=>cur.includes(x))};const fe=document.getElementById('ag_fee');if(fe)Object.assign(S.insp.agreement,await agFeeSave(S.insp,fe.value.trim()));await saveInsp();render();break}
+  case 'agpick':{const g=S.insp.agreement||{},jb=await agJobOfInsp(S.insp),auto=jb?agIdsForJob(jb):await agIdsForInsp({...S.insp,agreement:{}}),fe=document.getElementById('ag_fee'),fee=fe&&fe.value.trim(),nm=(document.getElementById('ag_name')||{}).value;
+    const ids=await agPickDlg(S.agIds||['std'],auto);if(!ids)break;const n={...g,aids:ids,aidsAt:Date.now()};if(agSame(ids,auto)){delete n.aids;delete n.aidsAt}if(nm)n.name=nm;
+    S.insp.agreement=n;if(fe)Object.assign(S.insp.agreement,await agFeeSave(S.insp,fee));await saveInsp();render();break}
   case 'agfeejob':{const g={...(S.insp.agreement||{})};delete g.fee;delete g.feeHand;S.insp.agreement=g;await saveInsp();await rerender();break}
   case 'agclear':{const cv=document.getElementById('agsig');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false;break}
   case 'agsign':{const cv=document.getElementById('agsig'),name=document.getElementById('ag_name').value.trim(),fee=document.getElementById('ag_fee').value.trim();
@@ -11570,7 +11723,7 @@ $app.addEventListener('click',async e=>{
   case 'rbset':localSet(b.dataset.k,b.dataset.v);applyTheme();for(const x of b.parentElement.children){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}break;
   case 'edcol':localSet('edcol',b.dataset.v);render();break;
   case 'tpldup':{const c=JSON.parse(JSON.stringify(S.tpl));c.id=uid();c.name=S.tpl.name+' (copy)';await DB.put('templates',c);S.tpl=c;render();toast('Copy created');break}
-  case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected. You can bring it back for 30 days from More, Recently deleted.`)){await DB.del('templates',S.tpl.id);back()}break}
+  case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected. You can bring it back for 30 days from More, Recently deleted.`)&&await delPinCheck('This template will be deleted.')){await DB.del('templates',S.tpl.id);back()}break}
   }
 });
 $app.addEventListener('mousedown',e=>{if(e.target.closest('[data-rte]'))e.preventDefault()});
@@ -11775,17 +11928,22 @@ async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
   if(per){const x=pinSession();if(x){pinLoginAs(x);return}}
   else if(localGet('pinok')===PIN_HASH)return;
   return pinForm(per,per?FLOG.why():'')}
+const pinNew=()=>{try{return !people2().length}catch(e){return false}};
+const pinWhich=(o,L)=>new Promise(res=>{const d=document.createElement('div');d.className='list';d.innerHTML=`<div class="muted">Two people have this PIN. Which one are you? Ask the owner or a manager to change one.</div>${L.map(x=>`<button type="button" class="btn block" data-two="${esc(x.id)}">${esc(x.name||'(no name)')}</button>`).join('')}`;
+  d.onclick=e=>{const b=e.target.closest('[data-two]');if(b){d.remove();res(L.find(x=>x.id===b.dataset.two))}};o.querySelector('form').replaceChildren(d)});
 /* The PIN screen. Resolves with the person who logged in. */
-function pinForm(per,note=''){return new Promise(res=>{const o=document.createElement('div');o.className='overlay pinlogin';o.style.background='var(--bg,#eef1f4)';
+function pinForm(per,note=''){return new Promise(res=>{const o=document.createElement('div');o.className='overlay pinlogin';o.dataset.lock='1';o.style.background='var(--bg,#eef1f4)';
     o.innerHTML=`<form class="dialog" style="max-width:340px;text-align:center" autocomplete="off"><div style="font-size:34px">&#128274;</div><b style="font-size:18px">Field Inspector</b>${note?`<div class="pinnote" role="status">${esc(note)}</div>`:''}
      <div class="muted">${per?'Enter your PIN. It opens the app as you on this device.':'Enter the office PIN to use the app on this device. You only need it once here.'}</div>
      <input id="pin_in" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" aria-label="PIN" style="text-align:center;font-size:26px;letter-spacing:8px">
      <div id="pin_err" class="muted" style="color:var(--bad);min-height:1.2em" role="alert"></div><button class="btn primary block">Log in</button>
-     ${per?'<div class="muted" style="margin-top:8px">Forgot your PIN? The owner or a manager can set a new one in Office settings > PIN login.</div>':''}</form>`;
+     ${per?'<div class="muted" style="margin-top:8px">No PIN yet, or forgot it? The owner or a manager can set one in More > Company and people > PIN login.</div>':pinNew()?'<div class="muted" style="margin-top:8px">New device? Use the office PIN first. Once Google is connected, it asks who you are.</div>':''}</form>`;
     document.body.appendChild(o);const i=o.querySelector('#pin_in'),er=o.querySelector('#pin_err'),btn=o.querySelector('button');setTimeout(()=>i.focus(),50);
     let tm=null;const wait=()=>{clearInterval(tm);const t=()=>{const l=PINWAIT.left();btn.disabled=l>0;i.disabled=l>0;er.textContent=l>0?`Too many wrong PINs. Try again in ${l>60?Math.ceil(l/60)+' min':l+' s'}.`:'';if(!l){clearInterval(tm);i.focus()}};t();if(PINWAIT.left())tm=setInterval(t,1000)};wait();
     o.querySelector('form').onsubmit=async e=>{e.preventDefault();if(PINWAIT.left())return wait();const v=i.value.trim();i.value='';
-      if(per){let who=null;for(const x of pinPeople())if(await personPinHash(x.id,v)===x.pinH){who=x;break}
+      if(per){const L=[];for(const x of pinPeople())if(await personPinHash(x.id,v)===x.pinH)L.push(x);
+        /* two devices without signal can give two people the same PIN: ask which one */
+        const who=L.length>1?await pinWhich(o,L):L[0];
         if(who){PINWAIT.ok();try{await FLOG.load()}catch(e){}pinLoginAs(who);o.remove();res(who);setTimeout(()=>{try{toast('Hi '+(who.name||''))}catch(e){}},600);return}}
       else if(await pinHash(v)===PIN_HASH){PINWAIT.ok();localSet('pinok',PIN_HASH);o.remove();res();return}
       PINWAIT.fail();er.textContent='Wrong PIN. Try again.';wait();i.focus()}})}
