@@ -675,6 +675,8 @@ html.pinchsz{touch-action:pan-x pan-y}
 .cichk{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-6px 0 -6px -6px}.cichk input{width:22px;height:22px}
 .cidup{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px}.cidup select{min-height:40px;font-size:15px}.citag{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:2px 8px;font-size:13px}
 .cilist{gap:6px}.cibar{position:sticky;bottom:0;padding:10px 0;background:linear-gradient(transparent,var(--bg) 30%)}
+/* very long words (a long name, email or street) wrap instead of making the page wider than the screen */
+.jobli .t,.pcover,.report .kv,.pkv td:last-child{overflow-wrap:anywhere}
 </style>
 
 <div id="app"></div>
@@ -853,6 +855,24 @@ const hasWords=(text,q)=>{const t=String(text||'').toLowerCase();return String(q
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 
+/* ---------- Double taps (bug check 2026-12-24) ----------
+   A quick second tap in the same spot (a double tap, a bouncing screen) used to land on whatever the first tap had put under the finger:
+   "Delete item" took the next item too, and a box that had just opened was closed or answered at once. The second tap is ignored when
+   it would land on something else than the first, or on a delete button again. Tapping an arrow or + twice still counts twice.
+   Off in automated tests (they tap the next thing faster than a person can), except where a test sets TAP2.on. */
+const TAP2={MS:300,PX:14,l:null,on:!navigator.webdriver,
+  btn:t=>t.closest('button,a,label,select,input,textarea,summary,[data-a]')||t.closest('.overlay')||t,
+  sig:e=>e.tagName+'|'+[...e.attributes].filter(a=>a.name.startsWith('data-')).map(a=>a.name+'='+a.value).join('|')+(e.id||'')+(e.closest('.overlay')?'|box':''),
+  del:e=>/(del|rm)$/.test(e.dataset.a||'')||e.dataset.npe==='del',
+  /* true: ignore this tap */
+  again(e){if(!this.on||!e.isTrusted||!e.detail||!e.target.closest)return false;const b=this.btn(e.target),n={t:Date.now(),x:e.clientX,y:e.clientY,s:this.sig(b),b},l=this.l;
+    if(l&&l.b.tagName==='LABEL'&&l.b.control===e.target)return false;/* the browser's own click on a label's box */
+    if(l&&n.t-l.t<this.MS&&Math.hypot(n.x-l.x,n.y-l.y)<this.PX&&(this.del(b)||(b!==l.b&&n.s!==l.s))){l.t=n.t;return true}
+    this.l=n;return false}};
+addEventListener('click',e=>{if(TAP2.again(e)){e.preventDefault();e.stopImmediatePropagation()}},true);
+/* A double tap on a button that takes a moment opened its box twice, one on top of the other. The second copy is closed again (a tap beside the box = Cancel). */
+if(!EMBEDDED)new MutationObserver(L=>{for(const m of L)for(const o of m.addedNodes){if(o.nodeType!==1||!o.classList.contains('overlay')||o.dataset.lock||!o.isConnected)continue;o._at=Date.now();
+  const w=[...document.querySelectorAll('body>.overlay')].find(x=>x!==o&&x._at&&o._at-x._at<700&&x.textContent===o.textContent);if(!w)continue;o.click();if(o.isConnected)o.remove()}}).observe(document.body,{childList:true});
 /* ---------- Standard residential template ---------- */
 const STD=[
  ['Grounds & Site',['Grading & drainage','Driveway','Walkways','Patio','Decks, porches & balconies','Exterior steps & railings','Fences & retaining walls','Vegetation & tree clearance']],
@@ -1473,20 +1493,26 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     const a=await this.run(s,'readonly',o=>o.getAll());if(s==='inspections')for(const v of a)await LIB.fill(v);return a},
   async get(s,id){if(!this.db)return this.mem[s].get(id);const v=await this.run(s,'readonly',o=>o.get(id));
     return s==='inspections'?LIB.fill(v):s==='settings'?LIB.fillSet(v):v},
+  /* A device's clock can be wrong (bug check 2026-12-24: 5 minutes slow was enough to lose an edit or bring a deleted job back). So a change
+     is always stamped later than the copy it replaces (nextU), and a delete at least as late as what it deletes (delU), whatever the clock says. */
+  async lastU(s,id){if(!this.db)return +(this.mem[s].get(id)||{})._u||0;
+    const r=s==='inspections'?await this.run('settings','readonly',o=>o.get('_ih-'+id)):s==='photos'?{_u:((await this.run('settings','readonly',o=>o.get('_pm-'+id)))||{}).s}:await this.run(s,'readonly',o=>o.get(id));return +(r||{})._u||0},
+  async nextU(s,v){return Math.max(Date.now(),(+v._u||0)+1,(+v._base||0)+1,(await this.lastU(s,v.id))+1)},
+  async delU(s,id){return Math.max(Date.now(),await this.lastU(s,id))},
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   w:0,
   async put(s,v,keep){this.w=Date.now();if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
-    if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=Date.now();/* OM.save stamps those itself: it needs the version this copy was read at */v._by=byTag();Sync.soon();Sync.countSoon()}
+    if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=await this.nextU(s,v);/* OM.save stamps those itself: it needs the version this copy was read at */v._by=byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
     if(!keep&&OM.S.has(s))try{const r=await OM.save(s,v);SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}
     /* A failed save is never silent: a red bar says so (SAVEERR) */
-    try{const r=s==='photos'?await PHM.put(v):s==='inspections'?await IH.put(await LIB.strip(v)):await this.run(s,'readwrite',o=>o.put(s==='settings'?LIB.stripSet(v):v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
+    try{const was=await WIN.before(s,v.id),r=s==='photos'?await PHM.put(v):s==='inspections'?await IH.put(await LIB.strip(v)):await this.run(s,'readwrite',o=>o.put(s==='settings'?LIB.stripSet(v):v));SAVEERR.ok();WIN.after(s,v.id,was);return r}catch(e){SAVEERR.hit(e);throw e}},
   /* Deletes leave a tombstone so the delete reaches your other devices.
      bin (default: on for your own deletes) keeps a copy in Recently deleted for 30 days (BIN). */
   async del(s,id,keep,bin){this.w=Date.now();if(bin===undefined)bin=!keep;
     if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,bin==='me'?'':keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
     if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
-    if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);if(s==='inspections')return IH.del(id);return this.run(s,'readwrite',o=>o.delete(id))}
+    if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);if(s==='inspections'){const x=await IH.del(id);if(WIN.others())WIN.send({k:'gone',id});return x}return this.run(s,'readwrite',o=>o.delete(id))}
 };
 /* ---------- Stress-test fix 6: each template copy is stored once ----------
    Every inspection keeps a copy of the template it was started from (library). Many inspections share the same copy, so it is
@@ -1698,6 +1724,8 @@ const BIN={STORES:['inspections','templates','photos','jobs','clients','realtors
   async restore(k){const r=await this.get(k);if(!r)throw new Error('Already restored or removed');const x={...r.rec};delete x._base;let ph=null;
     if(r.s==='inspections'){ph=await this.photosBack(x);x.updatedAt=Date.now()}
     if(r.s==='jobs')x.calDirty=true;
+    /* later than the delete, also when the device that deleted it has a fast clock */
+    for(const k of ['_tomb','_otomb']){const t=+(((await DB.get('settings',k))||{}).map||{})[r.s+'/'+r.rid]||0;if(t>=(x._u||0))x._u=t}if(OM.S.has(r.s)&&DB.db){x._un=(x._u||0)+1;delete x._u}
     await DB.put(r.s,x);if(OSTORES.includes(r.s))OS.soon();await this.drop(k);return {r,ph}}};
 /* Incomplete records (from an old version, a crash or a bad file) are filled in so the app can open them */
 async function checkData(){let n=0;
@@ -1734,13 +1762,14 @@ const IDX={c:new Map(),tm:new Map(),
 async function driveIdx(api,key,keep,quick){const st=await IDX.get(key);if(st.busy)try{await st.busy}catch(e){}
   const t0=Date.now(),out=()=>Object.entries(st.map).filter(([,v])=>keep(v.n)).map(([id,v])=>({id,name:v.n,appProperties:v.p,h:v.h||''}));
   if(quick&&!st.full)return null;
-  if(t0-st.t<20000&&!st.stale&&st.full)return out();
+  if(Math.abs(t0-st.t)<20000&&!st.stale&&st.full)return out();
   let done;st.busy=new Promise(r=>done=r);
-  try{const full=!quick&&(!st.full||t0-st.full>24*3600e3||st.stale),map=full?{}:st.map;
-    const q=full?'':'&q='+encodeURIComponent(`modifiedTime > '${new Date(st.t-10*60e3).toISOString()}'`);let pt='';
-    do{const j=await (await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties,sha256Checksum)'+q+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
-      for(const f of j.files||[])map[f.id]={n:f.name,p:f.appProperties||{},h:f.sha256Checksum||''};pt=j.nextPageToken}while(pt);
-    st.map=map;st.t=t0;if(full)st.full=t0;if(!quick)st.stale=false;await IDX.save(key,true)}
+  try{const full=!quick&&(!st.full||Math.abs(t0-st.full)>24*3600e3||st.stale),map=full?{}:st.map;
+    /* "what changed since" goes by Google's own clock (the newest file seen, st.m), not this device's, which can be wrong */
+    const q=full?'':'&q='+encodeURIComponent(`modifiedTime > '${new Date(st.m?st.m-5*60e3:st.t-10*60e3).toISOString()}'`);let pt='',m=full?0:st.m||0;
+    do{const j=await (await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties,sha256Checksum,modifiedTime)'+q+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
+      for(const f of j.files||[]){map[f.id]={n:f.name,p:f.appProperties||{},h:f.sha256Checksum||''};m=Math.max(m,Date.parse(f.modifiedTime)||0)}pt=j.nextPageToken}while(pt);
+    st.map=map;st.t=t0;st.m=m;if(full)st.full=t0;if(!quick)st.stale=false;await IDX.save(key,true)}
   catch(e){if(!quick||e.auth||e.guard)throw e;console.warn('quick list: using the saved list',e)}
   finally{st.busy=null;done()}
   return out()}
@@ -1820,7 +1849,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   token(){if(OG.on())return OG.token();try{const t=JSON.parse(localGet('gtok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
   last(){return +localGet('glast')||0},
   soon(ms=15000){if(EMBEDDED||!this.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
-  async tomb(s,id){const t=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
+  async tomb(s,id){const t=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};t.map[s+'/'+id]=await DB.delU(s,id);await DB.put('settings',t,true)},
   label(){const w=this.waiting?` · ${this.waiting} waiting to send`:'';if(!this.on())return navigator.onLine?'All data saved on this device':'Offline · all data saved on this device';
     if(this.state!=='busy'&&w&&(!navigator.onLine||this.state!=='idle'))return (!navigator.onLine?'Offline':'Not synced')+w;
     if(SGUARD.paused())return SGUARD.msg;
@@ -2035,7 +2064,7 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
      stored meanwhile. old keeps the replaced versions of this session for that.
    _b and _s never leave the device. Things that belong together (a payment, date and time, who the client is) move as one. */
 const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new Map(),
-  keepOld(s,r){const k=s+'/'+r.id+'/'+r._u;this.old.delete(k);this.old.set(k,r);while(this.old.size>60)this.old.delete(this.old.keys().next().value)},
+  keepOld(s,r){const k=s+'/'+r.id+'/'+r._u;this.old.delete(k);this.old.set(k,r);if(WIN.others())WIN.send({k:'old',s,r});while(this.old.size>60)this.old.delete(this.old.keys().next().value)},
   strip(r){const x={...r};delete x._b;delete x._s;return x},
   core(r){const x={...r};for(const k of ['_b','_s','_h','_u'])delete x[k];return x},
   into(v,r){for(const k of Object.keys(v))if(!(k in r))delete v[k];return Object.assign(v,r)},
@@ -2072,7 +2101,7 @@ const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new M
   fresh(s,v,old){if(!old||!v._u||v._u===old._u)return false;const b=this.old.get(s+'/'+v.id+'/'+v._u);if(!b)return false;
     this.into(v,{...this.merge(b,v,old,true),_u:old._u});return true},
   save(s,v){return this.tx(s,v.id,old=>{const by=v._by;this.fresh(s,v,old);for(const k of ['_b','_h','_s'])delete v[k];v._by=by;v._u=Date.now();
-    if(old){v._u=Math.max(v._u,(old._u||0)+1);this.keepOld(s,old);const unsent=old._b&&old._s!==old._u;
+    if(!old&&v._un)v._u=Math.max(v._u,v._un);delete v._un;if(old){v._u=Math.max(v._u,(old._u||0)+1);this.keepOld(s,old);const unsent=old._b&&old._s!==old._u;
       v._h=unsent?old._h||[]:[...(old._h||[]),old._u||1].slice(-20);if(OG.on())v._b=unsent?old._b:this.strip(old);else if(old._b){v._b=old._b;v._s=old._s}}
     return v})},
   /* A copy from Drive. had: this device held the record when the sync began (gone now = deleted here meanwhile). Returns what is stored after. */
@@ -2113,6 +2142,33 @@ const ARCH={
   async fetch(id){const m=await this.map();delete m[id];await this.save(m);await OWN.pin(id,true);
     for(let k=0;k<3&&!(await DB.get('inspections',id));k++){await Sync.run();for(let w=0;w<120&&Sync.running;w++)await new Promise(r=>setTimeout(r,500))}
     return DB.get('inspections',id)}
+};
+/* ---------- The app open in two windows on one device (bug check 2026-12-24) ----------
+   Both windows share the same data, but each keeps the open inspection, booking and settings in its own memory, so the window saved last
+   used to put its older copy over the other one's work. Now a window tells the others what it saves, together with the copy it
+   replaced. The others then combine their own typing with it, the same way sync does (Sync.keepOpen for inspections, OM for bookings,
+   quotes, contacts and expenses). Costs nothing while only one window is open. */
+const WIN={ch:null,peers:new Set(),id:Math.random().toString(36).slice(2),
+  /* a window says bye when it closes; one the browser put to sleep stays listed and gets its messages when it wakes up */
+  others(){return this.peers.size>0},
+  send(m){try{if(this.ch)this.ch.postMessage({...m,from:this.id})}catch(e){console.warn('other window',e)}},
+  start(){if(this.ch||EMBEDDED||!DB.db||typeof BroadcastChannel==='undefined')return;
+    /* named after the database, so the test version and the live app never talk to each other */
+    this.ch=new BroadcastChannel('win-'+DB.db.name);this.ch.onmessage=e=>this.got(e.data||{}).catch(x=>console.warn('other window',x));
+    this.send({k:'hi'});
+    addEventListener('pagehide',()=>this.send({k:'bye'}));addEventListener('pageshow',()=>this.send({k:'hi'}))},
+  /* the copy about to be replaced (inspections only; OM.keepOld sends the other records) */
+  async before(s,id){return s==='inspections'&&this.others()?DB.run('inspections','readonly',o=>o.get(id)):null},
+  after(s,id,old){if(!this.ch||!this.others())return;if(s==='inspections'){if(old)this.send({k:'insp',id,old})}
+    else if(s==='settings'&&(id==='office'||id==='report'))this.send({k:'set',id})},
+  redraw(){clearTimeout(this.tm);this.tm=setTimeout(()=>{if(!isDirty())OS.redraw()},300)},
+  async got(m){if(m.from===this.id)return;if(m.k==='bye'){this.peers.delete(m.from);return}this.peers.add(m.from);
+    if(m.k==='hi')return this.send({k:'here'});
+    if(m.k==='old'){OM.old.set(m.s+'/'+m.r.id+'/'+m.r._u,m.r);return this.redraw()}
+    if(m.k==='set'){const r=await DB.get('settings',m.id);if(r)m.id==='office'?loadOff(r):Object.assign(REP,r);return this.redraw()}
+    if(!S.insp||S.insp.id!==m.id)return;
+    if(m.k==='gone'){Sync.gone=true;Sync.changed=Sync.changed||new Set();return Sync.apply()}
+    if(m.k==='insp'){Sync.keepOpen(m.id,await LIB.fill(m.old));const r=await DB.get('inspections',m.id);if(r&&S.insp&&S.insp.id===m.id){Sync.pending=r;Sync.changed=Sync.changed||new Set();await Sync.apply()}}}
 };
 /* ---------- Photos ---------- */
 const urlCache=new Map();
@@ -2288,7 +2344,7 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(con
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1025","t":1798125904518};
+const APP_BUILD={"v":"1.1030","t":1798134493680};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2647,7 +2703,7 @@ async function hpPick(s,f){const D=await designOf(S.insp),l=wideOf(s,D)?HPWIDE:(
    ${ph.length?`<div class="muted">Or use a photo you already took in ${esc(s.name)} (it moves up to the header):</div><div class="hpgrid">${ph.join('')}</div>`:`<div class="muted">Photos you take on this section's items can also go here.</div>`}
    <button type="button" class="btn" data-x>Cancel</button></div>`;
   document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();
-  for(const b of o.querySelectorAll('[data-src]'))b.onclick=()=>{o.remove();S.hpSlot=f;document.getElementById((b.dataset.src==='c'?'hpc_':'hpg_')+s.id).click()};
+  for(const b of o.querySelectorAll('[data-src]'))b.onclick=()=>{o.remove();S.hpSlot=f;const f0=document.getElementById((b.dataset.src==='c'?'hpc_':'hpg_')+s.id);if(f0)f0.click()};
   for(const b of o.querySelectorAll('.hpopt'))b.onclick=async()=>{o.remove();s[f]=b.dataset.pid;await saveInsp();await rerender();toast('Photo moved to the '+l.toLowerCase()+' header spot')}}
 /* "Header" button on an item photo: put it in the open spot (asks which when there are several) */
 async function hpFromItem(s,pid){const D=await designOf(S.insp),open=hpOpen(s,D);if(!open.length){toast('No open header spot in this section');return}
@@ -4713,7 +4769,7 @@ const OSTORES=['settings','clients','realtors','jobs','quotes','expenses','recei
 const OS={busy:false,again:false,timer:null,err:'',changed:false,
   last:()=>+localGet('olast')||0,
   soon(ms=6000){if(EMBEDDED||!OG.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
-  async tomb(s,id){const t=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
+  async tomb(s,id){const t=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}};t.map[s+'/'+id]=await DB.delU(s,id);await DB.put('settings',t,true)},
   show(){for(const el of document.querySelectorAll('[data-ost]'))el.textContent=OG.label();slRefresh();bkStatusSoon()},
   list(quick){return driveIdx(p=>OG.api('https://www.googleapis.com/'+p),'_oidx',n=>n.startsWith('o/'),quick)},
   async up(name,obj,u,fid,again){const B='fo'+uid();const meta=fid?{appProperties:{u}}:{name,parents:['appDataFolder'],appProperties:{u}};const data=JSON.stringify(obj);
@@ -9129,10 +9185,11 @@ async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
       <label class="f">Notes<textarea rows="3" data-notes>${esc(it.notes||'')}</textarea></label>
       <button type="button" class="btn" data-open>Open this item in the inspection</button>
       <div class="row" style="gap:8px"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save</button></div>`,(d,close)=>{
-      d.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{document.getElementById('pf_cam').dataset.photo=it.id;document.getElementById('pf_gal').dataset.photo=it.id;S.pfY=scrollY;close()});
-      d.querySelector('[data-open]').onclick=()=>{close();S.sec=i.sections.indexOf(s);go('sec')};
-      d.querySelector('[data-ok]').onclick=()=>{const t=d.querySelector('[data-new]').value.trim();if(t){it.picked=it.picked||[];it.picked.push({id:uid(),text:t,...sty({})})}
-        it.notes=d.querySelector('[data-notes]').value;close();pfRedraw()}});return}}
+      /* what was typed is kept whichever button is tapped */
+      const keep=()=>{const t=d.querySelector('[data-new]').value.trim(),n=d.querySelector('[data-notes]').value;if(!t&&n===(it.notes||''))return false;if(t){it.picked=it.picked||[];it.picked.push({id:uid(),text:t,...sty({})})}it.notes=n;return true};
+      d.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{const c=document.getElementById('pf_cam'),g=document.getElementById('pf_gal');if(c)c.dataset.photo=it.id;if(g)g.dataset.photo=it.id;S.pfY=scrollY;if(keep())saveInsp();close()});
+      d.querySelector('[data-open]').onclick=async()=>{const ch=keep();close();if(ch){i.updatedAt=Date.now();await saveInsp()}S.sec=i.sections.indexOf(s);go('sec')};
+      d.querySelector('[data-ok]').onclick=()=>{keep();close();pfRedraw()}});return}}
 /* ---------- Photo markup: arrows, circles, boxes, freehand ---------- */
 async function openMarkup(it,pid){
   const rec=await DB.get('photos',pid);if(!rec)return;
@@ -9425,7 +9482,7 @@ async function shLinkGo(k){shFlush();const [si,ii]=k.split(':').map(Number),T=S.
   shPrune(T.sections);
   await rerender();toast(r.n?`“${itemBase(it)}” is in ${r.n+1} sections. Tap Save template to keep it.`:'Sharing stopped. Every section keeps its comments. Tap Save template to keep it.')}
 /* Delete an item: when it is shared, ask where. Returns false on Cancel. */
-async function shItemDel(si,ii){const T=S.tpl,s=T.sections[si],it=s.items[ii],P=shPeers(T.sections,it);if(!P.length){s.items.splice(ii,1);shPrune(T.sections);return true}
+async function shItemDel(si,ii){const T=S.tpl,s=T.sections[si],it=s&&s.items[ii];if(!it)return false;const P=shPeers(T.sections,it);if(!P.length){s.items.splice(ii,1);shPrune(T.sections);return true}
   const r=await shAsk(`Delete “${it.name}”?`,`It is in ${P.length+1} sections: ${[s.name,...P.map(x=>x.s.name)].join(', ')}.`,[['all',`Delete it in ${P.length===1?'both':`all ${P.length+1}`} sections`,'danger'],['one',`Delete it only in ${s.name}`]]);if(!r)return false;
   s.items.splice(s.items.indexOf(it),1);if(r==='all')for(const x of P)x.s.items.splice(x.s.items.indexOf(x.it),1);shPrune(T.sections);return true}
 /* Links with nobody left on the other end are cleared */
@@ -9691,10 +9748,10 @@ async function exportWord(insp){
   const body=[];const ovBlock=async()=>{if(D.ovOn){body.push(band(OV.title||D.ovTitle||'Inspection Overview'));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
     if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
-  if(D.ovProp)body.push(
-    new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'Property information',color:NAVY})]}),
-    kvTable([['Address',addr],['Client',inf.client]].filter(x=>x[1])),new Paragraph({spacing:{after:0},children:[]}),
-    kv4([['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1])));
+  /* Word's table maker stops on a table without rows, so leave out what is not filled in yet */
+  if(D.ovProp){const a=[['Address',addr],['Client',inf.client]].filter(x=>x[1]),b=[['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1]);
+    if(a.length||b.length)body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'Property information',color:NAVY})]}));
+    if(a.length)body.push(kvTable(a),new Paragraph({spacing:{after:0},children:[]}));if(b.length)body.push(kv4(b))}
   if(D.ovRate)body.push(
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'How items are rated',color:NAVY})]}),
     kv4([['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.']]));
@@ -11612,7 +11669,7 @@ $app.addEventListener('click',async e=>{
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
   case 'tsgo':{S.openCmt=b.dataset.k;const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];await rerender();
     const el=document.getElementById(`tc_${it.id}_${b.dataset.ci}`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true});el.style.outline='3px solid var(--accent)';setTimeout(()=>el.style.outline='',2500)}break}
-  case 'tmradd':{const [si,ii]=b.dataset.k.split(':').map(Number),ti=S.tpl.sections[si].items[ii];ti.mrows=[...mrowsOf(ti),{id:'r'+uid().slice(0,6),name:'',opts:[]}];render();const r=ti.mrows[ti.mrows.length-1];const el=document.getElementById('tmrn_'+r.id);el&&el.focus();break}
+  case 'tmradd':{const [si,ii]=b.dataset.k.split(':').map(Number),ti=S.tpl.sections[si].items[ii];ti.mrows=[...mrowsOf(ti),{id:'r'+uid().slice(0,6),name:'',opts:[]}];await render();const r=ti.mrows[ti.mrows.length-1];const el=document.getElementById('tmrn_'+r.id);el&&el.focus();break}
   case 'tmrdel':await shRowDel(b.dataset.k);break;
   case 'ticmt':{const was=S.openCmt;S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;await tiPatch(was,was===b.dataset.k?null:b.dataset.k);break}
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
@@ -11649,7 +11706,7 @@ $app.addEventListener('click',async e=>{
   case 'tlkdel':{const sec=S.tpl.sections[+b.dataset.si];sec.links.splice(+b.dataset.li,1);await rerender();break}
   case 'trefdel':{const sec=S.tpl.sections[+b.dataset.si];if(!(await ask('Remove this from the template? Inspections already started keep it.','Remove')))break;sec.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tsadd':S.tpl.sections.push({id:uid(),name:'New section',items:[]});render();break;
-  case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});render();{const s=S.tpl.sections[+b.dataset.si];document.getElementById('ti_'+s.items[s.items.length-1].id).focus()}break;
+  case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});await render();{const s=S.tpl&&S.tpl.sections[+b.dataset.si],l=s&&s.items[s.items.length-1],el=l&&document.getElementById('ti_'+l.id);if(el)el.focus()}break;
   case 'tscopy':{const src=S.tpl.sections[+b.dataset.si];const all=(await DB.all('templates')).filter(x=>!x.locked||x.id===S.tpl.id).map(x=>x.id===S.tpl.id?S.tpl:x);
     const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Copy "${esc(src.name)}" to a template</b>
@@ -11952,6 +12009,7 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   TSIZE.apply();
   await DB.open();
   if(DB.failed)SAVEERR.bar();
+  WIN.start();
   PERSIST.check().then(()=>{if(S.view==='home'&&PERSIST.state==='no')rerender()});SPACE.check().then(()=>{if(S.view==='home'&&SPACE.pct()>=80)rerender()});
   try{await checkData()}catch(e){console.warn('checkData',e)}BIN.purge().catch(()=>{});
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
