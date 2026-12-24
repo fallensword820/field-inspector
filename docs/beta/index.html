@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 9:08 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 9:15 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -98,6 +98,7 @@ main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16p
 .npebox{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
 .npcmb.on{border-style:solid;border-color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,var(--surface));font-weight:600}
 .npmain .npst .qchip.on{background:var(--cc);border-color:var(--cc);color:#fff}
+.dscbody{display:flex;flex-direction:column;gap:8px}.dscbody[hidden],.dscsum[hidden]{display:none}
 .cbsum{font-weight:600;font-size:15px;opacity:.95;margin-left:10px}.cbsum:empty{display:none}.cbar.ck>b.cbarh{white-space:nowrap}.cbar.ck>b.cbarh>.cbsum{margin-left:0;flex:1 1 auto;min-width:0;white-space:normal}.cbar.ck.min{padding-bottom:0;gap:0}.cbar.ck.min>:not(.cbarh){display:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -2281,7 +2282,7 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(con
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.993 test","t":1798078090418};
+const APP_BUILD={"v":"1.996 test","t":1798078509643};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -5240,16 +5241,20 @@ const newJob=date=>({id:'job-'+uid(),date:date||today(),start:OFF.start||'09:00'
   pay:{status:'unpaid',method:'',amount:'',date:'',note:''},notes:'',status:'booked',taxRate:bkOf().tax.on&&has(bkOf().tax.rate)?+bkOf().tax.rate:'',createdAt:Date.now()});
 async function dscJobHTML(j){const P=OFF.discounts||[],D=j.discounts||[],ret=await isReturnClient(j);
   const sug=ret?P.filter(p=>p.auto==='return'&&!D.some(d=>d.id===p.id)):[];
-  return `<div class="f fld" style="margin-top:8px"><span>Discounts</span>
+  const open=!!ckOpen().dsc,sm=D.length?D.map(d=>dscName(d)+' '+money(-dscAmt(j,d))).join(' \u00B7 '):'None';
+  return `<div class="f fld dscfold" style="margin-top:8px"><div class="row" style="gap:8px;align-items:center"><span class="grow"><b>Discounts</b> <span class="muted dscsum"${open?' hidden':''}>${esc(sm)}</span></span><button type="button" class="mini" data-dscfold aria-expanded="${open}" aria-label="${open?'Hide discounts':'Show discounts'}" style="font-size:20px;font-weight:700;min-width:44px">${open?'&minus;':'+'}</button></div>
    ${sug.map(p=>`<div class="banner" style="margin:4px 0">Return client. <button class="linkbtn" data-a="o-dsc" data-id="${p.id}">Add ${esc(dscName(p))} (${esc(dscVal(p))})</button></div>`).join('')}
-   <div class="qchips">${P.map(p=>{const on=D.some(d=>d.id===p.id);return `<button type="button" class="qchip${on?' on':''}" data-a="o-dsc" data-id="${p.id}" aria-pressed="${on}">${esc(dscName(p))} · ${esc(dscVal(p))}${p.on&&p.on!=='job'?' off '+esc(dscOnLbl(p.on)):''}</button>`}).join('')}<button type="button" class="qchip add" data-a="o-dscx">+ Other discount</button></div>
+   <div class="dscbody"${open?'':' hidden'}><div class="qchips">${P.map(p=>{const on=D.some(d=>d.id===p.id);return `<button type="button" class="qchip${on?' on':''}" data-a="o-dsc" data-id="${p.id}" aria-pressed="${on}">${esc(dscName(p))} · ${esc(dscVal(p))}${p.on&&p.on!=='job'?' off '+esc(dscOnLbl(p.on)):''}</button>`}).join('')}<button type="button" class="qchip add" data-a="o-dscx">+ Other discount</button></div>
    ${D.map((d,ix)=>{const a=dscAmt(j,d),opts=[['job','Whole job'],['termite','Termite inspection'],...(j.services||[]).filter(x=>x.id).map(x=>[x.id,x.name||'Service'])].filter((o,k,l)=>l.findIndex(y=>y[0]===o[0])===k);
      return `<div class="svc" style="flex-wrap:wrap"><input type="text" data-j="discounts.${ix}.name" value="${esc(d.name||'')}" placeholder="Discount" class="grow" aria-label="Discount name" style="min-width:140px">
       <select data-j="discounts.${ix}.kind" aria-label="Dollars or percent" style="width:auto"><option value="amt" ${d.kind!=='pct'?'selected':''}>$</option><option value="pct" ${d.kind==='pct'?'selected':''}>%</option></select>
       <input type="number" inputmode="decimal" step="any" data-j="discounts.${ix}.value" data-num value="${esc(d.value)}" aria-label="Discount amount" style="width:80px">
       <select data-j="discounts.${ix}.on" aria-label="Discount applies to" style="width:auto;max-width:170px">${opts.map(o=>`<option value="${esc(o[0])}" ${d.on===o[0]?'selected':''}>Off ${esc(o[1])}</option>`).join('')}</select>
       <button class="mini" data-a="o-dscdel" data-ix="${ix}" aria-label="Remove ${esc(dscName(d))}" style="color:var(--bad)">&times;</button>
-      ${!a&&+d.value?`<div class="muted" style="flex-basis:100%;font-size:13px">$0 right now: ${dscBase(j,d)>0?'the discounts above already bring it to $0':d.on==='job'||!d.on?'there is no price on this job yet':d.on==='termite'?'no termite service is on this job':'that service is not on this job'}.</div>`:''}</div>`}).join('')}</div>`}
+      ${!a&&+d.value?`<div class="muted" style="flex-basis:100%;font-size:13px">$0 right now: ${dscBase(j,d)>0?'the discounts above already bring it to $0':d.on==='job'||!d.on?'there is no price on this job yet':d.on==='termite'?'no termite service is on this job':'that service is not on this job'}.</div>`:''}</div>`}).join('')}</div></div>`}
+/* Discounts fold (Jacob 2026-12-24): minimized behind a + button; the heading line lists the discounts on the job. Open/closed is kept per job copy like the cards (ckOpen().dsc). */
+$app.addEventListener('click',e=>{const b=e.target.closest('[data-dscfold]');if(!b)return;const w=b.closest('.dscfold'),bd=w&&w.querySelector('.dscbody');if(!bd)return;
+  const open=bd.hidden;bd.hidden=!open;ckOpen().dsc=open?1:0;const sm=w.querySelector('.dscsum');if(sm)sm.hidden=open;b.innerHTML=open?'&minus;':'+';b.setAttribute('aria-expanded',open);b.setAttribute('aria-label',open?'Hide discounts':'Show discounts')});
 function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.miles);
   return `<div class="sumrow"><span>Services${modsApply(j)&&(jobAgeFee(j)||jobSizeFee(j))?' (with home age and size add-ons)':''}</span><span class="price">${money(jobSub(j)+jobAgeFee(j)+jobSizeFee(j))}</span></div>
    <div class="sumrow"><span>Travel${has(j.miles)?` (${esc(j.miles)} mi)`:''}${has(j.travelManual)?' · set by hand':''}</span><span class="price">${money(tr)}</span></div>
