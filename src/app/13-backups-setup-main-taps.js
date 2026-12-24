@@ -110,7 +110,7 @@ const SETUP=()=>{const c=autoCfg(),ppl=(()=>{try{return people2().filter(p=>p.na
   {g:'Company',id:'delpin',t:'Delete PIN',d:'Asked before an inspection can be deleted.',auto:()=>!!REP.delPin,go:['repset','st-delpin']},
   {g:'Company',id:'maps',t:'Google Maps key',d:'Fills in driving miles and the travel fee by itself.',auto:()=>!!(OFF.mapsKey||'').trim(),opt:1,go:['o-offset','st-maps']},
   {g:'Scripts',id:'sign',t:'Set up email signing',d:'Clients sign the agreement from an email link.',auto:()=>ESIGN.on(),opt:1,go:['o-offset','st-sign']},
-  {g:'Scripts',id:'auto',t:'Set up and enable automations',d:'Agreement reminders, invoices and review requests go out on their own.',auto:()=>AUTO.ready(),opt:1,go:['o-offset','aucard'],note:()=>c.on&&!AUTO.ready()?'Turned on, but the script is not set up yet':''},
+  {g:'Scripts',id:'auto',t:'Set up and enable automations',d:'Reminders with the fee, invoices, review requests and more go out on their own.',auto:()=>AUTO.ready(),opt:1,go:['o-offset','aucard'],note:()=>c.on&&!AUTO.ready()?'Turned on, but the script is not set up yet':''},
   {g:'Scripts',id:'review',t:'Google review link',d:'The link in the review request email.',auto:()=>!!(c.review.url||'').trim(),opt:1,show:()=>c.on&&c.review.on,go:['o-offset','aucard']},
   {g:'Scripts',id:'wreq',t:'Enable web booking requests',d:'Your website\'s "Request an inspection" form lands in the app.',auto:()=>WREQ.ready(),opt:1,go:['o-offset','st-wreq'],note:()=>WREQ.on()&&!WREQ.ready()?'Turned on, but the script is not set up yet':''},
   {g:'Scripts',id:'wform',t:'Put the request form on your website',d:'Tap Copy website form, then paste it into your website.',opt:1,show:()=>WREQ.ready(),go:['o-offset','st-wreq']},

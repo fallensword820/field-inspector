@@ -191,7 +191,8 @@ $app.addEventListener('change',async e=>{const t=e.target;if(t.dataset.qr!==unde
   if(t.dataset.qhome!==undefined){OFF.quote={...(OFF.quote||{}),homeNudge:t.checked};saveOffSoon();toast('Saved')}
   if(t.dataset.auck!==undefined){const a=OFF.auto=OFF.auto||{},p=t.dataset.auck.split('.');
     if(p.length===1){a[p[0]]=t.checked;if(p[0]==='on'&&t.checked&&!a.key)a.key=wrKey()}else{a[p[0]]={...(a[p[0]]||{}),[p[1]]:t.checked};if(p[1]==='on'&&t.checked)a[p[0]].since=Date.now()}
-    await saveOff();await rerender();if(p[0]==='on'&&t.checked&&AUTO.ready())AUTO.all().catch(()=>{});return}
+    await saveOff();await rerender();if(p[0]==='on'&&t.checked&&AUTO.ready())AUTO.all(true).catch(()=>{});return}
+  if(t.dataset.jnoauto!==undefined){if(S.job){S.job.noAuto=t.checked;S.jobDirty=true}return}
   if(t.dataset.jnorev!==undefined){if(S.job){S.job.noReview=t.checked;S.jobDirty=true}return}
   if(t.dataset.signpage!==undefined){OFF.signPage=t.checked;await saveOff();await rerender();return}
   if(t.dataset.wron!==undefined){OFF.webReq={...(OFF.webReq||{}),on:t.checked};if(t.checked&&!OFF.webReq.key)OFF.webReq.key=wrKey();await saveOff();await rerender();if(t.checked)WREQ.poll(true).then(ch=>{if(ch)rerender()});return}
@@ -365,7 +366,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);
   j.calDirty=true;j.updatedAt=Date.now();if(!pk)await giveInvNo(j);
   await putO('jobs',j);if(j.insp)localSet('lastinsp',j.insp);S.jobDirty=false;S.jobNew=false;
   if(j.fromQuote)try{await quoteBooked(j)}catch(e){console.warn('quote',e)}
-  {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){
+  {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!j.noAuto&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){
     if(c.practice!==false)toast('Practice mode: the agreement was not emailed');else try{const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Agreement emailed to '+j.client.email.trim())}else toast('No signal. The agreement is saved and emails by itself when signal returns.')}catch(e){toast('Agreement not sent: '+e.message)}}}
   if(j.fromReq&&!j.reqMarked){j.reqMarked=true;await putO('jobs',j);WREQ.mark(j.fromReq,'booked',j.id).catch(()=>{})}
   if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed'}

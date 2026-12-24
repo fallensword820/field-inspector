@@ -221,21 +221,42 @@ ${svcs.length?`  <fieldset style="border:0;padding:0;margin:0"><legend style="fo
 const wrKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
 async function wrCopy(text,file,msg){try{await navigator.clipboard.writeText(text);toast(msg)}catch(err){await saveBlob(file,new Blob([text],{type:'text/plain'}),'text/plain');toast('Saved as a file instead. Open it and copy everything.')}}
 /* ---------- Automations (Jacob 2026-12-11): agreement reminders, invoice emails, Google review requests ----------
+   2026-12-24: booking confirmation, inspection reminder with the fee, agent reminder, new time, cancelled, payment reminder, one-year check-in; preview.
    A Google Apps Script in the company account (src/automations.gs, deployed once) runs every 30 minutes and sends
    the emails from the company Gmail, even when the app is closed. The app sends it the jobs it needs (client, times,
    invoice lines, signing link) and these settings. No payment system: the invoice email carries the "How to pay" text.
    Off until Office settings > Automations is turned on; each automation has its own switch; practice mode logs only. */
 const AUTO_GS=/*AUTO_GS*/'';
+/* Same number as VERSION in automations.gs */
+const AUVER=2;
 const AUTO0={on:false,url:'',key:'',practice:true,
+  confirm:{on:false,subj:'Your inspection is booked: {address}',
+    body:'Hi {first},\n\nThank you for choosing {company}. Your inspection is booked:\n\n{address}\n{when}\nInspector: {inspector}\n\n{fee}\n\n{pay}\n\nIf anything here is wrong or you need a different time, reply to this email or call {phone}.\n\nThank you,\n{company}\n{phone}'},
   contract:{on:false,onBook:false,hours:48,subj:'Reminder: please sign your inspection agreement for {address}',
     body:'Hi {first},\n\nJust a reminder that your inspection at {address} is {when}. We still need the signed inspection agreement before then. It takes about a minute on your phone:\n{link}\n\nIf you have any questions, reply to this email or call {phone}.\n\nThank you,\n{company}\n{phone}'},
+  remind:{on:false,hours:24,subj:'Reminder: your inspection is {when}',
+    body:'Hi {first},\n\nThis is a reminder of your upcoming inspection:\n\n{address}\n{when}\nInspector: {inspector}\n\n{fee}\n\n{pay}\n\nPlease make sure the water, gas and electric are on, and that we can get to the attic, crawl space, electrical panel and water heater.\n\nNeed to change something? Reply to this email or call {phone}.\n\nSee you soon,\n{company}\n{phone}'},
+  agent:{on:false,hours:24,subj:'Inspection reminder: {address}, {when}',
+    body:'Hi {first},\n\nA reminder that we are inspecting {address} for {client}:\n\n{when}\nInspector: {inspector}\n\nPlease make sure we have access, the utilities are on, and the attic, crawl space and electrical panel can be reached.\n\nIf anything has changed, reply to this email or call {phone}.\n\nThank you,\n{company}\n{phone}'},
+  moved:{on:false,agent:false,subj:'New time for the inspection at {address}',
+    body:'Hi {first},\n\nThe inspection at {address} has a new time:\n\n{when}\nInspector: {inspector}\n\nIf this time does not work, reply to this email or call {phone}.\n\nThank you,\n{company}\n{phone}'},
+  cancel:{on:false,agent:false,subj:'Cancelled: inspection at {address}',
+    body:'Hi {first},\n\nThe inspection at {address} on {when} has been cancelled.\n\nIf this is a mistake, or you would like a new time, reply to this email or call {phone}.\n\nThank you,\n{company}\n{phone}'},
   invoice:{on:false,hours:2,unpaidOnly:false,pay:'',subj:'Invoice {invoice}: inspection at {address}',
     body:'Hi {first},\n\nThank you for choosing {company} for your inspection at {address}. Here is your invoice:\n\n{lines}\n\n{pay}\n\nQuestions? Reply to this email or call {phone}.\n{company}'},
-  review:{on:false,days:2,url:'',subj:'How did we do, {first}?',
-    body:'Hi {first},\n\nThank you for trusting {company} with your inspection at {address}. If you have a minute, a Google review helps other home buyers find us:\n{link}\n\nThank you!\n{company}'}};
-const autoCfg=()=>{const a=OFF.auto||{};return {...AUTO0,...a,contract:{...AUTO0.contract,...(a.contract||{})},invoice:{...AUTO0.invoice,...(a.invoice||{})},review:{...AUTO0.review,...(a.review||{})}}};
+  overdue:{on:false,days:7,every:7,times:3,subj:'Payment reminder: invoice {invoice}, {address}',
+    body:'Hi {first},\n\nA friendly reminder that {due} is still owed for the inspection at {address}.\n\n{lines}\n\n{pay}\n\nIf you already sent it, thank you, and please ignore this email. Questions? Reply here or call {phone}.\n\nThank you,\n{company}\n{phone}'},
+  review:{on:false,days:2,url:'',subj:'How did your inspection go, {first}?',
+    body:'Hi {first},\n\nThank you for trusting {company} with your inspection at {address}. How did it go?\n\nIf you have any questions about the report, or there is anything we could have done better, just reply to this email.\n\nIf you have a minute, an honest Google review helps other home buyers find us:\n{link}\n\nThank you!\n{company}\n{phone}'},
+  yearly:{on:false,months:11,subj:'Almost a year since your inspection at {address}',
+    body:'Hi {first},\n\nIt has been almost a year since we inspected {address}. We hope the home is treating you well.\n\nIf the home was new, many builder warranties end after one year. An inspection before then can find items the builder still has to fix. For any home, a yearly check of the roof, drainage, furnace and water heater helps catch small problems early.\n\nTo book a visit, reply to this email or call {phone}.\n\nThank you,\n{company}\n{phone}\n\nDon\'t want emails like this? Reply "no thanks" and we won\'t send another.'}};
+const AUKEYS=Object.keys(AUTO0).filter(k=>AUTO0[k]&&typeof AUTO0[k]==='object'),AUNEW=AUKEYS.filter(k=>!['contract','invoice','review'].includes(k));
+/* A subject or message left empty goes back to the original text, so an empty email can't go out */
+const autoCfg=()=>{const a=OFF.auto||{},c={...AUTO0,...a};for(const k of AUKEYS){const x=c[k]={...AUTO0[k],...(a[k]||{})};for(const f of ['subj','body'])if(!String(x[f]||'').trim())x[f]=AUTO0[k][f]}return c};
 var AUTO={busy:false,err:'',log:null,logAt:0,cfgT:null,flT:null,
-  on(){return !!autoCfg().on},ready(){const c=autoCfg();return c.on&&!!(c.url||'').trim()&&!!c.key},
+  on(){return !!autoCfg().on},linked(){const c=autoCfg();return !!(c.url||'').trim()&&!!c.key},ready(){return this.on()&&this.linked()},
+  /* The script at script.google.com is a copy: an older one doesn't know the newer automations */
+  old(){return this.linked()&&+(localGet('auver')||AUVER)<AUVER},
   async call(body){const c=autoCfg();if(!(c.url||'').trim())throw new Error('Paste the automation Web app URL first.');if(!navigator.onLine)throw new Error('No signal. Try again when you have signal.');let r,j;
     try{r=await fetchT(c.url.trim(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,key:c.key})})}catch(e){throw new Error('Could not reach the automation script. Check the Web app URL, and that access is set to Anyone.')}
     try{j=await r.json()}catch(e){throw new Error('The automation script did not answer. Check it is deployed as a Web app with access for Anyone.')}
@@ -244,44 +265,86 @@ var AUTO={busy:false,err:'',log:null,logAt:0,cfgT:null,flT:null,
   pay(j){const st=jobStart(j),c=j.client||{};return {id:j.id,status:j.status==='cancelled'||!isJob(j)||j.visit?'cancelled':'booked',hold:!!j.hold,startMs:st.getTime(),endMs:st.getTime()+(+j.dur||180)*6e4,
     when:`${longDay(j.date)} at ${t12(j.start)}`,name:c.name||'',email:(c.email||'').trim(),address:addrOf(j),invoice:rcptNo(j),
     lines:billLines(j,'main').map(l=>[l.n,l.v]),total:billTotal(j,'main'),paid:billPaid(j,'main'),due:billDue(j,'main'),
-    esignToken:(j.esign||{}).token||'',esignUrl:(j.esign||{}).url||'',signed:!!(j.agree&&j.agree.at),noReview:!!j.noReview}},
+    esignToken:(j.esign||{}).token||'',esignUrl:(j.esign||{}).url||'',signed:!!(j.agree&&j.agree.at),noReview:!!j.noReview,
+    noAuto:!!j.noAuto,cx:j.status==='cancelled'&&isJob(j)&&!j.visit&&!j.hold,createdMs:+j.createdAt||0,inspector:jIns(j).map(x=>(inspById(x)||{}).name||'').filter(Boolean).join(' and '),
+    agentName:(j.realtor||{}).name||'',agentEmail:((j.realtor||{}).email||'').trim()}},
   q(){try{return JSON.parse(localGet('autoq')||'{}')}catch(e){return {}}},
   touch(id,gone){if(!this.on())return;const q=this.q();q[id]=gone?'del':'up';localSet('autoq',JSON.stringify(q));clearTimeout(this.flT);this.flT=setTimeout(()=>this.flush().catch(()=>{}),3000)},
   async flush(){if(!this.ready()||EMBEDDED||!navigator.onLine||this.busy)return;const q=this.q(),ids=Object.keys(q);if(!ids.length)return;this.busy=true;
-    try{const jobs=[],remove=[];for(const id of ids.slice(0,100)){const j=q[id]==='del'?null:await DB.get('jobs',id);if(j&&isJob(j))jobs.push(this.pay(j));else remove.push(id)}
+    try{const jobs=[],remove=[];for(const id of ids.slice(0,100)){const j=q[id]==='del'?null:await DB.get('jobs',id);if(j&&isJob(j))jobs.push(q[id]==='base'?{...this.pay(j),base:true}:this.pay(j));else remove.push(id)}
       await this.call({action:'jobs',jobs,remove});const q2=this.q();for(const id of ids.slice(0,100))if(q2[id]===q[id])delete q2[id];localSet('autoq',JSON.stringify(q2));this.err=''}
     catch(e){this.err=e.message}finally{this.busy=false}},
   /* Queue every job from 30 days ago on (first setup, or the "Send jobs now" button) */
-  async all(){const from=ymd(new Date(Date.now()-30*864e5)),q=this.q();for(const j of await DB.all('jobs'))if(isJob(j)&&j.date>=from)q[j.id]='up';localSet('autoq',JSON.stringify(q));await this.flush()},
-  cfgSoon(){if(!this.ready()||EMBEDDED)return;clearTimeout(this.cfgT);this.cfgT=setTimeout(()=>this.sendCfg().catch(e=>{this.err=e.message}),1500)},
-  async sendCfg(){const c=autoCfg();await this.call({action:'config',config:{on:c.on,practice:c.practice!==false,contract:c.contract,invoice:c.invoice,review:c.review,
-    company:REP.company||REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',signUrl:(OFF.signUrl||'').trim(),signSecret:OFF.signSecret||''}})}
+  /* base: automations were just turned back on, so moves and bookings made meanwhile don't send late emails */
+  async all(base){const from=ymd(new Date(Date.now()-30*864e5)),q=this.q();for(const j of await DB.all('jobs'))if(isJob(j)&&j.date>=from)q[j.id]=base?'base':'up';localSet('autoq',JSON.stringify(q));await this.flush()},
+  /* Also when switched off, or the script would keep sending. No signal: autoTick tries again. */
+  cfgSoon(){if(!this.linked()||EMBEDDED)return;localSet('aucfg','1');clearTimeout(this.cfgT);this.cfgT=setTimeout(()=>this.sendCfg().catch(e=>{this.err=e.message}),1500)},
+  async sendCfg(){const c=autoCfg(),config={on:c.on,practice:c.practice!==false,pay:c.invoice.pay||''};for(const k of AUKEYS)config[k]=c[k];
+    localSet('aucfg','');try{const r=await this.call({action:'config',config:{...config,company:REP.company||REP.inspectorName||'',phone:REP.phone||'',email:REP.email||'',signUrl:(OFF.signUrl||'').trim(),signSecret:OFF.signSecret||''}});
+      localSet('auver',String(r.v||1))}catch(e){localSet('aucfg','1');throw e}}
 };
-setTimeout(function autoTick(){if(!document.hidden&&AUTO.ready())AUTO.flush().catch(()=>{});setTimeout(autoTick,90000)},8000);
-const auBox=(k,title,on,inner)=>`<div class="tplsec aubox"><label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" data-auck="${k}.on" ${on?'checked':''} style="width:auto;flex:none"><span>${title}</span></label>${on?inner:''}</div>`;
+setTimeout(function autoTick(){if(!document.hidden&&!EMBEDDED&&navigator.onLine&&localGet('aucfg')==='1'&&AUTO.linked())AUTO.sendCfg().catch(e=>{AUTO.err=e.message});if(!document.hidden&&AUTO.ready())AUTO.flush().catch(()=>{});setTimeout(autoTick,90000)},8000);
+const auBox=(k,title,x,when,inner='')=>`<div class="tplsec aubox${x.on?' on':''}" id="au-${k}"><label class="auhd"><input type="checkbox" data-auck="${k}.on" ${x.on?'checked':''}><span><b>${title}</b><span class="muted">${when}</span></span></label>${x.on?`${inner}${auText(k,x)}`:''}</div>`;
 const auNum=(k,v,w='70px')=>`<input type="number" inputmode="numeric" min="0" data-off="auto.${k}" data-num value="${esc(v)}" style="width:${w};display:inline-block;padding:6px" aria-label="${esc(k)}">`;
-const auText=(k,c)=>`<details data-det="au-${k}" ${OPEN.has('au-'+k)?'open':''}><summary style="cursor:pointer;font-weight:600;margin-top:6px">Email text</summary>
-   <label class="f">Subject<input type="text" data-off="auto.${k}.subj" value="${esc(c[k].subj)}"></label><label class="f">Message<textarea data-off="auto.${k}.body" rows="8">${esc(c[k].body)}</textarea></label>
-   <div class="muted">Fill-ins: {first} {client} {address} {when} {company} {phone}${k==='invoice'?' {invoice} {lines} {total} {paid} {due} {pay}':' {link}'}</div><button class="btn" data-a="o-aureset" data-k="${k}">Back to the original text</button></details>`;
-function autoCard(o){const c=autoCfg();
+const AUFILL={contract:'{link}',review:'{link}',invoice:'{invoice} {lines} {total} {paid} {due} {pay}',overdue:'{invoice} {lines} {total} {paid} {due} {pay}',confirm:'{inspector} {fee} {pay}',remind:'{inspector} {fee} {total} {due} {pay}',agent:'{inspector}',moved:'{inspector}',cancel:'{inspector}',yearly:''};
+const auText=(k,x)=>`<div class="row" style="flex-wrap:wrap;margin-top:6px"><button type="button" class="btn" data-a="au-prev" data-k="${k}">&#128065; Preview the email</button></div>
+   <details data-det="au-${k}" ${OPEN.has('au-'+k)?'open':''}><summary style="cursor:pointer;font-weight:600;padding:10px 0">Change the email text</summary>
+   <label class="f">Subject<input type="text" data-off="auto.${k}.subj" value="${esc(x.subj)}"></label><label class="f">Message<textarea data-off="auto.${k}.body" rows="10">${esc(x.body)}</textarea></label>
+   <div class="muted">Fill-ins: {first} {client} {address} {when} {company} {phone} ${AUFILL[k]}</div><button class="btn" data-a="o-aureset" data-k="${k}">Back to the original text</button></details>`;
+const auTick=(k,on,l)=>`<label class="autick"><input type="checkbox" data-auck="${k}" ${on?'checked':''}><span>${l}</span></label>`;
+const auRow=h=>`<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0">${h}</div>`;
+/* Preview: runs the same fill_() and html_() from automations.gs that send the email */
+const auGS=(()=>{let g=null;return()=>{if(!g)try{g=new Function(AUTO_GS+';return {fill:fill_,html:html_}')()}catch(e){g={}}return g}})();
+function auMail(k,J){const g=auGS(),c=autoCfg(),x=c[k];if(!g.fill)return null;
+  const cc={company:REP.company||REP.inspectorName||'Your Company',phone:REP.phone||'',email:REP.email||'',pay:c.invoice.pay||''},ag=k==='agent',j=ag?{...J,isAgent:true,clientName:J.name,name:J.agentName,email:J.agentEmail}:{...J};
+  const link=k==='contract'?(J.esignUrl||esPrevUrl()):k==='review'?(x.url||'https://g.page/r/your-link/review'):'';j._btn=k==='contract'?'Review and sign':'Leave a Google review';
+  return {to:j.name||(ag?'(no agent on this job)':'(no client name)'),email:j.email||'',subj:g.fill(x.subj,j,cc,link),html:g.html(g.fill(x.body,j,cc,link),link,j),from:cc.company}}
+const auSample=()=>{const d=new Date(Date.now()+864e5);return {id:'x',name:'Pat Client',email:'pat@example.com',address:'123 Main St, Anytown',when:longDay(ymd(d))+' at 9:00 AM',invoice:'1001',lines:[['Home inspection',400],['Termite inspection',75]],total:475,paid:0,due:475,inspector:((OFF.inspectors||[])[0]||{}).name||REP.inspectorName||'',agentName:'Alex Agent',agentEmail:'alex@example.com'}};
+const AUNAME={confirm:'Booking confirmation',contract:'Agreement reminder',remind:'Inspection reminder',agent:'Agent reminder',moved:'New time',cancel:'Cancelled',invoice:'Invoice',overdue:'Payment reminder',review:'How did it go',yearly:'One-year check-in'};
+async function auPrevDlg(k){const after=['invoice','overdue','review','yearly'].includes(k),t=today(),L=(await DB.all('jobs')).filter(j=>isJob(j)&&!j.visit&&!j.hold&&(k==='cancel'||j.status!=='cancelled')&&((j.client||{}).name||(j.client||{}).email)&&(after?j.date<=t:j.date>=t))
+    .sort((a,b)=>(a.date+a.start<b.date+b.start?-1:1)*(after?-1:1)).slice(0,20);
+  const o=document.createElement('div');o.className='overlay';let at='';
+  const draw=()=>{const J=at?AUTO.pay(L.find(j=>j.id===at)):auSample(),m=auMail(k,J);
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-label="Email preview" id="auprev"><b>${esc(AUNAME[k])}: what they get</b>
+     <label class="f">Show it for<select data-aupj><option value="">A sample client</option>${L.map(j=>`<option value="${esc(j.id)}" ${j.id===at?'selected':''}>${esc(shortDay(j.date)+' · '+((j.client||{}).name||'')+' · '+(j.address||''))}</option>`).join('')}</select></label>
+     ${m?`<div class="esprev"><div class="eshd"><b>From:</b> ${esc(m.from)} (the company Gmail)<br><b>To:</b> ${esc(m.to)}${m.email?` &lt;${esc(m.email)}&gt;`:' <b style="color:#b3261e">(no email: nothing is sent)</b>'}<br><b>Subject:</b> ${esc(m.subj)}</div>${m.html}</div>`:'<div class="muted">Preview not available here.</div>'}
+     <div class="muted">Nothing is sent from here.</div><button type="button" class="btn primary block" data-x>Close</button></div>`};
+  draw();document.body.appendChild(o);
+  o.addEventListener('change',e=>{if(e.target.dataset.aupj!==undefined){at=e.target.value;draw()}});
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]')){o.remove();return}if(e.target.closest('.esprev a'))e.preventDefault()})}
+$app.addEventListener('click',e=>{const b=e.target.closest('[data-a="au-prev"]');if(b)auPrevDlg(b.dataset.k)});
+function autoCard(o){const c=autoCfg(),nOn=AUKEYS.filter(k=>c[k].on).length;
   return `<div class="card" id="aucard"><b>Automations</b>
-   <label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600"><input type="checkbox" data-auck="on" ${c.on?'checked':''} style="width:auto;flex:none"><span>Enable automations (agreement reminders, invoices, review requests)</span></label>
-   ${!c.on?'<div class="muted">Off. Turn it on to have emails go out on their own, from the company Gmail, even when the app is closed. No server or payment system is needed: a free Google script in the company account does it.</div></div>':`
-   <div class="muted">A Google script in the company account checks every 30 minutes and sends these from the company Gmail. Each one has its own switch. Payments stay separate: the invoice email only says what is owed and how to pay.</div>
+   <label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600"><input type="checkbox" data-auck="on" ${c.on?'checked':''} style="width:auto;flex:none"><span>Enable automations (emails that go out on their own)</span></label>
+   ${!c.on?'<div class="muted">Off. Turn it on to pick which emails go out: booking confirmation, inspection reminder with the fee, agreement reminder, agent reminder, new time, cancelled, invoice, payment reminder, Google review request and a one-year check-in. They come from the company Gmail, even when the app is closed. No server or payment system is needed: a free Google script in the company account does it.</div></div>':`
+   <div class="muted">A Google script in the company account checks every 30 minutes and sends these from the company Gmail. Each one has its own switch. Payments stay separate: emails only say what is owed and how to pay.</div>
    <label style="display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:600" class="aupractice"><input type="checkbox" data-auck="practice" ${c.practice!==false?'checked':''} style="width:auto;flex:none"><span>Practice mode: nothing is emailed; each email is only written to the Sent log</span></label>
-   ${auBox('contract','Agreement',c.contract.on,`
-    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-auck="contract.onBook" ${c.contract.onBook?'checked':''} style="width:auto;flex:none"><span>Email the agreement to sign as soon as a job is booked</span></label>
-    <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><span>Remind clients who haven't signed</span>${auNum('contract.hours',c.contract.hours)}<span>hours before the inspection</span></div>
-    ${OFF.signUrl?'':'<div class="anwarn">Needs Email signing (above) set up first: the reminder links to the signing page.</div>'}${auText('contract',c)}`)}
-   ${auBox('invoice','Invoice',c.invoice.on,`
-    <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><span>Email the invoice</span>${auNum('invoice.hours',c.invoice.hours)}<span>hours after the inspection ends</span></div>
-    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-auck="invoice.unpaidOnly" ${c.invoice.unpaidOnly?'checked':''} style="width:auto;flex:none"><span>Only when something is still owed (paid jobs get nothing)</span></label>
-    <label class="f">How to pay (goes in the email when money is owed)<textarea data-off="auto.invoice.pay" rows="2" placeholder="e.g. Pay by check to Company Name, or by card at the inspection.">${esc(c.invoice.pay||'')}</textarea></label>${auText('invoice',c)}`)}
-   ${auBox('review','Google review request',c.review.on,`
-    <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><span>Ask</span>${auNum('review.days',c.review.days)}<span>days after the inspection</span></div>
+   ${AUTO.old()&&AUNEW.some(k=>c[k].on)?'<div class="anwarn">Your Google script is an older copy and does not know the newer emails yet. Tap <b>Copy setup script</b> below, paste it over the old one at script.google.com, then Deploy, Manage deployments, the pencil, <b>New version</b>, Deploy. Then tap <b>Test</b>.</div>':''}
+   <div class="muted" style="margin-top:8px"><b>${nOn} of ${AUKEYS.length} on</b></div>
+   ${['confirm','remind','invoice','overdue'].some(k=>c[k].on)?`<label class="f">How to pay (goes in the emails below when money is owed)<textarea data-off="auto.invoice.pay" rows="2" placeholder="e.g. Pay by check to Company Name, or by card at the inspection.">${esc(c.invoice.pay||'')}</textarea></label>`:''}
+   <h3 class="auh">Before the inspection</h3>
+   ${auBox('confirm','Booking confirmation',c.confirm,'Soon after a job is booked: day, time, inspector and fee')}
+   ${auBox('contract','Agreement',c.contract,'A reminder to clients who have not signed',`
+    ${auTick('contract.onBook',c.contract.onBook,'Email the agreement to sign as soon as a job is booked')}
+    ${auRow(`<span>Remind clients who haven't signed</span>${auNum('contract.hours',c.contract.hours)}<span>hours before the inspection</span>`)}
+    ${OFF.signUrl?'':'<div class="anwarn">Needs Email signing (above) set up first: the reminder links to the signing page.</div>'}`)}
+   ${auBox('remind','Inspection reminder with the fee',c.remind,'Day, time, inspector, the fee from the job\'s invoice and how to pay',auRow(`<span>Send it</span>${auNum('remind.hours',c.remind.hours)}<span>hours before the inspection</span>`))}
+   ${auBox('agent','Reminder to the real estate agent',c.agent,'Asks for access and utilities on. Never shows the fee',auRow(`<span>Send it</span>${auNum('agent.hours',c.agent.hours)}<span>hours before the inspection</span>`))}
+   ${auBox('moved','New day or time',c.moved,'When you move a booked inspection',auTick('moved.agent',c.moved.agent,'Also tell the real estate agent'))}
+   ${auBox('cancel','Inspection cancelled',c.cancel,'When you cancel a booked inspection',auTick('cancel.agent',c.cancel.agent,'Also tell the real estate agent'))}
+   <h3 class="auh">After the inspection</h3>
+   ${auBox('invoice','Invoice',c.invoice,'The invoice, with what is paid and what is owed',`
+    ${auRow(`<span>Email it</span>${auNum('invoice.hours',c.invoice.hours)}<span>hours after the inspection ends</span>`)}
+    ${auTick('invoice.unpaidOnly',c.invoice.unpaidOnly,'Only when something is still owed (paid jobs get nothing)')}`)}
+   ${auBox('overdue','Payment reminder',c.overdue,'Only while money is still owed. Stops when you record the payment',auRow(`<span>Start</span>${auNum('overdue.days',c.overdue.days)}<span>days after the inspection, then every</span>${auNum('overdue.every',c.overdue.every)}<span>days, up to</span>${auNum('overdue.times',c.overdue.times)}<span>times</span>`))}
+   ${auBox('review','How did it go? + Google review',c.review,'Asks how the inspection went, with your Google review link',`
+    ${auRow(`<span>Ask</span>${auNum('review.days',c.review.days)}<span>days after the inspection</span>`)}
     ${o('auto.review.url','Your Google review link','url','https://g.page/r/…/review','autocapitalize="off" spellcheck="false"')}
-    <div class="muted">Find it in your Google Business Profile: "Ask for reviews". To skip a client, tick "Don't ask for a Google review" on their job.</div>${auText('review',c)}`)}
-   <div class="muted" style="margin-top:6px">Only jobs that end after you turn an automation on get its email, so old clients never get a surprise.</div>
+    ${c.review.url?'':'<div class="anwarn">Nothing is sent until the review link is filled in.</div>'}
+    <div class="muted">Find it in your Google Business Profile: "Ask for reviews". To skip a client, tick "Don't ask this client for a Google review" on their job.</div>`)}
+   ${auBox('yearly','One-year check-in',c.yearly,'Offers a yearly or builder warranty inspection',`${auRow(`<span>Send it</span>${auNum('yearly.months',c.yearly.months)}<span>months after the inspection</span>`)}
+    <div class="muted">This one is advertising, so U.S. rules want your mailing address in it: add it at the end of the email text. If a client answers "no thanks", tick "No automatic emails" on their job.</div>`)}
+   <div class="muted" style="margin-top:6px">Emails after the inspection only go to jobs that end after you turn them on, so old clients never get a surprise. To leave out one client, tick "No automatic emails" on their job.</div>
    <details ${c.url?'':'open'}><summary style="font-weight:600;cursor:pointer;margin-top:8px">${c.url?'Setup steps':'How to set it up (10 minutes, on a computer)'}</summary><ol class="muted" style="margin:6px 0;padding-left:20px;line-height:1.6">
     <li>Tap <b>Copy setup script</b>.</li><li>Signed in to the <b>company</b> Google account, go to <b>script.google.com</b>, click <b>New project</b>, delete what is in the editor, paste, and click the save icon.</li>
     <li>Click <b>Deploy</b>, <b>New deployment</b>, the gear, <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Click <b>Deploy</b> and allow access (if Google warns, click <b>Advanced</b>, then <b>Go to … (unsafe)</b>; it is your own script).</li>
@@ -294,7 +357,7 @@ function autoCard(o){const c=autoCfg();
 async function vAuLog(){const L=AUTO.log;
   return oTop('Automation log')+`<main><div class="row" style="align-items:center"><span class="muted grow">${AUTO.busy?'Loading…':AUTO.logAt?`Loaded ${esc(wrAgo(new Date(AUTO.logAt).toISOString()))}`:''}${autoCfg().practice!==false?' · Practice mode is on: nothing is emailed':''}</span><button class="btn" data-a="o-aulog">&#10227; Refresh</button><button class="btn" data-a="o-aurun">Run now</button></div>
    ${AUTO.err?`<div class="anwarn">${esc(AUTO.err)}</div>`:''}
-   <div class="list">${(L||[]).map(r=>`<div class="li" style="cursor:default"><span class="grow"><b>${esc(r.what)}</b> <span class="muted">· ${esc(r.to)}</span><br><span class="muted">${esc(r.subject)}</span></span><span style="text-align:right"><span class="pill ${r.mode==='sent'?'ok':''}">${r.mode==='sent'?'Sent':'Practice'}</span><br><span class="muted">${esc(new Date(r.time).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</span></span></div>`).join('')||`<div class="empty">${L?'Nothing sent yet.':'Tap Refresh to load the log from the script.'}</div>`}</div></main>`}
+   <div class="list">${(L||[]).map(r=>`<div class="li" style="cursor:default"><span class="grow"><b>${esc(r.what)}</b> <span class="muted">· ${esc(r.to)}</span><br><span class="muted">${esc(r.subject)}</span>${/^failed/.test(r.mode)?`<br><span style="color:var(--bad)">${esc(r.mode.replace(/^failed: ?/,''))}</span>`:''}</span><span style="text-align:right"><span class="pill ${r.mode==='sent'?'ok':/^failed/.test(r.mode)?'warn':''}">${r.mode==='sent'?'Sent':/^failed/.test(r.mode)?'Not sent':'Practice'}</span><br><span class="muted">${esc(new Date(r.time).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</span></span></div>`).join('')||`<div class="empty">${L?'Nothing sent yet.':'Tap Refresh to load the log from the script.'}</div>`}</div></main>`}
 /* Put a signature that came back by email into the job's inspection (same photo id on every device) */
 async function linkAgree(j){if(!j.agreeDoc||!j.agreeDoc.sig||!j.inspectionId||!j.esign)return;const insp=await DB.get('inspections',j.inspectionId);if(!insp||(insp.agreement&&insp.agreement.signedAt)||(insp.dev&&insp.dev!==devId()))return;
   const id='sig-'+j.esign.token;if(!(await DB.get('photos',id)))await DB.put('photos',{id,blob:await dataURLToBlob(j.agreeDoc.sig),inspectionId:insp.id});
