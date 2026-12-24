@@ -91,6 +91,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04c-comment-box.js` | Height of the comment list boxes: steady while scrolling, drag bar, Bigger / Normal size (`CBOX`) |
 | `04d-pinch-size.js` | Pinch the screen to change the size of text and buttons (`PINCH`) |
 | `04e-undo-steps.js` | Undo and redo buttons in the inspection and Proofread & edit (`HIST`) and in Edit template (`THIST`) |
+| `04f-keep-place.js` | Reopens the inspection where it was after a restart (`PLACE`), keeps camera photos until Done (`SHOTS`) and a half-typed comment (`DRAFT`), Back closes an open box |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
@@ -160,6 +161,10 @@ The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and
 
 `04d-pinch-size.js` lets two fingers step through the sizes in More > This device > Size of text and buttons (`UIZ`). On or off per device (localStorage `fi_pinchsize`, on unless `0`). While it is on, `html.pinchsz` stops the browser's own pinch zoom, except where something in `PINCH.look` is showing (photos, markup, report pages). Add new picture or report screens to that list. Test: `node tests/pinch-size.mjs`.
 
+### Keeping the place in an inspection
+
+A swipe down no longer refreshes the page (`overscroll-behavior-y:none` in `00-page.html`). After any other restart `PLACE` opens the inspection again at the same section and item if it was on screen in the last 4 hours (localStorage `fi_place`, per device and per person); leaving the inspection clears it. Photos taken in the app's camera are stored as they are taken (settings `_shot-<id>`, local only) and put on the item at the next start if Done was never tapped. Test: `node tests/keep-place.mjs`.
+
 ### Comment list boxes
 
 The box around an item's comment list scrolls inside itself. Its height uses `--svh` (steady), not `--vh` (follows the browser's address bar, so the box changed size while the page scrolled). `CBOX` in `04c-comment-box.js` draws the bar under a list that does not fit: drag it or tap Bigger / Normal size. One height for all comment boxes per device (localStorage `fi_cmtbox`). Test: `node tests/comment-box.mjs`.
@@ -212,6 +217,8 @@ Edit template has its own steps (`THIST`, same file). It compares the open templ
 Full-width section header photo: template section fields `hpW` (which spot prints: `hpL`, `hphoto` or `hpR`; unset = left, center, right), `hpH` (height in inches, unset = whole photo) and `hpY` (`top` / `bottom` = part kept when trimmed, unset = middle). `wideOf` / `wideHPHTML` in `05-report-design-and-template-editor.js` draw it for the screen and PDF, `fitWide` in `12-reports-and-forms.js` for Word. Test: `node tests/header-wide.mjs`.
 
 Default comments: the ★ beside each comment on the inspection screen (`starDef` in `11-comment-tools-camera-proofread.js`) sets one default per option, in the inspection and its template, with Undo. Test: `node tests/option-defaults.mjs`.
+
+Section photos count: photos in the Section photos card and in this inspection's header spots clear the "No photos" tag, the "No photo" tag on items and the photo line in the check before a report (`secOwnPh`, `lacksPhoto` in `04-inspection-screens.js`). The 6/7 count is about items with something filled in, not photos; `leftTxt` names the last one or two left. Test: `node tests/section-photos.mjs`.
 
 App colors (More > This device) default to Outdoor (`uiMode` in `01-helpers.js`). The setting is per device and is stored only when someone taps a choice, so a device with a stored choice, Auto included, keeps it. Test: `node tests/colors.mjs`.
 
