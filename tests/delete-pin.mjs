@@ -32,13 +32,13 @@ await Promise.all([['phone',{width:412,height:860},true],['tablet',{width:912,he
   /* report editor: a section goes without the PIN, and Undo brings it back */
   await T(`(async()=>{S.stack=[];S.view='home';S.insp=await DB.get('inspections','demo-insp-2');S.secEdit=false;return go('insp')})()`);await p.waitForSelector('[data-a="secdel"]');
   const was=await secs();await tap('[data-a="secdel"][data-ix="1"]');await shot('1-section-question');await yes();
-  ok(!(await asked())&&await secs()!==was,name+': section deleted from the list without a PIN');await shot('2-section-deleted');
+  ok(!(await asked())&&await secs()!==was,name+': section deleted from the list without a PIN');ok(await p.evaluate(()=>{const b=document.querySelector('.undobar button'),r=b.getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===b&&document.querySelectorAll('.toast').length===1}),name+': nothing covers the Undo button');await shot('2-section-deleted');
   await tap('.undobar button');ok(await secs()===was,name+': Undo brings it back');
   await T(`(async()=>{S.sec=1;return go('sec')})()`);await tap('[data-a="secmenu"]');await tap('.overlay [data-del]');await yes();
   ok(!(await asked())&&await secs()!==was,name+': section removed from inside it without a PIN');
   ok(await p.locator('.undobar button').isVisible(),name+': with an Undo button');await tap('.undobar button');ok(await secs()===was,name+': that Undo works too');
   /* Schedule: a booked inspection */
-  await job('d1');await tap('[data-a="o-jdel"]');await yes();ok(await asked()&&await has('jobs','d1'),name+': deleting a booked inspection asks for the PIN');await shot('3-job-pin');
+  await job('d1');await tap('[data-a="o-jdel"]');await yes();ok(await asked()&&await has('jobs','d1'),name+': deleting a booked inspection asks for the PIN');await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await shot('3-job-pin');
   await cancel();ok(await has('jobs','d1'),name+': Cancel keeps it');
   await tap('[data-a="o-jdel"]');await yes();for(let k=0;k<3;k++)await enter('1111');ok(!(await asked())&&await has('jobs','d1'),name+': three wrong PINs keep it');
   await tap('[data-a="o-jdel"]');await yes();await enter('2468');await p.waitForTimeout(400);ok(!(await has('jobs','d1')),name+': the right PIN deletes it');
