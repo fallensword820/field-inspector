@@ -169,7 +169,7 @@ A drive that is not an inspection (supply store, agent meeting) is a record in t
 
 ### Picking a job's time on the Schedule
 
-Not enough time between two visits: `tightGaps` in `06-more-office-roles-google.js` finds them, and the Schedule shows them under the search box for the days on screen (`TIGHT`, `tightBanner` in `07-schedule-jobs-invoices.js`), two at a time. A dismissed one is kept per device (localStorage `fi_tightx`) by day, times, inspectors and drive time, so any change shows it again. The job screen always shows it. Test: `node tests/tight-warnings.mjs`.
+Not enough time between two visits: `tightGaps` in `06-more-office-roles-google.js` finds them, and the Schedule shows them under the search box for the days on screen (`TIGHT`, `tightBanner` in `07-schedule-jobs-invoices.js`), two at a time. Double bookings (`dayOver`, two visits of one inspector that overlap) come first in red and are never folded away. A dismissed one is kept per device (localStorage `fi_tightx`) by day, times, inspectors and drive time, so any change shows it again. The job screen always shows it. Test: `node tests/tight-warnings.mjs`.
 
 The calendar button in a job's Date box (`dateBox`) opens the Schedule in pick mode (`S.calPick`, functions `calPick…` in `07-schedule-jobs-invoices.js`). The open job stays in `S.job`, so unsaved typing is kept, and nothing is saved until its Save button. Test: `node tests/calpick.mjs`. On screens 1000 px and wider the job screen also shows the booking's day on the left (`daySide`, drawn by the same `calGrid` as the Schedule); `jobMove` changes the date and time without redrawing the form. Test: `node tests/booking-day.mjs`.
 

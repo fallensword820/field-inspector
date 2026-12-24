@@ -906,6 +906,11 @@ const visitName=j=>isWork(j)?workName(j):isPick(j)?'the radon pickup at '+(j.add
 function gapText(g){const buf=bufMin();
   return `${g.who.map(y=>(inspById(y)||{}).name||'Inspector').join(' & ')}: ${g.gap>0?'only '+durText(g.gap):'no time'} between ${visitName(g.from)} (ends ${endT(g.from)}) and ${visitName(g.to)} (starts ${t12(g.to.start)}). `+
     (g.drive!=null?`The drive is about ${durText(g.drive)}${buf?`, plus your ${buf} min buffer`:''}.`:`Your buffer is ${buf} min${(OFF.mapsKey||'').trim()?'':'. Add a Google Maps key in More > Booking and prices to count the drive too'}.`)}
+/* Double bookings on a set of days: two visits of the same inspector that overlap, one per pair, the earlier first. Same rule as clashes() on the job screen; time off is not counted here. */
+function dayOver(list){const l=[...new Map(list.map(j=>[j.id,j])).values()].filter(j=>!isOff(j)&&j.status!=='cancelled'&&j.date&&jIns(j).length).sort((a,b)=>jobStart(a)-jobStart(b)||(a.id<b.id?-1:1)),out=[];
+  l.forEach((a,i)=>{for(const b of l.slice(i+1)){if(b.date!==a.date||jobStart(b)>=jobEnd(a))break;const who=jIns(a).filter(y=>jIns(b).includes(y));if(who.length)out.push({from:a,to:b,who,over:true})}});return out}
+const overText=g=>{const v=j=>`${j.hold?'the hold at ':''}${visitName(j)} (${t12(j.start)}–${endT(j)})`;
+  return `${g.who.map(y=>(inspById(y)||{}).name||'Inspector').join(' & ')}: ${v(g.from)} and ${v(g.to)} overlap.`};
 /* Every tight spot on a set of days, one per pair of visits */
 function dayTight(list){const out=[],seen=new Set();for(const j of list)for(const g of tightGaps(j,list)){const k=g.from.id+'>'+g.to.id;if(!seen.has(k)){seen.add(k);out.push(g)}}return out}
 

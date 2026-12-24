@@ -190,18 +190,18 @@ async function calSearch(all){const q=((S.cal&&S.cal.q)||'').trim().toLowerCase(
   const up=hit.filter(j=>(j.date||'')>=t).sort((a,b)=>((a.date||'')+(a.start||'')).localeCompare((b.date||'')+(b.start||''))),past=hit.filter(j=>(j.date||'')<t).sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')));
   const grp=(h,l)=>l.length?`<h2>${h} (${l.length})</h2><div class="list">${l.slice(0,100).map(j=>jobLi(j,true)).join('')}</div>${l.length>100?'<div class="muted">Showing the first 100. Add another word to narrow it down.</div>':''}`:'';
   return `<div id="calres">${hit.length?grp('Upcoming',up)+grp('Past',past):'<div class="empty">No jobs match. Try a last name, street or phone number.</div>'}</div>`}
-/* Tight spots (not enough time to drive between visits) for the shown days, at the top under the search box, each with its own dismiss button (Jacob 2026-12-23).
+/* Double bookings (red, always first and never folded away; Jacob 2026-12-24) and tight spots (not enough time to drive between visits) for the shown days, at the top under the search box, each with its own dismiss button (Jacob 2026-12-23).
    A dismissed one is remembered on this device. Its key holds the day, times, inspectors and drive time, so a change to any of them shows it again. The job screen always shows it. */
 const TIGHT={MAX:2,all:'',
-  key:g=>[g.from.id,g.to.id,g.to.date,g.from.start,g.from.dur||'',g.to.start,g.who.slice().sort().join('+'),g.drive==null?'':g.drive].join('|'),
+  key:g=>g.over?['over',g.from.id,g.to.id,g.to.date,g.from.start,g.from.dur||'',g.to.start,g.to.dur||'',g.who.slice().sort().join('+')].join('|'):[g.from.id,g.to.id,g.to.date,g.from.start,g.from.dur||'',g.to.start,g.who.slice().sort().join('+'),g.drive==null?'':g.drive].join('|'),
   get(){try{return JSON.parse(localGet('tightx')||'{}')||{}}catch(e){return {}}},
   /* k: day of the visit, so old ones are cleared out after two months */
   set(k,day){const o=this.get(),old=new Date();old.setDate(old.getDate()-60);const min=ymd(old);if(day)o[k]=day;else delete o[k];
     for(const x in o)if(x!==k&&o[x]<min)delete o[x];localSet('tightx',JSON.stringify(o))},
   async dismiss(k,day){this.set(k,day);await rerender();UNDO.show('Warning dismissed',async()=>{this.set(k);if(S.view==='sched')await rerender()})}};
-function tightBanner(list){const x=TIGHT.get(),g=dayTight(list.filter(j=>!isOff(j))).filter(t=>!x[TIGHT.key(t)]).sort((a,b)=>(a.to.date+a.to.start).localeCompare(b.to.date+b.to.start));
-  const all=TIGHT.all===S.cal.mode+S.cal.day,more=g.length-TIGHT.MAX;
-  return (all?g:g.slice(0,TIGHT.MAX)).map(t=>`<div class="banner tight" role="note"><span class="grow">&#9201; <b>${esc(shortDay(t.to.date))}</b> · ${esc(gapText(t))}</span><button class="btn small tightx" data-a="o-tightx" data-k="${esc(TIGHT.key(t))}" data-d="${esc(t.to.date)}" aria-label="Dismiss this warning">Dismiss</button></div>`).join('')+
+function tightBanner(list){const x=TIGHT.get(),g=[...dayOver(list),...dayTight(list.filter(j=>!isOff(j)))].filter(t=>!x[TIGHT.key(t)]).sort((a,b)=>!!b.over-!!a.over||(a.to.date+a.to.start).localeCompare(b.to.date+b.to.start));
+  const all=TIGHT.all===S.cal.mode+S.cal.day,min=Math.max(TIGHT.MAX,g.filter(t=>t.over).length),more=g.length-min;
+  return (all?g:g.slice(0,min)).map(t=>`<div class="banner tight${t.over?' over':''}" role="note"><span class="grow">${t.over?'&#9888;&#65039; <b>Double-booked':'&#9201; <b>'}${t.over?', ':''}${esc(shortDay(t.to.date))}</b> · ${esc(t.over?overText(t):gapText(t))}</span><button class="btn small tightx" data-a="o-tightx" data-k="${esc(TIGHT.key(t))}" data-d="${esc(t.to.date)}" aria-label="Dismiss this warning">Dismiss</button></div>`).join('')+
     (more>0?`<button class="btn small block" data-a="o-tightall" aria-expanded="${all}">${all?'Show fewer warnings':`Show ${more} more warning${more===1?'':'s'}`}</button>`:'')}
 async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: scheduling works here, but Google Calendar and Maps need the installed app.</div>';
   if(!OG.on())return `<div class="banner">Not connected to the company Google account yet, so jobs stay on this device and are not on Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-google" style="font-size:13px">Set it up in More &gt; Google and automations</button></div>`;
