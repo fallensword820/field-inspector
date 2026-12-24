@@ -76,7 +76,8 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   if(openSched()&&viewOK('sched')){S.stack=[{view:'home',sec:0}];S.view='sched'}
   tstClean().catch(()=>{});
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
-  render();
+  const shots=await SHOTS.back().catch(()=>0),kept=await PLACE.back().catch(e=>{console.warn('place',e);return false});PLACE.on=true;
+  render().then(()=>{if(kept)PLACE.land();if(shots)toast(`${shots} photo${shots>1?'s':''} from the camera put back in the inspection`)});
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));addEventListener('online',()=>setTimeout(()=>ESIGN.flushWait(),5000));setTimeout(()=>ESIGN.flushWait(),9000);setInterval(()=>ESIGN.flushWait(),180000);setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
   if(!EMBEDDED){setTimeout(bkTick,4000);setTimeout(()=>LIB.compact(),20000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});setTimeout(()=>Sync.run(),OG.on()?300:0)}setInterval(()=>Sync.run(),300000);

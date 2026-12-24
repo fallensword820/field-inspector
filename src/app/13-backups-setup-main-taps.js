@@ -584,7 +584,7 @@ $app.addEventListener('click',async e=>{
      ${LB.length?`<div class="muted" id="nclh">Label (optional)</div><div class="lbls" role="group" aria-labelledby="nclh">${LB.map((l,li)=>`<button type="button" class="lbl" style="${styleCSS(l)}" data-nl="${li}" aria-pressed="false">${esc(l.name)}</button>`).join('')}</div>`:''}
      <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="savelib"> Save to my comment list for this item</label>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add comment</button></div></form>`;
-    const shut=()=>o.remove();document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=shut;
+    const shut=()=>{o.remove();DRAFT.clear()};document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();o.querySelector('[data-x]').onclick=shut;ta.oninput=()=>DRAFT.set(it.id,row,ta.value);
     let lb=null;for(const x of o.querySelectorAll('[data-nl]')){x.onmousedown=e=>e.preventDefault();x.onclick=()=>{const l=LB[+x.dataset.nl];lb=lb===l?null:l;for(const y of o.querySelectorAll('[data-nl]')){const on=LB[+y.dataset.nl]===lb;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)}ta.setAttribute('style',lb?styleCSS(lb):'')}}
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;if(!t){ta.focus();return}shut();
       const r={...sty(lb||{}),...(lb?{label:lb.k}:{})};

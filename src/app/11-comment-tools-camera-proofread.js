@@ -564,14 +564,14 @@ async function openCamera(it){
   const refresh=()=>{done.textContent=`Done (${shots.length})`;strip.innerHTML=shots.map((sh,i)=>`<div style="position:relative;flex:none"><img src="${sh.url}" alt="" style="height:56px;border-radius:6px;display:block"><button data-rm="${i}" aria-label="Remove" style="position:absolute;top:-6px;right:-6px;min-height:0;width:24px;height:24px;padding:0;border-radius:50%">&times;</button></div>`).join('');strip.scrollLeft=strip.scrollWidth};
   o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-shoot')){if(!v.videoWidth)return;const sc=Math.min(1,pq().px/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
-      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',pq().q));shots.push({blob,url:URL.createObjectURL(blob)});
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',pq().q));const sh={blob,url:URL.createObjectURL(blob),id:uid()};shots.push(sh);SHOTS.keep(sh,it);
       const f=o.querySelector('[data-flash]');f.style.opacity=.7;setTimeout(()=>f.style.opacity=0,120);refresh()}
-    else if(b.dataset.rm!==undefined){URL.revokeObjectURL(shots[+b.dataset.rm].url);shots.splice(+b.dataset.rm,1);refresh()}
+    else if(b.dataset.rm!==undefined){SHOTS.drop([shots[+b.dataset.rm]]);URL.revokeObjectURL(shots[+b.dataset.rm].url);shots.splice(+b.dataset.rm,1);refresh()}
     else if(b.hasAttribute('data-torch')){torch=!torch;try{await track.applyConstraints({advanced:[{torch}]});b.textContent=torch?'Light on':'Light off'}catch(err){}}
     else if(b.hasAttribute('data-native')){stop();fallback()}
-    else if(b.hasAttribute('data-cancel')){if(shots.length&&!(await ask(`Discard ${shots.length} photo${shots.length>1?'s':''}?`,'Discard')))return;shots.forEach(x=>URL.revokeObjectURL(x.url));stop()}
-    else if(b.hasAttribute('data-done')){stop();for(const sh of shots){const id=uid();await DB.put('photos',{id,blob:sh.blob,inspectionId:S.insp.id});it.photos.push(id);URL.revokeObjectURL(sh.url)}
-      if(shots.length){await saveInsp();await rerender();toast(`${shots.length} photo${shots.length>1?'s':''} added`)}}
+    else if(b.hasAttribute('data-cancel')){if(shots.length&&!(await ask(`Discard ${shots.length} photo${shots.length>1?'s':''}?`,'Discard')))return;SHOTS.drop(shots);shots.forEach(x=>URL.revokeObjectURL(x.url));stop()}
+    else if(b.hasAttribute('data-done')){stop();for(const sh of shots){const id=sh.id;await DB.put('photos',{id,blob:sh.blob,inspectionId:S.insp.id});it.photos.push(id);URL.revokeObjectURL(sh.url)}
+      if(shots.length){await saveInsp();SHOTS.drop(shots);await rerender();toast(`${shots.length} photo${shots.length>1?'s':''} added`)}}
   });
 }
 /* Spell check for Proofread & edit (Jacob 2026-12-17). Works offline: Hunspell en_US dictionary + Typo.js in vendor/spell, saved with the app.

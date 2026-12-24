@@ -107,7 +107,7 @@ async function leaveOK(){if(!isDirty())return true;const g=GUARD[S.view];documen
   if(c==='discard'){if(g.undo)g.undo(g.obj&&g.obj());delete LSNAP[S.view];return true}
   return false}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="back"]');if(!b||!isDirty())return;e.preventDefault();e.stopImmediatePropagation();if(await leaveOK())back()},true);
-if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if(S.stack.length)back(true);return}if(!S.stack.length)return;
+if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if(S.stack.length)back(true);return}if(PLACE.backBox())return;if(!S.stack.length)return;
   if(isDirty()){try{history.pushState({d:S.stack.length},'')}catch(e){}leaveOK().then(ok=>{if(ok)back()});return}
   back(true)});
 /* Closing the tab or browser: the browser shows its own "Leave site?" warning when something is not saved yet */
