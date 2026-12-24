@@ -23,20 +23,26 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     const a=await this.run(s,'readonly',o=>o.getAll());if(s==='inspections')for(const v of a)await LIB.fill(v);return a},
   async get(s,id){if(!this.db)return this.mem[s].get(id);const v=await this.run(s,'readonly',o=>o.get(id));
     return s==='inspections'?LIB.fill(v):s==='settings'?LIB.fillSet(v):v},
+  /* A device's clock can be wrong (bug check 2026-12-24: 5 minutes slow was enough to lose an edit or bring a deleted job back). So a change
+     is always stamped later than the copy it replaces (nextU), and a delete at least as late as what it deletes (delU), whatever the clock says. */
+  async lastU(s,id){if(!this.db)return +(this.mem[s].get(id)||{})._u||0;
+    const r=s==='inspections'?await this.run('settings','readonly',o=>o.get('_ih-'+id)):s==='photos'?{_u:((await this.run('settings','readonly',o=>o.get('_pm-'+id)))||{}).s}:await this.run(s,'readonly',o=>o.get(id));return +(r||{})._u||0},
+  async nextU(s,v){return Math.max(Date.now(),(+v._u||0)+1,(+v._base||0)+1,(await this.lastU(s,v.id))+1)},
+  async delU(s,id){return Math.max(Date.now(),await this.lastU(s,id))},
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   w:0,
   async put(s,v,keep){this.w=Date.now();if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
-    if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=Date.now();/* OM.save stamps those itself: it needs the version this copy was read at */v._by=byTag();Sync.soon();Sync.countSoon()}
+    if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=await this.nextU(s,v);/* OM.save stamps those itself: it needs the version this copy was read at */v._by=byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
     if(!keep&&OM.S.has(s))try{const r=await OM.save(s,v);SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}
     /* A failed save is never silent: a red bar says so (SAVEERR) */
-    try{const r=s==='photos'?await PHM.put(v):s==='inspections'?await IH.put(await LIB.strip(v)):await this.run(s,'readwrite',o=>o.put(s==='settings'?LIB.stripSet(v):v));SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}},
+    try{const was=await WIN.before(s,v.id),r=s==='photos'?await PHM.put(v):s==='inspections'?await IH.put(await LIB.strip(v)):await this.run(s,'readwrite',o=>o.put(s==='settings'?LIB.stripSet(v):v));SAVEERR.ok();WIN.after(s,v.id,was);return r}catch(e){SAVEERR.hit(e);throw e}},
   /* Deletes leave a tombstone so the delete reaches your other devices.
      bin (default: on for your own deletes) keeps a copy in Recently deleted for 30 days (BIN). */
   async del(s,id,keep,bin){this.w=Date.now();if(bin===undefined)bin=!keep;
     if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,bin==='me'?'':keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
     if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
-    if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);if(s==='inspections')return IH.del(id);return this.run(s,'readwrite',o=>o.delete(id))}
+    if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);if(s==='inspections'){const x=await IH.del(id);if(WIN.others())WIN.send({k:'gone',id});return x}return this.run(s,'readwrite',o=>o.delete(id))}
 };
 /* ---------- Stress-test fix 6: each template copy is stored once ----------
    Every inspection keeps a copy of the template it was started from (library). Many inspections share the same copy, so it is
@@ -248,6 +254,8 @@ const BIN={STORES:['inspections','templates','photos','jobs','clients','realtors
   async restore(k){const r=await this.get(k);if(!r)throw new Error('Already restored or removed');const x={...r.rec};delete x._base;let ph=null;
     if(r.s==='inspections'){ph=await this.photosBack(x);x.updatedAt=Date.now()}
     if(r.s==='jobs')x.calDirty=true;
+    /* later than the delete, also when the device that deleted it has a fast clock */
+    for(const k of ['_tomb','_otomb']){const t=+(((await DB.get('settings',k))||{}).map||{})[r.s+'/'+r.rid]||0;if(t>=(x._u||0))x._u=t}if(OM.S.has(r.s)&&DB.db){x._un=(x._u||0)+1;delete x._u}
     await DB.put(r.s,x);if(OSTORES.includes(r.s))OS.soon();await this.drop(k);return {r,ph}}};
 /* Incomplete records (from an old version, a crash or a bad file) are filled in so the app can open them */
 async function checkData(){let n=0;
@@ -284,13 +292,14 @@ const IDX={c:new Map(),tm:new Map(),
 async function driveIdx(api,key,keep,quick){const st=await IDX.get(key);if(st.busy)try{await st.busy}catch(e){}
   const t0=Date.now(),out=()=>Object.entries(st.map).filter(([,v])=>keep(v.n)).map(([id,v])=>({id,name:v.n,appProperties:v.p,h:v.h||''}));
   if(quick&&!st.full)return null;
-  if(t0-st.t<20000&&!st.stale&&st.full)return out();
+  if(Math.abs(t0-st.t)<20000&&!st.stale&&st.full)return out();
   let done;st.busy=new Promise(r=>done=r);
-  try{const full=!quick&&(!st.full||t0-st.full>24*3600e3||st.stale),map=full?{}:st.map;
-    const q=full?'':'&q='+encodeURIComponent(`modifiedTime > '${new Date(st.t-10*60e3).toISOString()}'`);let pt='';
-    do{const j=await (await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties,sha256Checksum)'+q+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
-      for(const f of j.files||[])map[f.id]={n:f.name,p:f.appProperties||{},h:f.sha256Checksum||''};pt=j.nextPageToken}while(pt);
-    st.map=map;st.t=t0;if(full)st.full=t0;if(!quick)st.stale=false;await IDX.save(key,true)}
+  try{const full=!quick&&(!st.full||Math.abs(t0-st.full)>24*3600e3||st.stale),map=full?{}:st.map;
+    /* "what changed since" goes by Google's own clock (the newest file seen, st.m), not this device's, which can be wrong */
+    const q=full?'':'&q='+encodeURIComponent(`modifiedTime > '${new Date(st.m?st.m-5*60e3:st.t-10*60e3).toISOString()}'`);let pt='',m=full?0:st.m||0;
+    do{const j=await (await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties,sha256Checksum,modifiedTime)'+q+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
+      for(const f of j.files||[]){map[f.id]={n:f.name,p:f.appProperties||{},h:f.sha256Checksum||''};m=Math.max(m,Date.parse(f.modifiedTime)||0)}pt=j.nextPageToken}while(pt);
+    st.map=map;st.t=t0;st.m=m;if(full)st.full=t0;if(!quick)st.stale=false;await IDX.save(key,true)}
   catch(e){if(!quick||e.auth||e.guard)throw e;console.warn('quick list: using the saved list',e)}
   finally{st.busy=null;done()}
   return out()}
@@ -370,7 +379,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   token(){if(OG.on())return OG.token();try{const t=JSON.parse(localGet('gtok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
   last(){return +localGet('glast')||0},
   soon(ms=15000){if(EMBEDDED||!this.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
-  async tomb(s,id){const t=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};t.map[s+'/'+id]=Date.now();await DB.put('settings',t,true)},
+  async tomb(s,id){const t=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};t.map[s+'/'+id]=await DB.delU(s,id);await DB.put('settings',t,true)},
   label(){const w=this.waiting?` · ${this.waiting} waiting to send`:'';if(!this.on())return navigator.onLine?'All data saved on this device':'Offline · all data saved on this device';
     if(this.state!=='busy'&&w&&(!navigator.onLine||this.state!=='idle'))return (!navigator.onLine?'Offline':'Not synced')+w;
     if(SGUARD.paused())return SGUARD.msg;
@@ -585,7 +594,7 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
      stored meanwhile. old keeps the replaced versions of this session for that.
    _b and _s never leave the device. Things that belong together (a payment, date and time, who the client is) move as one. */
 const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new Map(),
-  keepOld(s,r){const k=s+'/'+r.id+'/'+r._u;this.old.delete(k);this.old.set(k,r);while(this.old.size>60)this.old.delete(this.old.keys().next().value)},
+  keepOld(s,r){const k=s+'/'+r.id+'/'+r._u;this.old.delete(k);this.old.set(k,r);if(WIN.others())WIN.send({k:'old',s,r});while(this.old.size>60)this.old.delete(this.old.keys().next().value)},
   strip(r){const x={...r};delete x._b;delete x._s;return x},
   core(r){const x={...r};for(const k of ['_b','_s','_h','_u'])delete x[k];return x},
   into(v,r){for(const k of Object.keys(v))if(!(k in r))delete v[k];return Object.assign(v,r)},
@@ -622,7 +631,7 @@ const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new M
   fresh(s,v,old){if(!old||!v._u||v._u===old._u)return false;const b=this.old.get(s+'/'+v.id+'/'+v._u);if(!b)return false;
     this.into(v,{...this.merge(b,v,old,true),_u:old._u});return true},
   save(s,v){return this.tx(s,v.id,old=>{const by=v._by;this.fresh(s,v,old);for(const k of ['_b','_h','_s'])delete v[k];v._by=by;v._u=Date.now();
-    if(old){v._u=Math.max(v._u,(old._u||0)+1);this.keepOld(s,old);const unsent=old._b&&old._s!==old._u;
+    if(!old&&v._un)v._u=Math.max(v._u,v._un);delete v._un;if(old){v._u=Math.max(v._u,(old._u||0)+1);this.keepOld(s,old);const unsent=old._b&&old._s!==old._u;
       v._h=unsent?old._h||[]:[...(old._h||[]),old._u||1].slice(-20);if(OG.on())v._b=unsent?old._b:this.strip(old);else if(old._b){v._b=old._b;v._s=old._s}}
     return v})},
   /* A copy from Drive. had: this device held the record when the sync began (gone now = deleted here meanwhile). Returns what is stored after. */

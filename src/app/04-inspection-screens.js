@@ -531,7 +531,7 @@ async function hpPick(s,f){const D=await designOf(S.insp),l=wideOf(s,D)?HPWIDE:(
    ${ph.length?`<div class="muted">Or use a photo you already took in ${esc(s.name)} (it moves up to the header):</div><div class="hpgrid">${ph.join('')}</div>`:`<div class="muted">Photos you take on this section's items can also go here.</div>`}
    <button type="button" class="btn" data-x>Cancel</button></div>`;
   document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();
-  for(const b of o.querySelectorAll('[data-src]'))b.onclick=()=>{o.remove();S.hpSlot=f;document.getElementById((b.dataset.src==='c'?'hpc_':'hpg_')+s.id).click()};
+  for(const b of o.querySelectorAll('[data-src]'))b.onclick=()=>{o.remove();S.hpSlot=f;const f0=document.getElementById((b.dataset.src==='c'?'hpc_':'hpg_')+s.id);if(f0)f0.click()};
   for(const b of o.querySelectorAll('.hpopt'))b.onclick=async()=>{o.remove();s[f]=b.dataset.pid;await saveInsp();await rerender();toast('Photo moved to the '+l.toLowerCase()+' header spot')}}
 /* "Header" button on an item photo: put it in the open spot (asks which when there are several) */
 async function hpFromItem(s,pid){const D=await designOf(S.insp),open=hpOpen(s,D);if(!open.length){toast('No open header spot in this section');return}
