@@ -443,13 +443,13 @@ function plateSetRow(it,k,name,val){it.mrows=mrowsOf(it).slice();let row=it.mrow
 /* The check-and-fix screen */
 async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&&S.insp.info&&/^\d{4}-\d\d-\d\d$/.test(S.insp.info.date||''))?new Date(S.insp.info.date+'T12:00'):new Date(),f=cfg.f||{};
   /* Open at once with the photo as taken; the smaller copy for the report is made while it reads */
-  const url=URL.createObjectURL(file),blobP=shrinkImage(file);let blob=null,rot=0,raw='';
+  let src=file,url=URL.createObjectURL(file),blobP=shrinkImage(file),blob=null,rot=0,raw='',z=1,tx=0,ty=0,crops=[];
   const brands=[...new Set([...matsOf(it).filter(x=>!/^\d|unknown|uknown|electric|gas|oil|heat pump|on demand|propane|tankless/i.test(x)),...PLATE_BRANDS.map(b=>b[0])])].sort((a,b)=>a.localeCompare(b));
   const yrs=[];for(let y=ref.getFullYear();y>=1965;y--)yrs.push(y);const hide=k=>f[k]?'':' style="display:none"';
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog plate" role="dialog" aria-modal="true" aria-label="Read data plate" style="max-width:560px">
      <b>Data plate: ${esc(it.name)}</b>
-     <div class="plimg"><img alt="Data plate photo" src="${url}" draggable="false"><i class="plbox" hidden></i><div class="plhint" hidden><span data-ph></span><button type="button" class="btn small" data-x="pickx">Cancel</button></div></div>
+     <div class="plimg"><img alt="Data plate photo" src="${url}" draggable="false"><i class="plbox" hidden></i><div class="plhint" hidden><span data-ph></span><button type="button" class="btn small" data-x="pickx">Cancel</button></div></div><div class="pltools"><button type="button" class="btn small" data-x="zin" aria-label="Zoom in">&#65291; Zoom</button><button type="button" class="btn small" data-x="zout" aria-label="Zoom out">&minus;</button><button type="button" class="btn small" data-x="crop">&#9986; Crop</button><button type="button" class="btn small" data-x="uncrop" hidden>Undo crop</button></div>
      <div class="plst" aria-live="polite"><span data-st>Getting the reader ready…</span><div class="prog"><i data-pg style="width:5%"></i></div></div>
      <label class="f"${hide('brand')}>Manufacturer<input type="text" name="brand" list="plbr" autocomplete="off"><datalist id="plbr">${brands.map(b=>`<option value="${esc(b)}">`).join('')}</datalist></label>
      <label class="f"${hide('serial')}>Serial number<input type="text" name="serial" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
@@ -473,29 +473,39 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&
     const score=r=>(r.brand?1:0)+(r.model?1:0)+(r.serial?2:0)+(r.y?1:0);
     const run=async auto=>{st.textContent='Reading the plate…';pg.style.width='10%';
       try{const prog=m=>{if(m.status==='recognizing text'){pg.style.width=(10+m.progress*90)+'%';st.textContent='Reading the plate… '+Math.round(m.progress*100)+'%'}else if(/load|initializ/.test(m.status||'')){st.textContent='Getting the reader ready…'}};
-        blob=blob||await blobP;raw=await OCR.read(await plateCanvas(blob,rot),prog);let r=plateParse(raw,kind,ref);
+        blob=blob||await blobP;raw=await OCR.read(await plateCanvas(crops.length?src:blob,rot),prog);let r=plateParse(raw,kind,ref);
         /* Sideways or upside-down photo: try the other turns and keep the best */
         /* Turn only when the text did not look upright (few plate words), so a hard plate does not take four reads */
         const upright=new Set((raw.toUpperCase().match(/VOLT|MODEL|SERIAL|AMPS|\bPH\b|\bHZ\b|BTU|INPUT|PSI|LBS|FACTORY|CHARGE|COMPRESSOR|MOTOR|\bMIN\b|\bMAX\b|GALLON|WATTS|PRESSURE|OUTDOOR|INDOOR|REFRIGERANT|R-?410A|R-?22/g)||[])).size>=3;
-        if(auto&&!upright&&score(r)<3)for(const t of [90,270,180]){st.textContent='Turning the photo and trying again…';const x=await OCR.read(await plateCanvas(blob,t),prog),rr=plateParse(x,kind,ref);if(score(rr)>score(r)){r=rr;raw=x;rot=t}if(score(r)>=4)break}
-        o.querySelector('.plimg img').style.transform=`rotate(${rot}deg)`;
+        if(auto&&!upright&&score(r)<3)for(const t of [90,270,180]){st.textContent='Turning the photo and trying again…';const x=await OCR.read(await plateCanvas(crops.length?src:blob,t),prog),rr=plateParse(x,kind,ref);if(score(rr)>score(r)){r=rr;raw=x;rot=t}if(score(r)>=4)break}
+        applyT();
         o.querySelector('[data-raw]').textContent=raw||'(no text found)';
         const b=r.brand&&(brands.find(x=>pNorm(x)===pNorm(r.brand))||r.brand);
         if(b)E.brand.value=b;if(r.model)E.model.value=r.model;if(r.serial)E.serial.value=r.serial;if(r.y){E.y.value=r.y;E.m.value=r.m||0}if(r.size)E.size.value=r.size;if(r.fuel)E.fuel.value=r.fuel;how=r.how||'';alts=r.alts||[];
         const want=PLATE_F.map(x=>x[0]).filter(k=>f[k]),got=want.filter(k=>k==='age'?r.y:r[k]),lbl={brand:'manufacturer',age:'age',serial:'serial',model:'model',size:'size',fuel:'type'};
         st.textContent=got.length?`Found ${got.map(k=>lbl[k]).join(', ')}${got.length<want.length?`; not ${want.filter(k=>!got.includes(k)).map(k=>lbl[k]).join(', ')}. Tap a 🔍 button below for what is missing`:''}. Check each against the photo.`:(f.serial||f.model||f.age?'Could not read it all. Tap a 🔍 button below and drag a box around that line on the photo.':'Could not read the plate. Try "Turn photo", get closer with less glare, or type it in.');pg.style.width='100%';upd()}
       catch(e){st.textContent=(e&&e.message)||'The reader did not work on this device. Type the details in.';pg.style.width='0'}};
-    const close=v=>{o.remove();URL.revokeObjectURL(url);res(v)};
+    const close=v=>{o.remove();URL.revokeObjectURL(url);for(const c of crops)URL.revokeObjectURL(c.url);res(v)};
     /* Read one line: drag a box around it on the photo, or tap it (Jacob 2026-12-23: tilted ICP plate) */
-    const PK={serial:'the serial number',model:'the model number',date:'the date it was made (MFG DATE, DATE OF MANUFACTURE)'},pim=o.querySelector('.plimg'),pimg=pim.querySelector('img'),pbox=pim.querySelector('.plbox');let pick=null,p0=null,bmpP=null;
-    const pickEnd=()=>{pick=null;p0=null;o.classList.remove('plpick');pim.querySelector('.plhint').hidden=true;pbox.hidden=true};
-    const pickStart=k=>{pick=k;o.classList.add('plpick');pim.querySelector('[data-ph]').textContent=`Drag a box around ${PK[k]}, or tap it.`;pim.querySelector('.plhint').hidden=false;pbox.hidden=true;pim.scrollIntoView({block:'nearest'});bmpP=bmpP||createImageBitmap(file,{imageOrientation:'from-image'})};
+    const PK={crop:'the data plate',serial:'the serial number',model:'the model number',date:'the date it was made (MFG DATE, DATE OF MANUFACTURE)'},pim=o.querySelector('.plimg'),pimg=pim.querySelector('img'),pbox=pim.querySelector('.plbox');let pick=null,p0=null,bmpP=null;
+    /* Zoom and pan (Jacob 2026-12-23: crop/zoom). Buttons, two-finger pinch, mouse wheel; drag to move when zoomed in */
+    /* tx, ty: the pan as a share of the photo box, so the same spot stays in view when the box grows to pick a line */
+    const applyT=()=>{const m=(z-1)/2,W=pimg.offsetWidth,H=pimg.offsetHeight;tx=Math.max(-m,Math.min(m,tx));ty=Math.max(-m,Math.min(m,ty));pimg.style.transform=`translate(${tx*W}px,${ty*H}px) scale(${z}) rotate(${rot}deg)`;pim.style.touchAction=z>1||pick?'none':'pan-y'};
+    const zoomTo=v=>{const k=Math.max(1,Math.min(6,v))/z;z*=k;tx*=k;ty*=k;if(z<1.01){z=1;tx=ty=0}applyT()};
+    const ptr=new Map();let pinch=null;
+    const pickEnd=()=>{pick=null;p0=null;o.classList.remove('plpick');pim.querySelector('.plhint').hidden=true;pbox.hidden=true;requestAnimationFrame(applyT)};
+    const pickStart=k=>{pick=k;o.classList.add('plpick');pim.querySelector('[data-ph]').textContent=k==='crop'?'Drag a box around the data plate. Only that part is read.':`Drag a box around ${PK[k]}, or tap it.`;pim.querySelector('.plhint').hidden=false;pbox.hidden=true;pim.scrollIntoView({block:'nearest'});bmpP=bmpP||createImageBitmap(src,{imageOrientation:'from-image'});requestAnimationFrame(applyT)};
     /* Screen point -> point on the photo, undoing the turn */
     /* The photo sits letterboxed (object-fit: contain) in its box, turned around the box's center */
-    const geo=()=>{const r=pimg.getBoundingClientRect(),nw=pimg.naturalWidth||1,nh=pimg.naturalHeight||1,sc=Math.min(pimg.offsetWidth/nw,pimg.offsetHeight/nh),q=rot%180;return {cx:r.left+r.width/2,cy:r.top+r.height/2,sc,nw,nh,sw:(q?nh:nw)*sc,sh:(q?nw:nh)*sc}};
+    const geo=()=>{const r=pimg.getBoundingClientRect(),nw=pimg.naturalWidth||1,nh=pimg.naturalHeight||1,sc=Math.min(pimg.offsetWidth/nw,pimg.offsetHeight/nh)*z,q=rot%180;return {cx:r.left+r.width/2,cy:r.top+r.height/2,sc,nw,nh,sw:(q?nh:nw)*sc,sh:(q?nw:nh)*sc}};
     const toImg=(px,py,bmp,g)=>{const a=-rot*Math.PI/180,dx=px-g.cx,dy=py-g.cy,x=dx*Math.cos(a)-dy*Math.sin(a),y=dx*Math.sin(a)+dy*Math.cos(a);return [(x/g.sc+g.nw/2)*bmp.width/g.nw,(y/g.sc+g.nh/2)*bmp.height/g.nh]};
-    const readArea=async(k,x0,y0,x1,y1,g)=>{const bmp=await bmpP,pts=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(q=>toImg(q[0],q[1],bmp,g)),xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]);
-      const X0=Math.max(0,Math.min(...xs)),Y0=Math.max(0,Math.min(...ys)),X1=Math.min(bmp.width,Math.max(...xs)),Y1=Math.min(bmp.height,Math.max(...ys));if(X1-X0<8||Y1-Y0<8){st.textContent='That box is outside the photo. Try again.';return}
+    const boxPx=(bmp,x0,y0,x1,y1,g)=>{const pts=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(q=>toImg(q[0],q[1],bmp,g)),xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]);return [Math.max(0,Math.min(...xs)),Math.max(0,Math.min(...ys)),Math.min(bmp.width,Math.max(...xs)),Math.min(bmp.height,Math.max(...ys))]};
+    /* Crop: the cut-out becomes the photo that is read (and added to the item); Undo crop goes back */
+    const setSrc=(b,u)=>{src=b;url=u;pimg.src=u;bmpP=null;blob=null;blobP=shrinkImage(b);z=1;tx=ty=0;applyT();o.querySelector('[data-x="uncrop"]').hidden=!crops.length};
+    const doCrop=async(x0,y0,x1,y1,g)=>{const bmp=await bmpP,[X0,Y0,X1,Y1]=boxPx(bmp,x0,y0,x1,y1,g);if(X1-X0<40||Y1-Y0<40){st.textContent='Drag a bigger box around the data plate.';return}
+      const c=document.createElement('canvas');c.width=Math.round(X1-X0);c.height=Math.round(Y1-Y0);c.getContext('2d').drawImage(bmp,X0,Y0,X1-X0,Y1-Y0,0,0,c.width,c.height);
+      const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!b)return;crops.push({src,url});setSrc(b,URL.createObjectURL(b));run(true)};
+    const readArea=async(k,x0,y0,x1,y1,g)=>{const bmp=await bmpP,[X0,Y0,X1,Y1]=boxPx(bmp,x0,y0,x1,y1,g);if(X1-X0<8||Y1-Y0<8){st.textContent='That box is outside the photo. Try again.';return}
       st.textContent='Reading that line…';pg.style.width='30%';const votes={};let n=0;
       try{for(const [psm,cap] of [[7,900],[11,900],[6,900],[7,1500],[11,1500],[6,1500]]){const t=await OCR.read(plateCrop(bmp,X0,Y0,X1,Y1,rot,cap),null,psm),v=plateLine(t,k);n++;pg.style.width=(30+n*11)+'%';
           if(v){const key=JSON.stringify(v);votes[key]=(votes[key]||0)+1;if(votes[key]>=2)break}}}
@@ -506,13 +516,19 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&
       if(k==='date'){E.y.value=v.y;E.m.value=v.m||0;how='Manufacture date printed on the plate';alts=[];upd()}
       else{E[k].value=v;if(k==='model'&&!E.brand.value.trim()){const mb=PLATE_MODEL_BRANDS.find(x=>x[1].test(v));if(mb){E.brand.value=mb[0];E.brand.dispatchEvent(new Event('input',{bubbles:true}))}}E[k].dispatchEvent(new Event('input',{bubbles:true}))}
       st.textContent=`Read ${k==='date'?'the date':'the '+k+' number'}: ${k==='date'?mlab(v):v}. Check it against the photo.`};
-    pim.addEventListener('pointerdown',e=>{if(!pick)return;e.preventDefault();p0=[e.clientX,e.clientY];try{pim.setPointerCapture(e.pointerId)}catch(x){}});
-    pim.addEventListener('pointermove',e=>{if(!pick||!p0)return;const r=pim.getBoundingClientRect(),x0=Math.min(p0[0],e.clientX),y0=Math.min(p0[1],e.clientY);Object.assign(pbox.style,{left:(x0-r.left)+'px',top:(y0-r.top)+'px',width:Math.abs(e.clientX-p0[0])+'px',height:Math.abs(e.clientY-p0[1])+'px'});pbox.hidden=false});
-    pim.addEventListener('pointerup',e=>{if(!pick||!p0)return;const k=pick,a=p0,b=[e.clientX,e.clientY];let x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
+    const dist=()=>{const [a,b]=[...ptr.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])||1};
+    pim.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(!pick){ptr.set(e.pointerId,[e.clientX,e.clientY]);try{pim.setPointerCapture(e.pointerId)}catch(x){}if(ptr.size===2)pinch={d:dist(),z};return}e.preventDefault();p0=[e.clientX,e.clientY];try{pim.setPointerCapture(e.pointerId)}catch(x){}});
+    pim.addEventListener('pointermove',e=>{if(!pick&&ptr.has(e.pointerId)){const q=ptr.get(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===2&&pinch)zoomTo(pinch.z*dist()/pinch.d);else if(ptr.size===1&&z>1){tx+=(e.clientX-q[0])/pimg.offsetWidth;ty+=(e.clientY-q[1])/pimg.offsetHeight;applyT()}return}
+      if(!pick||!p0)return;const r=pim.getBoundingClientRect(),x0=Math.min(p0[0],e.clientX),y0=Math.min(p0[1],e.clientY);Object.assign(pbox.style,{left:(x0-r.left)+'px',top:(y0-r.top)+'px',width:Math.abs(e.clientX-p0[0])+'px',height:Math.abs(e.clientY-p0[1])+'px'});pbox.hidden=false});
+    const ptrEnd=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null};pim.addEventListener('pointercancel',ptrEnd);
+    pim.addEventListener('wheel',e=>{if(pick)return;e.preventDefault();zoomTo(z*(e.deltaY<0?1.2:1/1.2))},{passive:false});
+    pim.addEventListener('pointerup',e=>{if(!pick){ptrEnd(e);return}if(!p0)return;const k=pick,a=p0,b=[e.clientX,e.clientY];let x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
       /* A tap: a strip across the photo around that spot */
-      const g=geo();if(x1-x0<14&&y1-y0<14){x0=b[0]-g.sw*.34;x1=b[0]+g.sw*.34;y0=b[1]-g.sh*.04;y1=b[1]+g.sh*.04}
+      const g=geo(),pr=pim.getBoundingClientRect();if(k==='crop'){pickEnd();if(x1-x0<14&&y1-y0<14){st.textContent='Drag a box around the data plate (not a tap).';return}doCrop(x0,y0,x1,y1,g);return}
+      if(x1-x0<14&&y1-y0<14){const hw=Math.min(g.sw,pr.width)*.34,hh=Math.min(g.sh,pr.height)*.04;x0=b[0]-hw;x1=b[0]+hw;y0=b[1]-hh;y1=b[1]+hh}
       pickEnd();readArea(k,x0,y0,x1,y1,g)});
-    o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||b.dataset.x==='1')return;e.preventDefault();if(b.dataset.x==='pick'){pickStart(b.dataset.k);return}if(b.dataset.x==='pickx'){pickEnd();return}if(b.dataset.x==='alt'){const x=alts[+b.dataset.i],c={y:+E.y.value,m:+E.m.value};E.y.value=x.y;E.m.value=x.m||0;alts[+b.dataset.i]=c;upd();return}if(b.dataset.x==='rot'){rot=(rot+90)%360;run();return}if(b.dataset.x==='0')close(null)});
+    o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||b.dataset.x==='1')return;e.preventDefault();if(b.dataset.x==='pick'){pickStart(b.dataset.k);return}if(b.dataset.x==='crop'){pickStart('crop');return}if(b.dataset.x==='zin'){zoomTo(z*1.5);return}if(b.dataset.x==='zout'){zoomTo(z/1.5);return}
+      if(b.dataset.x==='uncrop'){const c=crops.pop();if(c){URL.revokeObjectURL(url);setSrc(c.src,c.url);run(true)}return}if(b.dataset.x==='pickx'){pickEnd();return}if(b.dataset.x==='alt'){const x=alts[+b.dataset.i],c={y:+E.y.value,m:+E.m.value};E.y.value=x.y;E.m.value=x.m||0;alts[+b.dataset.i]=c;upd();return}if(b.dataset.x==='rot'){rot=(rot+90)%360;applyT();run();return}if(b.dataset.x==='0')close(null)});
     F.addEventListener('submit',async e=>{e.preventDefault();const v={steps:platePlan(it,cfg,cur(),ref),addph:E.addph.checked};v.blob=blob||await blobP;close(v)});
     upd();run(true)})}
 /* Tap the buttons: manufacturer/size/fuel material buttons, the age comment, and data plate lines for serial and model */
