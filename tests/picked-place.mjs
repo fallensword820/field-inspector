@@ -66,6 +66,18 @@ await Promise.all([['phone',{width:412,height:900},true],['tablet',{width:800,he
   await up();await shot('D-all-minimized');await p.evaluate(()=>scrollTo(0,0));await shot('E-top');
   await line(3).click();ok(await shut()===4,name+': one opens by itself');await T(`(async()=>{S.foldFor=null;await render()})()`);ok(await shut()===5,name+': the next inspection starts minimized too');
   await all.click();await p.waitForTimeout(300);ok(await shut()===0&&await docOrder()==='pp0,pp1,pp3,pp5,pp7',name+': and opens them all, nothing lost');
+  /* the × needs two taps, with the app's guard against accidental double taps on (it is off in automated tests) */
+  await T('TAP2.on=true');const X=p.locator('.pk:has(#pk_pp3) [data-a="pkdel"]'),n=()=>p.locator('#it_pa .pk').count(),undo=()=>p.locator('.undobar').count(),press=async()=>{const r=await X.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;await (touch?p.touchscreen.tap(x,y):p.mouse.click(x,y))};
+  await X.evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-300));await p.waitForTimeout(400);
+  await press();await p.waitForTimeout(350);ok(await n()===5&&await p.locator('.mini.arm').count()===1&&!await undo(),name+': one tap on the × removes nothing and turns it red');if(name!=='phone')await up();await shot('F-x-armed');
+  await X.evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-300));await p.waitForTimeout(3000);ok(await p.locator('.mini.arm').count()===0,name+': it goes back to normal by itself');
+  await press();await p.waitForTimeout(400);ok(await n()===5,name+': a tap much later counts as a first tap again');await p.waitForTimeout(900);await press();await p.waitForTimeout(500);ok(await n()===4&&await undo()===1,name+': a slow second tap removes it, with Undo');
+  await p.locator('.undobar button').click();await p.waitForTimeout(600);ok(await n()===5&&await docOrder()==='pp0,pp1,pp3,pp5,pp7',name+': Undo brings it back');
+  await X.evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-300));await p.waitForTimeout(400);await press();await p.waitForTimeout(90);await press();await p.waitForTimeout(600);ok(await n()===4,name+': a quick double tap removes only that comment');
+  await p.locator('.undobar button').click();await p.waitForTimeout(500);await T('TAP2.on=false');
+  /* nothing runs off the narrowest phone at the biggest text, also with a wider font */
+  if(touch&&name==='phone'){await p.setViewportSize({width:320,height:860});await p.addStyleTag({content:'*{letter-spacing:.03em!important}'});await T(`(localSet('uizoom','150'),applyZoom())`);await p.waitForTimeout(300);
+    const off=await p.evaluate(()=>[...document.querySelectorAll('.secv *,.top *')].filter(x=>x.offsetWidth&&x.getBoundingClientRect().right>innerWidth+1&&!x.closest('.pkline')).slice(0,6).map(x=>x.tagName+'.'+x.className+':'+Math.round(x.getBoundingClientRect().right)));ok(!off.length&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+': 320 wide at 150% fits '+off);await p.setViewportSize(vp);await T(`(localSet('uizoom','100'),applyZoom())`)}
   await mode('bottom');ok(await p.locator('#it_pa .picked').count()===1&&await p.locator('#it_pa .pk').count()===5,name+': back to the bottom');
   await ctx.close()}));
 await b.close();srv.close();console.log(bad.length?'\nFAILED:\n'+bad.join('\n'):'\nAll good');process.exit(bad.length?1:0);
