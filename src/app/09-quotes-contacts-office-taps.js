@@ -158,16 +158,18 @@ async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{
 function qMail(q,subject,body){const cc=pEmails(jAgents(q));location.href=`mailto:${encodeURIComponent(pEmails(jClients(q)))}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
 async function qFollow(q){if(!q)return;qMail(q,'Following up: inspection quote for '+(q.address||'your property'),qFill(qsOf().follow,q)+`\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`);
   (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await qPut(q);toast('Follow-up written. Send it from your mail app.')}
-/* Home screen: Quotes buttons and the follow-up reminder */
-async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[];
+/* Home screen: Quotes buttons and the follow-up reminder.
+   Jacob 2026-12-24: tap the heading to minimize the list. Minimized, the heading shows a red !!! on yellow, so due follow-ups are not forgotten. Remembered per device (fi_qduemin). */
+async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[],qMin=localGet('qduemin')==='1';
   return `<div class="row"><button class="btn grow" data-a="q-new">+ Quote</button><button class="btn grow" data-a="q-list">&#128172; Quotes${open?` (${open} open)`:''}</button></div>
-  ${due.length?`<section class="hgrp"><h2>Quotes to follow up (${due.length})</h2><div class="list">${due.slice(0,5).map(qRow).join('')}</div>${due.length>5?`<button class="btn block" data-a="q-listdue">Show all ${due.length}</button>`:''}</section>`:''}`}
+  ${due.length?`<section class="hgrp qdue${qMin?' min':''}"><h2 class="hfold"><button type="button" data-a="q-duemin" aria-expanded="${!qMin}" title="${qMin?'Tap to open':'Tap to minimize'}"><span>Quotes to follow up (${due.length})</span><span class="hbang" role="img" aria-label="Needs attention">!!!</span><span class="cbchev" aria-hidden="true">${qMin?'\u25B8':'\u25BE'}</span></button></h2><div class="list">${due.slice(0,5).map(qRow).join('')}</div>${due.length>5?`<button class="btn block" data-a="q-listdue">Show all ${due.length}</button>`:''}</section>`:''}`}
 
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="q-"]');if(!b)return;const a=b.dataset.a,q=S.job&&S.job.kind==='quote'?S.job:null;
   switch(a){
   case 'q-new':S.job=await newQuote();S.jobNew=true;S.jobDirty=false;S.qLostPick=false;go('quote');break;
   case 'q-list':S.qTab='open';go('quotes');break;
   case 'q-listdue':S.qTab='follow';if(S.view==='quotes')await rerender();else go('quotes');break;
+  case 'q-duemin':{const c=b.closest('.hgrp'),on=!c.classList.contains('min');localSet('qduemin',on?'1':'');c.classList.toggle('min',on);b.setAttribute('aria-expanded',String(!on));b.title=on?'Tap to open':'Tap to minimize';b.querySelector('.cbchev').textContent=on?'\u25B8':'\u25BE';break}
   case 'q-tab':S.qTab=b.dataset.v;await rerender();break;
   case 'q-track':go('qtrack');break;
   case 'q-open':await qOpenId(b.dataset.id);break;
@@ -435,8 +437,11 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-work':{const r=b.dataset.id?await DB.get('jobs',b.dataset.id):null;if(b.dataset.id&&!r){toast('That appointment is gone');await rerender();break}if(await workDialog(r))await rerender();break}
   case 'o-job':{{const w=await DB.get('jobs',b.dataset.id);if(isWork(w)){if(await workDialog(w))await rerender();break}}if(S.view==='job'&&j){if(j.id===b.dataset.id)break;if(S.jobNew){toast(isPick(j)?'Save this pickup first':'Book this job or close it first');break}if(S.jobDirty&&!(await saveJob()))break}
     const prev=S.view==='job'&&j?j:null;S.accNote=false;S.job=JSON.parse(JSON.stringify(await DB.get('jobs',b.dataset.id)));S.jobNew=false;S.jobDirty=false;go('job');if(prev)S.stack[S.stack.length-1].job=prev;if(S.job.esign&&!(S.job.agree&&S.job.agree.at))ESIGN.poll(true).then(n=>{if(n&&S.view==='job')rerender()}).catch(()=>{});break}
-  case 'o-jag':{const cur=[...agIdsForJob(j)],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);j.agreeIds=AGS().map(a=>a.id).filter(x=>cur.includes(x));S.jobDirty=true;await rerender();break}
-  case 'o-jagauto':delete j.agreeIds;S.jobDirty=true;await rerender();break;
+  case 'o-jag':{const cur=agIdsForJob(j),auto=agIdsForJob({...j,agreeIds:null}),ids=await agPickDlg(cur,auto);if(!ids||S.job!==j||agSame(ids,cur))break;
+    /* links emailed before this was recorded: they have the agreements used until now */
+    for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;
+    if(agSame(ids,auto))delete j.agreeIds;else j.agreeIds=ids;j.agreeAt=Date.now();S.jobDirty=true;await rerender();toast(agOld(j,j.esign)?'Switched. The client still has the old one by email. Email the new one.':'Switched. Tap Save to keep it.');break}
+  case 'o-jagauto':{const cur=agIdsForJob(j);for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;delete j.agreeIds;j.agreeAt=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
   case 'o-jdrove':{const id=b.dataset.id,d=jDrivers(j),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');break}const no=jIns(j).filter(x=>x===id?on:!d.includes(x));if(no.length)j.noDrive=no;else delete j.noDrive;S.jobDirty=true;await rerender();break}
   case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.at=Date.now();S.jobDirty=true;await rerender();break}

@@ -22,7 +22,7 @@ function esXHTML(j){const L=(j.clients2||[]).filter(pOK);if(!L.length||S.jobNew|
     if(x&&x.agree)return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="pill ok">Signed</span> <span class="muted">${dt(x.agree.at)}</span></span>${x.doc&&x.doc.pdf?`<a class="btn" style="text-decoration:none" href="${esc(x.doc.pdf)}" target="_blank" rel="noopener">&#128196; PDF</a>`:''}</div>${esDelivHTML(x.doc,x.token,x.to)}`;
     if(!ESIGN.on())return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="muted">Set up Email signing in Office settings to send them a copy.</span></span></div>`;
     if(!/^\S+@\S+\.\S+$/.test(em))return `<div class="xsrow"><span class="grow"><b>${nm}</b><br><span class="muted">Add their email above to send them the agreement.</span></span></div>`;
-    return `<div class="xsrow"><span class="grow"><b>${nm}</b><br>${x?`<span class="pill warn">Waiting</span> <span class="muted">sent ${dt(x.sentAt)}</span>`:'<span class="muted">Not sent</span>'}</span><button class="btn" data-a="o-esend2" data-e="${esc(em)}">${x?'Email again':'Also send to sign'}</button></div>`}).join('')}</div>`}
+    return `<div class="xsrow"><span class="grow"><b>${nm}</b><br>${x?`<span class="pill warn">Waiting</span> <span class="muted">sent ${dt(x.sentAt)}${agOld(j,x)?'. <b>Still has the old agreement.</b>':''}</span>`:'<span class="muted">Not sent</span>'}</span><button class="btn" data-a="o-esend2" data-e="${esc(em)}">${x?'Email again':'Also send to sign'}</button></div>`}).join('')}</div>`}
 /* Signing script 2026-12-17: the signed copy email or PDF can fail after the client signed. The status says so (mail 'failed',
    mailErr, pdfErr); the job shows it with a Resend button (script action 'resend' makes a missing PDF and emails the copy again). */
 const esWhy=m=>/too many times|quota|limit/i.test(m||'')?'Google\'s daily email limit was reached. Try again tomorrow':/invalid email|recipient/i.test(m||'')?'the client\'s email address was refused. Check it, then resend':(m||'unknown reason');
@@ -110,12 +110,12 @@ const ESIGN={busy:false,last:0,
     const token=old&&old.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
     ESQC.drop([token]);
     const r=await this.call({action:'send',token,job:j.id,to:em,...esMsg(j),client:p.name||'',page:esPage()});
-    const e={token,to:em,name:p.name||'',sentAt:Date.now(),url:r.url||''};j.esignX=(j.esignX||[]).filter(x=>x!==old);j.esignX.push(e)},
+    const e={token,to:em,name:p.name||'',ids:agIdsForJob(j),sentAt:Date.now(),url:r.url||''};j.esignX=(j.esignX||[]).filter(x=>x!==old);j.esignX.push(e)},
   async send(j){const c=j.client||{};
     const token=j.esign&&j.esign.token||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('');
     ESQC.drop([token]);
     const r=await this.call({action:'send',token,job:j.id,to:c.email.trim(),...esMsg(j),page:esPage()});
-    j.esign={token,to:c.email.trim(),sentAt:Date.now(),url:r.url||''};j.calDirty=true},
+    j.esign={token,to:c.email.trim(),ids:agIdsForJob(j),sentAt:Date.now(),url:r.url||''};j.calDirty=true},
   /* Returns how many jobs came back signed */
   async poll(force){if(!this.on()||!navigator.onLine||this.busy)return 0;await ESQC.flush();if(!force&&Date.now()-this.last<60000)return 0;
     const list=await this.pending();if(!list.length)return 0;this.busy=true;this.last=Date.now();let n=0;
