@@ -637,6 +637,8 @@ $app.addEventListener('click',async e=>{
   case 'syncnow':NET.forceNow();SGUARD.resume();if(OG.on()&&!OG.token()&&STAY.ready())await STAY.fetch();if(OG.on()&&!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();return}
     if(!Sync.token()){if(OG.on()&&RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
+  case 'pkfold':{const el=b.closest('.pk');pkFold(b.dataset.pk,!el.classList.contains('pkf'));break}
+  case 'pkfoldall':{const sh=pkAnyOpen();localSet('pkmin',sh?'1':'');for(const k of [...OPEN])if(/^p[os]_/.test(k))OPEN.delete(k);await rerender();break}
   case 'pkplace':localSet('pkplace',b.dataset.v);await rerender();break;
   case 'selsty':localSet('selsty',b.dataset.v);applyTheme();await rerender();break;
   case 'cuses':localSet('showuses',b.dataset.v);render();toast(b.dataset.v==='1'?'Times-used count shown on comments':'Times-used count hidden');break;

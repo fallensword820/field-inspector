@@ -173,6 +173,12 @@ textarea{min-height:70px;resize:vertical}
 .pkside{container-type:inline-size;min-width:0}.pkgrid,.pkleft{display:flex;flex-direction:column;gap:8px;min-width:0}
 @container (min-width:620px){.pkgrid:has(>.picked,>.pkleft>details[open]){display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);gap:14px;align-items:start}
  .pkgrid>.picked.pkin{margin:12px 0 0;padding-left:0;border-left:0}.pkgrid .cmts>summary.cmtsum{flex-wrap:wrap}.pkgrid .cmts.cg .isrch{flex:1 1 100%}}
+.pkend{display:flex;gap:6px;flex:none;margin-left:auto}@media (max-width:640px){.pk .pkbar,.pkend{gap:4px}.pkbar>.grow{display:none}.pk .pkbar :is(.stylebtn,.btn){padding-left:7px;padding-right:7px}}
+/* A minimized picked comment: one line, tap it to open */
+.pkline{display:none;flex:1;min-width:0;align-items:center;gap:8px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.pkline>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pkline>i{flex:none;font-style:normal;color:var(--ink-2)}
+.pk.pkf{flex-direction:row;align-items:center;gap:6px;padding:0 6px;border-width:2px}.pk.pkf>:not(.pknum,.pkline){display:none}.pk.pkf>.pkline{display:flex}.pk.pkf>.pknum{position:static;flex:none}
+.picked:has(>.pkf+.pkf){row-gap:10px}
 .pkpseg{flex-wrap:wrap}
 details.tcrow{display:block!important;margin-top:2px}details.tcrow>summary{width:100%}.tcrow>summary{font-size:13.5px;font-weight:700;color:var(--accent)}.tcsub{font-size:12px;font-weight:700;color:var(--ink-2);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.03em}
 .tmrow{border:1px dashed var(--line);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:6px;margin:6px 0}
@@ -346,7 +352,8 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .ihead{font:inherit;color:inherit;background:none;border:0;padding:8px 0;margin:-8px 0;min-height:44px;text-align:left;cursor:pointer}.ihead::before{content:'\25BE';display:inline-block;width:1.1em;opacity:.65}.fold .ihead::before{content:'\25B8'}
 .isum{display:none;cursor:pointer;font-size:14px;color:var(--ink-2);padding-left:18px;margin-top:-4px;overflow-wrap:anywhere}
 .secv:not(.srch) .item.fold>:not(.row:first-child,.isum,.row:has(>h3)){display:none!important}.secv:not(.srch) .item.fold>.row:has(>h3)>:not(h3){display:none}.secv:not(.srch) .item.fold>.isum{display:block}
-.foldrow{flex-wrap:nowrap}.foldrow>[data-a="ifoldall"]{white-space:nowrap}
+.foldrow{flex-wrap:nowrap}.foldrow>:is([data-a="ifoldall"],[data-a="pkfoldall"]){white-space:nowrap}
+@media (max-width:640px){.foldrow:has([data-a="pkfoldall"]){flex-wrap:wrap}.foldrow:has([data-a="pkfoldall"])>.btn{flex:1 1 auto}.foldrow:has([data-a="pkfoldall"])>[data-a="dupsec"]{flex-basis:100%}}
 .foldopt{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.foldopt>span{flex:1 1 170px;font-size:14px}.foldbox{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--surface)}.foldbox>b{font-size:13px}
 .xtbox{display:flex;flex-direction:column;gap:10px}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}

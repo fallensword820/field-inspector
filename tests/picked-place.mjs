@@ -29,16 +29,16 @@ await Promise.all([['phone',{width:412,height:900},true],['tablet',{width:800,he
     i.library=null;i.sections=[{id:'ps',name:'Living Room',base:'Living Room',items:[el,pl]}];await DB.put('inspections',i);
     S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.sec=0;S.view='sec';S.foldFor=null;await render()})()`);
   if(SHOTS)await T(`(localSet('rbr','1'),applyTheme())`); /* row colors on, as on Jacob's devices */
-  const mode=async v=>{await p.locator(`.pkpseg [data-v="${v}"]`).first().click();await p.waitForFunction(v=>window.__T('pkPlace()')===v&&document.querySelector('.pkpseg .on').dataset.v===v,v);await p.waitForTimeout(150)};
+  const mode=async v=>{await T(`(async()=>{localSet('pkplace','${v}');await render()})()`);await p.waitForTimeout(150)};
   const up=()=>p.locator('#it_pa').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-110));
   /* where each picked box sits against its row's Comments button, top to bottom */
   const at=()=>p.evaluate(()=>['0','3','5','7'].map((k,n)=>{const b=document.getElementById('pk_pp'+k).closest('.pk'),d=document.querySelector(`[data-det="${['pa~m','pa~rl','pa~rf','pa'][n]}"]`),q=b.getBoundingClientRect(),r=d.getBoundingClientRect(),nx=document.querySelector(`[data-det="${['pa~rl','pa~rf','pa','pb'][n]}"]`).getBoundingClientRect();
     return {num:b.querySelector('.pknum').textContent.trim(),under:q.top>=r.bottom-2&&q.bottom<=nx.top+16,beside:q.left>=r.right-1&&q.bottom<=nx.top+16}}));
   const fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('#it_pa .pk,#it_pa .cmthead,#it_pa .pkbar>*')].filter(x=>x.offsetWidth).every(x=>{const a=x.getBoundingClientRect(),c=x.closest('.card').getBoundingClientRect();return a.right<=c.right+1&&a.left>=c.left-1}));
   const docOrder=()=>T(`S.insp.sections[0].items[0].picked.map(p=>p.id).join()`),o0=await docOrder();
-  ok(await p.locator('#it_pa .picked').count()===1&&await T('pkPlace()')==='bottom',name+': starts the way it was, all at the bottom');await up();await shot('0-today');
+  ok(await T('pkPlace()')==='right'&&await p.locator('#it_pa .picked').count()===4,name+': comments start right of their row');
   await mode('below');let a=await at();ok(a.every(x=>x.under),name+': below, each comment is under its own row '+JSON.stringify(a.map(x=>x.under)));ok(a.map(x=>x.num).join()==='1,2,3,4',name+': numbers count down the screen');ok(await fits(),name+': below, everything fits');await up();await shot('B-below');
-  await mode('right');a=await at();const wide=name!=='phone';ok(a.every(x=>wide?x.beside:x.under),name+': right, each comment is '+(wide?'beside':'under (too narrow)')+' its row');ok(await fits(),name+': right, everything fits');await up();await shot('A-right');
+  await mode('right');a=await at();const wide=name!=='phone';ok(a.every(x=>wide?x.beside:x.under),name+': right, each comment is '+(wide?'beside':'under (too narrow)')+' its row');ok(await fits(),name+': right, everything fits');ok(await p.evaluate(()=>{const b=document.querySelector('#it_pa .pkbar'),t=[...b.querySelectorAll('button')].filter(x=>x.offsetWidth).map(x=>{const r=x.getBoundingClientRect();return r.top+r.height/2});return Math.max(...t)-Math.min(...t)<4}),name+': the buttons under a comment stay on one line');await up();await shot('A-right');
   for(const v of ['right','below']){await mode(v);
     const pk=()=>p.locator('#it_pa .pk').count(),chip=p.locator('[data-det="pa~rl"] .chip',{hasText:'A light did not work'}),n0=await pk();
     await p.locator('[data-det="pa~rl"] .cmtbtn').click();await p.waitForTimeout(250);const w=(await chip.boundingBox()).width;await chip.click();await p.waitForTimeout(400);
@@ -53,6 +53,19 @@ await Promise.all([['phone',{width:412,height:900},true],['tablet',{width:800,he
   /* a lead-in keeps its bullets, and nothing gets lost when a row is gone */
   await T(`(async()=>{const x=S.insp.sections[0].items[0];x.picked=[{id:'pp3',text:'They were:',lead:true,mg:'rl|*'},{id:'b1',text:'one',under:'pp3',mg:'m|*'},{id:'b2',text:'two',under:'pp3'},{id:'zz',text:'gone row',mg:'nope|*'},{id:'pp0',text:'typed under outlets',mg:'m|*'}];await render()})()`);
   ok(await p.evaluate(()=>[...document.querySelectorAll('#it_pa .pk')].map(x=>x.querySelector('.pknum').textContent.replace(/[^\d.]/g,'')+x.querySelector('textarea').id).join())==='1pk_pp0,2pk_pp3,2.1pk_b1,2.2pk_b2,3pk_zz',name+': a lead-in keeps its bullets, a comment whose row is gone still shows');
+  /* minimizing */
+  await T(`(async()=>{const x=S.insp.sections[0].items[0],P=k=>({...autoPk(cm(x.comments[k])),id:'pp'+k,auto:undefined});x.picked=[P(0),P(1),P(3),P(5),P(7)];await render()})()`);await mode('right');
+  const shut=()=>p.locator('#it_pa .pk.pkf').count(),line=k=>p.locator('.pk:has(#pk_pp'+k+') .pkline'),all=p.locator('[data-a="pkfoldall"]');
+  ok(await shut()===0&&/Minimize comments/.test(await all.innerText()),name+': comments start open');
+  await p.fill('#pk_pp0','Changed words that are long enough to run past the end of one line on any screen, even the widest one we have in the office');await p.locator('.pk:has(#pk_pp0) .pkfold').click();
+  ok(await shut()===1&&/^Changed words/.test(await line(0).innerText())&&!await p.locator('#pk_pp0').isVisible(),name+': one comment minimizes to a line with its latest words');
+  await p.waitForTimeout(600);ok(await p.evaluate(()=>{const e=document.querySelector('.pk.pkf').getBoundingClientRect();return e.height>=44&&e.height<60})&&await fits(),name+': the line is one row high, big enough to tap, and fits');
+  await up();await shot('C-one-minimized');await T('rerender()');await p.waitForTimeout(200);ok(await shut()===1,name+': it stays minimized while working');
+  await line(0).click();ok(await shut()===0&&await p.locator('#pk_pp0').isVisible(),name+': tapping the line opens it');
+  await all.click();await p.waitForTimeout(300);ok(await shut()===5&&/Open comments/.test(await all.innerText()),name+': the button minimizes every comment');ok(await fits()&&await p.evaluate(()=>[...document.querySelectorAll('.foldrow>*')].every(x=>{const r=x.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&x.scrollWidth<=x.clientWidth+1})),name+': minimized, and the buttons at the top, fit');
+  await up();await shot('D-all-minimized');await p.evaluate(()=>scrollTo(0,0));await shot('E-top');
+  await line(3).click();ok(await shut()===4,name+': one opens by itself');await T(`(async()=>{S.foldFor=null;await render()})()`);ok(await shut()===5,name+': the next inspection starts minimized too');
+  await all.click();await p.waitForTimeout(300);ok(await shut()===0&&await docOrder()==='pp0,pp1,pp3,pp5,pp7',name+': and opens them all, nothing lost');
   await mode('bottom');ok(await p.locator('#it_pa .picked').count()===1&&await p.locator('#it_pa .pk').count()===5,name+': back to the bottom');
   await ctx.close()}));
 await b.close();srv.close();console.log(bad.length?'\nFAILED:\n'+bad.join('\n'):'\nAll good');process.exit(bad.length?1:0);
