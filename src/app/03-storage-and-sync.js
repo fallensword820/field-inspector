@@ -589,7 +589,7 @@ const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new M
   strip(r){const x={...r};delete x._b;delete x._s;return x},
   core(r){const x={...r};for(const k of ['_b','_s','_h','_u'])delete x[k];return x},
   into(v,r){for(const k of Object.keys(v))if(!(k in r))delete v[k];return Object.assign(v,r)},
-  GROUPS:[['date','start'],['insp','insps'],['miles','mins','milesFor'],['status','void','cxSelf'],['agree'],['agreeDoc'],['esign'],['ev'],['evx'],['access']],
+  GROUPS:[['date','start'],['insp','insps'],['miles','mins','milesFor'],['status','void','cxSelf'],['agree'],['agreeDoc'],['esign'],['ev'],['evx'],['access'],['utils']],
   /* b = the copy both started from, m = this copy, t = the other copy. later: m was saved last */
   merge(b,m,t,later){b=this.core(b||{});m=this.core(m);t=this.core(t);const out=merge3(b,m,t,later).res;
     const take=(ks,x)=>{for(const k of ks){if(x[k]===undefined)delete out[k];else out[k]=x[k]}},sub=(x,ks)=>ks.map(k=>x[k]??null);
