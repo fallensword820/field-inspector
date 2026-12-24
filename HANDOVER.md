@@ -91,9 +91,12 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04c-comment-box.js` | Height of the comment list boxes: steady while scrolling, drag bar, Bigger / Normal size (`CBOX`) |
 | `04d-pinch-size.js` | Pinch the screen to change the size of text and buttons (`PINCH`) |
 | `04e-undo-steps.js` | Undo and redo buttons in the inspection and Proofread & edit (`HIST`) and in Edit template (`THIST`) |
+| `04f-keep-place.js` | Reopens the inspection where it was after a restart (`PLACE`), keeps camera photos until Done (`SHOTS`) and a half-typed comment (`DRAFT`), Back closes an open box |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
+| `07b-booking-day.js` | The day beside an open booking on big screens, and dragging the yellow block (there and in the Schedule's pick mode) |
+| `07c-still-needed.js` | The "Still needed" list on bookings and in the Schedule's lists, and the utilities question on the Access card |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
@@ -158,6 +161,10 @@ The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and
 
 `04d-pinch-size.js` lets two fingers step through the sizes in More > This device > Size of text and buttons (`UIZ`). On or off per device (localStorage `fi_pinchsize`, on unless `0`). While it is on, `html.pinchsz` stops the browser's own pinch zoom, except where something in `PINCH.look` is showing (photos, markup, report pages). Add new picture or report screens to that list. Test: `node tests/pinch-size.mjs`.
 
+### Keeping the place in an inspection
+
+A swipe down no longer refreshes the page (`overscroll-behavior-y:none` in `00-page.html`). After any other restart `PLACE` opens the inspection again at the same section and item if it was on screen in the last 4 hours (localStorage `fi_place`, per device and per person); leaving the inspection clears it. Photos taken in the app's camera are stored as they are taken (settings `_shot-<id>`, local only) and put on the item at the next start if Done was never tapped. Test: `node tests/keep-place.mjs`.
+
 ### Comment list boxes
 
 The box around an item's comment list scrolls inside itself. Its height uses `--svh` (steady), not `--vh` (follows the browser's address bar, so the box changed size while the page scrolled). `CBOX` in `04c-comment-box.js` draws the bar under a list that does not fit: drag it or tap Bigger / Normal size. One height for all comment boxes per device (localStorage `fi_cmtbox`). Test: `node tests/comment-box.mjs`.
@@ -168,11 +175,17 @@ A drive that is not an inspection (supply store, agent meeting) is a record in t
 
 ### Picking a job's time on the Schedule
 
-Not enough time between two visits: `tightGaps` in `06-more-office-roles-google.js` finds them, and the Schedule shows them under the search box for the days on screen (`TIGHT`, `tightBanner` in `07-schedule-jobs-invoices.js`), two at a time. A dismissed one is kept per device (localStorage `fi_tightx`) by day, times, inspectors and drive time, so any change shows it again. The job screen always shows it. Test: `node tests/tight-warnings.mjs`.
+Not enough time between two visits: `tightGaps` in `06-more-office-roles-google.js` finds them, and the Schedule shows them under the search box for the days on screen (`TIGHT`, `tightBanner` in `07-schedule-jobs-invoices.js`), two at a time. Double bookings (`dayOver`, two visits of one inspector that overlap) come first in red and are never folded away. A dismissed one is kept per device (localStorage `fi_tightx`) by day, times, inspectors and drive time, so any change shows it again. The job screen always shows it. Test: `node tests/tight-warnings.mjs`.
 
-The calendar button in a job's Date box (`dateBox`) opens the Schedule in pick mode (`S.calPick`, functions `calPick…` in `07-schedule-jobs-invoices.js`). The open job stays in `S.job`, so unsaved typing is kept, and nothing is saved until its Save button. Test: `node tests/calpick.mjs`.
+The calendar button in a job's Date box (`dateBox`) opens the Schedule in pick mode (`S.calPick`, functions `calPick…` in `07-schedule-jobs-invoices.js`). The open job stays in `S.job`, so unsaved typing is kept, and nothing is saved until its Save button. Test: `node tests/calpick.mjs`. On screens 1000 px and wider the job screen also shows the booking's day on the left (`daySide`, drawn by the same `calGrid` as the Schedule); `jobMove` changes the date and time without redrawing the form. Test: `node tests/booking-day.mjs`.
+
+"Still needed" on a booking (`NEEDS` in `07c-still-needed.js`): one line per thing that can be missing, with the card and field it opens. To check something new, add a line there. Shown on upcoming bookings only (not holds, cancelled or past). More > Booking and prices picks what is checked (`OFF.need`), and one booking can skip things (`j.needSkip`). Utilities are `j.utils`. Test: `node tests/still-needed.mjs`.
 
 The fee on an unsigned agreement is the client's current invoice total (`agJobFee` in `12-reports-and-forms.js`), for signing in the app and by email. A fee typed on the agreement itself wins (`agreement.feeHand`). A signed agreement keeps its text. Test: `node tests/agreement-price.mjs`.
+
+### Automations (emails that go out on their own)
+
+`src/automations.gs` runs in the company Google account every 30 minutes; the app only sends it the jobs (`AUTO.pay`) and the settings (`OFF.auto`, defaults and email texts in `AUTO0`, `10-apps-script-features.js`). Ten emails: `confirm`, `contract`, `remind` (with the fee), `agent`, `moved`, `cancel`, `invoice`, `overdue`, `review`, `yearly`. Each is off by default, and practice mode only writes the Sent log. The fee is always the client's invoice total (`billTotal(j,'main')`); agent emails never show prices. `job_()` in the script decides what is due; what was already sent is in the Jobs sheet (columns contract / invoice / review, and `more` for the rest, explained above `note_()`). "Preview the email" runs the script's own `fill_()` and `html_()`. A job's "No automatic emails" is `j.noAuto`. When `automations.gs` changes, raise its `VERSION` and `AUVER`: the owner has to copy the script again and deploy a new version. Tests: `node tests/automations-gs.test.cjs` (stand-in for Google, movable clock) and `node tests/automations.mjs`.
 
 ### Google sign-in and data sync (basics)
 
@@ -204,6 +217,8 @@ Edit template has its own steps (`THIST`, same file). It compares the open templ
 Full-width section header photo: template section fields `hpW` (which spot prints: `hpL`, `hphoto` or `hpR`; unset = left, center, right), `hpH` (height in inches, unset = whole photo) and `hpY` (`top` / `bottom` = part kept when trimmed, unset = middle). `wideOf` / `wideHPHTML` in `05-report-design-and-template-editor.js` draw it for the screen and PDF, `fitWide` in `12-reports-and-forms.js` for Word. Test: `node tests/header-wide.mjs`.
 
 Default comments: the ★ beside each comment on the inspection screen (`starDef` in `11-comment-tools-camera-proofread.js`) sets one default per option, in the inspection and its template, with Undo. Test: `node tests/option-defaults.mjs`.
+
+Section photos count: photos in the Section photos card and in this inspection's header spots clear the "No photos" tag, the "No photo" tag on items and the photo line in the check before a report (`secOwnPh`, `lacksPhoto` in `04-inspection-screens.js`). The 6/7 count is about items with something filled in, not photos; `leftTxt` names the last one or two left. Test: `node tests/section-photos.mjs`.
 
 App colors (More > This device) default to Outdoor (`uiMode` in `01-helpers.js`). The setting is per device and is stored only when someone taps a choice, so a device with a stored choice, Auto included, keeps it. Test: `node tests/colors.mjs`.
 

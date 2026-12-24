@@ -62,7 +62,7 @@ async function calGo(dir,big){const C=S.cal;if(!C||calBusy)return;calBusy=true;t
   if(nb&&el&&calMotion()){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}
  }finally{calBusy=false}}
 let SW=null,swipedAt=0;
-$app.addEventListener('pointerdown',e=>{if(S.view!=='sched'||e.button>0||calBusy)return;const el=e.target.closest('#calbody');if(!el)return;SW={x:e.clientX,y:e.clientY,t:Date.now(),el,st:el.querySelector('.tgstrip'),id:e.pointerId,dx:0,lock:null,v:0,vt:Date.now()}});
+$app.addEventListener('pointerdown',e=>{if(S.view!=='sched'||e.button>0||calBusy||e.target.closest('.tghost,.gchip'))return;const el=e.target.closest('#calbody');if(!el)return;SW={x:e.clientX,y:e.clientY,t:Date.now(),el,st:el.querySelector('.tgstrip'),id:e.pointerId,dx:0,lock:null,v:0,vt:Date.now()}});
 $app.addEventListener('pointermove',e=>{if(!SW||e.pointerId!==SW.id)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
   if(SW.lock===null&&Math.hypot(dx,dy)>10)SW.lock=Math.abs(dx)>Math.abs(dy)*1.2?'x':'y';
   if(SW.lock!=='x')return;const now=Date.now();if(now>SW.vt){SW.v=SW.v*.4+((dx-SW.dx)/(now-SW.vt))*.6;SW.vt=now}SW.dx=dx;
@@ -107,7 +107,7 @@ async function leaveOK(){if(!isDirty())return true;const g=GUARD[S.view];documen
   if(c==='discard'){if(g.undo)g.undo(g.obj&&g.obj());delete LSNAP[S.view];return true}
   return false}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="back"]');if(!b||!isDirty())return;e.preventDefault();e.stopImmediatePropagation();if(await leaveOK())back()},true);
-if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if(S.stack.length)back(true);return}if(!S.stack.length)return;
+if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if(S.stack.length)back(true);return}if(PLACE.backBox())return;if(!S.stack.length)return;
   if(isDirty()){try{history.pushState({d:S.stack.length},'')}catch(e){}leaveOK().then(ok=>{if(ok)back()});return}
   back(true)});
 /* Closing the tab or browser: the browser shows its own "Leave site?" warning when something is not saved yet */
@@ -162,7 +162,13 @@ async function delPinCheck(){if(!REP.delPin){if(!(await ask('Deleting needs a de
 function stats(insp){let total=0,done=0,c={S:0,M:0,D:0,NI:0,NP:0};
   for(const s of insp.sections)for(const i of s.items){total++;if(isDone(i))done++;const k=kindOf(i);if(k)c[k]++}
   return {total,done,c,pct:total?Math.round(done/total*100):0}}
-function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+=(i.photos||[]).length;if(isDone(i))done++;const k=kindOf(i);if(k==='D')d++;if(k==='M')m++}return {done,d,m,photos,total:s.items.length}}
+/* This inspection's photos kept on the section itself: the Section photos card and the header spots (Jacob 2026-12-24: he adds photos per section, not per item) */
+const secOwnPh=s=>{const O=ownHP(s);return new Set([...(s.photos||[]),O.l,O.c,O.r].filter(Boolean)).size};
+/* A Defect or Maintenance item with no photo of its own, in a section with no section photos either */
+const lacksPhoto=(s,it)=>['D','M'].includes(kindOf(it))&&!(it.photos||[]).length&&!secOwnPh(s);
+/* Names the last one or two items with nothing filled in, so 6/7 says which one is left */
+const leftTxt=ss=>ss.done&&ss.left.length&&ss.left.length<3?`<span class="muted secleft">Nothing filled in: ${ss.left.map(esc).join(', ')}</span>`:'';
+function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(const i of s.items){photos+=(i.photos||[]).length;if(isDone(i))done++;else left.push(i.name);const k=kindOf(i);if(k==='D')d++;if(k==='M')m++}return {done,d,m,photos,left,total:s.items.length}}
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
@@ -321,7 +327,7 @@ async function vInspection(){
   const secs=S.secEdit?i.sections.map((s,ix)=>`<div class="li" style="cursor:default"><div class="grow t">${esc(s.name)}</div>
      <button class="mini" data-a="secup" data-ix="${ix}" aria-label="Move ${esc(s.name)} up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" style="color:var(--bad)">&times;</button></div>`).join(''):
    i.sections.map((s,ix)=>{const ss=secStats(s);return `<div class="secrow"><button class="li secli" data-a="sec" data-ix="${ix}" style="--sc:${edCol(ix)}"><span class="secnum">${ix+1}</span>
-   <div class="grow"><div class="t">${esc(s.name)}</div><div class="prog" style="margin-top:6px"><i style="width:${ss.total?ss.done/ss.total*100:0}%"></i></div></div>
+   <div class="grow"><div class="t">${esc(s.name)}</div><div class="prog" style="margin-top:6px"><i style="width:${ss.total?ss.done/ss.total*100:0}%"></i></div>${leftTxt(ss)}</div>
    <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.photos?'':'<span class="pill warn" title="No photos in this section">No photos</span>'}${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button><div class="secact"><button class="mini" data-a="seccopy" data-ix="${ix}" aria-label="Add another ${esc(baseName(s))}" title="Add another ${esc(baseName(s))}">&#10697; Copy</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" title="Delete ${esc(s.name)}" style="color:var(--bad)">&#128465; Delete</button></div></div>`}).join('');
   const vers=(await DB.all('inspections')).filter(x=>x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf))));
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
@@ -555,7 +561,7 @@ const WAKE={lock:null,on:()=>localGet('wake')!=='0',
 document.addEventListener('visibilitychange',()=>WAKE.sync());
 /* 5. Pre-finish check before making a report */
 function finishIssues(i){const out=[];let un=0,np=0;const where=[];
-  i.sections.forEach((s,si)=>s.items.forEach(it=>{const k=kindOf(it);if(!isDone(it)){un++}else if((k==='D'||k==='M')&&!(it.photos||[]).length){np++;if(where.length<6)where.push(`${s.name}: ${it.name}`)}}));
+  i.sections.forEach((s,si)=>s.items.forEach(it=>{if(!isDone(it)){un++}else if(lacksPhoto(s,it)){np++;if(where.length<6)where.push(`${s.name}: ${it.name}`)}}));
   if(un)out.push(`${un} item${un===1?' has':'s have'} nothing filled in yet`);
   if(np)out.push(`${np} Defect or Maintenance item${np===1?' has':'s have'} no photo (${where.join(', ')}${np>where.length?'…':''})`);
   const need=[['address','property address'],['client','client name'],['date','inspection date'],['inspector','inspector']].filter(([k])=>!String(i.info[k]||'').trim()).map(x=>x[1]);
@@ -781,7 +787,7 @@ const locBtn=it=>{const o=locOpen(it),v=(it.loc||[]).join(', ');return `<button 
 const locNote=it=>(it.loc||[]).length&&!locOpen(it)?esc(it.loc.join(', ')):'';
 function locPaint(it){const n=document.getElementById('lcn_'+it.id);if(n)n.innerHTML=locNote(it);const el=document.getElementById('lc_'+it.id),b=document.getElementById('lcb_'+it.id);if(el){el.innerHTML=locChips(it);el.hidden=!locOpen(it)}if(b)b.outerHTML=locBtn(it)}
 async function vSection(){
-  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
+  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);S.plT=T0;if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
   const inote=((T0&&(T0.sections||[]).find(x=>x.name===baseName(s)||x.name===s.name))||{}).inote||'';
   foldStart(i,s,T0);
@@ -790,7 +796,7 @@ async function vSection(){
     const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph${hpIn.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button>${hpIn.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back under the item">&#10003; In header</button>`:hpBtns(pid,hpO)}<span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button><button class="mv" data-a="mvphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Move photo to another item">Move</button></div>`)}
     const cg=cgOn(it),cgBlocks=cg?cgParts(it):null;
     parts.push(`<div class="card item r-${kindOf(it)}${itShut(it)?' fold':''}" id="it_${it.id}" style="--ic:${itCol(S.sec,s.items.indexOf(it))}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
-     <div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="ifold" data-item="${it.id}" aria-expanded="${!itShut(it)}" title="Tap to minimize or open">${esc(it.name)}</button>${(kindOf(it)==='D'||kindOf(it)==='M')&&!(it.photos||[]).length?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}<span class="lcn" id="lcn_${it.id}">${locNote(it)}</span></h3><span class="itbtns">${locBtn(it)}${xtBtn(it)}<button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></span></div><div class="isum" data-a="ifold" data-item="${it.id}">${itSum(it)}</div>
+     <div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="ifold" data-item="${it.id}" aria-expanded="${!itShut(it)}" title="Tap to minimize or open">${esc(it.name)}</button>${lacksPhoto(s,it)?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}<span class="lcn" id="lcn_${it.id}">${locNote(it)}</span></h3><span class="itbtns">${locBtn(it)}${xtBtn(it)}<button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></span></div><div class="isum" data-a="ifold" data-item="${it.id}">${itSum(it)}</div>
      <div class="qchips" id="lc_${it.id}"${locOpen(it)?'':' hidden'}>${locChips(it)}</div>
      ${xtOpen(it)?`<div class="xtbox">
      <button class="btn small" style="align-self:flex-start" data-a="addcmt" data-item="${it.id}">+ Add comment</button>
@@ -818,7 +824,7 @@ async function vSection(){
   }
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',hoOut(i)?'':`<button class="iconbtn" data-a="secmenu" aria-label="Section options and More">&#8942;</button>`)+
-  `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${esc(x.name)}<span class="muted" style="display:block">${q.done}/${q.total} done${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span></span></button>`}).join('')}</aside>
+  `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${esc(x.name)}<span class="muted" style="display:block">${q.done}/${q.total} done${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span>${leftTxt(q)}</span></button>`}).join('')}</aside>
   <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><div class="row foldrow"><button class="btn grow" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.length>1?`<button class="btn" data-a="ifoldall">${foldAllTxt()}</button>`:''}</div>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
   ${await secPhCard(s)}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main></div>

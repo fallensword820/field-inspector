@@ -49,5 +49,17 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   /* picking a time for a job */
   await T(`(async()=>{S.job=await DB.get('jobs','a1');S.job.date='${D[1]}';S.jobNew=false;go('job')})()`);await p.waitForTimeout(700);
   await p.evaluate(()=>document.querySelector('[data-a="o-calpick"]').click());await p.waitForTimeout(700);ok(await n()===2,name+': shows while picking a time');await tap('.tightx');ok(await n()===2&&!/b1 Main/.test((await texts())[0]),name+': dismiss works there too');
+  /* double bookings: red, first, never folded away */
+  await T(`(async()=>{S.job=null;S.jobDirty=false;S.calPick=null;localSet('tightx','{}');for(const id of ['a1','a2','b1','b2','b3','b4'])await DB.del('jobs',id);
+    const job=(id,start,dur,address,x)=>putO('jobs',{...newJob('${D[0]}'),id,insp:'demo-ins-1',start,dur,address,city:'Lebanon, IN',...x});
+    await job('c1','09:00',180,'12 Elm St');await job('c2','11:00',120,'34 Oak St');await job('c3','13:15',60,'56 Pine St');await job('c4','14:30',60,'78 Birch St');
+    await job('c5','09:00',180,'Sam only St',{insp:'demo-ins-2'});await job('c6','09:30',60,'Cancelled St',{status:'cancelled'});await job('c7','12:00',60,'No One St',{insp:''})})()`);
+  const red=()=>p.locator('#caltight .over').allInnerTexts();
+  await show();let r=await red();ok(r.length===1&&/Double-booked, Tue, Mar 2 · Alex Carter: 12 Elm St \(9:00 AM–12:00 PM\) and 34 Oak St \(11:00 AM–1:00 PM\) overlap/.test(r[0].replace(/\s+/g,' ')),name+': one red double booking, not for another inspector, a cancelled job or no inspector '+r);
+  ok(/Double/.test((await texts())[0])&&await n()===2,name+': red comes first');await shot('4-double');
+  await tap('.over .tightx');ok(!(await red()).length,name+': the red one can be dismissed');
+  await T(`(async()=>{const j=await DB.get('jobs','c2');j.dur=135;await putO('jobs',j)})()`);await show('day');ok((await red()).length===1,name+': comes back when the length changes');
+  await T(`(async()=>{for(const [id,s] of [['d1','11:15'],['d2','11:30']])await putO('jobs',{...newJob('${D[0]}'),id,insp:'demo-ins-1',insps:['demo-ins-1','demo-ins-2'],start:s,dur:60,address:id+' Two St',city:'Lebanon, IN'})})()`);await show();r=await red();ok(r.length===8&&r.some(x=>/Alex Carter & Sam Rivera/.test(x)),name+': every double booking shows, none folded away, '+r.length);
+  await T(`(async()=>{for(const id of ['d1','d2'])await DB.del('jobs',id);const j=await DB.get('jobs','c2');j.start='12:00';j.dur=60;await putO('jobs',j)})()`);await show();ok(!(await red()).length,name+': back to back is not a double booking');
   await ctx.close()}));
 await b.close();srv.close();if(bad.length){console.log('\nFAILED:\n'+bad.join('\n'));process.exit(1)}console.log('\nAll warning checks passed');

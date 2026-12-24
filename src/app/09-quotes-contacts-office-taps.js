@@ -191,7 +191,8 @@ $app.addEventListener('change',async e=>{const t=e.target;if(t.dataset.qr!==unde
   if(t.dataset.qhome!==undefined){OFF.quote={...(OFF.quote||{}),homeNudge:t.checked};saveOffSoon();toast('Saved')}
   if(t.dataset.auck!==undefined){const a=OFF.auto=OFF.auto||{},p=t.dataset.auck.split('.');
     if(p.length===1){a[p[0]]=t.checked;if(p[0]==='on'&&t.checked&&!a.key)a.key=wrKey()}else{a[p[0]]={...(a[p[0]]||{}),[p[1]]:t.checked};if(p[1]==='on'&&t.checked)a[p[0]].since=Date.now()}
-    await saveOff();await rerender();if(p[0]==='on'&&t.checked&&AUTO.ready())AUTO.all().catch(()=>{});return}
+    await saveOff();await rerender();if(p[0]==='on'&&t.checked&&AUTO.ready())AUTO.all(true).catch(()=>{});return}
+  if(t.dataset.jnoauto!==undefined){if(S.job){S.job.noAuto=t.checked;S.jobDirty=true}return}
   if(t.dataset.jnorev!==undefined){if(S.job){S.job.noReview=t.checked;S.jobDirty=true}return}
   if(t.dataset.signpage!==undefined){OFF.signPage=t.checked;await saveOff();await rerender();return}
   if(t.dataset.wron!==undefined){OFF.webReq={...(OFF.webReq||{}),on:t.checked};if(t.checked&&!OFF.webReq.key)OFF.webReq.key=wrKey();await saveOff();await rerender();if(t.checked)WREQ.poll(true).then(ch=>{if(ch)rerender()});return}
@@ -365,7 +366,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);
   j.calDirty=true;j.updatedAt=Date.now();if(!pk)await giveInvNo(j);
   await putO('jobs',j);if(j.insp)localSet('lastinsp',j.insp);S.jobDirty=false;S.jobNew=false;
   if(j.fromQuote)try{await quoteBooked(j)}catch(e){console.warn('quote',e)}
-  {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){
+  {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!j.noAuto&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){
     if(c.practice!==false)toast('Practice mode: the agreement was not emailed');else try{const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Agreement emailed to '+j.client.email.trim())}else toast('No signal. The agreement is saved and emails by itself when signal returns.')}catch(e){toast('Agreement not sent: '+e.message)}}}
   if(j.fromReq&&!j.reqMarked){j.reqMarked=true;await putO('jobs',j);WREQ.mark(j.fromReq,'booked',j.id).catch(()=>{})}
   if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed'}
@@ -386,6 +387,7 @@ async function syncPickup(j){const no={what:''};if(!isJob(j)||j.hold)return no;c
 
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]');if(!b)return;const a=b.dataset.a,j=S.job,C=calInit();
   if(S.view==='sched'&&S.calPick&&calPickTap(a,b,e))return;
+  if(b.closest('.dayside')){daySideTap(a,b,e);return}
   switch(a){
   case 'o-sched':go('sched');break;
   case 'o-calpick':if(document.activeElement)document.activeElement.blur();await calPickStart();break;
@@ -648,6 +650,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
     if(d.j==='realtor.name'){if(j.realtorId)delete j.realtorId;DB.all('realtors').then(l=>{const el=document.getElementById('rsugg');if(el)el.innerHTML=agentList(l,t.value)})}
     if(/^client\.(phone|email)$/.test(d.j)){clearTimeout(S.retT);S.retT=setTimeout(returnCheck,1200)}
     if(isPick(j)&&['date','start'].includes(d.j))j.auto=false;
+    if(['date','start','dur'].includes(d.j))daySideDraw();else if(d.j==='address')daySideName();
     if(['date','start','dur'].includes(d.j)||d.j==='insp')clashHTML(j).then(h=>{const el=document.getElementById('jclash');if(el)el.innerHTML=h});
     priceRefresh(j);return}
   if(d.off!==undefined){let v=t.value;if(d.num!==undefined)v=v===''?'':+v;setPath(OFF,d.off,v);
