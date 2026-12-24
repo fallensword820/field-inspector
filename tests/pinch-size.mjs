@@ -14,7 +14,7 @@ const ok=(c,t)=>{console.log((c?'ok   ':'FAIL ')+t);if(!c)bad.push(t)};
 const b=await chromium.launch();
 for(const [name,vp,mobile] of [['phone',{width:412,height:860},true],['tablet',{width:1280,height:860},false]].filter(x=>!process.env.ONLY||x[0]===process.env.ONLY)){
   const ctx=await b.newContext({viewport:vp,deviceScaleFactor:SHOTS?2:1,hasTouch:true,isMobile:mobile});
-  await ctx.addInitScript(h=>localStorage.setItem('fib_pinok',h),PIN);
+  await ctx.addInitScript(h=>{localStorage.setItem('fib_pinok',h);localStorage.getItem('fib_myinsp')??localStorage.setItem('fib_myinsp','demo-ins-1')},PIN);
   await ctx.route(u=>!/^http:\/\/localhost/.test(u.href),r=>r.abort());
   await ctx.route('**/beta/',async r=>{const res=await r.fetch();let t=await res.text();t=t.replace("(async()=>{\n  await pinGate();","window.__T=s=>eval(s);(async()=>{\n  await pinGate();");r.fulfill({response:res,body:t})});
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));

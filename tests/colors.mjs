@@ -14,7 +14,7 @@ const b=await chromium.launch();
 try{for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width:1440,height:900},false]]){
   /* a device set to dark mode, where the old default (Auto) would have been dark */
   const ctx=await b.newContext({viewport:vp,colorScheme:'dark',deviceScaleFactor:SHOTS?2:1,timezoneId:'America/Indiana/Indianapolis',...(touch?{hasTouch:true,isMobile:true}:{})});
-  await ctx.addInitScript(h=>localStorage.setItem('fib_pinok',h),PIN);
+  await ctx.addInitScript(h=>{localStorage.setItem('fib_pinok',h);localStorage.getItem('fib_myinsp')??localStorage.setItem('fib_myinsp','demo-ins-1')},PIN);
   await ctx.route(u=>!/^http:\/\/localhost/.test(u.href),r=>r.abort());
   await ctx.route('**/beta/',async r=>{const res=await r.fetch();let t=await res.text();t=t.replace("(async()=>{\n  await pinGate();","window.__T=s=>eval(s);(async()=>{\n  await pinGate();");r.fulfill({response:res,body:t})});
   const p=await ctx.newPage();p.on('pageerror',e=>bad.push(name+' page error: '+e.message));

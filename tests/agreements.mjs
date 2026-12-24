@@ -14,7 +14,7 @@ const ok=(c,t)=>{console.log((c?'ok   ':'FAIL ')+t);if(!c)bad.push(t)};
 const b=await chromium.launch();
 await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,height:900},false]].map(async([name,vp,touch])=>{
   const ctx=await b.newContext({viewport:vp,deviceScaleFactor:SHOTS?2:1,timezoneId:'America/Indiana/Indianapolis',...(touch?{hasTouch:true,isMobile:true}:{})});
-  await ctx.addInitScript(h=>localStorage.setItem('fib_pinok',h),PIN);
+  await ctx.addInitScript(h=>{localStorage.setItem('fib_pinok',h);localStorage.getItem('fib_myinsp')??localStorage.setItem('fib_myinsp','demo-ins-1')},PIN);
   await ctx.route(u=>!/^http:\/\/localhost/.test(u.href),r=>r.abort());
   await ctx.route('**/beta/',async r=>{const res=await r.fetch();let t=await res.text();t=t.replace("(async()=>{\n  await pinGate();","window.__T=s=>eval(s);(async()=>{\n  await pinGate();");r.fulfill({response:res,body:t})});
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
@@ -52,9 +52,9 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   const tx=await p.evaluate(()=>window.__sent.text);ok(/Agreement 1 of 3: Home inspection agreement[\s\S]*Agreement 2 of 3: Septic inspection agreement\n\nSEPTIC Pat Example[\s\S]*Agreement 3 of 3: Mold testing agreement\n\nMOLD for Pat Example/.test(tx),name+': the emailed text has all three, each with its name');
   await p.waitForSelector('[data-a="o-signnow"]',{state:'attached'});await p.waitForTimeout(400);
   if(!await p.locator('[data-a="o-jag"]').first().isVisible())await p.locator('[data-ck="agree"] [data-ckh], [data-ckh="agree"]').first().click();
-  await p.waitForTimeout(300);ok(await p.locator('[data-a="o-jag"].on').count()===3,name+': the job shows all three turned on');await p.locator('[data-a="o-jag"]').first().scrollIntoViewIfNeeded();await p.evaluate(()=>document.querySelector('[data-ck="agree"]').scrollIntoView({block:'center'}));await shot('4-job');
+  await p.waitForTimeout(300);ok(await p.locator('[data-ck="agree"] .agone').count()===3,name+': the job shows all three turned on');await p.locator('[data-a="o-jag"]').first().scrollIntoViewIfNeeded();await p.evaluate(()=>document.querySelector('[data-ck="agree"]').scrollIntoView({block:'center'}));await shot('4-job');
   await p.evaluate(()=>document.querySelector('[data-a="o-signnow"]').click());await p.waitForSelector('#agsig');await p.waitForTimeout(300);
-  ok(await p.locator('[data-a="agpick"].on').count()===3&&(await p.textContent('#agtext')).includes('Agreement 3 of 3: Mold'),name+': the signing screen shows all three');await shot('5-sign');
+  ok(await p.locator('.agone').count()===3&&(await p.textContent('#agtext')).includes('Agreement 3 of 3: Mold'),name+': the signing screen shows all three');await shot('5-sign');
   {const c=p.locator('#agsig');await c.scrollIntoViewIfNeeded();const r=await c.boundingBox();await p.mouse.move(r.x+30,r.y+30);await p.mouse.down();await p.mouse.move(r.x+140,r.y+60,{steps:5});await p.mouse.up()}
   await p.click('[data-a="agsign"]');await p.waitForSelector('[data-a="agreset"]');
   const g=await T(`(async()=>(await DB.get('inspections','ag-test')).agreement.text)()`);ok(g.includes('SEPTIC Pat Example')&&g.includes('MOLD for Pat Example'),name+': one signature covers all three');

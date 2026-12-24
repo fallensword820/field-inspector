@@ -38,7 +38,7 @@ class Drive{constructor(){this.f=new Map();this.n=0;this.read=[];this.wrote=[];t
 const drive=new Drive();
 async function open(b,vp,touch,label){const ctx=await b.newContext({viewport:vp,deviceScaleFactor:SHOTS?2:1,timezoneId:'America/Indiana/Indianapolis',...(touch?{hasTouch:true,isMobile:true}:{})});
   /* an old full Google connection on the test version, and Google's sign-in script faked */
-  await ctx.addInitScript(h=>{localStorage.setItem('fib_pinok',h);if(!localStorage.getItem('fib_seen')){localStorage.setItem('fib_seen','1');localStorage.setItem('fib_ogon','1');localStorage.setItem('fib_otok',JSON.stringify({t:'old',exp:Date.now()+864e5}))}
+  await ctx.addInitScript(h=>{localStorage.setItem('fib_pinok',h);localStorage.getItem('fib_myinsp')??localStorage.setItem('fib_myinsp','demo-ins-1');if(!localStorage.getItem('fib_seen')){localStorage.setItem('fib_seen','1');localStorage.setItem('fib_ogon','1');localStorage.setItem('fib_otok',JSON.stringify({t:'old',exp:Date.now()+864e5}))}
     window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>setTimeout(()=>o.callback({access_token:'tok',expires_in:3600}),10)}),revoke(){},hasGrantedAllScopes:()=>true}}}},PIN);
   await ctx.route(u=>!/^http:\/\/localhost/.test(u.href),r=>{const h=new URL(r.request().url()).hostname;if(h!=='www.googleapis.com')return r.abort();return drive.handle(r)});
   await ctx.route('**/beta/',async r=>{const res=await r.fetch();let t=await res.text();t=t.replace("(async()=>{\n  await pinGate();","window.__T=s=>eval(s);(async()=>{\n  await pinGate();");r.fulfill({response:res,body:t})});

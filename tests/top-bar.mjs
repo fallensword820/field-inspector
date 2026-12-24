@@ -20,7 +20,7 @@ const sizes=[['phone',{width:412,height:860},100],['small phone, large text',{wi
 let count=0;
 await Promise.all(sizes.map(async([name,vp,zoom])=>{const touch=vp.width<500,ph=touch;
   const ctx=await b.newContext({viewport:vp,deviceScaleFactor:SHOTS?2:1,timezoneId:'America/Indiana/Indianapolis',...(touch?{hasTouch:true,isMobile:true}:{})});
-  await ctx.addInitScript(([h,z])=>{localStorage.setItem('fib_pinok',h);localStorage.setItem('fib_uizoom',z)},[PIN,String(zoom)]);
+  await ctx.addInitScript(([h,z])=>{localStorage.setItem('fib_pinok',h);localStorage.getItem('fib_myinsp')??localStorage.setItem('fib_myinsp','demo-ins-1');localStorage.setItem('fib_uizoom',z)},[PIN,String(zoom)]);
   await ctx.route(u=>!/^http:\/\/localhost/.test(u.href),r=>r.abort());
   await ctx.route('**/beta/',async r=>{const res=await r.fetch();let t=await res.text();t=t.replace("(async()=>{\n  await pinGate();","window.__T=s=>eval(s);(async()=>{\n  await pinGate();");r.fulfill({response:res,body:t})});
   const p=await ctx.newPage();p.setDefaultTimeout(8000);let view='start';p.on('pageerror',e=>bad.push(`${name} ${view} page error: ${e.message}`));

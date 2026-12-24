@@ -13,10 +13,10 @@ const MG=[
  {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
  {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, log out',x:['m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.keys']},
- {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.errlog','m.fresh']}];
+ {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, night-before sync reminder, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.srem','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
-  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip'};
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data'};
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
@@ -57,6 +57,7 @@ async function menuRaw(){return `
   <!--§setup-->${setupCard()}
   <!--§tsize-->
   <!--§devices--><button class="btn block" data-a="devices">&#128241; Devices and sync check</button>
+  <!--§srem-->${sremCard()}
   <!--§errlog--><button class="btn block" data-a="errlog">&#129520; Error log (${ERRLOG.get().length})</button>
   <!--§keys--><button class="btn block kbonly" data-a="keys">&#9000;&#65039; Keyboard shortcuts</button>
   <!--§wake--><div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
@@ -415,7 +416,7 @@ async function pinChange(id,rm){let x=VAULT.rec(id);if(!x)return false;
   await saveOff();toast(first?'PIN saved. From now on the app asks for a PIN on every device. Give yourself a PIN too.':'PIN saved');await rerender();return true}
 function pinCard(){const L=people2(),ed=canSetPins(),me=mePerson(),on=pinMode();
   return `<div class="card" id="pincard"><b>PIN login</b>
-   <div class="muted">${on?`Every phone and computer asks for a PIN when the app opens. The PIN decides who the device is. This device is logged in as <b>${esc(me?me.name||'(no name)':'nobody')}</b>.`:'Give each person a PIN. Once anyone has one, every phone and computer asks for a PIN when the app opens, and the PIN decides who the device is.'}</div>
+   <div class="muted">${on?`Every phone and computer asks for a PIN when the app opens. The PIN decides who the device is, so "This is me" is set by itself. This device is logged in as <b>${esc(me?me.name||'(no name)':'nobody')}</b>.`:'Give each person a PIN. Once anyone has one, every phone and computer asks for a PIN when the app opens, and the PIN decides who the device is ("This is me" is set by itself).'}</div>
    ${L.length?`<div class="list" style="margin-top:6px">${L.map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow" style="flex:1 1 230px"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))} · ${x.pinH?(VAULT.key?(VAULT.plain[x.id]?`PIN <b class="pinshow" style="font-size:1.15em;letter-spacing:2px;color:var(--ink)">${esc(VAULT.plain[x.id])}</b>`:'&#128274; PIN hidden (set before PINs could be shown; change it to see it)'):'&#128274; has a PIN'):'no PIN yet'}</span></span>
      ${ed?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}">${x.pinH?'Change PIN':'Set PIN'}</button>${x.pinH?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}" data-rm>Remove</button>${me&&x.id!==me.id?`<button class="btn small" data-a="o-flog" data-id="${esc(x.id)}" aria-label="Log out ${esc(x.name||'this person')}">Log out</button>`:''}`:''}`:''}</div>`).join('')}</div>`:'<div class="empty">Add people under Inspectors and Office staff first.</div>'}
    <div class="muted">${ed?'Use 4 to 12 digits; 6 is safer. Each person needs a different PIN. Changing a person\'s PIN logs them out on every device. Log out sends a person back to the PIN screen everywhere, with the same PIN.':'Only the owner or a manager can set or change PINs.'}</div>
@@ -641,7 +642,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
         else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad('o/'+key,'damaged or cut off')}
           if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');
           const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;
-          rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings')loadOff(rec)})}}
+          rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings'){loadOff(rec);WHOME.look(true)}})}}
     await pool(jobs);
     await this.bsync(R,T,Object.keys(this.NB),4);
     /* 3. tidy up: older single-record files that are now in bundles (a few hundred per sync) */
@@ -682,7 +683,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
         if(ch){for(const [k,v] of Object.entries(((await DB.get('settings','_otomb'))||{}).map||{}))if(!(T[k]>=v))T[k]=v;await DB.put('settings',ot,true)}localSet('otombu',String(tf.u))}
       await FRESH.check(T);
       const of=R.get('o/settings/office');if(of){const cur=await DB.get('settings','office');if(!cur||(cur._u||0)<of.u){const rec=await this.down(of.fid,of.h);
-        if(recOK('settings',rec,'office')){rec._u=of.u;await DB.put('settings',rec,true);loadOff(rec);this.changed=true}}}
+        if(recOK('settings',rec,'office')){rec._u=of.u;await DB.put('settings',rec,true);loadOff(rec);WHOME.look(true);this.changed=true}}}
       await this.bsync(R,T,['jobs'],2);await CAL.flush();await CAL.pull();
       localSet('oqlast',String(Date.now()));return true}
     finally{this.qmode=false}},
@@ -695,13 +696,13 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     if(!NET.ok('office')){this.wifi=true;this.show();return}
     if(SGUARD.paused()){this.err=SGUARD.msg;this.show();return}
     if(!SGUARD.ok('office'))return;
-    this.busy=true;this.changed=false;this.badNew=0;this.part=false;this.qdone=false;this.show();let qok=false;
+    this.busy=true;this.changed=false;this.badNew=0;this.part=false;this.qdone=false;this.show();let qok=false;const t0=Date.now();
     try{try{qok=await this.quick()}finally{this.qdone=true}
       if(qok){await FLOG.check();this.err='';this.show();if(this.changed)this.redraw()}
-      await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();DEV.beat();await CAL.pull();if(pushed)await this.pass();try{if(await invDupFix())await this.pass()}catch(e){console.warn('inv no',e)}localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
+      await this.pass();await flushEvDeletes();await CAL.inspectors();const pushed=await CAL.flush();localSet('opass',String(t0));DEV.beat(SREM.beat());await CAL.pull();if(pushed)await this.pass();try{if(await invDupFix())await this.pass()}catch(e){console.warn('inv no',e)}localSet('olast',String(Date.now()));this.err='';SGUARD.good('office')}
     catch(e){this.err=isFull(e)?FULLMSG:e.message||String(e);this.part=qok;if(!e.auth&&!e.guard)SGUARD.fail('office');if(/ 404/.test(this.err))await idxStale('_oidx');console.warn('office sync',e)}
     finally{this.busy=false;this.show()}
-    FLOG.check();
+    FLOG.check();if(!this.err)SREM.tick();
     if(this.badNew)toast(`${this.badNew} office item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`);
     try{if(await ESIGN.poll())this.changed=true}catch(e){}
     if(this.changed)this.redraw();

@@ -37,7 +37,8 @@ async function betaSeed(force){
     M.gear['demo-eq-1']={type:'Air sampling pump',serial:'ZB-20417',cal:dDay(-345),due:dDay(20),exp:'',c:n,at:n};M.gear['demo-eq-2']={type:'Moisture meter',serial:'MM-118',cal:dDay(-90),due:dDay(275),exp:'',c:n+1,at:n};
     M.log['demo-c1']={s:'cass',k:'count',n:24,exp:dDay(200),c:n,date:dDay(-9),who:'Alex Carter',at:n};M.log['demo-c2']={s:'swab',k:'count',n:8,exp:dDay(150),c:n+1,date:dDay(-9),who:'Alex Carter',at:n};
     await DB.put('settings',{...REP,id:'report'},true)}
-  if(!localGet('myinsp'))localSet('myinsp','demo-ins-1');
+  /* two other devices, for the night-before sync reminder: a Surface that hasn't synced for two days and an office PC */
+  if(force||!DEV.cache().length)localSet('devcache',JSON.stringify([{fid:'demo-d2',id:'demo-dev-pc',n:'Home PC',w:'Alex Carter',i:'demo-ins-1',s:String(Date.now()-3*36e5),v:'1.900',q:'0'},{fid:'demo-d1',id:'demo-dev-surface',n:"Alex's Surface",w:'Alex Carter',i:'demo-ins-1',t:'1',s:String(new Date(dDay(-2)+'T16:10:00').getTime()),v:'1.900',q:'0'}]));
   const C=DEMO.clients.map(([name,phone,email],k)=>({id:'demo-cl-'+(k+1),name,phone,email,createdAt:Date.now()}));
   const R=DEMO.realtors.map(([name,company,phone,email],k)=>({id:'demo-ag-'+(k+1),name,company,phone,email,createdAt:Date.now()}));
   for(const x of C)await put('clients',x);for(const x of R)await put('realtors',x);
@@ -100,6 +101,8 @@ async function betaSeed(force){
         foundation:DEMO.homes[[0,1,2,3,4,9][n]][4],utilities:'All on',present:'Buyer'},
       library:JSON.parse(JSON.stringify(t.sections)),sections,notes:'Fake inspection for testing.',createdAt:Date.now(),updatedAt:Date.now()-n*864e5,demo:1},true)}
 }
+/* forget who this device is, so the "Who uses this device?" screen shows as on a new one */
+document.addEventListener('click',e=>{if(!e.target.closest('[data-demonew]'))return;e.stopPropagation();for(const k of ['myinsp','mestaff','pinwho','pinok2'])localSet(k,'');location.reload()},true);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-demoreset]');if(!b)return;e.stopPropagation();
   if(!(await ask('Put all the fake test data back as new? Fake inspections, clients, agents and jobs you changed go back to how they started. Anything you made yourself is left alone.','Reset test data',false)))return;
   localSet('freshdone','');localSet('freshdonec','');await betaSeed(true);toast('Test data reset');S.view='home';S.stack=[];render()},true);

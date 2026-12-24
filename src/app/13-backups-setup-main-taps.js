@@ -107,7 +107,7 @@ const SETUP=()=>{const c=autoCfg(),ppl=(()=>{try{return people2().filter(p=>p.na
   {g:'Company',id:'insp',t:'Add the inspectors',d:'Each gets a color and their own Google Calendar.',auto:()=>(OFF.inspectors||[]).some(x=>(x.name||'').trim()),go:['o-offset','st-insp']},
   {g:'Company',id:'staff',t:'Add office staff',d:'Whoever answers the phones and books jobs.',auto:()=>(OFF.staff||[]).some(x=>(x.name||'').trim()),opt:1,go:['o-offset','st-staff']},
   {g:'Company',id:'pin',t:'A PIN for each person',d:'Each person logs in with their own PIN.',auto:()=>ppl.length>0&&ppl.every(p=>p.pinH),opt:1,go:['o-offset','pincard'],note:()=>{const n=ppl.filter(p=>!p.pinH).length;return ppl.length&&n?`${n} of ${ppl.length} ${ppl.length===1?'person has':'people have'} no PIN yet`:''}},
-  {g:'Company',id:'delpin',t:'Delete PIN',d:'Asked before an inspection can be deleted.',auto:()=>!!REP.delPin,go:['repset','st-delpin']},
+  {g:'Company',id:'delpin',t:'Delete PIN',d:'Asked before an inspection, a booked job or a template can be deleted.',auto:()=>!!REP.delPin,go:['repset','st-delpin']},
   {g:'Company',id:'maps',t:'Google Maps key',d:'Fills in driving miles and the travel fee by itself.',auto:()=>!!(OFF.mapsKey||'').trim(),opt:1,go:['o-offset','st-maps']},
   {g:'Scripts',id:'sign',t:'Set up email signing',d:'Clients sign the agreement from an email link.',auto:()=>ESIGN.on(),opt:1,go:['o-offset','st-sign']},
   {g:'Scripts',id:'auto',t:'Set up and enable automations',d:'Reminders with the fee, invoices, review requests and more go out on their own.',auto:()=>AUTO.ready(),opt:1,go:['o-offset','aucard'],note:()=>c.on&&!AUTO.ready()?'Turned on, but the script is not set up yet':''},
@@ -524,8 +524,8 @@ $app.addEventListener('click',async e=>{
   case 'secedit':S.secEdit=!S.secEdit;render();break;
   case 'secup':{const x=S.insp.sections,k=+b.dataset.ix;if(k>0){[x[k-1],x[k]]=[x[k],x[k-1]];await saveInsp();await rerender()}break}
   case 'seccopy':{const k=+b.dataset.ix,s=S.insp.sections[k];if(!s)break;const ix=addCopy(baseName(s),s.unit);await saveInsp();await rerender();toast(`Added ${S.insp.sections[ix].name}`);break}
-  case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`))||!(await delPinCheck()))break;
-    for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();toast(`${s.name} deleted`);break}
+  case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`)))break;
+    for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();break}/* no toast: it would cover the Undo button */
   case 'dupitem':{const s=S.insp.sections[S.sec];const it=s.items.find(x=>x.id===b.dataset.item);const base=itemBase(it);
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){same[0].name=base+' 1';same[0].base=base}
@@ -554,7 +554,7 @@ $app.addEventListener('click',async e=>{
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save name</button></div></form>`;
     document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-more]').onclick=()=>{o.remove();openMore()};
     o.querySelector('[data-dup]').onclick=async()=>{o.remove();const ix=addCopy(baseName(s),s.unit);await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`)};
-    o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove'))||!(await delPinCheck()))return;
+    o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove')))return;UNDO.before('secdel');
       for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;renameSec(s,n);await saveInsp();render()};break}
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
@@ -731,8 +731,9 @@ $app.addEventListener('click',async e=>{
   case 'agxdel':{const id=b.dataset.id,a=(REP.agreements||[]).find(x=>x.id===id);if(!a)break;const only=OFF.services.filter(x=>agIdsForSvc(x.id).join()===id).map(x=>x.name||'(no name)');
     if(!(await ask(`Delete "${a.name||'this agreement'}"?${only.length?` ${only.join(', ')} will use "${AGS()[0].name}" instead.`:''} Agreements clients already signed keep their wording.`,'Delete')))break;
     REP.agreements=REP.agreements.filter(x=>x.id!==id);REP.agStd=(REP.agStd||[]).filter(sid=>REP.agreements.some(x=>(x.svcs||[]).includes(sid)));saveRepSoon();await rerender();break}
-  case 'agpick':{const cur=[...(S.agIds||['std'])],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);
-    S.insp.agreement={...(S.insp.agreement||{}),aids:AGS().map(a=>a.id).filter(x=>cur.includes(x))};const fe=document.getElementById('ag_fee');if(fe)Object.assign(S.insp.agreement,await agFeeSave(S.insp,fe.value.trim()));await saveInsp();render();break}
+  case 'agpick':{const g=S.insp.agreement||{},jb=await agJobOfInsp(S.insp),auto=jb?agIdsForJob(jb):await agIdsForInsp({...S.insp,agreement:{}}),fe=document.getElementById('ag_fee'),fee=fe&&fe.value.trim(),nm=(document.getElementById('ag_name')||{}).value;
+    const ids=await agPickDlg(S.agIds||['std'],auto);if(!ids)break;const n={...g,aids:ids,aidsAt:Date.now()};if(agSame(ids,auto)){delete n.aids;delete n.aidsAt}if(nm)n.name=nm;
+    S.insp.agreement=n;if(fe)Object.assign(S.insp.agreement,await agFeeSave(S.insp,fee));await saveInsp();render();break}
   case 'agfeejob':{const g={...(S.insp.agreement||{})};delete g.fee;delete g.feeHand;S.insp.agreement=g;await saveInsp();await rerender();break}
   case 'agclear':{const cv=document.getElementById('agsig');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false;break}
   case 'agsign':{const cv=document.getElementById('agsig'),name=document.getElementById('ag_name').value.trim(),fee=document.getElementById('ag_fee').value.trim();
@@ -898,7 +899,7 @@ $app.addEventListener('click',async e=>{
   case 'rbset':localSet(b.dataset.k,b.dataset.v);applyTheme();for(const x of b.parentElement.children){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}break;
   case 'edcol':localSet('edcol',b.dataset.v);render();break;
   case 'tpldup':{const c=JSON.parse(JSON.stringify(S.tpl));c.id=uid();c.name=S.tpl.name+' (copy)';await DB.put('templates',c);S.tpl=c;render();toast('Copy created');break}
-  case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected. You can bring it back for 30 days from More, Recently deleted.`)){await DB.del('templates',S.tpl.id);back()}break}
+  case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected. You can bring it back for 30 days from More, Recently deleted.`)&&await delPinCheck('This template will be deleted.')){await DB.del('templates',S.tpl.id);back()}break}
   }
 });
 $app.addEventListener('mousedown',e=>{if(e.target.closest('[data-rte]'))e.preventDefault()});

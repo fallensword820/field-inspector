@@ -711,7 +711,8 @@ async function docxText(file){const buf=new Uint8Array(await file.arrayBuffer())
 const AG_HEAD='Client: {client}\nProperty: {address}\nInspection date: {date}\nInspection fee: {fee}\nInspector: {inspector}, {company}\n\n';
 /* More than one: a line above each says which one starts there, because they are signed as one document */
 const agText=ids=>{const L=ids.map(agById).filter(Boolean);return L.map((a,k)=>(L.length>1?`Agreement ${k+1} of ${L.length}${(a.name||'').trim()?': '+a.name.trim():''}\n\n`:'')+(a.text||'')).join('\n\n')};
-async function agIdsForInsp(i){const a=((i.agreement||{}).aids||[]).filter(agById);if(a.length)return a;const j=i.jobId?await DB.get('jobs',i.jobId):null;if(j)return agIdsForJob(j);
+/* Picked by hand on the inspection and on the job: the later pick wins */
+async function agIdsForInsp(i){const g=i.agreement||{},a=(g.aids||[]).filter(agById),j=i.jobId?await DB.get('jobs',i.jobId):null;if(a.length&&!(j&&(j.agreeAt||0)>(g.aidsAt||0)))return a;if(j)return agIdsForJob(j);
   /* no job: go by the services that use this inspection's template (More > Booking and prices), when they all have the same agreements */
   const t=(await DB.all('templates')).find(x=>x.name===i.templateName),L=t?OFF.services.filter(x=>x.tpl===t.id).map(x=>agIdsForSvc(x.id)):[];
   return L.length&&L.every(x=>x.join()===L[0].join())?L[0]:['std']}
@@ -722,7 +723,21 @@ const agFeeFor=(g,jf)=>jf&&!g.feeHand?jf:g.fee!=null?g.fee:(jf||REP.fee||'');
 const agJobOfInsp=async i=>i.jobId?await DB.get('jobs',i.jobId):null;
 /* What to save for the fee box: only a price that differs from the job's counts as typed by hand */
 const agFeeSave=async(i,fee)=>{const jf=agJobFee(await agJobOfInsp(i));return {fee,feeHand:!!jf&&fee!==jf}};
-const agChips=(ids,act)=>(REP.agreements||[]).length?`<div class="qchips">${AGS().map(a=>`<button type="button" class="qchip${ids.includes(a.id)?' on':''}" data-a="${act}" data-id="${a.id}">${esc(a.name||'(no name)')}</button>`).join('')}</div>`:'';
+/* The agreements in use, with a + to switch them (Jacob 2026-12-24): on the booking's Agreement card and on the signing screen */
+const agUsed=(ids,act)=>`<div class="agused">${ids.map(agById).filter(Boolean).map(a=>`<span class="agone">&#128196; ${esc(a.name||'(no name)')}</span>`).join('')}<button type="button" class="qchip add" data-a="${act}">+ Switch agreement</button></div>`;
+/* Pick from all agreements. cur: ids in use; auto: what the services call for. Gives the new ids, or null if closed. */
+const agPickDlg=(cur,auto)=>new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Switch agreement"><b>Which agreement?</b><div class="muted">Tick the one to use. Tick more than one and the client signs them together.</div>
+   <div class="agpl">${AGS().map(a=>`<label class="agpk"><input type="checkbox" value="${esc(a.id)}"${cur.includes(a.id)?' checked':''}><span class="grow"><b>${esc(a.name||'(no name)')}</b>${auto.includes(a.id)?'<span class="muted">Normal for this inspection</span>':''}</span></label>`).join('')}</div>
+   ${can('office')?`<button type="button" class="linkbtn" data-n style="align-self:flex-start">${AGS().length===1?'You have one agreement so far. Add another':'Add or edit agreements'}</button>`:''}
+   <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Use this</button></div></form>`;
+  document.body.appendChild(o);const end=v=>{o.remove();res(v)},q=x=>o.querySelector(x),boxes=[...o.querySelectorAll('.agpk input')],on=()=>boxes.filter(x=>x.checked).map(x=>x.value);
+  const lbl=()=>{const n=on().length,b=q('.btn.primary');b.disabled=!n;b.textContent=n>1?`Use these ${n}`:'Use this'};lbl();o.addEventListener('change',lbl);
+  q('[data-x]').onclick=()=>end(null);if(q('[data-n]'))q('[data-n]').onclick=()=>{end(null);go('agrset')};
+  q('form').onsubmit=e=>{e.preventDefault();if(on().length)end(on())}});
+const agSame=(a,b)=>[...a].sort().join()===[...b].sort().join();
+/* An emailed signing link (j.esign, or another client's in j.esignX) that still has other agreements than the job uses now */
+const agOld=(j,e)=>!!(e&&e.ids&&!e.agree&&!agSame(e.ids,agIdsForJob(j)));
 const agreeFill=(txt,i,fee)=>String(txt||'').replace(/\{(client|address|date|fee|company|inspector)\}/g,(m,k)=>({client:i.info.client||'the Client',address:[i.info.address,i.info.city].filter(Boolean).join(', ')||'the property',
   date:fmtDate(i.info.date)||'the inspection date',fee:fee||REP.fee||'as agreed',company:REP.company||REP.inspectorName||'the Inspector',inspector:i.info.inspector||REP.inspectorName||'the Inspector'})[k]);
 /* The signed agreement laid out like the PDF the signing script makes: header, agreement, signature, signature record */
@@ -762,7 +777,7 @@ async function vAgree(){const i=S.insp,g=i.agreement||{};
     <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="agpdf">Save agreement as PDF</button>'}<button class="btn grow danger" data-a="agreset">Remove signature</button></div></main>`;
   const jf=agJobFee(await agJobOfInsp(i)),fee=agFeeFor(g,jf),aids=await agIdsForInsp(i);S.agIds=aids;
   return topbar('Agreement',i.info.address||'')+`<main>
-   ${(REP.agreements||[]).length?`<div class="card"><b>Which agreement</b>${agChips(aids,'agpick')}<div class="muted">Pick more than one and the client signs them together, with one signature.</div></div>`:''}
+   <div class="card"><b>Which agreement</b>${agUsed(aids,'agpick')}${aids.length>1?'<div class="muted">The client signs them together, with one signature.</div>':''}</div>
    <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label>${jf?`<div class="muted">${fee===jf?"This is the client's invoice total on the job.":`Typed by hand. The client's invoice on the job is ${esc(jf)}. <button type="button" class="linkbtn" data-a="agfeejob">Use ${esc(jf)}</button>`}</div>`:''}</div>
    <div class="card agtext" id="agtext">${agreeFill(agText(aids),i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
    <div class="card"><label class="f">Client name (printed)<input type="text" id="ag_name" value="${esc(g.name||i.info.client||'')}" autocomplete="off"></label>

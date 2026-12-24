@@ -337,7 +337,8 @@ function colorCards(root){if(!CBAR_VIEWS.has(S.view)&&!(S.view==='insp'&&S.insp&
     if(!h)continue;c.classList.add('cbar');h.classList.add('cbarh');c.style.setProperty('--cc',edCol(i++));if(c.dataset.ck)ckSetup(c,h)}}
 /* Minimize job cards (Jacob 2026-12-20): tap a colored heading to fold the card; the heading then shows the key info (date and time, address, client...).
    Jacob 2026-12-22: a saved job always opens with every card minimized; a new booking opens with every card open.
-   Cards opened by a tap stay open while that job is on screen (CKOPEN, keyed by the job copy that was opened), then fold again next time. */
+   A tap's open/minimized choice stays while that job is on screen (CKOPEN, keyed by the job copy that was opened: 1 open, 0 minimized), then a saved job folds again next time.
+   Jacob 2026-12-24: on a new booking, a section he minimized stayed minimized only until the next tap (any button redraws the screen); now the choice is kept for new bookings too. */
 const CKOPEN=new WeakMap(),ckOpen=()=>{const j=S.job||{};let o=CKOPEN.get(j);if(!o){o={};CKOPEN.set(j,o)}return o};
 function ckSum(k,j){const c=j.client||{},a=j.realtor||{},nm=x=>(x||'').trim();
   switch(k){
@@ -349,14 +350,14 @@ function ckSum(k,j){const c=j.client||{},a=j.realtor||{},nm=x=>(x||'').trim();
   case 'pay':{const st=(j.pay||{}).status||'unpaid';return st==='paid'?'Paid':(st==='partial'?'Part paid':'Unpaid')+(jobDue(j)>0?' \u00B7 '+money(jobDue(j))+' due':'')}
   case 'agree':return j.agree&&j.agree.at?'Signed':j.esign?'Not signed \u00B7 link emailed':'Not signed'}
   return ''}
-function ckSetup(c,h,on){const k=c.dataset.ck;if(on===undefined)on=!S.jobNew&&!ckOpen()[k];c.classList.add('ck');c.classList.toggle('min',on);
+function ckSetup(c,h,on){const k=c.dataset.ck;if(on===undefined){const st=ckOpen()[k];on=st===undefined?!S.jobNew:!st}c.classList.add('ck');c.classList.toggle('min',on);
   h.setAttribute('role','button');h.tabIndex=0;h.dataset.ckh=k;h.setAttribute('aria-expanded',on?'false':'true');h.title=on?'Tap to open':'Tap to minimize';
   const t=h.tagName==='B'?h:h.firstElementChild;let sm=t.querySelector('.cbsum');if(!sm){sm=document.createElement('span');sm.className='cbsum';t.appendChild(sm)}
   let v=h.querySelector('.cbchev');if(!v){v=document.createElement('span');v.className='cbchev';v.setAttribute('aria-hidden','true');h.appendChild(v)}
   v.textContent=on?'\u25B8':'\u25BE';let x=on?(c.dataset.cks!==undefined?c.dataset.cks:ckSum(k,S.job||{})):'';
   if(on&&k==='when'){const cl=c.querySelector('#jclash');if(cl&&cl.textContent.trim())x='\u26A0 '+x}
   sm.textContent=x}
-function ckToggle(h){const c=h.closest('.card');if(!c)return;const k=c.dataset.ck,m=ckOpen(),on=!c.classList.contains('min');if(on)delete m[k];else m[k]=1;ckSetup(c,h,on)}
+function ckToggle(h){const c=h.closest('.card');if(!c)return;const k=c.dataset.ck,m=ckOpen(),on=!c.classList.contains('min');m[k]=on?0:1;ckSetup(c,h,on)}
 $app.addEventListener('click',e=>{const h=e.target.closest('[data-ckh]');if(h&&!e.target.closest('button,a,input,select,label'))ckToggle(h)});
 $app.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-ckh]')){e.preventDefault();ckToggle(e.target)}});
 const edCol=si=>edMode()==='plain'?'#8a96a3':edMode()==='one'?edOne():EDPAL[si%EDPAL.length];
@@ -631,7 +632,7 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
    <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
   <!--§biz--><div class="card" id="st-biz"><b>Your business</b>${f('company','Company name')}<div class="muted">Each inspector's name and license number are set under Inspectors, below.</div>
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
-  <!--§delpin--><div class="card" id="st-delpin"><b>Delete PIN</b><div class="muted">Deleting an inspection asks for this PIN, on every device.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
+  <!--§delpin--><div class="card" id="st-delpin"><b>Delete PIN</b><div class="muted">Deleting an inspection, a booked job on the Schedule or a whole template asks for this PIN, on every device. Deleting a section inside an inspection does not.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
    <div class="row">${REP.delPin?'<span class="muted" style="align-self:center">&#10003; PIN is set</span><button class="btn grow" data-a="delpinchg">Change PIN</button>':'<button class="btn grow primary" data-a="delpinnew">Create PIN</button>'}</div></div>
   <!--§labels--><div class="card" id="st-labels"><b>Comment labels</b><div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's look. Tap Aa to set the look. Changes save right away.</div>
    <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${lblRowsHTML()}</div></div>
@@ -741,7 +742,7 @@ async function safeCard(){await SPACE.check();const p=SPACE.pct(),bin=await BIN.
 const gapi=(path,o)=>OG.on()?OG.api('https://www.googleapis.com/'+path,o):Sync.api(path,o);
 const DEV={last:0,
   ok(){return !EMBEDDED&&navigator.onLine&&(OG.on()?!!OG.token():Sync.on()&&!!Sync.token())},
-  props(){let w='';try{w=WHO()}catch(e){}return {fiDev:'1',id:devId(),n:devLabel().slice(0,60),w:(w==='Unnamed device'?'':w).slice(0,60),s:String(Date.now()),v:String(APP_BUILD.v),q:String(Sync.waiting||0)}},
+  props(){let w='';try{w=WHO()}catch(e){}return {fiDev:'1',id:devId(),n:devLabel().slice(0,60),w:(w==='Unnamed device'?'':w).slice(0,60),s:String(Date.now()),o:localGet('opass')||'',t:/Windows/.test(navigator.userAgent)&&navigator.maxTouchPoints>0?'1':'',i:localGet('mestaff')?'':localGet('myinsp')||'',v:String(APP_BUILD.v),q:String(Sync.waiting||0)}},
   async beat(force){if(!this.ok()||(!force&&Date.now()-this.last<10*60e3))return;this.last=Date.now();const P=this.props(),fid=localGet('devfid');
     try{if(fid){const r=await gapi('drive/v3/files/'+fid,{method:'PATCH',body:JSON.stringify({appProperties:P}),headers:{'Content-Type':'application/json'}}).catch(e=>{if(/404/.test(e.message))return null;throw e});if(r)return}
       const j=await (await gapi('drive/v3/files?fields=id',{method:'POST',body:JSON.stringify({name:'dev/'+devId()+'.json',parents:['appDataFolder'],appProperties:P}),headers:{'Content-Type':'application/json'}})).json();if(j.id)localSet('devfid',j.id)}
@@ -749,7 +750,7 @@ const DEV={last:0,
   cache(){try{return JSON.parse(localGet('devcache')||'[]')}catch(e){return []}},
   async list(){if(!this.ok())return this.cache();
     const j=await (await gapi('drive/v3/files?spaces=appDataFolder&pageSize=200&fields=files(id,appProperties)&q='+encodeURIComponent("appProperties has { key='fiDev' and value='1' }"))).json();
-    const L=(j.files||[]).map(f=>({fid:f.id,...(f.appProperties||{})})).sort((a,b)=>(+b.s||0)-(+a.s||0));localSet('devcache',JSON.stringify(L));return L},
+    const L=(j.files||[]).map(f=>({fid:f.id,...(f.appProperties||{})})).sort((a,b)=>(+b.s||0)-(+a.s||0));localSet('devcache',JSON.stringify(L));localSet('devcacheT',String(Date.now()));return L},
   async rm(fid){await gapi('drive/v3/files/'+fid,{method:'DELETE'});localSet('devcache',JSON.stringify(this.cache().filter(x=>x.fid!==fid)))}};
 /* ---------- Missing-photo check (sync fix 4): photos an inspection uses that are neither here nor in Google Drive ---------- */
 const PHCHK={
