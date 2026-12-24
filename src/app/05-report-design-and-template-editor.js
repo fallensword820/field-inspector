@@ -742,7 +742,7 @@ async function safeCard(){await SPACE.check();const p=SPACE.pct(),bin=await BIN.
 const gapi=(path,o)=>OG.on()?OG.api('https://www.googleapis.com/'+path,o):Sync.api(path,o);
 const DEV={last:0,
   ok(){return !EMBEDDED&&navigator.onLine&&(OG.on()?!!OG.token():Sync.on()&&!!Sync.token())},
-  props(){let w='';try{w=WHO()}catch(e){}return {fiDev:'1',id:devId(),n:devLabel().slice(0,60),w:(w==='Unnamed device'?'':w).slice(0,60),s:String(Date.now()),v:String(APP_BUILD.v),q:String(Sync.waiting||0)}},
+  props(){let w='';try{w=WHO()}catch(e){}return {fiDev:'1',id:devId(),n:devLabel().slice(0,60),w:(w==='Unnamed device'?'':w).slice(0,60),s:String(Date.now()),o:localGet('opass')||'',t:/Windows/.test(navigator.userAgent)&&navigator.maxTouchPoints>0?'1':'',i:localGet('mestaff')?'':localGet('myinsp')||'',v:String(APP_BUILD.v),q:String(Sync.waiting||0)}},
   async beat(force){if(!this.ok()||(!force&&Date.now()-this.last<10*60e3))return;this.last=Date.now();const P=this.props(),fid=localGet('devfid');
     try{if(fid){const r=await gapi('drive/v3/files/'+fid,{method:'PATCH',body:JSON.stringify({appProperties:P}),headers:{'Content-Type':'application/json'}}).catch(e=>{if(/404/.test(e.message))return null;throw e});if(r)return}
       const j=await (await gapi('drive/v3/files?fields=id',{method:'POST',body:JSON.stringify({name:'dev/'+devId()+'.json',parents:['appDataFolder'],appProperties:P}),headers:{'Content-Type':'application/json'}})).json();if(j.id)localSet('devfid',j.id)}
@@ -750,7 +750,7 @@ const DEV={last:0,
   cache(){try{return JSON.parse(localGet('devcache')||'[]')}catch(e){return []}},
   async list(){if(!this.ok())return this.cache();
     const j=await (await gapi('drive/v3/files?spaces=appDataFolder&pageSize=200&fields=files(id,appProperties)&q='+encodeURIComponent("appProperties has { key='fiDev' and value='1' }"))).json();
-    const L=(j.files||[]).map(f=>({fid:f.id,...(f.appProperties||{})})).sort((a,b)=>(+b.s||0)-(+a.s||0));localSet('devcache',JSON.stringify(L));return L},
+    const L=(j.files||[]).map(f=>({fid:f.id,...(f.appProperties||{})})).sort((a,b)=>(+b.s||0)-(+a.s||0));localSet('devcache',JSON.stringify(L));localSet('devcacheT',String(Date.now()));return L},
   async rm(fid){await gapi('drive/v3/files/'+fid,{method:'DELETE'});localSet('devcache',JSON.stringify(this.cache().filter(x=>x.fid!==fid)))}};
 /* ---------- Missing-photo check (sync fix 4): photos an inspection uses that are neither here nor in Google Drive ---------- */
 const PHCHK={
