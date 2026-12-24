@@ -731,8 +731,9 @@ $app.addEventListener('click',async e=>{
   case 'agxdel':{const id=b.dataset.id,a=(REP.agreements||[]).find(x=>x.id===id);if(!a)break;const only=OFF.services.filter(x=>agIdsForSvc(x.id).join()===id).map(x=>x.name||'(no name)');
     if(!(await ask(`Delete "${a.name||'this agreement'}"?${only.length?` ${only.join(', ')} will use "${AGS()[0].name}" instead.`:''} Agreements clients already signed keep their wording.`,'Delete')))break;
     REP.agreements=REP.agreements.filter(x=>x.id!==id);REP.agStd=(REP.agStd||[]).filter(sid=>REP.agreements.some(x=>(x.svcs||[]).includes(sid)));saveRepSoon();await rerender();break}
-  case 'agpick':{const cur=[...(S.agIds||['std'])],id=b.dataset.id,k=cur.indexOf(id);if(k>=0){if(cur.length>1)cur.splice(k,1)}else cur.push(id);
-    S.insp.agreement={...(S.insp.agreement||{}),aids:AGS().map(a=>a.id).filter(x=>cur.includes(x))};const fe=document.getElementById('ag_fee');if(fe)Object.assign(S.insp.agreement,await agFeeSave(S.insp,fe.value.trim()));await saveInsp();render();break}
+  case 'agpick':{const g=S.insp.agreement||{},jb=await agJobOfInsp(S.insp),auto=jb?agIdsForJob(jb):await agIdsForInsp({...S.insp,agreement:{}}),fe=document.getElementById('ag_fee'),fee=fe&&fe.value.trim(),nm=(document.getElementById('ag_name')||{}).value;
+    const ids=await agPickDlg(S.agIds||['std'],auto);if(!ids)break;const n={...g,aids:ids,aidsAt:Date.now()};if(agSame(ids,auto)){delete n.aids;delete n.aidsAt}if(nm)n.name=nm;
+    S.insp.agreement=n;if(fe)Object.assign(S.insp.agreement,await agFeeSave(S.insp,fee));await saveInsp();render();break}
   case 'agfeejob':{const g={...(S.insp.agreement||{})};delete g.fee;delete g.feeHand;S.insp.agreement=g;await saveInsp();await rerender();break}
   case 'agclear':{const cv=document.getElementById('agsig');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false;break}
   case 'agsign':{const cv=document.getElementById('agsig'),name=document.getElementById('ag_name').value.trim(),fee=document.getElementById('ag_fee').value.trim();

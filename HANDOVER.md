@@ -97,6 +97,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
 | `07b-booking-day.js` | The day beside an open booking on big screens, and dragging the yellow block (there and in the Schedule's pick mode) |
 | `07c-still-needed.js` | The "Still needed" list on bookings and in the Schedule's lists, and the utilities question on the Access card |
+| `07d-sync-reminder.js` | Night-before reminder when a tablet hasn't synced and there are inspections the next day (`SREM`) |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
@@ -179,6 +180,8 @@ Not enough time between two visits: `tightGaps` in `06-more-office-roles-google.
 
 The calendar button in a job's Date box (`dateBox`) opens the Schedule in pick mode (`S.calPick`, functions `calPick…` in `07-schedule-jobs-invoices.js`). The open job stays in `S.job`, so unsaved typing is kept, and nothing is saved until its Save button. Test: `node tests/calpick.mjs`. On screens 1000 px and wider the job screen also shows the booking's day on the left (`daySide`, drawn by the same `calGrid` as the Schedule); `jobMove` changes the date and time without redrawing the form. Test: `node tests/booking-day.mjs`.
 
+"Quotes to follow up" on the home screen (`quoteHome` in `09-quotes-contacts-office-taps.js`) minimizes with a tap on its heading; minimized, it shows a red !!! on yellow. Kept per device (localStorage `fi_qduemin`). Test: `node tests/quotes-minimize.mjs`.
+
 "Still needed" on a booking (`NEEDS` in `07c-still-needed.js`): one line per thing that can be missing, with the card and field it opens. To check something new, add a line there. Shown on upcoming bookings only (not holds, cancelled or past). More > Booking and prices picks what is checked (`OFF.need`), and one booking can skip things (`j.needSkip`). Utilities are `j.utils`. Test: `node tests/still-needed.mjs`.
 
 The fee on an unsigned agreement is the client's current invoice total (`agJobFee` in `12-reports-and-forms.js`), for signing in the app and by email. A fee typed on the agreement itself wins (`agreement.feeHand`). A signed agreement keeps its text. Test: `node tests/agreement-price.mjs`.
@@ -196,6 +199,7 @@ The fee on an unsigned agreement is the client's current invoice total (`agJobFe
 - Office records (jobs, quotes, clients, agents, expenses) changed in two places are combined by `OM` in `03-storage-and-sync.js`: between devices and also when a screen saves an older copy. Always save them with `DB.put` / `putO` and keep the record's `_u`; to put back an old copy on purpose, delete `_u` first. Test: `node tests/combine.mjs`.
 - Safeguards: request time limits, a cap on Google requests per hour per device, retry backoff, a sync light in the top bar, an on-device error log (More > Data and safety > Error log).
 - Schedule first: every office sync starts with a small step (`OS.quick`): only changed job bundles, `o/deleted.json`, the office settings, then Google Calendar, using the saved Drive list (never a full relist) and up to 3 tries per request. Inspection sync waits for it (`OS.qwait`). If the full sync then fails, `OS.part` makes the light yellow and Schedule says "Weak signal. Schedule synced …". Test: `node tests/weak-signal.mjs`.
+- Night-before sync reminder (`SREM` in `07d-sync-reminder.js`, settings in `OFF.srem`): reads the device markers in Drive (`DEV`: `o` = last office sync, `t` = touch Windows PC, `i` = inspector) and shows a banner on the inspector's other devices. It also keeps an alert on the inspector's Google Calendar, placed up to 3 days ahead with a fixed id per inspector and day, and removed by whichever device sees that the tablet has synced. Test: `node tests/sync-reminder.mjs`.
 - Data is tied to the web address. Moving devices to a new address needs a one-time backup-file move (More > backup / restore).
 - Apps Script parts (email signing, website requests, automations) are pasted by the owner into script.google.com under the company account; they do not use the Cloud project. Each is off by default and turned on in More > Google and automations.
 
