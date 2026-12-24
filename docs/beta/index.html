@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 6:55 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 7:23 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -553,6 +553,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .evb{font-size:10.5px;line-height:1.3;border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .evb.cx{text-decoration:line-through}.evb.hold,.tg .tev.hold{background:var(--surface)!important;color:var(--ink)!important;border:2px dashed var(--ic);text-shadow:none}.evb.hold{padding:0 2px}.evb.work,.tg .tev.work{background:linear-gradient(to right,color-mix(in srgb,var(--ic) 14%,var(--surface)) 50%,color-mix(in srgb,var(--ic2,var(--ic)) 14%,var(--surface)) 50%)!important;color:var(--ink)!important;border:1px solid var(--ic);border-left:4px solid var(--ic);text-shadow:none}.evb.work.two,.tg .tev.work.two{border-right:4px solid var(--ic2)}.jobli.hold{border-style:dashed}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
 .banner.tight{background:var(--warn-bg);color:var(--ink)}
+.card.need{border-color:var(--warn);border-left:6px solid var(--warn);gap:8px}.card.need.done{border-color:var(--ok);border-left-color:var(--ok)}.needok{color:var(--ok);font-weight:600}.needh{gap:8px;align-items:center;flex-wrap:wrap}.need .qchips{gap:8px}.needc{border-color:var(--warn);background:var(--warn-bg)}.needc.skip{border-style:dashed;background:none;text-decoration:line-through;color:var(--ink-2)}.needline{font-size:13px;font-weight:600;color:var(--warn);margin-top:2px}
 .caltight{display:grid;gap:6px}.caltight[hidden],.caltight:empty{display:none}.caltight .banner{display:flex;align-items:center;gap:10px}.caltight .grow{min-width:0;overflow-wrap:anywhere}
 .btn.small.tightx{flex:none;min-height:44px}#calres:empty{display:none}
 @media (max-width:640px){.caltight .banner{flex-direction:column;align-items:stretch;gap:4px}.tightx{align-self:flex-end}}
@@ -2026,7 +2027,7 @@ const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new M
   strip(r){const x={...r};delete x._b;delete x._s;return x},
   core(r){const x={...r};for(const k of ['_b','_s','_h','_u'])delete x[k];return x},
   into(v,r){for(const k of Object.keys(v))if(!(k in r))delete v[k];return Object.assign(v,r)},
-  GROUPS:[['date','start'],['insp','insps'],['miles','mins','milesFor'],['status','void','cxSelf'],['agree'],['agreeDoc'],['esign'],['ev'],['evx'],['access']],
+  GROUPS:[['date','start'],['insp','insps'],['miles','mins','milesFor'],['status','void','cxSelf'],['agree'],['agreeDoc'],['esign'],['ev'],['evx'],['access'],['utils']],
   /* b = the copy both started from, m = this copy, t = the other copy. later: m was saved last */
   merge(b,m,t,later){b=this.core(b||{});m=this.core(m);t=this.core(t);const out=merge3(b,m,t,later).res;
     const take=(ks,x)=>{for(const k of ks){if(x[k]===undefined)delete out[k];else out[k]=x[k]}},sub=(x,ks)=>ks.map(k=>x[k]??null);
@@ -2269,7 +2270,7 @@ function secStats(s){let done=0,d=0,m=0,photos=0;for(const i of s.items){photos+
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.956 test","t":1798070116270};
+const APP_BUILD={"v":"1.958 test","t":1798071824516};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4050,7 +4051,7 @@ const mgPick=(h,keys)=>{const c=mgChunks(h);return keys.map(k=>c[k]||'').join(''
 const MG=[
  {k:'business',i:'&#128210;',c:'#2e7d4f',t:'Business',d:'Bookkeeping and taxes, analytics, quote tracking, change log',p:'analytics',x:['m.books','m.admin','m.qtrack','m.chlog']},
  {k:'company',i:'&#128101;',c:'#1f5fa8',t:'Company and people',d:'Company info and logo, time zone, inspectors, office staff, PINs and roles',p:'office',x:['r.biz','r.logo','o.tz','o.insp','o.staff','o.pin','o.roles','r.delpin']},
- {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, Google Maps, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.maps','o.rcbtn']},
+ {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, the Still needed list, Google Maps, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.need','o.maps','o.rcbtn']},
  {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports, Templates, & Agreements',d:'Templates, comment library, agreements and which inspection gets which, labels, summary, overview page, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.agrbtn','m.cmtlib','m.repbtn','r.npma','m.reins']},
  {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
@@ -4515,6 +4516,8 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   const sv=j=>(j.services||[]).map(x=>(x.name||'Service')+(lnManual(x)?' $'+x.manual+' by hand':t(x.price)?' $'+x.price:'')).join(', ')||'none';if(sv(o)!==sv(n))c.push(`Services ${sv(o)} to ${sv(n)}`);
   for(const [k,l] of [['yearBuilt','Year built'],['sqft','Square feet'],['miles','Miles'],['travelManual','Travel fee'],['priceManual','Price'],['what','What for'],['place','Place'],['rtMiles','Round trip miles']])if(t(o[k])!==t(n[k]))c.push(`${l} ${q(o[k])} to ${q(n[k])}`);
   const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how))c.push(`Access ${ac(n).how?'confirmed: '+accLbl(n):'not confirmed'}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
+  {const ut=j=>{const u=j.utils||{};return u.how==='on'?'all on':u.how==='off'?'some are off'+(t(u.note)?' ('+t(u.note)+')':''):'not confirmed'};if(ut(o)!==ut(n))c.push(`Utilities ${ut(n)}`)}
+  {const sk=j=>NEEDS.filter(x=>(j.needSkip||{})[x.k]).map(x=>x.l.toLowerCase()).join(', ')||'nothing';if(sk(o)!==sk(n))c.push(`Marked as not needed: ${sk(n)}`)}
   {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
   if(t(o.notes)!==t(n.notes))c.push(`Notes changed to ${q(n.notes)}`);if(t(o.note)!==t(n.note))c.push(`Note changed to ${q(n.note)}`);
   const py=j=>j.pay||{};if(t(py(o).status)!==t(py(n).status)||t(py(o).amount)!==t(py(n).amount)||t(py(o).method)!==t(py(n).method))c.push(`Payment ${t(py(n).status)||'unpaid'}${t(py(n).amount)?' $'+py(n).amount:''}${t(py(n).method)?' by '+py(n).method:''}`);
@@ -4970,7 +4973,7 @@ function jobLi(j,showDate){if(isOff(j)){const col=offColor(j);
    <div class="muted">${[(j.realtor||{}).name?'Held for '+j.realtor.name:'',c.name,ins?ins.name:'No inspector'].filter(Boolean).map(esc).join(' · ')}</div></div><span class="pill warn">Hold</span></button>`;
   return `<button class="li jobli${cx?' cx':''}" data-a="o-job" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(j.address||'(no address)')}</div>
-   <div class="muted">${[c.name,ins?ins.name:'No inspector',(j.services||[]).map(x=>x.name).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div></div>
+   <div class="muted">${[c.name,ins?ins.name:'No inspector',(j.services||[]).map(x=>x.name).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div>${needLine(j)}</div>
    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${cx?`<span class="pill na">${j.void?'Void':'Cancelled'}</span>`:j.visit&&!(j.services||[]).length?'<span class="pill na">Property visit</span>':`<span class="count">${money(jobTotal(j))}</span>${payPill(j)}`}${!cx&&j.agree&&j.agree.at?'<span class="pill ok">Signed</span>':''}${accWarn(j)?'<span class="pill bad">Access?</span>':''}</div></button>`}
 /* 6 + 8. Directions and the day's route */
 const navURL=a=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(a);
@@ -5369,7 +5372,8 @@ function accCard(j){return `<div class="card" id="jaccess" data-ck="access"><div
    <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red.</div>
    <div class="seg" role="group" aria-label="Access confirmed by">${ACC.map(([k,l])=>`<button type="button" class="${j.access&&j.access.how===k?'on':''}" data-a="o-acc" data-v="${k}" aria-pressed="${!!(j.access&&j.access.how===k)}">${l}</button>`).join('')}</div>
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
-     <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}</div>`}
+     <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}
+   ${utilsHTML(j)}</div>`}
 async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.all('jobs');if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
@@ -5380,6 +5384,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   ${slotOn(j)&&j.hold?'<div class="banner">Blocks this time on the calendar. A name or address is optional and can be added later.</div>':j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
   ${j.visit?`<label class="card row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-jvisit ${j.visit?'checked':''}> <span><b>Property visit</b><br><span class="muted">For when the client decides what they want on site. Add the services later, then untick this.</span></span></label>`:''}
+  ${S.jobNew?'':needCard(j)}
   <div class="card" data-ck="when"><b>When</b><div class="grid2">${dateBox(j)}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}
@@ -5456,6 +5461,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
      <div class="muted">Fills in the address, client, date, inspector and fee for you.</div>`}</div>
   ${await visitsCard(j,all)}
   <div class="card"><label class="f">Notes (lockbox, access, pets…)<textarea data-j="notes" rows="3">${esc(j.notes||'')}</textarea></label>${autoCfg().on&&autoCfg().review.on?`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jnorev ${j.noReview?'checked':''} style="width:auto;flex:none"><span>Don't ask this client for a Google review</span></label>`:''}</div>
+  ${S.jobNew?needCard(j):''}
   ${S.jobNew?'':`<div class="row"><button class="btn grow" data-a="o-jcancel">${j.status==='cancelled'?'Restore job':'Cancel job'}</button><button class="btn danger" data-a="o-jdel">Delete</button></div>`}
   ${!S.jobNew&&(j.log||[]).length?`<details class="card"><summary style="font-weight:600;cursor:pointer">Change history (${j.log.length})</summary><div class="lglist">${j.log.slice().reverse().map(e=>logLi(e)).join('')}</div></details>`:''}
   ${j.ev&&!S.jobNew?`<div class="muted">On Google Calendar${ins?' in '+esc(ins.name)+"'s calendar":''}.${j.calDirty?' Changes are waiting to sync.':''}</div>`:''}
@@ -5687,6 +5693,7 @@ async function vOffSet(raw){const TPLS=(await DB.all('templates')).sort((a,b)=>a
   <!--§maps--><div class="card" id="st-maps"><b>Google Maps (driving miles)</b><div class="muted">Paste the Maps key from Google Cloud. Without it, type the miles on each job.</div>
    ${o('mapsKey','Google Maps key','text','AIza…','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <div class="row"><input type="text" id="mtest" placeholder="Test address" class="grow" style="flex:1"><button class="btn" data-a="o-mtest">Test</button></div></div>
+  <!--§need-->${needSetHTML()}
   <!--§bookdef--><div class="card"><b>Booking defaults</b><div class="grid2">${o('start','Usual start time','time')}<label class="f">Usual length<select data-off="dur" data-num>${[60,90,120,150,180,210,240,300].map(m=>`<option value="${m}" ${+OFF.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label></div>
    <label class="f">Buffer between jobs (minutes)<input type="number" inputmode="numeric" data-off="buffer" data-num value="${esc(OFF.buffer??15)}" placeholder="15"></label>
    <div class="muted">You get a warning when an inspector has less than the drive time plus this buffer between two visits. ${(OFF.mapsKey||'').trim()?'Drive times come from Google Maps.':'Add a Google Maps key above to count the drive time too; without it only the buffer is checked.'}</div></div>
@@ -6088,6 +6095,72 @@ document.addEventListener('pointerup',e=>{if(!GD||e.pointerId!==GD.id)return;con
 document.addEventListener('pointercancel',e=>{if(!GD||e.pointerId!==GD.id)return;if(gdStop().on){if(S.view==='sched')rerender();else daySideDraw()}});
 /* The tap that ends a drag must not also pick the time under it */
 document.addEventListener('click',e=>{if(Date.now()-gdAt<350&&e.target.closest('.tg,.mgrid')){e.preventDefault();e.stopImmediatePropagation()}},true);
+/* ---------- "Still needed" list on a booking (Jacob 2026-12-24) ----------
+   What an upcoming booking is missing before inspection day: at the top of a saved job, at the bottom of a new booking (what is left to ask
+   while the client is on the phone), and as one line under the job in the Schedule's lists. Tap one to open its card.
+   NEEDS: k = key, l = label, c = card (data-ck), f = field to put the cursor in, when(j) = does it apply, miss(j) = is it missing (a string = a better label).
+   Which ones are checked for every booking: OFF.need {key:true/false} over the defaults here (off:1 = off until turned on).
+   Not needed on one booking: j.needSkip {key:true}. Utilities: j.utils {how:'on'|'off', note, at}. */
+const NEEDS=(()=>{const t=x=>String(x??'').trim(),svc=j=>!j.visit||(j.services||[]).length>0;return [
+  {k:'time',l:'Start time',c:'when',f:'start',miss:j=>!t(j.start)},
+  {k:'insp',l:'Inspector',c:'when',when:()=>OFF.inspectors.length>0,miss:j=>!jIns(j).length},
+  {k:'addr',l:'Address',c:'prop',f:'address',miss:j=>!t(j.address)},
+  {k:'access',l:'Access confirmed',c:'access',miss:j=>!accOK(j)},
+  {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>(j.access||{}).how==='code',miss:j=>!t(j.access.note)},
+  {k:'utils',l:'Utilities on',c:'access',when:svc,miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: some are off':true},
+  {k:'client',l:'Client name',c:'client',f:'client.name',miss:j=>!t((j.client||{}).name)},
+  {k:'phone',l:'Client phone',c:'client',f:'client.phone',miss:j=>!t((j.client||{}).phone)},
+  {k:'email',l:'Client email',c:'client',f:'client.email',miss:j=>!t((j.client||{}).email)},
+  {k:'agent',l:'Agent phone or email',c:'agent',f:'realtor.phone',when:j=>!!t((j.realtor||{}).name),miss:j=>!t(j.realtor.phone)&&!t(j.realtor.email)},
+  {k:'svc',l:'Services',c:'svc',when:j=>!j.visit,miss:j=>!(j.services||[]).length},
+  {k:'agree',l:'Signed agreement',c:'agree',when:j=>svc(j)&&!(S.jobNew&&S.job&&S.job.id===j.id),miss:j=>j.agree&&j.agree.at?false:j.esign?'Agreement sent, not signed yet':true},
+  {k:'size',l:'Year built and square feet',c:'prop',f:'yearBuilt',off:1,miss:j=>!t(j.yearBuilt)||!t(j.sqft)},
+  {k:'paid',l:'Payment',c:'pay',off:1,when:svc,miss:j=>jobDue(j)>0}]})();
+const needOn=x=>{const v=(OFF.need||{})[x.k];return v===undefined?!x.off:!!v};
+const needFor=j=>isJob(j)&&!j.hold&&j.status!=='cancelled'&&(!j.date||j.date>=today());
+/* [{k,l,c,f,skip}]: everything missing, with the ones marked as not needed */
+function needList(j){if(!needFor(j))return [];return NEEDS.filter(x=>needOn(x)&&(!x.when||x.when(j))).map(x=>{const m=x.miss(j);return m?{k:x.k,l:typeof m==='string'?m:x.l,c:x.c,f:x.f,skip:!!(j.needSkip||{})[x.k]}:null}).filter(Boolean)}
+/* One line for the Schedule's lists */
+function needLine(j){const L=needList(j).filter(x=>!x.skip);if(!L.length)return '';
+  return `<div class="needline">Still needed: ${esc(L.slice(0,3).map(x=>x.l.toLowerCase()).join(', '))}${L.length>3?` +${L.length-3} more`:''}</div>`}
+function needInner(j){const A=needList(j),L=A.filter(x=>!x.skip),K=A.filter(x=>x.skip),pick=S.needPick===j.id&&A.length>0;
+  const n=j.date?Math.round((parseYmd(j.date)-parseYmd(today()))/864e5):9,soon=L.length&&!S.jobNew&&n<=1?`<span class="pill bad">${n?'Inspection is tomorrow':'Inspection is today'}</span>`:'';
+  if(!A.length)return '<div class="needok">&#10003; Nothing is missing for this booking.</div>';
+  const chip=x=>`<button type="button" class="qchip needc${x.skip?' skip':''}" data-nd="${pick?'skip':'go'}" data-k="${x.k}"${pick?` aria-pressed="${x.skip}"`:''}>${esc(x.l)}${pick?'':' &#8250;'}</button>`;
+  return `<div class="row needh"><strong class="grow">${L.length?`Still needed (${L.length})`:'&#10003; Nothing else is needed'}</strong>${soon}</div>
+   ${pick?'<div class="muted">Tap what this booking doesn\'t need. Tap it again to put it back.</div>':''}
+   ${pick||L.length?`<div class="qchips">${(pick?A:L).map(chip).join('')}</div>`:''}
+   ${!pick&&K.length?`<div class="muted">Not needed here: ${esc(K.map(x=>x.l.toLowerCase()).join(', '))}</div>`:''}
+   <button type="button" class="linkbtn" data-nd="pick">${pick?'Done':K.length?'Change what is not needed':'Something here not needed?'}</button>`}
+const needCard=j=>needFor(j)?`<div class="card need${needList(j).some(x=>!x.skip)?'':' done'}" id="jneed">${needInner(j)}</div>`:'';
+/* Follows the form while typing, without redrawing it */
+function needDraw(){const el=document.getElementById('jneed'),j=S.job;if(S.view!=='job'||!j)return;const h=needCard(j);
+  if(el){if(h){const d=document.createElement('div');d.innerHTML=h;if(d.firstElementChild.outerHTML!==el.outerHTML)el.replaceWith(d.firstElementChild)}else el.remove()}
+  else if(h&&!S.jobNew){const c=document.querySelector('main>.card[data-ck="when"]');if(c)c.insertAdjacentHTML('beforebegin',h)}}
+let needT=null;const needSoon=()=>{if(S.view!=='job')return;clearTimeout(needT);needT=setTimeout(needDraw,150)};
+$app.addEventListener('input',needSoon);$app.addEventListener('change',needSoon);
+/* Utilities, on the Access card: asked at the same time as how to get in */
+function utilsHTML(j){if(!isJob(j)||j.status==='cancelled')return '';const u=j.utils||{};
+  return `<div class="f fld" id="jutils"><span>Utilities (water, gas, electric)</span><div class="seg" role="group" aria-label="Utilities">${[['on','All on'],['off','Some are off']].map(([k,l])=>`<button type="button" class="${u.how===k?'on':''}" data-nd="utils" data-v="${k}" aria-pressed="${u.how===k}">${l}</button>`).join('')}</div>
+   ${u.how==='off'?`<label class="f">What is off, and who turns it on<input type="text" data-j="utils.note" value="${esc(u.note||'')}" placeholder="e.g. Gas off, agent is calling"></label>`:''}</div>`}
+/* More > Booking and prices */
+const needSetHTML=()=>`<div class="card" id="st-need"><b>Still needed list on bookings</b><div class="muted">Pick what every upcoming booking is checked for. On one booking you can still mark something as not needed.</div>
+   <div class="qchips">${NEEDS.map(x=>`<button type="button" class="qchip${needOn(x)?' on':''}" data-nd="cfg" data-k="${x.k}" aria-pressed="${needOn(x)}">${esc(x.l)}</button>`).join('')}</div></div>`;
+async function needGo(k){const j=S.job,x=NEEDS.find(y=>y.k===k);if(!x||!j)return;
+  if(k==='code'&&!document.getElementById('jaccnote')){S.accNote=true;ckOpen().access=1;await rerender()}
+  const c=document.querySelector(`main>.card[data-ck="${x.c}"]`);if(!c)return;
+  if(c.classList.contains('min')){const h=c.querySelector('[data-ckh]');if(h)ckToggle(h)}
+  /* the city line, square feet...: go to the first one of the card's fields that is empty */
+  let el=k==='utils'?document.getElementById('jutils'):x.f&&c.querySelector(`[data-j="${x.f}"]`);if(k==='size'&&has(j.yearBuilt))el=c.querySelector('[data-j="sqft"]')||el;
+  if(el&&el.matches('input,textarea'))el.focus({preventScroll:true});
+  if(el&&el!==c.querySelector('[data-j]'))el.scrollIntoView({block:'center'});else{c.style.scrollMarginTop='70px';c.scrollIntoView({block:'start'})}}
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-nd]');if(!b)return;const a=b.dataset.nd,k=b.dataset.k,j=S.job;
+  if(a==='cfg'){const x=NEEDS.find(y=>y.k===k);if(!x)return;OFF.need={...(OFF.need||{}),[k]:!needOn(x)};saveOffSoon();const on=needOn(x);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);return}
+  if(!j)return;
+  if(a==='go')await needGo(k);
+  else if(a==='pick'){S.needPick=S.needPick===j.id?'':j.id;needDraw()}
+  else if(a==='skip'){const s={...(j.needSkip||{})};if(s[k])delete s[k];else s[k]=true;if(Object.keys(s).length)j.needSkip=s;else delete j.needSkip;S.jobDirty=true;needDraw()}
+  else if(a==='utils'){const u={...(j.utils||{})};u.how=u.how===b.dataset.v?'':b.dataset.v;u.at=Date.now();j.utils=u;S.jobDirty=true;await rerender()}});
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
 function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d),q0=m-m%3;
