@@ -148,14 +148,14 @@ function pinAsk(title,msg='',ok='OK'){return new Promise(res=>{const o=document.
    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn grow primary">${esc(ok)}</button></div></form>`;
   document.body.appendChild(o);const i=o.querySelector('input');setTimeout(()=>i.focus(),50);
   o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!/^\d{4,12}$/.test(v)){i.value='';i.placeholder='4 to 12 digits';return}o.remove();res(v)}})}
-/* Delete PIN (Jacob 2026-12-08): deleting an inspection needs it. Its hash is kept in Report settings (REP.delPin), which syncs to every device. */
+/* Delete PIN (Jacob 2026-12-08): deleting an inspection needs it. 2026-12-24: so does deleting a booked inspection or a template; a section does not (it has Undo). Its hash is kept in Report settings (REP.delPin), which syncs to every device. */
 const delHash=async p=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fi-delete:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
 async function saveRepNow(){clearTimeout(repTimer);await DB.put('settings',{...REP})}
-async function delPinNew(title='Create a delete PIN'){const a=await pinAsk(title,'4 to 12 digits. You will need it to delete an inspection, on every device.','Next');if(!a)return false;
+async function delPinNew(title='Create a delete PIN'){const a=await pinAsk(title,'4 to 12 digits. You will need it to delete an inspection, a booked job or a template, on every device.','Next');if(!a)return false;
   const b=await pinAsk('Type the new PIN again','','Save');if(!b)return false;if(a!==b){toast('The PINs did not match. Nothing changed.');return false}
   REP.delPin=await delHash(a);await saveRepNow();toast('Delete PIN saved');return true}
-async function delPinCheck(){if(!REP.delPin){if(!(await ask('Deleting needs a delete PIN. Create one now?','Create PIN',false)))return false;return delPinNew()}
-  for(let n=0;n<3;n++){const v=await pinAsk('Enter the delete PIN',n?'Wrong PIN. Try again.':'This inspection and its photos will be deleted.','Delete');if(v===null)return false;if(await delHash(v)===REP.delPin)return true}
+async function delPinCheck(what='This inspection and its photos will be deleted.',btn='Delete'){if(!REP.delPin){if(!(await ask('Deleting needs a delete PIN. Create one now?','Create PIN',false)))return false;return delPinNew()}
+  for(let n=0;n<3;n++){const v=await pinAsk('Enter the delete PIN',n?'Wrong PIN. Try again.':what,btn);if(v===null)return false;if(await delHash(v)===REP.delPin)return true}
   toast('Wrong PIN. Nothing was deleted.');return false}
 
 /* ---------- Stats ---------- */
