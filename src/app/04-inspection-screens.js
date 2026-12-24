@@ -62,7 +62,7 @@ async function calGo(dir,big){const C=S.cal;if(!C||calBusy)return;calBusy=true;t
   if(nb&&el&&calMotion()){nb.style.transition='none';nb.style.transform=`translateX(${dir*W*.6}px)`;nb.style.opacity='0';void nb.offsetWidth;nb.style.transition='transform .2s ease-out,opacity .2s';nb.style.transform='';nb.style.opacity=''}
  }finally{calBusy=false}}
 let SW=null,swipedAt=0;
-$app.addEventListener('pointerdown',e=>{if(S.view!=='sched'||e.button>0||calBusy)return;const el=e.target.closest('#calbody');if(!el)return;SW={x:e.clientX,y:e.clientY,t:Date.now(),el,st:el.querySelector('.tgstrip'),id:e.pointerId,dx:0,lock:null,v:0,vt:Date.now()}});
+$app.addEventListener('pointerdown',e=>{if(S.view!=='sched'||e.button>0||calBusy||e.target.closest('.tghost,.gchip'))return;const el=e.target.closest('#calbody');if(!el)return;SW={x:e.clientX,y:e.clientY,t:Date.now(),el,st:el.querySelector('.tgstrip'),id:e.pointerId,dx:0,lock:null,v:0,vt:Date.now()}});
 $app.addEventListener('pointermove',e=>{if(!SW||e.pointerId!==SW.id)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
   if(SW.lock===null&&Math.hypot(dx,dy)>10)SW.lock=Math.abs(dx)>Math.abs(dy)*1.2?'x':'y';
   if(SW.lock!=='x')return;const now=Date.now();if(now>SW.vt){SW.v=SW.v*.4+((dx-SW.dx)/(now-SW.vt))*.6;SW.vt=now}SW.dx=dx;
@@ -781,7 +781,7 @@ const locBtn=it=>{const o=locOpen(it),v=(it.loc||[]).join(', ');return `<button 
 const locNote=it=>(it.loc||[]).length&&!locOpen(it)?esc(it.loc.join(', ')):'';
 function locPaint(it){const n=document.getElementById('lcn_'+it.id);if(n)n.innerHTML=locNote(it);const el=document.getElementById('lc_'+it.id),b=document.getElementById('lcb_'+it.id);if(el){el.innerHTML=locChips(it);el.hidden=!locOpen(it)}if(b)b.outerHTML=locBtn(it)}
 async function vSection(){
-  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
+  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);S.plT=T0;if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
   const inote=((T0&&(T0.sections||[]).find(x=>x.name===baseName(s)||x.name===s.name))||{}).inote||'';
   foldStart(i,s,T0);
