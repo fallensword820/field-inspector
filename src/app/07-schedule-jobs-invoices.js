@@ -17,7 +17,7 @@ function jobLi(j,showDate){if(isOff(j)){const col=offColor(j);
    <div class="muted">${[(j.realtor||{}).name?'Held for '+j.realtor.name:'',c.name,ins?ins.name:'No inspector'].filter(Boolean).map(esc).join(' · ')}</div></div><span class="pill warn">Hold</span></button>`;
   return `<button class="li jobli${cx?' cx':''}" data-a="o-job" data-id="${j.id}" style="border-left:6px solid ${col}">
    <div class="grow"><div class="t">${showDate?esc(shortDay(j.date))+' · ':''}${esc(t12(j.start))} · ${esc(j.address||'(no address)')}</div>
-   <div class="muted">${[c.name,ins?ins.name:'No inspector',(j.services||[]).map(x=>x.name).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div></div>
+   <div class="muted">${[c.name,ins?ins.name:'No inspector',(j.services||[]).map(x=>x.name).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ')}</div>${needLine(j)}</div>
    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${cx?`<span class="pill na">${j.void?'Void':'Cancelled'}</span>`:j.visit&&!(j.services||[]).length?'<span class="pill na">Property visit</span>':`<span class="count">${money(jobTotal(j))}</span>${payPill(j)}`}${!cx&&j.agree&&j.agree.at?'<span class="pill ok">Signed</span>':''}${accWarn(j)?'<span class="pill bad">Access?</span>':''}</div></button>`}
 /* 6 + 8. Directions and the day's route */
 const navURL=a=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(a);
@@ -416,7 +416,8 @@ function accCard(j){return `<div class="card" id="jaccess" data-ck="access"><div
    <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red.</div>
    <div class="seg" role="group" aria-label="Access confirmed by">${ACC.map(([k,l])=>`<button type="button" class="${j.access&&j.access.how===k?'on':''}" data-a="o-acc" data-v="${k}" aria-pressed="${!!(j.access&&j.access.how===k)}">${l}</button>`).join('')}</div>
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
-     <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}</div>`}
+     <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}
+   ${utilsHTML(j)}</div>`}
 async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.all('jobs');if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
@@ -427,6 +428,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   ${slotOn(j)&&j.hold?'<div class="banner">Blocks this time on the calendar. A name or address is optional and can be added later.</div>':j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
   ${j.visit?`<label class="card row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-jvisit ${j.visit?'checked':''}> <span><b>Property visit</b><br><span class="muted">For when the client decides what they want on site. Add the services later, then untick this.</span></span></label>`:''}
+  ${S.jobNew?'':needCard(j)}
   <div class="card" data-ck="when"><b>When</b><div class="grid2">${dateBox(j)}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}
@@ -503,6 +505,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
      <div class="muted">Fills in the address, client, date, inspector and fee for you.</div>`}</div>
   ${await visitsCard(j,all)}
   <div class="card"><label class="f">Notes (lockbox, access, pets…)<textarea data-j="notes" rows="3">${esc(j.notes||'')}</textarea></label>${autoCfg().on?`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jnoauto ${j.noAuto?'checked':''} style="width:auto;flex:none"><span>No automatic emails for this job</span></label>`:''}${autoCfg().on&&autoCfg().review.on?`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jnorev ${j.noReview?'checked':''} style="width:auto;flex:none"><span>Don't ask this client for a Google review</span></label>`:''}</div>
+  ${S.jobNew?needCard(j):''}
   ${S.jobNew?'':`<div class="row"><button class="btn grow" data-a="o-jcancel">${j.status==='cancelled'?'Restore job':'Cancel job'}</button><button class="btn danger" data-a="o-jdel">Delete</button></div>`}
   ${!S.jobNew&&(j.log||[]).length?`<details class="card"><summary style="font-weight:600;cursor:pointer">Change history (${j.log.length})</summary><div class="lglist">${j.log.slice().reverse().map(e=>logLi(e)).join('')}</div></details>`:''}
   ${j.ev&&!S.jobNew?`<div class="muted">On Google Calendar${ins?' in '+esc(ins.name)+"'s calendar":''}.${j.calDirty?' Changes are waiting to sync.':''}</div>`:''}
@@ -734,6 +737,7 @@ async function vOffSet(raw){const TPLS=(await DB.all('templates')).sort((a,b)=>a
   <!--§maps--><div class="card" id="st-maps"><b>Google Maps (driving miles)</b><div class="muted">Paste the Maps key from Google Cloud. Without it, type the miles on each job.</div>
    ${o('mapsKey','Google Maps key','text','AIza…','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <div class="row"><input type="text" id="mtest" placeholder="Test address" class="grow" style="flex:1"><button class="btn" data-a="o-mtest">Test</button></div></div>
+  <!--§need-->${needSetHTML()}
   <!--§bookdef--><div class="card"><b>Booking defaults</b><div class="grid2">${o('start','Usual start time','time')}<label class="f">Usual length<select data-off="dur" data-num>${[60,90,120,150,180,210,240,300].map(m=>`<option value="${m}" ${+OFF.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label></div>
    <label class="f">Buffer between jobs (minutes)<input type="number" inputmode="numeric" data-off="buffer" data-num value="${esc(OFF.buffer??15)}" placeholder="15"></label>
    <div class="muted">You get a warning when an inspector has less than the drive time plus this buffer between two visits. ${(OFF.mapsKey||'').trim()?'Drive times come from Google Maps.':'Add a Google Maps key above to count the drive time too; without it only the buffer is checked.'}</div></div>
