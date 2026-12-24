@@ -218,6 +218,8 @@ Full-width section header photo: template section fields `hpW` (which spot print
 
 Default comments: the ★ beside each comment on the inspection screen (`starDef` in `11-comment-tools-camera-proofread.js`) sets one default per option, in the inspection and its template, with Undo. Test: `node tests/option-defaults.mjs`.
 
+Section photos count: photos in the Section photos card and in this inspection's header spots clear the "No photos" tag, the "No photo" tag on items and the photo line in the check before a report (`secOwnPh`, `lacksPhoto` in `04-inspection-screens.js`). The 6/7 count is about items with something filled in, not photos; `leftTxt` names the last one or two left. Test: `node tests/section-photos.mjs`.
+
 App colors (More > This device) default to Outdoor (`uiMode` in `01-helpers.js`). The setting is per device and is stored only when someone taps a choice, so a device with a stored choice, Auto included, keeps it. Test: `node tests/colors.mjs`.
 
 For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and open `/beta/` (it has demo data). Built-in templates are simpler than the owner's real ones, which live only on his devices; the test version has a "Copy templates from live app" button for that.
