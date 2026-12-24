@@ -180,6 +180,8 @@ Not enough time between two visits: `tightGaps` in `06-more-office-roles-google.
 
 The calendar button in a job's Date box (`dateBox`) opens the Schedule in pick mode (`S.calPick`, functions `calPick…` in `07-schedule-jobs-invoices.js`). The open job stays in `S.job`, so unsaved typing is kept, and nothing is saved until its Save button. Test: `node tests/calpick.mjs`. On screens 1000 px and wider the job screen also shows the booking's day on the left (`daySide`, drawn by the same `calGrid` as the Schedule); `jobMove` changes the date and time without redrawing the form. Test: `node tests/booking-day.mjs`.
 
+"Quotes to follow up" on the home screen (`quoteHome` in `09-quotes-contacts-office-taps.js`) minimizes with a tap on its heading; minimized, it shows a red !!! on yellow. Kept per device (localStorage `fi_qduemin`). Test: `node tests/quotes-minimize.mjs`.
+
 "Still needed" on a booking (`NEEDS` in `07c-still-needed.js`): one line per thing that can be missing, with the card and field it opens. To check something new, add a line there. Shown on upcoming bookings only (not holds, cancelled or past). More > Booking and prices picks what is checked (`OFF.need`), and one booking can skip things (`j.needSkip`). Utilities are `j.utils`. Test: `node tests/still-needed.mjs`.
 
 The fee on an unsigned agreement is the client's current invoice total (`agJobFee` in `12-reports-and-forms.js`), for signing in the app and by email. A fee typed on the agreement itself wins (`agreement.feeHand`). A signed agreement keeps its text. Test: `node tests/agreement-price.mjs`.

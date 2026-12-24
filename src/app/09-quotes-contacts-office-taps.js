@@ -158,16 +158,18 @@ async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{
 function qMail(q,subject,body){const cc=pEmails(jAgents(q));location.href=`mailto:${encodeURIComponent(pEmails(jClients(q)))}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
 async function qFollow(q){if(!q)return;qMail(q,'Following up: inspection quote for '+(q.address||'your property'),qFill(qsOf().follow,q)+`\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`);
   (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await qPut(q);toast('Follow-up written. Send it from your mail app.')}
-/* Home screen: Quotes buttons and the follow-up reminder */
-async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[];
+/* Home screen: Quotes buttons and the follow-up reminder.
+   Jacob 2026-12-24: tap the heading to minimize the list. Minimized, the heading shows a red !!! on yellow, so due follow-ups are not forgotten. Remembered per device (fi_qduemin). */
+async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[],qMin=localGet('qduemin')==='1';
   return `<div class="row"><button class="btn grow" data-a="q-new">+ Quote</button><button class="btn grow" data-a="q-list">&#128172; Quotes${open?` (${open} open)`:''}</button></div>
-  ${due.length?`<section class="hgrp"><h2>Quotes to follow up (${due.length})</h2><div class="list">${due.slice(0,5).map(qRow).join('')}</div>${due.length>5?`<button class="btn block" data-a="q-listdue">Show all ${due.length}</button>`:''}</section>`:''}`}
+  ${due.length?`<section class="hgrp qdue${qMin?' min':''}"><h2 class="hfold"><button type="button" data-a="q-duemin" aria-expanded="${!qMin}" title="${qMin?'Tap to open':'Tap to minimize'}"><span>Quotes to follow up (${due.length})</span><span class="hbang" role="img" aria-label="Needs attention">!!!</span><span class="cbchev" aria-hidden="true">${qMin?'\u25B8':'\u25BE'}</span></button></h2><div class="list">${due.slice(0,5).map(qRow).join('')}</div>${due.length>5?`<button class="btn block" data-a="q-listdue">Show all ${due.length}</button>`:''}</section>`:''}`}
 
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="q-"]');if(!b)return;const a=b.dataset.a,q=S.job&&S.job.kind==='quote'?S.job:null;
   switch(a){
   case 'q-new':S.job=await newQuote();S.jobNew=true;S.jobDirty=false;S.qLostPick=false;go('quote');break;
   case 'q-list':S.qTab='open';go('quotes');break;
   case 'q-listdue':S.qTab='follow';if(S.view==='quotes')await rerender();else go('quotes');break;
+  case 'q-duemin':{const c=b.closest('.hgrp'),on=!c.classList.contains('min');localSet('qduemin',on?'1':'');c.classList.toggle('min',on);b.setAttribute('aria-expanded',String(!on));b.title=on?'Tap to open':'Tap to minimize';b.querySelector('.cbchev').textContent=on?'\u25B8':'\u25BE';break}
   case 'q-tab':S.qTab=b.dataset.v;await rerender();break;
   case 'q-track':go('qtrack');break;
   case 'q-open':await qOpenId(b.dataset.id);break;
