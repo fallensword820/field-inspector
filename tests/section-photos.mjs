@@ -42,6 +42,9 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   await p.evaluate(()=>scrollTo(0,0));await shot('3-section');
   await set("s.photos=['sp1'];s.items[3].rating='S'");ok(/4\/4/.test(await row())&&!/Nothing filled/.test(await row()),name+': all filled in shows 4/4 and no name');
   await set("s.items.forEach(x=>{x.rating='';x.notes=''})");ok(/0\/4/.test(await row())&&!/Nothing filled/.test(await row()),name+': an untouched section lists no names');
+  /* The template's own "always on" pictures never count (Jacob 2026-12-24) */
+  const tp=await T(`(()=>{const s=newSection({name:'Grounds',hpL:'ref-a',hphoto:'ref-b',hpR:'ref-c',refs:[{id:'r1',pid:'ref-d'}],items:[{id:'x',name:'Driveway',comments:[]}]});const a=secStats(s).photos;s.hpR='sp3';return [a,secStats(s).photos]})()`);
+  ok(tp[0]===0&&tp[1]===1,name+': always-on template photos do not count, one added in the inspection does');
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+': fits the screen');
   await ctx.close();
 }
