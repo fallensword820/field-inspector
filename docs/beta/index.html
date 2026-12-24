@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 23, 2026, 9:17 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 24, 2026, 9:59 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -72,6 +72,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .iconbtn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
 .hgrp{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--cc,var(--line));border-radius:14px;padding:0 12px 12px;margin:14px 0;overflow:hidden}.hgrp>h2{margin:0 -12px 12px -12px;padding:10px 12px;background:var(--cc,var(--line));color:#fff;font-size:15px;text-transform:none;letter-spacing:0;font-weight:700}.hgrp>details.card{margin-top:10px}
+/* A home heading that minimizes its card; .hbang (red !!! on yellow) shows only while minimized */
+.hgrp>h2.hfold{padding:0}.hfold>button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;box-sizing:border-box;padding:10px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.hfold>button:focus-visible{outline:3px solid #fff;outline-offset:-5px}.hfold .cbchev{margin-left:auto;font-size:18px;flex:none}
+.hbang{display:none;flex:none;background:#ffd60a;color:#b00020;font-weight:900;font-size:18px;line-height:1;letter-spacing:2px;padding:5px 8px 5px 10px;border-radius:8px}.hgrp.min{padding-bottom:0}.hgrp.min>h2{margin-bottom:0}.hgrp.min>:not(h2){display:none}.hgrp.min .hbang{display:inline-block}
 .card.cbar{padding-top:0;overflow:hidden}.cbar>.cbarh{margin:0 -14px;padding:10px 14px;background:var(--cc);color:#fff;font-size:16px;font-weight:700}.cbar>.row.cbarh b{color:#fff}.cbar>.row.cbarh .pill{border:1px solid #fff8}
 .cbar.ck>.cbarh{cursor:pointer;user-select:none;display:flex;align-items:center;gap:10px;min-height:46px;box-sizing:border-box}.cbar.ck>.cbarh .cbchev{margin-left:auto;font-size:18px;flex:none}
 /* NPMA-33 screen (Jacob 2026-12-21): each section card in its own color (follows Section colors: rainbow / one color / plain) */
@@ -2284,7 +2287,7 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(con
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1001 test","t":1798078647854};
+const APP_BUILD={"v":"1.1005 test","t":1798124366005};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -7139,16 +7142,18 @@ async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{
 function qMail(q,subject,body){const cc=pEmails(jAgents(q));location.href=`mailto:${encodeURIComponent(pEmails(jClients(q)))}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
 async function qFollow(q){if(!q)return;qMail(q,'Following up: inspection quote for '+(q.address||'your property'),qFill(qsOf().follow,q)+`\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`);
   (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await qPut(q);toast('Follow-up written. Send it from your mail app.')}
-/* Home screen: Quotes buttons and the follow-up reminder */
-async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[];
+/* Home screen: Quotes buttons and the follow-up reminder.
+   Jacob 2026-12-24: tap the heading to minimize the list. Minimized, the heading shows a red !!! on yellow, so due follow-ups are not forgotten. Remembered per device (fi_qduemin). */
+async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[],qMin=localGet('qduemin')==='1';
   return `<div class="row"><button class="btn grow" data-a="q-new">+ Quote</button><button class="btn grow" data-a="q-list">&#128172; Quotes${open?` (${open} open)`:''}</button></div>
-  ${due.length?`<section class="hgrp"><h2>Quotes to follow up (${due.length})</h2><div class="list">${due.slice(0,5).map(qRow).join('')}</div>${due.length>5?`<button class="btn block" data-a="q-listdue">Show all ${due.length}</button>`:''}</section>`:''}`}
+  ${due.length?`<section class="hgrp qdue${qMin?' min':''}"><h2 class="hfold"><button type="button" data-a="q-duemin" aria-expanded="${!qMin}" title="${qMin?'Tap to open':'Tap to minimize'}"><span>Quotes to follow up (${due.length})</span><span class="hbang" role="img" aria-label="Needs attention">!!!</span><span class="cbchev" aria-hidden="true">${qMin?'\u25B8':'\u25BE'}</span></button></h2><div class="list">${due.slice(0,5).map(qRow).join('')}</div>${due.length>5?`<button class="btn block" data-a="q-listdue">Show all ${due.length}</button>`:''}</section>`:''}`}
 
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="q-"]');if(!b)return;const a=b.dataset.a,q=S.job&&S.job.kind==='quote'?S.job:null;
   switch(a){
   case 'q-new':S.job=await newQuote();S.jobNew=true;S.jobDirty=false;S.qLostPick=false;go('quote');break;
   case 'q-list':S.qTab='open';go('quotes');break;
   case 'q-listdue':S.qTab='follow';if(S.view==='quotes')await rerender();else go('quotes');break;
+  case 'q-duemin':{const c=b.closest('.hgrp'),on=!c.classList.contains('min');localSet('qduemin',on?'1':'');c.classList.toggle('min',on);b.setAttribute('aria-expanded',String(!on));b.title=on?'Tap to open':'Tap to minimize';b.querySelector('.cbchev').textContent=on?'\u25B8':'\u25BE';break}
   case 'q-tab':S.qTab=b.dataset.v;await rerender();break;
   case 'q-track':go('qtrack');break;
   case 'q-open':await qOpenId(b.dataset.id);break;
