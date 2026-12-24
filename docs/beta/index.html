@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 24, 2026, 5:14 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 24, 2026, 5:17 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -639,6 +639,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 @media (any-pointer:coarse){.wide2,.mgwrap,.bookw,.dzgrid{--sbw:24px!important}.splitbar i{width:14px;height:72px}.splitbar i::before{inset:-12px -15px}}
 /* Bar under a comment list: drag for a taller or shorter box (04c-comment-box.js, Jacob 2026-12-22) */
 .cbgrip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;margin-top:5px}.cbgrip[hidden]{display:none}
+@media (max-width:400px){.cbgrip:not([hidden]){display:flex;gap:6px}.cbgrip i{flex:1 1 44px;width:auto!important;min-width:0}.cbgrip i::before{width:min(84px,100%)!important}.cbgrip .cbbig{flex:0 1 auto;min-width:0;white-space:normal;margin-left:auto}}
 /* a box made bigger can fill the screen: at the end of its list the swipe moves the page, so nobody gets stuck in it */
 .cbset .cbody>.chips{overscroll-behavior:auto}
 .cbgrip i{grid-column:2;display:flex;align-items:center;justify-content:center;width:130px;height:44px;cursor:row-resize;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
@@ -2359,7 +2360,7 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(con
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1041 test","t":1798150491982};
+const APP_BUILD={"v":"1.1045 test","t":1798150652095};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
