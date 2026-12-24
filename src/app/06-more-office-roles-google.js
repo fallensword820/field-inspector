@@ -416,7 +416,7 @@ async function pinChange(id,rm){let x=VAULT.rec(id);if(!x)return false;
   await saveOff();toast(first?'PIN saved. From now on the app asks for a PIN on every device. Give yourself a PIN too.':'PIN saved');await rerender();return true}
 function pinCard(){const L=people2(),ed=canSetPins(),me=mePerson(),on=pinMode();
   return `<div class="card" id="pincard"><b>PIN login</b>
-   <div class="muted">${on?`Every phone and computer asks for a PIN when the app opens. The PIN decides who the device is. This device is logged in as <b>${esc(me?me.name||'(no name)':'nobody')}</b>.`:'Give each person a PIN. Once anyone has one, every phone and computer asks for a PIN when the app opens, and the PIN decides who the device is.'}</div>
+   <div class="muted">${on?`Every phone and computer asks for a PIN when the app opens. The PIN decides who the device is, so "This is me" is set by itself. This device is logged in as <b>${esc(me?me.name||'(no name)':'nobody')}</b>.`:'Give each person a PIN. Once anyone has one, every phone and computer asks for a PIN when the app opens, and the PIN decides who the device is ("This is me" is set by itself).'}</div>
    ${L.length?`<div class="list" style="margin-top:6px">${L.map(x=>`<div class="li" style="cursor:default;flex-wrap:wrap"><span class="grow" style="flex:1 1 230px"><b>${esc(x.name||'(no name)')}</b><br><span class="muted">${esc(roleLbl(personRole(x)))} · ${x.pinH?(VAULT.key?(VAULT.plain[x.id]?`PIN <b class="pinshow" style="font-size:1.15em;letter-spacing:2px;color:var(--ink)">${esc(VAULT.plain[x.id])}</b>`:'&#128274; PIN hidden (set before PINs could be shown; change it to see it)'):'&#128274; has a PIN'):'no PIN yet'}</span></span>
      ${ed?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}">${x.pinH?'Change PIN':'Set PIN'}</button>${x.pinH?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}" data-rm>Remove</button>${me&&x.id!==me.id?`<button class="btn small" data-a="o-flog" data-id="${esc(x.id)}" aria-label="Log out ${esc(x.name||'this person')}">Log out</button>`:''}`:''}`:''}</div>`).join('')}</div>`:'<div class="empty">Add people under Inspectors and Office staff first.</div>'}
    <div class="muted">${ed?'Use 4 to 12 digits; 6 is safer. Each person needs a different PIN. Changing a person\'s PIN logs them out on every device. Log out sends a person back to the PIN screen everywhere, with the same PIN.':'Only the owner or a manager can set or change PINs.'}</div>
@@ -642,7 +642,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
         else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(async()=>{let rec;try{rec=await this.down(rf.fid,rf.h)}catch(e){if(!(e instanceof SyntaxError))throw e;return bad('o/'+key,'damaged or cut off')}
           if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');
           const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;
-          rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings')loadOff(rec)})}}
+          rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings'){loadOff(rec);WHOME.look(true)}})}}
     await pool(jobs);
     await this.bsync(R,T,Object.keys(this.NB),4);
     /* 3. tidy up: older single-record files that are now in bundles (a few hundred per sync) */
@@ -683,7 +683,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
         if(ch){for(const [k,v] of Object.entries(((await DB.get('settings','_otomb'))||{}).map||{}))if(!(T[k]>=v))T[k]=v;await DB.put('settings',ot,true)}localSet('otombu',String(tf.u))}
       await FRESH.check(T);
       const of=R.get('o/settings/office');if(of){const cur=await DB.get('settings','office');if(!cur||(cur._u||0)<of.u){const rec=await this.down(of.fid,of.h);
-        if(recOK('settings',rec,'office')){rec._u=of.u;await DB.put('settings',rec,true);loadOff(rec);this.changed=true}}}
+        if(recOK('settings',rec,'office')){rec._u=of.u;await DB.put('settings',rec,true);loadOff(rec);WHOME.look(true);this.changed=true}}}
       await this.bsync(R,T,['jobs'],2);await CAL.flush();await CAL.pull();
       localSet('oqlast',String(Date.now()));return true}
     finally{this.qmode=false}},

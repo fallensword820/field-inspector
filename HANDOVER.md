@@ -166,6 +166,10 @@ The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and
 
 A swipe down no longer refreshes the page (`overscroll-behavior-y:none` in `00-page.html`). After any other restart `PLACE` opens the inspection again at the same section and item if it was on screen in the last 4 hours (localStorage `fi_place`, per device and per person); leaving the inspection clears it. Photos taken in the app's camera are stored as they are taken (settings `_shot-<id>`, local only) and put on the item at the next start if Done was never tapped. Test: `node tests/keep-place.mjs`.
 
+### "This is me" on every device
+
+`WHOME` in `06b-this-is-me.js`: while people are listed but this device is nobody (`mePerson()` is empty), a screen covers the app and asks who uses it. When anyone has a PIN it is the PIN screen (`pinForm`), and the person's own PIN sets "This is me" (`pinLoginAs`). It is checked after each `render()` and when office settings arrive from Google. A new device without a list of people yet is not blocked. It waits while a box, the camera or the agreement is open, and while names are typed in More. An overlay with `data-lock` cannot be closed with Esc or Back. On the test version: More > Try the new device screen. In tests set `fib_myinsp`, or the screen covers the app. Test: `node tests/this-is-me.mjs`.
+
 ### Comment list boxes
 
 The box around an item's comment list scrolls inside itself. Its height uses `--svh` (steady), not `--vh` (follows the browser's address bar, so the box changed size while the page scrolled). `CBOX` in `04c-comment-box.js` draws the bar under a list that does not fit: drag it or tap Bigger / Normal size. One height for all comment boxes per device (localStorage `fi_cmtbox`). Test: `node tests/comment-box.mjs`.

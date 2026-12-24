@@ -14,7 +14,7 @@ const ok=(c,t)=>{console.log((c?'ok   ':'FAIL ')+t);if(!c)bad.push(t)};
 const b=await chromium.launch();
 await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,height:900},false]].map(async([name,vp,touch])=>{
   const ctx=await b.newContext({viewport:vp,deviceScaleFactor:SHOTS?2:1,timezoneId:'America/Indiana/Indianapolis',...(touch?{hasTouch:true,isMobile:true}:{})});
-  await ctx.addInitScript(h=>localStorage.setItem('fib_pinok',h),PIN);
+  await ctx.addInitScript(h=>{localStorage.setItem('fib_pinok',h);localStorage.getItem('fib_myinsp')??localStorage.setItem('fib_myinsp','demo-ins-1')},PIN);
   await ctx.route(u=>!/^http:\/\/localhost/.test(u.href),r=>r.abort());
   await ctx.route('**/beta/',async r=>{const res=await r.fetch();let t=await res.text();t=t.replace("(async()=>{\n  await pinGate();","window.__T=s=>eval(s);(async()=>{\n  await pinGate();");r.fulfill({response:res,body:t})});
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));
@@ -59,8 +59,8 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   await show();await T(`(async()=>{await putO('jobs',{id:'o9',kind:'off',insp:'demo-ins-2',date:'${D[0]}',endDate:'',allDay:true,start:'08:00',dur:240,note:'',status:'booked',createdAt:1});await rerender()})()`);await p.waitForTimeout(300);
   await hour(D[0],14);ok(await who()==='demo-ins-1|'&&/off all day/.test(await p.locator('#jclash').innerText()),name+': nobody free keeps this device\'s inspector, with the warning');await T(`DB.del('jobs','o9',true)`);
   /* no inspector set on this device: only picks when one person is left */
-  await T(`localSet('myinsp','')`);await show();await hour(D[2],10);ok(await who()==='|',name+': no inspector on this device and both free picks nobody');
-  await show();await hour(D[0],14);ok(/^demo-ins-2\|/.test(await who()),name+': only one free picks that one');await T(`localSet('myinsp','demo-ins-1')`);
+  await T(`localSet('myinsp','');localSet('mestaff',OFF.staff[0].id)`);await show();await hour(D[2],10);ok(await who()==='|',name+': no inspector on this device and both free picks nobody');
+  await show();await hour(D[0],14);ok(/^demo-ins-2\|/.test(await who()),name+': only one free picks that one');await T(`localSet('myinsp','demo-ins-1');localSet('mestaff','')`);
   /* the name picked at the top of the Schedule wins, also for Work and Time off */
   const only=async id=>{await show();await T(`S.cal.who='${id}';rerender()`);await p.waitForTimeout(300)};
   await only('demo-ins-2');await shot('9-follow-schedule');await hour(D[2],10);ok(await who()==='demo-ins-2|',name+': showing only Sam books for Sam');await shot('9-follow');

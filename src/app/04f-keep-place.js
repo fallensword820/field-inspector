@@ -35,7 +35,7 @@ const PLACE={on:false,HRS:4,TOP:['insp','sec','info','proof','report'],UNDER:['h
     toast('Back where you left off')},
   /* Android's Back button (or swipe) with a box or the camera open closes that box and stays on the screen under it. True = handled */
   backBox(){const o=[...document.querySelectorAll('.overlay,.mk')].pop();if(!o)return false;
-    try{history.pushState({d:S.stack.length},'')}catch(e){}if(o.classList.contains('pinlogin'))return true;
+    try{history.pushState({d:S.stack.length},'')}catch(e){}if(o.dataset.lock)return true;
     const c=o.querySelector('[data-x=""],[data-x="0"],[data-cancel],[data-x="ok"]');if(c)c.click();else{o.click();if(o.isConnected&&o.classList.contains('overlay'))o.remove()}return true}};
 addEventListener('scroll',()=>PLACE.tick(),{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)PLACE.save(true)});addEventListener('pagehide',()=>PLACE.save(true));

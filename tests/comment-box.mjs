@@ -18,7 +18,7 @@ ok(/@supports\(height:1svh\)\{:root\{--svh:calc\(1svh/.test(readApp()),'--svh is
 /* [name, screen, touch, app text size] */
 await Promise.all([['phone',{width:412,height:860},true,100],['tablet',{width:1280,height:720},true,135],['pc',{width:1440,height:900},false,100]].map(async([name,vp,touch,zoom])=>{
   const ctx=await b.newContext({viewport:vp,deviceScaleFactor:SHOTS?2:1,timezoneId:'America/Indiana/Indianapolis',...(touch?{hasTouch:true,isMobile:name==='phone'}:{})});
-  await ctx.addInitScript(([h,z])=>{localStorage.setItem('fib_pinok',h);localStorage.setItem('fib_uizoom',z)},[PIN,String(zoom)]);
+  await ctx.addInitScript(([h,z])=>{localStorage.setItem('fib_pinok',h);localStorage.getItem('fib_myinsp')??localStorage.setItem('fib_myinsp','demo-ins-1');localStorage.setItem('fib_uizoom',z)},[PIN,String(zoom)]);
   await ctx.route(u=>!/^http:\/\/localhost/.test(u.href),r=>r.abort());
   await ctx.route('**/beta/',async r=>{const res=await r.fetch();let t=await res.text();t=t.replace("(async()=>{\n  await pinGate();","window.__T=s=>eval(s);(async()=>{\n  await pinGate();");r.fulfill({response:res,body:t})});
   const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(name+' page error: '+e.message));

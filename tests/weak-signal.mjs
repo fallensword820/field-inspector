@@ -57,7 +57,7 @@ function blocked(drive,q){if(!weak)return false;const u=new URL(q.url()),p=u.pat
   const k=q.method()+q.url();if(!tried.has(k)){tried.add(k);return true}                             // first try of each request drops
   return false}
 async function open(b,vp,touch,drive,label){const ctx=await b.newContext({viewport:vp,deviceScaleFactor:2,timezoneId:'America/Indiana/Indianapolis',...(touch?{hasTouch:true,isMobile:true}:{})});
-  await ctx.addInitScript(h=>{localStorage.setItem('fib_pinok',h)},PIN);
+  await ctx.addInitScript(h=>{localStorage.setItem('fib_pinok',h);localStorage.getItem('fib_myinsp')??localStorage.setItem('fib_myinsp','demo-ins-1')},PIN);
   await ctx.route(u=>!/^http:\/\/localhost/.test(u.href),r=>{const h=new URL(r.request().url()).hostname;if(h!=='www.googleapis.com')return r.abort();
     if(label==='phone'&&blocked(drive,r.request()))return r.abort('timedout');return drive.handle(r)});
   await ctx.route('**/beta/',async r=>{const res=await r.fetch();let t=await res.text();t=t.replace("(async()=>{\n  await pinGate();","window.__T=s=>eval(s);(async()=>{\n  await pinGate();");r.fulfill({response:res,body:t})});
