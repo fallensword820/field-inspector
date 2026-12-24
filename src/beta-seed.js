@@ -229,6 +229,37 @@ async function simGen(o){const t0=performance.now(),D=864e5,NOW=Date.now();let s
     await add('expenses',{id:'sim-exp-'+k,date:ymd(new Date(t)),cat,amt:Math.round(rnd()*30000)/100,note:'Fake expense',insp:pk(INS)[0],createdAt:t,...stamp(t)})}
   await flush();if(o.only)await ARCH.save(arch);
   return {seconds:Math.round((performance.now()-t0)/1000),counts:C,inspectionsOnDevice:nIns,photosOnDevice:nPh,archivedListed:Object.keys(arch).length,avgInspectionKB:nIns?Math.round(inspBytes/nIns/1024):0,maxInspectionKB:Math.round(maxIns/1024),biggest,recent,clients:clients.length}}
+/* ---------- TEST VERSION ONLY: weird fake data (Jacob 2026-12-24) ----------
+   Records a busy office really could end up with, chosen to trip the app: names with quotes, code and emoji, very long words, empty fields,
+   deleted people, leap day and clock-change days, overpaid, $0 and huge jobs, 24 visits on one day. Used by tests/chaos/ and loaded together with the big fake data. */
+const WEIRD={
+  names:[`O'Brien "Bud" <b>Smith</b>`,'José Ñuñez-Østergård','👨‍👩‍👧 The Whitfield Family 🏠','Wolfeschlegelsteinhausenbergerdorff','محمد علي','Smith & Sons, LLC; DROP TABLE jobs','   ','Null','{client} {address} [a|b]','A'],
+  addrs:[`12 "Quoted" O'Neil Ln <script>window.__xss=1<\/script><img src=x onerror="window.__xss=1">`,'1','Unit #4/5\\B, 100% Main St?x=1&y=2','Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch Rd '.repeat(3),'','123 Émile Zola Blvd ½','LOT 7 (NO ADDRESS YET)']};
+async function simWeird(){const T=Date.now(),W=WEIRD,put=(s,r)=>DB.put(s,r,true);let n=0;const pay0={status:'unpaid',method:'',amount:'',date:'',note:''},H={id:'svc-home',name:'Home inspection',price:400};
+  for(const [k,x] of W.names.entries()){await put('clients',{id:'sim-weird-cl-'+k,name:x,phone:['','(317) 555-0199 ext. 12','+1.317.555.0100','call wife'][k%4],email:['','not an email','UPPER@EXAMPLE.COM','christopher.montgomery-fitzgerald@countylinerealty.example.com'][k%4],createdAt:T});
+    await put('realtors',{id:'sim-weird-ag-'+k,name:x,company:W.names[(k+3)%W.names.length],phone:'',email:'',createdAt:T});n+=2}
+  const y=new Date().getFullYear(),leap=y+(4-y%4)%4,days=[dDay(0),dDay(1),leap+'-02-29',(y+1)+'-03-14',(y+1)+'-11-07',y+'-12-31',(y+1)+'-01-01','1999-12-31','2099-06-15'];
+  const J=(id,o)=>put('jobs',{id:'sim-weird-'+id,date:dDay(0),start:'09:00',dur:180,insp:'demo-ins-1',address:'1 Weird St',city:'',client:{name:'Weird Client',phone:'',email:''},realtor:{name:'',company:'',phone:'',email:''},services:[H],miles:'',travelManual:'',priceManual:'',pay:{...pay0},notes:'',status:'booked',createdAt:T,...o});
+  for(const [k,a] of W.addrs.entries())await J('addr-'+k,{address:a,date:dDay(k%4),client:{name:W.names[k],phone:'',email:''},clientId:'sim-weird-cl-'+k,notes:W.names.join('\n')});
+  for(const [k,d] of days.entries())await J('day-'+k,{date:d,start:['00:00','23:45','02:30','12:00'][k%4],dur:[180,60,720,15][k%4],address:(10+k)+' Odd Day Rd'});
+  for(let k=0;k<24;k++)await J('busy-'+k,{date:dDay(10),start:pad2(k)+':00',dur:600,address:k+' Same Day Ct',insp:k%2?'demo-ins-1':'demo-ins-2',insps:k%5?undefined:['demo-ins-1','demo-ins-2']});
+  const odd={zero:{services:[]},free:{services:[{...H,price:0}]},huge:{services:[{...H,price:98765432.1}]},cents:{services:[{...H,price:0.1},{id:'x',name:'Extra',price:0.2}],pay:{...pay0,status:'paid',method:'Cash',amount:0.3,date:dDay(0)}},
+    overpaid:{pay:{...pay0,status:'paid',method:'Check',amount:900,date:dDay(-2)}},textprice:{priceManual:'four hundred',miles:'about 12',sqft:'2,400',yearBuilt:'c. 1890'},future:{yearBuilt:'2199',sqft:'-5',miles:'-10'},
+    gone:{insp:'deleted-inspector',clientId:'deleted-client',realtorId:'deleted-agent',services:[{id:'svc-deleted',name:'Old service',price:75}]},nobody:{insp:''},bare:{client:undefined,realtor:undefined,services:undefined,pay:undefined,address:undefined,city:undefined},
+    manyppl:{clients2:W.names.map(name=>({name,phone:'',email:''})),realtors2:W.names.map(name=>({name,company:name,phone:'',email:''}))},longnote:{notes:'word '.repeat(4000)}};
+  for(const [k,o] of Object.entries(odd))await J(k,{date:dDay(2),address:'2 '+k+' St',...o});
+  await J('off',{kind:'off',date:dDay(3),endDate:dDay(1),allDay:true,note:W.names[0]});await J('offlong',{kind:'off',date:dDay(-400),endDate:dDay(400),allDay:true,note:'',insp:'demo-staff-1'});
+  await J('monthly31',{kind:'off',date:y+'-01-31',rep:'monthly',allDay:true,insp:'demo-ins-2',note:'31st'});await J('work',{kind:'work',what:W.names[0],place:W.names[3],rtMiles:'-4',date:dDay(1)});await J('pick',{kind:'pickup',parentId:'deleted-job',date:dDay(1),dur:30});
+  for(const [k,o] of [{total:0,services:[]},{validDays:0},{sentAt:0,status:'open'},{services:[{...H,price:'abc'}],discounts:[{id:'d',kind:'pct',value:250,on:'job'}]}].entries())
+    await put('quotes',{id:'sim-weird-q-'+k,kind:'quote',no:'',address:W.addrs[k],city:'',yearBuilt:'',sqft:'',miles:'',travelManual:'',priceManual:'',client:{name:W.names[k],phone:'',email:''},realtor:{name:'',company:'',phone:'',email:''},services:[H],discounts:[],note:W.names[0],validDays:30,status:'open',follows:[],sentAt:T-40*864e5,createdAt:T,updatedAt:T,total:400,...o});
+  for(const [k,o] of [{amt:-50},{amt:'12.345'},{amt:1e7,cat:'deleted-category'},{amt:'',date:''},{amt:5,note:W.names[0],insp:'deleted-inspector'}].entries())await put('expenses',{id:'sim-weird-exp-'+k,date:dDay(-k),cat:'supplies',amt:10,note:'',insp:'demo-ins-1',createdAt:T,...o});
+  /* inspections: blank, photos that are gone, odd names in every field, no owner */
+  const std=(await DB.all('templates')).find(t=>t.id==='tpl-standard'),mk=async(id,o,f)=>{const i={id:'sim-weird-insp-'+id,dev:devId(),owner:localGet('myinsp')||'demo-ins-1',templateName:std.name,info:{address:'3 '+id+' Way',date:dDay(0)},library:JSON.parse(JSON.stringify(std.sections)),sections:std.sections.map(s=>newSection(s)),notes:'',createdAt:T,updatedAt:T,...o};if(f)f(i);await put('inspections',i);n++};
+  await mk('blank',{info:{}});await mk('nosections',{sections:[],library:[]});await mk('lostphotos',{cover:'gone-1'},i=>{for(const s of i.sections.slice(0,4))for(const it of s.items.slice(0,2))it.photos=['gone-2','gone-3']});
+  await mk('names',{info:{address:W.addrs[0],city:W.addrs[3],client:W.names[0],date:dDay(0),inspector:W.names[2],yearBuilt:'c. 1890',sqft:'lots'}},i=>{for(const [k,it] of i.sections[0].items.entries()){it.notes=W.names[k%W.names.length];it.picked=[{id:uid(),text:W.names.join(' '),color:'red',hl:''}]}});
+  await mk('oldjob',{jobId:'deleted-job',templateName:'A template that was deleted',owner:'deleted-inspector'});
+  await mk('rooms',{},i=>{const b=std.sections.find(s=>/bath/i.test(s.name))||std.sections[0];for(let k=2;k<42;k++)i.sections.push(newSection(b,b.name+' '+k))});
+  return n}
 async function simClear(){const R=IDBKeyRange.bound('sim-','sim-\uffff');let n=0;
   for(const s of ['inspections','photos','jobs','clients','realtors','quotes','expenses','receipts']){n+=await DB.run(s,'readonly',o=>o.count(R));await DB.run(s,'readwrite',o=>o.delete(R))}
   for(const p of ['_ih-sim-','_pm-sim-','_ib-sim-'])await DB.run('settings','readwrite',o=>o.delete(IDBKeyRange.bound(p,p+'\uffff')));
@@ -239,9 +270,9 @@ const SIM_SIZES=[['phone','Like a phone: 2 years of office data, my own inspecti
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-simload],[data-simclear]');if(!b)return;e.stopPropagation();
   if(b.dataset.simclear!==undefined){if(!(await ask('Remove all the big fake data (every record whose id starts with sim-)? The small test data and anything you made stay.','Remove',false)))return;
     const n=await BUSY.wrap('Removing big fake data…',()=>simClear());toast(`Removed ${n} fake records`);render();return}
-  const c=await pick('Load big fake data','Makes a large amount of fake data for testing speed, the same data the stress test uses. Loading again first removes the old big fake data.',SIM_SIZES);if(!c)return;
+  const c=await pick('Load big fake data','Makes a large amount of fake data for testing, plus about 80 deliberately weird records (odd names, empty bookings, 24 visits in one day). The same data the stress test and bug check use. Loading again first removes the old big fake data.',SIM_SIZES);if(!c)return;
   const me=localGet('myinsp')||'demo-ins-1',o=c==='phone'?{months:24,perMonth:100,photos:60,days:30,fullDays:7,only:me}:c==='small'?{months:1,perMonth:100,photos:60,fullDays:7}:{months:24,perMonth:100,photos:60,fullDays:7};
-  try{const r=await BUSY.wrap('Making big fake data… (up to a few minutes)',async()=>{await simClear();return simGen(o)});
+  try{const r=await BUSY.wrap('Making big fake data… (up to a few minutes)',async()=>{await simClear();const r=await simGen(o);await simWeird();return r});
     toast(`Made ${r.inspectionsOnDevice} inspections, ${r.photosOnDevice} photos, ${r.counts.jobs} jobs, ${r.clients} clients in ${r.seconds} s`)}
   catch(err){await ask('The fake data did not finish: '+(isFull(err)?'this device ran out of storage space.':(err&&err.message||err)),'OK',false)}
   S.view='home';S.stack=[];render()},true);

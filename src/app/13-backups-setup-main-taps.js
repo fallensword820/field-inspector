@@ -788,7 +788,7 @@ $app.addEventListener('click',async e=>{
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
   case 'tsgo':{S.openCmt=b.dataset.k;const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];await rerender();
     const el=document.getElementById(`tc_${it.id}_${b.dataset.ci}`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true});el.style.outline='3px solid var(--accent)';setTimeout(()=>el.style.outline='',2500)}break}
-  case 'tmradd':{const [si,ii]=b.dataset.k.split(':').map(Number),ti=S.tpl.sections[si].items[ii];ti.mrows=[...mrowsOf(ti),{id:'r'+uid().slice(0,6),name:'',opts:[]}];render();const r=ti.mrows[ti.mrows.length-1];const el=document.getElementById('tmrn_'+r.id);el&&el.focus();break}
+  case 'tmradd':{const [si,ii]=b.dataset.k.split(':').map(Number),ti=S.tpl.sections[si].items[ii];ti.mrows=[...mrowsOf(ti),{id:'r'+uid().slice(0,6),name:'',opts:[]}];await render();const r=ti.mrows[ti.mrows.length-1];const el=document.getElementById('tmrn_'+r.id);el&&el.focus();break}
   case 'tmrdel':await shRowDel(b.dataset.k);break;
   case 'ticmt':{const was=S.openCmt;S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;await tiPatch(was,was===b.dataset.k?null:b.dataset.k);break}
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
@@ -825,7 +825,7 @@ $app.addEventListener('click',async e=>{
   case 'tlkdel':{const sec=S.tpl.sections[+b.dataset.si];sec.links.splice(+b.dataset.li,1);await rerender();break}
   case 'trefdel':{const sec=S.tpl.sections[+b.dataset.si];if(!(await ask('Remove this from the template? Inspections already started keep it.','Remove')))break;sec.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tsadd':S.tpl.sections.push({id:uid(),name:'New section',items:[]});render();break;
-  case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});render();{const s=S.tpl.sections[+b.dataset.si];document.getElementById('ti_'+s.items[s.items.length-1].id).focus()}break;
+  case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});await render();{const s=S.tpl&&S.tpl.sections[+b.dataset.si],l=s&&s.items[s.items.length-1],el=l&&document.getElementById('ti_'+l.id);if(el)el.focus()}break;
   case 'tscopy':{const src=S.tpl.sections[+b.dataset.si];const all=(await DB.all('templates')).filter(x=>!x.locked||x.id===S.tpl.id).map(x=>x.id===S.tpl.id?S.tpl:x);
     const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Copy "${esc(src.name)}" to a template</b>

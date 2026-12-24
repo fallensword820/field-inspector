@@ -761,10 +761,11 @@ async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
       <label class="f">Notes<textarea rows="3" data-notes>${esc(it.notes||'')}</textarea></label>
       <button type="button" class="btn" data-open>Open this item in the inspection</button>
       <div class="row" style="gap:8px"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-ok>Save</button></div>`,(d,close)=>{
-      d.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{document.getElementById('pf_cam').dataset.photo=it.id;document.getElementById('pf_gal').dataset.photo=it.id;S.pfY=scrollY;close()});
-      d.querySelector('[data-open]').onclick=()=>{close();S.sec=i.sections.indexOf(s);go('sec')};
-      d.querySelector('[data-ok]').onclick=()=>{const t=d.querySelector('[data-new]').value.trim();if(t){it.picked=it.picked||[];it.picked.push({id:uid(),text:t,...sty({})})}
-        it.notes=d.querySelector('[data-notes]').value;close();pfRedraw()}});return}}
+      /* what was typed is kept whichever button is tapped */
+      const keep=()=>{const t=d.querySelector('[data-new]').value.trim(),n=d.querySelector('[data-notes]').value;if(!t&&n===(it.notes||''))return false;if(t){it.picked=it.picked||[];it.picked.push({id:uid(),text:t,...sty({})})}it.notes=n;return true};
+      d.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{const c=document.getElementById('pf_cam'),g=document.getElementById('pf_gal');if(c)c.dataset.photo=it.id;if(g)g.dataset.photo=it.id;S.pfY=scrollY;if(keep())saveInsp();close()});
+      d.querySelector('[data-open]').onclick=async()=>{const ch=keep();close();if(ch){i.updatedAt=Date.now();await saveInsp()}S.sec=i.sections.indexOf(s);go('sec')};
+      d.querySelector('[data-ok]').onclick=()=>{keep();close();pfRedraw()}});return}}
 /* ---------- Photo markup: arrows, circles, boxes, freehand ---------- */
 async function openMarkup(it,pid){
   const rec=await DB.get('photos',pid);if(!rec)return;

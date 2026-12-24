@@ -58,6 +58,7 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   TSIZE.apply();
   await DB.open();
   if(DB.failed)SAVEERR.bar();
+  WIN.start();
   PERSIST.check().then(()=>{if(S.view==='home'&&PERSIST.state==='no')rerender()});SPACE.check().then(()=>{if(S.view==='home'&&SPACE.pct()>=80)rerender()});
   try{await checkData()}catch(e){console.warn('checkData',e)}BIN.purge().catch(()=>{});
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}

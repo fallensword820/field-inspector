@@ -84,8 +84,10 @@ The parts are pieces of **one** page, not standalone files: the main script open
 |---|---|
 | `00-page.html` | Page title, all CSS, the `#app` element, opening `<script>` |
 | `01-helpers.js` | Colors/theme, display size, comment labels, small helpers (`esc`, `uid`, `today`) |
+| `01b-double-tap.js` | A quick second tap that would land on something else, or on a delete button, is ignored (`TAP2`; off in automated tests) |
 | `02-built-in-templates.js` | Standard, septic, WDI and pre-drywall templates; template item helpers |
 | `03-storage-and-sync.js` | IndexedDB (`DB`), data safety, Google Drive sync (`merge3`), device space, Client ID (`GCID_DEFAULT`) |
+| `03b-two-windows.js` | The app open in two windows on one device: they tell each other what they save (`WIN`) |
 | `04-inspection-screens.js` | Photos, app state (`S`), calendar swipes, unsaved-changes guard, Home, New, Inspection and Section screens |
 | `04b-side-by-side.js` | Drag bar between side-by-side panels (`SPLITS`) |
 | `04c-comment-box.js` | Height of the comment list boxes: steady while scrolling, drag bar, Bigger / Normal size (`CBOX`) |
@@ -215,6 +217,10 @@ node tests/smoke.mjs
 ```
 
 Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`, or set `NODE_PATH` to a global install). It serves `docs/` locally, opens `/beta/` at phone and PC sizes, walks the main screens, every inspection section, the Word report, backup file, photo stamps, time limits, time zone and error log. `.github/workflows/tests.yml` runs it, `tests/combine.mjs` and `tests/weak-signal.mjs` on every push to `staging` that touches `src/`, `tests/` or `build-beta.mjs`.
+
+Bug check with big fake data on several simulated devices: `tests/chaos/` (see its README). Not part of the automatic checks; run it after bigger changes.
+
+Change stamps (`_u`) never go by the device's clock alone: `DB.nextU` stamps a change later than the copy it replaces, `DB.delU` a delete at least as late as the record, and `driveIdx` asks Drive for changes since Google's own time (`st.m`). Keep it that way: with a plain `Date.now()`, a device with a slow clock loses edits.
 
 Every comment search uses `hasWords` (`01-helpers.js`): a comment matches when all typed words are in it, in any order. Use it for new searches too. Test: `node tests/comment-search.mjs`.
 

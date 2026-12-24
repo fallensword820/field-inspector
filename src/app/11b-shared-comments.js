@@ -232,7 +232,7 @@ async function shLinkGo(k){shFlush();const [si,ii]=k.split(':').map(Number),T=S.
   shPrune(T.sections);
   await rerender();toast(r.n?`“${itemBase(it)}” is in ${r.n+1} sections. Tap Save template to keep it.`:'Sharing stopped. Every section keeps its comments. Tap Save template to keep it.')}
 /* Delete an item: when it is shared, ask where. Returns false on Cancel. */
-async function shItemDel(si,ii){const T=S.tpl,s=T.sections[si],it=s.items[ii],P=shPeers(T.sections,it);if(!P.length){s.items.splice(ii,1);shPrune(T.sections);return true}
+async function shItemDel(si,ii){const T=S.tpl,s=T.sections[si],it=s&&s.items[ii];if(!it)return false;const P=shPeers(T.sections,it);if(!P.length){s.items.splice(ii,1);shPrune(T.sections);return true}
   const r=await shAsk(`Delete “${it.name}”?`,`It is in ${P.length+1} sections: ${[s.name,...P.map(x=>x.s.name)].join(', ')}.`,[['all',`Delete it in ${P.length===1?'both':`all ${P.length+1}`} sections`,'danger'],['one',`Delete it only in ${s.name}`]]);if(!r)return false;
   s.items.splice(s.items.indexOf(it),1);if(r==='all')for(const x of P)x.s.items.splice(x.s.items.indexOf(x.it),1);shPrune(T.sections);return true}
 /* Links with nobody left on the other end are cleared */
