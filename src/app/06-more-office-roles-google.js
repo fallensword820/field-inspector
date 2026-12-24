@@ -88,6 +88,8 @@ async function menuRaw(){return `
    <button class="btn grow ${showUses()?'primary':''}" data-a="cuses" data-v="1">Show</button>
    <button class="btn grow ${showUses()?'':'primary'}" data-a="cuses" data-v="0">Hide</button></div>
    <div class="muted">The count still keeps track either way, so "Most used first" keeps working. This setting is for this device only.</div>
+   <b style="margin-top:6px">Where picked comments show</b>${pkPlaceSeg()}
+   <div class="muted">${esc((PKPLACE.find(x=>x[0]===pkPlace())||[])[2])}. The report does not change. This device only.</div>
    <b style="margin-top:6px">How picked comments are marked</b><div class="seg selsty">${SELSTY.map(([k,l])=>`<button type="button" class="${selSty()===k?'on':''}" data-a="selsty" data-v="${k}">${l}</button>`).join('')}</div>
    <div class="muted">${esc((SELSTY.find(x=>x[0]===selSty())||[])[2]||'')}. Your comment highlight colors stay the same. This device only.</div>
    <div class="chips" style="margin-top:6px"><button type="button" class="chip on" aria-pressed="true" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: picked comment</button><button type="button" class="chip" aria-pressed="false" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: not picked</button></div></div>

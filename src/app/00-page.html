@@ -167,6 +167,13 @@ textarea{min-height:70px;resize:vertical}
 :root[data-selsty="dim"] .chips:has(>.chip.on,>.crow>.chip.on) .chip[aria-pressed]:not(.on),:root[data-selsty="dim"] .cgoff:has(.chip.on) .chip[aria-pressed]:not(.on){opacity:.45}
 :root[data-selsty="dim"] .chips:has(>.chip.on,>.crow>.chip.on) .chip[aria-pressed]:not(.on):hover{opacity:.8}
 .picked{display:flex;flex-direction:column;gap:18px;margin-top:14px}
+/* Picked comments below or beside their row (Jacob 2026-12-24). Below: a line down the left ties them to the row above. Two columns only when the row itself
+   is wide enough, whatever the screen, panel or text size. With the comment list open the right side stays reserved, so the list doesn't jump narrower at the first pick. */
+.picked.pkin{margin:10px 0 12px;gap:16px;padding-left:9px;border-left:4px solid var(--accent)}:root[data-rbr] .rwon .picked.pkin{border-left-color:var(--rc)}
+.pkside{container-type:inline-size;min-width:0}.pkgrid,.pkleft{display:flex;flex-direction:column;gap:8px;min-width:0}
+@container (min-width:620px){.pkgrid:has(>.picked,>.pkleft>details[open]){display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);gap:14px;align-items:start}
+ .pkgrid>.picked.pkin{margin:12px 0 0;padding-left:0;border-left:0}.pkgrid .cmts>summary.cmtsum{flex-wrap:wrap}.pkgrid .cmts.cg .isrch{flex:1 1 100%}}
+.pkpseg{flex-wrap:wrap}
 details.tcrow{display:block!important;margin-top:2px}details.tcrow>summary{width:100%}.tcrow>summary{font-size:13.5px;font-weight:700;color:var(--accent)}.tcsub{font-size:12px;font-weight:700;color:var(--ink-2);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.03em}
 .tmrow{border:1px dashed var(--line);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .tcmg{width:auto;max-width:190px;font-size:12px;padding:3px 4px}
@@ -370,7 +377,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 :root[data-rbr] .rwon{display:flex;flex-direction:column;gap:8px;margin:0;border:1px solid color-mix(in srgb,var(--rc) 45%,var(--line));border-left:7px solid var(--rc);border-radius:9px;padding:8px 7px 8px 9px;background:color-mix(in srgb,var(--rc) 9%,var(--surface));min-width:0}
 :root[data-rbr] .rwon+.rwon{margin-top:6px}:root[data-rbr] .item>.rwon+.rwon{margin-top:0}
 :root[data-rbr] .rwon .cmtbtn{background:var(--rc)}:root[data-rbr] .rwon .cmtplus{border-color:var(--rc);color:color-mix(in srgb,var(--rc) 75%,var(--ink))}
-:root[data-rbr] .rwon .tcrow>summary,:root[data-rbr] .rwon>.qchips>.muted{color:color-mix(in srgb,var(--rc) 70%,var(--ink))}
+:root[data-rbr] .rwon .tcrow>summary,:root[data-rbr] .rwon .qchips>.muted{color:color-mix(in srgb,var(--rc) 70%,var(--ink))}
 :root[data-rbc] :is(.chips,.cgoff,.folgrp)>.crow>.chip{border-left:9px solid var(--kc,var(--line))!important}
 :root[data-rbc] .tcbox{border-left:9px solid var(--kc,var(--line));border-radius:6px;padding-left:9px}
 :root[data-rbc] .picked>.pk{border-color:var(--kc,#000)}:root[data-rbc] .picked>.pk>.pknum{background:var(--kc,#000);color:#fff}
