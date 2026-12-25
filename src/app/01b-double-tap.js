@@ -6,7 +6,8 @@
 const TAP2={MS:300,PX:14,l:null,on:!navigator.webdriver,
   btn:t=>t.closest('button,a,label,select,input,textarea,summary,[data-a]')||t.closest('.overlay')||t,
   sig:e=>e.tagName+'|'+[...e.attributes].filter(a=>a.name.startsWith('data-')).map(a=>a.name+'='+a.value).join('|')+(e.id||'')+(e.closest('.overlay')?'|box':''),
-  del:e=>/(del|rm)$/.test(e.dataset.a||'')||e.dataset.npe==='del',
+  /* pkdel is meant to be tapped twice (pkArm) */
+  del:e=>e.dataset.a!=='pkdel'&&/(del|rm)$/.test(e.dataset.a||'')||e.dataset.npe==='del',
   /* true: ignore this tap */
   again(e){if(!this.on||!e.isTrusted||!e.detail||!e.target.closest)return false;const b=this.btn(e.target),n={t:Date.now(),x:e.clientX,y:e.clientY,s:this.sig(b),b},l=this.l;
     if(l&&l.b.tagName==='LABEL'&&l.b.control===e.target)return false;/* the browser's own click on a label's box */

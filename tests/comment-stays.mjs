@@ -35,7 +35,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   const count=t=>T(`S.insp.sections[0].items.flatMap(x=>x.comments).find(c=>c.t==='${t}').uses`);
   await open();const first=['Walls appeared serviceable.','Crack in the wall.','Stain on the wall.','Hole in the wall.','Loose trim.','Peeling paint.','Steps were uneven.','Steps were cracked.','Steps were loose.','Railing was loose.','Railing was missing.'];
   same(await chips(),first,'most used first, default on top');await shot('1-before');
-  await p.locator('#app .chip',{hasText:'Hole in the wall.'}).scrollIntoViewIfNeeded();const y0=await p.locator('#app .chip',{hasText:'Hole in the wall.'}).boundingBox();
+  await p.locator('#app .chip',{hasText:'Hole in the wall.'}).scrollIntoViewIfNeeded();await p.evaluate(()=>{const e=[...document.querySelectorAll('#app .chip')].find(x=>x.textContent.includes('Hole in the wall.')).getBoundingClientRect();if(e.bottom>innerHeight-100)scrollBy(0,200)/* clear of the bottom buttons, or the click itself scrolls the page */});const y0=await p.locator('#app .chip',{hasText:'Hole in the wall.'}).boundingBox();
   await tap('Hole in the wall.');same(await chips(),first,'checking a comment leaves it in place');
   ok(await p.locator('#app .chip.on',{hasText:'Hole in the wall.'}).count()===1&&await count('Hole in the wall.')===5,name+': it is checked and counted');
   const y1=await p.locator('#app .chip',{hasText:'Hole in the wall.'}).boundingBox();ok(Math.abs(y0.y-y1.y)<2,name+': it stays at the same spot on the screen');await shot('2-checked');

@@ -30,7 +30,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   ok(await p.locator('#it_qa .cmtplus').count()===3&&await p.locator('#it_qb .cmtplus').count()===1,name+': every comments button has a +');
   await p.locator('#it_qa details[data-det="qa~m"] .cmtbtn').click();await p.waitForTimeout(200);
   const g=await p.evaluate(()=>{const d=document.querySelector('[data-det="qa~m"]'),r=s=>{const q=d.querySelector(s).getBoundingClientRect();return {l:q.left,r:q.right,t:q.top,b:q.bottom,w:q.width,h:q.height}};return {b:r('.cmtbtn'),p:r('.cmtplus'),s:r('.isrch'),W:innerWidth,o:document.documentElement.scrollWidth}});
-  ok(g.p.l>=g.b.r&&(touch?g.s.t>=g.p.b:g.s.l>=g.p.r)&&g.p.w>=44&&g.p.h>=44&&g.p.r<=g.W&&g.o<=g.W,name+': the + sits between the button and the search box '+JSON.stringify(g));
+  ok(g.p.l>=g.b.r&&(touch?g.s.t>=g.p.b:(g.s.l>=g.p.r||g.s.t>=g.p.b/* two columns: under them */))&&g.p.w>=44&&g.p.h>=44&&g.p.r<=g.W&&g.o<=g.W,name+': the + sits between the button and the search box '+JSON.stringify(g));
   await p.locator('#it_qa').scrollIntoViewIfNeeded();await p.evaluate(()=>{scrollTo(0,document.querySelector('#it_qa').getBoundingClientRect().top+scrollY-150)});await shot('1-plus-button');
   const add=async(id,row,txt,lib,s,lab)=>{await plus(id,row).click();await p.waitForSelector('#newcmt');await p.fill('#newcmt',txt);if(lib)await p.check('#savelib');if(lab)await p.locator('.overlay .lbl',{hasText:lab}).first().click();if(s)await shot(s);
     await p.click('.overlay .btn.primary');await p.waitForFunction(()=>!document.querySelector('.overlay'));await p.waitForTimeout(300)};
