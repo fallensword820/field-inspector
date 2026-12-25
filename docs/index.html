@@ -158,7 +158,7 @@ textarea{min-height:70px;resize:vertical}
 .cbody{display:flex;gap:10px;align-items:flex-start}.cbody>.chips{flex:1;min-width:0;max-height:min(var(--cbh,min(460px,55*var(--svh))),80*var(--svh));overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);margin-top:0}
 .lblside{width:180px;flex:none;display:flex;flex-direction:column;gap:7px}.lblside .h{font-size:12.5px;color:var(--ink-2);font-weight:600}
 .lblside .lbl{padding:9px 8px;border-radius:9px}.lblside .lbl.on{outline:3px solid var(--accent);outline-offset:1px}.lblside .nol{color:var(--ink-2)}
-@media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
+@media (max-width:640px){.cmts>summary.cmtsum{flex-direction:column;gap:8px}.cbody{flex-direction:column-reverse;align-items:stretch;gap:8px}.lblside{width:100%;position:static;flex-direction:row;flex-wrap:wrap;gap:6px}.lblside .h{width:100%}.lblside .lbl{flex:1 1 40%}}
 .chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
 .crow{display:flex;gap:2px;align-items:stretch}.crow>.chip{flex:1;min-width:0}.crow:has(>.chip[style*="display: none"]){display:none}
 .cstar{flex:none;width:44px;min-height:44px;margin-right:-4px;padding:0;border:0;background:none;color:var(--ink-2);font:24px/1 system-ui,sans-serif;cursor:pointer;border-radius:9px}.cstar.on{color:var(--accent)}
@@ -174,6 +174,20 @@ textarea{min-height:70px;resize:vertical}
 :root[data-selsty="dim"] .chips:has(>.chip.on,>.crow>.chip.on) .chip[aria-pressed]:not(.on),:root[data-selsty="dim"] .cgoff:has(.chip.on) .chip[aria-pressed]:not(.on){opacity:.45}
 :root[data-selsty="dim"] .chips:has(>.chip.on,>.crow>.chip.on) .chip[aria-pressed]:not(.on):hover{opacity:.8}
 .picked{display:flex;flex-direction:column;gap:18px;margin-top:14px}
+/* Picked comments below or beside their row (Jacob 2026-12-24). Below: a line down the left ties them to the row above. Two columns only when the row itself
+   is wide enough, whatever the screen, panel or text size. With the comment list open the right side stays reserved, so the list doesn't jump narrower at the first pick. */
+.picked.pkin{margin:10px 0 12px;gap:16px;padding-left:9px;border-left:4px solid var(--accent)}:root[data-rbr] .rwon .picked.pkin{border-left-color:var(--rc)}
+.pkside{container-type:inline-size;min-width:0}.pkgrid,.pkleft{display:flex;flex-direction:column;gap:8px;min-width:0}
+@container (min-width:620px){.pkgrid:has(>.picked,>.pkleft>details[open]){display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);gap:14px;align-items:start}
+ .pkgrid>.picked.pkin{margin:12px 0 0;padding-left:0;border-left:0}.pkgrid .cmts>summary.cmtsum{flex-wrap:wrap}.pkgrid .cmts.cg .isrch{flex:1 1 100%}}
+.pkend{display:flex;gap:6px;flex:none;margin-left:auto}@media (max-width:640px){.pk .pkbar,.pkend{gap:4px}.pkbar>.grow{display:none}.pk .pkbar :is(.stylebtn,.btn){padding-left:7px;padding-right:7px}}
+.mini.arm{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700;box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent)}
+/* A minimized picked comment: one line, tap it to open */
+.pkline{display:none;flex:1;min-width:0;align-items:center;gap:8px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.pkline>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pkline>i{flex:none;font-style:normal;color:var(--ink-2)}
+.pk.pkf{flex-direction:row;align-items:center;gap:6px;padding:0 6px;border-width:2px}.pk.pkf>:not(.pknum,.pkline){display:none}.pk.pkf>.pkline{display:flex}.pk.pkf>.pknum{position:static;flex:none}
+.picked:has(>.pkf+.pkf){row-gap:10px}
+.pkpseg{flex-wrap:wrap}
 details.tcrow{display:block!important;margin-top:2px}details.tcrow>summary{width:100%}.tcrow>summary{font-size:13.5px;font-weight:700;color:var(--accent)}.tcsub{font-size:12px;font-weight:700;color:var(--ink-2);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.03em}
 .tmrow{border:1px dashed var(--line);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .tcmg{width:auto;max-width:190px;font-size:12px;padding:3px 4px}
@@ -346,7 +360,8 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .ihead{font:inherit;color:inherit;background:none;border:0;padding:8px 0;margin:-8px 0;min-height:44px;text-align:left;cursor:pointer}.ihead::before{content:'\25BE';display:inline-block;width:1.1em;opacity:.65}.fold .ihead::before{content:'\25B8'}
 .isum{display:none;cursor:pointer;font-size:14px;color:var(--ink-2);padding-left:18px;margin-top:-4px;overflow-wrap:anywhere}
 .secv:not(.srch) .item.fold>:not(.row:first-child,.isum,.row:has(>h3)){display:none!important}.secv:not(.srch) .item.fold>.row:has(>h3)>:not(h3){display:none}.secv:not(.srch) .item.fold>.isum{display:block}
-.foldrow{flex-wrap:nowrap}.foldrow>[data-a="ifoldall"]{white-space:nowrap}
+.foldrow{flex-wrap:nowrap}.foldrow>:is([data-a="ifoldall"],[data-a="pkfoldall"]){white-space:nowrap}
+@media (max-width:640px){.foldrow:has([data-a="pkfoldall"]){flex-wrap:wrap}.foldrow:has([data-a="pkfoldall"])>.btn{flex:1 1 auto;min-width:0;white-space:normal}.foldrow:has([data-a="pkfoldall"])>[data-a="dupsec"]{flex-basis:100%}}
 .foldopt{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.foldopt>span{flex:1 1 170px;font-size:14px}.foldbox{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--surface)}.foldbox>b{font-size:13px}
 .xtbox{display:flex;flex-direction:column;gap:10px}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
@@ -377,7 +392,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 :root[data-rbr] .rwon{display:flex;flex-direction:column;gap:8px;margin:0;border:1px solid color-mix(in srgb,var(--rc) 45%,var(--line));border-left:7px solid var(--rc);border-radius:9px;padding:8px 7px 8px 9px;background:color-mix(in srgb,var(--rc) 9%,var(--surface));min-width:0}
 :root[data-rbr] .rwon+.rwon{margin-top:6px}:root[data-rbr] .item>.rwon+.rwon{margin-top:0}
 :root[data-rbr] .rwon .cmtbtn{background:var(--rc)}:root[data-rbr] .rwon .cmtplus{border-color:var(--rc);color:color-mix(in srgb,var(--rc) 75%,var(--ink))}
-:root[data-rbr] .rwon .tcrow>summary,:root[data-rbr] .rwon>.qchips>.muted{color:color-mix(in srgb,var(--rc) 70%,var(--ink))}
+:root[data-rbr] .rwon .tcrow>summary,:root[data-rbr] .rwon .qchips>.muted{color:color-mix(in srgb,var(--rc) 70%,var(--ink))}
 :root[data-rbc] :is(.chips,.cgoff,.folgrp)>.crow>.chip{border-left:9px solid var(--kc,var(--line))!important}
 :root[data-rbc] .tcbox{border-left:9px solid var(--kc,var(--line));border-radius:6px;padding-left:9px}
 :root[data-rbc] .picked>.pk{border-color:var(--kc,#000)}:root[data-rbc] .picked>.pk>.pknum{background:var(--kc,#000);color:#fff}
@@ -625,6 +640,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 @media (any-pointer:coarse){.wide2,.mgwrap,.bookw,.dzgrid{--sbw:24px!important}.splitbar i{width:14px;height:72px}.splitbar i::before{inset:-12px -15px}}
 /* Bar under a comment list: drag for a taller or shorter box (04c-comment-box.js, Jacob 2026-12-22) */
 .cbgrip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;margin-top:5px}.cbgrip[hidden]{display:none}
+@media (max-width:400px){.cbgrip:not([hidden]){display:flex;gap:6px}.cbgrip i{flex:1 1 44px;width:auto!important;min-width:0}.cbgrip i::before{width:min(84px,100%)!important}.cbgrip .cbbig{flex:0 1 auto;min-width:0;white-space:normal;margin-left:auto}}
 /* a box made bigger can fill the screen: at the end of its list the swipe moves the page, so nobody gets stuck in it */
 .cbset .cbody>.chips{overscroll-behavior:auto}
 .cbgrip i{grid-column:2;display:flex;align-items:center;justify-content:center;width:130px;height:44px;cursor:row-resize;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
@@ -863,7 +879,8 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 const TAP2={MS:300,PX:14,l:null,on:!navigator.webdriver,
   btn:t=>t.closest('button,a,label,select,input,textarea,summary,[data-a]')||t.closest('.overlay')||t,
   sig:e=>e.tagName+'|'+[...e.attributes].filter(a=>a.name.startsWith('data-')).map(a=>a.name+'='+a.value).join('|')+(e.id||'')+(e.closest('.overlay')?'|box':''),
-  del:e=>/(del|rm)$/.test(e.dataset.a||'')||e.dataset.npe==='del',
+  /* pkdel is meant to be tapped twice (pkArm) */
+  del:e=>e.dataset.a!=='pkdel'&&/(del|rm)$/.test(e.dataset.a||'')||e.dataset.npe==='del',
   /* true: ignore this tap */
   again(e){if(!this.on||!e.isTrusted||!e.detail||!e.target.closest)return false;const b=this.btn(e.target),n={t:Date.now(),x:e.clientX,y:e.clientY,s:this.sig(b),b},l=this.l;
     if(l&&l.b.tagName==='LABEL'&&l.b.control===e.target)return false;/* the browser's own click on a label's box */
@@ -2344,7 +2361,7 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(con
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1030","t":1798134493680};
+const APP_BUILD={"v":"1.1048","t":1798165822152};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2641,7 +2658,7 @@ function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
   return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(true,'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
-function cgParts(it){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
+function cgParts(it,pkP){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
   const box=(det,row,label,L,body)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
@@ -2657,7 +2674,9 @@ function cgParts(it){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it
   const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
   const lastIx=blocks.map(b=>!!b.L).lastIndexOf(true);
   blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body):'';
-    if(b.id==='m')out.m=h;else if(b.id){const x=((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h;if(x)out.rows+=rwBox(it,bi,x)}else out.gen=h});
+    if(b.id==='m')out.m=h;else if(b.id){const x=pkP.after(((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h,b.id);if(x)out.rows+=rwBox(it,bi,x)}else out.gen=h});
+  /* comments under no row; at the bottom of the item when that is where they all go */
+  if(pkP.mode!=='bottom')out.gen=pkP.after(out.gen);
   return out}
 function mrowChips(it){return mrowsOf(it).map((r,ri)=>(r.opts||[]).length?rwBox(it,ri+1,mrowLine(it,r)):'').join('')}
 /* One row of an item (its options and its Comments button) in a box that only shows when Row colors is on. ri 0 = the first row, as in Edit template. */
@@ -2945,7 +2964,7 @@ function itSum(it){const k=kindOf(it),n=(it.picked||[]).length,p=(it.photos||[])
   const L=[opts.length&&esc(opts.join(', ')),n&&`${n} comment${n>1?'s':''}`,p&&`${p} photo${p>1?'s':''}`,String(it.notes||'').trim()&&'notes',(it.loc||[]).length&&`&#128205; ${esc(it.loc.join(', '))}`].filter(Boolean);
   return `${k==='D'?'<span class="pill bad">D</span> ':k==='M'?'<span class="pill warn">M</span> ':''}${isDone(it)?'<span class="cgpk">&#10003;</span> ':qMark(true,it.name)+' '}${L.join(' &middot; ')||'Nothing picked yet'}`}
 /* How this section's template wants its items and location tags to start */
-function foldStart(i,s,T){if(S.foldFor!==i.id){S.foldFor=i.id;for(const k of [...OPEN])if(/^(fo|fs|lo|lh)_/.test(k))OPEN.delete(k)}
+function foldStart(i,s,T){if(S.foldFor!==i.id){S.foldFor=i.id;for(const k of [...OPEN])if(/^(fo|fs|lo|lh|po|ps)_/.test(k))OPEN.delete(k)}
   const at=L=>(L||[]).find(x=>x.name===baseName(s)||x.name===s.name),ts=at(T&&T.sections)||at(i.library)||{};S.locDef=!!ts.locShow;
   const tiOf=it=>(ts.items||[]).find(x=>x.name===it.name)||(ts.items||[]).find(x=>x.name===itemBase(it));
   S.foldDef=new Set(s.items.filter(it=>{const ti=tiOf(it);return ti&&ti.fold!=null?ti.fold:ts.fold}).map(it=>it.id));
@@ -2958,6 +2977,40 @@ const locBtn=it=>{const o=locOpen(it),v=(it.loc||[]).join(', ');return `<button 
 /* On phones the picked tags show in small print under the item's name, so the buttons still fit beside it */
 const locNote=it=>(it.loc||[]).length&&!locOpen(it)?esc(it.loc.join(', ')):'';
 function locPaint(it){const n=document.getElementById('lcn_'+it.id);if(n)n.innerHTML=locNote(it);const el=document.getElementById('lc_'+it.id),b=document.getElementById('lcb_'+it.id);if(el){el.innerHTML=locChips(it);el.hidden=!locOpen(it)}if(b)b.outerHTML=locBtn(it)}
+/* Where an item's picked comments show, per device: 'right' = beside the row they were picked in (under it when the screen is too narrow for two columns,
+   see .pkgrid; Jacob picked this one 2026-12-24), 'below' = under that row, 'bottom' = all together at the end of the item. Only this screen changes, not the report. */
+const PKPLACE=[['right','Right of the row','Beside the row they belong to. On a narrow screen, like a phone held upright, they go under the row instead'],['below','Below the row','Under the row they belong to'],['bottom','Bottom of the item','All together at the end of the item']];
+const pkPlace=()=>{const v=localGet('pkplace');return PKPLACE.some(x=>x[0]===v)?v:'right'};
+const pkPlaceSeg=()=>`<div class="seg pkpseg" role="group" aria-label="Where picked comments show">${PKPLACE.map(([k,l])=>`<button type="button" class="${pkPlace()===k?'on':''}" data-a="pkplace" data-v="${k}" aria-pressed="${pkPlace()===k}">${l}</button>`).join('')}</div>`;
+/* The row a picked comment prints under. Older picks don't say, so they are matched by their words, as the report does (matBlocks). */
+const pkRow=(it,p)=>{if(p.mg)return cRow(it,p);const c=(it.comments||[]).map(cm).find(c=>c.mg&&(c.t===p.text||c.t===p.src));return c?cRow(it,c):''};
+/* An item's picked comments, split by row. at(row) = that row's boxes, after(html,row) = html with that row's boxes below or beside it.
+   Numbers count down the screen. A lead-in keeps its bullets with it, whatever row they came from. */
+function pkParts(it,byRow){const mode=pkPlace(),rows=['m',...mrowsOf(it).map(r=>r.id),''],by=new Map(rows.map(r=>[r,[]]));let row='';
+  for(const p of pkOrder(it)){const sb=isSub(it,p);if(!sb)row=byRow&&mode!=='bottom'?pkRow(it,p):'';(by.get(row)||by.get('')).push({p,sb})}
+  let n=0,m=0,k=0;const html=new Map(rows.map(r=>[r,by.get(r).map(({p,sb})=>{if(!sb){n++;m=0}else m++;const ld=isLead(p);return pkCard(it,{p,sb,ld,LL:!sb&&!ld&&lastLead(it),num:sb?n+'.'+m:''+n,kc:mode==='bottom'?'':rbPal(k++)})}).join('')]));
+  const at=r=>html.get(r)?`<div class="picked${mode==='bottom'?'':' pkin'}">${html.get(r)}</div>`:'';
+  return {mode,at,after:(h,r='')=>{const P=at(r);return mode==='right'&&h?`<div class="pkside"><div class="pkgrid"><div class="pkleft">${h}</div>${P}</div></div>`:h+P}}}
+/* Picked comments minimize to one line (Jacob 2026-12-24). The button at the top of the section does them all and is remembered on this device ('pkmin');
+   a tap on one comment changes only that one, until the inspection is opened again. Hidden with CSS, not left out, so their words are still there to save. */
+const pkMin=()=>localGet('pkmin')==='1',pkShut=p=>OPEN.has('ps_'+p.id)||(pkMin()&&!OPEN.has('po_'+p.id));
+const pkLine=t=>`<span>${esc(String(t).trim().replace(/\s+/g,' ')||'(no words yet)')}</span><i aria-hidden="true">&#9662;</i>`;
+function pkFold(pid,shut){OPEN.delete((shut?'po_':'ps_')+pid);OPEN.add((shut?'ps_':'po_')+pid);const t=document.getElementById('pk_'+pid),el=t&&t.closest('.pk');if(!el)return;
+  el.querySelector('.pkline').innerHTML=pkLine(t.value);el.classList.toggle('pkf',shut);pkAllSync();const b=el.querySelector(shut?'.pkline':'.pkfold');if(b)b.focus({preventScroll:true})}
+const secPicks=()=>S.insp.sections[S.sec].items.flatMap(it=>it.picked||[]);
+const pkAnyOpen=()=>{const L=secPicks();return L.length?L.some(p=>!pkShut(p)):!pkMin()};
+const pkAllTxt=()=>pkAnyOpen()?'&#9652; Minimize comments':'&#9662; Open comments';
+function pkAllSync(){const b=$app.querySelector('[data-a="pkfoldall"]');if(b)b.innerHTML=pkAllTxt()}
+/* The × of a picked comment needs two taps (Jacob 2026-12-24), so one stray tap removes nothing. The first turns it red for a few seconds, the second removes.
+   Pressing Enter twice works the same way. true = this was the second. */
+function pkArm(b){if(b.classList.contains('arm')){clearTimeout(b._arm);return true}
+  UNDO.pend=null;b.classList.add('arm');toast('Tap the × again to remove this comment');b._arm=setTimeout(()=>b.classList.remove('arm'),3000);return false}
+const pkCard=(it,{p,sb,ld,LL,num,kc})=>`<div class="pk${sb?' sub':''}${ld?' lead':''}${pkShut(p)?' pkf':''}"${kc?` style="--kc:${kc}"`:''}><span class="pknum">${sb?'&bull; ':''}${num}</span><button type="button" class="pkline" style="${styleCSS(p)}" data-a="pkfold" data-pk="${p.id}" aria-expanded="false" title="Tap to open this comment">${pkLine(p.text)}</button>
+       <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
+       ${S.lbls.length&&(S.pkOpen||{})[p.id]?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
+       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}${S.lbls.length?(()=>{const cl=S.lbls.find(l=>l.k===p.label),op=(S.pkOpen||{})[p.id];return `${cl?`<button type="button" class="pklblcur" style="${styleCSS(cl)}" data-a="pklblx" data-pk="${p.id}" title="Change label">${esc(cl.name)}</button>`:''}<button type="button" class="pkplus" data-a="pklblx" data-pk="${p.id}" aria-expanded="${!!op}" aria-label="${op?'Hide labels':'Show labels'}" title="${op?'Hide labels':cl?'Change label':'Add a label'}">${op?'&minus;':'+'}</button>`})():''}<button type="button" class="pkmv pktpl" id="pkt_${p.id}" data-a="pktpl" data-item="${it.id}" data-pk="${p.id}" title="Update the template comment or add this one to the template"${pkShowTpl(it,p)?'':' hidden'}>&#128190; Save to template</button><span class="grow"></span>
+       ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
+       <span class="pkend"><button type="button" class="mini pkfold" data-a="pkfold" data-pk="${p.id}" aria-expanded="true" aria-label="Minimize this comment" title="Minimize this comment">&#9652;</button><button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment (tap twice)" title="Tap twice to remove">&times;</button></span></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`;
 async function vSection(){
   const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);S.plT=T0;if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
@@ -2966,7 +3019,7 @@ async function vSection(){
   const parts=[],HD=await designOf(i),hpIn=hpItemSet(s,HD),hpO=hpOpen(s,HD);
   for(const it of s.items){
     const photos=[];for(const pid of it.photos||[]){photos.push(`<div class="ph${hpIn.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="Mark up photo"><img alt="" src="${await photoURL(pid)}"></button>${hpIn.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back under the item">&#10003; In header</button>`:hpBtns(pid,hpO)}<span class="pen">Mark up</span><button data-a="delphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo">&times;</button><button class="mv" data-a="mvphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Move photo to another item">Move</button></div>`)}
-    const cg=cgOn(it),cgBlocks=cg?cgParts(it):null;
+    const cg=cgOn(it),pkP=pkParts(it,cg),cgBlocks=cg?cgParts(it,pkP):null;
     parts.push(`<div class="card item r-${kindOf(it)}${itShut(it)?' fold':''}" id="it_${it.id}" style="--ic:${itCol(S.sec,s.items.indexOf(it))}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
      <div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="ifold" data-item="${it.id}" aria-expanded="${!itShut(it)}" title="Tap to minimize or open">${esc(it.name)}</button>${lacksPhoto(s,it)?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}<span class="lcn" id="lcn_${it.id}">${locNote(it)}</span></h3><span class="itbtns">${locBtn(it)}${xtBtn(it)}<button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" aria-label="Remove ${esc(it.name)}">&times;</button></span></div><div class="isum" data-a="ifold" data-item="${it.id}">${itSum(it)}</div>
      <div class="qchips" id="lc_${it.id}"${locOpen(it)?'':' hidden'}>${locChips(it)}</div>
@@ -2977,17 +3030,11 @@ async function vSection(){
      ${photos.length?`<div class="photos">${photos.join('')}</div>`:''}
      <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
      <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button></div>`:await xtLine(it)}
-     ${rwBox(it,0,`<div class="qchips" id="mt_${it.id}"${matHidden(it)?' hidden':''}>${matChips(it)}</div>${cg?cgBlocks.m:''}`,(!matHidden(it)&&(matsOf(it).length||matName(it)))||(cg&&cgBlocks.m))}
+     ${rwBox(it,0,pkP.after(`<div class="qchips" id="mt_${it.id}"${matHidden(it)?' hidden':''}>${matChips(it)}</div>${cg?cgBlocks.m:''}`,'m'),(!matHidden(it)&&(matsOf(it).length||matName(it)))||(cg&&(cgBlocks.m||pkP.at('m'))))}
      ${cg?cgBlocks.rows:mrowsOf(it).some(r=>(r.opts||[]).length)?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}${plateLinesHTML(it)}
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
      <div class="rates" role="group" aria-label="Condition">${RBTN.filter(r=>it.rating===r.k).map(r=>`<button class="rate ${r.cls} ${it.rating===r.k?'on':''}" data-a="rate" data-item="${it.id}" data-r="${r.k}" aria-pressed="${it.rating===r.k}">${r.short}<small>${r.label}</small></button>`).join('')}</div>
-     ${cg?cgBlocks.gen:cmtOneHTML(it)}
-     ${(it.picked||[]).length?`<div class="picked">${(()=>{let n=0,m=0;return pkOrder(it).map(p=>{const sb=isSub(it,p),ld=isLead(p),LL=!sb&&!ld&&lastLead(it);if(!sb){n++;m=0}else m++;return {p,sb,ld,LL,num:sb?n+'.'+m:''+n}})})().map(({p,sb,ld,LL,num})=>`<div class="pk${sb?' sub':''}${ld?' lead':''}"><span class="pknum">${sb?'&bull; ':''}${num}</span>
-       <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
-       ${S.lbls.length&&(S.pkOpen||{})[p.id]?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
-       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}${S.lbls.length?(()=>{const cl=S.lbls.find(l=>l.k===p.label),op=(S.pkOpen||{})[p.id];return `${cl?`<button type="button" class="pklblcur" style="${styleCSS(cl)}" data-a="pklblx" data-pk="${p.id}" title="Change label">${esc(cl.name)}</button>`:''}<button type="button" class="pkplus" data-a="pklblx" data-pk="${p.id}" aria-expanded="${!!op}" aria-label="${op?'Hide labels':'Show labels'}" title="${op?'Hide labels':cl?'Change label':'Add a label'}">${op?'&minus;':'+'}</button>`})():''}<button type="button" class="pkmv pktpl" id="pkt_${p.id}" data-a="pktpl" data-item="${it.id}" data-pk="${p.id}" title="Update the template comment or add this one to the template"${pkShowTpl(it,p)?'':' hidden'}>&#128190; Save to template</button><span class="grow"></span>
-       ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
-       <button class="mini" data-a="pkdel" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment">&times;</button></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`).join('')}</div>`:''}
+     ${cg&&pkP.mode!=='bottom'?cgBlocks.gen:pkP.after(cg?cgBlocks.gen:cmtOneHTML(it))}
      ${(it.prev||[]).length?`<div class="prevbox"><b>Last inspection${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}: re-verify</b>${it.prev.map((p,pi)=>{const on=(it.picked||[]).some(x=>x.text===p.text);return `<button class="chip${on?' on':''}" data-a="prevadd" data-item="${it.id}" data-pi="${pi}" aria-pressed="${on}"><span class="pill ${p.r==='D'?'bad':'warn'}" style="margin-right:6px">${p.r==='D'?'D':'M'}</span>${esc(p.text)}</button>`}).join('')}<div class="muted">Tap to add it again if it's still there. Rate the item fresh and take new photos.</div></div>`:''}
      <input type="file" id="cam_${it.id}" data-photo="${it.id}" accept="image/*" capture="environment" hidden>
      <input type="file" id="gal_${it.id}" data-photo="${it.id}" accept="image/*" multiple hidden>
@@ -2997,7 +3044,7 @@ async function vSection(){
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',hoOut(i)?'':`<button class="iconbtn" data-a="secmenu" aria-label="Section options and More">&#8942;</button>`)+
   `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${esc(x.name)}<span class="muted" style="display:block">${q.done}/${q.total} done${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span>${leftTxt(q)}</span></button>`}).join('')}</aside>
-  <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><div class="row foldrow"><button class="btn grow" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.length>1?`<button class="btn" data-a="ifoldall">${foldAllTxt()}</button>`:''}</div>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
+  <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><div class="row foldrow"><button class="btn grow" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.length>1?`<button class="btn" data-a="ifoldall">${foldAllTxt()}</button>`:''}${/* there from the start: showing up at the first pick would push the page down under the finger */s.items.some(it=>(it.comments||[]).length||(it.picked||[]).length)?`<button class="btn" data-a="pkfoldall">${pkAllTxt()}</button>`:''}</div>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
   ${await secPhCard(s)}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main></div>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button>${S.sec>=i.sections.length-1?'<button class="btn primary" data-a="secdone">Done &#10003;</button>':'<button class="btn primary" data-a="next">Next &#8594;</button>'}</nav>`;
@@ -4258,6 +4305,8 @@ async function menuRaw(){return `
    <button class="btn grow ${showUses()?'primary':''}" data-a="cuses" data-v="1">Show</button>
    <button class="btn grow ${showUses()?'':'primary'}" data-a="cuses" data-v="0">Hide</button></div>
    <div class="muted">The count still keeps track either way, so "Most used first" keeps working. This setting is for this device only.</div>
+   <b style="margin-top:6px">Where picked comments show</b>${pkPlaceSeg()}
+   <div class="muted">${esc((PKPLACE.find(x=>x[0]===pkPlace())||[])[2])}. The report does not change. This device only.</div>
    <b style="margin-top:6px">How picked comments are marked</b><div class="seg selsty">${SELSTY.map(([k,l])=>`<button type="button" class="${selSty()===k?'on':''}" data-a="selsty" data-v="${k}">${l}</button>`).join('')}</div>
    <div class="muted">${esc((SELSTY.find(x=>x[0]===selSty())||[])[2]||'')}. Your comment highlight colors stay the same. This device only.</div>
    <div class="chips" style="margin-top:6px"><button type="button" class="chip on" aria-pressed="true" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: picked comment</button><button type="button" class="chip" aria-pressed="false" style="${styleCSS({color:'blue',hl:'yellow'})}" tabindex="-1">Example: not picked</button></div></div>
@@ -8600,7 +8649,7 @@ async function exportInspection(insp){
    "Hand back" does the same in the other direction. Each hand-off has a number (n); an older file never overwrites newer work,
    and if both copies were changed anyway, both are kept and the inspection asks which one to keep. */
 const HO_VIEWS=['insp','sec','info','agree','docs'];
-const HO_OK=new Set(['ifold','ifoldall','loctog','back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','barmenu','hdtog','syncnow','o-sync','slightoff','photo','viewphoto','zoom']);
+const HO_OK=new Set(['ifold','ifoldall','pkfold','pkfoldall','loctog','back','home','menu','sec','info','agree','docs','report','word','pdf','export','ho-out','ho-open','ho-unlock','ho-again','mfgo','cfopen','cfkeep','barmenu','hdtog','syncnow','o-sync','slightoff','photo','viewphoto','zoom']);
 const hoOut=i=>!!(i&&i.handoff&&i.handoff.state==='out');
 const hoWhen=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
 const hoDevName=()=>{const m=WHO(),ua=navigator.userAgent;return (m&&m!=='Unnamed device'?m+"'s ":'')+(/Android|iPhone/i.test(ua)?'phone':/Windows/i.test(ua)?'Windows tablet or PC':'computer')};
@@ -11452,7 +11501,7 @@ $app.addEventListener('click',async e=>{
   case 'pktpl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
     const r=await tplSaveDlg(it,p);if(!r)break;const t=await tplSaveCmt(it,p,r.t,r.orig,r.m);HIST.tpl=!!t;await saveInsp();await rerender();
     toast(t?(r.m==='upd'?'Template comment updated':'Added to the template'):'Saved in this inspection only. The template is locked or was not found.');break}
-  case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
+  case 'pkdel':{if(!pkArm(b))break;const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
     const inLib=(it.comments||[]).some(c=>cm(c).t===p.text);
     const r=await styleDialog(p,{text:p.text,saveLabel:inLib?'Always use this style for this comment':''});if(!r)break;
@@ -11518,6 +11567,9 @@ $app.addEventListener('click',async e=>{
   case 'syncnow':NET.forceNow();SGUARD.resume();if(OG.on()&&!OG.token()&&STAY.ready())await STAY.fetch();if(OG.on()&&!OG.token()&&RENEW.pending()){toast('Renewing Google sign-in… sync follows by itself.');OS.show();return}
     if(!Sync.token()){if(OG.on()&&RENEW.fail&&OG.acct())toast('Quiet renewal did not work. Pick the company account to sign in again.');try{await Sync.connect()}catch(e){toast(e.message);return}}Sync.run();break;
   case 'syncoff':if(await ask('Turn off sync on this device? Nothing is deleted here or in Google Drive.','Turn off',false)){Sync.off();render()}break;
+  case 'pkfold':{const el=b.closest('.pk');pkFold(b.dataset.pk,!el.classList.contains('pkf'));break}
+  case 'pkfoldall':{const sh=pkAnyOpen();localSet('pkmin',sh?'1':'');for(const k of [...OPEN])if(/^p[os]_/.test(k))OPEN.delete(k);await rerender();break}
+  case 'pkplace':localSet('pkplace',b.dataset.v);await rerender();break;
   case 'selsty':localSet('selsty',b.dataset.v);applyTheme();await rerender();break;
   case 'cuses':localSet('showuses',b.dataset.v);render();toast(b.dataset.v==='1'?'Times-used count shown on comments':'Times-used count hidden');break;
   case 'opensched':localSet('opensched',b.dataset.v);await rerender();toast(b.dataset.v==='1'?'The app will open on the Schedule':'The app will open on the Home screen');break;
