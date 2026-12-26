@@ -260,7 +260,7 @@ async function photoBytes(){let t=0;for(const id of await photoKeysAll()){const 
 async function exportAll(){let ph=true;const by=await photoBytes(),est=by*1.37;
   if(est>350*1048576){const ps=await BKS.photos(),c=await pick('Backup file',`With all photos this file is about ${mb(est)}. A file that big is slow to save and to copy.\n\nData only is small and keeps every inspection, template, job and client, but no photos. ${BKS.photoText(ps)}`,[['data','Data only (small)',ps.miss?'':'primary'],['all',`Include photos (${mb(est)})`,ps.miss?'primary':''],['','Cancel','']]);
     if(!c)return;ph=c==='all'}
-  const blob=await BUSY.wrap('Making the backup file…',()=>backupBlob(ph));if((await saveBlob(`field-inspector-backup ${today()}${ph?'':' data'}.json`,blob,'application/json'))===false)return;BKS.mark(ph)}
+  const {blob,tag}=await BUSY.wrap('Making the backup file…',async()=>BKPW.wrap(await backupBlob(ph)));if((await saveBlob(`field-inspector-backup ${today()}${ph?'':' data'}${tag}.json`,blob,'application/json'))===false)return;BKS.mark(ph)}
 /* Lines of a file, without reading it into memory in one piece */
 async function* fileLines(f){const rd=f.stream().pipeThrough(new TextDecoderStream()).getReader();let pend=[];
   for(;;){const {value,done}=await rd.read();if(done)break;let s=value,i;
@@ -317,7 +317,7 @@ async function restoreFlow(d,src){
 async function restoreFromFolder(h){const files=[];for await(const [n,e] of h.entries())if(e.kind==='file'&&/^field-inspector-backup (latest|\d{4}-\d{2}-\d{2})\.json$/.test(n))files.push(n);
   if(!files.length)throw new Error('No Field Inspector backup in that folder.');files.sort().reverse();
   let name=files[0];if(files.length>1){name=await pick('Which backup?','Pick the backup to restore.',[...files.slice(0,8).map(n=>[n,n.replace('field-inspector-backup ','').replace('.json','').replace('latest','Latest'),'']),['','Cancel','']]);if(!name)return}
-  const f=await (await h.getFileHandle(name)).getFile();let d;try{d=JSON.parse(await firstLine(f))}catch(e){throw new Error('That backup file is damaged. Nothing was changed.')}
+  const f=await BKPW.open(await (await h.getFileHandle(name)).getFile());if(!f)return;let d;try{d=JSON.parse(await firstLine(f))}catch(e){throw new Error('That backup file is damaged. Nothing was changed.')}
   let src=phFromV1(d);if(d.version===2){src=await phFromFile(f);if(d.photos==='folder')src=await phFromFolder(h,d.photoIds)}
   await restoreFlow(d,src)}
 /* ---------- PDF report: a print layout that mirrors the Word report; the phone/PC print screen saves it as PDF (works offline) ---------- */

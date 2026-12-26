@@ -400,7 +400,8 @@ async function tplImport(d,putPhotos){const mine=(await DB.all('templates')).fil
   toast(`Copied ${chosen.length} template${chosen.length===1?'':'s'}${pick.lib&&d.cmtlib?' and the comment library':''}`);
   S.stack=[];S.view='home';go('templates')}
 async function importFile(f){
-  let d;try{d=JSON.parse(await firstLine(f))}catch(e){toast('That file is damaged, cut off, or not a Field Inspector file. Nothing was changed.');return}
+  try{f=await BKPW.open(f)}catch(e){await pick('Backup not opened',(e.message||String(e))+' Nothing was changed.',[['ok','OK','primary']]);return}if(!f)return;
+  let d;try{d=JSON.parse(await firstLine(f))}catch(e){if(f.locked){await pick('Backup not opened',(e.message||String(e))+' Nothing was changed.',[['ok','OK','primary']]);return}toast('That file is damaged, cut off, or not a Field Inspector file. Nothing was changed.');return}
   if(!d||typeof d!=='object'){toast('That file is not a Field Inspector file.');return}
   const putPhotos=async ph=>{for(const [id,v] of Object.entries(ph||{})){
     const rec=typeof v==='string'?{id,blob:await dataURLToBlob(v)}:{id,blob:await dataURLToBlob(v.d),orig:v.o?await dataURLToBlob(v.o):undefined,marks:v.m};
@@ -695,6 +696,9 @@ $app.addEventListener('click',async e=>{
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
   case 'freshstart':try{await FRESH.start()}catch(e){toast('Start fresh stopped: '+(e.message||e))}break;
   case 'backup':if(BK.can()&&await BK.dir()){try{await BK.resume()}catch(e){toast('Backup failed: '+e.message)}}else await exportAll();if(S.view==='home'||S.view==='menu')await rerender();break;
+  case 'backupfile':await exportAll();if(S.view==='home'||S.view==='menu')await rerender();break;
+  case 'bkpwset':if(await BKPW.set()){toast('Backup files are now locked with your password');await rerender()}break;
+  case 'bkpwoff':if(await BKPW.off()){toast('Password turned off');await rerender()}break;
   case 'snaprestore':{const r=await DB.get('settings',b.dataset.id);if(!r)break;if(!(await ask(`Restore inspections and templates to ${whenText(r.t)}? Your current version is saved as a restore point first, so you can undo this.`,'Restore',false)))break;
     try{await SNAP.restore(b.dataset.id);toast('Restored to '+whenText(r.t));await rerender()}catch(e){toast('Restore failed: '+e.message)}break}
   case 'gbcid':{const v=(document.getElementById('gbcid').value||'').trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');break}localSet('gcid',v);toast('Client ID saved');await rerender();break}

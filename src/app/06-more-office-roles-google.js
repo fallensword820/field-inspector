@@ -312,7 +312,7 @@ const VIEW_PERM={books:'analytics',admin:'analytics',qtrack:'analytics',expenses
   templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',reports:'inspect',
   sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
 const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expsnap':'expenses','o-expoop':'expenses','o-reimb':'expenses','o-stimp':'expenses','o-stundo':'expenses','o-incadd':'expenses','o-ince':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office','agrset':'office',
-  'sync':'office','resettings':'office','backup':'office','freshstart':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
+  'sync':'office','resettings':'office','backup':'office','backupfile':'office','bkpwset':'office','bkpwoff':'office','freshstart':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
   'o-openinsp':'inspect','o-signnow':'inspect','o-startinsp':'inspect','o-receipt':'pay','o-billadd':'pay','o-csv':'analytics','o-sched':'schedule','o-newjob':'schedule','o-work':'schedule','o-crm':'clients','q-new':'quotes','q-list':'quotes','o-wreq':'quotes','o-wrbook':'schedule','o-wrquote':'quotes'};
 const viewOK=v=>!VIEW_PERM[v]||can(VIEW_PERM[v]);
 /* Hide what this device's role can't use (after each render) */
@@ -768,9 +768,9 @@ const FRESH={K:'!fresh',KC:'!freshc',
     else{let ok=false;for(let k=0;k<3&&!ok;k++){const v=await pinAsk('Enter the delete PIN',k?'Wrong PIN. Try again.':'Last step before starting fresh.','Next');if(v===null)return;ok=await delHash(v)===REP.delPin}
       if(!ok){toast('Wrong PIN. Nothing was cleared.');return}}
     /* Backup first, so it can be undone with "Open an inspection or backup file" */
-    try{let ph=true;const est=(await photoBytes())*1.37;if(est>350*1048576)ph=false;
-      const blob=await BUSY.wrap('Saving a backup first…',()=>backupBlob(ph));
-      await saveBlob(`field-inspector-backup before start fresh ${today()}${ph?'':' data'}.json`,blob,'application/json',true);BKS.mark(ph)}
+    let bkName='';try{let ph=true;const est=(await photoBytes())*1.37;if(est>350*1048576)ph=false;
+      const {blob,tag}=await BUSY.wrap('Saving a backup first…',async()=>BKPW.wrap(await backupBlob(ph)));bkName=`field-inspector-backup before start fresh ${today()}${ph?'':' data'}${tag}.json`;
+      await saveBlob(bkName,blob,'application/json',true);BKS.mark(ph)}
     catch(e){toast('The backup could not be saved, so nothing was cleared. '+(e.message||''));return}
     if(S.insp)await saveInsp();S.insp=null;S.stack=[];
     const at=Date.now();let n=0;
@@ -782,7 +782,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
       OFF.dellog=[];OFF.bkStart=at;if(OFF.bk&&OFF.bk.imports)OFF.bk={...OFF.bk,imports:[]};await saveOff();
       try{await SNAP.take('After starting fresh')}catch(e){}});
     Sync.soon(800);OS.soon(800);S.view='home';await render();
-    await pick('Started fresh',`${n} old item${n===1?' was':'s were'} cleared from this device.\n\nYour other phones and computers clear their copies the next time they sync, and the old files are taken out of Google Drive.\n\nThe backup file was saved first: field-inspector-backup before start fresh ${today()}. To undo, open it with More > Open an inspection or backup file.`,[['ok','OK','primary']])},
+    await pick('Started fresh',`${n} old item${n===1?' was':'s were'} cleared from this device.\n\nYour other phones and computers clear their copies the next time they sync, and the old files are taken out of Google Drive.\n\nThe backup file was saved first: ${bkName.replace(/\.json$/,'')}.${/ locked\.json$/.test(bkName)?' It is locked with your backup password.':''} To undo, open it with More > Open an inspection or backup file.`,[['ok','OK','primary']])},
   /* What will be cleared and kept, with the clients and agents box. Returns true/false for the box, or null on Cancel. */
   ask(c){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const nn=(k,one,many)=>`${c[k]} ${c[k]===1?one:many}`;
     o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-width:520px"><b style="font-size:18px">Start fresh?</b>
