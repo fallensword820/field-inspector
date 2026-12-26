@@ -617,6 +617,7 @@ $app.addEventListener('click',async e=>{
   case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';if(MGID[b.dataset.st])mgOpen(MGID[b.dataset.st],null,1);else go('repset');break;
   case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';{const ti=designFrom(S.tpl).cvTitleImg;S.cvTitleURL=ti?await photoURL(ti):''}go('design');break;
   case 'cvtimgdel':{const D=designFrom(S.tpl);delete D.cvTitleImg;S.tpl.design=D;S.cvTitleURL='';await rerender();toast('Title uses the typed text');break}
+  case 'hfpicdel':{const D=designFrom(S.tpl),H=hfOf(D);delete H[b.dataset.k].wp;delete H[b.dataset.k].wh;D.hf=H;S.tpl.design=D;await rerender();toast('Picture removed');break}
   case 'hfreset':{const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
   case 'cvup':{const D=designFrom(S.tpl),a=cvOf(D),ix=+b.dataset.ix;[a[ix-1],a[ix]]=[a[ix],a[ix-1]];D.cv=a;S.tpl.design=D;await rerender();break}
   case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
@@ -980,6 +981,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
 });
 $app.addEventListener('change',async e=>{const t=e.target;
   if(S.view==='tpl'&&S.tpl){const d=t.dataset;if(d.tc)shTyped(t);else if(d.tmat||d.tmatn||d.tmrn||d.tmro||d.titem)shFlush()}
+  if(t.dataset.hfpic!==undefined&&t.files.length&&S.tpl){const ok=await HFW.setPic(t.dataset.hfpic,t.files[0]);t.value='';if(ok){await rerender();toast('Full-width picture added')}return}
   if(t.dataset.cvtimg!==undefined&&t.files.length&&S.tpl){const f=t.files[0];let blob=f;
     try{const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}

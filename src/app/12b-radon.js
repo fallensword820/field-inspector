@@ -133,12 +133,12 @@ async function rnPageHTML(insp,D){const R=insp.radon||{},A='#'+D.accent,C=RN.cfg
   const det=RN.rows(insp);let rows='',half=[];const flush=()=>{if(!half.length)return;rows+=`<tr>${half.map(([k,v])=>`<th>${esc(k)}</th><td>${esc(v)}</td>`).join('')}${half.length<2?'<th></th><td></td>':''}</tr>`;half=[]};
   for(const r of det){if(r[2]){flush();rows+=`<tr><th>${esc(r[0])}</th><td colspan="3">${esc(r[1])}</td></tr>`}else{half.push(r);if(half.length===2)flush()}}flush();
   let h=`<section class="pbreak rnp">${bandHTML(D.rnTitle||'Radon Test Results',D)}
-   ${R.chart?`<div style="text-align:center;font-weight:700;margin:2px 0 4px">Radon Inspection Chart</div><img src="${await photoURL(R.chart)}" alt="Radon chart" style="display:block;width:100%;max-height:3.9in;object-fit:contain;margin:0 auto">`:''}
+   ${R.chart?`<div style="text-align:center;font-weight:700;margin:2px 0 4px">Radon Inspection Chart</div><img src="${await photoURL(R.chart)}" alt="Radon chart" style="display:block;width:100%;max-height:calc(3.9in - var(--hfx,0px));object-fit:contain;margin:0 auto">`:''}
    ${R.epa!==undefined&&R.epa!==''?`<div style="font-size:20pt;margin:8px 0 2px">EPA Average: <b style="color:#1a56db">${esc(R.epa)} pCi/L</b>${R.result?` <span style="font-size:11pt;color:#5f6b77">(test result: ${esc(R.result)})</span>`:''}</div>`:''}
    <h3 class="ph2" style="color:${A};margin-top:6px">EPA Radon Risk Information</h3><div style="font-size:10pt">${esc(RN.INTRO)}</div>
    <table class="rnscale"><tr>${cells}</tr></table><div class="rnleg">${RN.LEG.map(x=>`<div>&#9650; ${esc(x)}</div>`).join('')}</div>
    <table class="pkv pkv4 rnkv">${rows}</table></section>`;
-  for(const pid of C.pages)h+=`<section class="pbreak"><img src="${await photoURL(pid)}" alt="Radon information" style="display:block;width:100%;max-height:9.3in;object-fit:contain;margin:0 auto"></section>`;
+  for(const pid of C.pages)h+=`<section class="pbreak"><img src="${await photoURL(pid)}" alt="Radon information" style="display:block;width:100%;max-height:calc(9.3in - var(--hfx,0px));object-fit:contain;margin:0 auto"></section>`;
   return h}
 /* ---------- The Radon screen ---------- */
 function rnChips(i,F){const C=RN.cfg(),L=C.opts[F.o]||[],ed=S.rnEdit,cur=String((i.radon||{})[F.k]||'');

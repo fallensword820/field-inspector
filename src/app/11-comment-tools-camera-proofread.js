@@ -652,37 +652,40 @@ async function vProof(){const i=S.insp;let r;PROOF=true;try{r=await pdfHTML(i)}f
    <div class="pfwrap"><div class="pfzoom"><div class="pfsheet" id="pfsheet">${r.html}</div></div><div class="pfwait muted" id="pfwait">Laying out pages…</div></div>
    <input type="file" id="pf_cam" data-photo="" accept="image/*" capture="environment" hidden><input type="file" id="pf_gal" data-photo="" accept="image/*" multiple hidden></main>`}
 /* Page layout on screen: letter paper, margins .75in top, .7in sides, .85in bottom (same as the PDF). Blocks that don't fit move to the next page. */
-const PFPX={W:816,MT:72,MS:67,MB:82,GAP:22};PFPX.PH=1056-PFPX.MT-PFPX.MB;
+const PFPX={W:816,MT:72,MS:67,MB:82,GAP:22};
 let pfSeq=0;
 async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsheet');if(!sheet)return;const doc=sheet.querySelector('.pdfdoc');if(!doc)return;
   const zoom=sheet.parentElement;zoom.style.zoom=1;
   await Promise.all([...sheet.querySelectorAll('img')].map(x=>x.decode().catch(()=>{})));if(n!==pfSeq||!sheet.isConnected)return;
-  const hf=S.pfHF||{head:{l:'',c:'',r:''},foot:{l:'',c:'',r:''}},split=doc.classList.contains('pfsplit'),{MT,MB,GAP,PH}=PFPX;
+  const hf=S.pfHF||{head:{l:'',c:'',r:''},foot:{l:'',c:'',r:''}},split=doc.classList.contains('pfsplit'),GAP=PFPX.GAP,W=hf.wide||{},MT=PFPX.MT+(W.xt||0),MB=PFPX.MB+(W.xb||0),PH=1056-MT-MB,
+    /* Page 1 is the cover: without a header it keeps the normal margins */plain=!hf.cover,MT1=plain?PFPX.MT:MT,MB1=plain?PFPX.MB:MB,PH1=1056-MT1-MB1;
   /* Every photo can be tapped (header and cover photos too) */
   for(const im of sheet.querySelectorAll('img')){const pid=pidOfURL(im.getAttribute('src'));const own=pid&&(pfWhere(pid).it||pfWhere(pid).head||pfWhere(pid).cover);
     if(own){im.dataset.a='pfph';im.dataset.k=pid}else if(im.dataset.a){delete im.dataset.a;im.title='This picture comes from the template. Change it in Edit templates.'}}
   for(const sec of sheet.querySelectorAll('section[data-sid]')){const bd=sec.querySelector(':scope > .rband');if(bd){bd.dataset.a='pfsec';bd.dataset.k=sec.dataset.sid}}
   const hfRow=(o,k)=>['l','c','r'].map(x=>`<span>${esc(o[x]||'').replace(/\n/g,'<br>')}</span>`).join('');
-  const head=`<div class="pfhf pfhead${hf.line&&['l','c','r'].some(k=>(hf.head[k]||'').trim())?' line':''}" style="height:${MT}px;font-size:${hf.sz||8}pt">${hfRow(hf.head)}</div>`;
-  const foot=`<div class="pfhf pffoot" style="height:${MB}px;font-size:${hf.sz||8}pt${['l','r'].some(k=>(hf.foot[k]||'').trim())?'':';grid-template-columns:0 1fr 0'}">${hfRow(hf.foot)}</div>`;
+  const wide=(p,H)=>`<div class="pfhf pfwide pf${p}" style="height:${H}px">${HFW.html(p,W[p],`<div class="pfspots" style="font-size:${hf.sz||8}pt">${hfRow(hf[p])}</div>`)}</div>`;
+  const head=W.head?wide('head',MT):`<div class="pfhf pfhead${hf.line&&['l','c','r'].some(k=>(hf.head[k]||'').trim())?' line':''}" style="height:${MT}px;font-size:${hf.sz||8}pt">${hfRow(hf.head)}</div>`;
+  const foot=W.foot?wide('foot',MB):`<div class="pfhf pffoot" style="height:${MB}px;font-size:${hf.sz||8}pt${['l','r'].some(k=>(hf.foot[k]||'').trim())?'':';grid-template-columns:0 1fr 0'}">${hfRow(hf.foot)}</div>`;
   const blank=(px,why)=>px>140?`<div class="pfblank" style="flex:1"><span>Blank space${why}</span></div>`:'<div style="flex:1"></div>';
-  const first=document.createElement('div');first.className='pfgap';first.innerHTML=hf.cover?head:`<div class="pfhf" style="height:${MT}px"></div>`;doc.prepend(first);
+  const first=document.createElement('div');first.className='pfgap';first.innerHTML=hf.cover?head:`<div class="pfhf" style="height:${MT1}px"></div>`;doc.prepend(first);
+  /* Page k's footer */const footOf=k=>k===1&&plain?`<div class="pfhf pffoot" style="height:${MB1}px"></div>`:foot.replace('pffoot"','pffoot" data-pg="'+k+'"');
   /* The blocks that are kept whole on a page */
   const A=[];const walk=(el,forced)=>{let f=forced;for(const c of el.children){if(c.classList.contains('pfgap'))continue;
     const isSec=c.tagName==='SECTION',fb=isSec&&(c.classList.contains('pbreak')||c.classList.contains('pcover'));
     if(isSec||(c.classList.contains('ritem')&&(split||c.offsetHeight>PH))){walk(c,f||(c.classList.contains('pbreak')?c:null));f=null;continue}
     A.push({el:c,forced:f||(c.classList.contains('phpage')?c:null)});f=null}};walk(doc,null);
   const top0=()=>sheet.getBoundingClientRect().top,pos=el=>{const r=el.getBoundingClientRect(),t=top0();return [r.top-t,r.bottom-t]};
-  let pageTop=MT,page=1,last=MT;const gaps=[];
+  let pageTop=MT1,page=1,last=MT1;const room=()=>page===1?PH1:PH;const gaps=[];
   for(const a of A){if(!a.el.offsetHeight&&!a.el.offsetWidth)continue;let [t,b]=pos(a.el);
-    const brk=a.forced&&t>pageTop+4,over=b>pageTop+PH&&t>pageTop+4;
-    if(brk||over){const rem=Math.max(0,pageTop+PH-t),g=document.createElement('div');g.className='pfgap';
+    const brk=a.forced&&t>pageTop+4,over=b>pageTop+room()&&t>pageTop+4;
+    if(brk||over){const rem=Math.max(0,pageTop+room()-t),g=document.createElement('div');g.className='pfgap';
       const sid=brk&&a.forced.dataset&&a.forced.dataset.sid;
-      g.innerHTML=blank(rem,brk?(a.el.classList.contains('phpage')?' (the photos start a new page)':' (this section starts a new page)'):' (the next part is kept whole on the next page)')+foot.replace('pffoot"','pffoot" data-pg="'+page+'"')+
+      g.innerHTML=blank(rem,brk?(a.el.classList.contains('phpage')?' (the photos start a new page)':' (this section starts a new page)'):' (the next part is kept whole on the next page)')+footOf(page)+
         `<div class="pfbrk" style="height:${GAP}px">${sid?`<button type="button" class="pfnp" data-a="pfnp" data-k="${sid}">&#10005; Remove this page break</button>`:''}</div>`+head;
-      g.style.height=(rem+MB+GAP+MT)+'px';a.el.before(g);gaps.push(g);page++;[t,b]=pos(a.el);pageTop=t}
+      g.style.height=(rem+(page===1?MB1:MB)+GAP+MT)+'px';a.el.before(g);gaps.push(g);page++;[t,b]=pos(a.el);pageTop=t}
     last=Math.max(last,b)}
-  const end=document.createElement('div');end.className='pfgap';const rem=Math.max(0,pageTop+PH-last);end.style.height=(rem+MB)+'px';end.innerHTML='<div style="flex:1"></div>'+foot.replace('pffoot"','pffoot" data-pg="'+page+'"');doc.append(end);
+  const end=document.createElement('div');end.className='pfgap';const rem=Math.max(0,pageTop+room()-last);end.style.height=(rem+(page===1?MB1:MB))+'px';end.innerHTML='<div style="flex:1"></div>'+footOf(page);doc.append(end);
   /* Page numbers */
   const pages=page;for(const f of sheet.querySelectorAll('.pfhf'))f.innerHTML=f.innerHTML.replace(/\{pages\}/g,pages);
   let hp=1;for(const g of [first,...gaps]){const h=g.querySelector('.pfhead');if(h)h.innerHTML=h.innerHTML.replace(/\{page\}/g,hp);hp++}
@@ -694,7 +697,7 @@ function pfFit(){const z=document.querySelector('.pfzoom'),w=document.querySelec
   const k=localGet('pffit')==='0'?1:Math.min(1,(w.clientWidth-16)/PFPX.W);z.style.zoom=k;pfFrames()}
 /* Page border: placed again whenever the zoom changes, since a zoomed page rounds its lines a little differently */
 function pfFrames(){const sheet=document.getElementById('pfsheet');if(!sheet)return;sheet.querySelectorAll('.pfframe').forEach(x=>x.remove());const G=[...sheet.querySelectorAll('.pfgap')];if(G.length<2)return;
-  const r=sheet.getBoundingClientRect(),q=sheet.offsetWidth/r.width,Y=e=>(e.getBoundingClientRect().bottom-r.top)*q,T=G.slice(0,-1).map(g=>Y(g)-PFPX.MT),end=Y(G[G.length-1]);
+  const r=sheet.getBoundingClientRect(),q=sheet.offsetWidth/r.width,Y=e=>(e.getBoundingClientRect().bottom-r.top)*q,x=S.pfHF||{},xt=(x.wide||{}).xt||0,T=G.slice(0,-1).map((g,k)=>Y(g)-PFPX.MT-(k||x.cover?xt:0)),end=Y(G[G.length-1]);
   PBDR.proof(S.pfHF&&S.pfHF.bd,sheet,T.map((t,k)=>[t,(k+1<T.length?T[k+1]-PFPX.GAP:end)-t]))}
 addEventListener('resize',()=>{if(S.view==='proof')pfFit()});
 async function pfRedraw(){await saveInsp();S.pfY=scrollY;await render()}

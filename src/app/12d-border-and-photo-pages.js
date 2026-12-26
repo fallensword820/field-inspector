@@ -4,8 +4,8 @@
 const PBDR={IN:.35,W:[['0','None'],['1','Thin'],['2.25','Medium'],['4.5','Thick']],
   of(D){const w=parseFloat(D.bdW);return {w:isNaN(w)?1:Math.max(0,Math.min(6,w)),c:/^[0-9a-f]{6}$/i.test(D.bdC||'')?D.bdC:'1F5FA8'}},
   /* The text area keeps the size it has without a border: margin + padding = the old margins (.75 / .7 / .85in) */
-  page(b){if(!b||!b.w)return 'margin:.75in .7in .85in;';const p=x=>`calc(${(x-this.IN).toFixed(2)}in - ${b.w}pt)`;
-    return `margin:${this.IN}in;border:${b.w}pt solid #${b.c};padding:${p(.75)} ${p(.7)} ${p(.85)};`},
+  page(b,x){const T=.75+(x?x.xt/96:0),B=.85+(x?x.xb/96:0);if(!b||!b.w)return `margin:${T.toFixed(3)}in .7in ${B.toFixed(3)}in;`;const p=x=>`calc(${(x-this.IN).toFixed(3)}in - ${b.w}pt)`;
+    return `margin:${this.IN}in;border:${b.w}pt solid #${b.c};padding:${p(T)} ${p(.7)} ${p(B)};`},
   /* Header and footer boxes live in the page margin; these margins move them inside the frame */
   box(b,pre,k){if(!b||!b.w)return '';const side=k==='l'?`margin-left:${(.7-this.IN).toFixed(2)}in;`:k==='r'?`margin-right:${(.7-this.IN).toFixed(2)}in;`:'';
     return (pre==='top'?`height:.75in;margin-bottom:-${(.75-this.IN).toFixed(2)}in;`:`height:.85in;margin-top:-${(.85-this.IN).toFixed(2)}in;`)+side},
@@ -45,7 +45,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   /* Tallest useful height. All photos on the page get this same height, so the widest one decides (very wide panoramas don't count) */
   need(P,w,D){const A=P.filter(p=>!p.k);return !A.length?0:D.phTrim?w*.75:Math.min(...A.map(p=>w/Math.min(p.ar,1.8)))},
   /* One photo page, or null when the photos sized by hand leave too little room */
-  page(P,D){const cols=this.PACK[this.packFor(P.length,D)],w=this.boxW(cols),R=this.lines(P,cols),H=this.PH-this.HEAD-(R.length-1)*this.GAP-R.filter(r=>r.some(p=>p.cap)).length*this.CAP,
+  page(P,D){const cols=this.PACK[this.packFor(P.length,D)],w=this.boxW(cols),R=this.lines(P,cols),H=this.PH-HFW.px(D)-this.HEAD-(R.length-1)*this.GAP-R.filter(r=>r.some(p=>p.cap)).length*this.CAP,
       hand=R.filter(r=>r[0].k).reduce((a,r)=>a+Math.max(...r.map(p=>this.handW(p)/p.ar)),0),n=R.filter(r=>!r[0].k).length,h=n?Math.min((H-hand)/n,this.need(P,w,D)):0;
     if(P.length>1&&(hand>H||(n&&h<150)))return null;return {rows:R.map(r=>this.row(r,w,Math.max(h,60),D))}},
   pages(P,D){const out=[],m=this.max(D);for(let i=0;i<P.length;){const left=P.length-i;let k=left===m+1&&m>2?m-1:Math.min(m,left),b=null;/* 5 + 2 rather than 6 + 1: no photo alone on the last page */while(!(b=this.page(P.slice(i,i+k),D)))k--;out.push(b);i+=k}return out},
@@ -65,7 +65,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
     for(const p of P){const b=box(p),l=R[R.length-1];if(l&&(flow||(l.P.length<cols&&!p.k===!l.P[0].k))&&l.w.reduce((a,x)=>a+x+this.GAP,0)+b.w<=this.W+.5){l.P.push(p);l.B.push(b);l.w.push(b.w)}else R.push({P:[p],B:[b],w:[b.w]})}
     return R.map(r=>({P:r.P,w:r.w,pw:r.w,ph:r.B.map(b=>b.ph),t:r.B.map(b=>!!b.t),h:Math.max(...r.B.map(b=>b.ph))}))},
   /* How many pages the blocks take when each block is kept whole, like the printed page */
-  count(secs,split){let n=1,start=null;const PH=this.PH-20,walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
+  count(secs,split,D){let n=1,start=null;const PH=this.PH-HFW.px(D)-20,walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
       const r=c.getBoundingClientRect();if(start==null)start=r.top;if(c.classList.contains('phpage')){n++;start=r.top;continue}if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return n},
   /* Photos that stay with the text: tried on a hidden page at 2.4, 2.2 and 2 inches high, first in the pack's columns, then closer together.
      Photos that still need another page move to the section's photo page, last one first. Sections that run together never move photos. */
@@ -78,8 +78,8 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
         const pgs=[...sec.querySelectorAll(':scope > .phpage')];pgs.forEach(x=>x.remove());
         const secs=[sec];if(!own)for(let e=sec.previousElementSibling;e&&!e.classList.contains('pcover');e=e.previousElementSibling){secs.unshift(e);if(e.classList.contains('pbreak'))break}
         const total=PG.flat().length,cols=this.sec(D)[1],put=(n,h,flow)=>{let left=n;const out=PG.map(P=>{const Q=P.slice(0,Math.max(0,left));left-=P.length;return this.inRows(Q,cols,h,flow,D)});G.forEach((g,i)=>{g.innerHTML=this.rowsHTML(out[i]);g.style.display=out[i].length?'':'none'});return out};
-        put(0,0);const base=this.count(secs,split);let R=null,n=total;
-        for(;n>0&&!R;n--)for(const flow of [false,true]){for(const h of this.HTS){const o=put(n,h,flow);if(this.count(secs,split)<=base){R=o;break}}if(R)break}
+        put(0,0);const base=this.count(secs,split,D);let R=null,n=total;
+        for(;n>0&&!R;n--)for(const flow of [false,true]){for(const h of this.HTS){const o=put(n,h,flow);if(this.count(secs,split,D)<=base){R=o;break}}if(R)break}
         if(R)n++;else if(!own){n=total;R=put(n,this.HTS[2],false)}else{n=0;put(0,0)}
         if(R)PG.forEach((P,i)=>{if(R[i].length)map[R[i].flatMap(r=>r.P.map(p=>p.pid)).join()]=R[i]});
         G.forEach(g=>{if(!g.innerHTML)g.remove()});

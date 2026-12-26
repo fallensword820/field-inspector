@@ -141,7 +141,7 @@ async function exportWord(insp){
   {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:body.length>0}));
     for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
       for(const f of d.files||[]){const im=docImgs(f);if(!im.length){body.push(P('Attached separately: '+(f.name||'file'),{run:{italics:true,color:MUTED}}));continue}
-        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,750)]}))}}}}}
+        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,750-HFW.px(D))]}))}}}}}
   };
   const agreeBlock=async()=>{
   {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:body.length>0}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
@@ -150,7 +150,7 @@ async function exportWord(insp){
   };
   /* ---- Radon results page (Jacob 2026-12-21): chart, EPA average, EPA risk scale, test conditions, then the radon information pages ---- */
   const radonBlock=async()=>{if(!RN.is(insp))return;const R=insp.radon||{},C=RN.cfg();body.push(band(D.rnTitle||'Radon Test Results',{pageBreakBefore:body.length>0}));
-    if(R.chart){const ph=await DB.get('photos',R.chart);if(ph)body.push(P('Radon Inspection Chart',{alignment:AlignmentType.CENTER,spacing:{after:40},run:{bold:true}}),new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:80},children:[await fit(ph.blob,620,350)]}))}
+    if(R.chart){const ph=await DB.get('photos',R.chart);if(ph)body.push(P('Radon Inspection Chart',{alignment:AlignmentType.CENTER,spacing:{after:40},run:{bold:true}}),new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:80},children:[await fit(ph.blob,620,350-HFW.px(D))]}))}
     if(R.epa)body.push(new Paragraph({spacing:{before:60,after:60},children:[new TextRun({text:'EPA Average: ',size:Z(40)}),new TextRun({text:R.epa+' pCi/L',bold:true,size:Z(40),color:'1A56DB'}),...(R.result?[new TextRun({text:`  (test result: ${R.result})`,size:Z(22),color:MUTED})]:[])]}));
     body.push(new Paragraph({spacing:{before:120,after:60},children:[new TextRun({text:'EPA Radon Risk Information',bold:true,size:Z(26),color:NAVY})]}),P(RN.INTRO,{spacing:{after:60},run:{size:Z(20)}}));
     const lv=R.epa!==undefined&&R.epa!==''?Math.max(1,Math.ceil(+R.epa||0)):0,TB={style:BorderStyle.SINGLE,size:4,color:'333333'},BB={style:BorderStyle.SINGLE,size:18,color:'000000'};
@@ -162,7 +162,7 @@ async function exportWord(insp){
     let half=[];const flush=()=>{if(!half.length)return;const c=[];for(const [k,v] of half)c.push(L(k,22),V(v,28));if(half.length<2)c.push(L('',22),V('',28));rows.push(new TableRow({cantSplit:true,children:c}));half=[]};
     for(const r of det){if(r[2]){flush();rows.push(new TableRow({cantSplit:true,children:[L(r[0],22),V(r[1],78,3)]}))}else{half.push(r);if(half.length===2)flush()}}flush();
     if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},rows}));
-    for(const pid of C.pages){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({pageBreakBefore:true,alignment:AlignmentType.CENTER,children:[await fit(ph.blob,672,850)]}))}};
+    for(const pid of C.pages){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({pageBreakBefore:true,alignment:AlignmentType.CENTER,children:[await fit(ph.blob,672,850-HFW.px(D))]}))}};
   /* ---- Report order (Report design > Order of the report): blocks before the first section, or after a section ---- */
   const runB=async k=>{if(k==='radon')await radonBlock();else if(k==='overview')await ovBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
   const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
@@ -225,7 +225,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,820/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
+    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,(820-HFW.px(D))/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
@@ -240,12 +240,13 @@ async function exportWord(insp){
     const bord=top&&HF.line?{...NOB,bottom:HAIR}:NOB;
     return [new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:bord,rows:[new TableRow({children:ks.map((k,j)=>new TableCell({width:{size:Math.round(100*w[j]/tw),type:WidthType.PERCENTAGE},margins:{bottom:top?60:0,top:top?0:60},
       children:o[k].split('\n').map(l=>new Paragraph({alignment:AL3[k],children:[new TextRun({children:hfRuns(l),size:hsz,color:MUTED})]}))}))})]}),new Paragraph({spacing:{after:0},children:[new TextRun({text:'',size:2})]})]};
-  const header=new Header({children:hfBlock(HF.head,true)});
-  const footer=new Footer({children:hfBlock(HF.foot,false)});
-  const page={size:LETTER,...PBDR.word(window.docx,PBDR.of(D)),margin:{top:1080,bottom:1080,left:1080,right:1080}};
+  const HW=D._hw||{},hfPart=async(o,k)=>HW[k]?await HFW.word(window.docx,k,HW[k],D,hfRuns,()=>hfBlock(o,k==='head')):hfBlock(o,k==='head');
+  const header=new Header({children:await hfPart(HF.head,'head')});
+  const footer=new Footer({children:await hfPart(HF.foot,'foot')});
+  const page={size:LETTER,...PBDR.word(window.docx,PBDR.of(D)),margin:{top:1080,bottom:1080,left:1080,right:1080}},pageW=D._hw?{...page,margin:{...page.margin,...HFW.margins(D._hw)}}:page;
   const doc=new Document({creator:inspectorName||'Field Inspector',title:'Home Inspection Report',
     styles:{default:{document:{run:{font:'Calibri',size:Z(22),color:INK}}}},
-    sections:[...(D.coverOn?[{properties:{page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});
+    sections:[...(D.coverOn?[{properties:{page:HF.cover?pageW:page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page:pageW},headers:{default:header},footers:{default:footer},children:body}]});
   WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
   const blob=await Packer.toBlob(doc);WP.set(100,'Done');WP.close();
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
@@ -338,7 +339,7 @@ async function coverHTML(inf,coverPid,D,{sample}={}){let h='';const CP=[];
     if(x.k==='logo'){if(REP.logo)h+=`<div style="${st}"><img src="${await photoURL(REP.logo)}" alt="Company logo" style="height:${CVLOGO[x.size]||1}in;max-width:100%;object-fit:contain;display:inline-block"></div>`}
     else if(x.k==='title'&&D.cvTitleImg){h+=`<div style="${st}"><img src="${await photoURL(D.cvTitleImg)}" alt="${esc(D.cvTitle||'Report title')}" style="height:${CVTIMG[x.size]||.8}in;max-width:100%;object-fit:contain;display:inline-block"></div>`}
     else if(x.k==='title'){if(D.cvTitle)h+=`<div style="${st};font-size:${(CVPT.title*(CVSZ[x.size]?.k||1)).toFixed(1)}pt;line-height:1.2;font-weight:700;font-family:Georgia,'Times New Roman',serif">${esc(D.cvTitle)}</div>`}
-    else if(x.k==='photo'){const src=coverPid?await photoURL(coverPid):sample?SAMPLE_PH:'';if(src)h+=`<div style="${st}"><img src="${src}" alt="" style="width:${CVPHOTO[x.size]||6}in;max-width:100%;max-height:7in;object-fit:contain;display:inline-block"></div>`}
+    else if(x.k==='photo'){const src=coverPid?await photoURL(coverPid):sample?SAMPLE_PH:'';if(src)h+=`<div style="${st}"><img src="${src}" alt="" style="width:${CVPHOTO[x.size]||6}in;max-width:100%;max-height:${D.hf&&D.hf.cover?'calc(7in - var(--hfx,0px))':'7in'};object-fit:contain;display:inline-block"></div>`}
     else{const v=x.k==='address'?[inf.address,inf.city].filter(Boolean).join('<br>'):x.k==='client'?(inf.client||''):fmtDate(inf.date);const pt=CVPT[x.k]*(CVSZ[x.size]?.k||1);
       const lab=x.k==='client'?'Prepared for ':x.k==='date'?'Inspection date ':'';
       if(v)h+=`<div style="${st};font-size:${pt.toFixed(1)}pt;line-height:1.25">${lab?`<span style="color:#5f6b77">${lab}</span>`:''}<b>${x.k==='address'?v.split('<br>').map(esc).join('<br>'):esc(v)}</b></div>`}}
@@ -377,8 +378,8 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
-  const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
-  return {html:FT.html,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D)}}}
+  const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
+  return {html:FT.html,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
@@ -386,9 +387,9 @@ async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed ap
   if(RPT.on()&&RPT.ready()){const f=()=>{removeEventListener('afterprint',f);setTimeout(()=>RPT.offer(insp),400)};addEventListener('afterprint',f)}}
 const cssContent=t=>{const p=String(t).replace(/["\\]/g,'').split(/(\{pages?\}|\n)/).filter(Boolean).map(x=>x==='{page}'?'counter(page)':x==='{pages}'?'counter(pages)':x==='\n'?'"\\A "':'"'+x+'"');return p.length?p.join(' '):'""'};
 const hfCSS=h=>{const box=(pos,t,line,pre,k)=>`@${pos}{${PBDR.box(h.bd,pre,k)}content:${cssContent(t)};font:${h.sz||8}pt Calibri,Carlito,sans-serif;color:#5f6b77;white-space:pre-wrap;${line?'border-bottom:.75pt solid #d5dbe2;vertical-align:bottom;padding-bottom:3pt;':'vertical-align:top;padding-top:3pt;'}}`;
-  const any=o=>['l','c','r'].some(k=>o[k].trim()),hl=h.line&&any(h.head);
+  const W=h.wide||{},any=o=>['l','c','r'].some(k=>o[k].trim()),hl=h.line&&any(h.head);
   const side=(o,pre,line)=>['l','c','r'].filter(k=>o[k].trim()||line).map(k=>box(pre+'-'+{l:'left',c:'center',r:'right'}[k],o[k],line,pre,k)).join('');
-  return side(h.head,'top',hl)+side(h.foot,'bottom',false)};
+  return (W.head?HFW.css('head',W.head,h):side(h.head,'top',hl))+(W.foot?HFW.css('foot',W.foot,h):side(h.foot,'bottom',false))};
 const colorHint=()=>new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<div class="dialog"><b>Keep the PDF in full color</b>
    <div>The print screen opens next. Before you save:</div>
@@ -400,7 +401,7 @@ async function printDoc({html,addr,company,title,firstHeader,hf}){if(EMBEDDED){t
   if(!localGet('colorhint'))await colorHint();
   document.getElementById('pdfroot')?.remove();document.getElementById('pdfpage')?.remove();
   const root=document.createElement('div');root.id='pdfroot';root.innerHTML=html;document.body.appendChild(root);
-  const st=document.createElement('style');st.id='pdfpage';st.textContent=hf?`@page{size:letter;${PBDR.page(hf.bd)}${hfCSS(hf)}}${hf.cover?'':'@page:first{@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}'}`:`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}${firstHeader?'':'@page:first{@top-right{content:none}@bottom-center{content:none}}'}`;
+  const st=document.createElement('style');st.id='pdfpage';st.textContent=hf?`@page{size:letter;${PBDR.page(hf.bd,hf.wide)}${hfCSS(hf)}}${hf.cover?'':`@page:first{${hf.wide?PBDR.page(hf.bd)+['top','bottom'].flatMap(v=>['left','right'].map(k=>`@${v}-${k}-corner{content:none;border:0}`)).join(''):''}@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}`}`:`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}${firstHeader?'':'@page:first{@top-right{content:none}@bottom-center{content:none}}'}`;
   document.head.appendChild(st);
   await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
   const oldTitle=document.title;document.title=title;
@@ -425,7 +426,7 @@ const docImgs=f=>f.pages&&f.pages.length?f.pages:(/^image\//.test(f.type||'')?[f
 async function docsHTML(insp){const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));let h='';
   for(const d of L){h+=`<h3 class="ph2">${esc(d.title||'Document')}</h3>${(d.note||'').trim()?`<div style="white-space:pre-wrap;margin-bottom:8px">${esc(d.note)}</div>`:''}`;
     for(const f of d.files||[]){const im=docImgs(f);if(!im.length){h+=`<div class="pmuted">Attached separately: ${esc(f.name||'file')}</div>`;continue}
-      for(const pid of im)h+=`<div style="break-inside:avoid;page-break-inside:avoid;margin:0 0 10px"><img src="${await photoURL(pid)}" alt="${esc(f.name||'')}" style="display:block;max-width:100%;max-height:8.4in;margin:0 auto;border:1px solid #d5dbe2"></div>`}}
+      for(const pid of im)h+=`<div style="break-inside:avoid;page-break-inside:avoid;margin:0 0 10px"><img src="${await photoURL(pid)}" alt="${esc(f.name||'')}" style="display:block;max-width:100%;max-height:calc(8.4in - var(--hfx,0px));margin:0 auto;border:1px solid #d5dbe2"></div>`}}
   return h}
 async function vDocs(){const i=S.insp,L=i.docs||[];
   return topbar('Additional information',i.info.address||'')+`<main>
