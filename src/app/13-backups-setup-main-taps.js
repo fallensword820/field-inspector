@@ -10,9 +10,9 @@ const BK={
   mins:()=>+localGet('bkint')||10,
   remH:()=>+localGet('bkrem')||24,
   /* PC folder: due every N minutes when something changed */
-  async dueAuto(){const l=this.last();return Date.now()-l>=this.mins()*60e3-5000&&(await this.lastChange())>Math.max(l,1)},
+  async dueAuto(){const l=BKS.full();/* a data-only file saved by hand doesn't stand in for the folder, which has the photos */return Date.now()-l>=this.mins()*60e3-5000&&(await this.lastChange())>Math.max(l,1)},
   /* Phone reminder to save a backup file */
-  async due(){const l=this.last();return Date.now()-l>=this.remH()*3600e3&&(await this.lastChange())>Math.max(l,1)},
+  async due(){const l=this.last();return Date.now()-l>=this.remH()*3600e3&&((await this.lastChange())>Math.max(l,1)||await BKS.photosAtRisk())},
   async choose(){const h=await showDirectoryPicker({id:'fi-backups',mode:'readwrite'});await DB.put('settings',{id:'_bkdir',h},true);localSet('bkpaused','');await this.write(h);return h},
   async write(h){const ph=await h.getDirectoryHandle('photos',{create:true}),have=new Set();for await(const [n,e] of ph.entries())if(e.kind==='file')have.add(n);
     const idx=(await DB.get('settings','_bkph'))||{id:'_bkph',map:{}};let k=0;
@@ -22,7 +22,7 @@ const BK={
     const blob=await backupBlob('folder');const put=async n=>{const f=await h.getFileHandle(n,{create:true});const w=await f.createWritable();await w.write(blob);await w.close()};
     const name='field-inspector-backup latest.json';await put(name);
     if(localGet('bkday')!==today()){await put(`field-inspector-backup ${today()}.json`);localSet('bkday',today())}
-    localSet('lastbackup',String(Date.now()));
+    BKS.mark(true);
     const old=[];for await(const [n,e] of h.entries())if(e.kind==='file'&&/^field-inspector-backup \d{4}-\d{2}-\d{2}\.json$/.test(n))old.push(n);old.sort();
     for(const n of old.slice(0,-14))try{await h.removeEntry(n)}catch(e){}return name},
   /* Runs quietly; if the browser needs permission again, the home screen shows a one-tap button */
@@ -341,12 +341,13 @@ async function backupBanner(){if(EMBEDDED)return '';
   if(DBK.on()&&!DBK.token()&&!localGet('gbquiet'))return `<div class="banner row" style="gap:8px"><span class="grow">Google Drive backup needs a quick sign-in to keep going.</span><button class="btn small primary" data-a="gbconnect">Sign in</button></div>`;
   if(BK.can()&&localGet('bkpaused')!=='1'&&await BK.dir())return '';
   if(!(await BK.due()))return '';
-  return `<div class="banner row" style="gap:8px"><span class="grow"><b>Back up your work.</b> Last backup: ${agoText(BK.last())}. A backup file keeps your inspections safe if this browser's data is ever cleared.</span><button class="btn small primary" data-a="backup">Back up now</button></div>`}
+  return `<div class="banner row" style="gap:8px"><span class="grow"><b>Back up your work.</b> Last backup: ${BKS.lastText()}. ${await BKS.note()||"A backup file keeps your inspections safe if this browser's data is ever cleared."}</span><button class="btn small primary" data-a="backup">Back up now</button></div>`}
+/* Resolves to false only when the share screen was closed without sending the file anywhere */
 const saveFile=(name,obj)=>saveBlob(name,new Blob([JSON.stringify(obj)],{type:'application/json'}),'application/json');
 async function saveBlob(name,blob,type,direct){
   const file=new File([blob],name,{type});
   if(!direct&&!EMBEDDED&&navigator.canShare&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
-    try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});toast('File ready to send');return}}catch(e){if(e.name==='AbortError')return}
+    try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});toast('File ready to send');return}}catch(e){if(e.name==='AbortError')return false}
   }
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);

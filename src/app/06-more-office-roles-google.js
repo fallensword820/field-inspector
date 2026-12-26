@@ -769,7 +769,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
     /* Backup first, so it can be undone with "Open an inspection or backup file" */
     try{let ph=true;const est=(await photoBytes())*1.37;if(est>350*1048576)ph=false;
       const blob=await BUSY.wrap('Saving a backup first…',()=>backupBlob(ph));
-      await saveBlob(`field-inspector-backup before start fresh ${today()}${ph?'':' data'}.json`,blob,'application/json',true);localSet('lastbackup',String(Date.now()))}
+      await saveBlob(`field-inspector-backup before start fresh ${today()}${ph?'':' data'}.json`,blob,'application/json',true);BKS.mark(ph)}
     catch(e){toast('The backup could not be saved, so nothing was cleared. '+(e.message||''));return}
     if(S.insp)await saveInsp();S.insp=null;S.stack=[];
     const at=Date.now();let n=0;

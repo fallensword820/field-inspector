@@ -108,6 +108,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `12b-radon.js` | Radon test screen, radon monitors, Indiana annual report |
 | `12c-equipment.js` | Mold equipment (calibration, expiration), supplies left and used per job, take-the-equipment reminder |
 | `13-backups-setup-main-taps.js` | Backups, setup to-do list, report PDFs in Drive, templates file, the main tap handler (`case '...'`), example report |
+| `13b-backup-files.js` | What the last backup held (`BKS`: with photos / data only, photos not in Google Drive) |
 | `14-boot.js` | Start-up (`PIN_HASH`, first render, timers) |
 | `99-end.html` | Closing `</script>` |
 
@@ -237,6 +238,10 @@ Section photos count: photos in the Section photos card and in this inspection's
 App colors (More > This device) default to Outdoor (`uiMode` in `01-helpers.js`). The setting is per device and is stored only when someone taps a choice, so a device with a stored choice, Auto included, keeps it. Test: `node tests/colors.mjs`.
 
 For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and open `/beta/` (it has demo data). Built-in templates are simpler than the owner's real ones, which live only on his devices; the test version has a "Copy templates from live app" button for that.
+
+### Backups with photos and data-only backups
+
+`BKS` in `13b-backup-files.js` keeps the two apart (localStorage `fi_lastbk_full`, `fi_lastbk_data`; `fi_lastbackup` is the newest of any kind). Whatever saves a backup calls `BKS.mark(true|false)`. When the newest one was data only, the home reminder and the Backups card say photos were not included and how many photos Google Drive doesn't have yet (from the photo stamps, `PHM`). While some are missing there, the reminder also comes when nothing else changed. Test: `node tests/backup-kinds.mjs`.
 
 ### Rolling back
 
