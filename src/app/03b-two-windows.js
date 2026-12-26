@@ -11,13 +11,13 @@ const WIN={ch:null,peers:new Set(),id:Math.random().toString(36).slice(2),
     /* named after the database, so the test version and the live app never talk to each other */
     this.ch=new BroadcastChannel('win-'+DB.db.name);this.ch.onmessage=e=>this.got(e.data||{}).catch(x=>console.warn('other window',x));
     this.send({k:'hi'});
-    addEventListener('pagehide',()=>this.send({k:'bye'}));addEventListener('pageshow',()=>this.send({k:'hi'}))},
+    addEventListener('pagehide',()=>this.send({k:'bye'}));addEventListener('pageshow',e=>{if(e.persisted){DB.views.clear();IH.mem=null}this.send({k:'hi'})})},
   /* the copy about to be replaced (inspections only; OM.keepOld sends the other records) */
   async before(s,id){return s==='inspections'&&this.others()?DB.run('inspections','readonly',o=>o.get(id)):null},
   after(s,id,old){if(!this.ch||!this.others())return;if(s==='inspections'){if(old)this.send({k:'insp',id,old})}
     else if(s==='settings'&&(id==='office'||id==='report'))this.send({k:'set',id});else if(s==='photos')this.send({k:'ph',id})},
   redraw(){clearTimeout(this.tm);this.tm=setTimeout(()=>{if(!isDirty())OS.redraw()},300)},
-  async got(m){if(m.from===this.id)return;if(m.k==='bye'){this.peers.delete(m.from);return}this.peers.add(m.from);
+  async got(m){if(m.from===this.id)return;if(m.k==='bye'){this.peers.delete(m.from);DB.views.clear();IH.mem=null;return}this.peers.add(m.from);
     if(m.k==='hi')return this.send({k:'here'});
     if(m.k==='old'){OM.old.set(m.s+'/'+m.r.id+'/'+m.r._u,m.r);return this.redraw()}
     /* a photo marked up or turned in the other window: read it again next time it is shown */

@@ -5,7 +5,7 @@ const BK={
   can:()=>!EMBEDDED&&'showDirectoryPicker' in window,
   async dir(){try{const r=await DB.get('settings','_bkdir');return r&&r.h||null}catch(e){return null}},
   /* remembered until something is saved again (DB.w), so Home doesn't read every job and client each time */
-  async lastChange(){if(this._lc!=null&&this._lcAt>DB.w)return this._lc;const at=Date.now();let t=0;for(const i of await IH.all())if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.all(k))t=Math.max(t,x._u||0);this._lc=t;this._lcAt=at;return t},
+  async lastChange(){if(this._lc!=null&&this._lcAt>DB.w)return this._lc;const at=Date.now();let t=0;for(const i of await IH.all())if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.view('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.view(k))t=Math.max(t,x._u||0);this._lc=t;this._lcAt=at;return t},
   last:()=>+localGet('lastbackup')||0,
   mins:()=>+localGet('bkint')||10,
   remH:()=>+localGet('bkrem')||24,
@@ -35,11 +35,15 @@ const BK={
    Newest 12 are kept, plus the last one of each of the past 7 days. Ids start with _ so sync and backups skip them. */
 const SNAP={
   last:()=>+localGet('snaplast')||0,
-  async list(){return (await DB.all('settings')).filter(r=>String(r.id).startsWith('_snap-')).sort((a,b)=>b.t-a.t)},
+  async list(){return (await DB.pre('_snap-')).sort((a,b)=>b.t-a.t)},
+  /* only when, why and how many: a restore point holds whole inspections, so reading them all just to show the list was slow. They never change once made. */
+  seen:new Map(),async brief(){const keys=DB.db?await DB.run('settings','readonly',o=>o.getAllKeys(IDBKeyRange.bound('_snap-','_snap-\uffff'))):(await this.list()).map(r=>r.id),out=[];
+    for(const k of keys){let b=this.seen.get(k);if(!b){const r=DB.db?await DB.run('settings','readonly',o=>o.get(k)):DB.mem.settings.get(k);if(!r)continue;b={id:k,t:r.t,why:r.why,ni:(r.inspections||[]).length,nt:(r.templates||[]).length};this.seen.set(k,b)}out.push(b)}
+    return out.sort((a,b)=>b.t-a.t)},
   /* Stress-test fix 6: a restore point keeps inspections changed in the last 90 days (older ones are safe in Google Drive and backups), not the whole archive each time */
   async take(why=''){const ins=[];for(const r of await IH.all())if(!r.example&&(r.updatedAt||0)>Date.now()-90*864e5){const i=await DB.get('inspections',r.id);if(i)ins.push(i)}const tpls=await DB.all('templates');const t=Date.now();
-    await DB.put('settings',{id:'_snap-'+t,t,why,inspections:ins,templates:tpls},true);localSet('snaplast',String(t));await this.prune()},
-  async prune(){const all=await this.list(),keep=new Set(all.slice(0,12).map(r=>r.id)),days=new Set();
+    await DB.put('settings',{id:'_snap-'+t,t,why,inspections:ins,templates:tpls},true);this.seen.set('_snap-'+t,{id:'_snap-'+t,t,why,ni:ins.length,nt:tpls.length});localSet('snaplast',String(t));await this.prune()},
+  async prune(){const all=await this.brief(),keep=new Set(all.slice(0,12).map(r=>r.id)),days=new Set();
     for(const r of all){const d=new Date(r.t).toDateString();if(!days.has(d)&&Date.now()-r.t<7*86400e3){days.add(d);keep.add(r.id)}}
     for(const r of all)if(!keep.has(r.id))await DB.del('settings',r.id,true)},
   async auto(force){if(this.busy)return;const l=this.last();if(!force&&Date.now()-l<BK.mins()*60e3-5000)return;if((await BK.lastChange())<=l)return;
@@ -185,7 +189,7 @@ const RPT={ROOT:'Field Inspector Reports',busy:false,
     if(loc){const r=await gFetch(loc,{method:'PUT',headers:{'Content-Type':'application/pdf'},body:blob});if(r.ok)return r.json();if(r.status===401)throw Object.assign(new Error('Google sign-in expired'),{auth:1})}
     const B='fr'+uid(),body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/pdf\r\n\r\n`,blob,`\r\n--${B}--`]);
     return (await DBK.api(`upload/drive/v3/files${fid?'/'+fid:''}?uploadType=multipart${F}`,{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body})).json()},
-  async pending(iid){const out=[];for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-'+iid+'-'))out.push(r);return out},
+  async pending(iid){return DB.pre('_rpq-'+iid+'-')},
   /* Picked file -> Drive now, or queued for later. pid = the PDF entry being replaced, or none for a new one. Returns 'sent' or 'queued'. */
   async add(i,file,label,pid){if(!file)return;if(!/\.pdf$/i.test(file.name||'')&&file.type!=='application/pdf')throw new Error('Pick a PDF (a file ending in .pdf).');
     if(!this.ready())throw new Error('Connect Google first (Office settings > Google).');
@@ -210,7 +214,7 @@ const RPT={ROOT:'Field Inspector Reports',busy:false,
   trash(fid){return DBK.api('drive/v3/files/'+fid,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})},
   async flush(){if(this.busy||EMBEDDED||!navigator.onLine||!this.token())return 0;this.busy=true;let n=0;
     try{for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpdel-')){try{await this.trash(r.fid);await DB.del('settings',r.id,true)}catch(e){console.warn('report remove',e);if(e.auth)break;if(/404|not found/i.test(e.message))await DB.del('settings',r.id,true)}}
-    for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-')){try{await this.send(r.iid,r.pid);n++}catch(e){console.warn('report upload',e);if(e.auth)break}}}finally{this.busy=false}
+    for(const r of await DB.pre('_rpq-')){try{await this.send(r.iid,r.pid);n++}catch(e){console.warn('report upload',e);if(e.auth)break}}}finally{this.busy=false}
     if(n&&['insp','home','reports'].includes(S.view))rerender();return n},
   /* Past reports: every PDF the app put in Drive, newest first. A search looks in the file name and the words inside the PDF. iid = one inspection's PDFs. */
   async find(q,iid){q=String(q||'').trim();let s=`appProperties has { key='fi' and value='report' } and trashed=false`;
@@ -499,7 +503,7 @@ $app.addEventListener('click',async e=>{
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();await rerender();break}
   case 'delphoto':{const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);hpUnlink(b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const L=S.insp.sections[S.sec].items;const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;L.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});itFold(L[L.length-1],false);await saveInsp();render();break}
-  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
+  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it);break}
   case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);await saveInsp();
     if((it.comments||[]).some(c=>c.mg)){await rerender();break}const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
   case 'plrowdel':{const it=findItem(b.dataset.item),rid=b.dataset.r;if(!it)break;it.mrows=mrowsOf(it).filter(x=>x.id!==rid);if(it.msel)delete it.msel[rid];await saveInsp();const y=scrollY;await render();scrollTo(0,y);break}
@@ -509,14 +513,14 @@ $app.addEventListener('click',async e=>{
     inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){HIST.tpl=true;await DB.put('templates',t)}
     await saveInsp();await rerender();toast(`"${v}" added`);break}
   case 'matedit':{const prev=S.matEdit;S.matEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('mt_'+id))document.getElementById('mt_'+id).innerHTML=matChips(findItem(id));break}
-  case 'matdel':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);await matApply(it,l=>l.filter(x=>x!==v));it.mat=(it.mat||[]).filter(x=>x!==v);optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
+  case 'matdel':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);await matApply(it,l=>l.filter(x=>x!==v));it.mat=(it.mat||[]).filter(x=>x!==v);optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}{const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it)}break}
   case 'matadd':{const it=findItem(b.dataset.item);const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><label class="f">New material / type for ${esc(itemBase(it))}<input type="text" id="newmat" placeholder="e.g. Fiber cement"></label>
      <div class="muted">Saved to your template, so it shows on every future inspection.</div>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add</button></div></form>`;
     document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=ip.value.trim();o.remove();if(!v)return;
-      const was=optSnap(it);await matApply(it,l=>l.includes(v)?l:[...l,v]);it.mat=[...new Set([...(it.mat||[]),v])];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg))await rerender();else document.getElementById('mt_'+it.id).innerHTML=matChips(it);toast(`"${v}" added`)};break}
+      const was=optSnap(it);await matApply(it,l=>l.includes(v)?l:[...l,v]);it.mat=[...new Set([...(it.mat||[]),v])];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg))await rerender();else{const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it)}toast(`"${v}" added`)};break}
   case 'loc':{const it=findItem(b.dataset.item),v=b.dataset.v;it.loc=it.loc||[];it.loc=it.loc.includes(v)?it.loc.filter(x=>x!==v):[...it.loc,v];await saveInsp();locPaint(it);break}
   case 'locedit':{const prev=S.locEdit;S.locEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('lc_'+id))locPaint(findItem(id));break}
   case 'locdel':{const it=findItem(b.dataset.item),v=b.dataset.v;await locApply(it,l=>l.filter(x=>x!==v));it.loc=(it.loc||[]).filter(x=>x!==v);await saveInsp();locPaint(it);break}
@@ -791,7 +795,7 @@ $app.addEventListener('click',async e=>{
     await saveInsp();await SNAP.take('Before going back to '+whenText(r.t));const x=JSON.parse(JSON.stringify(v)),ph=await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);S.insp=x;
     toast(`Restored the version from ${whenText(r.t)}${ph.back?`, with ${ph.back} photo${ph.back===1?'':'s'} put back`:''}${ph.gone?`. ${ph.gone} photo${ph.gone===1?' is':'s are'} gone for good`:''}`);back();break}
   case 'bkrestore':try{const h=await showDirectoryPicker({id:'fi-backups',mode:'read'});await restoreFromFolder(h)}catch(e){if(e.name!=='AbortError')await pick('Backup not restored',e.message||String(e),[['ok','OK','primary']])}break;
-  case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;go('tpl');break;
+  case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;TLITE.want=true;go('tpl');break;
   case 'tplshare':await tplShare();break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
   case 'tsgo':{S.openCmt=b.dataset.k;const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];await rerender();

@@ -23,7 +23,7 @@ function jobLi(j,showDate){if(isOff(j)){const col=offColor(j);
 const navURL=a=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(a);
 const radonCount=j=>(j.services||[]).reduce((n,x)=>n+(/radon/i.test(x.name||'')?Math.max(1,+x.qty||1):0),0);
 async function vRoute(){const R=S.route||(S.route={day:today(),who:localGet('myinsp')||''});
-  const all=await DB.all('jobs'),list=all.filter(j=>!isOff(j)&&j.status!=='cancelled'&&j.date===R.day&&(!R.who||jIns(j).includes(R.who))).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  const all=await DB.view('jobs'),list=all.filter(j=>!isOff(j)&&j.status!=='cancelled'&&j.date===R.day&&(!R.who||jIns(j).includes(R.who))).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
   const offs=all.filter(j=>isOff(j)&&offDays(j).includes(R.day)&&(!R.who||j.insp===R.who));
   const insp=list.filter(isJob),picks=list.filter(isPick),rad=insp.reduce((n,j)=>n+radonCount(j),0);
   const stops=[OFF.address||'',...list.map(addrOf)];let need=false;
@@ -43,7 +43,7 @@ async function vRoute(){const R=S.route||(S.route={day:today(),who:localGet('myi
    ${list.length?`${OFF.address?`<div class="muted">Start: office, ${esc(OFF.address)}</div>`:''}${list.map((j,k)=>`${leg(k?addrOf(list[k-1]):OFF.address,addrOf(j))}<div class="rtstop"><div class="rtn">${k+1}</div><div class="grow" style="min-width:0">${jobLi(j)}${radonCount(j)&&!isPick(j)?`<div class="muted" style="margin:2px 0 0 4px">&#9762; ${radonCount(j)} radon monitor${radonCount(j)===1?'':'s'}</div>`:''}${isPick(j)?'<div class="muted" style="margin:2px 0 0 4px">Pick up the radon monitor</div>':''}</div>${addrOf(j)?`<a class="btn small" href="${navURL(addrOf(j))}" target="_blank" rel="noopener" style="text-decoration:none;align-self:center">Go</a>`:''}</div>`).join('')}`
      :'<div class="empty">Nothing booked this day.</div>'}
   </main>`}
-async function todayCard(){const t=today(),all=await DB.all('jobs'),list=all.filter(j=>!isOff(j)&&j.date===t&&j.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+async function todayCard(){const t=today(),all=await DB.view('jobs'),list=all.filter(j=>!isOff(j)&&j.date===t&&j.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
   const offs=all.filter(j=>isOff(j)&&offDays(j).includes(t));
   return `<div class="row"><button class="btn grow primary" data-a="o-sched">&#128197; Schedule</button><button class="btn grow" data-a="o-crm">&#128101; Clients &amp; agents</button></div>
    ${await quoteHome()}
@@ -130,7 +130,7 @@ function calGrid(by,days,sdays,{wk,one,P}){const t=today();
   return `<div class="tg tgs${wk?' w7':''}"><div class="tghr" style="width:${wk?32:38}px"><div class="tgh0"></div><div>${hrs}</div></div><div class="tgvp"><div class="tgstrip" style="grid-template-columns:repeat(${sdays.length},minmax(0,1fr))">${sdays.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}"${days.includes(k)?'':' tabindex="-1"'}>${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}${cols}</div></div></div>`}
 async function vSched(){const P=calPickOn(),C=calInit();
   /* While picking, the job being moved shows as the outlined block, not at its old saved time */
-  const all=(await DB.all('jobs')).filter(j=>!P||j.id!==P.id),noIns=all.some(j=>!isOff(j)&&!jIns(j).some(inspById));
+  const all=(await DB.view('jobs')).filter(j=>!P||j.id!==P.id),noIns=all.some(j=>!isOff(j)&&!jIns(j).some(inspById));
   /* One tap on a name shows only that inspector (green ring, the others fade); tapping it again shows everyone (Jacob 2026-12-22) */
   if(C.who&&(C.who==='none'?!noIns:!inspById(C.who)))C.who='';
   const shown=id=>!C.who||C.who===(inspById(id)?id:'none'),vis=j=>(isOff(j)?(offStaff(j)?!C.who:shown(j.insp||'none')):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
@@ -422,7 +422,7 @@ function accCard(j){return `<div class="card" id="jaccess" data-ck="access"><div
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
      <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}
    ${utilsHTML(j)}</div>`}
-async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.all('jobs');if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
+async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.view('jobs');if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
@@ -516,7 +516,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   </main></div><nav class="stickybar"><button class="btn" data-a="back">Close</button>${slotOn(j)&&j.hold?'<button class="btn primary" data-a="o-jhold">Hold this time</button></nav>':`${(S.jobNew||j.hold)&&j.status!=='cancelled'?`<button class="btn" data-a="o-jhold">${j.hold?'Save hold':'Save as hold'}</button>`:''}<button class="btn primary" data-a="o-jsave">${S.jobNew||j.hold?(j.hold?'Confirm booking':'Book it'):'Save'}</button></nav>`}`}
 /* Booking warnings: the inspector is busy or off at that time (clash), or there is not enough time to drive between visits (tight) */
 /* Radon pickup, re-inspections, and the first inspection (for a re-inspection) */
-async function visitsCard(j,all){all=all||await DB.all('jobs');const h=pkHours(j),pk=all.find(x=>isPick(x)&&x.parentId===j.id),re=all.filter(x=>isJob(x)&&x.reOf===j.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),orig=j.reOf&&all.find(x=>x.id===j.reOf);
+async function visitsCard(j,all){all=all||await DB.view('jobs');const h=pkHours(j),pk=all.find(x=>isPick(x)&&x.parentId===j.id),re=all.filter(x=>isJob(x)&&x.reOf===j.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),orig=j.reOf&&all.find(x=>x.id===j.reOf);
   const parts=[];
   if(j.reOf)parts.push(`<div class="muted">This is a re-inspection${orig?' of':'. The first inspection was deleted.'}</div>${orig?`<div class="list">${jobLi(orig,true)}</div>`:''}`);
   if(h||pk)parts.push(`<div class="row" style="gap:8px"><b class="grow">Radon pickup</b>${pk&&pk.status!=='cancelled'?(accOK(pk)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'):''}</div>`+
@@ -544,7 +544,7 @@ async function vPick(all){const j=S.job,par=j.parentId&&await DB.get('jobs',j.pa
   ${(j.log||[]).length?`<details class="card"><summary style="font-weight:600;cursor:pointer">Change history (${j.log.length})</summary><div class="lglist">${j.log.slice().reverse().map(e=>logLi(e)).join('')}</div></details>`:''}
   ${j.ev?`<div class="muted">On Google Calendar.${j.calDirty?' Changes are waiting to sync.':''}</div>`:''}
   </main></div><nav class="stickybar"><button class="btn" data-a="back">Close</button><button class="btn primary" data-a="o-jsave">Save</button></nav>`}
-async function clashHTML(j,all){all=all||await DB.all('jobs');const c=clashes(j,all),t=tightGaps(j,all);
+async function clashHTML(j,all){all=all||await DB.view('jobs');const c=clashes(j,all),t=tightGaps(j,all);
   if(!EMBEDDED&&(OFF.mapsKey||'').trim()&&navigator.onLine){const miss=nearVisits(j,all).filter(v=>addrOf(v.from)&&addrOf(v.to)&&dtGet(addrOf(v.from),addrOf(v.to))==null);
     if(miss.length)Promise.all(miss.map(v=>dtFetch(addrOf(v.from),addrOf(v.to)))).then(r=>{if(r.some(Boolean)&&S.job&&S.job.id===j.id)clashHTML(S.job).then(h=>{const el=document.getElementById('jclash');if(el)el.innerHTML=h})})}
   return slotWhy(j)+(c.length?`<div class="banner">${c.map(esc).join('<br>')}</div>`:'')+(t.length?`<div class="banner tight">${t.map(g=>'&#9201; '+esc(gapText(g))).join('<br>')}</div>`:'')}
@@ -592,13 +592,20 @@ const agCopyOn=(j,ag)=>j.agentCopy!==undefined?!!j.agentCopy:!(ag&&ag.noCopy);
 /* Referral numbers for one agent's jobs (cancelled jobs already left out) */
 function agStats(js,yr=today().slice(0,4)){const t=today(),done=js.filter(j=>(j.date||'')<=t),y=js.filter(j=>(j.date||'').startsWith(yr));
   return {n:js.length,yr:y.length,tot:js.reduce((s,j)=>s+jobTotal(j),0),yrTot:y.reduce((s,j)=>s+jobTotal(j),0),last:done.map(j=>j.date).sort().pop()||'',up:js.filter(j=>(j.date||'')>t).length,sent:js.filter(j=>j.repSent&&j.repSent.cc).length,done:done.length}}
-async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.all('jobs');
-  const list=(await DB.all(tab)).filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+/* Clients & agents opens with the last 30 days (Jacob 2026-12-26): added, or with a job or quote dated or made since then (coming up counts too).
+   Search always looks at everyone. Long lists show CRMAX names until "Show all". */
+const CRMAX=200;
+async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.view('jobs');
+  const every=await DB.view(tab),list=every.filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   const key=tab==='clients'?'clientId':'realtorId';
   const byC=new Map(),xk=tab==='clients'?'clients2':'realtors2';for(const j of jobs)if(j.status!=='cancelled')for(const id of new Set([j[key],...(j[xk]||[]).map(x=>x.id)].filter(Boolean))){if(!byC.has(id))byC.set(id,[]);byC.get(id).push(j)}
-  const AG=tab==='realtors',yr=today().slice(0,4),st=x=>agStats(byC.get(x.id)||[],yr),srt=S.agSort||'jobs';
+  const AG=tab==='realtors',yr=today().slice(0,4),stM=new Map(),st=x=>{let g=stM.get(x.id);if(!g)stM.set(x.id,g=agStats(byC.get(x.id)||[],yr));return g},srt=S.agSort||'jobs';
   if(AG&&srt!=='name')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
-  const rows=list.map(x=>{const js=byC.get(x.id)||[],g=st(x);return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
+  const t30=Date.now()-30*864e5,d30=ymd(new Date(t30)),qd=new Set((await DB.view('quotes')).filter(x=>x[key]&&Math.max(x.createdAt||0,x.sentAt||0)>=t30).map(x=>x[key]));
+  const isNew=x=>(x.createdAt||0)>=t30||qd.has(x.id)||(byC.get(x.id)||[]).some(j=>(j.date||'')>=d30||(j.createdAt||0)>=t30);
+  const part=S.crmAll?list:q?list:list.filter(isNew),shown=S.crmAll?part:part.slice(0,CRMAX),w=tab==='clients'?'clients':'agents',N=n=>n.toLocaleString();
+  const note=!every.length||(q&&shown.length===part.length)?'':S.crmAll?`All ${N(list.length)} ${w}.`:q?`Showing ${N(shown.length)} of ${N(part.length)} matches. Keep typing to narrow it down.`:`Last 30 days: ${N(part.length)} of ${N(every.length)} ${w}${shown.length<part.length?`, first ${CRMAX} shown`:''}. Search finds everyone.`;
+  const rows=shown.map(x=>{const js=byC.get(x.id)||[],g=st(x);return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
     <div class="muted">${[x.company,x.phone,x.email].filter(Boolean).map(esc).join(' · ')}</div>${AG&&g.n?`<div class="muted" style="font-size:13px">${g.yr} this year · last job ${esc(shortDay(g.last))}${g.up?` · ${g.up} coming up`:''}</div>`:''}</div><div style="text-align:right"><span class="count">${js.length} job${js.length===1?'':'s'}</span>${AG&&js.length?`<div class="count">${money(g.tot)}</div>`:''}</div></button>`}).join('');
   const agAll=AG?agStats([...byC.values()].flat(),yr):null,agN=AG?list.filter(x=>st(x).yr).length:0;
   return oTop('Clients & agents')+`<main>
@@ -609,10 +616,10 @@ async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase()
    <div class="row"><button class="btn grow" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button><label class="btn grow" for="ciFile">Import from a file</label></div>
    <input type="file" id="ciFile" accept=".csv,.vcf,.txt,text/csv,text/vcard,text/x-vcard,text/comma-separated-values" hidden>
    ${list.length?'':`<div class="muted">Have a contact list already? Export it as a CSV file (Google Contacts: Export, Google CSV; Outlook: Export contacts) or a .vcf file from your phone's Contacts app, then tap <b>Import from a file</b>.</div>`}
-   <div id="crmres"><div class="list">${rows||`<div class="empty">${q?'No match.':tab==='clients'?'No clients yet. They are added when you book an inspection.':'No agents yet. They are added when you book an inspection.'}</div>`}</div>
+   <div id="crmres">${note?`<div class="row crmnote"><span class="muted grow">${note}</span>${S.crmAll?`<button class="btn small" data-a="o-crmall" data-v="">Last 30 days</button>`:shown.length<list.length?`<button class="btn small" data-a="o-crmall" data-v="1">Show all</button>`:''}</div>`:''}<div class="list">${rows||`<div class="empty">${q?'No match.':every.length?`No ${w} in the last 30 days.`:tab==='clients'?'No clients yet. They are added when you book an inspection.':'No agents yet. They are added when you book an inspection.'}</div>`}</div>
    ${tab==='realtors'&&list.length?`<div class="muted">The number on the right is how many jobs each agent has sent you, and their total. Cancelled jobs don't count.</div>`:''}</div></main>`}
 async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='text')=>`<label class="f">${l}<input type="${t}" data-ct="${key}" value="${esc(r[key]||'')}"></label>`;
-  const js=S.contactNew?[]:(await DB.all('jobs')).filter(j=>j[isC?'clientId':'realtorId']===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const js=S.contactNew?[]:(await DB.view('jobs')).filter(j=>j[isC?'clientId':'realtorId']===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const tel=(r.phone||'').replace(/[^\d+]/g,'');
   return topbar(isC?'Client':'Real estate agent',r.name||'')+`<main>${byLine(r)}<div class="card">${f('name','Name')}<div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${isC?'':f('company','Brokerage')}
    <label class="f">Notes<textarea data-ct="notes" rows="3">${esc(r.notes||'')}</textarea></label>
@@ -639,7 +646,7 @@ function stayCard(o){const lk=STAY.ready();
    ${o('stay.url','Web app URL','url','https://script.google.com/macros/s/…/exec','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <div class="row"><button class="btn" data-a="o-sttest">Test</button>${lk?'<button class="btn grow" data-a="o-stdevs">Linked devices</button><button class="btn" data-a="o-stunlink">Unlink this device</button>':`<button class="btn grow primary" data-a="o-stlink" ${STAY.url()?'':'disabled'}>Link this device</button>`}</div>
    <div id="stdevs"></div></div>`}
-async function vOffSet(raw){const TPLS=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
+async function vOffSet(raw){const TPLS=(await DB.view('templates')).sort((a,b)=>a.name.localeCompare(b.name));const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
   const ex=[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');
   const P=S.view==='pricing';
   const PR=`
@@ -768,7 +775,11 @@ const billFor=(j,k)=>billsOf(j).find(b=>(b.items||[]).includes(k));
 const billLines0=(j,bid)=>jobLines(j).filter(l=>{const b=billFor(j,l.of||l.k);return bid==='main'?!b:!!b&&b.id===bid});
 /* Sales tax (Bookkeeping): a tax line on each invoice's own items when the job carries a rate */
 const billLines=(j,bid)=>{const L=billLines0(j,bid),t=taxRateOf(j);if(!t)return L;const a=r2(L.reduce((s,l)=>s+l.v,0)*t/100);return a>0?[...L,{k:'tax',n:`${bkOf().tax.name||'Sales tax'} (${t}%)`,v:a,tax:true}]:L};
-const billTotal=(j,bid)=>Math.round(billLines(j,bid).reduce((s,l)=>s+l.v,0)*100)/100;
+/* Bookkeeping asks for the same bill many times: BILLM remembers the answers while one screen is drawn, only for the shared records of
+   DB.view (those never change; an open booking does). */
+const BILLM={m:null,n:0,get(j,k,f){if(!this.m||!DB.shared.has(j))return f();let o=this.m.get(j);if(!o)this.m.set(j,o={});return k in o?o[k]:o[k]=f()},
+  async during(f){if(!this.n++)this.m=new WeakMap();try{return await f()}finally{if(!--this.n)this.m=null}}};
+const billTotal=(j,bid)=>BILLM.get(j,'t:'+bid,()=>Math.round(billLines(j,bid).reduce((s,l)=>s+l.v,0)*100)/100);
 const billPay=(j,bid)=>bid==='main'?(j.pay||{}):((billsOf(j).find(b=>b.id===bid)||{}).pay||{});
 function billPaid0(j,bid){const p=billPay(j,bid);return p.status==='paid'?(has(p.amount)?+p.amount:billTotal(j,bid)):p.status==='partial'?(+p.amount||0):0}
 /* Paid = the first payment plus any more payments (refunds are kept apart: they lower income, not what was paid toward the bill) */

@@ -32,7 +32,7 @@ const SREM={AHEAD:3,OLD:45*864e5,busy:false,sig:null,show:false,
   text({x,L,day},now=Date.now()){const n=L.length,t=ymd(new Date(now)),wd=day===t?'today':day===SREM.plus(t,1)?'tomorrow':'on '+shortDay(day),nm=SREM.name(x),s=SREM.at(x),nw=L.filter(j=>SREM.chgT(j)+60e3>s).length,Nm=nm[0].toUpperCase()+nm.slice(1);
     return {h:`Sync ${nm} ${day===t?'before you leave':'tonight'}`,
       b:`You have ${n} inspection${n===1?'':'s'} ${wd}, ${n===1?'at':'the first at'} ${t12(L[0].start)}. ${Nm} last synced ${s?whenText(s).replace(/^(Today|Yesterday)/,w=>w.toLowerCase()):'never'}${s&&nw?`, and ${nw===1?'1 booking was':nw+' bookings were'} added or changed since`:''}.`}},
-  async banner(all){all=all||await DB.all('jobs');const D=SREM.due(all);SREM.sig=SREM.key(D);let L=D,pv=false;
+  async banner(all){all=all||await DB.view('jobs');const D=SREM.due(all);SREM.sig=SREM.key(D);let L=D,pv=false;
     if(SREM.show){SREM.show=false;if(!L.length){L=SREM.due(all,Date.now(),true).slice(0,1);pv=true}}
     const ck=+localGet('devcacheT')||0;
     return L.map(d=>{const t=SREM.text(d);return `<div class="banner srem"><b>&#128242; ${esc(t.h)}</b>${pv?' <span class="pill na">Example</span>':''}<div>${esc(t.b)}</div><div>Turn it on where there is Wi-Fi, open the app and wait for the green light.</div>
@@ -40,7 +40,7 @@ const SREM={AHEAD:3,OLD:45*864e5,busy:false,sig:null,show:false,
       <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn small primary" data-srem="chk">Check again</button><button type="button" class="btn small" data-srem="${pv?'hide':'no'}" data-id="${esc(d.x.id)}" data-d="${esc(d.day)}">Not taking it</button></div></div>`}).join('')},
   key:D=>D.map(d=>[d.x.id,d.day,SREM.at(d.x),d.L.map(j=>j.id+j.start).join()].join('|')).join(';'),
   /* redraw Schedule or Home only when what the banner says has changed */
-  async look(){if(SREM.sig===null||!['sched','home'].includes(S.view)||calPickOn())return;if(SREM.key(SREM.due(await DB.all('jobs')))!==SREM.sig)OS.redraw()},
+  async look(){if(SREM.sig===null||!['sched','home'].includes(S.view)||calPickOn())return;if(SREM.key(SREM.due(await DB.view('jobs')))!==SREM.sig)OS.redraw()},
   /* after an office sync: read the other devices' markers (at most every 5 minutes), keep the calendar alerts right */
   async tick(force){if(SREM.busy||!OG.on()||!DEV.ok()||(!force&&SREM.cfg().off&&!localGet('sremcal')))return;SREM.busy=true;
     try{if(force||Date.now()-(+localGet('devcacheT')||0)>5*60e3)await DEV.list();await SREM.cal();await SREM.look()}catch(e){console.warn('sync reminder',e)}finally{SREM.busy=false}},
@@ -54,7 +54,7 @@ const SREM={AHEAD:3,OLD:45*864e5,busy:false,sig:null,show:false,
     /* a booking made that evening, after the alert: 15 minutes later, but not after 10 PM */
     let at=SREM.hourOn(eve,c.hour);const ch=SREM.chg(L);if(ch>at)at=Math.ceil((ch+15*60e3)/3e5)*3e5;if(at>SREM.hourOn(eve,22))return null;
     return {at,n:L.length,x:X.map(SREM.name).join(' and '),s:eve===t?Math.max(...X.map(SREM.at)):0}},
-  async cal(){let K={};try{K=JSON.parse(localGet('sremcal')||'{}')||{}}catch(e){}const now=Date.now(),t=ymd(new Date(now)),all=await DB.all('jobs'),keep={};
+  async cal(){let K={};try{K=JSON.parse(localGet('sremcal')||'{}')||{}}catch(e){}const now=Date.now(),t=ymd(new Date(now)),all=await DB.view('jobs'),keep={};
     try{for(const i of OFF.inspectors){if(!i.calId)continue;
       for(let d=-1;d<=SREM.AHEAD;d++){const day=SREM.plus(t,d),id=SREM.evId(i,day),p=SREM.plan(i,day,all,now),sig=p?JSON.stringify(p):'-';
         /* the evening is over: the entry goes away the day after. Nothing was ever there for a day without inspections */

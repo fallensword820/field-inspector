@@ -12,7 +12,7 @@ const jobText=j=>{return [isWork(j)&&'work appointment '+workName(j),...jClients
 const jPayState=j=>jobDue(j)<=0?'paid':jobPaid(j)>0?'partial':'unpaid';
 /* The jobs the Analytics filters pick (no time off, no radon pickups). pool = the same filters without the dates, for cash-basis income. */
 async function anList(){const A=S.an||(S.an={range:'year',q:'',insp:''});const [from,to]=anRange(A),q=(A.q||'').trim().toLowerCase();
-  const all=await DB.all('jobs');
+  const all=await DB.view('jobs');
   const pool=all.filter(j=>isJob(j)&&j.date&&(!A.insp||jIns(j).includes(A.insp))&&(!A.svc||(j.services||[]).some(x=>(x.name||'').trim().toLowerCase()===A.svc))
     &&(!A.pay||(j.status!=='cancelled'&&jPayState(j)===A.pay))&&(!q||q.split(/\s+/).every(w=>jobText(j).includes(w))));
   const list=pool.filter(j=>j.date>=from&&j.date<=to).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
@@ -51,14 +51,14 @@ const expAmt=e=>e.cat==='mile'?r2((+e.miles||0)*(has(e.rate)?+e.rate:mileRate(e.
 const expDed=e=>!expLn(e.cat)?0:e.cat==='meals'?r2(expAmt(e)/2):expAmt(e);
 /* Every expense row in the dates: the ones typed in, plus driving to jobs (one row per job, not saved) */
 async function expRows(A,from,to,all){const rows=[];
-  for(const e of await DB.all('expenses'))if(e.date&&!isInc(e)&&(!A.insp||e.insp===A.insp))for(const d of expOcc(e,from,to))rows.push({...e,id:e.rep?e.id+'@'+d:e.id,sid:e.id,date:d,rcpt:e.rep?((e.rcptBy||{})[d]||[]):(e.rcpt||[]),reimb:e.oopBy?(e.rep?(e.reimbBy||{})[d]:e.reimb)||null:null,amount:expAmt(e),ded:expDed(e)});
+  for(const e of await DB.view('expenses'))if(e.date&&!isInc(e)&&(!A.insp||e.insp===A.insp))for(const d of expOcc(e,from,to))rows.push({...e,id:e.rep?e.id+'@'+d:e.id,sid:e.id,date:d,rcpt:e.rep?((e.rcptBy||{})[d]||[]):(e.rcpt||[]),reimb:e.oopBy?(e.rep?(e.reimbBy||{})[d]:e.reimb)||null:null,amount:expAmt(e),ded:expDed(e)});
     for(const r of rows)if(r.oopBy&&!r.reimb&&isSCorp()&&!r.pend){r.pend=true;r.ded=0}
-  if(OFF.mileJobs!==false){const tod=today();for(const j of all||await DB.all('jobs')){if(!isJob(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!has(j.miles)||+j.miles<=0)continue;
+  if(OFF.mileJobs!==false){const tod=today();for(const j of all||await DB.view('jobs')){if(!isJob(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!has(j.miles)||+j.miles<=0)continue;
     /* One row for each inspector who drove, so each person's own log has it */
     const mi=r2(+j.miles*2),rate=mileRate(j.date),amount=r2(mi*rate),pd=isSCorp()&&!bkOf().mileReimb,dr=jDrivers(j);
     for(const who of dr.length?dr:[''])if(!A.insp||who===A.insp)rows.push({id:'job:'+j.id+(who&&who!==dr[0]?':'+who:''),jobId:j.id,auto:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:addrOf(j),note:'Drive to inspection and back'+((j.services||[]).length?' ('+j.services.map(x=>x.name).filter(Boolean).join(', ')+')':''),insp:who})}}
   /* Work appointments with miles count from their day on, by the same pay-back rule as driving to jobs */
-  {const tod=today(),pd=isSCorp()&&!bkOf().mileReimb;for(const j of all||await DB.all('jobs')){if(!isWork(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!(+j.rtMiles>0))continue;
+  {const tod=today(),pd=isSCorp()&&!bkOf().mileReimb;for(const j of all||await DB.view('jobs')){if(!isWork(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!(+j.rtMiles>0))continue;
     const mi=r2(j.rtMiles),rate=mileRate(j.date),amount=r2(mi*rate),dr=jDrivers(j);for(const who of dr.length?dr:[''])if(!A.insp||who===A.insp)rows.push({id:'job:'+j.id+(who&&who!==dr[0]?':'+who:''),jobId:j.id,auto:true,work:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:[j.place,addrOf(j)].filter(Boolean).join(', '),note:[j.what,j.notes].filter(Boolean).join(': '),insp:who})}}
   return rows.sort((a,b)=>b.date.localeCompare(a.date)||(a.auto?1:0)-(b.auto?1:0))}
 /* Income in the dates. Cash basis: money counts on the day it was paid (each invoice's payment date). Accrual: the job's price on the job's date. */
@@ -132,13 +132,13 @@ function payList(j,bid){const p=billPay(j,bid),out=[],base=billPaid0(j,bid);
 const payLbl=x=>`${x.kind==='refund'?'Refunded':'Paid'}${x.method?(x.kind==='refund'?' by ':' by ')+x.method:''}${x.date?' on '+fmtDate(x.date):''}${x.note?' · '+x.note:''}`;
 /* Sales tax */
 const taxRateOf=j=>has(j&&j.taxRate)&&+j.taxRate>0?+j.taxRate:0;
-const billTax=(j,bid)=>r2(billLines(j,bid).filter(l=>l.tax).reduce((s,l)=>s+l.v,0));
+const billTax=(j,bid)=>taxRateOf(j)?BILLM.get(j,'x:'+bid,()=>r2(billLines(j,bid).filter(l=>l.tax).reduce((s,l)=>s+l.v,0))):0;
 const jobTax=j=>r2(rcptIds(j).reduce((s,id)=>s+billTax(j,id),0));
 /* Due date and past due */
 const addDays=(d,n)=>{const x=parseYmd(d);x.setDate(x.getDate()+(+n||0));return ymd(x)};
-const jDueDate=j=>j.dueDate||addDays(j.date,bkOf().payDays);
+const jDueDate=j=>j.dueDate||BILLM.get(j,'due',()=>addDays(j.date,bkOf().payDays));
 const pastDue=j=>!!j&&isJob(j)&&!j.hold&&!j.void&&j.status!=='cancelled'&&jobDue(j)>0&&!!j.date&&today()>jDueDate(j);
-const daysLate=j=>Math.max(0,Math.round((parseYmd(today())-parseYmd(jDueDate(j)))/864e5));
+const daysLate=j=>BILLM.get(j,'late',()=>Math.max(0,Math.round((parseYmd(today())-parseYmd(jDueDate(j)))/864e5)));
 /* Invoice numbers */
 const meId=()=>localGet('mestaff')&&(OFF.staff||[]).some(x=>x.id===localGet('mestaff'))?localGet('mestaff'):(localGet('myinsp')||'');
 const pfxOf=id=>{const B=bkOf(),x=people().find(p=>p.id===id);return String((B.invPfx||{})[id]||(x&&x.name||'').trim().charAt(0)||'A').toUpperCase().replace(/[^A-Z0-9]/g,'')||'A'};
@@ -236,7 +236,7 @@ function payMoreHTML(j,bid){const p=billPay(j,bid),M=payMore(p),due=billDue(j,bi
    gross pay -> 'wages' (or 'offpay' for an owner, 1120-S line 7) and the business's own payroll taxes -> 'tax' (line 12).
    Both records carry pr {run, emp, name, gross, wh, net, er, owner}; wh/net are for the per-person W-2 check only. */
 const prRuns=ex=>{const m=new Map();for(const e of ex)if(e.pr&&e.pr.run){const r=m.get(e.pr.run)||{...e.pr,date:e.date,ids:[]};r.ids.push(e.id);m.set(e.pr.run,r)}return [...m.values()].sort((a,b)=>b.date.localeCompare(a.date))};
-async function bkPayrollCard(y,from,to,ed){const runs=prRuns((await DB.all('expenses')).filter(e=>e.date>=from&&e.date<=to)),by=new Map();
+async function bkPayrollCard(y,from,to,ed){const runs=prRuns((await DB.view('expenses')).filter(e=>e.date>=from&&e.date<=to)),by=new Map();
   for(const r of runs){const k=r.emp||r.name;const g=by.get(k)||{name:r.name,owner:r.owner,gross:0,wh:0,er:0,n:0};g.gross=r2(g.gross+(+r.gross||0));g.wh=r2(g.wh+(+r.wh||0));g.er=r2(g.er+(+r.er||0));g.n++;by.set(k,g)}
   const G=[...by.values()],tg=r2(G.reduce((s,g)=>s+g.gross,0)),te=r2(G.reduce((s,g)=>s+g.er,0));
   return `<div class="card"><div class="row" style="align-items:center"><b class="grow">Employee pay (W-2)</b><b>${money(Math.round(tg+te))}</b></div>
@@ -283,12 +283,12 @@ function contDlg(c0){return new Promise(res=>{const c=c0?{...c0}:{id:'ct-'+uid()
   F.onsubmit=ev=>{ev.preventDefault();if(!v('name'))return;Object.assign(c,{name:v('name'),biz:v('biz'),addr:v('addr'),email:v('email'),phone:v('phone'),w9:F.elements.w9.checked,w9At:v('w9At'),tinType:v('tinType'),tin4:v('tin4').replace(/\D/g,'').slice(-4)});o.remove();res(c)}})}
 const bkSave=B=>{OFF.bk=B;saveOffSoon()};
 /* Bookkeeping page (More > Bookkeeping and taxes) */
-async function vBooks(){const ty=+today().slice(0,4),y=S.bkY||(+today().slice(5,7)<=4?ty-1:ty),from=y+'-01-01',to=y+'-12-31',all=await DB.all('jobs'),jobs=all.filter(isJob),B=bkOf(),ed=can('office');
+async function vBooks(){const ty=+today().slice(0,4),y=S.bkY||(+today().slice(5,7)<=4?ty-1:ty),from=y+'-01-01',to=y+'-12-31',all=await DB.view('jobs'),jobs=all.filter(isJob),B=bkOf(),ed=can('office');
   const ev=bkPayEvents(jobs,from,to),pays=ev.filter(x=>x.kind!=='refund'),refs=ev.filter(x=>x.kind==='refund'),inv=bkInvoices(jobs,from,to),voids=inv.filter(x=>x.st==='Void');
   const owed=jobs.filter(j=>j.status!=='cancelled'&&!j.hold&&!j.void&&j.date&&j.date<=today()&&jobDue(j)>0).sort((a,b)=>a.date.localeCompare(b.date));
   const age=[['Not due yet',j=>!pastDue(j)],['1 to 30 days late',j=>pastDue(j)&&daysLate(j)<=30],['31 to 60',j=>daysLate(j)>30&&daysLate(j)<=60],['61 to 90',j=>daysLate(j)>60&&daysLate(j)<=90],['Over 90',j=>daysLate(j)>90]];
   const N=await bk1099(y),min=nec1099Min(y),need=N.filter(g=>g.nec>=min),taxIn=r2(ev.reduce((s,x)=>s+x.tax,0)),pk=JSON.parse(localGet('bkpkg')||'{}');
-  const recs=[...all.map(j=>j.date),...(await DB.all('expenses')).map(e=>e.date)].filter(Boolean).sort(),oldest=recs[0]?recs[0].slice(0,4):'';
+  const recs=[...all.map(j=>j.date),...(await DB.view('expenses')).map(e=>e.date)].filter(Boolean).sort(),oldest=recs[0]?recs[0].slice(0,4):'';
   const kpi=(l,v,s='',cls='')=>`<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
   const ro=ed?'':'disabled',oth=await incRows({},from,to),edx=can('expenses'),exC=await bkExpCard(y,from,to,all,edx),exAll=await expRows({},from,to,all),formC=bkFormCard(y,exAll,ed),payC=await bkPayrollCard(y,from,to,can('office'));
   return oTop('Bookkeeping and taxes')+`<main>
@@ -335,7 +335,7 @@ const INCSH={get '1'(){return 'Line '+TF().gross},get '6'(){return 'Line '+TF().
 const isInc=e=>!!e&&e.kind==='inc';
 /* Other income in the dates. Search, service, payment and inspector filters are about jobs, so they leave it out. */
 async function incRows(A,from,to){if(A&&(A.insp||anFilt(A)))return [];
-  return (await DB.all('expenses')).filter(e=>isInc(e)&&e.date&&e.date>=from&&e.date<=to).map(e=>({...e,amt:r2(e.amt),line:e.line==='6'?'6':'1'})).sort((a,b)=>b.date.localeCompare(a.date))}
+  return (await DB.view('expenses')).filter(e=>isInc(e)&&e.date&&e.date>=from&&e.date<=to).map(e=>({...e,amt:r2(e.amt),line:e.line==='6'?'6':'1'})).sort((a,b)=>b.date.localeCompare(a.date))}
 /* Add or change other income */
 function incDlg(e0){return new Promise(res=>{const e=e0?{...e0}:{id:'inc-'+uid(),kind:'inc',date:today(),amt:'',line:'1',vendor:'',note:''},o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left" autocomplete="off"><b>${e0?'Change income':'Add income not from a job'}</b>

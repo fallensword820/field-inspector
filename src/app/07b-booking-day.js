@@ -17,7 +17,7 @@ function daySide(j,all){const D=daySideOf(j),day=D.day,list=all.filter(x=>x.id!=
 function daySideScroll(){const el=document.querySelector('.dayside .daybody'),D=S.daySide;if(!el||!D)return;
   if(D.y===null){const g=el.querySelector('.tghost');D.y=g?Math.max(0,g.offsetTop-70):0}el.scrollTop=D.y}
 $app.addEventListener('scroll',e=>{if(S.daySide&&e.target.classList&&e.target.classList.contains('daybody'))S.daySide.y=e.target.scrollTop},true);
-async function daySideDraw(){const j=S.job,was=document.querySelector('.dayside');if(!j||!was)return;const all=await DB.all('jobs'),el=document.querySelector('.dayside');
+async function daySideDraw(){const j=S.job,was=document.querySelector('.dayside');if(!j||!was)return;const all=await DB.view('jobs'),el=document.querySelector('.dayside');
   if(!el||S.job!==j||S.view!=='job')return;el.outerHTML=daySide(j,all);daySideScroll()}
 function daySideName(){const n=document.querySelector('.dayside .tghost [data-gn]');if(n)n.textContent=(S.job.address||'This job')}
 function daySideTap(a,b,e){const j=S.job;if(!j||j.status==='cancelled'&&a!=='o-dsnav')return;

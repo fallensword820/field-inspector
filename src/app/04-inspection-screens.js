@@ -215,8 +215,8 @@ async function keepBack(k){
 async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();if(!q)return '<div id="homeres"></div>';const ws=q.split(/\s+/),m=txt=>{txt=txt.toLowerCase();return ws.every(w=>txt.includes(w))};
   const iText=i=>i.q!==undefined?i.q:[...Object.values(i.info||{}).filter(v=>typeof v==='string'),fmtDate(i.info&&i.info.date||''),i.templateName||'',i.notes||''].join(' ');
   const ins=list.filter(i=>m(iText(i)));const ar=arch.filter(([id,a])=>m([a.address,a.client,a.date,fmtDate(a.date||'')].filter(Boolean).join(' ')));
-  let jobs=[],cons=[];try{jobs=(await DB.all('jobs')).filter(j=>isJob(j)&&m(jobText(j)+' '+(j.date||'')+' '+fmtDate(j.date||''))).sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')))}catch(e){}
-  for(const k of ['clients','realtors'])try{cons.push(...(await DB.all(k)).filter(c=>m([c.name,c.phone,c.email,c.company].filter(Boolean).join(' '))).map(c=>({...c,_k:k})))}catch(e){}
+  let jobs=[],cons=[];try{jobs=(await DB.view('jobs')).filter(j=>isJob(j)&&m(jobText(j)+' '+(j.date||'')+' '+fmtDate(j.date||''))).sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')))}catch(e){}
+  for(const k of ['clients','realtors'])try{cons.push(...(await DB.view(k)).filter(c=>m([c.name,c.phone,c.email,c.company].filter(Boolean).join(' '))).map(c=>({...c,_k:k})))}catch(e){}
   const contactLi=c=>`<button class="li" data-a="o-copen" data-k="${c._k}" data-id="${c.id}"><div class="grow"><div class="t">${esc(c.name||'(no name)')}</div><div class="muted">${[c._k==='clients'?'Client':'Agent',c.company,c.phone,c.email].filter(Boolean).map(esc).join(' · ')}</div></div></button>`;
   const iLi=i=>`<button class="li" data-a="open" data-id="${i.id}"><div class="grow"><div class="t">${esc(i.info.address||'(no address)')}</div><div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}${i.info.city?' · '+esc(i.info.city):''}</div></div><span class="count">${i.st?i.st.pct:stats(i).pct}%</span></button>`;
   const sec=(h,html,n)=>n?`<h2>${h} (${n})</h2><div class="list">${html}</div>`:'';
@@ -316,7 +316,7 @@ function infoFields(v){
 async function clientMatches(q){q=(q||'').trim().toLowerCase();if(q.length<2)return [];const dq=q.replace(/\D/g,''),seen=new Set(),out=[];
   const add=x=>{const n=(x.name||'').trim();if(!n)return;const key=n.toLowerCase()+'|'+(x.phone||'').replace(/\D/g,'');if(seen.has(key))return;
     if(!(n.toLowerCase().includes(q)||(x.email||'').toLowerCase().includes(q)||(dq.length>=3&&(x.phone||'').replace(/\D/g,'').includes(dq))))return;seen.add(key);out.push({name:n,phone:x.phone||'',email:x.email||'',id:x.id||''})};
-  try{for(const c of await DB.all('clients'))add(c)}catch(e){}
+  try{for(const c of await DB.view('clients'))add(c)}catch(e){}
   try{for(const i of (await DB.all('inspections')).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)))if(!S.insp||i.id!==S.insp.id)add({name:i.info.client,phone:i.info.phone,email:i.info.email})}catch(e){}
   return out.sort((a,b)=>(b.name.toLowerCase().startsWith(q))-(a.name.toLowerCase().startsWith(q))).slice(0,6)}
 async function clientSugg(q){const el=document.getElementById('clsugg');if(!el)return;const m=await clientMatches(q);S.clm=m;
@@ -341,7 +341,8 @@ async function vInspection(){
    i.sections.map((s,ix)=>{const ss=secStats(s);return `<div class="secrow"><button class="li secli" data-a="sec" data-ix="${ix}" style="--sc:${edCol(ix)}"><span class="secnum">${ix+1}</span>
    <div class="grow"><div class="t">${esc(s.name)}</div><div class="prog" style="margin-top:6px"><i style="width:${ss.total?ss.done/ss.total*100:0}%"></i></div>${leftTxt(ss)}</div>
    <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.photos?'':'<span class="pill warn" title="No photos in this section">No photos</span>'}${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button><div class="secact"><button class="mini" data-a="seccopy" data-ix="${ix}" aria-label="Add another ${esc(baseName(s))}" title="Add another ${esc(baseName(s))}">&#10697; Copy</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" title="Delete ${esc(s.name)}" style="color:var(--bad)">&#128465; Delete</button></div></div>`}).join('');
-  const vers=(await DB.all('inspections')).filter(x=>x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf))));
+  /* found in the small list rows (IH), then only those are read: reading every inspection took 1 to 3 seconds on a PC with the full archive */
+  const vers=[];for(const x of await IH.all())if(x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf)))){const v=await DB.get('inspections',x.id);if(v)vers.push(v)}
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
   const miss=await PHCHK.html(i);
   return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${byLine(i)}${NP.isWdi(i)?'<button class="btn primary block" data-npa="nofull">&#8592; Back to the NPMA-33 screen</button>':''}${RN.is(i)?'<button class="btn primary block" data-rna="nofull">&#8592; Back to the Radon screen</button>':''}${miss}${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>${hoBanner(i)}
@@ -822,7 +823,7 @@ const pkCard=(it,{p,sb,ld,LL,num,kc})=>`<div class="pk${sb?' sub':''}${ld?' lead
        ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
        <span class="pkend"><button type="button" class="mini pkfold" data-a="pkfold" data-pk="${p.id}" aria-expanded="true" aria-label="Minimize this comment" title="Minimize this comment">&#9652;</button><button class="mini" data-a="pkdel" data-x2="this comment" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment (tap twice)" title="Tap twice to remove">&times;</button></span></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`;
 async function vSection(){
-  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);S.plT=T0;if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
+  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.view('templates')).find(x=>x.name===i.templateName);S.plT=T0;if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
   const inote=((T0&&(T0.sections||[]).find(x=>x.name===baseName(s)||x.name===s.name))||{}).inote||'';
   foldStart(i,s,T0);

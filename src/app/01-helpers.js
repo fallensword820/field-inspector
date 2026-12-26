@@ -96,7 +96,7 @@ const edShutSave=(t,set)=>localSet('edshut_'+t.id,JSON.stringify([...set]));
 /* Universal labels (Jacob 2026-12-17): one label list for every template, kept in Report settings (REP.labels, syncs to all devices).
    Until it is first edited, it is the Master Inspection template's own labels (the master or its newest working copy with labels), else the standard four. */
 let MLBL=null;
-async function refreshMLbl(){try{const ts=(await DB.all('templates')).filter(x=>(x.id==='tpl-master'||x.masterId==='tpl-master')&&Array.isArray(x.labels)&&x.labels.length).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+async function refreshMLbl(){try{const ts=(await DB.view('templates')).filter(x=>(x.id==='tpl-master'||x.masterId==='tpl-master')&&Array.isArray(x.labels)&&x.labels.length).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   MLBL=ts.length?ts[0].labels.map(x=>({...x})):null}catch(e){}}
 const uniLabels=()=>Array.isArray(REP.labels)?REP.labels:(MLBL||LBL0());
 const uniEdit=()=>(REP.labels=uniLabels().map(x=>({...x})));
@@ -169,5 +169,5 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Comment search: true when every typed word is in the text, in any order. The end of a word may still be missing, so it works while typing. */
 const hasWords=(text,q)=>{const t=String(text||'').toLowerCase();return String(q||'').toLowerCase().split(/\s+/).every(w=>t.includes(w))};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const today=()=>{const d=new Date(),p=n=>n<10?'0'+n:n;return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 
