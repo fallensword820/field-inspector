@@ -23,7 +23,7 @@ const RN={
     notes:['The radon monitor was moved during the test.','The home was occupied during the test.']},
   names:new Set(),
   cfg(){REP.radon=REP.radon||{};const c=REP.radon;c.opts=c.opts||{};for(const k in RN.OPTS0)if(!Array.isArray(c.opts[k]))c.opts[k]=[...RN.OPTS0[k]];c.pages=c.pages||[];return c},
-  async refresh(){try{RN.names=new Set((await DB.all('templates')).filter(t=>t.design&&t.design.radon).map(t=>t.name))}catch(e){}},
+  async refresh(){try{RN.names=new Set((await DB.view('templates')).filter(t=>t.design&&t.design.radon).map(t=>t.name))}catch(e){}},
   is:i=>!!i&&!i.kind&&(!!i.radon||RN.names.has(i.templateName)),
   r(i){return i.radon=i.radon||{}},
   /* Text of every page as items {s,x,y} (y from the top) and lines {y,t} */

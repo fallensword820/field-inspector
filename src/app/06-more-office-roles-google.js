@@ -20,7 +20,7 @@ const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq'
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
-  if(need.has('m'))src.m=await menuRaw();if(need.has('o'))src.o=await vOffSet(true);
+  if(need.has('m'))src.m=await menuRaw(new Set(g.x.map(x=>x.slice(2))));if(need.has('o'))src.o=await vOffSet(true);
   if(need.has('r')){if(REP.logo&&!S.logoURL)S.logoURL=await photoURL(REP.logo);src.r=await vRepSet(true)}
   const ch={};for(const k in src)ch[k]=mgChunks(src[k]);
   /* a group with tabs shows one card set at a time (S.eqTab) */
@@ -53,7 +53,8 @@ async function mgFilter(q){const res=document.getElementById('mgres'),list=docum
 $app.addEventListener('input',e=>{if(e.target.id==='mgq')mgFilter(e.target.value)});
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-a^="mg-"]');if(!b)return;
   if(b.dataset.a==='mg-tab'){S.eqTab=b.dataset.v;rerender()}else if(b.dataset.a==='mg-open')mgOpen(b.dataset.g);else if(b.dataset.a==='mg-find')mgOpen(b.dataset.g,b.dataset.k)});
-async function menuRaw(){return `
+/* want = the cards asked for: the ones that read the device are left out otherwise. A new card that awaits something needs W('key')? too. */
+async function menuRaw(want){const W=k=>!want||want.has(k);return `
   <!--§setup-->${setupCard()}
   <!--§tsize-->
   <!--§devices--><button class="btn block" data-a="devices">&#128241; Devices and sync check</button>
@@ -109,13 +110,13 @@ async function menuRaw(){return `
    <label style="display:flex;gap:10px;align-items:flex-start;margin-top:4px"><input type="checkbox" data-pinch ${PINCH.on()?'checked':''} style="margin-top:3px"><span><b>Pinch to change the size</b><span class="muted" style="display:block">On any screen, spread two fingers apart for bigger or pinch them together for smaller. On photos and report pages a pinch still zooms in. Turn this off to have a pinch zoom the screen everywhere.</span></span></label></div>
   <!--§photo--><div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
-  <!--§rptpdf-->${await rptSetCard()}
-  <!--§safe-->${await safeCard()}
-  <!--§space-->${Sync.on()?await spaceCard():''}
-  <!--§bk-->${await bkCard()}
+  <!--§rptpdf-->${W('rptpdf')?await rptSetCard():''}
+  <!--§safe-->${W('safe')?await safeCard():''}
+  <!--§space-->${Sync.on()&&W('space')?await spaceCard():''}
+  <!--§bk-->${W('bk')?await bkCard():''}
   <!--§openfile--><label class="btn block" for="importFile">Open an inspection or backup file</label>
   <!--§fresh--><div class="card" id="st-fresh"><b>&#129529; Start fresh</b><div class="muted">For going live: clears every job, inspection, photo, invoice, payment, expense, mileage entry and quote on every device and in Google Drive, and starts invoice numbers over. Templates, labels, report design, settings, staff and prices stay. Asks for the delete PIN and saves a backup file first.${+localGet('freshdone')?` Last started fresh ${esc(new Date(+localGet('freshdone')).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}.`:''}</div><button class="btn danger" data-a="freshstart">Start fresh&hellip;</button></div><input type="file" id="importFile" accept=".json,application/json" hidden>
-  <!--§howkept-->${await keptCard()}
+  <!--§howkept-->${W('howkept')?await keptCard():''}
   `}
 function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
   return topbar('Sync phone and PC')+`<main>
@@ -279,12 +280,12 @@ const jobDisc=j=>r2(dscAmts(j).reduce((t,a)=>t+a,0));
 const dscOnLbl=on=>on==='job'||!on?'whole job':on==='termite'?'termite inspection':((OFF.services.find(x=>x.id===on)||{}).name||'a removed service');
 const dscVal=d=>d.kind==='pct'?(+d.value||0)+'%':money(d.value);
 const dscName=d=>(d.name||'Discount');
-const isReturnClient=async j=>!!j.clientId&&(await DB.all('jobs')).some(x=>x.id!==j.id&&x.clientId===j.clientId&&!isOff(x)&&x.status!=='cancelled');
+const isReturnClient=async j=>!!j.clientId&&(await DB.view('jobs')).some(x=>x.id!==j.id&&x.clientId===j.clientId&&!isOff(x)&&x.status!=='cancelled');
 const jobCalc=j=>jobGross(j)-jobDisc(j);
 const jobTotal=j=>has(j.priceManual)?+j.priceManual:jobCalc(j);
 /* Paid so far: the client's invoice plus any separate invoices (a termite inspection billed to the seller) */
 const jobPaid=j=>['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billPaid(j,id),0);
-const jobDue=j=>r2(['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billDue(j,id),0));
+const jobDue=j=>BILLM.get(j,'owed',()=>r2(['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billDue(j,id),0)));
 /* Paid more than an invoice's total (Jacob 2026-12-20): shown as overpaid so it can be refunded or moved */
 const billOver=(j,bid)=>Math.max(0,r2(billPaid(j,bid)-billRefund(j,bid)-billTotal(j,bid)));
 const jobOver=j=>r2(['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billOver(j,id),0));
@@ -490,7 +491,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   return c}
 function jLog(o,n,by){const w=jDiff(o,n);if(!w.length)return;const L=Array.isArray(n.log)?n.log:(n.log=[]);L.push({t:Date.now(),by,w});if(L.length>100)L.splice(0,L.length-100)}
 const logLi=(e,title,id)=>`<div class="lgi">${title?`<div>${id?`<button class="linkbtn" data-a="o-job" data-id="${esc(id)}" style="font-weight:600;text-align:left">${esc(title)}</button>`:`<b>${esc(title)}</b>`}</div>`:''}<div class="muted"><b style="color:var(--ink)">${esc(e.by||'?')}</b> · ${esc(new Date(e.t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</div><ul>${(e.w||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
-async function vChLog(){const L=S.chlog||(S.chlog={who:'',q:''}),all=await DB.all('jobs');let rows=[];
+async function vChLog(){const L=S.chlog||(S.chlog={who:'',q:''}),all=await DB.view('jobs');let rows=[];
   for(const j of all)for(const e of j.log||[])rows.push({e,title:jTitle(j),id:j.id});
   for(const d of OFF.dellog||[])rows.push({e:{t:d.t,by:d.by,w:['Deleted']},title:d.title,id:''});
   const people=[...new Set(rows.map(r=>r.e.by).filter(Boolean))].sort();

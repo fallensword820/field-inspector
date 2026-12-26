@@ -10,8 +10,9 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
         r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();toast('Field Inspector was updated in another window. Reopen the app.')};res(d)};r.onerror=()=>rej(r.error);});
     }catch(e){
       /* After a roll back to an older app copy, the database can be newer than this copy expects: open it as it is */
-      if(e&&e.name==='VersionError')try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('field-inspector');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return}catch(e2){e=e2}
+      if(e&&e.name==='VersionError')try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('field-inspector');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return this.watch()}catch(e2){e=e2}
       this.db=null;this.failed=(e&&(e.name||e.message))||'unknown'}
+    this.watch()
   },
   run(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const req=fn(t.objectStore(store));t.oncomplete=()=>res(req?req.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   async all(s){if(!this.db)return [...this.mem[s].values()];
@@ -23,6 +24,21 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     const a=await this.run(s,'readonly',o=>o.getAll());if(s==='inspections')for(const v of a)await LIB.fill(v);return a},
   async get(s,id){if(!this.db)return this.mem[s].get(id);const v=await this.run(s,'readonly',o=>o.get(id));
     return s==='inspections'?LIB.fill(v):s==='settings'?LIB.fillSet(v):v},
+  /* ---------- Lists kept in memory for drawing screens (Jacob 2026-12-26: faster switching between screens) ----------
+     view(store) = all(store), but read from the device only when something in that store was written since. Use it in code that draws a
+     screen. The records are shared by every screen: NEVER change one (use all() or get() for a record you will change; tests/speed.mjs
+     freezes them to catch that). The list itself is a copy, so sorting it is fine.
+     Every write goes through db.transaction, so watch() sees them all: the store counts as changed when a write starts and again when it is done. */
+  gens:{},views:new Map(),shared:new WeakSet(),gen(s){return this.gens[s]||0},
+  watch(){const d=this.db;if(!d)return;const tx=d.transaction.bind(d);d.transaction=(names,mode,o)=>{const t=tx(names,mode,o);
+    if(mode==='readwrite'){const L=[].concat(names),bump=()=>{for(const s of L)this.gens[s]=this.gen(s)+1};bump();t.addEventListener('complete',bump);t.addEventListener('abort',bump)}return t}},
+  async view(s){if(!this.db||WIN.others()/* the other window's saves are not seen here */)return this.all(s);
+    const g=this.gen(s);let c=this.views.get(s);
+    if(!c||c.g!==g){c={g,p:this.all(s).then(a=>{for(const r of a)this.shared.add(r);return a})};this.views.set(s,c);c.p.catch(()=>{if(this.views.get(s)===c)this.views.delete(s)})}
+    return [...await c.p]},
+  /* settings records whose id starts with p, without reading all the others */
+  async pre(p){if(!this.db)return [...this.mem.settings.values()].filter(r=>String(r.id).startsWith(p));
+    return Promise.all((await this.run('settings','readonly',o=>o.getAll(IDBKeyRange.bound(p,p+'\uffff')))).map(v=>LIB.fillSet(v)))},
   /* A device's clock can be wrong (bug check 2026-12-24: 5 minutes slow was enough to lose an edit or bring a deleted job back). So a change
      is always stamped later than the copy it replaces (nextU), and a delete at least as late as what it deletes (delU), whatever the clock says. */
   async lastU(s,id){if(!this.db)return +(this.mem[s].get(id)||{})._u||0;
@@ -86,10 +102,10 @@ const IH={
   del(id){return this.tx((p,m)=>{m.delete('_ih-'+id);return p.delete(id)}).then(x=>{this.mem=null;return x})},
   mem:null,
   /* Every row, newest change first; rebuilt from the inspections once if the counts differ (first run after the update, or after a restore) */
-  async all(){if(!DB.db)return (await DB.all('inspections')).map(i=>({...this.rec(i),id:i.id}));if(this.mem&&Date.now()-this.memT<20000)return this.mem;const R=IDBKeyRange.bound('_ih-','_ih-\uffff');
+  async all(){if(!DB.db)return (await DB.all('inspections')).map(i=>({...this.rec(i),id:i.id}));if(this.mem&&(Date.now()-this.memT<20000||(this.memG===DB.gen('inspections')&&!WIN.others())))return this.mem;const g0=DB.gen('inspections'),R=IDBKeyRange.bound('_ih-','_ih-\uffff');
     const [n,m]=await new Promise((res,rej)=>{const t=DB.db.transaction(['inspections','settings'],'readonly');const a=t.objectStore('inspections').count(),b=t.objectStore('settings').count(R);t.oncomplete=()=>res([a.result,b.result]);t.onerror=()=>rej(t.error)});
     if(n!==m)await this.rebuild();
-    let rows=await DB.run('settings','readonly',o=>o.getAll(R));if(rows.some(r=>r.v!==2)){await this.rebuild();rows=await DB.run('settings','readonly',o=>o.getAll(R))}this.memT=Date.now();return this.mem=rows.map(r=>({...r,id:r.p})).sort((a,b)=>b.updatedAt-a.updatedAt)},
+    let rows=await DB.run('settings','readonly',o=>o.getAll(R));if(rows.some(r=>r.v!==2)){await this.rebuild();rows=await DB.run('settings','readonly',o=>o.getAll(R))}this.memT=Date.now();this.memG=g0;return this.mem=rows.map(r=>({...r,id:r.p})).sort((a,b)=>b.updatedAt-a.updatedAt)},
   async rebuild(){const keys=new Set((await DB.run('inspections','readonly',o=>o.getAllKeys())).map(String));
     for(const k of await DB.run('settings','readonly',o=>o.getAllKeys(IDBKeyRange.bound('_ih-','_ih-\uffff'))))if(!keys.has(String(k).slice(4)))await DB.run('settings','readwrite',o=>o.delete(k));
     for(const k of keys){const i=await DB.run('inspections','readonly',o=>o.get(k));if(i)await DB.run('settings','readwrite',o=>o.put(this.rec(i)))}}

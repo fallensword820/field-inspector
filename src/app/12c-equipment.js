@@ -55,7 +55,7 @@ const EQ={
     P=EQ.sups().map(s=>{const q=EQ.sst(s);return `<li>${esc(s.name)}${q.left===null?'':` (${q.left} left${q.k&&q.left&&q.left<=(+s.low||0)?', running low':''})`}</li>`});
     return `<ul class="eqpack">${[...G,...P].join('')}</ul>`},
   /* Schedule and Home: take the equipment today, log what was used, and dates or supplies that need attention */
-  async banner(all){all=all||await DB.all('jobs');EQ.day=today();const now=new Date(),got=EQ.hid('eqgot'),out=[];
+  async banner(all){all=all||await DB.view('jobs');EQ.day=today();const now=new Date(),got=EQ.hid('eqgot'),out=[];
     for(const j of all.filter(j=>j.date===today()&&j.status!=='cancelled'&&!got[j.id+j.date]&&EQ.isMold(j)&&EQ.mine(j)&&jobEnd(j)>now).sort((a,b)=>(a.start||'').localeCompare(b.start||'')))
       out.push(`<div class="banner eqtoday"><b>&#129514; Take the mold equipment today</b><div>${esc([t12(j.start),j.address,cNames(j)].filter(Boolean).join(' · '))}</div>${EQ.packHTML()}<div class="row"><button type="button" class="btn small primary" data-eq="got" data-id="${esc(j.id+j.date)}">Got it</button><button type="button" class="btn small" data-a="o-job" data-id="${esc(j.id)}">Open job</button></div></div>`);
     for(const j of EQ.ask(all).slice(0,3))out.push(`<div class="banner"><b>&#129514; How many cassettes and swabs did you use?</b><div>${esc([shortDay(j.date),j.address||'(no address)'].join(' · '))}</div><div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn small primary" data-eq="use" data-id="${esc(j.id)}">Log supplies used</button><button type="button" class="btn small" data-eq="none" data-id="${esc(j.id)}">None used</button></div></div>`);

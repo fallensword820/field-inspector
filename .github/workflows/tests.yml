@@ -13,6 +13,11 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The tests take over 15 minutes in one go, so they run in three parts at the same time.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,58 +27,75 @@ jobs:
           node-version: 22
       - run: npm i --no-save --no-package-lock playwright@1
       - run: npx playwright install --with-deps chromium
+      # header-footer-wide.mjs reads the PDF with pdfinfo, pdftotext, pdfimages and pdftoppm
+      - run: sudo apt-get install -y poppler-utils
       - run: node build-beta.mjs
-      - run: node tests/smoke.mjs
-      - run: node tests/undo-everywhere.mjs
-      - run: node tests/combine.mjs
-      - run: node tests/work.mjs
-      - run: node tests/timeoff.mjs
-      - run: node tests/calpick.mjs
-      - run: node tests/booking-day.mjs
-      - run: node tests/still-needed.mjs
-      - run: node tests/quotes-minimize.mjs
-      - run: node tests/slot-tap.mjs
-      - run: node tests/tight-warnings.mjs
-      - run: node tests/sync-reminder.mjs
-      - run: node tests/this-is-me.mjs
-      - run: node tests/template-link.mjs
-      - run: node tests/test-google-buttons.mjs
-      - run: node tests/delete-pin.mjs
-      - run: node tests/agreement-price.mjs
-      - run: node tests/agreements.mjs
-      - run: node tests/agreement-preview.mjs
-      - run: node tests/agreement-switch.mjs
-      - run: node tests/automations-gs.test.cjs
-      - run: node tests/automations.mjs
-      - run: node tests/equipment.mjs
-      - run: node tests/tplnav.mjs
-      - run: node tests/side-by-side.mjs
-      - run: node tests/tplsave.mjs
-      - run: node tests/comment-move.mjs
-      - run: node tests/default-first.mjs
-      - run: node tests/comment-stays.mjs
-      - run: node tests/comment-box.mjs
-      - run: node tests/option-defaults.mjs
-      - run: node tests/shared-comments.mjs
-      - run: node tests/shared-rows.mjs
-      - run: node tests/shared-items.mjs
-      - run: node tests/hidden-letters.mjs
-      - run: node tests/room-names.mjs
-      - run: node tests/boxes.mjs
-      - run: node tests/colors.mjs
-      - run: node tests/tpl-shortcuts.mjs
-      - run: node tests/quick-comment.mjs
-      - run: node tests/item-extras.mjs
-      - run: node tests/minimize.mjs
-      - run: node tests/picked-place.mjs
-      - run: node tests/undo-steps.mjs
-      - run: node tests/keep-place.mjs
-      - run: node tests/offline-setup.mjs
-      - run: node tests/undo-template.mjs
-      - run: node tests/header-wide.mjs
-      - run: node tests/header-footer-wide.mjs
-      - run: node tests/top-bar.mjs
-      - run: node tests/pinch-size.mjs
-      - run: node tests/comment-search.mjs
-      - run: node tests/comment-fit.mjs
-      - run: node tests/weak-signal.mjs
+      # Add a new test as a line in this list. Every third line runs in the same part; a failed test doesn't stop the others.
+      - name: Tests, part ${{ matrix.part }}
+        env:
+          PART: ${{ matrix.part }}
+          TESTS: |
+            tests/smoke.mjs
+            tests/undo-everywhere.mjs
+            tests/combine.mjs
+            tests/work.mjs
+            tests/timeoff.mjs
+            tests/calpick.mjs
+            tests/booking-day.mjs
+            tests/still-needed.mjs
+            tests/quotes-minimize.mjs
+            tests/slot-tap.mjs
+            tests/tight-warnings.mjs
+            tests/sync-reminder.mjs
+            tests/this-is-me.mjs
+            tests/template-link.mjs
+            tests/test-google-buttons.mjs
+            tests/delete-pin.mjs
+            tests/agreement-price.mjs
+            tests/agreements.mjs
+            tests/agreement-preview.mjs
+            tests/agreement-switch.mjs
+            tests/automations-gs.test.cjs
+            tests/automations.mjs
+            tests/equipment.mjs
+            tests/tplnav.mjs
+            tests/side-by-side.mjs
+            tests/tplsave.mjs
+            tests/comment-move.mjs
+            tests/default-first.mjs
+            tests/comment-stays.mjs
+            tests/comment-box.mjs
+            tests/option-defaults.mjs
+            tests/shared-comments.mjs
+            tests/shared-rows.mjs
+            tests/shared-items.mjs
+            tests/hidden-letters.mjs
+            tests/room-names.mjs
+            tests/boxes.mjs
+            tests/colors.mjs
+            tests/tpl-shortcuts.mjs
+            tests/quick-comment.mjs
+            tests/item-extras.mjs
+            tests/minimize.mjs
+            tests/picked-place.mjs
+            tests/undo-steps.mjs
+            tests/keep-place.mjs
+            tests/offline-setup.mjs
+            tests/undo-template.mjs
+            tests/header-wide.mjs
+            tests/header-footer-wide.mjs
+            tests/top-bar.mjs
+            tests/pinch-size.mjs
+            tests/comment-search.mjs
+            tests/comment-fit.mjs
+            tests/weak-signal.mjs
+            tests/speed.mjs
+        run: |
+          n=0; bad=""
+          for f in $TESTS; do
+            if [ $((n % 3)) -eq "$PART" ]; then
+              echo "::group::$f"; if node "$f"; then echo "::endgroup::"; else echo "::endgroup::"; echo "::error::$f failed"; bad="$bad $f"; fi
+            fi
+            n=$((n + 1))
+          done
+          [ -z "$bad" ] || { echo "Failed:$bad"; exit 1; }

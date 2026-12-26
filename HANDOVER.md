@@ -85,6 +85,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `00-page.html` | Page title, all CSS, the `#app` element, opening `<script>` |
 | `01-helpers.js` | Colors/theme, display size, comment labels, small helpers (`esc`, `uid`, `today`) |
 | `01b-double-tap.js` | × buttons that need a double tap (`X2`, `data-x2`). A quick second tap that would land on something else, or on a delete button, is ignored (`TAP2`; off in automated tests) |
+| `01c-press-color.js` | Buttons change color the moment they are touched (`PRESS`, class `.pressed`) |
 | `02-built-in-templates.js` | Standard, septic, WDI and pre-drywall templates; template item helpers |
 | `03-storage-and-sync.js` | IndexedDB (`DB`), data safety, Google Drive sync (`merge3`), device space, Client ID (`GCID_DEFAULT`) |
 | `03c-thumbnails.js` | Small copies of photos for the photo grids (`THUMB`, `thumbURL`) |
@@ -224,7 +225,7 @@ node build-beta.mjs
 node tests/smoke.mjs
 ```
 
-Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`, or set `NODE_PATH` to a global install). It serves `docs/` locally, opens `/beta/` at phone and PC sizes, walks the main screens, every inspection section, the Word report, backup file, photo stamps, time limits, time zone and error log. `.github/workflows/tests.yml` runs it, `tests/combine.mjs` and `tests/weak-signal.mjs` on every push to `staging` that touches `src/`, `tests/` or `build-beta.mjs`.
+Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`, or set `NODE_PATH` to a global install). It serves `docs/` locally, opens `/beta/` at phone and PC sizes, walks the main screens, every inspection section, the Word report, backup file, photo stamps, time limits, time zone and error log. `.github/workflows/tests.yml` runs it, `tests/combine.mjs` and `tests/weak-signal.mjs` on every push to `staging` that touches `src/`, `tests/` or `build-beta.mjs`. The other tests are in the same list there, run in three parts at once to stay under 15 minutes.
 
 Bug check with big fake data on several simulated devices: `tests/chaos/` (see its README). Not part of the automatic checks; run it after bigger changes.
 
@@ -265,6 +266,16 @@ For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and ope
 Photo grids use `thumbURL(id)` (`03c-thumbnails.js`): a JPEG of 300 px on the short side, kept in the `thumbs` store on this device only (never synced, never in backup files). Use `photoURL(id)` for anything that prints, is marked up or shows large. A thumbnail carries its photo's stamp; `PHM.put` / `PHM.del` remove it in the same step that changes or deletes the photo, so write photos only through `DB.put` / `DB.del`. Missing ones are made one at a time in quiet moments (`THUMB.fill`, 12 seconds after start; skipped above 90% storage), and until then the grid shows the full photo. Test: `node tests/thumbnails.mjs`.
 
 Photo grid buttons: each open header spot is a short TL / TC / TR button on the photo (`hpBtns`), in one row at its own side. Test: `node tests/header-buttons.mjs`.
+
+### Keeping screens fast
+
+Owner's request (2026-12-26). Test: `node tests/speed.mjs` (same content and totals as before; it does not measure time).
+
+- **Lists: `DB.view(store)`** (`03-storage-and-sync.js`) is a kept, shared, read-only copy of a whole store, dropped whenever a transaction writes to that store. Use it in code that only draws. **Never change a record that came from it**; use `DB.get` or `DB.all` when you are going to edit and save. It is not used while the app is open in two windows. `DB.pre(prefix)` reads only the settings whose id starts with `prefix`; `IH.all()` has the short row of every inspection, so don't read all inspections to draw a screen.
+- **Settings (More):** `menuRaw(want)` builds only the cards of the open group. A new card must be wrapped in `W('key')?...:''`, or it is built for every group.
+- **Edit template:** opening one draws the first sections in full and the rest as bars; `TLITE` (`05-...js`) fills those in a moment later. A tap outside the top bar fills in everything first, so taps always find the full page. Every later `render()` draws in full.
+- **Bookkeeping:** `BILLM.during(f)` remembers each bill's total while a screen is drawn, only for records from `DB.view`.
+- **Clients and agents:** lists people from the last 30 days: added since then, or with a job dated or booked since then (upcoming jobs count), or a quote started or sent since then. Search looks through everyone; "Show all" lists everyone (200 at most, then search).
 
 ### × buttons need a double tap
 

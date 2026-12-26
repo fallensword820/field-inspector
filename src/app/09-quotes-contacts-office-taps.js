@@ -98,7 +98,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
 function qRow(q){const [sl,sc]=QST[qState(q)];return `<div class="li" style="gap:8px"><button class="grow" data-a="q-open" data-id="${q.id}" style="all:unset;cursor:pointer;flex:1;min-width:0"><div class="t">${esc((q.client||{}).name||'(no name)')} <span class="pill ${sc}">${sl}</span></div>
   <div class="muted">${esc(q.no||'')} · ${esc(q.address||'(no address)')} · <b>${money(q.status==='booked'&&has(q.bookedTotal)?q.bookedTotal:jobTotal(q))}</b></div><div class="muted">${esc(qWhen(q))}</div></button>
   ${qState(q)==='follow'?`<button class="btn small" data-a="q-follow" data-id="${q.id}">Follow up</button>`:qOpen(q)?`<button class="btn small" data-a="q-bookid" data-id="${q.id}">&#128197; Book it</button>`:''}</div>`}
-async function vQuotes(){const all=(await DB.all('quotes')).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)),tab=S.qTab||'open',qq=(S.qQ||'').trim().toLowerCase();
+async function vQuotes(){const all=(await DB.view('quotes')).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)),tab=S.qTab||'open',qq=(S.qQ||'').trim().toLowerCase();
   const T=[['open','Open',q=>qOpen(q)],['follow','Follow up',q=>qState(q)==='follow'],['booked','Booked',q=>qState(q)==='booked'],['closed','Not booked',q=>['lost','expired'].includes(qState(q))],['all','All',()=>true]];
   const flt=T.find(t=>t[0]===tab)[2],txt=q=>[q.no,q.address,q.city,(q.client||{}).name,(q.client||{}).email,(q.client||{}).phone,(q.realtor||{}).name,...(q.services||[]).map(x=>x.name)].join(' ').toLowerCase();
   const list=all.filter(flt).filter(q=>!qq||qq.split(/\s+/).every(w=>txt(q).includes(w)));
@@ -112,7 +112,7 @@ async function vQuotes(){const all=(await DB.all('quotes')).sort((a,b)=>(b.updat
 /* Quote tracking (in More/settings): everything here is counted automatically from the quotes */
 function qRange(k){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d);
   return k==='month'?[f(new Date(y,m,1)),f(new Date(y,m+1,0))]:k==='90'?[f(new Date(t.getTime()-89*864e5)),today()]:k==='year'?[f(new Date(y,0,1)),f(new Date(y,11,31))]:k==='12m'?[f(new Date(y,m-11,1)),f(new Date(y,m+1,0))]:['0000-01-01','9999-12-31']}
-async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk),all=await DB.all('quotes'),jobs=new Map((await DB.all('jobs')).map(j=>[j.id,j]));
+async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk),all=await DB.view('quotes'),jobs=new Map((await DB.view('jobs')).map(j=>[j.id,j]));
   const sent=all.filter(q=>q.sentAt&&qDay(q.sentAt)>=from&&qDay(q.sentAt)<=to),bk=sent.filter(q=>q.status==='booked'),lost=sent.filter(q=>['lost','expired'].includes(qState(q))),open=all.filter(q=>['waiting','follow'].includes(qState(q))),due=all.filter(q=>qState(q)==='follow');
   const val=q=>{const j=q.jobId&&jobs.get(q.jobId);return j?jobTotal(j):has(q.bookedTotal)?+q.bookedTotal:jobTotal(q)};
   const quoted=sent.reduce((s,q)=>s+jobTotal(q),0),won=bk.reduce((s,q)=>s+val(q),0),cxl=bk.filter(q=>{const j=q.jobId&&jobs.get(q.jobId);return j&&j.status==='cancelled'}).length;
@@ -160,7 +160,7 @@ async function qFollow(q){if(!q)return;qMail(q,'Following up: inspection quote f
   (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await qPut(q);toast('Follow-up written. Send it from your mail app.')}
 /* Home screen: Quotes buttons and the follow-up reminder.
    Jacob 2026-12-24: tap the heading to minimize the list. Minimized, the heading shows a red !!! on yellow, so due follow-ups are not forgotten. Remembered per device (fi_qduemin). */
-async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[],qMin=localGet('qduemin')==='1';
+async function quoteHome(){const all=await DB.view('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[],qMin=localGet('qduemin')==='1';
   return `<div class="row"><button class="btn grow" data-a="q-new">+ Quote</button><button class="btn grow" data-a="q-list">&#128172; Quotes${open?` (${open} open)`:''}</button></div>
   ${due.length?`<section class="hgrp qdue${qMin?' min':''}"><h2 class="hfold"><button type="button" data-a="q-duemin" aria-expanded="${!qMin}" title="${qMin?'Tap to open':'Tap to minimize'}"><span>Quotes to follow up (${due.length})</span><span class="hbang" role="img" aria-label="Needs attention">!!!</span><span class="cbchev" aria-hidden="true">${qMin?'\u25B8':'\u25BE'}</span></button></h2><div class="list">${due.slice(0,5).map(qRow).join('')}</div>${due.length>5?`<button class="btn block" data-a="q-listdue">Show all ${due.length}</button>`:''}</section>`:''}`}
 
@@ -338,7 +338,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.cimap!==undefined){if(t.value!=='auto')C.map[d.cimap]=+t.value<0?[]:[+t.value];ciBuild();await rerender();return}});
 $app.addEventListener('input',e=>{const t=e.target;if(t.dataset.ciq===undefined||!S.ci)return;S.ci.q=t.value;S.ci.n=200;clearTimeout(S.ciT);S.ciT=setTimeout(()=>swapParts(['cires']),200)});
 function ciBar(){const b=document.getElementById('cigo');if(b){b.textContent=ciBtnText();b.disabled=!ciCounts().on}}
-const OVIEWS={books:vBooks,aulog:vAuLog,wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,cimp:vCImp,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
+const OVIEWS={books:()=>BILLM.during(vBooks),aulog:vAuLog,wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:()=>BILLM.during(vAdmin),sched:vSched,job:vJob,crm:vCrm,contact:vContact,cimp:vCImp,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
 async function upsertContact(store,idKey,snap,h){if(!snap||!snap.name||!snap.name.trim())return;const j=h||S.job;
   let rec=j[idKey]&&await DB.get(store,j[idKey]);
@@ -393,7 +393,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   switch(a){
   case 'o-sched':go('sched');break;
   case 'o-calpick':if(document.activeElement)document.activeElement.blur();await calPickStart();break;
-  case 'o-crm':S.crmQ='';go('crm');break;
+  case 'o-crm':S.crmQ='';S.crmAll=false;go('crm');break;
   case 'o-admin':go('admin');break;
   case 'o-books':go('books');break;
   case 'o-bkpkg':{const y=S.bkY||(+today().slice(5,7)<=4?+today().slice(0,4)-1:+today().slice(0,4));try{await bkPackage(y)}catch(e){console.error(e);toast('Could not make the package: '+e.message)}break}
@@ -572,7 +572,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
   case 'o-openinsp':{const x=await DB.get('inspections',b.dataset.id||j.inspectionId);if(!x){toast('That inspection is not on this device');break}S.insp=x;go('insp');break}
-  case 'o-crmtab':S.crmTab=b.dataset.v;S.crmQ='';render();break;
+  case 'o-crmtab':S.crmTab=b.dataset.v;S.crmQ='';S.crmAll=false;render();break;
+  case 'o-crmall':S.crmAll=!!b.dataset.v;rerender();break;
   case 'o-cikind':{const C=S.ci,p=C&&C.P.find(x=>x.i===+b.dataset.i);if(!p)break;p.kind=p.kind==='realtors'?'clients':'realtors';delete p.act;ciMatchOne(p);await rerender();break}
   case 'o-cishow':S.ci.show=b.dataset.v;S.ci.n=200;await rerender();break;
   case 'o-cimore':S.ci.n+=200;await rerender();break;
