@@ -30,6 +30,8 @@ await Promise.all([['phone',{width:412,height:860},true],['tablet',{width:1368,h
     if(mid)await mid();if(touch)await t('touchEnd');else await p.mouse.up();await p.waitForTimeout(500)};
   const box=s=>p.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}},s);
   const d2=await T('dDay(2)'),d3=await T('dDay(3)'),d4=await T('dDay(4)'),at=()=>T(`S.job.date+' '+S.job.start`),fields=async()=>await p.inputValue('main [data-j="date"]')+' '+await p.inputValue('main [data-j="start"]');
+  /* the seed's weekly time off falls on the day this test taps when it runs on a Saturday */
+  await T(`DB.del('jobs','demo-off-weekly')`);
   await T(`(async()=>{const L=(await DB.all('jobs')).filter(x=>isJob(x)&&!x.hold&&x.status!=='cancelled'&&x.id!=='tp-1'&&x.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)),j=L[0],k=L[1];window.__id=j.id;j.date=dDay(2);j.start='12:30';j.dur=180;j.insp='demo-ins-1';delete j.insps;await putO('jobs',j);k.date=dDay(3);k.start='08:00';k.dur=180;k.insp='demo-ins-1';delete k.insps;await putO('jobs',k)})()`);
   if(process.env.HC)await p.evaluate(()=>{document.documentElement.dataset.theme='light';document.documentElement.dataset.hc='1'});
   await T(`(async()=>{S.job=JSON.parse(JSON.stringify(await DB.get('jobs',window.__id)));S.jobNew=true;S.jobDirty=false;S.accNote=false;return go('job')})()`);await p.waitForSelector('.dpbtn');await p.waitForTimeout(300);
