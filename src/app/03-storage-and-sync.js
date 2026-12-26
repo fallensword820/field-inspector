@@ -62,6 +62,7 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     /* bin===false: the later dates of a repeating appointment, laid out again */
     if((!keep||bin==='me'||(s==='jobs'&&bin===false))&&LHIST.tracks(s,id))try{const r=await this.get(s,id);if(r)LHIST.gone(s,id,r)}catch(e){console.warn('undo step',e)}
     if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
+    if(s==='settings'&&String(id).startsWith('_ib-'))await this.del('settings','_cx-'+String(id).slice(4),true);
     if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);if(s==='inspections'){const x=await IH.del(id);if(WIN.others())WIN.send({k:'gone',id});return x}return this.run(s,'readwrite',o=>o.delete(id))}
 };
 /* ---------- Stress-test fix 6: each template copy is stored once ----------
@@ -82,9 +83,9 @@ const LIB={cache:new Map(),
     if(!this.cache.has(h)){const r=await DB.run('settings','readonly',o=>o.get('_lib-'+h));this.cache.set(h,r&&r.j||'[]')}
     const j=this.cache.get(h);let c=null;delete v.libRef;
     Object.defineProperty(v,'library',{configurable:true,enumerable:true,get(){if(c===null)c=JSON.parse(j);return c},set(x){c=x}});return v},
-  /* settings records that hold inspections: sync base copies (_ib-) and restore points (_snap-) */
-  async fillSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)await this.fill(v.d);else if(id.startsWith('_snap-')&&Array.isArray(v.inspections))for(const i of v.inspections)await this.fill(i);return v},
-  stripSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)return {...v,d:this.stripNow(v.d)};if(id.startsWith('_snap-')&&Array.isArray(v.inspections))return {...v,inspections:v.inspections.map(i=>this.stripNow(i))};return v},
+  /* settings records that hold inspections: sync base copies (_ib-), copies sent by file (_cx-) and restore points (_snap-) */
+  async fillSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d){await this.fill(v.d);for(const p of v.prev||[])await this.fill(p.d)}else if(id.startsWith('_cx-'))for(const f of v.list||[])await this.fill(f.d);else if(id.startsWith('_snap-')&&Array.isArray(v.inspections))for(const i of v.inspections)await this.fill(i);return v},
+  stripSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)return {...v,d:this.stripNow(v.d),...(v.prev?{prev:v.prev.map(p=>({...p,d:this.stripNow(p.d)}))}:{})};if(id.startsWith('_cx-'))return {...v,list:(v.list||[]).map(f=>({...f,d:this.stripNow(f.d)}))};if(id.startsWith('_snap-')&&Array.isArray(v.inspections))return {...v,inspections:v.inspections.map(i=>this.stripNow(i))};return v},
   /* once per device: older inspections are stored the new, smaller way (in the background, a few at a time) */
   async compact(){if(!DB.db||localGet('libv1'))return;try{const keys=await DB.run('inspections','readonly',o=>o.getAllKeys());
     for(const k of keys){const r=await DB.run('inspections','readonly',o=>o.get(k));if(r&&Array.isArray(r.library)&&r.library.length){await IH.put(await this.strip(r))}
@@ -96,7 +97,7 @@ const LIB={cache:new Map(),
 const IH={
   rec(i){const f=i.info||{};let st={pct:0,done:0,total:0,D:0};try{const x=stats(i);st={pct:x.pct,done:x.done,total:x.total,D:x.c.D||0}}catch(e){st.bad=1}
     return {id:'_ih-'+i.id,p:i.id,v:2,info:{address:f.address||'',city:f.city||'',client:f.client||'',date:f.date||''},updatedAt:i.updatedAt||0,_u:i._u||0,b:i._base,tmp:String(i.id).startsWith('tmpex')?1:0,example:i.example?1:0,conflictOf:i.conflictOf||'',owner:i.owner||'',who:f.inspector||'',
-      ho:i.handoff&&i.handoff.state==='out'?1:0,st,q:[...Object.values(f).filter(v=>typeof v==='string'),fmtDate(f.date||''),i.templateName||'',i.notes||''].join(' ').slice(0,3000)}},
+      ho:i.handoff&&i.handoff.state==='out'?1:0,...(i.cab?{cx:1}:{}),...(i.team?{t:SHR.tm(i)}:{}),st,q:[...Object.values(f).filter(v=>typeof v==='string'),fmtDate(f.date||''),i.templateName||'',i.notes||''].join(' ').slice(0,3000)}},
   tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['inspections','settings'],'readwrite');const r=fn(t.objectStore('inspections'),t.objectStore('settings'));t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   put(v){const r=this.rec(v);return this.tx((p,m)=>{m.put(r);return p.put(v)}).then(x=>{this.mem=null;return x})},
   del(id){return this.tx((p,m)=>{m.delete('_ih-'+id);return p.delete(id)}).then(x=>{this.mem=null;return x})},
@@ -348,12 +349,12 @@ const OWN={
   name(){return (meName()||'').trim().toLowerCase()},
   all:()=>localGet('allinsp')==='1',
   /* own = owner id, nm = inspector name on the inspection. Unknown owner and no name = treat as mine (older inspections) */
-  mine(own,nm){if(own&&this.keys().includes(own))return true;const n=this.name();if(nm&&n&&multiList(nm).some(x=>x.toLowerCase()===n))return true;return !own&&!(nm&&n)},
+  mine(own,nm,id,t){if(own&&this.keys().includes(own))return true;if(SHR.mineJobs.has(id)||(t&&t.split(',').includes(localGet('myinsp'))))return true;const n=this.name();if(nm&&n&&multiList(nm).some(x=>x.toLowerCase()===n))return true;return !own&&!(nm&&n)},
   /* Inspections downloaded on purpose (tapped in "In Google Drive"): id -> time, so they stay on the device for a while */
   async pinMap(){return ((await DB.get('settings','_pinned'))||{}).map||{}},
   async pinned(){return Object.keys(await this.pinMap())},
   async pin(id,on){const p=await this.pinMap();if(on)p[id]=Date.now();else delete p[id];await DB.put('settings',{id:'_pinned',map:p},true)},
-  meta(i){const c=v=>String(v||'').slice(0,80);return {a:c(i.info&&i.info.address),cy:c(i.info&&i.info.city),c:c(i.info&&i.info.client),d:c(i.info&&i.info.date),i:c(i.info&&i.info.inspector),n:String(inspPhotoIds(i).size),...(((i.pdfs||[])[0]||i.finalPdf||{}).fid?{pf:String(((i.pdfs||[])[0]||i.finalPdf).fid)}:{})}}
+  meta(i){const c=v=>String(v||'').slice(0,80);return {a:c(i.info&&i.info.address),cy:c(i.info&&i.info.city),c:c(i.info&&i.info.client),d:c(i.info&&i.info.date),i:c(i.info&&i.info.inspector),n:String(inspPhotoIds(i).size),...(i.team?{t:SHR.tm(i)}:{}),...(((i.pdfs||[])[0]||i.finalPdf||{}).fid?{pf:String(((i.pdfs||[])[0]||i.finalPdf).fid)}:{})}}
 };
 /* Wi-Fi vs mobile data: per device, per kind of sync ('insp' = inspections and photos, 'office' = schedule, jobs, clients).
    fi_net_insp / fi_net_office: 'any' (default) or 'wifi'. Android Chrome reports the connection type; where the browser can't tell, sync goes ahead.
@@ -405,7 +406,9 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   on(){return (localGet('gsync')==='1'||(OG.on()&&localGet('isync')!=='0'))&&!!this.cid()},
   token(){if(OG.on())return OG.token();try{const t=JSON.parse(localGet('gtok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
   last(){return +localGet('glast')||0},
-  soon(ms=15000){if(EMBEDDED||!this.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
+  soon(ms){if(EMBEDDED||!this.on())return;
+    /* a shared inspection on screen: send 6 s after the last change, and at least every 20 s while typing goes on */
+    if(ms===undefined){ms=15000;if(SHR.live()){this.s1=this.s1||Date.now();ms=Math.max(0,Math.min(6000,this.s1+20000-Date.now()))}}clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
   async tomb(s,id){const t=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};t.map[s+'/'+id]=await DB.delU(s,id);await DB.put('settings',t,true)},
   label(){const w=this.waiting?` · ${this.waiting} waiting to send`:'';if(!this.on())return navigator.onLine?'All data saved on this device':'Offline · all data saved on this device';
     if(this.state!=='busy'&&w&&(!navigator.onLine||this.state!=='idle'))return (!navigator.onLine?'Offline':'Not synced')+w;
@@ -457,44 +460,65 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   stamp:r=>r._u||r.updatedAt||1,
   async push(s,id,fid){const r=await DB.get(s,id);if(!r)return;const u=String(this.stamp(r));
     if(s==='inspections'&&!r.owner&&r._base===undefined){r.owner=OWN.me();await DB.put(s,r,true)}
+    if(s==='inspections'){const ib=(await DB.get('settings','_ib-'+id))||{};
+      /* Look again right before sending: another device may have sent its copy since the list was read (Jacob 2026-12-26) */
+      if(!fid&&r.cab){const f=((await (await this.api('drive/v3/files?spaces=appDataFolder&fields=files(id,name,appProperties)&q='+encodeURIComponent(`name='inspections/${id}'`))).json()).files||[]).find(x=>x.name==='inspections/'+id);if(f)fid=f.id}
+      if(fid){const f=await (await this.api('drive/v3/files/'+fid+'?fields=appProperties,sha256Checksum')).json(),fu=+(f.appProperties||{}).u||0;
+        if(fu&&fu===+u){await this.setBase(s,id,+u);return}
+        if(fu&&(r._base!==undefined||r.cab)&&fu!==r._base&&!(ib.anc||[]).includes(fu)){await this.conflict(id,{fid,u:fu,h:f.sha256Checksum||''});return}
+        /* a copy that never came from Google (a restored backup) replaces what is there, as before */
+        if(fu&&!ib.u&&r._base===undefined)Object.assign(ib,{u:fu,anc:[0]})}
+      const anc=SHR.anc(ib,r._base);
+      await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined,_anc:anc,_ancU:+u})],{type:'application/json'}),{u,own:r.owner||'',...OWN.meta(r)},fid);
+      await this.snap(id,r,+u,anc,true);await this.setBase(s,id,+u);return}
     if(s==='photos')await this.up(s+'/'+id,r.blob,{u,insp:r.inspectionId||'',ref:r.ref?'1':''},fid);
-    else await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined})],{type:'application/json'}),s==='inspections'?{u,own:r.owner||'',...OWN.meta(r)}:{u},fid);
-    if(s==='inspections')await this.snap(id,r);await this.setBase(s,id,+u)},
+    else await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined})],{type:'application/json'}),{u},fid);
+    await this.setBase(s,id,+u)},
   /* _base = the stamp this device last sent or received, so "changed here since the last sync" is _u !== _base */
-  async setBase(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r)},
+  async setBase(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r,u)},
   /* The copy both devices agree on, kept so a later clash can be merged piece by piece */
-  async snap(id,rec){const d={...rec};for(const k of ['_u','_base','updatedAt'])delete d[k];await DB.put('settings',{id:'_ib-'+id,d},true)},
-  /* Both devices changed this inspection: keep the other device's version as a separate copy, then send ours */
+  /* u = its stamp, anc = the stamps it was built on, own = this device sent it. prev = the copies before that, for when another device
+     overwrote what was sent (SHR.driveBase); the newest one always, the others for an hour. */
+  async snap(id,rec,u,anc,own){const o=own&&await DB.get('settings','_ib-'+id),now=Date.now();
+    const prev=o&&o.d&&o.u!==undefined&&o.u!==u?[{u:o.u,d:o.d,t:now},...(o.prev||[]).filter(p=>now-p.t<3600e3)].slice(0,4):[];
+    await DB.put('settings',{id:'_ib-'+id,d:SHR.strip(rec),u,anc:anc||[0],...(own?{own:1,prev}:{})},true)},
   /* The open inspection is about to be replaced by a synced copy: remember the copy it came from, so whatever is typed before the
      screen switches over is combined with the new copy instead of lost (Jacob 2026-12-21; used by saveInsp) */
   openBase:null,keepOpen(id,cur){const i=S.insp;if(!i||i.id!==id||!cur)return;const o=this.openBase;if(o&&o.id===id&&i._u!==cur._u)return;this.openBase={id,rec:cur}},
   async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid,rf.h)).text());
     if(S.insp&&S.insp.id===id)await saveInsp();
     const cur=await DB.get('inspections',id);this.keepOpen(id,cur);const snap=await DB.get('settings','_ib-'+id);
-    if(cur&&snap&&snap.d){const {res,flags}=merge3(snap.d,cur,{...rec,_u:rf.u},this.stamp(cur)>rf.u);
-      res.id=id;if(flags.length&&rec._by)res.mergeFrom=rec._by;res.mergeFlags=[...(res.mergeFlags||[]),...flags];if(!res.mergeFlags.length)delete res.mergeFlags;res._base=rf.u;res.updatedAt=Date.now();
-      await DB.put('inspections',res);this.merged=(this.merged||0)+1;this.flagged=(this.flagged||0)+flags.length;
+    const anc=rec._ancU===rec._u&&rec._anc||[0],drv=SHR.driveBase(snap,rec,rf.u);delete rec._anc;delete rec._ancU;
+    const c=cur&&await SHR.combine(id,cur,{...rec,_u:rf.u},drv,this.stamp(cur)>rf.u);
+    if(c){const {res,flags}=c;
+      res.id=id;SHR.flag(res,flags,rec._by);res._base=rf.u;res.updatedAt=Date.now();
+      await DB.put('inspections',res);await this.snap(id,rec,rf.u,anc);this.merged=(this.merged||0)+1;this.flagged=(this.flagged||0)+flags.length;
       if(S.insp&&S.insp.id===id)this.pending=res;this.changed.add('inspections');await this.push('inspections',id,rf.fid);return}
     const cid=id+'-v'+rf.u;
     if(!(await DB.get('inspections',cid))){await DB.put('inspections',{...rec,id:cid,conflictOf:id,conflictAt:rf.u,_base:undefined,updatedAt:Date.now()},false,true);this.conflicts=(this.conflicts||0)+1}
-    this.changed.add('inspections');await this.push('inspections',id,rf.fid)},
-  async pull(s,id,rf){const b=await this.down(rf.fid,rf.h);const cur=await DB.get(s,id);
+    this.changed.add('inspections');if(cur){cur._base=rf.u;await DB.put('inspections',cur,true);await this.snap(id,rec,rf.u,anc)}await this.push('inspections',id,rf.fid)},
+  async pull(s,id,rf){let anc=[];const b=await this.down(rf.fid,rf.h);const cur=await DB.get(s,id);
     if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u){await this.conflict(id,rf);return}
     if(cur&&this.stamp(cur)>=rf.u)return;
     let rec;if(s==='photos'){if(!b||!b.size)throw badFile(s+'/'+id,'empty photo file');rec={id,blob:b.type&&(b.type.startsWith('image/')||b.type==='application/pdf')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
     else{let t='';try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
-      if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');rec._u=rf.u}
+      if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');
+      if(s==='inspections'){const ib=cur&&await DB.get('settings','_ib-'+id);
+        /* the other device never saw what this one sent last: combine instead of taking its copy */
+        if(ib&&ib.own&&SHR.driveBase(ib,rec,rf.u)!==ib){await this.conflict(id,rf);return}
+        anc=rec._ancU===rec._u&&rec._anc||[0];delete rec._anc;delete rec._ancU}
+      rec._u=rf.u}
     if(s==='settings'&&id==='report'){const a=RNS.joinLog(cur,rec),b=EQ.join(cur,rec);if(a||b)RNS.logDirty=true}
     if(s==='inspections')this.keepOpen(id,cur);
-    rec._base=rf.u;await DB.put(s,rec,true);BADF.clear(s+'/'+id);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
+    rec._base=rf.u;await DB.put(s,rec,true);BADF.clear(s+'/'+id);if(s==='inspections')await this.snap(id,rec,rf.u,anc);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
     if(!navigator.onLine){await this.countWaiting();this.show();return}
     if(!NET.ok('insp')){await this.countWaiting();this.show('wifi');return}
     if(OG.on()&&STAY.ready())await OG.ensure();if(!this.token()){await this.countWaiting();this.show('auth');return}
     if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
     if(!SGUARD.ok('insp'))return;
-    this.running=true;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
+    this.running=true;this.s1=0;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
     try{await saveInsp();await OS.qwait();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','');DEV.beat();CHECK.auto()}
     catch(e){this.full=isFull(e);if(!e.auth&&!e.guard&&!this.full)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',this.full?FULLMSG:e.message||String(e))}
     finally{this.running=false}
@@ -508,7 +532,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(this.again){this.again=false;this.soon(2000)}},
   async pass(){
     const R=new Map();
-    for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}const p=f.appProperties||{};R.set(f.name,{fid:f.id,u:+p.u||0,p,h:f.h||''})}
+    for(const f of (await this.list()).sort((a,b)=>a.id<b.id?-1:1)/* two files with one name: every device keeps the same one */){if(R.has(f.name)){await this.rm(f.id);continue}const p=f.appProperties||{};R.set(f.name,{fid:f.id,u:+p.u||0,p,h:f.h||''})}
     /* Merge deletes from every device */
     const lt=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};let T={};const tf=R.get('deleted.json');
     if(tf){try{T=JSON.parse(await (await this.down(tf.fid)).text())||{}}catch(e){T={}}}
@@ -517,18 +541,20 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     await FRESH.check(T);const fI=FRESH.at(T,'inspections');
     /* Settings and templates first, then photos, then inspections, so an inspection never arrives before its photos */
     const arch=await ARCH.map();
+    /* jobs this person was added to: their inspections come down by themselves */
+    {let ch=false;for(const id of await SHR.refresh())if(arch[id]&&arch[id].o){delete arch[id];ch=true}if(ch)await ARCH.save(arch)}
     if(!OWN.all()){const pins=new Set(await OWN.pinned());let ch=false;
       for(const [n,rf] of R){if(!n.startsWith('inspections/'))continue;const id=n.slice(12);if(arch[id]||pins.has(id)||T[n]||(fI&&rf.u<=fI)||(await DB.get('inspections',id)))continue;
         let p=rf.p,rec=null;if(!('own' in p)){try{rec=JSON.parse(await (await this.down(rf.fid)).text())}catch(e){continue}}
-        const own=rec?rec.owner:p.own,nm=rec?(rec.info||{}).inspector:p.i;if(OWN.mine(own,nm))continue;
+        const own=rec?rec.owner:p.own,nm=rec?(rec.info||{}).inspector:p.i;if(OWN.mine(own,nm,id,rec?SHR.tm(rec):p.t))continue;
         const m=rec?OWN.meta(rec):p;arch[id]={address:m.a||'',city:m.cy||'',client:m.c||'',date:m.d||'',who:m.i||'',n:+m.n||0,o:1,...(m.pf?{pdf:m.pf}:{})};ch=true}
       if(ch)await ARCH.save(arch)}
     const plan=[],base=new Map(),phWait=NET.photoWait();this.phHeld=0;
     for(const s of ['settings','templates','photos','inspections']){const jobs=[];
-      const loc=new Map();const pm=s==='photos'?await PHM.all():null;
+      const loc=new Map(),cabs=new Set();const pm=s==='photos'?await PHM.all():null;
       if(pm)for(const r of pm){if(String(r.p).startsWith('tmpex')||r.x)continue;loc.set(r.p,r.s);base.set(s+'/'+r.p,r.b)}
       /* inspections: the small rows (IH) carry the stamps, so sync doesn't read every full inspection */
-      else if(s==='inspections'&&DB.db){for(const r of await IH.all()){if(String(r.id).startsWith('_')||r.tmp||r.example)continue;loc.set(r.id,r._u||r.updatedAt||1);base.set(s+'/'+r.id,r.b)}}
+      else if(s==='inspections'&&DB.db){for(const r of await IH.all()){if(String(r.id).startsWith('_')||r.tmp||r.example)continue;loc.set(r.id,r._u||r.updatedAt||1);base.set(s+'/'+r.id,r.b);if(r.cx)cabs.add(r.id)}}
       else for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts','palette'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
       const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
       for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=Math.max(T[key]||0,FRESH.sAt(T,s,rf));
@@ -537,7 +563,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
         if(s==='photos'&&phWait&&lu!==ru){this.phHeld++;continue}
         const bs=base.get(key);
         if(lu!==undefined&&lu===ru){if(bs!==lu)jobs.push(()=>this.setBase(s,id,lu));continue}
-        if(s==='inspections'&&lu!==undefined&&ru!==undefined&&bs!==undefined&&lu!==bs&&ru!==bs){jobs.push(()=>this.conflict(id,rf));continue}
+        if(s==='inspections'&&lu!==undefined&&ru!==undefined&&(bs!==undefined?lu!==bs&&ru!==bs:cabs.has(id))){jobs.push(()=>this.conflict(id,rf));continue}
         if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(()=>this.push(s,id,rf&&rf.fid));
         else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(()=>this.pull(s,id,rf))}
       plan.push(jobs);this.total+=jobs.length}
@@ -570,7 +596,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
    mine = this device's copy, theirs = the other device's copy. A piece changed on only one side is taken from that side.
    Lists with ids (rooms, items, picked comments) are merged entry by entry; photo and material lists are merged as sets.
    When both sides changed the same value differently, the later save wins and the spot is listed in mergeFlags. */
-const MERGE_SKIP=new Set(['_u','_base','updatedAt','conflictOf','conflictAt']);
+const MERGE_SKIP=new Set(['_u','_by','_anc','_ancU','cab','_base','updatedAt','conflictOf','conflictAt']);
 const MERGE_QUIET=new Set(['comments','library','mats','links','refs','uses','design','base']);
 const MERGE_LBL={rating:'rating',notes:'notes',picked:'comments',text:'comment wording',mat:'material',photos:'photos',name:'name',hphoto:'header photo',cover:'cover photo',color:'comment color',hl:'comment highlight',b:'bold',u:'underline',agreement:'agreement',templateName:'template'};
 const stab=v=>v===undefined?'~':JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
@@ -585,6 +611,8 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
   const flag=(ctx,key)=>{if(!MERGE_QUIET.has(key)&&!ctx.quiet)flags.push({id:'mf-'+Math.random().toString(36).slice(2,10),s:ctx.sec?ctx.sec.id:'',i:ctx.item?ctx.item.id:'',label:label(ctx,key)})};
   function val(b,m,t,ctx,key){
     if(meq(m,t))return m;if(meq(b,m))return t;if(meq(b,t))return m;
+    /* nothing known from before: a filled-in value beats a blank one */
+    if(b===undefined){const e=v=>v==null||v===''||(Array.isArray(v)&&!v.length);if(e(m))return t;if(e(t))return m}
     if(isObj(m)&&isObj(t))return obj(isObj(b)?b:{},m,t,ctx);
     if(listish(m)&&listish(t)&&(idList(m)||idList(t)))return list(Array.isArray(b)?b:[],m||[],t||[],ctx,key);
     if(primList(m)&&primList(t))return set(Array.isArray(b)?b:[],m,t);
@@ -687,12 +715,12 @@ const ARCH={
   async put(i){const why=await this.why(i);if(why)throw new Error(why);
     const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);
     for(const pid of inspPhotoIds(i))if(!used.has(pid)){await DB.del('photos',pid,true);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}}
-    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector);m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(RPT.list(i)[0]&&RPT.list(i)[0].fid?{pdf:RPT.list(i)[0].fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
-  async auto(full){const d=this.days()||(full?14:0);if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;
+    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector,i.id,SHR.tm(i));m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(RPT.list(i)[0]&&RPT.list(i)[0].fid?{pdf:RPT.list(i)[0].fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
+  async auto(full){const d=this.days()||(full?14:0);if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;await SHR.refresh();
     for(const h of await IH.all()){if(h.example||(S.insp&&S.insp.id===h.id))continue;
-      if((OWN.all()||OWN.mine(h.owner,h.who))&&(!d||Math.max(h.updatedAt||0,pm[h.id]||0)>cut))continue;
+      if((OWN.all()||OWN.mine(h.owner,h.who,h.id,h.t))&&(!d||Math.max(h.updatedAt||0,pm[h.id]||0)>cut))continue;
       const i=await DB.get('inspections',h.id);if(!i)continue;
-      const mine=OWN.all()||OWN.mine(i.owner,(i.info||{}).inspector);
+      const mine=OWN.all()||OWN.mine(i.owner,(i.info||{}).inspector,i.id,SHR.tm(i));
       /* Mine: removed after the chosen number of days. Someone else's that I downloaded: kept 7 days (or the chosen days, if longer) after the download. */
       if(mine){if(!d||Math.max(i.updatedAt||0,pm[i.id]||0)>cut)continue}else if(pins.has(i.id)&&Date.now()-pm[i.id]<Math.max(d,7)*864e5)continue;if(await this.why(i))continue;await this.put(i);n++}
     if(n&&S.view==='home')rerender();return n},

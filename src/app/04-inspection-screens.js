@@ -122,7 +122,7 @@ const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','
 async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const me=S.insp,cur=await DB.get('inspections',me.id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
-    if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}HIST.look()}}
+    if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});{const c=SHR.joinCab(me.cab,cur.cab);if(c)res.cab=c}const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}HIST.look()}}
   if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();
   try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
   try{RNS.log(S.insp)}catch(e){}
@@ -257,7 +257,7 @@ async function vHome(){
   </section>`:''}${can('office')?`<section class="hgrp"><h2>Move data to your PC</h2>
   <div><div class="muted">Open an inspection and tap <b>Save file for PC</b>, then copy the file over USB, email or Google Drive. On the PC, open this same app in Chrome or Edge and tap <b>Open a file</b>.</div>
   <div class="row"><label class="btn grow" for="importFile">Open a file</label><button class="btn grow" data-a="backup">Back up everything</button></div>
-  <input type="file" id="importFile" accept=".json,application/json" hidden></div></section>
+  <input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" hidden></div></section>
   </section>`:''}${can('templates')?`<section class="hgrp"><h2>Templates</h2>
   <button class="btn block" data-a="templates">Edit templates</button></section>`:''}
   </div></main>`;
@@ -344,7 +344,7 @@ async function vInspection(){
   /* found in the small list rows (IH), then only those are read: reading every inspection took 1 to 3 seconds on a PC with the full archive */
   const vers=[];for(const x of await IH.all())if(x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf)))){const v=await DB.get('inspections',x.id);if(v)vers.push(v)}
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
-  const miss=await PHCHK.html(i);
+  const miss=await PHCHK.html(i),shr=await SHR.card(i);
   return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${byLine(i)}${NP.isWdi(i)?'<button class="btn primary block" data-npa="nofull">&#8592; Back to the NPMA-33 screen</button>':''}${RN.is(i)?'<button class="btn primary block" data-rna="nofull">&#8592; Back to the Radon screen</button>':''}${miss}${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>${hoBanner(i)}
   ${(i.mergeFlags||[]).length?`<div class="banner" style="display:flex;flex-direction:column;gap:6px"><b>Work from two devices was combined.</b><div>These spots were changed on both devices${i.mergeFrom?` (the other copy came from <b>${esc(byText(i.mergeFrom))}</b>)`:''}, and the later change was kept. Check each one:</div>
    ${i.mergeFlags.map(f=>{const si=i.sections.findIndex(x=>x.id===f.s);return si>=0?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="mfgo" data-ix="${si}" data-item="${esc(f.i)}">${esc(f.label)}</button>`:f.label.startsWith('Property')?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="info">${esc(f.label)}</button>`:`<div>${esc(f.label)}</div>`}).join('')}
@@ -353,6 +353,7 @@ async function vInspection(){
    <div>You are looking at ${i.conflictOf?'the version from the other device':'this device\'s version'} (${esc(vtime(i))}, ${stats(i).done} items done, ${inspPhotoIds(i).size} photos). Nothing has been lost. Look at both, then keep one.</div>
    ${vers.map(x=>`<button class="btn small" data-a="cfopen" data-id="${x.id}">Look at the ${x.conflictOf?'other device\'s':'first'} version (${esc(vtime(x))}, ${stats(x).done} done, ${inspPhotoIds(x).size} photos)</button>`).join('')}
    <button class="btn small primary" data-a="cfkeep">Keep this version, delete the other</button></div>`:''}
+  ${shr.startsWith('<div')?shr:''}
   <div class="card"><div class="row"><div class="grow"><b>${st.pct}% complete</b> <span class="muted">${st.done} of ${st.total} items done</span></div></div>
   <div class="prog"><i style="width:${st.pct}%"></i></div>
   <div class="row">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.short} ${st.c[r.k]}</span>`).join('')}</div></div>
@@ -368,7 +369,7 @@ async function vInspection(){
   ${i.kind==='reinsp'?`<div class="banner">Re-inspection of the ${esc(fmtDate(i.reOf))} inspection: ${i.sections.reduce((n,s)=>n+s.items.length,0)} items to check. On each item, pick Repaired, Partially repaired, Not repaired or Could not be verified, and add photos.</div>`:''}
   <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn grow" data-a="report">View report</button><button class="btn primary grow" data-a="proof">&#9998; Proofread &amp; edit</button></div>
   ${i.kind==='reinsp'||i.test?'':'<button class="btn block" data-a="reinspnew">&#8635; Start a re-inspection of this report (repairs check)</button>'}
-  <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><h2>Sections</h2><span class="grow"></span><button class="btn small" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="addsec">+ Add a room or area</button><button class="btn small${S.secEdit?' primary':''}" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
+  <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2>Sections</h2><span style="flex:1 1 0"></span><button class="btn small" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="addsec">+ Add a room or area</button><button class="btn small${S.secEdit?' primary':''}" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
   ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
   <button class="btn block" data-a="addsec">+ Add a room or area (Kitchen 2, Bathroom 3…)</button>
   <h2>General notes</h2>
@@ -378,7 +379,8 @@ async function vInspection(){
   <button class="btn block" data-a="repmail">&#9993; Email the report to the client and agent</button>
   ${await rptCard(i)}
   ${i.repSent?`<div class="muted">Report emailed ${esc(new Date(i.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([i.repSent.to,i.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}
-  ${i.test||i.example||EMBEDDED||hoOut(i)?'':`<button class="btn block" data-a="ho-out">&#8644; ${i.handoff&&i.handoff.state==='in'?'Hand back to '+esc(i.handoff.fromName||'the other device'):'Hand off to my other device (USB-C cable)'}</button>`}
+  ${shr.startsWith('<div')?'':shr}
+  ${i.handoff&&i.handoff.state==='in'&&!i.test?`<button class="btn block" data-a="ho-out">&#8644; Hand back to ${esc(i.handoff.fromName||'the other device')}</button>`:''}
   <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
   <button class="btn" data-a="reinsp">New inspection of this house (new client)</button>
   ${Sync.on()&&!i.example?'<button class="btn" data-a="archone">Remove from this device (stays in Google Drive)</button>':''}

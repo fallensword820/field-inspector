@@ -38,7 +38,7 @@ class Drive{constructor(){this.ev=new Map();this.dels=0;this.f=new Map();this.n=
         if(!x)return json({error:{message:'File not found',errors:[{reason:'notFound'}]}},404);
         if(u.searchParams.get('alt')==='media'){this.req.down++;this.bytesDown+=x.body.length;return route.fulfill({status:200,contentType:'application/octet-stream',body:x.body})}
         if(m==='PATCH'){const d=q.postDataJSON();if(d&&d.appProperties)x.props={...x.props,...d.appProperties}}
-        this.req.other++;return json({id:x.id,sha256Checksum:x.sha})}
+        this.req.other++;return json({id:x.id,sha256Checksum:x.sha,appProperties:x.props})}
       this.req.other++;
       const cm=p.match(/^\/calendar\/v3\/calendars\/([^/]+)\/events(?:\/([^/]+))?$/);
       if(cm&&m!=='GET'){const k=cm[1]+'/'+(cm[2]||q.postDataJSON().id||'x'+(++this.n)),e=this.ev.get(k);

@@ -806,7 +806,7 @@ const CHECK={busy:false,
       const locI=new Set((await DB.all('inspections')).map(x=>x.id)),locT=new Set((await DB.all('templates')).map(x=>x.id)),locP=new Set(((await PHM.all())||[]).map(r=>r.p));
       for(const [n,f] of names){const [s0,id]=[n.slice(0,n.indexOf('/')),n.slice(n.indexOf('/')+1)];const p=f.appProperties||{};if(T[n]||(s0==='inspections'&&+p.u<=FRESH.at(T,s0)))continue;
         if(s0==='templates'&&!locT.has(id))here++;
-        else if(s0==='inspections'&&!locI.has(id)&&!arch[id]&&(OWN.all()||OWN.mine(p.own,p.i)))here++}
+        else if(s0==='inspections'&&!locI.has(id)&&!arch[id]&&(OWN.all()||OWN.mine(p.own,p.i,id,p.t)))here++}
       for(const i of await DB.all('inspections'))for(const pid of inspPhotoIds(i))if(!locP.has(pid)&&names.has('photos/'+pid))ph++;
       const f=FPR.get(),res={t:Date.now(),up,here,ph,fn:f.n||0,fbad:f.bad||0,files:files.length};localSet('chk',JSON.stringify(res));
       if(up||here||ph){console.warn('sync check',JSON.stringify(res));Sync.soon(800)}return res}

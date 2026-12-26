@@ -411,6 +411,7 @@ async function importFile(f){
     const rec=typeof v==='string'?{id,blob:await dataURLToBlob(v)}:{id,blob:await dataURLToBlob(v.d),orig:v.o?await dataURLToBlob(v.o):undefined,marks:v.m};
     await DB.put('photos',rec);const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}}};
   if(d.format==='field-inspector/templates'){await tplImport(d,putPhotos);return}
+  if(d.format==='field-inspector/combine'){if(d.inspection)await SHR.receive(d);else toast('That file is damaged. Nothing was changed.');return}
   if(d.format==='field-inspector/inspection'&&d.handoff&&d.inspection){await hoImport({...d,putPhotos});S.stack=[];S.view='home';render();return}
   if(d.format==='field-inspector/inspection'){
     if(!recOK('inspections',d.inspection)||d.inspection.id==null){toast('That inspection file is damaged. Nothing was changed.');return}
@@ -1019,7 +1020,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
   if(t.id==='bkChkFile'&&t.files[0]){const f=t.files[0];await BKCHK.run(f);t.value='';return}
-  if((t.id==='importFile'||t.id==='hoFile'||t.id==='tplFile')&&t.files[0]){await importFile(t.files[0]);t.value='';return}
+  if((t.id==='importFile'||t.id==='hoFile'||t.id==='shrFile'||t.id==='tplFile')&&t.files[0]){await importFile(t.files[0]);t.value='';return}
   if(t.dataset.sumon!==undefined){const [si,ii,pi]=t.dataset.sumon.split(':'),it=S.insp.sections[+si].items[+ii];
     if(pi==='n'){if(t.checked)delete it.nosumN;else it.nosumN=true}else{const p=it.picked[+pi];p.nosum=!t.checked}
     await saveInsp();await rerender();toast(t.checked?'Back in the summary':'Left out of the summary (still in its section)');return}
