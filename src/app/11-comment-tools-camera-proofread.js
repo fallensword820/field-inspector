@@ -627,7 +627,7 @@ const pidOfURL=u=>{for(const [k,v] of urlCache)if(v===u)return k;return ''};
 /* Photo size in the report, in sixths of the page width (0 = the template's normal size) */
 const PHSZ=[[0,'Normal'],[2,'Small (1/3)'],[3,'Half'],[4,'Large (2/3)'],[6,'Full width']];
 const gridHTML=(urls,D,per,cls='rgrid',st='')=>{const Z=D._phsz||{},L=urls.map(u=>{const pid=pidOfURL(u);return {u,pid,n:(pid&&Z[pid])||0}});
-  const ft=D.phPage!==false&&!L.some(x=>x.n)&&L.every(x=>x.pid)?' data-fit':'';
+  const ft=D.phPage!==false&&L.every(x=>x.pid)?' data-fit':'';
   if(!PROOF&&!L.some(x=>x.n))return `<div class="${cls}"${ft} style="grid-template-columns:repeat(${per},minmax(0,1fr))${st}">${urls.map(x=>`<img src="${x}" alt="">`).join('')}</div>`;
   const d=6/per;return `<div class="${cls}"${ft} style="grid-template-columns:repeat(6,minmax(0,1fr))${st}">${L.map(x=>{const n=Math.min(6,x.n||d);return `<img src="${x.u}" alt="" style="grid-column:span ${n}${n>=4?`;max-height:${n>=6?6.2:4.6}in`:''}"${PROOF&&x.pid?` data-a="pfph" data-k="${x.pid}"`:''}>`}).join('')}</div>`};
 /* Turn a photo a quarter turn (deg 90 = right, -90 = left). The markup lines turn with it, so it can still be re-edited. */

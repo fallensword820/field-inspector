@@ -56,9 +56,9 @@ async function exportWord(insp){
         cells.push(new TableCell({width:{size:cw[i],type:WidthType.DXA},verticalAlign:VerticalAlign.BOTTOM,margins:{top:40,bottom:20,left:0,right:0},children:kids}))}
       out.push(new Table({alignment:AlignmentType.CENTER,width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:'fixed',borders:NOB,rows:[new TableRow({cantSplit:true,children:cells})]}),new Paragraph({spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
     return out};
-  /* Sizes of the photos that stay with the text, measured on the PDF's pages; a little smaller here, since Word's text can run longer */
-  let PFIT={};if(D.phPage!==false)try{PFIT=(await pdfHTML(insp)).fit||{}}catch(e){}
-  const photoGrid=async(ids,captions,per=PH.per,pw=PH.w,phh=PH.h)=>{if(!captions&&PFIT[ids.join()])return photoRows(PFIT[ids.join()],.92);const cells=[];const cw=Math.floor(100/per);
+  /* Sizes of the photos that stay with the text, and the ones that moved to a photo page, as measured for the PDF */
+  let PFIT={},PMOV={};if(D.phPage!==false)try{{const f=(await pdfHTML(insp)).fit;PFIT=f.map;PMOV=f.moved}}catch(e){}
+  const photoGrid=async(ids,captions,per=PH.per,pw=PH.w,phh=PH.h)=>{if(!captions&&PFIT[ids.join()])return photoRows(PFIT[ids.join()],Math.min(1,...PFIT[ids.join()].map(r=>(PHW-r.w.length*PHL.GAP)/r.w.reduce((a,w)=>a+w,0))));const cells=[];const cw=Math.floor(100/per);
     /* Photo sizes picked in Proofread & edit (insp.phsz, in sixths of the page width) */
     const ZS=D._phsz||{};if(per>=1&&per<=3&&ids.some(p=>ZS[p])){const d=6/per,PW={1:95,2:200,3:300,4:400,5:480,6:600},rows=[];let row=[],used=0;
       const pad=()=>{if(!row.length)return;if(used<6)row.push(new TableCell({columnSpan:6-used,width:{size:Math.round((6-used)*100/6),type:WidthType.PERCENTAGE},children:[new Paragraph('')]}));rows.push(new TableRow({cantSplit:true,children:row}));row=[];used=0};
@@ -167,7 +167,7 @@ async function exportWord(insp){
   const runB=async k=>{if(k==='radon')await radonBlock();else if(k==='overview')await ovBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
   const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
   /* ---- Sections ---- */
-  for(const [six,s0] of insp.sections.entries()){const {s,rest}=PHL.split(hpStrip(s0,D),D);
+  for(const [six,s0] of insp.sections.entries()){const S1=PHL.split(hpStrip(s0,D),D),{s,rest}=PHL.kick(S1.s,S1.rest,PMOV[s0.id]);
     {const o={pageBreakBefore:secNP(s,D)&&body.length>0};body.push(isBlankH(secHS(s,D))?new Paragraph({...o,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}):band(s.name,o,secHS(s,D)))}const IH=itemHS(s,D);
     {const HP=headPids(s,D),z=HPH[D.hph||'M'],zh=hpPx(D),gt=hpGapOf(D).tw;
      if(HP.w){const ph=await DB.get('photos',HP.w);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fitWide(ph.blob,wideOf(s,D))]}))}
@@ -378,7 +378,7 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
   const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
-  return {html:FT.html,fit:FT.map,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D)}}}
+  return {html:FT.html,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D)}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);

@@ -10,49 +10,53 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
       g.fillStyle='hsl('+q+' 30% 68%)';g.fillRect(w*.18,h*.42,w*.64,h*.36);g.fillStyle='hsl('+(q+20)+' 22% 32%)';g.beginPath();g.moveTo(w*.1,h*.43);g.lineTo(w*.5,h*.16);g.lineTo(w*.9,h*.43);g.fill();
       g.fillStyle='#4d3322';g.fillRect(w*.46,h*.57,w*.09,h*.21);g.fillStyle='#f5f8fa';for(const x of [.25,.66]){g.fillRect(w*x,h*.5,w*.1,h*.11)}g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,150,96);g.fillStyle='#fff';g.font='bold 66px sans-serif';g.fillText('#'+n,20,70);
       const id='tp'+n;await DB.put('photos',{id,blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),inspectionId:'demo-insp-2'});return id};
-    const i=await DB.get('inspections','demo-insp-2'),base=i.sections[0],plan=[['Porch',[0]],['Roof',[0,0]],['Exterior',[0,0,0]],['Garage',[0,0,0,0]],['Attic',[0,0,0,0,0,0]],['Kitchen',[0,1,0,0,1,1,0,0]],['Laundry',[0,0,0,0]]];
+    const i=await DB.get('inspections','demo-insp-2'),base=i.sections[0],plan=[['Porch',[0]],['Roof',[0,0]],['Exterior',[0,0,0]],['Garage',[0,0,0,0]],['Attic',[0,0,0,0,0,0]],['Kitchen',[0,1,0,0,1,1,0,0]],['Laundry',[0,0,0,0]],['Basement',[0,0]]];
     i.cover=await mk(0);i.phsz={};i.sections=[];const W=['Covering','Flashing','Gutters and downspouts','Ventilation'];
     for(const [k,[name,ph]] of plan.entries()){const items=W.map((nm,j)=>({id:'it'+k+j,name:nm,rating:j===1?'D':'S',picked:[{id:'pk'+k+j,text:j===1?'Lifted or missing flashing noted. Recommend repair by a licensed contractor.':'Functional at the time of inspection.',color:j===1?'red':'green'}],notes:'',photos:[],comments:[]}));
       const s={id:'sec'+k,name,base:name,items,photos:[]};for(const [j,o] of ph.entries()){const id=await mk(o);(j<ph.length-1||ph.length<3?items[[1,1,2,0,2,3,2,1][j]].photos:s.photos).push(id)}i.sections.push(s)}
+    /* Basement: text that nearly fills the page, so 2-inch photos don't fit. Porch: a photo in a header spot */
+    i.sections[7].items[0].notes=Array(30).fill('Basement note line.').join('\\n');i.sections[0].hpR=await mk(0);
     i.phsz[i.sections[6].items[0].photos[0]||i.sections[6].photos[0]]=3;
     await DB.put('inspections',i);window.__ph=i.sections.map(s=>[...s.items.flatMap(x=>x.photos),...s.photos]);S.insp=i})()`);
   const rep=()=>T(`(async()=>{const i=await DB.get('inspections','demo-insp-2'),r=await pdfHTML(i),d=document.createElement('div');d.style.cssText='position:absolute;left:0;top:0;width:682px';d.innerHTML=r.html;document.body.append(d);await Promise.all([...d.querySelectorAll('img')].map(x=>x.decode().catch(()=>{})));
-    const pid=x=>pidOfURL(x.getAttribute('src')),o=[...d.querySelectorAll('section[data-sid]')].map((s,k)=>{const im=[...s.querySelectorAll('img')],pg=[...s.querySelectorAll('.phpage')];
-      const f=x=>({pid:pid(x),w:Math.round(x.offsetWidth),h:Math.round(x.offsetHeight)});const all=im.map(x=>x);const ins=im.filter(x=>!x.closest('.phpage')).map(f),rest=pg.map(p=>({h:Math.round(p.offsetHeight),im:[...p.querySelectorAll('img')].map(f),cap:[...p.querySelectorAll('figcaption')].map(x=>x.textContent)}));
-      pg.forEach(p=>p.remove());return {n:s.querySelector('.rband').textContent,h:Math.round(s.offsetHeight),ins,rest,all:all.length}});d.remove();return o})()`);
-  let r=await rep();const cnt=[1,2,3,4,6,8,4];
-  ok(r.every((s,k)=>s.all===cnt[k]&&new Set([...s.ins,...s.rest.flatMap(x=>x.im)].map(x=>x.pid)).size===cnt[k]),N+'every photo prints once');
+    const pid=x=>pidOfURL(x.getAttribute('src')),sec0=(await DB.get('inspections','demo-insp-2')).sections[0].hpR,o=[...d.querySelectorAll('section[data-sid]')].map(s=>{const all=[...s.querySelectorAll('img')],hd=all.find(x=>pid(x)===sec0),im=all.filter(x=>x!==hd),pg=[...s.querySelectorAll('.phpage')];
+      const f=x=>({pid:pid(x),w:Math.round(x.offsetWidth),h:Math.round(x.offsetHeight)}),ins=im.filter(x=>!x.closest('.phpage')).map(f),rest=pg.map(p=>({h:Math.round(p.offsetHeight),im:[...p.querySelectorAll('img')].map(f),cap:[...p.querySelectorAll('figcaption')].map(x=>x.textContent)}));
+      pg.forEach(p=>p.remove());return {n:s.querySelector('.rband').textContent,h:Math.round(s.offsetHeight),head:hd?hd.offsetHeight:0,ins,rest,all:im.length}});d.remove();return o})()`);
+  let r=await rep();const cnt=[1,2,3,4,6,8,4,2],HT=[192,211,230],lev=im=>im.every(x=>Math.abs(x.h-im[0].h)<=1);
+  ok(r.every((s,k)=>s.all===cnt[k]&&new Set([...s.ins,...s.rest.flatMap(x=>x.im)].map(x=>x.pid)).size===cnt[k]),N+'every photo prints once',JSON.stringify(r.map(s=>s.all)));
   ok(r.slice(0,3).every(s=>!s.rest.length),N+'1 to 3 photos stay with the section');
-  ok(r.slice(3).every(s=>s.ins.length===2&&s.rest.length),N+'4 or more: the first 2 stay, the rest get their own page');
+  ok(r.slice(3,7).every(s=>s.ins.length===2&&s.rest.length),N+'4 or more: the first 2 stay, the rest get their own page');
+  ok(r.slice(0,6).every(s=>lev(s.ins)&&HT.some(h=>Math.abs(h-s.ins[0].h)<=1)),N+'photos beside the text are 2.4, 2.2 or 2 inches high',JSON.stringify(r.map(s=>s.ins.map(x=>x.h))));
+  ok(r[7].ins.length===0&&r[7].rest.length===1&&r[7].rest[0].im.length===2&&r[7].rest[0].cap.some(c=>c),N+'photos that do not fit at 2 inches move to the photo page, with their labels',JSON.stringify(r[7]));
   ok(r.every(s=>s.h<=902),N+'the section and its photos fit on one page',JSON.stringify(r.map(s=>s.h)));
-  ok(r.slice(0,2).every(s=>s.h>600),N+'photos grow into the empty space',JSON.stringify(r.map(s=>s.h)));
-  ok(r.every(s=>s.rest.every(p=>p.h<=902)),N+'photo pages are one page each',JSON.stringify(r.map(s=>s.rest.map(p=>p.h))));
-  ok(r.slice(3,6).every(s=>s.rest.every(p=>p.im.reduce((a,x)=>a+x.w*x.h,0)/(682*868)>.5)),N+'photo pages are well filled',JSON.stringify(r.slice(3,6).map(s=>s.rest)));
-  ok(r[3].rest[0].cap.length>0,N+'photos moved to a photo page name their item');
+  ok(r.every(s=>s.rest.every(p=>p.h<=902)),N+'photo pages are one page each');
+  ok([3,4,5,7].every(k=>r[k].rest.every(p=>lev(p.im))),N+'photos on a photo page are all the same height',JSON.stringify(r.map(s=>s.rest.map(p=>p.im.map(x=>x.w+'x'+x.h)))));
   if(size==='pc')console.log(JSON.stringify(r.map(s=>[s.n,s.h,s.ins.map(x=>x.w+'x'+x.h),s.rest.map(p=>[p.h,...p.im.map(x=>x.w+'x'+x.h)])])));
   const hand=[...r[6].ins,...r[6].rest.flatMap(x=>x.im)].find(x=>x.w>=335&&x.w<=339);ok(!!hand,N+'a photo set to half width by hand stays half width',JSON.stringify(r[6]));
+  /* The middle heights: more text leaves less room */
+  {const seen=new Set();for(const n of [23,24,25,26]){await T(`(async()=>{const i=await DB.get('inspections','demo-insp-2');i.sections[7].items[0].notes=Array(${n}).fill('Basement note line.').join('\\n');await DB.put('inspections',i)})()`);const x=(await rep())[7];if(x.ins.length)seen.add(x.ins[0].h);ok(x.h<=902&&(x.ins.length===2||x.ins.length===0),N+n+' lines of text: '+(x.ins.length?x.ins[0].h/96+' in':'moved'))}
+    ok(seen.has(192)&&seen.has(211)&&seen.has(230),N+'all three heights are used as the room shrinks',[...seen].join());await T(`(async()=>{const i=await DB.get('inspections','demo-insp-2');i.sections[7].items[0].notes=Array(30).fill('Basement note line.').join('\\n');await DB.put('inspections',i)})()`)}
   /* The "Size of text and buttons" setting doesn't change the printed sizes */
-  await T(`(()=>{localStorage.setItem('fi_uizoom','135');applyZoom();return 1})()`);const z=(await T(`(async()=>JSON.stringify((await pdfHTML(await DB.get('inspections','demo-insp-2'))).fit))()`)).replace(/"u":"[^"]*",?/g,'');
-  await T(`(()=>{localStorage.removeItem('fi_uizoom');applyZoom();return 1})()`);const z0=(await T(`(async()=>JSON.stringify((await pdfHTML(await DB.get('inspections','demo-insp-2'))).fit))()`)).replace(/"u":"[^"]*",?/g,'');
+  await T(`(()=>{localStorage.setItem('fi_uizoom','135');applyZoom();return 1})()`);const z=(await T(`(async()=>JSON.stringify((await pdfHTML(await DB.get('inspections','demo-insp-2'))).fit.map))()`)).replace(/"u":"[^"]*",?/g,'');
+  await T(`(()=>{localStorage.removeItem('fi_uizoom');applyZoom();return 1})()`);const z0=(await T(`(async()=>JSON.stringify((await pdfHTML(await DB.get('inspections','demo-insp-2'))).fit.map))()`)).replace(/"u":"[^"]*",?/g,'');
   {const f=s=>(s.match(/"h":[\d.]+/g)||[]).map(x=>+x.slice(4)),a=f(z),b=f(z0);ok(a.length&&a.length===b.length&&a.every((x,i)=>Math.abs(x-b[i])<6),N+'screen text size does not change the photo sizes',a+' | '+b)}
   /* Every photo on a page is the same size; settings in the template's Report design */
   const same=im=>im.every(x=>Math.abs(x.w-im[0].w)<=1&&Math.abs(x.h-im[0].h)<=1);
-  ok(r.slice(0,5).every(s=>same(s.ins)&&s.rest.every(p=>same(p.im))),N+'photos on the same page are the same size');
   ok(r[5].rest.length===1&&r[5].rest[0].im.length===6,N+'6 photos share one photo page');
   const setD=o=>T(`(async()=>{const i=await DB.get('inspections','demo-insp-2'),t=(await DB.all('templates')).find(x=>x.name===i.templateName);t.locked=false;t.design={...designFrom(t),...${JSON.stringify(o)}};await DB.put('templates',t);window.__t=t.id})()`);
   await setD({});await T(`(async()=>{S.tpl=JSON.parse(JSON.stringify(await DB.get('templates',__t)));S.stack=[{view:'home',sec:0},{view:'tpl',sec:0}];S.view='design';await render()})()`);await p.locator('#dz-packs').waitFor();
   const on=k=>p.locator(`[data-a="dz"][data-k="${k}"].on`),pick=async(k,v)=>{await p.locator(`[data-a="dz"][data-k="${k}"][data-v="${v}"]`).first().click();await p.waitForTimeout(250)};
   ok(await on('bdW').innerText()==='Thin'&&await on('phPack').getAttribute('data-v')==='6',N+'starts with a thin border and 6 per page');await p.shot('1-border','#dz-border');await p.shot('1-packs','#dz-packs');
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),N+'nothing runs off the side');
-  await pick('bdW','4.5');await pick('bdC','2E7D4F');await pick('phSec','r2');await pick('phPack','4');await pick('phTrim','true');
+  await pick('bdW','4.5');await pick('bdC','2E7D4F');await pick('phSec','s2');await pick('phSec','r2');await pick('phPack','4');await pick('phTrim','true');
   await p.locator('[data-a="dzsave"]').first().click();await p.waitForTimeout(700);
   ok(await T(`(async()=>{const d=(await DB.get('templates',__t)).design;return [d.bdW,d.bdC,d.phSec,d.phPack,d.phTrim].join()})()`)==='4.5,2E7D4F,r2,4,true',N+'Save design keeps the border and the packs');
   ok(await T(`(async()=>{const r=await pdfHTML(await DB.get('inspections','demo-insp-2'));return PBDR.page(r.hf.bd)})()`).then(x=>x.includes('4.5pt solid #2E7D4F')),N+'the report uses the template\'s border');
-  let q=await rep();ok(q[1].ins[0].w===q[1].ins[1].w&&q[1].ins[0].w>=336&&q[1].ins[0].w<=338,N+'2 side by side');
+  let q=await rep();ok(same(q[1].ins)&&Math.abs(q[1].ins[0].w-307)<=1&&Math.abs(q[1].ins[0].h-230)<=1,N+'2 side by side',JSON.stringify(q[1].ins));
   ok(q[5].rest.map(p=>p.im.length).join()==='4,2'&&q[5].rest.every(p=>same(p.im)),N+'4 per page, trimmed: upright and wide photos come out alike',JSON.stringify(q[5].rest));
-  await setD({phSec:'g4'});q=await rep();ok(q[4].ins.length===4&&q[4].rest[0].im.length===2&&q.every(s=>s.h<=902),N+'4 photos on the section page');
+  await setD({phSec:'g4',hpIn:'1.5'});q=await rep();ok(q[0].head===144,N+'a header photo keeps the height set in the template',q[0].head);ok(q[4].ins.length===4&&q[4].rest[0].im.length===2&&q.every(s=>s.h<=902),N+'4 photos on the section page',JSON.stringify(q[4]));
   await setD({bdW:'0'});ok(!(await T(`(async()=>PBDR.page((await pdfHTML(await DB.get('inspections','demo-insp-2'))).hf.bd))()`)).includes('border'),N+'None prints no border');
-  await setD({bdW:'1',bdC:'1F5FA8',phSec:'s2',phPack:'6',phTrim:false});
+  await setD({bdW:'1',bdC:'1F5FA8',phSec:'r2',phPack:'6',phTrim:false,hpIn:''});
   /* Proofread & edit */
   await T(`(async()=>{const i=await DB.get('inspections','demo-insp-2');S.insp=i;S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.view='proof';await render()})()`);await p.waitForFunction(()=>!document.getElementById('pfwait')&&document.querySelector('.pfframe'));
   const pf=await p.evaluate(()=>{const z=+document.querySelector('.pfzoom').style.zoom||1,y0=document.getElementById('pfsheet').getBoundingClientRect().top;return {n:document.querySelectorAll('.pffoot').length,f:[...document.querySelectorAll('.pfframe')].map(e=>{const r=e.getBoundingClientRect();return Math.round(r.height/z)})}});
@@ -68,7 +72,7 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
     const pages=+(/Pages:\s+(\d+)/.exec(execFileSync('pdfinfo',[OUT+'/report.pdf']).toString())||[])[1];ok(pages===pf.n,`${N}the PDF has the same pages as Proofread & edit (${pages}, ${pf.n})`);
     const w=await T(`(async()=>{const i=await DB.get('inspections','demo-insp-2');let bl;const was=saveBlob;saveBlob=async(n,b)=>{bl=b};try{await exportWord(i)}finally{saveBlob=was}const a=new Uint8Array(await bl.arrayBuffer());let s='';for(let k=0;k<a.length;k+=8192)s+=String.fromCharCode(...a.subarray(k,k+8192));return btoa(s)})()`);
     fs.writeFileSync(OUT+'/report.docx',Buffer.from(w,'base64'));const xml=execFileSync('unzip',['-p',OUT+'/report.docx','word/document.xml'],{maxBuffer:1e9}).toString();
-    ok((xml.match(/<w:pgBorders/g)||[]).length>=2&&xml.includes('w:color="1F5FA8"'),N+'Word has the page border');ok((xml.match(/<pic:pic /g)||[]).length===29,N+'Word has every photo once',(xml.match(/<pic:pic /g)||[]).length);
+    ok((xml.match(/<w:pgBorders/g)||[]).length>=2&&xml.includes('w:color="1F5FA8"'),N+'Word has the page border');ok((xml.match(/<pic:pic /g)||[]).length===32,N+'Word has every photo once',(xml.match(/<pic:pic /g)||[]).length);
     /* Turned off in Report design: as before */
     await T(`(async()=>{const i=await DB.get('inspections','demo-insp-2'),t=(await DB.all('templates')).find(x=>x.name===i.templateName);t.design={...designFrom(t),phPage:false};await DB.put('templates',t)})()`);r=await rep();ok(r.every(s=>!s.rest.length&&s.ins.length===s.all),N+'"Always the same size" keeps the old layout')}
   await p.context().close()}
