@@ -22,6 +22,8 @@ jobs:
           node-version: 22
       - run: npm i --no-save --no-package-lock playwright@1
       - run: npx playwright install --with-deps chromium
+      # header-footer-wide.mjs reads the PDF with pdfinfo, pdftotext, pdfimages and pdftoppm
+      - run: sudo apt-get install -y poppler-utils
       - run: node build-beta.mjs
       - run: node tests/smoke.mjs
       - run: node tests/undo-everywhere.mjs
