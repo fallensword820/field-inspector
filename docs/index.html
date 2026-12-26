@@ -471,6 +471,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pfsheet{width:816px;background:#fff;color:#1b2530;padding:0 67px;box-shadow:0 2px 12px rgba(0,0,0,.3)}.pfsheet .pdfdoc{background:#fff}
 .pfsheet [data-a]{cursor:pointer}.pfsheet .ctext[data-a]:hover,.pfsheet .rhead[data-a]:hover,.pfsheet div[data-a="pfit"]:hover,.pfsheet .rband[data-a]:hover{outline:2px dashed #1f5fa8;outline-offset:2px}.pfsheet img[data-a]:hover{outline:3px solid #1f5fa8}
 .pfgap{display:flex;flex-direction:column;margin:0 -67px}.pfhf{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 67px;color:#5f6b77;font-family:Calibri,Carlito,sans-serif;line-height:1.25}.pfhf span:nth-child(2){text-align:center}.pfhf span:nth-child(3){text-align:right}
+.pfhf.pfwide{display:flex;flex-direction:column;gap:4px;box-sizing:border-box}.pfwide.pfhead{justify-content:flex-end;align-items:stretch;padding-bottom:8px}.pfwide.pffoot{align-items:stretch;padding-top:8px}.hfw{flex:none}
+.pfspots{display:flex;gap:8px;justify-content:space-between}.pfhf .pfspots span{flex:1 1 auto;text-align:center}.pfhf .pfspots span:first-child{text-align:left}.pfhf .pfspots span:last-child{text-align:right}.pfspots span:empty{flex:0 0 0;margin-left:-8px}
 .pfhead{align-items:end;padding-bottom:14px}.pfhead.line{background:linear-gradient(#d5dbe2,#d5dbe2) 67px calc(100% - 11px)/calc(100% - 134px) 1px no-repeat}.pffoot{align-items:start;padding-top:5px}
 .pfbrk{background:#b9c0c9;display:flex;align-items:center;justify-content:center}.pfnp{font-size:12px;padding:2px 10px;border-radius:12px;background:#fff;border:1px solid #8a96a3;color:#b3261e;min-height:0}
 .pfblank{margin:4px 67px;border:1.5px dashed #e0b84a;background:repeating-linear-gradient(45deg,#fffaf0,#fffaf0 8px,#fff3d6 8px,#fff3d6 16px);display:flex;align-items:center;justify-content:center;color:#8a6a00;font:600 12px system-ui,sans-serif;text-align:center;padding:4px}
@@ -2447,7 +2449,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1114","t":1798299573980};
+const APP_BUILD={"v":"1.1120","t":1798302154226};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3724,7 +3726,7 @@ const HFKEYS=['address','client','date','company','phone','email','website','ins
 const hfOf=D=>{const h=D.hf||{};return {...HF0,...h,head:{...HF0.head,...(h.head||{})},foot:{...HF0.foot,...(h.foot||{})}}};
 const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i.client||'the client',date:fmtDate(i.date)||'',company:REP.company||'',phone:REP.phone||'',email:REP.email||'',website:REP.website||'',inspector:i.inspector||REP.inspectorName||'',license:licOf(i.inspector)});
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
-const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v)});return {...h,head:m(h.head),foot:m(h.foot)}};
+const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({...o,l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v),...(o.w?{w:hfFill(o.w,v)}:{})});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
 const DESIGN0={hpGap:'S',runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',phPage:true,phSec:'r2',phPack:'6',phTrim:false,bdW:'1',bdC:'1F5FA8',newPage:true,unrated:true,rcptPos:'none'};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
@@ -3800,7 +3802,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
     return {...o,intro:t,introR:plainRuns(t),refs:[],walkthrough:''}}
   return o}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
-  d._phsz=insp.phsz||{};return withSecOpts(d,t)}
+  d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
 /* Where a section's always-in-report comments print: top / bottom of the section, or above / below one item (refsPos 'before:Item' / 'after:Item', Jacob 2026-12-06). */
@@ -3883,7 +3885,8 @@ async function sectionHTML(s0,D){const {s,rest}=PHL.split(hpStrip(s0,D),D),more=
   return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot+sg+more}
 /* Sample photo for the layout preview */
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
-function vDesign(){const t=S.tpl,D=designFrom(t);
+async function vDesign(){const t=S.tpl,D=designFrom(t);
+  const HV={address:'123 Main St, Anytown',client:'Pat Client',date:today(),inspector:REP.inspectorName||''};S.hfW=await HFW.make(D,HV);
   const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" class="${String(D[k])===String(v)?'on':''}" data-a="dz" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const sample={name:'Roof covering',rating:'',mat:['Architectural shingle'],picked:[{text:'Lifted, creased or missing shingles noted. Recommend repair by a licensed roofer.',color:'red',hl:''},{text:'Recommend further evaluation by a qualified roofing contractor.',color:'red',hl:'yellow',b:true}],notes:'South slope, above the garage.',photos:[]};
   const sample2={name:'Gutters & downspouts',rating:'',mat:['Aluminum'],picked:[{text:'Functional at the time of inspection.',color:'green',hl:''}],notes:'',photos:[]};
@@ -3915,12 +3918,16 @@ function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted" style="margin-top:6px">Company logo (same logo for every template)</div>
    <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:48px;max-width:140px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label>${REP.logo?'<button class="btn small" data-a="logodel">Remove</button>':''}</div>
    <input type="file" id="logo_in" data-logo accept="image/*" hidden></div>
-  <div class="card"><b>Header &amp; footer</b><div class="muted">Prints at the top and bottom of every page in Word and PDF. Fill-ins: ${HFKEYS.map(k=>'{'+k+'}').join(' ')}. Company and phone come from Settings.</div>
+  <div class="card"><b>Header &amp; footer</b><div class="muted">Prints at the top and bottom of every page in Word and PDF. Full-width text or a picture (like a banner with your logo) goes across the whole page, above the header's three spots and below the footer's. Leave a box empty to skip it. Fill-ins: ${HFKEYS.map(k=>'{'+k+'}').join(' ')}. Company and phone come from Settings.</div>
    ${(()=>{const H=hfOf(D),ta=(p,k,l)=>`<label class="grow" style="min-width:0"><span class="muted">${l}</span><textarea class="fld" rows="2" data-hf="${p}:${k}" style="font-size:13px;width:100%">${esc(H[p][k])}</textarea></label>`;
      const row=(p,n)=>`<div style="margin-top:6px;font-weight:600">${n}</div><div class="row" style="gap:6px;align-items:flex-start">${ta(p,'l','Left')}${ta(p,'c','Center')}${ta(p,'r','Right')}</div>`;
      const V={address:'123 Main St, Anytown',client:'Pat Client',date:fmtDate(today()),company:REP.company||'Your Company',phone:REP.phone||'(555) 555-0100',email:REP.email||'',website:REP.website||'',inspector:REP.inspectorName||'',license:REP.license||''};
-     const pv=(o,top)=>`<div style="display:flex;gap:8px;font-size:${(+H.sz||8)+1}px;color:#5f6b77;${top&&H.line?'border-bottom:1px solid #d5dbe2;padding-bottom:3px':''}">${['l','c','r'].map(k=>`<div style="flex:1;white-space:pre-wrap;text-align:${{l:'left',c:'center',r:'right'}[k]}">${esc(hfFill(o[k],V).replace(/\{page\}/g,'2').replace(/\{pages\}/g,'14'))}</div>`).join('')}</div>`;
-     return row('head','Header')+row('foot','Footer')+`<div class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px;align-items:center"><label class="row" style="gap:6px;align-items:center"><input type="checkbox" data-hfo="line" ${H.line?'checked':''}> Line under header</label><label class="row" style="gap:6px;align-items:center"><input type="checkbox" data-hfo="cover" ${H.cover?'checked':''}> Also on cover page</label><select data-hfo="sz" aria-label="Header and footer text size" style="width:auto;padding:5px 6px;font-size:13px">${[['7','Text 7 pt'],['8','Text 8 pt'],['9','Text 9 pt'],['10','Text 10 pt']].map(([v,l])=>`<option value="${v}" ${String(H.sz)===v?'selected':''}>${l}</option>`).join('')}</select><button class="btn small" data-a="hfreset">Reset to default</button></div>
+     const sp=(o,top)=>`<div style="display:flex;gap:8px;font-size:${(+H.sz||8)+1}px;color:#5f6b77;${top?'border-bottom:1px solid #d5dbe2;padding-bottom:3px':''}">${['l','c','r'].map(k=>`<div style="flex:1;white-space:pre-wrap;text-align:${{l:'left',c:'center',r:'right'}[k]}">${esc(hfFill(o[k],V).replace(/\{page\}/g,'2').replace(/\{pages\}/g,'14'))}</div>`).join('')}</div>`;
+     /* The same order as on the page: header = picture, text, spots; footer = spots, text, picture. The line goes under the lowest header part. */
+     const pv=(o,top)=>{const g=S.hfW&&S.hfW[top?'head':'foot'],ln=top&&H.line,L='border-bottom:1px solid #d5dbe2;padding-bottom:3px;',has=['l','c','r'].some(k=>(o[k]||'').trim()),a=[];if(!g)return sp(o,ln);if(has)a.push(sp(o,ln));
+       if(g.th)a.push(`<div style="white-space:pre-wrap;overflow-wrap:anywhere;color:#5f6b77;font-size:${g.pt+1}px;text-align:${HFW.AL[g.a]};${ln&&!a.length?L:''}">${esc(g.t.replace(/\{page\}/g,'2').replace(/\{pages\}/g,'14'))}</div>`);
+       if(g.pic)a.push(`<div style="${ln&&!a.length?L:''}"><img src="${g.pic.jpg}" alt="Full-width picture" style="display:block;width:100%;height:auto"></div>`);return `<div style="display:flex;flex-direction:column;gap:4px">${(top?a.reverse():a).join('')}</div>`};
+     return row('head','Header')+HFW.fields('head',H)+row('foot','Footer')+HFW.fields('foot',H)+`<div class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px;align-items:center"><label class="row" style="gap:6px;align-items:center"><input type="checkbox" data-hfo="line" ${H.line?'checked':''}> Line under header</label><label class="row" style="gap:6px;align-items:center"><input type="checkbox" data-hfo="cover" ${H.cover?'checked':''}> Also on cover page</label><select data-hfo="sz" aria-label="Header and footer text size" style="width:auto;padding:5px 6px;font-size:13px">${[['7','Text 7 pt'],['8','Text 8 pt'],['9','Text 9 pt'],['10','Text 10 pt']].map(([v,l])=>`<option value="${v}" ${String(H.sz)===v?'selected':''}>${l}</option>`).join('')}</select><button class="btn small" data-a="hfreset">Reset to default</button></div>
      <div class="muted" style="margin-top:8px">Preview (page 2)</div><div style="background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 10px">${pv(H.head,true)}<div style="height:34px"></div>${pv(H.foot,false)}</div>`})()}</div>
   <div class="card"><b>Text size</b><div class="muted">Size of all text in the report: headings, comments, notes and the cover grow or shrink together</div>
    ${seg('text',Object.entries(TEXT).map(([k,v])=>[k,`${v.l}<small>${v.sub}</small>`]))}
@@ -9449,37 +9456,40 @@ async function vProof(){const i=S.insp;let r;PROOF=true;try{r=await pdfHTML(i)}f
    <div class="pfwrap"><div class="pfzoom"><div class="pfsheet" id="pfsheet">${r.html}</div></div><div class="pfwait muted" id="pfwait">Laying out pages…</div></div>
    <input type="file" id="pf_cam" data-photo="" accept="image/*" capture="environment" hidden><input type="file" id="pf_gal" data-photo="" accept="image/*" multiple hidden></main>`}
 /* Page layout on screen: letter paper, margins .75in top, .7in sides, .85in bottom (same as the PDF). Blocks that don't fit move to the next page. */
-const PFPX={W:816,MT:72,MS:67,MB:82,GAP:22};PFPX.PH=1056-PFPX.MT-PFPX.MB;
+const PFPX={W:816,MT:72,MS:67,MB:82,GAP:22};
 let pfSeq=0;
 async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsheet');if(!sheet)return;const doc=sheet.querySelector('.pdfdoc');if(!doc)return;
   const zoom=sheet.parentElement;zoom.style.zoom=1;
   await Promise.all([...sheet.querySelectorAll('img')].map(x=>x.decode().catch(()=>{})));if(n!==pfSeq||!sheet.isConnected)return;
-  const hf=S.pfHF||{head:{l:'',c:'',r:''},foot:{l:'',c:'',r:''}},split=doc.classList.contains('pfsplit'),{MT,MB,GAP,PH}=PFPX;
+  const hf=S.pfHF||{head:{l:'',c:'',r:''},foot:{l:'',c:'',r:''}},split=doc.classList.contains('pfsplit'),GAP=PFPX.GAP,W=hf.wide||{},MT=PFPX.MT+(W.xt||0),MB=PFPX.MB+(W.xb||0),PH=1056-MT-MB,
+    /* Page 1 is the cover: without a header it keeps the normal margins */plain=!hf.cover,MT1=plain?PFPX.MT:MT,MB1=plain?PFPX.MB:MB,PH1=1056-MT1-MB1;
   /* Every photo can be tapped (header and cover photos too) */
   for(const im of sheet.querySelectorAll('img')){const pid=pidOfURL(im.getAttribute('src'));const own=pid&&(pfWhere(pid).it||pfWhere(pid).head||pfWhere(pid).cover);
     if(own){im.dataset.a='pfph';im.dataset.k=pid}else if(im.dataset.a){delete im.dataset.a;im.title='This picture comes from the template. Change it in Edit templates.'}}
   for(const sec of sheet.querySelectorAll('section[data-sid]')){const bd=sec.querySelector(':scope > .rband');if(bd){bd.dataset.a='pfsec';bd.dataset.k=sec.dataset.sid}}
   const hfRow=(o,k)=>['l','c','r'].map(x=>`<span>${esc(o[x]||'').replace(/\n/g,'<br>')}</span>`).join('');
-  const head=`<div class="pfhf pfhead${hf.line&&['l','c','r'].some(k=>(hf.head[k]||'').trim())?' line':''}" style="height:${MT}px;font-size:${hf.sz||8}pt">${hfRow(hf.head)}</div>`;
-  const foot=`<div class="pfhf pffoot" style="height:${MB}px;font-size:${hf.sz||8}pt${['l','r'].some(k=>(hf.foot[k]||'').trim())?'':';grid-template-columns:0 1fr 0'}">${hfRow(hf.foot)}</div>`;
+  const wide=(p,H)=>`<div class="pfhf pfwide pf${p}" style="height:${H}px">${HFW.html(p,W[p],`<div class="pfspots" style="font-size:${hf.sz||8}pt">${hfRow(hf[p])}</div>`)}</div>`;
+  const head=W.head?wide('head',MT):`<div class="pfhf pfhead${hf.line&&['l','c','r'].some(k=>(hf.head[k]||'').trim())?' line':''}" style="height:${MT}px;font-size:${hf.sz||8}pt">${hfRow(hf.head)}</div>`;
+  const foot=W.foot?wide('foot',MB):`<div class="pfhf pffoot" style="height:${MB}px;font-size:${hf.sz||8}pt${['l','r'].some(k=>(hf.foot[k]||'').trim())?'':';grid-template-columns:0 1fr 0'}">${hfRow(hf.foot)}</div>`;
   const blank=(px,why)=>px>140?`<div class="pfblank" style="flex:1"><span>Blank space${why}</span></div>`:'<div style="flex:1"></div>';
-  const first=document.createElement('div');first.className='pfgap';first.innerHTML=hf.cover?head:`<div class="pfhf" style="height:${MT}px"></div>`;doc.prepend(first);
+  const first=document.createElement('div');first.className='pfgap';first.innerHTML=hf.cover?head:`<div class="pfhf" style="height:${MT1}px"></div>`;doc.prepend(first);
+  /* Page k's footer */const footOf=k=>k===1&&plain?`<div class="pfhf pffoot" style="height:${MB1}px"></div>`:foot.replace('pffoot"','pffoot" data-pg="'+k+'"');
   /* The blocks that are kept whole on a page */
   const A=[];const walk=(el,forced)=>{let f=forced;for(const c of el.children){if(c.classList.contains('pfgap'))continue;
     const isSec=c.tagName==='SECTION',fb=isSec&&(c.classList.contains('pbreak')||c.classList.contains('pcover'));
     if(isSec||(c.classList.contains('ritem')&&(split||c.offsetHeight>PH))){walk(c,f||(c.classList.contains('pbreak')?c:null));f=null;continue}
     A.push({el:c,forced:f||(c.classList.contains('phpage')?c:null)});f=null}};walk(doc,null);
   const top0=()=>sheet.getBoundingClientRect().top,pos=el=>{const r=el.getBoundingClientRect(),t=top0();return [r.top-t,r.bottom-t]};
-  let pageTop=MT,page=1,last=MT;const gaps=[];
+  let pageTop=MT1,page=1,last=MT1;const room=()=>page===1?PH1:PH;const gaps=[];
   for(const a of A){if(!a.el.offsetHeight&&!a.el.offsetWidth)continue;let [t,b]=pos(a.el);
-    const brk=a.forced&&t>pageTop+4,over=b>pageTop+PH&&t>pageTop+4;
-    if(brk||over){const rem=Math.max(0,pageTop+PH-t),g=document.createElement('div');g.className='pfgap';
+    const brk=a.forced&&t>pageTop+4,over=b>pageTop+room()&&t>pageTop+4;
+    if(brk||over){const rem=Math.max(0,pageTop+room()-t),g=document.createElement('div');g.className='pfgap';
       const sid=brk&&a.forced.dataset&&a.forced.dataset.sid;
-      g.innerHTML=blank(rem,brk?(a.el.classList.contains('phpage')?' (the photos start a new page)':' (this section starts a new page)'):' (the next part is kept whole on the next page)')+foot.replace('pffoot"','pffoot" data-pg="'+page+'"')+
+      g.innerHTML=blank(rem,brk?(a.el.classList.contains('phpage')?' (the photos start a new page)':' (this section starts a new page)'):' (the next part is kept whole on the next page)')+footOf(page)+
         `<div class="pfbrk" style="height:${GAP}px">${sid?`<button type="button" class="pfnp" data-a="pfnp" data-k="${sid}">&#10005; Remove this page break</button>`:''}</div>`+head;
-      g.style.height=(rem+MB+GAP+MT)+'px';a.el.before(g);gaps.push(g);page++;[t,b]=pos(a.el);pageTop=t}
+      g.style.height=(rem+(page===1?MB1:MB)+GAP+MT)+'px';a.el.before(g);gaps.push(g);page++;[t,b]=pos(a.el);pageTop=t}
     last=Math.max(last,b)}
-  const end=document.createElement('div');end.className='pfgap';const rem=Math.max(0,pageTop+PH-last);end.style.height=(rem+MB)+'px';end.innerHTML='<div style="flex:1"></div>'+foot.replace('pffoot"','pffoot" data-pg="'+page+'"');doc.append(end);
+  const end=document.createElement('div');end.className='pfgap';const rem=Math.max(0,pageTop+room()-last);end.style.height=(rem+(page===1?MB1:MB))+'px';end.innerHTML='<div style="flex:1"></div>'+footOf(page);doc.append(end);
   /* Page numbers */
   const pages=page;for(const f of sheet.querySelectorAll('.pfhf'))f.innerHTML=f.innerHTML.replace(/\{pages\}/g,pages);
   let hp=1;for(const g of [first,...gaps]){const h=g.querySelector('.pfhead');if(h)h.innerHTML=h.innerHTML.replace(/\{page\}/g,hp);hp++}
@@ -9491,7 +9501,7 @@ function pfFit(){const z=document.querySelector('.pfzoom'),w=document.querySelec
   const k=localGet('pffit')==='0'?1:Math.min(1,(w.clientWidth-16)/PFPX.W);z.style.zoom=k;pfFrames()}
 /* Page border: placed again whenever the zoom changes, since a zoomed page rounds its lines a little differently */
 function pfFrames(){const sheet=document.getElementById('pfsheet');if(!sheet)return;sheet.querySelectorAll('.pfframe').forEach(x=>x.remove());const G=[...sheet.querySelectorAll('.pfgap')];if(G.length<2)return;
-  const r=sheet.getBoundingClientRect(),q=sheet.offsetWidth/r.width,Y=e=>(e.getBoundingClientRect().bottom-r.top)*q,T=G.slice(0,-1).map(g=>Y(g)-PFPX.MT),end=Y(G[G.length-1]);
+  const r=sheet.getBoundingClientRect(),q=sheet.offsetWidth/r.width,Y=e=>(e.getBoundingClientRect().bottom-r.top)*q,x=S.pfHF||{},xt=(x.wide||{}).xt||0,T=G.slice(0,-1).map((g,k)=>Y(g)-PFPX.MT-(k||x.cover?xt:0)),end=Y(G[G.length-1]);
   PBDR.proof(S.pfHF&&S.pfHF.bd,sheet,T.map((t,k)=>[t,(k+1<T.length?T[k+1]-PFPX.GAP:end)-t]))}
 addEventListener('resize',()=>{if(S.view==='proof')pfFit()});
 async function pfRedraw(){await saveInsp();S.pfY=scrollY;await render()}
@@ -10152,7 +10162,7 @@ async function exportWord(insp){
   {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:body.length>0}));
     for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
       for(const f of d.files||[]){const im=docImgs(f);if(!im.length){body.push(P('Attached separately: '+(f.name||'file'),{run:{italics:true,color:MUTED}}));continue}
-        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,750)]}))}}}}}
+        for(const pid of im){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[await fit(ph.blob,620,750-HFW.px(D))]}))}}}}}
   };
   const agreeBlock=async()=>{
   {const g=insp.agreement;if(g&&g.signedAt&&g.attach){body.push(band('Pre-Inspection Agreement',{pageBreakBefore:body.length>0}));for(const l of g.text.split('\n'))if(l.trim())body.push(P(l));
@@ -10161,7 +10171,7 @@ async function exportWord(insp){
   };
   /* ---- Radon results page (Jacob 2026-12-21): chart, EPA average, EPA risk scale, test conditions, then the radon information pages ---- */
   const radonBlock=async()=>{if(!RN.is(insp))return;const R=insp.radon||{},C=RN.cfg();body.push(band(D.rnTitle||'Radon Test Results',{pageBreakBefore:body.length>0}));
-    if(R.chart){const ph=await DB.get('photos',R.chart);if(ph)body.push(P('Radon Inspection Chart',{alignment:AlignmentType.CENTER,spacing:{after:40},run:{bold:true}}),new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:80},children:[await fit(ph.blob,620,350)]}))}
+    if(R.chart){const ph=await DB.get('photos',R.chart);if(ph)body.push(P('Radon Inspection Chart',{alignment:AlignmentType.CENTER,spacing:{after:40},run:{bold:true}}),new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:80},children:[await fit(ph.blob,620,350-HFW.px(D))]}))}
     if(R.epa)body.push(new Paragraph({spacing:{before:60,after:60},children:[new TextRun({text:'EPA Average: ',size:Z(40)}),new TextRun({text:R.epa+' pCi/L',bold:true,size:Z(40),color:'1A56DB'}),...(R.result?[new TextRun({text:`  (test result: ${R.result})`,size:Z(22),color:MUTED})]:[])]}));
     body.push(new Paragraph({spacing:{before:120,after:60},children:[new TextRun({text:'EPA Radon Risk Information',bold:true,size:Z(26),color:NAVY})]}),P(RN.INTRO,{spacing:{after:60},run:{size:Z(20)}}));
     const lv=R.epa!==undefined&&R.epa!==''?Math.max(1,Math.ceil(+R.epa||0)):0,TB={style:BorderStyle.SINGLE,size:4,color:'333333'},BB={style:BorderStyle.SINGLE,size:18,color:'000000'};
@@ -10173,7 +10183,7 @@ async function exportWord(insp){
     let half=[];const flush=()=>{if(!half.length)return;const c=[];for(const [k,v] of half)c.push(L(k,22),V(v,28));if(half.length<2)c.push(L('',22),V('',28));rows.push(new TableRow({cantSplit:true,children:c}));half=[]};
     for(const r of det){if(r[2]){flush();rows.push(new TableRow({cantSplit:true,children:[L(r[0],22),V(r[1],78,3)]}))}else{half.push(r);if(half.length===2)flush()}}flush();
     if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},rows}));
-    for(const pid of C.pages){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({pageBreakBefore:true,alignment:AlignmentType.CENTER,children:[await fit(ph.blob,672,850)]}))}};
+    for(const pid of C.pages){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({pageBreakBefore:true,alignment:AlignmentType.CENTER,children:[await fit(ph.blob,672,850-HFW.px(D))]}))}};
   /* ---- Report order (Report design > Order of the report): blocks before the first section, or after a section ---- */
   const runB=async k=>{if(k==='radon')await radonBlock();else if(k==='overview')await ovBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
   const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
@@ -10236,7 +10246,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,820/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
+    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,(820-HFW.px(D))/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
@@ -10251,12 +10261,13 @@ async function exportWord(insp){
     const bord=top&&HF.line?{...NOB,bottom:HAIR}:NOB;
     return [new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:bord,rows:[new TableRow({children:ks.map((k,j)=>new TableCell({width:{size:Math.round(100*w[j]/tw),type:WidthType.PERCENTAGE},margins:{bottom:top?60:0,top:top?0:60},
       children:o[k].split('\n').map(l=>new Paragraph({alignment:AL3[k],children:[new TextRun({children:hfRuns(l),size:hsz,color:MUTED})]}))}))})]}),new Paragraph({spacing:{after:0},children:[new TextRun({text:'',size:2})]})]};
-  const header=new Header({children:hfBlock(HF.head,true)});
-  const footer=new Footer({children:hfBlock(HF.foot,false)});
-  const page={size:LETTER,...PBDR.word(window.docx,PBDR.of(D)),margin:{top:1080,bottom:1080,left:1080,right:1080}};
+  const HW=D._hw||{},hfPart=async(o,k)=>HW[k]?await HFW.word(window.docx,k,HW[k],D,hfRuns,()=>hfBlock(o,k==='head')):hfBlock(o,k==='head');
+  const header=new Header({children:await hfPart(HF.head,'head')});
+  const footer=new Footer({children:await hfPart(HF.foot,'foot')});
+  const page={size:LETTER,...PBDR.word(window.docx,PBDR.of(D)),margin:{top:1080,bottom:1080,left:1080,right:1080}},pageW=D._hw?{...page,margin:{...page.margin,...HFW.margins(D._hw)}}:page;
   const doc=new Document({creator:inspectorName||'Field Inspector',title:'Home Inspection Report',
     styles:{default:{document:{run:{font:'Calibri',size:Z(22),color:INK}}}},
-    sections:[...(D.coverOn?[{properties:{page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});
+    sections:[...(D.coverOn?[{properties:{page:HF.cover?pageW:page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page:pageW},headers:{default:header},footers:{default:footer},children:body}]});
   WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
   const blob=await Packer.toBlob(doc);WP.set(100,'Done');WP.close();
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
@@ -10349,7 +10360,7 @@ async function coverHTML(inf,coverPid,D,{sample}={}){let h='';const CP=[];
     if(x.k==='logo'){if(REP.logo)h+=`<div style="${st}"><img src="${await photoURL(REP.logo)}" alt="Company logo" style="height:${CVLOGO[x.size]||1}in;max-width:100%;object-fit:contain;display:inline-block"></div>`}
     else if(x.k==='title'&&D.cvTitleImg){h+=`<div style="${st}"><img src="${await photoURL(D.cvTitleImg)}" alt="${esc(D.cvTitle||'Report title')}" style="height:${CVTIMG[x.size]||.8}in;max-width:100%;object-fit:contain;display:inline-block"></div>`}
     else if(x.k==='title'){if(D.cvTitle)h+=`<div style="${st};font-size:${(CVPT.title*(CVSZ[x.size]?.k||1)).toFixed(1)}pt;line-height:1.2;font-weight:700;font-family:Georgia,'Times New Roman',serif">${esc(D.cvTitle)}</div>`}
-    else if(x.k==='photo'){const src=coverPid?await photoURL(coverPid):sample?SAMPLE_PH:'';if(src)h+=`<div style="${st}"><img src="${src}" alt="" style="width:${CVPHOTO[x.size]||6}in;max-width:100%;max-height:7in;object-fit:contain;display:inline-block"></div>`}
+    else if(x.k==='photo'){const src=coverPid?await photoURL(coverPid):sample?SAMPLE_PH:'';if(src)h+=`<div style="${st}"><img src="${src}" alt="" style="width:${CVPHOTO[x.size]||6}in;max-width:100%;max-height:${D.hf&&D.hf.cover?'calc(7in - var(--hfx,0px))':'7in'};object-fit:contain;display:inline-block"></div>`}
     else{const v=x.k==='address'?[inf.address,inf.city].filter(Boolean).join('<br>'):x.k==='client'?(inf.client||''):fmtDate(inf.date);const pt=CVPT[x.k]*(CVSZ[x.size]?.k||1);
       const lab=x.k==='client'?'Prepared for ':x.k==='date'?'Inspection date ':'';
       if(v)h+=`<div style="${st};font-size:${pt.toFixed(1)}pt;line-height:1.25">${lab?`<span style="color:#5f6b77">${lab}</span>`:''}<b>${x.k==='address'?v.split('<br>').map(esc).join('<br>'):esc(v)}</b></div>`}}
@@ -10388,8 +10399,8 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
-  const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
-  return {html:FT.html,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D)}}}
+  const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
+  return {html:FT.html,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
@@ -10397,9 +10408,9 @@ async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed ap
   if(RPT.on()&&RPT.ready()){const f=()=>{removeEventListener('afterprint',f);setTimeout(()=>RPT.offer(insp),400)};addEventListener('afterprint',f)}}
 const cssContent=t=>{const p=String(t).replace(/["\\]/g,'').split(/(\{pages?\}|\n)/).filter(Boolean).map(x=>x==='{page}'?'counter(page)':x==='{pages}'?'counter(pages)':x==='\n'?'"\\A "':'"'+x+'"');return p.length?p.join(' '):'""'};
 const hfCSS=h=>{const box=(pos,t,line,pre,k)=>`@${pos}{${PBDR.box(h.bd,pre,k)}content:${cssContent(t)};font:${h.sz||8}pt Calibri,Carlito,sans-serif;color:#5f6b77;white-space:pre-wrap;${line?'border-bottom:.75pt solid #d5dbe2;vertical-align:bottom;padding-bottom:3pt;':'vertical-align:top;padding-top:3pt;'}}`;
-  const any=o=>['l','c','r'].some(k=>o[k].trim()),hl=h.line&&any(h.head);
+  const W=h.wide||{},any=o=>['l','c','r'].some(k=>o[k].trim()),hl=h.line&&any(h.head);
   const side=(o,pre,line)=>['l','c','r'].filter(k=>o[k].trim()||line).map(k=>box(pre+'-'+{l:'left',c:'center',r:'right'}[k],o[k],line,pre,k)).join('');
-  return side(h.head,'top',hl)+side(h.foot,'bottom',false)};
+  return (W.head?HFW.css('head',W.head,h):side(h.head,'top',hl))+(W.foot?HFW.css('foot',W.foot,h):side(h.foot,'bottom',false))};
 const colorHint=()=>new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<div class="dialog"><b>Keep the PDF in full color</b>
    <div>The print screen opens next. Before you save:</div>
@@ -10411,7 +10422,7 @@ async function printDoc({html,addr,company,title,firstHeader,hf}){if(EMBEDDED){t
   if(!localGet('colorhint'))await colorHint();
   document.getElementById('pdfroot')?.remove();document.getElementById('pdfpage')?.remove();
   const root=document.createElement('div');root.id='pdfroot';root.innerHTML=html;document.body.appendChild(root);
-  const st=document.createElement('style');st.id='pdfpage';st.textContent=hf?`@page{size:letter;${PBDR.page(hf.bd)}${hfCSS(hf)}}${hf.cover?'':'@page:first{@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}'}`:`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}${firstHeader?'':'@page:first{@top-right{content:none}@bottom-center{content:none}}'}`;
+  const st=document.createElement('style');st.id='pdfpage';st.textContent=hf?`@page{size:letter;${PBDR.page(hf.bd,hf.wide)}${hfCSS(hf)}}${hf.cover?'':`@page:first{${hf.wide?PBDR.page(hf.bd)+['top','bottom'].flatMap(v=>['left','right'].map(k=>`@${v}-${k}-corner{content:none;border:0}`)).join(''):''}@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}`}`:`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}${firstHeader?'':'@page:first{@top-right{content:none}@bottom-center{content:none}}'}`;
   document.head.appendChild(st);
   await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
   const oldTitle=document.title;document.title=title;
@@ -10436,7 +10447,7 @@ const docImgs=f=>f.pages&&f.pages.length?f.pages:(/^image\//.test(f.type||'')?[f
 async function docsHTML(insp){const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));let h='';
   for(const d of L){h+=`<h3 class="ph2">${esc(d.title||'Document')}</h3>${(d.note||'').trim()?`<div style="white-space:pre-wrap;margin-bottom:8px">${esc(d.note)}</div>`:''}`;
     for(const f of d.files||[]){const im=docImgs(f);if(!im.length){h+=`<div class="pmuted">Attached separately: ${esc(f.name||'file')}</div>`;continue}
-      for(const pid of im)h+=`<div style="break-inside:avoid;page-break-inside:avoid;margin:0 0 10px"><img src="${await photoURL(pid)}" alt="${esc(f.name||'')}" style="display:block;max-width:100%;max-height:8.4in;margin:0 auto;border:1px solid #d5dbe2"></div>`}}
+      for(const pid of im)h+=`<div style="break-inside:avoid;page-break-inside:avoid;margin:0 0 10px"><img src="${await photoURL(pid)}" alt="${esc(f.name||'')}" style="display:block;max-width:100%;max-height:calc(8.4in - var(--hfx,0px));margin:0 auto;border:1px solid #d5dbe2"></div>`}}
   return h}
 async function vDocs(){const i=S.insp,L=i.docs||[];
   return topbar('Additional information',i.info.address||'')+`<main>
@@ -10949,12 +10960,12 @@ async function rnPageHTML(insp,D){const R=insp.radon||{},A='#'+D.accent,C=RN.cfg
   const det=RN.rows(insp);let rows='',half=[];const flush=()=>{if(!half.length)return;rows+=`<tr>${half.map(([k,v])=>`<th>${esc(k)}</th><td>${esc(v)}</td>`).join('')}${half.length<2?'<th></th><td></td>':''}</tr>`;half=[]};
   for(const r of det){if(r[2]){flush();rows+=`<tr><th>${esc(r[0])}</th><td colspan="3">${esc(r[1])}</td></tr>`}else{half.push(r);if(half.length===2)flush()}}flush();
   let h=`<section class="pbreak rnp">${bandHTML(D.rnTitle||'Radon Test Results',D)}
-   ${R.chart?`<div style="text-align:center;font-weight:700;margin:2px 0 4px">Radon Inspection Chart</div><img src="${await photoURL(R.chart)}" alt="Radon chart" style="display:block;width:100%;max-height:3.9in;object-fit:contain;margin:0 auto">`:''}
+   ${R.chart?`<div style="text-align:center;font-weight:700;margin:2px 0 4px">Radon Inspection Chart</div><img src="${await photoURL(R.chart)}" alt="Radon chart" style="display:block;width:100%;max-height:calc(3.9in - var(--hfx,0px));object-fit:contain;margin:0 auto">`:''}
    ${R.epa!==undefined&&R.epa!==''?`<div style="font-size:20pt;margin:8px 0 2px">EPA Average: <b style="color:#1a56db">${esc(R.epa)} pCi/L</b>${R.result?` <span style="font-size:11pt;color:#5f6b77">(test result: ${esc(R.result)})</span>`:''}</div>`:''}
    <h3 class="ph2" style="color:${A};margin-top:6px">EPA Radon Risk Information</h3><div style="font-size:10pt">${esc(RN.INTRO)}</div>
    <table class="rnscale"><tr>${cells}</tr></table><div class="rnleg">${RN.LEG.map(x=>`<div>&#9650; ${esc(x)}</div>`).join('')}</div>
    <table class="pkv pkv4 rnkv">${rows}</table></section>`;
-  for(const pid of C.pages)h+=`<section class="pbreak"><img src="${await photoURL(pid)}" alt="Radon information" style="display:block;width:100%;max-height:9.3in;object-fit:contain;margin:0 auto"></section>`;
+  for(const pid of C.pages)h+=`<section class="pbreak"><img src="${await photoURL(pid)}" alt="Radon information" style="display:block;width:100%;max-height:calc(9.3in - var(--hfx,0px));object-fit:contain;margin:0 auto"></section>`;
   return h}
 /* ---------- The Radon screen ---------- */
 function rnChips(i,F){const C=RN.cfg(),L=C.opts[F.o]||[],ed=S.rnEdit,cur=String((i.radon||{})[F.k]||'');
@@ -11276,8 +11287,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const PBDR={IN:.35,W:[['0','None'],['1','Thin'],['2.25','Medium'],['4.5','Thick']],
   of(D){const w=parseFloat(D.bdW);return {w:isNaN(w)?1:Math.max(0,Math.min(6,w)),c:/^[0-9a-f]{6}$/i.test(D.bdC||'')?D.bdC:'1F5FA8'}},
   /* The text area keeps the size it has without a border: margin + padding = the old margins (.75 / .7 / .85in) */
-  page(b){if(!b||!b.w)return 'margin:.75in .7in .85in;';const p=x=>`calc(${(x-this.IN).toFixed(2)}in - ${b.w}pt)`;
-    return `margin:${this.IN}in;border:${b.w}pt solid #${b.c};padding:${p(.75)} ${p(.7)} ${p(.85)};`},
+  page(b,x){const T=.75+(x?x.xt/96:0),B=.85+(x?x.xb/96:0);if(!b||!b.w)return `margin:${T.toFixed(3)}in .7in ${B.toFixed(3)}in;`;const p=x=>`calc(${(x-this.IN).toFixed(3)}in - ${b.w}pt)`;
+    return `margin:${this.IN}in;border:${b.w}pt solid #${b.c};padding:${p(T)} ${p(.7)} ${p(B)};`},
   /* Header and footer boxes live in the page margin; these margins move them inside the frame */
   box(b,pre,k){if(!b||!b.w)return '';const side=k==='l'?`margin-left:${(.7-this.IN).toFixed(2)}in;`:k==='r'?`margin-right:${(.7-this.IN).toFixed(2)}in;`:'';
     return (pre==='top'?`height:.75in;margin-bottom:-${(.75-this.IN).toFixed(2)}in;`:`height:.85in;margin-top:-${(.85-this.IN).toFixed(2)}in;`)+side},
@@ -11317,7 +11328,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   /* Tallest useful height. All photos on the page get this same height, so the widest one decides (very wide panoramas don't count) */
   need(P,w,D){const A=P.filter(p=>!p.k);return !A.length?0:D.phTrim?w*.75:Math.min(...A.map(p=>w/Math.min(p.ar,1.8)))},
   /* One photo page, or null when the photos sized by hand leave too little room */
-  page(P,D){const cols=this.PACK[this.packFor(P.length,D)],w=this.boxW(cols),R=this.lines(P,cols),H=this.PH-this.HEAD-(R.length-1)*this.GAP-R.filter(r=>r.some(p=>p.cap)).length*this.CAP,
+  page(P,D){const cols=this.PACK[this.packFor(P.length,D)],w=this.boxW(cols),R=this.lines(P,cols),H=this.PH-HFW.px(D)-this.HEAD-(R.length-1)*this.GAP-R.filter(r=>r.some(p=>p.cap)).length*this.CAP,
       hand=R.filter(r=>r[0].k).reduce((a,r)=>a+Math.max(...r.map(p=>this.handW(p)/p.ar)),0),n=R.filter(r=>!r[0].k).length,h=n?Math.min((H-hand)/n,this.need(P,w,D)):0;
     if(P.length>1&&(hand>H||(n&&h<150)))return null;return {rows:R.map(r=>this.row(r,w,Math.max(h,60),D))}},
   pages(P,D){const out=[],m=this.max(D);for(let i=0;i<P.length;){const left=P.length-i;let k=left===m+1&&m>2?m-1:Math.min(m,left),b=null;/* 5 + 2 rather than 6 + 1: no photo alone on the last page */while(!(b=this.page(P.slice(i,i+k),D)))k--;out.push(b);i+=k}return out},
@@ -11337,7 +11348,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
     for(const p of P){const b=box(p),l=R[R.length-1];if(l&&(flow||(l.P.length<cols&&!p.k===!l.P[0].k))&&l.w.reduce((a,x)=>a+x+this.GAP,0)+b.w<=this.W+.5){l.P.push(p);l.B.push(b);l.w.push(b.w)}else R.push({P:[p],B:[b],w:[b.w]})}
     return R.map(r=>({P:r.P,w:r.w,pw:r.w,ph:r.B.map(b=>b.ph),t:r.B.map(b=>!!b.t),h:Math.max(...r.B.map(b=>b.ph))}))},
   /* How many pages the blocks take when each block is kept whole, like the printed page */
-  count(secs,split){let n=1,start=null;const PH=this.PH-20,walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
+  count(secs,split,D){let n=1,start=null;const PH=this.PH-HFW.px(D)-20,walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
       const r=c.getBoundingClientRect();if(start==null)start=r.top;if(c.classList.contains('phpage')){n++;start=r.top;continue}if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return n},
   /* Photos that stay with the text: tried on a hidden page at 2.4, 2.2 and 2 inches high, first in the pack's columns, then closer together.
      Photos that still need another page move to the section's photo page, last one first. Sections that run together never move photos. */
@@ -11350,8 +11361,8 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
         const pgs=[...sec.querySelectorAll(':scope > .phpage')];pgs.forEach(x=>x.remove());
         const secs=[sec];if(!own)for(let e=sec.previousElementSibling;e&&!e.classList.contains('pcover');e=e.previousElementSibling){secs.unshift(e);if(e.classList.contains('pbreak'))break}
         const total=PG.flat().length,cols=this.sec(D)[1],put=(n,h,flow)=>{let left=n;const out=PG.map(P=>{const Q=P.slice(0,Math.max(0,left));left-=P.length;return this.inRows(Q,cols,h,flow,D)});G.forEach((g,i)=>{g.innerHTML=this.rowsHTML(out[i]);g.style.display=out[i].length?'':'none'});return out};
-        put(0,0);const base=this.count(secs,split);let R=null,n=total;
-        for(;n>0&&!R;n--)for(const flow of [false,true]){for(const h of this.HTS){const o=put(n,h,flow);if(this.count(secs,split)<=base){R=o;break}}if(R)break}
+        put(0,0);const base=this.count(secs,split,D);let R=null,n=total;
+        for(;n>0&&!R;n--)for(const flow of [false,true]){for(const h of this.HTS){const o=put(n,h,flow);if(this.count(secs,split,D)<=base){R=o;break}}if(R)break}
         if(R)n++;else if(!own){n=total;R=put(n,this.HTS[2],false)}else{n=0;put(0,0)}
         if(R)PG.forEach((P,i)=>{if(R[i].length)map[R[i].flatMap(r=>r.P.map(p=>p.pid)).join()]=R[i]});
         G.forEach(g=>{if(!g.innerHTML)g.remove()});
@@ -11374,6 +11385,70 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
      <div class="muted">Photos on a photo page are all the same height. A page with fewer photos uses a smaller pack, so they print bigger. One photo more than fits in step 1 stays with the section too, so it isn't alone on a page.</div>
      <div style="font-weight:600">Upright and wide photos together</div>${seg('phTrim',[['false','Show the whole photo'],['true','Trim to the same shape']])}
      <div class="muted">${D.phTrim?'Every photo is trimmed to the same shape. An upright photo loses its top and bottom, so check that nothing important is cut off.':'Every photo is the same height and nothing is cut off, so an upright photo is narrower than a wide one.'} A size you pick in Proofread &amp; edit stays as you set it.</div>`:''}</div>`}};
+/* ---------- Full-width line and picture in the report header and footer (Jacob 2026-12-26) ----------
+   Set per template in Report design & layout, beside the left / center / right spots: design.hf.head and design.hf.foot each take
+   w = text, wa = its alignment (l, c, r), ws = its size in points ('' = same as the spots), wp = picture (photo id), wh = picture height in inches ('' = whole picture).
+   Header, top down: picture, text, spots, line. Footer: spots, text, picture. The margins grow only when the normal ones are too small;
+   xt / xb = the extra height at the top / bottom in px (96 per inch), so the text area is that much shorter.
+   make() works out the sizes once per report (kept on D._hw); the PDF, Word and Proofread & edit all draw from it. */
+const HFW={W:682,T:72,B:82,EDGE:40,/* paper edge to the outermost part: inside the page border */GAP:4,/* between two parts */BODY:8,/* to the report text */
+  HMAX:1.5,HTS:[['','Whole picture'],['0.3','0.3 in high'],['0.5','0.5 in high'],['0.75','0.75 in high'],['1','1 in high'],['1.25','1.25 in high']],
+  SIZES:[['','Same size as the rest'],['7','7 pt'],['8','8 pt'],['9','9 pt'],['10','10 pt'],['12','12 pt'],['14','14 pt'],['18','18 pt'],['24','24 pt']],
+  AL:{l:'left',c:'center',r:'right'},pics:new Map(),FONT:'Calibri,Carlito,sans-serif',
+  has:o=>!!(String(o.w||'').trim()||o.wp),
+  /* The picture at its printed size (3 dots per px): the full width, trimmed top and bottom to wh. A tall picture shown whole stops at 1.5 inches and is centered. */
+  pic(pid,wh){const k=pid+'|'+(wh||'');if(!this.pics.has(k)){const p=this.draw(pid,wh).catch(()=>null);this.pics.set(k,p);p.then(x=>{if(!x)this.pics.delete(k)});if(this.pics.size>8)this.pics.delete(this.pics.keys().next().value)}return this.pics.get(k)},
+  async draw(pid,wh){const r=await DB.get('photos',pid);if(!r)return null;const bm=await createImageBitmap(r.blob),W=this.W,full=W*bm.height/bm.width,set=(parseFloat(wh)||0)*96,h=Math.max(4,Math.round(Math.min(full,set||this.HMAX*96))),
+      c=document.createElement('canvas');c.width=W*3;c.height=h*3;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';
+    const w=set?W:Math.min(W,h*bm.width/bm.height),H=w*bm.height/bm.width;x.drawImage(bm,(W-w)/2*3,(h-H)/2*3,w*3,H*3);
+    const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.92)),jpg=c.toDataURL('image/jpeg',.92);
+    return {h,blob,jpg,narrow:w<W-2,svg:'data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${h}"><image href="${jpg}" width="${W}" height="${h}"/></svg>`)}},
+  textH(t,pt){if(!t.trim())return 0;const d=document.createElement('div');d.style.cssText=`position:absolute;left:0;top:0;visibility:hidden;width:${this.W}px;font:${pt}pt/1.25 ${this.FONT};white-space:pre-wrap;overflow-wrap:anywhere;zoom:${1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1)}`;
+    d.textContent=t.replace(/\{pages?\}/g,'99');document.body.append(d);const h=d.offsetHeight;d.remove();return Math.ceil(h)},
+  /* Lines of the tallest spot. When the three don't fit beside each other, they share the width by their length and wrap. */
+  lines(s,sz){const c=this._c||(this._c=document.createElement('canvas').getContext('2d'));c.font=`${sz*96/72}px ${this.FONT}`;const L=['l','c','r'].filter(k=>s[k].trim()).map(k=>s[k].split('\n').map(t=>c.measureText(t.replace(/\{pages?\}/g,'99')).width)),
+      w=L.map(x=>Math.max(...x)),sum=w.reduce((a,b)=>a+b,0);return Math.max(...L.map((x,k)=>x.reduce((a,b)=>a+Math.max(1,sum>this.W?Math.ceil(b*1.08/(this.W*w[k]/sum)):1),0)))},
+  /* null when neither the header nor the footer has a full-width part: then nothing changes */
+  async make(D,info){const H=hfResolved(D,info);if(!this.has(H.head)&&!this.has(H.foot))return null;const o={xt:0,xb:0},sz=+H.sz||8;
+    for(const p of ['head','foot']){const s=H[p],pt=+s.ws||sz,t=s.w||'',n=Math.max(0,...['l','c','r'].map(k=>s[k].trim()?s[k].split('\n').length:0));
+      const pic=s.wp?await this.pic(s.wp,s.wh):null,th=this.textH(t,pt),sp=n?Math.ceil(this.lines(s,sz)*sz*96/72*1.25):0,parts=[pic&&pic.h,th,sp].filter(Boolean);
+      if(!pic&&!th)continue;const line=p==='head'&&H.line?4:0,h=parts.reduce((a,b)=>a+b,0)+(parts.length-1)*this.GAP+line;
+      o[p]={pic,t,th,pt,a:this.AL[s.wa]?s.wa:'c',sp,h,line}}
+    if(o.head)o.xt=Math.max(0,this.EDGE+o.head.h+this.BODY-this.T);if(o.foot)o.xb=Math.max(0,this.EDGE+o.foot.h+this.BODY-this.B);return o.head||o.foot?o:null},
+  px:D=>D._hw?D._hw.xt+D._hw.xb:0,
+  /* PDF: the picture and the text sit in the page's corner boxes, stretched over the whole width.
+     off = how far the page margin ends before the report text (the border has room inside it) */
+  css(p,g,h){const b=h.bd,brd=b&&b.w?PBDR.IN*96:0,left=.7*96,head=p==='head',v=head?'top':'bottom',inner=head?'bottom':'top',
+      off=brd?(head?this.T+h.wide.xt:this.B+h.wide.xb)-brd:0,side=-(this.W+(brd?left-brd:0)),font=pt=>`font:${pt}pt/1.25 ${this.FONT};color:#5f6b77;white-space:pre-wrap;`;
+    let y=this.BODY,line=g.line,out='';const put=(H,draw)=>{out+=draw(`height:${H}px;margin-${inner}:${(y-off).toFixed(1)}px;${line?'border-bottom:1px solid #d5dbe2;padding-bottom:3px;':''}`);y+=H+line+this.GAP;line=0};
+    if(g.sp)put(g.sp,c=>['l','c','r'].filter(k=>h[p][k].trim()||line).map(k=>`@${v}-${this.AL[k]}{${c}${brd&&k!=='c'?`margin-${this.AL[k]}:${left-brd}px;`:''}content:${cssContent(h[p][k])};${font(h.sz||8)}vertical-align:${head?'bottom':'top'}}`).join(''));
+    if(g.th)put(g.th,c=>`@${v}-right-corner{${c}width:${this.W}px;margin-left:${side}px;content:${cssContent(g.t)};${font(g.pt)}overflow-wrap:anywhere;text-align:${this.AL[g.a]};vertical-align:top}`);
+    if(g.pic)put(g.pic.h,c=>`@${v}-left-corner{${c}width:${this.W}px;margin-right:${side}px;content:url("${g.pic.svg}");line-height:0;text-align:left;vertical-align:top}`);
+    return out},
+  /* Proofread & edit and the preview in Report design: the same parts as HTML. spots = the left / center / right row */
+  html(p,g,spots,url){const L=g.line?'border-bottom:1px solid #d5dbe2;padding-bottom:3px;':'',a=[];
+    if(g.sp)a.push([`height:${g.sp}px;`,spots]);if(g.th)a.push([`height:${g.th}px;font-size:${g.pt}pt;text-align:${this.AL[g.a]};white-space:pre-wrap;overflow-wrap:anywhere;`,esc(g.t)]);
+    if(g.pic)a.push([`height:${g.pic.h}px;`,`<img src="${url||g.pic.jpg}" alt="Full-width picture" style="display:block;width:100%;height:100%">`]);
+    const r=a.map(([st,x],k)=>`<div class="hfw" style="${st}${k?'':L}">${x}</div>`);return (p==='head'?r.reverse():r).join('')},
+  /* Word: paragraphs above (header) or below (footer) the table with the spots */
+  async word(X,p,g,D,runs,table){const {Paragraph,TextRun,ImageRun,AlignmentType,BorderStyle}=X,A={l:AlignmentType.LEFT,c:AlignmentType.CENTER,r:AlignmentType.RIGHT},K=672/this.W,B={bottom:{style:BorderStyle.SINGLE,size:4,color:'D5DBE2',space:3}},gap=this.GAP*15,a=[];
+    if(g.sp)a.push(table);
+    if(g.th)a.push(l=>{const T=g.t.split('\n'),n=T.length;return T.map((t,k)=>new Paragraph({alignment:A[g.a],spacing:{before:0,after:k===n-1&&!l?gap:0},...(l&&k===n-1?{border:B}:{}),children:[new TextRun({children:runs(t),size:Math.round(g.pt*2),color:'5F6B77'})]}))});
+    if(g.pic){const data=await g.pic.blob.arrayBuffer();a.push(l=>[new Paragraph({alignment:A.c,spacing:{before:0,after:l?0:gap},...(l?{border:B}:{}),children:[new ImageRun({type:'jpg',data,transformation:{width:672,height:Math.round(g.pic.h*K)}})]})])}
+    const r=a.map((f,k)=>f(!k&&!!g.line));return (p==='head'?r.reverse():r).flat()},
+  /* Word page margins in twips: the parts sit where they do in the PDF */
+  margins(w){const g=w.head,f=w.foot;return {top:1080+w.xt*15,bottom:1080+w.xb*15,...(g?{header:Math.round((this.T+w.xt-this.BODY-g.h)*15)}:{}),...(f?{footer:Math.round((this.B+w.xb-this.BODY-f.h)*15)}:{})}},
+  /* Settings under the three spots (Report design & layout) */
+  fields(p,H){const o=H[p],n=p==='head'?'Header':'Footer',sel=(k,opts,l)=>`<select data-hf="${p}:${k}" aria-label="${n} ${l}" style="width:auto;padding:5px 6px;font-size:13px">${opts.map(([v,t])=>`<option value="${v}" ${String(o[k]||(k==='wa'?'c':''))===v?'selected':''}>${t}</option>`).join('')}</select>`,g=S.hfW&&S.hfW[p]&&S.hfW[p].pic;
+    return `<label style="display:block;margin-top:4px"><span class="muted">Full width (its own line across the whole page)</span><textarea class="fld" rows="2" data-hf="${p}:w" style="font-size:13px;width:100%">${esc(o.w||'')}</textarea></label>
+     <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">${String(o.w||'').trim()?sel('wa',[['l','Left'],['c','Center'],['r','Right']],'full-width text position')+sel('ws',this.SIZES,'full-width text size'):''}
+     <label class="btn small" for="hfpic-${p}">${o.wp?'Change picture':'+ Full-width picture'}</label><input type="file" id="hfpic-${p}" data-hfpic="${p}" accept="image/*" hidden>
+     ${o.wp?sel('wh',this.HTS,'picture height')+`<button type="button" class="btn small" data-a="hfpicdel" data-k="${p}">Remove picture</button>`:''}</div>
+     ${g&&g.narrow?'<div class="muted">This picture is too tall to fill the page width. Pick a height to trim its top and bottom, or use a wide, short picture.</div>':''}`},
+  async setPic(p,f){let blob=f;try{const bm=await createImageBitmap(f),k=Math.min(1,2100/bm.width),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+      const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){toast('That file is not a picture the app can read');return false}
+    const id='ref-hf-'+uid();await DB.put('photos',{id,blob,ref:true});const D=designFrom(S.tpl),H=hfOf(D);H[p].wp=id;D.hf=H;S.tpl.design=D;return true}
+};
 /* ---------- Backups ----------
    Phone: a reminder on the home screen when there are changes not backed up for a day, with one-tap backup.
    PC (Chrome/Edge): pick a folder once and a dated backup is written there automatically each day (keeps the last 14). */
@@ -11993,6 +12068,7 @@ $app.addEventListener('click',async e=>{
   case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';if(MGID[b.dataset.st])mgOpen(MGID[b.dataset.st],null,1);else go('repset');break;
   case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';{const ti=designFrom(S.tpl).cvTitleImg;S.cvTitleURL=ti?await photoURL(ti):''}go('design');break;
   case 'cvtimgdel':{const D=designFrom(S.tpl);delete D.cvTitleImg;S.tpl.design=D;S.cvTitleURL='';await rerender();toast('Title uses the typed text');break}
+  case 'hfpicdel':{const D=designFrom(S.tpl),H=hfOf(D);delete H[b.dataset.k].wp;delete H[b.dataset.k].wh;D.hf=H;S.tpl.design=D;await rerender();toast('Picture removed');break}
   case 'hfreset':{const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
   case 'cvup':{const D=designFrom(S.tpl),a=cvOf(D),ix=+b.dataset.ix;[a[ix-1],a[ix]]=[a[ix],a[ix-1]];D.cv=a;S.tpl.design=D;await rerender();break}
   case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
@@ -12356,6 +12432,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
 });
 $app.addEventListener('change',async e=>{const t=e.target;
   if(S.view==='tpl'&&S.tpl){const d=t.dataset;if(d.tc)shTyped(t);else if(d.tmat||d.tmatn||d.tmrn||d.tmro||d.titem)shFlush()}
+  if(t.dataset.hfpic!==undefined&&t.files.length&&S.tpl){const ok=await HFW.setPic(t.dataset.hfpic,t.files[0]);t.value='';if(ok){await rerender();toast('Full-width picture added')}return}
   if(t.dataset.cvtimg!==undefined&&t.files.length&&S.tpl){const f=t.files[0];let blob=f;
     try{const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){}
