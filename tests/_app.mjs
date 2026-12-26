@@ -26,7 +26,7 @@ export async function start(){
     p.show=async v=>{await p.T(`(async()=>{S.stack=[{view:'home',sec:0}];S.view='${v}';await render()})()`);await p.waitForTimeout(150)};
     /* More > Data and safety */
     p.data=async()=>{await p.T(`(async()=>{S.stack=[{view:'home',sec:0}];S.view='menu';await render();mgOpen('data',null,1)})()`);await p.locator('[data-bkcard]').waitFor()};
-    p.shot=async(name,el)=>{if(!SHOTS)return;await p.waitForTimeout(400);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));if(el)await p.locator(el).first().evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-90));await p.waitForTimeout(150);await p.screenshot({path:`${SHOTS}/${name}-${size}.png`})};
+    p.shot=async(name,el)=>{if(!SHOTS)return;await p.waitForTimeout(400);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));if(el)await p.locator(el).first().evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-90));await p.waitForTimeout(150);await p.screenshot({caret:'initial',path:`${SHOTS}/${name}-${size}.png`})};
     await p.goto(base+'/beta/');await p.ready();p.size=size;return p};
   const done=async()=>{await b.close();srv.close();console.log(bad.length?`\n${bad.length} failed:\n`+bad.join('\n'):`\nall ${n} passed`);process.exit(bad.length?1:0)};
   return {open,ok,done,bad}}

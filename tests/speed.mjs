@@ -33,8 +33,7 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
   t(await T(`(async()=>{const i=await DB.get('inspections','demo-insp-2');await DB.put('inspections',{...i,id:'spd-i',conflictOf:i.id,conflictAt:Date.now()},true);S.insp=i;S.view='insp';await render();const y=!!document.querySelector('[data-a="cfopen"][data-id="spd-i"]');await DB.del('inspections','spd-i',true,false);await render();return y&&!document.querySelector('[data-a="cfopen"]')})()`),'two versions of an inspection are found, and gone after one is deleted');
   /* 6. Edit template: first sections at once, the rest filled in, same page as a full draw */
   const openTpl=async()=>{await p.show('templates');await p.locator('[data-a="edittpl"][data-id="tpl-master"]').evaluate(e=>e.click())};
-  /* styles are compared without spaces: taking a screenshot rewrites them */
-  const N=()=>T(`TLITE.left().length`),strip=`(()=>[...document.querySelectorAll('#app .edsec')].map(e=>e.outerHTML.replace(/ class="edsec( shut)? ?"/,' class="edsec$1"')).join('\\n')+(document.querySelector('[data-det="tshare"]')||{}).outerHTML)().replace(/style="[^"]*"/g,x=>x.replace(/([:;]) /g,'$1').replace(/;"$/,'"'))`;
+  const N=()=>T(`TLITE.left().length`),strip=`(()=>[...document.querySelectorAll('#app .edsec')].map(e=>e.outerHTML.replace(/ class="edsec( shut)? ?"/,' class="edsec$1"')).join('\\n')+(document.querySelector('[data-det="tshare"]')||{}).outerHTML)()`;
   await T(`TLITE.step=()=>{};0`);await openTpl();await p.locator('.edsec').first().waitFor();const n0=await N(),tot=await T('S.tpl.sections.length');
   t(n0===tot-3&&tot>5,`first 3 of ${tot} sections drawn at once`,String(n0));await p.shot('tpl-first');
   await T('TLITE.all();0');const a=await T(strip);await T('rerender()');const b=await T(strip);t(a===b&&!(await N()),'filled in, it is the same page as a full draw',`${a.length} ${b.length}`);
