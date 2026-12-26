@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 25, 2026, 11:09 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 25, 2026, 11:13 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -347,6 +347,8 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .rgrid{display:grid;gap:6px}.rgrid img{width:100%;max-width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
 .rbeside{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;align-items:start}
 .linkbtn{background:none;border:0;padding:2px 0;font:inherit;font-size:12px;color:var(--ink-2);text-decoration:underline;cursor:pointer;align-self:flex-start}
+.bkwarn{border:2px solid var(--bad);border-radius:10px;padding:10px 12px}.bkwarn b{color:var(--bad)}.bkerr{color:var(--bad);font-weight:600}.bkerr:empty{display:none}.bktick{gap:10px;align-items:center;min-height:44px;flex-wrap:nowrap;font-weight:400}.bktick input{width:22px;height:22px;flex:none}
+.bkpw input[data-pw]{width:100%;min-height:48px;padding:8px 12px;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .bkhead{display:flex;gap:8px;align-items:center;font-size:18px}.bkhead.bad{color:var(--bad)}.bkchk dl{margin:0;display:flex;flex-direction:column}.bkchk dl>div{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.bkchk dt{flex:0 0 96px;font-weight:700}.bkchk dd{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .btn.xtbtn{min-width:56px;min-height:44px;font-size:20px;line-height:1;border-color:var(--accent);color:var(--accent)}.btn.xtbtn.on{background:var(--accent);color:var(--accent-ink)}
@@ -2403,7 +2405,7 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(con
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1058 test","t":1798258159835};
+const APP_BUILD={"v":"1.1062 test","t":1798258381555};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4132,7 +4134,8 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
    <div style="margin-top:6px;font-weight:600">${BK.can()?'Backup folder on this computer':'Backup file on this phone'}</div>
    ${BK.can()?(dir?`<div class="muted">Saving to “${esc(dir.name)}”. Last saved ${agoText(BKS.full()||BK.last())}. The file “field-inspector-backup latest.json” is updated each time, and one dated copy a day is kept for 14 days.</div>
      <div class="muted">Photos go in a “photos” folder inside it. Only new or changed photos are copied, so each backup stays quick.</div>
-     <div class="row"><button class="btn grow" data-a="backup">Save a backup file now</button><button class="btn" data-a="bkpick">Change folder</button><button class="btn" data-a="bkoff">Turn off</button></div>
+     <div class="row"><button class="btn grow" data-a="backup">Back up to the folder now</button><button class="btn" data-a="bkpick">Change folder</button><button class="btn" data-a="bkoff">Turn off</button></div>
+     <button class="btn block" data-a="backupfile">Save one backup file</button>
      <button class="btn block" data-a="bkrestore">Restore from a backup folder…</button>`
      :`<div class="muted">Pick a folder once, for example in Documents or OneDrive, and the app saves to it automatically.</div>${bkWhen}<div class="row"><button class="btn grow primary" data-a="bkpick">Choose backup folder…</button><button class="btn" data-a="backup">Save a file now</button></div>
      <button class="btn block" data-a="bkrestore">Restore from a backup folder…</button>`)
@@ -4141,6 +4144,7 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
      <button class="btn block primary" data-a="backup">Save backup file</button>`}
    <label class="btn block" for="bkChkFile">Check a backup file</label><input type="file" id="bkChkFile" accept=".json,application/json" hidden>
    <div class="muted">Reads a backup file and tells you if it is complete, without restoring anything.</div>
+   ${await BKPW.card()}
    <div style="margin-top:8px;font-weight:600">Google Drive backup</div>
    ${EMBEDDED?'<div class="muted">Works in the installed app.</div>':!Sync.cid()?`<div class="muted">Not set up yet. It needs a one-time Google setup on your PC (a Client ID). Once that is pasted here, tap Connect.</div>
      <div class="row"><input id="gbcid" placeholder="Google Client ID (ends in .apps.googleusercontent.com)" style="flex:1;min-width:0"><button class="btn" data-a="gbcid">Save</button></div>`
@@ -4573,7 +4577,7 @@ const VIEW_PERM={books:'analytics',admin:'analytics',qtrack:'analytics',expenses
   templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',reports:'inspect',
   sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
 const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expsnap':'expenses','o-expoop':'expenses','o-reimb':'expenses','o-stimp':'expenses','o-stundo':'expenses','o-incadd':'expenses','o-ince':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office','agrset':'office',
-  'sync':'office','resettings':'office','backup':'office','freshstart':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
+  'sync':'office','resettings':'office','backup':'office','backupfile':'office','bkpwset':'office','bkpwoff':'office','freshstart':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
   'o-openinsp':'inspect','o-signnow':'inspect','o-startinsp':'inspect','o-receipt':'pay','o-billadd':'pay','o-csv':'analytics','o-sched':'schedule','o-newjob':'schedule','o-work':'schedule','o-crm':'clients','q-new':'quotes','q-list':'quotes','o-wreq':'quotes','o-wrbook':'schedule','o-wrquote':'quotes'};
 const viewOK=v=>!VIEW_PERM[v]||can(VIEW_PERM[v]);
 /* Hide what this device's role can't use (after each render) */
@@ -5029,9 +5033,9 @@ const FRESH={K:'!fresh',KC:'!freshc',
     else{let ok=false;for(let k=0;k<3&&!ok;k++){const v=await pinAsk('Enter the delete PIN',k?'Wrong PIN. Try again.':'Last step before starting fresh.','Next');if(v===null)return;ok=await delHash(v)===REP.delPin}
       if(!ok){toast('Wrong PIN. Nothing was cleared.');return}}
     /* Backup first, so it can be undone with "Open an inspection or backup file" */
-    try{let ph=true;const est=(await photoBytes())*1.37;if(est>350*1048576)ph=false;
-      const blob=await BUSY.wrap('Saving a backup first…',()=>backupBlob(ph));
-      await saveBlob(`field-inspector-backup before start fresh ${today()}${ph?'':' data'}.json`,blob,'application/json',true);BKS.mark(ph)}
+    let bkName='';try{let ph=true;const est=(await photoBytes())*1.37;if(est>350*1048576)ph=false;
+      const {blob,tag}=await BUSY.wrap('Saving a backup first…',async()=>BKPW.wrap(await backupBlob(ph)));bkName=`field-inspector-backup before start fresh ${today()}${ph?'':' data'}${tag}.json`;
+      await saveBlob(bkName,blob,'application/json',true);BKS.mark(ph)}
     catch(e){toast('The backup could not be saved, so nothing was cleared. '+(e.message||''));return}
     if(S.insp)await saveInsp();S.insp=null;S.stack=[];
     const at=Date.now();let n=0;
@@ -5043,7 +5047,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
       OFF.dellog=[];OFF.bkStart=at;if(OFF.bk&&OFF.bk.imports)OFF.bk={...OFF.bk,imports:[]};await saveOff();
       try{await SNAP.take('After starting fresh')}catch(e){}});
     Sync.soon(800);OS.soon(800);S.view='home';await render();
-    await pick('Started fresh',`${n} old item${n===1?' was':'s were'} cleared from this device.\n\nYour other phones and computers clear their copies the next time they sync, and the old files are taken out of Google Drive.\n\nThe backup file was saved first: field-inspector-backup before start fresh ${today()}. To undo, open it with More > Open an inspection or backup file.`,[['ok','OK','primary']])},
+    await pick('Started fresh',`${n} old item${n===1?' was':'s were'} cleared from this device.\n\nYour other phones and computers clear their copies the next time they sync, and the old files are taken out of Google Drive.\n\nThe backup file was saved first: ${bkName.replace(/\.json$/,'')}.${/ locked\.json$/.test(bkName)?' It is locked with your backup password.':''} To undo, open it with More > Open an inspection or backup file.`,[['ok','OK','primary']])},
   /* What will be cleared and kept, with the clients and agents box. Returns true/false for the box, or null on Cancel. */
   ask(c){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const nn=(k,one,many)=>`${c[k]} ${c[k]===1?one:many}`;
     o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="max-width:520px"><b style="font-size:18px">Start fresh?</b>
@@ -9987,7 +9991,7 @@ async function photoBytes(){let t=0;for(const id of await photoKeysAll()){const 
 async function exportAll(){let ph=true;const by=await photoBytes(),est=by*1.37;
   if(est>350*1048576){const ps=await BKS.photos(),c=await pick('Backup file',`With all photos this file is about ${mb(est)}. A file that big is slow to save and to copy.\n\nData only is small and keeps every inspection, template, job and client, but no photos. ${BKS.photoText(ps)}`,[['data','Data only (small)',ps.miss?'':'primary'],['all',`Include photos (${mb(est)})`,ps.miss?'primary':''],['','Cancel','']]);
     if(!c)return;ph=c==='all'}
-  const blob=await BUSY.wrap('Making the backup file…',()=>backupBlob(ph));if((await saveBlob(`field-inspector-backup ${today()}${ph?'':' data'}.json`,blob,'application/json'))===false)return;BKS.mark(ph)}
+  const {blob,tag}=await BUSY.wrap('Making the backup file…',async()=>BKPW.wrap(await backupBlob(ph)));if((await saveBlob(`field-inspector-backup ${today()}${ph?'':' data'}${tag}.json`,blob,'application/json'))===false)return;BKS.mark(ph)}
 /* Lines of a file, without reading it into memory in one piece */
 async function* fileLines(f){const rd=f.stream().pipeThrough(new TextDecoderStream()).getReader();let pend=[];
   for(;;){const {value,done}=await rd.read();if(done)break;let s=value,i;
@@ -10044,7 +10048,7 @@ async function restoreFlow(d,src){
 async function restoreFromFolder(h){const files=[];for await(const [n,e] of h.entries())if(e.kind==='file'&&/^field-inspector-backup (latest|\d{4}-\d{2}-\d{2})\.json$/.test(n))files.push(n);
   if(!files.length)throw new Error('No Field Inspector backup in that folder.');files.sort().reverse();
   let name=files[0];if(files.length>1){name=await pick('Which backup?','Pick the backup to restore.',[...files.slice(0,8).map(n=>[n,n.replace('field-inspector-backup ','').replace('.json','').replace('latest','Latest'),'']),['','Cancel','']]);if(!name)return}
-  const f=await (await h.getFileHandle(name)).getFile();let d;try{d=JSON.parse(await firstLine(f))}catch(e){throw new Error('That backup file is damaged. Nothing was changed.')}
+  const f=await BKPW.open(await (await h.getFileHandle(name)).getFile());if(!f)return;let d;try{d=JSON.parse(await firstLine(f))}catch(e){throw new Error('That backup file is damaged. Nothing was changed.')}
   let src=phFromV1(d);if(d.version===2){src=await phFromFile(f);if(d.photos==='folder')src=await phFromFolder(h,d.photoIds)}
   await restoreFlow(d,src)}
 /* ---------- PDF report: a print layout that mirrors the Word report; the phone/PC print screen saves it as PDF (works offline) ---------- */
@@ -11375,7 +11379,8 @@ async function tplImport(d,putPhotos){const mine=(await DB.all('templates')).fil
   toast(`Copied ${chosen.length} template${chosen.length===1?'':'s'}${pick.lib&&d.cmtlib?' and the comment library':''}`);
   S.stack=[];S.view='home';go('templates')}
 async function importFile(f){
-  let d;try{d=JSON.parse(await firstLine(f))}catch(e){toast('That file is damaged, cut off, or not a Field Inspector file. Nothing was changed.');return}
+  try{f=await BKPW.open(f)}catch(e){await pick('Backup not opened',(e.message||String(e))+' Nothing was changed.',[['ok','OK','primary']]);return}if(!f)return;
+  let d;try{d=JSON.parse(await firstLine(f))}catch(e){if(f.locked){await pick('Backup not opened',(e.message||String(e))+' Nothing was changed.',[['ok','OK','primary']]);return}toast('That file is damaged, cut off, or not a Field Inspector file. Nothing was changed.');return}
   if(!d||typeof d!=='object'){toast('That file is not a Field Inspector file.');return}
   const putPhotos=async ph=>{for(const [id,v] of Object.entries(ph||{})){
     const rec=typeof v==='string'?{id,blob:await dataURLToBlob(v)}:{id,blob:await dataURLToBlob(v.d),orig:v.o?await dataURLToBlob(v.o):undefined,marks:v.m};
@@ -11670,6 +11675,9 @@ $app.addEventListener('click',async e=>{
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
   case 'freshstart':try{await FRESH.start()}catch(e){toast('Start fresh stopped: '+(e.message||e))}break;
   case 'backup':if(BK.can()&&await BK.dir()){try{await BK.resume()}catch(e){toast('Backup failed: '+e.message)}}else await exportAll();if(S.view==='home'||S.view==='menu')await rerender();break;
+  case 'backupfile':await exportAll();if(S.view==='home'||S.view==='menu')await rerender();break;
+  case 'bkpwset':if(await BKPW.set()){toast('Backup files are now locked with your password');await rerender()}break;
+  case 'bkpwoff':if(await BKPW.off()){toast('Password turned off');await rerender()}break;
   case 'snaprestore':{const r=await DB.get('settings',b.dataset.id);if(!r)break;if(!(await ask(`Restore inspections and templates to ${whenText(r.t)}? Your current version is saved as a restore point first, so you can undo this.`,'Restore',false)))break;
     try{await SNAP.restore(b.dataset.id);toast('Restored to '+whenText(r.t));await rerender()}catch(e){toast('Restore failed: '+e.message)}break}
   case 'gbcid':{const v=(document.getElementById('gbcid').value||'').trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That does not look like a Client ID. It ends in .apps.googleusercontent.com');break}localSet('gcid',v);toast('Client ID saved');await rerender();break}
@@ -12082,7 +12090,7 @@ const BKS={
    Unlike a restore it doesn't stop at the first problem, so a cut-off file still shows how much of it is there. */
 const BKCHK={
   async read(f){const r={ok:false,why:'',when:null,insp:0,photos:0,mode:'',want:null,n:{},badRec:0};let line='';
-    try{line=await firstLine(f)}catch(e){r.why=e.message||'The file could not be read.';return r}
+    try{line=await firstLine(f)}catch(e){r.insp=r.photos=null;r.why=e.message||'The file could not be read.';return r}
     let d;try{d=JSON.parse(line)}catch(e){
       /* the data part itself is cut short: its first words still say what it was */
       if(!/^\s*\{\s*"format"\s*:\s*"field-inspector\/backup"/.test(line)){r.not='This is not a Field Inspector backup file, or it is too damaged to tell.';return r}
@@ -12112,15 +12120,97 @@ const BKCHK={
       :r.mode==='folder'?`Not in this file. ${r.listed===1?'The 1 photo is':`The ${r.listed.toLocaleString()} photos are`} in the “photos” folder next to it, which this check does not open.`
       :!r.ok&&r.want?`${r.photos.toLocaleString()} of ${r.want.toLocaleString()} can be read`:r.photos.toLocaleString()]);
     const o=BK_KINDS.filter(([k])=>k!=='inspections'&&r.n[k]).map(([k,l])=>num(r.n[k],l.replace(/s$/,''),l));if(o.length)L.push(['Also in it',o.join(', ')]);
+    L.push(['Password',r.pw?`Locked.${r.pw==='saved'?' Opened with the password saved on this device. Other devices ask for it.':' The password you typed is right.'}`:'None']);
     if(r.badRec)L.push(['Damaged',`${num(r.badRec,'record','records')} can't be read and would be skipped`]);
     return L},
-  async run(f){const r=await BUSY.wrap('Checking the backup file…',()=>this.read(f));this.show(f,r)},
+  async run(f0){let f;try{f=await BKPW.open(f0)}catch(e){return this.show(f0,{ok:false,why:e.message||String(e),when:null,insp:null,photos:null,mode:'',n:{},badRec:0})}if(!f)return;
+    const r=await BUSY.wrap('Checking the backup file…',()=>this.read(f));if(f.locked){r.pw=f.how;r.when=r.when||(await BKPW.header(f0)).h.exportedAt}this.show(f,r)},
   show(f,r){const o=document.createElement('div');o.className='overlay';const head=r.not?'Not a backup file':r.ok?'This backup file is complete':'This backup file is not complete';
     o.innerHTML=`<div class="dialog bkchk" role="dialog" aria-modal="true" aria-label="${head}"><div class="bkhead ${r.not||!r.ok?'bad':'good'}"><span aria-hidden="true">${r.not||!r.ok?'&#9888;&#65039;':'&#9989;'}</span><b>${head}</b></div>
      <div class="muted" style="overflow-wrap:anywhere">${esc(f.name||'')}${f.size?` · ${f.size<1048576?Math.max(1,Math.round(f.size/1024))+' KB':mb(f.size)}`:''}</div>
      ${r.not?`<div>${esc(r.not)}</div>`:`<dl>${this.rows(r).map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`}
      <div class="muted">Nothing was restored or changed on this device.</div><button class="btn primary" data-x="ok">OK</button></div>`;
     o.addEventListener('click',e=>{if(e.target.closest('[data-x]')||e.target===o)o.remove()});document.body.appendChild(o);o.querySelector('[data-x]').focus()}
+};
+/* ---------- Password on backup files (Jacob 2026-12-26, optional) ----------
+   With a password set on this device (More > Data and safety > Backups), every backup file saved from it is locked (AES-256-GCM, key made
+   from the password with PBKDF2). A locked file is one header line of plain JSON (no client data), then the normal backup file in encrypted
+   pieces of 4 MB. Each piece is tied to its place and to the header, so a cut-off, changed or mixed-up file is noticed.
+   Opening gives back a file-like object that is unlocked piece by piece while it is read, so restore and check read it like any backup
+   file, however big. Files without a password open as before.
+   The password itself is never stored: settings _bkpw holds a key that can't be read out, on this device only (ids with _ are never synced
+   or backed up). It is what lets this device save and open its own files without asking. There is no way back in without the password.
+   Not locked: the automatic backup folder on a PC and the Google Drive backup, which run without anyone typing a password. */
+const BKPW={FORMAT:'field-inspector/backup-locked',ITER:600000,SIZE:4194304,MIN:8,
+  enc:s=>new TextEncoder().encode(s),
+  b64:u=>btoa(String.fromCharCode(...u)),
+  un64:s=>Uint8Array.from(atob(String(s||'')),c=>c.charCodeAt(0)),
+  async saved(){const r=await DB.get('settings','_bkpw');return r&&r.key||null},
+  base(pw){return crypto.subtle.importKey('raw',this.enc(String(pw).normalize('NFKC')),'PBKDF2',false,['deriveKey'])},
+  /* every file has its own random salt, so its own key; the piece number can then be the nonce */
+  fileKey(base,salt,iter){return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])},
+  gcm(n,head){const iv=new Uint8Array(12);new DataView(iv.buffer).setUint32(8,n);return {name:'AES-GCM',iv,additionalData:this.enc(head)}},
+  CHK:0xffffffff,
+  async lock(blob,base){const salt=crypto.getRandomValues(new Uint8Array(16)),k=await this.fileKey(base,salt,this.ITER);
+    const h={format:this.FORMAT,version:1,exportedAt:new Date().toISOString(),iter:this.ITER,salt:this.b64(salt),size:this.SIZE,bytes:blob.size},head=JSON.stringify(h);
+    const chk=this.b64(new Uint8Array(await crypto.subtle.encrypt(this.gcm(this.CHK,head),k,this.enc('ok'))));
+    let parts=[JSON.stringify({...h,chk})+'\n'];
+    for(let n=0;n*this.SIZE<blob.size;n++){parts.push(await crypto.subtle.encrypt(this.gcm(n,head),k,await blob.slice(n*this.SIZE,(n+1)*this.SIZE).arrayBuffer()));if(n%4===3)parts=[new Blob(parts)]}
+    return new Blob(parts,{type:'application/json'})},
+  /* For whatever saves a backup file: locks it when a password is set. tag goes in the file name. Fails loudly: never saves an unlocked file by mistake. */
+  async wrap(blob){const base=await this.saved();return base?{blob:await this.lock(blob,base),tag:' locked'}:{blob,tag:''}},
+  /* The header of a locked file, or null for any other file */
+  async header(f){const u=new Uint8Array(await f.slice(0,4096).arrayBuffer()),nl=u.indexOf(10);if(nl<0)return null;let h;try{h=JSON.parse(new TextDecoder().decode(u.subarray(0,nl)))}catch(e){return null}
+    if(!h||h.format!==this.FORMAT)return null;const {chk,...rest}=h;
+    if(h.version!==1)throw new Error('This backup file was locked by a newer version of the app. Update the app, then try again.');
+    if(!chk||!h.salt||!(h.size>0&&h.size<=67108864)||!(h.bytes>=0)||!(h.iter>0&&h.iter<=5e6))throw new Error('This locked backup file is damaged.');
+    return {h,chk,head:JSON.stringify(rest),at:nl+1}},
+  /* The file's key if this password (or saved key) is the right one, else null */
+  async tryKey(L,base){const k=await this.fileKey(base,this.un64(L.h.salt),L.h.iter);try{await crypto.subtle.decrypt(this.gcm(this.CHK,L.head),k,this.un64(L.chk));return k}catch(e){return null}},
+  reader(f,L,key){const T=this,N=Math.ceil(L.h.bytes/L.h.size);return {name:f.name,size:f.size,locked:true,
+    stream(){let n=0;return new ReadableStream({async pull(c){try{if(n>=N)return c.close();
+        const a=L.at+n*(L.h.size+16),z=a+Math.min(L.h.size,L.h.bytes-n*L.h.size)+16;
+        if(z>f.size)throw new Error('The end of this locked file is missing. It was probably cut off while saving or copying.');
+        let b;try{b=await crypto.subtle.decrypt(T.gcm(n,L.head),key,await f.slice(a,z).arrayBuffer())}catch(e){throw new Error('Part of this locked file is damaged.')}
+        n++;c.enqueue(new Uint8Array(b))}catch(e){c.error(e)}}},{highWaterMark:0})}}},
+  /* Any backup file in, a readable one out: the same file when it has no password, null when the password box was closed */
+  async open(f){const L=await this.header(f);if(!L)return f;
+    const base=await this.saved().catch(()=>null);if(base){const k=await BUSY.wrap('Opening the locked file…',()=>this.tryKey(L,base));if(k)return Object.assign(this.reader(f,L,k),{how:'saved'})}
+    const k=await this.ask(f,L);return k&&Object.assign(this.reader(f,L,k),{how:'typed'})},
+  box(html){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<form class="dialog bkpw" role="dialog" aria-modal="true" autocomplete="off">${html}</form>`;document.body.appendChild(o);
+    const sh=o.querySelector('[data-show]');if(sh)sh.onchange=()=>o.querySelectorAll('[data-pw]').forEach(i=>i.type=sh.checked?'text':'password');
+    setTimeout(()=>{const i=o.querySelector('[data-pw]');if(i)i.focus()},50);return o},
+  SHOW:'<label class="row bktick"><input type="checkbox" data-show><span class="grow">Show the password</span></label>',
+  ask(f,L){return new Promise(res=>{const d=new Date(L.h.exportedAt);
+    const o=this.box(`<b>&#128274; This backup file has a password</b><div class="muted" style="overflow-wrap:anywhere">${esc(f.name||'')}${isNaN(d)?'':`<br>Made ${esc(d.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}`}</div>
+     <label class="f">Password<input type="password" data-pw autocomplete="off" autocapitalize="off" spellcheck="false"></label>${this.SHOW}<div class="bkerr" role="alert"></div>
+     <div class="muted">Use the password that was set when this file was made. Without it the file can't be opened.</div>
+     <div class="row"><button type="button" class="btn grow" data-x="0">Cancel</button><button class="btn primary grow" data-ok>Open</button></div>`);
+    const er=o.querySelector('.bkerr'),i=o.querySelector('[data-pw]'),bt=o.querySelector('[data-ok]'),end=v=>{o.remove();res(v)};
+    o.addEventListener('click',e=>{if(e.target.closest('[data-x]'))end(null)});
+    o.querySelector('form').onsubmit=async e=>{e.preventDefault();if(bt.disabled)return;if(!i.value){er.textContent='Type the password.';return}bt.disabled=true;er.textContent='';let k=null;
+      try{k=await this.tryKey(L,await this.base(i.value))}finally{bt.disabled=false}if(!o.isConnected)return;if(k)return end(k);er.textContent='Wrong password. Try again.';i.select()}})},
+  /* Set or change the password. Resolves to true when it was saved. */
+  set(){return new Promise(async res=>{const had=!!(await this.saved());
+    const o=this.box(`<b>&#128274; ${had?'Change the backup password':'Password for backup files'}</b>
+     <div class="bkwarn" role="note"><b>A lost password can't be recovered.</b> Nobody can open a locked backup without it: not you, not the app, not a developer. Write it down and keep it somewhere other than this device.</div>
+     <label class="f">${had?'New password':'Password'} (at least ${this.MIN} characters)<input type="password" data-pw autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>
+     <label class="f">Type it again<input type="password" data-pw autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>${this.SHOW}
+     <label class="row bktick"><input type="checkbox" data-sure><span class="grow">I wrote the password down. I understand that a lost password can't be recovered.</span></label>
+     <div class="muted">${had?'Files you already saved keep their old password. ':'Backup files you already saved stay as they are. '}Set it on each device that saves backup files.</div>
+     <div class="bkerr" role="alert"></div><div class="row"><button type="button" class="btn grow" data-x="0">Cancel</button><button class="btn primary grow" data-ok>${had?'Change password':'Turn on'}</button></div>`);
+    const er=o.querySelector('.bkerr'),[a,b]=o.querySelectorAll('[data-pw]'),end=v=>{o.remove();res(v)};
+    o.addEventListener('click',e=>{if(e.target.closest('[data-x]'))end(false)});
+    o.querySelector('form').onsubmit=async e=>{e.preventDefault();const p=a.value;
+      if(p.length<this.MIN){er.textContent=`Use at least ${this.MIN} characters.`;a.focus();return}if(p!==p.trim()){er.textContent='Take out the space at the start or end.';a.focus();return}
+      if(p!==b.value){er.textContent='The two passwords are not the same.';b.focus();return}if(!o.querySelector('[data-sure]').checked){er.textContent='Tick the box to say you wrote it down.';return}
+      try{await DB.put('settings',{id:'_bkpw',key:await this.base(p),t:Date.now()},true)}catch(x){er.textContent='The password could not be saved on this device, so nothing changed.';return}end(true)}})},
+  async card(){const on=!!(await this.saved());return `<div style="margin-top:8px;font-weight:600">Password on backup files (optional)</div>
+   <div class="muted" data-bkpwst>${on?'&#128274; <b>On.</b> Backup files saved from this device are locked. This device opens its own files without asking; any other device asks for the password.':'Off. Anyone who gets a backup file can read your clients, jobs and inspections in it.'}</div>
+   ${on?`<div class="bkwarn" role="note"><b>A lost password can't be recovered.</b> Keep it written down somewhere other than this device.</div>`:''}
+   <div class="muted">Not locked: ${BK.can()?'the automatic backup folder and the Google Drive backup.':'the Google Drive backup.'}</div>
+   <div class="row">${on?'<button class="btn grow" data-a="bkpwset">Change password</button><button class="btn" data-a="bkpwoff">Turn off</button>':'<button class="btn grow" data-a="bkpwset">Add a password</button>'}</div>`},
+  async off(){if(!(await ask('Turn off the password? New backup files will not be locked. Files you already saved still need their password.','Turn off')))return false;await DB.del('settings','_bkpw',true);return true}
 };
 /* ---------- TEST VERSION ONLY: fake data (added by build-beta.mjs, never in the live app) ----------
    Every fake record has an id starting with "demo-". On each start, any that are missing are added back, so the
