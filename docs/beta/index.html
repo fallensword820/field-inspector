@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 25, 2026, 11:13 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 25, 2026, 11:21 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -580,6 +580,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .callegend{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11.5px;color:var(--ink-2);margin:2px 0 6px;line-height:1.3}.callegend .clk{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.callegend .lgsw{display:inline-block;box-sizing:border-box;width:18px;height:12px;border-radius:3px;flex:0 0 auto}
 .evb{font-size:10.5px;line-height:1.3;border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .evb.cx{text-decoration:line-through}.evb.hold,.tg .tev.hold{background:var(--surface)!important;color:var(--ink)!important;border:2px dashed var(--ic);text-shadow:none}.evb.hold{padding:0 2px}.evb.work,.tg .tev.work{background:linear-gradient(to right,color-mix(in srgb,var(--ic) 14%,var(--surface)) 50%,color-mix(in srgb,var(--ic2,var(--ic)) 14%,var(--surface)) 50%)!important;color:var(--ink)!important;border:1px solid var(--ic);border-left:4px solid var(--ic);text-shadow:none}.evb.work.two,.tg .tev.work.two{border-right:4px solid var(--ic2)}.jobli.hold{border-style:dashed}.mday .more{font-size:10px;color:var(--ink-2);font-weight:700}
+.offrs{margin:6px 0;padding-left:20px;display:grid;gap:8px}.offrs li.ok{opacity:.85}.offrok{color:var(--ok);font-weight:700;white-space:nowrap}
 .banner.tight{background:var(--warn-bg);color:var(--ink)}
 .banner.tight.over{background:var(--bad-bg);border-color:var(--bad);border-left-width:6px}.banner.tight.over b{color:var(--bad)}
 .card.need{border-color:var(--warn);border-left:6px solid var(--warn);gap:8px}.card.need.done{border-color:var(--ok);border-left-color:var(--ok)}.needok{color:var(--ok);font-weight:600}.needh{gap:8px;align-items:center;flex-wrap:wrap}.need .qchips{gap:8px}.needc{border-color:var(--warn);background:var(--warn-bg)}.needc.skip{border-style:dashed;background:none;text-decoration:line-through;color:var(--ink-2)}.needline{font-size:13px;font-weight:600;color:var(--warn);margin-top:2px}
@@ -2405,7 +2406,7 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(con
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1062 test","t":1798258381555};
+const APP_BUILD={"v":"1.1068 test","t":1798258908847};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2459,7 +2460,7 @@ async function vHome(){
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
   return topbar('Field Inspector',Sync.label(),'none').replace('<span class="sub">','<span class="sub" data-syncst>')+
-  `<main>${await SREM.banner()}${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
+  `<main>${await SREM.banner()}${OFFR.banner()}${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
   <div class="bkst" data-bkst>${await bkStatus()}</div>
@@ -4278,11 +4279,11 @@ const MG=[
  {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports, Templates, & Agreements',d:'Templates, comment library, agreements and which inspection gets which, labels, summary, overview page, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.agrbtn','m.cmtlib','m.repbtn','r.npma','m.reins']},
  {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
- {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, log out',x:['m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.keys']},
+ {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, get ready for no signal, log out',x:['m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.offr','m.keys']},
  {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, night-before sync reminder, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.srem','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
-  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data'};
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data','st-offr':'device'};
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
@@ -4323,6 +4324,7 @@ async function menuRaw(){return `
   <!--§setup-->${setupCard()}
   <!--§tsize-->
   <!--§devices--><button class="btn block" data-a="devices">&#128241; Devices and sync check</button>
+  <!--§offr-->${OFFR.card()}
   <!--§srem-->${sremCard()}
   <!--§errlog--><button class="btn block" data-a="errlog">&#129520; Error log (${ERRLOG.get().length})</button>
   <!--§keys--><button class="btn block kbonly" data-a="keys">&#9000;&#65039; Keyboard shortcuts</button>
@@ -5380,7 +5382,7 @@ async function vSched(){const P=calPickOn(),C=calInit();
    ${modes}
    ${grid}</main>
    <nav class="stickybar"><button class="btn" data-a="back" style="flex:0 0 auto">Cancel</button><button class="btn primary" data-a="o-calpickok">Use ${esc(shortDay(P.date))}, ${esc(t12(P.start))}</button></nav>`;
-  return oTop('Schedule')+`<main>${browserBanner()}${await oBanner()}${await SREM.banner(all)}${RNS.banner()}${await EQ.banner(all)}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
+  return oTop('Schedule')+`<main>${browserBanner()}${await oBanner()}${await SREM.banner(all)}${OFFR.banner()}${RNS.banner()}${await EQ.banner(all)}${WREQ.fresh().length?`<button class="btn block wrbtn" data-a="o-wreq">&#128229; ${WREQ.fresh().length} new website request${WREQ.fresh().length===1?'':'s'}</button>`:''}
    ${insps.length?`<div class="qchips">${chips}${officeChips()}</div>`:officeChips()?`<div class="qchips">${officeChips()}</div>`:''}
    ${calLegend(C)}
    ${modes}
@@ -6516,6 +6518,46 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-srem]');
   if(a==='chk'){if(!DEV.ok()){toast(navigator.onLine?'Not connected to Google on this device.':'No signal. It checks again by itself.');return}b.disabled=true;await SREM.tick(true);const n=SREM.due(await DB.all('jobs')).length;toast(n?'Not synced yet. It can take a minute after the green light.':'Synced. You are ready.')}
   await rerender()});
 setInterval(()=>{SREM.look().catch(()=>{})},60e3);
+/* ---------- "Get this device ready for no signal" (Jacob 2026-12-26) ----------
+   A reminder on Schedule and Home, on every device until Done is tapped there: install the app, put its icon where it is easy to find, open it once
+   in airplane mode. Computers and phones/tablets get their own steps. The app ticks what it can see for itself: installed, and opened with no signal.
+   Per device (localStorage): offdone = Done tapped, offinst = installed, offok = last opened with no signal. More > This device keeps the steps. */
+const OFFR={ev:null,cold:!navigator.onLine,ready:!('serviceWorker' in navigator),
+  os(){const u=navigator.userAgent;return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(u)?'android':'pc'},
+  word(){const u=navigator.userAgent,o=this.os();return o==='pc'?'computer':o==='ios'?(/iPhone/.test(u)?'phone':'tablet'):/Mobile/.test(u)?'phone':'tablet'},
+  /* running from its own icon, not in a browser tab */
+  alone(){try{return ['standalone','window-controls-overlay','minimal-ui'].some(m=>matchMedia(`(display-mode: ${m})`).matches)||!!navigator.standalone}catch(e){return false}},
+  menu(){const u=navigator.userAgent,o=this.os(),b=t=>`<b>${t}</b>`;
+    if(o==='ios')return `Tap the Share button, then ${b('Add to Home Screen')}. Open it from the new icon from then on, because it keeps its own data there.`;
+    if(o==='android')return /SamsungBrowser/.test(u)?`Tap the menu &#9776;, then ${b('Add to')} (or ${b('Add page to')}), then ${b('Home screen')}.`:`Tap Chrome's menu &#8942;, then ${b('Add to Home screen')} or ${b('Install app')}.`;
+    return /Edg\//.test(u)?`Click Edge's menu &#8943;, then ${b('Apps')} (it may be under More tools), then the ${b('Install')} line.`:`Click Chrome's menu &#8942;, then ${b('Cast, save, and share')}, then ${b('Install page as app')}.`},
+  steps(){const pc=this.os()==='pc',inst=this.alone()||!!localGet('offinst'),ok=+localGet('offok')||0,w=this.word();
+    const li=(done,t,h)=>`<li class="${done?'ok':''}"><b>${t}</b>${done?' <span class="offrok">&#10003; Done</span>':''}<div>${h}</div></li>`;
+    return `<ol class="offrs">
+     ${li(inst,'Install the app',inst?'It has its own icon now.':this.ev?`<button type="button" class="btn small primary" data-offr="inst">Install the app</button>`:this.menu())}
+     ${li(false,pc?'Pin it to the taskbar':'Put the icon on your Home screen',pc?'Open the app from its icon, right-click the icon in the taskbar, then click <b>Pin to taskbar</b>.':"If the icon is only in your apps list, hold it and drag it to the Home screen.")}
+     ${li(ok,'Open it once with no signal',ok?`It opened with no signal ${esc(whenText(ok).replace(/^(Today|Yesterday)/,x=>x.toLowerCase()))}.`
+       :!this.ready?'Wait: the app is still being saved on this '+w+'. Keep the internet on. This changes by itself when it is ready.'
+       :`Turn on airplane mode, ${pc?'close the app':'swipe the app closed'}, then open it from its icon. If your Schedule shows, it works. Turn airplane mode off again.`)}
+    </ol><div><b>If the app ever crashes with no signal,</b> open it again from its icon. Your work is saved on this ${w}. Don't clear the browser's data: that can erase work that hasn't synced.</div>`},
+  show:()=>!EMBEDDED&&!localGet('offdone'),
+  body(){return `<b>${this.os()==='pc'?'&#128187;':'&#128241;'} Get this ${this.word()} ready for no signal</b>${this.steps()}
+     <button type="button" class="btn small" data-offr="done" style="margin-top:8px">Done</button>`},
+  banner(){return this.show()?`<div class="banner offr" role="note">${this.body()}</div>`:''},
+  card(){return EMBEDDED?'':`<div class="card" id="st-offr"><b>${this.os()==='pc'?'&#128187;':'&#128241;'} Get this ${this.word()} ready for no signal</b><div class="offrc">${this.steps()}</div>
+     ${this.show()?'<div class="muted" style="margin-top:6px">The reminder stays on Schedule and Home until you tap Done.</div><button type="button" class="btn" data-offr="done">Done</button>':'<button type="button" class="btn" data-offr="again" style="margin-top:6px">Remind me again</button>'}</div>`},
+  /* only this box is redrawn, so nothing else on the screen moves or loses typing */
+  draw(){const b=document.querySelector('.banner.offr');if(b)b.innerHTML=this.body();const c=document.querySelector('.offrc');if(c)c.innerHTML=this.steps()},
+  /* after start-up: note a start with no signal, and find out whether the whole app is saved on this device */
+  start(){if(EMBEDDED)return;if(this.alone())localSet('offinst','1');if(this.cold)localSet('offok',String(Date.now()));this.draw();
+    if(!this.ready)navigator.serviceWorker.ready.then(()=>{this.ready=true;this.draw()}).catch(()=>{})}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();OFFR.ev=e;localSet('offinst','');OFFR.draw()});
+addEventListener('appinstalled',()=>{OFFR.ev=null;localSet('offinst','1');OFFR.draw()});
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-offr]');if(!b)return;const a=b.dataset.offr;
+  if(a==='inst'){const ev=OFFR.ev;if(!ev)return;OFFR.ev=null;try{await ev.prompt();await ev.userChoice}catch(x){}OFFR.draw();return}
+  localSet('offdone',a==='done'?'1':'');await rerender();
+  if(a==='done')UNDO.show('Reminder hidden on this '+OFFR.word()+'. The steps stay in More > This device.',async()=>{localSet('offdone','');await rerender()});
+  else toast('The reminder is back on Schedule and Home')});
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
 function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d),q0=m-m%3;
@@ -12692,6 +12734,7 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
   const shots=await SHOTS.back().catch(()=>0),kept=await PLACE.back().catch(e=>{console.warn('place',e);return false});PLACE.on=true;
   render().then(()=>{if(kept)PLACE.land();if(shots)toast(`${shots} photo${shots>1?'s':''} from the camera put back in the inspection`)});
+  OFFR.start();
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));addEventListener('online',()=>setTimeout(()=>ESIGN.flushWait(),5000));setTimeout(()=>ESIGN.flushWait(),9000);setInterval(()=>ESIGN.flushWait(),180000);setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
   if(!EMBEDDED){setTimeout(bkTick,4000);setTimeout(()=>LIB.compact(),20000);setTimeout(()=>THUMB.fill().catch(e=>console.warn('thumbnails',e)),12000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});setTimeout(()=>Sync.run(),OG.on()?300:0)}setInterval(()=>Sync.run(),300000);
