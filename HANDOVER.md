@@ -225,7 +225,7 @@ node build-beta.mjs
 node tests/smoke.mjs
 ```
 
-Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`, or set `NODE_PATH` to a global install). It serves `docs/` locally, opens `/beta/` at phone and PC sizes, walks the main screens, every inspection section, the Word report, backup file, photo stamps, time limits, time zone and error log. `.github/workflows/tests.yml` runs it, `tests/combine.mjs` and `tests/weak-signal.mjs` on every push to `staging` that touches `src/`, `tests/` or `build-beta.mjs`.
+Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`, or set `NODE_PATH` to a global install). It serves `docs/` locally, opens `/beta/` at phone and PC sizes, walks the main screens, every inspection section, the Word report, backup file, photo stamps, time limits, time zone and error log. `.github/workflows/tests.yml` runs it, `tests/combine.mjs` and `tests/weak-signal.mjs` on every push to `staging` that touches `src/`, `tests/` or `build-beta.mjs`. The other tests are in the same list there, run in three parts at once to stay under 15 minutes.
 
 Bug check with big fake data on several simulated devices: `tests/chaos/` (see its README). Not part of the automatic checks; run it after bigger changes.
 
