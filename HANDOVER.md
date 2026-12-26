@@ -84,7 +84,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 |---|---|
 | `00-page.html` | Page title, all CSS, the `#app` element, opening `<script>` |
 | `01-helpers.js` | Colors/theme, display size, comment labels, small helpers (`esc`, `uid`, `today`) |
-| `01b-double-tap.js` | A quick second tap that would land on something else, or on a delete button, is ignored (`TAP2`; off in automated tests) |
+| `01b-double-tap.js` | × buttons that need a double tap (`X2`, `data-x2`). A quick second tap that would land on something else, or on a delete button, is ignored (`TAP2`; off in automated tests) |
 | `02-built-in-templates.js` | Standard, septic, WDI and pre-drywall templates; template item helpers |
 | `03-storage-and-sync.js` | IndexedDB (`DB`), data safety, Google Drive sync (`merge3`), device space, Client ID (`GCID_DEFAULT`) |
 | `03c-thumbnails.js` | Small copies of photos for the photo grids (`THUMB`, `thumbURL`) |
@@ -256,6 +256,10 @@ For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and ope
 Photo grids use `thumbURL(id)` (`03c-thumbnails.js`): a JPEG of 300 px on the short side, kept in the `thumbs` store on this device only (never synced, never in backup files). Use `photoURL(id)` for anything that prints, is marked up or shows large. A thumbnail carries its photo's stamp; `PHM.put` / `PHM.del` remove it in the same step that changes or deletes the photo, so write photos only through `DB.put` / `DB.del`. Missing ones are made one at a time in quiet moments (`THUMB.fill`, 12 seconds after start; skipped above 90% storage), and until then the grid shows the full photo. Test: `node tests/thumbnails.mjs`.
 
 Photo grid buttons: each open header spot is a short TL / TC / TR button on the photo (`hpBtns`), in one row at its own side. Test: `node tests/header-buttons.mjs`.
+
+### × buttons need a double tap
+
+Owner's rule (2026-12-26): every new × that removes something needs a double tap. Put `data-x2="this photo"` on the button (the words finish "Tap the × again to remove ..."); `X2` in `01b-double-tap.js` does the rest. The first tap turns the × red for 3 seconds and stops there, the second reaches the button's normal code, so don't add an "are you sure?" box. Do offer Undo where it can be undone. In place on comments, photos, header photos and the camera's photo strip; older × buttons elsewhere still work as before. Test: `node tests/x-double-tap.mjs`.
 
 ### Rolling back
 

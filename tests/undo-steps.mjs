@@ -54,7 +54,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   while(await undo.isEnabled())await U();
   /* deleted photo comes back */
   await T(`window.__ask=ask;ask=async()=>true;delPinCheck=async()=>true;0`);
-  await p.locator('#it_ua [data-a="delphoto"]').first().evaluate(x=>x.click());await idle();
+  await p.locator('#it_ua [data-a="delphoto"]').first().evaluate(x=>{x.click();x.click()});await idle();
   ok(!(await T(`(async()=>!!(await DB.get('photos','up1')))()`)),name+': photo is deleted');
   await U();ok(await T(`(async()=>!!(await DB.get('photos','up1')))()`)&&(await it('ua','.photos')).join()==='up1,up2',name+': Undo brings the photo back in its place');
   /* added photo goes away and comes back */
