@@ -110,6 +110,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `12c-equipment.js` | Mold equipment (calibration, expiration), supplies left and used per job, take-the-equipment reminder |
 | `13-backups-setup-main-taps.js` | Backups, setup to-do list, report PDFs in Drive, templates file, the main tap handler (`case '...'`), example report |
 | `13b-backup-files.js` | What the last backup held (`BKS`: with photos / data only, photos not in Google Drive), "Check a backup file" (`BKCHK`) |
+| `13c-backup-password.js` | Optional password on backup files (`BKPW`) |
 | `14-boot.js` | Start-up (`PIN_HASH`, first render, timers) |
 | `99-end.html` | Closing `</script>` |
 
@@ -245,6 +246,8 @@ For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and ope
 `BKS` in `13b-backup-files.js` keeps the two apart (localStorage `fi_lastbk_full`, `fi_lastbk_data`; `fi_lastbackup` is the newest of any kind). Whatever saves a backup calls `BKS.mark(true|false)`. When the newest one was data only, the home reminder and the Backups card say photos were not included and how many photos Google Drive doesn't have yet (from the photo stamps, `PHM`). While some are missing there, the reminder also comes when nothing else changed. Test: `node tests/backup-kinds.mjs`.
 
 **Check a backup file** (More > Data and safety > Backups): `BKCHK.read` goes through a file line by line and never writes anything. Unlike `phFromFile` (restore) it does not stop at the first problem, so it can say how much of a cut-off file is left. If the backup format changes, change both. Test: `node tests/backup-check.mjs`.
+
+**Password on backup files** (optional, per device): `BKPW` in `13c-backup-password.js`. Anything that saves a backup file passes it through `BKPW.wrap`; anything that opens one calls `BKPW.open` first, which returns the same file, an unlocked file-like object, or null when the person cancelled. Format: line 1 is JSON (`format: field-inspector/backup-locked`, `salt`, `iter`, `size`, `bytes`, `chk`), then the normal backup file in AES-256-GCM pieces of `size` bytes (+16 each). Key: PBKDF2-SHA-256 of the password (NFKC). Nonce: 12 bytes, the piece number in the last 4. Additional data: the header JSON without `chk`. A lost password can't be recovered. The automatic PC folder and Google Drive backups are not locked. Test: `node tests/backup-password.mjs`.
 
 ### Photo thumbnails
 

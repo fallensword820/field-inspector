@@ -32,7 +32,7 @@ const BKS={
    Unlike a restore it doesn't stop at the first problem, so a cut-off file still shows how much of it is there. */
 const BKCHK={
   async read(f){const r={ok:false,why:'',when:null,insp:0,photos:0,mode:'',want:null,n:{},badRec:0};let line='';
-    try{line=await firstLine(f)}catch(e){r.why=e.message||'The file could not be read.';return r}
+    try{line=await firstLine(f)}catch(e){r.insp=r.photos=null;r.why=e.message||'The file could not be read.';return r}
     let d;try{d=JSON.parse(line)}catch(e){
       /* the data part itself is cut short: its first words still say what it was */
       if(!/^\s*\{\s*"format"\s*:\s*"field-inspector\/backup"/.test(line)){r.not='This is not a Field Inspector backup file, or it is too damaged to tell.';return r}
@@ -62,9 +62,11 @@ const BKCHK={
       :r.mode==='folder'?`Not in this file. ${r.listed===1?'The 1 photo is':`The ${r.listed.toLocaleString()} photos are`} in the “photos” folder next to it, which this check does not open.`
       :!r.ok&&r.want?`${r.photos.toLocaleString()} of ${r.want.toLocaleString()} can be read`:r.photos.toLocaleString()]);
     const o=BK_KINDS.filter(([k])=>k!=='inspections'&&r.n[k]).map(([k,l])=>num(r.n[k],l.replace(/s$/,''),l));if(o.length)L.push(['Also in it',o.join(', ')]);
+    L.push(['Password',r.pw?`Locked.${r.pw==='saved'?' Opened with the password saved on this device. Other devices ask for it.':' The password you typed is right.'}`:'None']);
     if(r.badRec)L.push(['Damaged',`${num(r.badRec,'record','records')} can't be read and would be skipped`]);
     return L},
-  async run(f){const r=await BUSY.wrap('Checking the backup file…',()=>this.read(f));this.show(f,r)},
+  async run(f0){let f;try{f=await BKPW.open(f0)}catch(e){return this.show(f0,{ok:false,why:e.message||String(e),when:null,insp:null,photos:null,mode:'',n:{},badRec:0})}if(!f)return;
+    const r=await BUSY.wrap('Checking the backup file…',()=>this.read(f));if(f.locked){r.pw=f.how;r.when=r.when||(await BKPW.header(f0)).h.exportedAt}this.show(f,r)},
   show(f,r){const o=document.createElement('div');o.className='overlay';const head=r.not?'Not a backup file':r.ok?'This backup file is complete':'This backup file is not complete';
     o.innerHTML=`<div class="dialog bkchk" role="dialog" aria-modal="true" aria-label="${head}"><div class="bkhead ${r.not||!r.ok?'bad':'good'}"><span aria-hidden="true">${r.not||!r.ok?'&#9888;&#65039;':'&#9989;'}</span><b>${head}</b></div>
      <div class="muted" style="overflow-wrap:anywhere">${esc(f.name||'')}${f.size?` · ${f.size<1048576?Math.max(1,Math.round(f.size/1024))+' KB':mb(f.size)}`:''}</div>

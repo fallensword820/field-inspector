@@ -694,7 +694,8 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
    <div style="margin-top:6px;font-weight:600">${BK.can()?'Backup folder on this computer':'Backup file on this phone'}</div>
    ${BK.can()?(dir?`<div class="muted">Saving to “${esc(dir.name)}”. Last saved ${agoText(BKS.full()||BK.last())}. The file “field-inspector-backup latest.json” is updated each time, and one dated copy a day is kept for 14 days.</div>
      <div class="muted">Photos go in a “photos” folder inside it. Only new or changed photos are copied, so each backup stays quick.</div>
-     <div class="row"><button class="btn grow" data-a="backup">Save a backup file now</button><button class="btn" data-a="bkpick">Change folder</button><button class="btn" data-a="bkoff">Turn off</button></div>
+     <div class="row"><button class="btn grow" data-a="backup">Back up to the folder now</button><button class="btn" data-a="bkpick">Change folder</button><button class="btn" data-a="bkoff">Turn off</button></div>
+     <button class="btn block" data-a="backupfile">Save one backup file</button>
      <button class="btn block" data-a="bkrestore">Restore from a backup folder…</button>`
      :`<div class="muted">Pick a folder once, for example in Documents or OneDrive, and the app saves to it automatically.</div>${bkWhen}<div class="row"><button class="btn grow primary" data-a="bkpick">Choose backup folder…</button><button class="btn" data-a="backup">Save a file now</button></div>
      <button class="btn block" data-a="bkrestore">Restore from a backup folder…</button>`)
@@ -703,6 +704,7 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
      <button class="btn block primary" data-a="backup">Save backup file</button>`}
    <label class="btn block" for="bkChkFile">Check a backup file</label><input type="file" id="bkChkFile" accept=".json,application/json" hidden>
    <div class="muted">Reads a backup file and tells you if it is complete, without restoring anything.</div>
+   ${await BKPW.card()}
    <div style="margin-top:8px;font-weight:600">Google Drive backup</div>
    ${EMBEDDED?'<div class="muted">Works in the installed app.</div>':!Sync.cid()?`<div class="muted">Not set up yet. It needs a one-time Google setup on your PC (a Client ID). Once that is pasted here, tap Connect.</div>
      <div class="row"><input id="gbcid" placeholder="Google Client ID (ends in .apps.googleusercontent.com)" style="flex:1;min-width:0"><button class="btn" data-a="gbcid">Save</button></div>`
