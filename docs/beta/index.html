@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 26, 2026, 5:34 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 26, 2026, 5:40 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2326,7 +2326,8 @@ const THUMB={PX:300,urls:new Map(),ver:0,q:new Set(),busy:0,left:0,
 const thumbURL=id=>THUMB.url(id);
 /* ---------- Two inspectors on one inspection (Jacob 2026-12-26) ----------
    Who is on it: the inspectors picked on the job (the first is the lead), or insp.team when there is no job.
-   With signal: every device of theirs gets the inspection by itself, and looks for changes every 30 seconds while it is open.
+   With signal: every device of theirs gets the inspection by itself. Any open inspection looks for changes every 30 seconds, so one person
+   can also go from a phone to a computer (that replaced the old read-only hand-off; copies handed off before can still be handed back).
    Without signal: "Send to ..." saves one file with the whole inspection and its photos. It goes to the other device over a USB-C cable
    (or Quick Share), is opened there, and both people's work is combined. Nobody is locked out, and the file can go back the same way.
 
@@ -2347,10 +2348,10 @@ const SHR={ANC:400,open:null,mineJobs:new Set(),
     for(const id of [j.inspectionId,...(j.moreInsp||[])])if(id)out.add(id)}
     this.mineJobs=out;return out},
   tm(i){return (i.team||[]).slice(0,4).join(',').slice(0,100)},
-  /* ----- faster updates while a shared inspection is on screen ----- */
+  /* ----- faster updates while an inspection is on screen ----- */
   live(){return !!this.open&&!!S.insp&&this.open===S.insp.id&&HIST.VIEWS.includes(S.view)},
   async tick(){if(document.hidden||!S.insp||S.insp.test||!HIST.VIEWS.includes(S.view)||!Sync.on()||Sync.running||!navigator.onLine||!NET.ok('insp')||!Sync.token()||SGUARD.paused()||!SGUARD.ok('insp'))return;
-    const id=S.insp.id;this.open=(await this.people(S.insp)).length>1?id:null;if(!this.open)return;
+    const id=S.insp.id;if(S.insp.example||S.insp.conflictOf||hoOut(S.insp)){this.open=null;return}this.open=id;
     const f=(await Sync.list()).find(x=>x.name==='inspections/'+id),h=(await IH.all()).find(x=>x.id===id);
     if(f&&h&&![h._u||0,h.b].includes(+f.appProperties.u))await Sync.run()},
   /* ----- the copy two versions both came from ----- */
@@ -2379,7 +2380,7 @@ const SHR={ANC:400,open:null,mineJobs:new Set(),
     const job=await this.job(i),jo=job?{...job}:null;if(jo)for(const k of ['_b','_s'])delete jo[k];
     const same=ib&&ib.d&&stab(ib.d.library)===stab(i.library),bd=ib&&ib.d&&ib.u?{u:ib.u,anc:ib.anc,d:{...ib.d,...(same?{library:0}:{})},same}:null;
     const head=JSON.stringify({format:'field-inspector/combine',version:1,at:t,dev,n,by:byTag(),id:i.id,inspection:{...JSON.parse(JSON.stringify(i)),_base:undefined},base:bd,job:jo});
-    const hm=new Date(t).toTimeString().slice(0,5).replace(':',''),who=(byTag().p||devLabel()).split(' ')[0].replace(/[^\w-]/g,'');
+    const hm=new Date(t).toTimeString().slice(0,5).replace(':',''),solo=(await this.people(i)).length<2,who=(!solo&&byTag().p||devLabel()).split(' ')[0].replace(/[^\w-]/g,'');
     return {np,name:`COMBINE ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim().slice(0,40)} from ${who} ${hm}.json`,blob:new Blob([head.slice(0,-1),',"photos":{',...parts,'}}'],{type:'application/json'})}},
   async send(share){const i=S.insp;if(!i)return;await saveInsp();toast('Making the file…');const f=await this.make(S.insp);
     /* phones refuse to share .json files, so a shared one is named .txt; it opens the same */
@@ -2411,20 +2412,26 @@ const SHR={ANC:400,open:null,mineJobs:new Set(),
     await DB.put('inspections',res,false,true);await this.keep(inc.id,snap);
     if(S.insp&&S.insp.id===res.id){Sync.openBase=null;S.insp=res;HIST.look()}
     return this.done(inc.id,d,{np,items,flags:flags.length})},
-  async done(id,d,r){const who=d.by&&(d.by.p||d.by.d)||'the other device',n=(k,w)=>`${k} ${w}${k===1?'':'s'}`;S.insp=await DB.get('inspections',id);S.stack=[{view:'home',sec:0}];S.view='insp';await render();scrollTo(0,0);
-    const a=await pick(r.isNew?'Inspection received':'Combined',r.isNew?`You now have ${who}'s inspection with ${n(r.np,'photo')}. You can both keep working. When you're done, send your part back the same way.`
-      :`${r.items||r.np?`Added ${who}'s work: ${n(r.items,'item')} updated, ${n(r.np,'new photo')}.`:`${who}'s file had nothing new.`} This device now has both people's work.${r.flags?` ${n(r.flags,'spot')} changed on both; they are listed at the top to check.`:''}`,[['ok','OK','primary'],...(r.isNew?[]:[['back','Send it back to '+who]])]);
+  async done(id,d,r){const me=byTag().p,own=d.by&&d.by.d&&(!d.by.p||d.by.p===me),who=own?'your '+(d.by.d==='Surface / tablet'?'Surface':d.by.d):d.by&&d.by.p||'the other device',n=(k,w)=>`${k} ${w}${k===1?'':'s'}`;S.insp=await DB.get('inspections',id);S.stack=[{view:'home',sec:0}];S.view='insp';await render();scrollTo(0,0);
+    const a=await pick(r.isNew?'Inspection received':'Combined',r.isNew?own?`This device now has the inspection from ${who}, with ${n(r.np,'photo')}. Keep working here. If you add more on ${who}, send it again and it is combined.`:`You now have ${who}'s inspection with ${n(r.np,'photo')}. You can both keep working. When you're done, send your part back the same way.`
+      :`${r.items||r.np?`Added ${who}'s work: ${n(r.items,'item')} updated, ${n(r.np,'new photo')}.`:`${who}'s file had nothing new.`} This device now has ${own?'everything from both devices':"both people's work"}.${r.flags?` ${n(r.flags,'spot')} changed on both; they are listed at the top to check.`:''}`,[['ok','OK','primary'],...(r.isNew?[]:[['back','Send it back to '+who]])]);
     if(a==='back')await this.send()},
   /* ----- the card on the inspection screen ----- */
-  async card(i){if(i.test||i.example||EMBEDDED||hoOut(i)||!OFF.inspectors.length)return '';const P=await this.people(i);this.open=P.length>1?i.id:null;
-    if(P.length<2)return OFF.inspectors.length>1?'<button class="btn block" data-shr="who">&#128101; + Second inspector (work on this together)</button>':'';
+  async card(i){if(i.test||i.example||EMBEDDED||hoOut(i)||(i.handoff&&i.handoff.state==='in'))return '';const P=await this.people(i);this.open=i.conflictOf?null:i.id;
+    if(P.length<2)return (OFF.inspectors.length>1?'<button class="btn block" data-shr="who">&#128101; + Second inspector (work on this together)</button>':'<span hidden></span>')+await this.solo(i);
     const me=localGet('myinsp'),oth=P.filter(x=>x.id!==me),o=oth.length===1?(oth[0].name||'the other inspector').split(' ')[0]:'the others',F=(await this.files(i.id)).pop();
     return `<div class="card" id="shrcard"><div class="row" style="flex-wrap:nowrap"><div class="grow"><b>&#128101; Shared inspection</b><div>${P.map((x,k)=>esc(x.name||'(no name)')+(k?'':' (lead)')).join(' and ')}</div></div><button class="btn small" data-shr="who">Change</button></div>
      <div class="muted">${Sync.on()?'With signal, both devices update by themselves in about a minute.'+(NET.photoWait()?' Photos wait for Wi-Fi.':''):'Google sync is off on this device, so use the file below.'}</div>
      <b>No signal?</b><div class="row"><button class="btn grow primary" data-shr="send">Send to ${esc(o)}</button><label class="btn grow" for="shrFile">Open ${esc(o==='the others'?'their':o+"'s")} file</label></div><input type="file" id="shrFile" accept=".json,.txt,application/json,text/plain" hidden>
      ${F?`<div class="muted">Last file: ${F.dev===devId()?'sent':'received'} ${esc(whenText(F.t))}</div>`:''}
-     <details class="cmts" data-det="shrhow"${OPEN.has('shrhow')?' open':''}><summary>How to use the USB-C cable</summary><ol style="margin:6px 0 0;padding-left:20px;line-height:1.5"><li>On the first device, tap <b>Send to</b>. The file goes to its Downloads.</li><li>Plug the phone into the Surface. On the phone, tap <b>Allow</b>, or pick <b>Transferring files</b> in the USB notification.</li><li>On the Surface, open File Explorer, then the phone, Internal storage, Download. Copy the newest <b>COMBINE</b> file to the Surface's Downloads (or from the Surface to the phone's Download folder).</li><li>On the other device, open this inspection and tap <b>Open their file</b>. If it doesn't have this inspection yet, use <b>Open a file</b> on Home.</li></ol>
-      <div class="muted" style="margin-top:6px">One trip is enough for one device to have the full report. Send it back only if both need it.</div><button class="btn small" data-shr="share" style="margin-top:6px">Send with Quick Share instead</button></details></div>`},
+     ${this.how('Open their file')}</div>`},
+  how(open){return `<details class="cmts" data-det="shrhow"${OPEN.has('shrhow')?' open':''}><summary>How to use the USB-C cable</summary><ol style="margin:6px 0 0;padding-left:20px;line-height:1.5"><li>On the first device, tap <b>Send to</b>. The file goes to its Downloads.</li><li>Plug the phone into the Surface. On the phone, tap <b>Allow</b>, or pick <b>Transferring files</b> in the USB notification.</li><li>On the Surface, open File Explorer, then the phone, Internal storage, Download. Copy the newest <b>COMBINE</b> file to the Surface's Downloads (or from the Surface to the phone's Download folder).</li><li>On the other device, open this inspection and tap <b>${open}</b>. If it doesn't have this inspection yet, use <b>Open a file</b> on Home.</li></ol>
+      <div class="muted" style="margin-top:6px">One trip is enough for the second device to have everything. Send it back only if both need it.</div><button class="btn small" data-shr="share" style="margin-top:6px">Send with Quick Share instead</button></details>`},
+  /* one person, two devices: exterior on the phone, interior on the computer */
+  async solo(i){const F=(await this.files(i.id)).pop();return `<div class="card" id="solocard"><b>&#8644; Switch to my other device</b>
+     ${Sync.on()?`<div class="muted">With signal: tap Sync now, wait for the green light, then open this inspection on the other device. Both copies keep each other up to date.</div><button class="btn primary" data-a="syncnow">Sync now</button>`:'<div class="muted">Google sync is off on this device, so use the file below.</div>'}
+     <b>No signal?</b><div class="row"><button class="btn grow${Sync.on()?'':' primary'}" data-shr="send">Send to my other device</button><label class="btn grow" for="shrFile">Open the file here</label></div><input type="file" id="shrFile" accept=".json,.txt,application/json,text/plain" hidden>
+     ${F?`<div class="muted">Last file: ${F.dev===devId()?'sent':'received'} ${esc(whenText(F.t))}</div>`:''}${this.how('Open the file here')}</div>`},
   async who(){const i=S.insp;await saveInsp();const j=await this.job(i),P=(await this.people(i)).map(x=>x.id),me=localGet('myinsp'),lead=P[0]||(inspById(me)?me:'')||(OFF.inspectors.find(x=>x.name&&multiList(i.info.inspector).includes(x.name))||{}).id||OFF.inspectors[0].id;
     const oth=OFF.inspectors.filter(x=>x.id!==lead),sel=P.slice(1);
     const r=await pick('Second inspector',`Lead: ${(inspById(lead)||{}).name||'(no name)'}. Who else is working on this inspection?`,[...oth.map(x=>[x.id,(sel.includes(x.id)?'\u2713 ':'')+(x.name||'(no name)'),sel.includes(x.id)?'primary':'']),...(sel.length?[['none','Nobody else']]:[]),['','Cancel']]);if(!r)return;
@@ -2630,7 +2637,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1130 test","t":1798324451324};
+const APP_BUILD={"v":"1.1132 test","t":1798324832319};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2829,7 +2836,7 @@ async function vInspection(){
   ${await rptCard(i)}
   ${i.repSent?`<div class="muted">Report emailed ${esc(new Date(i.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([i.repSent.to,i.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}
   ${shr.startsWith('<div')?'':shr}
-  ${i.test||i.example||EMBEDDED||hoOut(i)||shr.startsWith('<div')?'':`<button class="btn block" data-a="ho-out">&#8644; ${i.handoff&&i.handoff.state==='in'?'Hand back to '+esc(i.handoff.fromName||'the other device'):'Hand off to my other device (USB-C cable)'}</button>`}
+  ${i.handoff&&i.handoff.state==='in'&&!i.test?`<button class="btn block" data-a="ho-out">&#8644; Hand back to ${esc(i.handoff.fromName||'the other device')}</button>`:''}
   <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
   <button class="btn" data-a="reinsp">New inspection of this house (new client)</button>
   ${Sync.on()&&!i.example?'<button class="btn" data-a="archone">Remove from this device (stays in Google Drive)</button>':''}
