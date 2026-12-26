@@ -31,7 +31,9 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   async delU(s,id){return Math.max(Date.now(),await this.lastU(s,id))},
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   w:0,
-  async put(s,v,keep){this.w=Date.now();if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
+  /* bg=true: saved by the app on its own (calendar sync, a signed agreement coming in), so it is not an undo step (LHIST) */
+  async put(s,v,keep,bg){const h=keep?null:await LHIST.before(s,v.id,bg),r=await this.put0(s,v,keep);if(h)LHIST.after(s,OM.S.has(s)&&r&&r.id?r:v,h);return r},
+  async put0(s,v,keep){this.w=Date.now();if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
     if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=await this.nextU(s,v);/* OM.save stamps those itself: it needs the version this copy was read at */v._by=byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
     if(!keep&&OM.S.has(s))try{const r=await OM.save(s,v);SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}
@@ -41,6 +43,8 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
      bin (default: on for your own deletes) keeps a copy in Recently deleted for 30 days (BIN). */
   async del(s,id,keep,bin){this.w=Date.now();if(bin===undefined)bin=!keep;
     if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,bin==='me'?'':keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
+    /* bin===false: the later dates of a repeating appointment, laid out again */
+    if((!keep||bin==='me'||(s==='jobs'&&bin===false))&&LHIST.tracks(s,id))try{const r=await this.get(s,id);if(r)LHIST.gone(s,id,r)}catch(e){console.warn('undo step',e)}
     if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
     if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);if(s==='inspections'){const x=await IH.del(id);if(WIN.others())WIN.send({k:'gone',id});return x}return this.run(s,'readwrite',o=>o.delete(id))}
 };
@@ -162,7 +166,9 @@ const UNDO={t:null,pend:null,
   ACTS:{pkdel:'Comment removed',delitem:'Item removed',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
   show(msg,fn){clearTimeout(this.t);document.querySelectorAll('.undobar').forEach(e=>e.remove());document.querySelectorAll('.toast').forEach(e=>e.remove());
     const el=document.createElement('div');el.className='toast undobar';el.setAttribute('role','status');el.innerHTML=`<span>${esc(msg)}</span><button type="button">Undo</button>`;
-    el.querySelector('button').onclick=async()=>{el.remove();clearTimeout(this.t);try{await fn();toast('Undone')}catch(e){toast('Could not undo: '+(e.message||e))}};
+    /* when this was the last saved change, the button is the same as Undo at the top, so Redo works after it */
+    const last=LHIST.past[LHIST.past.length-1],st=last&&Date.now()-last.t<2000?last:null;
+    el.querySelector('button').onclick=async()=>{el.remove();clearTimeout(this.t);if(st&&UR.main()===LHIST&&LHIST.past[LHIST.past.length-1]===st&&!LHIST.next.length)return LHIST.go(true);try{await fn();toast('Undone')}catch(e){toast('Could not undo: '+(e.message||e))}};
     document.body.appendChild(el);this.t=setTimeout(()=>el.remove(),8000)},
   /* Before an inspection action: remember the inspection; saveInsp offers Undo once the change is saved */
   before(a){if(!this.ACTS[a]||!S.insp)return;this.pend={a,id:S.insp.id,json:JSON.stringify(S.insp),t:Date.now()}},
@@ -209,7 +215,7 @@ function saveBar(){const g=GUARD[S.view];if(!g||!g.save||S.view==='agree'||docum
   const nav=document.createElement('nav');nav.className='stickybar savebar';nav.innerHTML=`<button type="button" class="btn primary">${esc(orig.textContent.trim()||'Save')}</button>`;
   nav.firstChild.onclick=()=>orig.click();$app.appendChild(nav)}
 /* 5. Keyboard shortcuts on a PC */
-const KEYS=[['Ctrl + S','Save the screen you are on'],['Esc','Close a box, or go back'],['Ctrl + F  or  /','Search on this screen'],['Ctrl + Z','Undo the last change in an inspection or template'],['Ctrl + Y','Put back what you undid'],['Alt + → / Alt + ←','Next / previous section (in an inspection)'],['Alt + ↓ / Alt + ↑','Next / previous item in a section'],['?','Show these shortcuts']];
+const KEYS=[['Ctrl + S','Save the screen you are on'],['Esc','Close a box, or go back'],['Ctrl + F  or  /','Search on this screen'],['Ctrl + Z','Undo the last change'],['Ctrl + Y','Put back what you undid'],['Alt + → / Alt + ←','Next / previous section (in an inspection)'],['Alt + ↓ / Alt + ↑','Next / previous item in a section'],['?','Show these shortcuts']];
 function showKeys(){pick('Keyboard shortcuts',KEYS.map(([k,d])=>k+':  '+d).join('\n'),[['ok','OK','primary']])}
 if(!EMBEDDED)document.addEventListener('keydown',e=>{const tg=e.target||{},typing=/INPUT|TEXTAREA|SELECT/.test(tg.tagName||'')||tg.isContentEditable,ctrl=e.ctrlKey||e.metaKey,k=(e.key||'').toLowerCase();
   if(e.key==='Escape'){const ov=[...document.querySelectorAll('.overlay')].pop();if(ov){if(ov.dataset.lock)return;const c=ov.querySelector('[data-x=""],[data-x="0"],[data-x="ok"]');if(c)c.click();else ov.remove();e.preventDefault();return}
@@ -219,7 +225,7 @@ if(!EMBEDDED)document.addEventListener('keydown',e=>{const tg=e.target||{},typin
     if(b){b.click();if(S.view==='tpl'&&typing&&tg.isConnected)tg.focus({preventScroll:true});return}if(S.insp&&['insp','sec','info'].includes(S.view)){saveInsp().then(()=>toast('Saved'));return}toast('This screen saves by itself');return}
   if((ctrl&&k==='f')||(!typing&&!ctrl&&e.key==='/')){const q=document.querySelector('#app input[type=search]');if(q){e.preventDefault();q.focus();q.select()}return}
   /* While typing, Ctrl+Z is the box's own undo */
-  if(!typing&&ctrl&&(k==='z'||k==='y')&&HIST.now().on()){e.preventDefault();HIST.now().go(k==='z'&&!e.shiftKey);return}
+  if(!typing&&ctrl&&(k==='z'||k==='y')&&!UR.hid()){e.preventDefault();UR.go(k==='z'&&!e.shiftKey);return}
   if(typing||ctrl)return;
   if(e.altKey&&S.view==='sec'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();const b=document.querySelector(`#app .stickybar [data-a="${e.key==='ArrowRight'?'next':'prev'}"]`);if(b&&!b.disabled)b.click();return}
   if(e.altKey&&S.view==='sec'&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();const L=[...document.querySelectorAll('#app .card.item')],top=90;
@@ -252,12 +258,16 @@ const BIN={STORES:['inspections','templates','photos','jobs','clients','realtors
   /* Puts an inspection's photos back from Recently deleted. Returns how many were missing for good. */
   async photosBack(insp){let back=0,gone=0;for(const pid of inspPhotoIds(insp)){if(await DB.get('photos',pid))continue;const p=await this.get('photos/'+pid);
       if(p){const pr={...p.rec};delete pr._base;await DB.put('photos',pr);await this.drop(p.id);back++}else gone++}return {back,gone}},
-  async restore(k){const r=await this.get(k);if(!r)throw new Error('Already restored or removed');const x={...r.rec};delete x._base;let ph=null;
+  async restore(k){const r=await this.get(k);if(!r)throw new Error('Already restored or removed');return this.putBack(r.s,r.rid)},
+  /* rec = the record itself, when it is known (undo); otherwise the copy in Recently deleted */
+  async putBack(s,id,rec){const k=s+'/'+id,b=await this.get(k),r=rec?{s,rid:String(id),rec}:b;if(!r)throw new Error('it is no longer in Recently deleted');const x={...r.rec};delete x._base;let ph=null;
     if(r.s==='inspections'){ph=await this.photosBack(x);x.updatedAt=Date.now()}
     if(r.s==='jobs')x.calDirty=true;
     /* later than the delete, also when the device that deleted it has a fast clock */
-    for(const k of ['_tomb','_otomb']){const t=+(((await DB.get('settings',k))||{}).map||{})[r.s+'/'+r.rid]||0;if(t>=(x._u||0))x._u=t}if(OM.S.has(r.s)&&DB.db){x._un=(x._u||0)+1;delete x._u}
-    await DB.put(r.s,x);if(OSTORES.includes(r.s))OS.soon();await this.drop(k);return {r,ph}}};
+    for(const k of ['_tomb','_otomb']){const t=+(((await DB.get('settings',k))||{}).map||{})[r.s+'/'+r.rid]||0;if(t>=(x._u||0))x._u=t}for(const q of ['_b','_h','_s'])delete x[q];if(OM.S.has(r.s)&&DB.db){x._un=(x._u||0)+1;delete x._u}
+    await DB.put(r.s,x);if(OSTORES.includes(r.s))OS.soon();if(b)await this.drop(k);return {r,ph}}};
+/* An inspection is deleted: its photos go too, except ones another inspection uses */
+async function inspPhotosGone(i){const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);for(const p of inspPhotoIds(i))if(!used.has(p))await DB.del('photos',p)}
 /* Incomplete records (from an old version, a crash or a bad file) are filled in so the app can open them */
 async function checkData(){let n=0;
   for(const i of await DB.all('inspections')){let ch=false;if(!i.info||typeof i.info!=='object'){i.info={};ch=true}
@@ -450,7 +460,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       await DB.put('inspections',res);this.merged=(this.merged||0)+1;this.flagged=(this.flagged||0)+flags.length;
       if(S.insp&&S.insp.id===id)this.pending=res;this.changed.add('inspections');await this.push('inspections',id,rf.fid);return}
     const cid=id+'-v'+rf.u;
-    if(!(await DB.get('inspections',cid))){await DB.put('inspections',{...rec,id:cid,conflictOf:id,conflictAt:rf.u,_base:undefined,updatedAt:Date.now()});this.conflicts=(this.conflicts||0)+1}
+    if(!(await DB.get('inspections',cid))){await DB.put('inspections',{...rec,id:cid,conflictOf:id,conflictAt:rf.u,_base:undefined,updatedAt:Date.now()},false,true);this.conflicts=(this.conflicts||0)+1}
     this.changed.add('inspections');await this.push('inspections',id,rf.fid)},
   async pull(s,id,rf){const b=await this.down(rf.fid,rf.h);const cur=await DB.get(s,id);
     if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u){await this.conflict(id,rf);return}

@@ -28,7 +28,7 @@ const REP={id:'report',company:'',inspectorName:'',license:'',phone:'',email:'',
   intro:'A home inspection is a visual, non-invasive look at the readily accessible systems and components of a home. It describes the condition of the home on the day of the inspection only. It is not a guarantee, warranty or insurance policy, and it does not predict future conditions. The inspector does not move furniture or stored items, remove finished surfaces or perform destructive testing, so some conditions may be hidden.\n\nItems marked Defect should be evaluated and repaired by qualified, licensed contractors before closing. Items marked Maintenance are routine upkeep. Please read the entire report, including the comments and photos, and call with any questions.',
   agreement:'PRE-INSPECTION AGREEMENT\n\nThis agreement is between {company} ("Inspector") and {client} ("Client") for a home inspection of {address}, scheduled for {date}. The inspection fee is {fee}.\n\nScope. The Inspector will perform a visual, non-invasive inspection of the readily accessible systems and components of the home and provide a written report. The inspection reflects conditions on the day of the inspection only.\n\nLimitations. The inspection is not a guarantee, warranty or insurance policy. The Inspector will not move furniture or stored items, remove finished surfaces, perform destructive testing, or inspect areas that are not readily accessible. The inspection is not a code compliance inspection, and it does not include testing for mold, radon, asbestos, lead, pests or other environmental hazards unless agreed separately in writing.\n\nReport. The report is for the Client\'s use only. The Client agrees to read the entire report and to have any items of concern evaluated by qualified, licensed contractors before closing.\n\nPayment. The fee is due at or before the time of the inspection.\n\nBy signing below, the Client confirms they have read, understand and agree to these terms.',
   walkthrough:'Things can change from day to day. Do a final walk through just before closing. This could help determine if any problems have developed or were concealed since the inspection was conducted.'};
-let repTimer=null;const saveRepSoon=()=>{clearTimeout(repTimer);repTimer=setTimeout(()=>DB.put('settings',{...REP}),400)};
+let repTimer=null;const saveRepSoon=()=>{clearTimeout(repTimer);const g=LHIST.repG=LHIST.G;repTimer=setTimeout(()=>saveRepNow(g),400)};
 const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
 function go(view,extra={}){S.hdOpen='';if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
@@ -150,7 +150,8 @@ function pinAsk(title,msg='',ok='OK'){return new Promise(res=>{const o=document.
   o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!/^\d{4,12}$/.test(v)){i.value='';i.placeholder='4 to 12 digits';return}o.remove();res(v)}})}
 /* Delete PIN (Jacob 2026-12-08): deleting an inspection needs it. 2026-12-24: so does deleting a booked inspection or a template; a section does not (it has Undo). Its hash is kept in Report settings (REP.delPin), which syncs to every device. */
 const delHash=async p=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fi-delete:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
-async function saveRepNow(){clearTimeout(repTimer);await DB.put('settings',{...REP})}
+/* g = the tap or typing it belongs to (undo steps) */
+async function saveRepNow(g){clearTimeout(repTimer);repTimer=null;LHIST.useG=typeof g==='number'?g:null;await DB.put('settings',{...REP})}
 async function delPinNew(title='Create a delete PIN'){const a=await pinAsk(title,'4 to 12 digits. You will need it to delete an inspection, a booked job or a template, on every device.','Next');if(!a)return false;
   const b=await pinAsk('Type the new PIN again','','Save');if(!b)return false;if(a!==b){toast('The PINs did not match. Nothing changed.');return false}
   REP.delPin=await delHash(a);await saveRepNow();toast('Delete PIN saved');return true}
@@ -187,7 +188,7 @@ const verTag=()=>`<div class="ver" title="App version and when it was last updat
    Phones: one skinny line that stays the same height at every text size. A tap on it shows the full title, version and word buttons; another tap hides them.
    S.hdOpen = the screen whose bar is open. */
 const topbar=(title,sub='',left='back',right='')=>{const own=right.includes('&#8942;'),op=S.hdOpen===S.view;
-  return `<header class="top${op?' open':''}">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><button type="button" class="hdtog" data-a="hdtog" aria-label="Show title, version and buttons" aria-expanded="${op}"><i aria-hidden="true"></i></button>${right&&!own?`<div class="topbtns">${right}</div>`:''}${verTag()}<div class="topst">${HIST.now().btns()}${slBtn()}${own?right:'<button class="iconbtn" data-a="barmenu" aria-label="More">&#8942;</button>'}</div></header>`};
+  return `<header class="top${op?' open':''}">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><button type="button" class="hdtog" data-a="hdtog" aria-label="Show title, version and buttons" aria-expanded="${op}"><i aria-hidden="true"></i></button>${right&&!own?`<div class="topbtns">${right}</div>`:''}${verTag()}<div class="topst">${UR.btns()}${slBtn()}${own?right:'<button class="iconbtn" data-a="barmenu" aria-label="More">&#8942;</button>'}</div></header>`};
 $app.addEventListener('click',e=>{const h=e.target.closest('.top');if(!h||e.target.closest('button:not(.hdtog)'))return;
   const op=h.classList.toggle('open');S.hdOpen=op?S.view:'';h.querySelector('.hdtog').setAttribute('aria-expanded',op)});
 /* ⋮ on any screen. In More it closes More. On phones the word buttons are folded away, so it lists them first. */
@@ -326,7 +327,10 @@ const infoKV=inf=>[['Address',[inf.address,inf.city].filter(Boolean).join(', ')]
 const homeKV=inf=>FIELDS.filter(f=>!['address','city','client','phone','email','date','inspector'].includes(f.k)).map(f=>[f.l,inf[f.k]]).filter(x=>x[1]);
 async function saveFopts(){await DB.put('settings',{id:'fieldopts',map:FOPTS})}
 const localGet=k=>{try{return localStorage.getItem('fi_'+k)}catch(e){return null}};
-const localSet=(k,v)=>{try{localStorage.setItem('fi_'+k,v)}catch(e){}};
+const localDel=k=>{try{localStorage.removeItem('fi_'+k)}catch(e){}};
+/* auto: set by the app, not picked by the person, so not an undo step */
+const localSet=(k,v,auto)=>{let was=null;try{was=localStorage.getItem('fi_'+k);localStorage.setItem('fi_'+k,v)}catch(e){}
+  if(!auto)try{LHIST.pref(k,was,v);if((k==='myinsp'||k==='mestaff')&&(was||'')!==String(v))LHIST.clear()}catch(e){}};
 
 async function vInspection(){
   await RN.refresh();if(RN.is(S.insp)&&S.rnFull!==S.insp.id)return vRadon(); /* Jacob 2026-12-21: a radon test opens as the Radon screen */
@@ -617,11 +621,11 @@ async function masterDeckNotePatch(){if(localGet('mdeck'))return;for(const t of 
   const sec=(t.sections||[]).find(x=>x.name==='Deck, Stoops & Steps')||(t.sections||[]).find(x=>/\bdeck/i.test(x.name||''));if(!sec)continue;let ch=false;
   if(!/DECK CHEAT SHEET/.test(sec.inote||'')){sec.inote=((sec.inote||'').trim()?sec.inote.trim()+'\n\n':'')+DECK_NOTE;ch=true}
   if(!(sec.links||[]).length){sec.links=DECK_LINKS.map(l=>({...l}));ch=true}
-  if(ch){t.updatedAt=Date.now();await DB.put('templates',t)}}localSet('mdeck','1')}
-async function masterSecPhPatch(){if(localGet('msecph'))return;for(const t of (await DB.all('templates')).filter(t=>t.id==='tpl-master'||t.masterId==='tpl-master')){t.design={...(t.design||{}),secPh:true};t.updatedAt=Date.now();await DB.put('templates',t)}localSet('msecph','1')}
+  if(ch){t.updatedAt=Date.now();await DB.put('templates',t,false,true)}}localSet('mdeck','1')}
+async function masterSecPhPatch(){if(localGet('msecph'))return;for(const t of (await DB.all('templates')).filter(t=>t.id==='tpl-master'||t.masterId==='tpl-master')){t.design={...(t.design||{}),secPh:true};t.updatedAt=Date.now();await DB.put('templates',t,false,true)}localSet('msecph','1')}
 async function masterTypePatch(){if(localGet('mtype'))return;const t=await DB.get('templates','tpl-master');if(!t)return;
   const sec=t.sections.find(x=>x.name==='Heating & Cooling'),it=sec&&sec.items.find(x=>x.name==='Heating System');
-  if(it&&!mrowsOf(it).some(r=>/^type\b/i.test(r.name||''))){it.mrows=[{id:'rtype',name:'Type',opts:[...PLATE_TYPES.heat]},...mrowsOf(it)];t.updatedAt=Date.now();await DB.put('templates',t)}localSet('mtype','1')}
+  if(it&&!mrowsOf(it).some(r=>/^type\b/i.test(r.name||''))){it.mrows=[{id:'rtype',name:'Type',opts:[...PLATE_TYPES.heat]},...mrowsOf(it)];t.updatedAt=Date.now();await DB.put('templates',t,false,true)}localSet('mtype','1')}
 async function masterPanelPatch(){if(localGet('mpanel'))return;const t=await DB.get('templates','tpl-master');if(!t)return;
   const sec=t.sections.find(x=>x.name==='Electrical Service');const mp=sec&&sec.items.find(x=>x.name==='Main Panel');if(!mp||mrowsOf(mp).length){localSet('mpanel','1');return}
   const mw=sec.items.find(x=>x.name==='Main Wire'),bw=sec.items.find(x=>x.name==='Branch Wire');
@@ -633,7 +637,7 @@ async function masterPanelPatch(){if(localGet('mpanel'))return;const t=await DB.
   const move=(it,rid,rules)=>{for(let c of (it&&it.comments)||[]){c={...cm(c)};delete c.def;const r=rules.find(([re])=>re.test(c.t));c.mg=rid+'|'+(r?r[1]:'*');if(!mp.comments.some(x=>x.t===c.t&&x.mg===c.mg))mp.comments.push(c)}};
   move(mw,'rmw',[[/^stranded aluminum/i,'Stranded aluminum']]);
   move(bw,'rbw',[[/^cloth/i,'Cloth wiring'],[/knob/i,'Knob & tube'],[/^single-strand aluminum/i,'Solid aluminum']]);
-  sec.items=sec.items.filter(x=>x!==mw&&x!==bw);t.updatedAt=Date.now();await DB.put('templates',t);localSet('mpanel','1')}
+  sec.items=sec.items.filter(x=>x!==mw&&x!==bw);t.updatedAt=Date.now();await DB.put('templates',t,false,true);localSet('mpanel','1')}
 /* Jacob 2026-12-11 ("Yes"): fold more Master items into rows of the item above them, once (flag mroof):
    Roof Covering <- Condition of Roof Coverings (row "Condition", no options: its comments always show), Roof Visibility <- Inspected From,
    Detached Garage Roofing <- Condition of Roof Coverings. The folded items go away. */
@@ -647,7 +651,7 @@ async function masterRoofPatch(){if(localGet('mroof'))return;const t=await DB.ge
   fold('Roof','Roof Visibility','Inspected From',{id:'rfrom',name:'Inspected from',opts:['Roof','Drone','Ladder at the eaves','Ground with camera','First story only','Interior window']},'Visibility',
     [[/drone/i,'Drone'],[/first story/i,'First story only'],[/ground with camera/i,'Ground with camera'],[/interior window/i,'Interior window'],[/ladder/i,'Ladder at the eaves']]);
   fold('Detached Garage','Roofing','Condition of Roof Coverings',{id:'rcond',name:'Condition',opts:[]},'Covering');
-  t.updatedAt=Date.now();await DB.put('templates',t);localSet('mroof','1')}
+  t.updatedAt=Date.now();await DB.put('templates',t,false,true);localSet('mroof','1')}
 /* Jacob 2026-12-15: separate comment buttons for Roof covering, Approx. age and Condition. Once (flag mage) on the Master Inspection and its working copies,
    Roof Covering and Detached Garage Roofing get an "Approx. age" row (no options) right after the covering; the age comments move under it,
    the life-expectancy comments move under their covering type (or under the covering row if no type matches), and the layer comments under the covering row.
@@ -662,7 +666,7 @@ function ageRowApply(it){if(!it||mrowsOf(it).some(r=>/\bage\b/i.test(r.name||'')
   if(!it.matName)it.matName='Covering';return true}
 async function masterAgePatch(){if(localGet('mage'))return;for(const t of (await DB.all('templates')).filter(t=>t.id==='tpl-master'||t.masterId==='tpl-master')){let ch=false;
     for(const [sn,inm] of [['Roof','Roof Covering'],['Detached Garage','Roofing']]){const sec=(t.sections||[]).find(x=>x.name===sn),it=sec&&sec.items.find(x=>x.name===inm);if(ageRowApply(it))ch=true}
-    if(ch){t.updatedAt=Date.now();await DB.put('templates',t)}}
+    if(ch){t.updatedAt=Date.now();await DB.put('templates',t,false,true)}}
   localSet('mage','1')}
 /* Jacob 2026-12-12: his main panel comments (INFO0061) go under Main Panel's "Panel Condition" row (comments always shown, no options), once (flag mpcond).
    Each entry: [text] or [text, fragments]; the old import split some comments into pieces, which are joined here (Wires undersized gets ___ blanks to type the amps).
@@ -686,7 +690,7 @@ async function masterPanelCondPatch(){if(localGet('mpcond2'))return;const all=(a
       const parts=frags||[txt0,txt];let keep=-1;for(const f of parts){const i=gen(f);if(i>=0){keep=i;break}}
       if(keep>=0){const c=mp.comments[keep];c.t=txt;c.mg=mg;if(frags)mp.comments=mp.comments.filter(x=>x===c||x.mg||!parts.some(f=>W(x.t)===W(f)))}
       else mp.comments.push({t:txt,color:'',hl:'',uses:0,mg})}
-    t.updatedAt=Date.now();await DB.put('templates',t)}
+    t.updatedAt=Date.now();await DB.put('templates',t,false,true)}
   localSet('mpcond2','1')}
 /* Jacob 2026-12-14 "Do 1, 2, 3, 4, 5" (template review). refs/master-tidy.json holds exact-text changes for the Master Inspection and its working copies:
    tidy  = leftovers from the old program removed (headings, deck span table, notching rules), split sentences joined, exact repeats merged,
@@ -712,7 +716,7 @@ async function masterTidyPatch(){const doT=!localGet('mtidy'),doS=!localGet('msa
     if(doT){tidyDedupe(t);tidyApply(t,J.tidy);for(const [sn,txt] of Object.entries(J.inote||{})){const sec=(t.sections||[]).find(x=>x.name===sn);if(!sec)continue;const head=txt.split('\n')[0];
       if(!(sec.inote||'').includes(head))sec.inote=((sec.inote||'').trim()?sec.inote.trim()+'\n\n':'')+txt}}
     if(doS)tidyApply(t,J.sample);
-    t.updatedAt=Date.now();await DB.put('templates',t)}
+    t.updatedAt=Date.now();await DB.put('templates',t,false,true)}
   if(doT)localSet('mtidy','1');if(doS)localSet('msample','1')}
 const MASTER_FILE_V='2';
 async function masterFilePatch(){if(localGet('mcf')===MASTER_FILE_V)return;const t=await DB.get('templates','tpl-master');if(!t)return;
@@ -722,12 +726,12 @@ async function masterFilePatch(){if(localGet('mcf')===MASTER_FILE_V)return;const
   for(const [k,list] of Object.entries(J.C||{})){const [sn,inm]=k.split('|'),it=item(sn,inm);if(!it)continue;it.comments=(it.comments||[]).map(cm);const have=new Set(it.comments.map(y=>y.t));let hasDef=it.comments.some(y=>y.def);
     for(const x of list)if(!have.has(x.t)){have.add(x.t);it.comments.push({t:x.t,color:'',hl:'',uses:0,...(x.def&&!hasDef?{def:true}:{})});if(x.def)hasDef=true}}
   for(const [k,list] of Object.entries(J.MT||{})){const [sn,inm]=k.split('|'),it=item(sn,inm);if(it)it.mats=[...new Set([...(it.mats||[]),...list])]}
-  t.updatedAt=Date.now();await DB.put('templates',t);localSet('mcf',MASTER_FILE_V)}
+  t.updatedAt=Date.now();await DB.put('templates',t,false,true);localSet('mcf',MASTER_FILE_V)}
 async function masterCmtPatch(){const t=await DB.get('templates','tpl-master');if(!t)return;let ch=false;
   for(const [k,list] of Object.entries(MASTER_CMTS)){const f='mc:'+k+':'+list.length;if(localGet(f))continue;const [sn,inm]=k.split('|');
     const sec=t.sections.find(x=>x.name===sn),it=sec&&sec.items.find(x=>x.name===inm);
     if(it){it.comments=(it.comments||[]).map(cm);const hasDef=it.comments.some(y=>y.def);for(const x of list)if(!it.comments.some(y=>y.t===x.t)){it.comments.push({t:x.t,color:'',hl:'',uses:0,...(x.def&&!hasDef?{def:true}:{})});ch=true}}localSet(f,'1')}
-  if(ch){t.updatedAt=Date.now();await DB.put('templates',t)}}
+  if(ch){t.updatedAt=Date.now();await DB.put('templates',t,false,true)}}
 function makeMasterTemplate(){const D=MASTER_DATA;return {id:'tpl-master',name:'Master Inspection',updatedAt:Date.now(),design:{walk:true,secPh:true},overview:{intro:D.intro,walkthrough:D.walk},
   sections:D.secs.map(([n,items,notes])=>({id:uid(),name:n,items:items.map(x=>({id:uid(),name:x,comments:(MASTER_CMTS[n+'|'+x]||[]).map(c=>({t:c.t,color:'',hl:'',uses:0,...(c.def?{def:true}:{})}))})),refs:notes.map(c=>({pid:null,caption:c}))}))}}
 const RE_INTRO='This re-inspection was limited to the items listed below from the inspection on {date}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.';

@@ -80,6 +80,6 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   if(!pc){const c=await ctx.newCDPSession(p);await c.send('Emulation.setCPUThrottlingRate',{rate:4});}
   const note=await T(`(()=>{const a=performance.now();THIST.pieces(S.tpl);return Math.round(performance.now()-a)})()`),ms=await T(`(async()=>{THIST.note();S.tpl.sections[2].items[2].comments.splice(1,1);await tiPatch('2:2');THIST.note();const a=performance.now();await THIST.go(true);return Math.round(performance.now()-a)})()`);
   ok(await now()===big&&ms<(pc?700:2500)&&note<250,name+`: quick on the master (${Math.round(big.length/1024)} KB: look ${note} ms, undo ${ms} ms)`);
-  await T(`(async()=>{S.tpl.locked=true;await render()})()`);ok(await undo.count()===0,name+': no Undo on a locked master');
+  await T(`(async()=>{S.tpl.locked=true;await render()})()`);ok(await undo.isDisabled()||!/Undo template|section|comment/i.test(await undo.getAttribute('aria-label')),name+': no template steps on a locked master');
   await ctx.close()}));
 await b.close();srv.close();if(bad.length){console.log('\nFAILED:\n'+bad.join('\n'));process.exit(1)}console.log('\nAll template undo checks passed');

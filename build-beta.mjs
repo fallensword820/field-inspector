@@ -7,7 +7,7 @@ import {execSync} from 'child_process';
 let app=readApp().replace("/*SIGN_GS*/''",()=>JSON.stringify(fs.readFileSync('src/signing.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*SIGN_HTML*/''",()=>JSON.stringify(fs.readFileSync('src/sign.html','utf8')).replace(/<\//g,'<\\/').replace(/<!/g,'<\\u0021')).replace("/*REQ_GS*/''",()=>JSON.stringify(fs.readFileSync('src/requests.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*AUTO_GS*/''",()=>JSON.stringify(fs.readFileSync('src/automations.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*STAY_GS*/''",()=>JSON.stringify(fs.readFileSync('src/stay.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*APP_BUILD*/{v:'dev',t:0}",()=>JSON.stringify({v:'1.'+execSync('git rev-list --count HEAD').toString().trim()+' test',t:Date.now()}));
 const sub=(a,b)=>{if(!app.includes(a))throw new Error('beta build: not found: '+a);app=app.split(a).join(typeof b==='function'?b():b)};
 sub("indexedDB.open('field-inspector',","indexedDB.open('field-inspector-beta',");
-sub("localStorage.getItem('fi_'","localStorage.getItem('fib_'");sub("localStorage.setItem('fi_'","localStorage.setItem('fib_'");
+sub("localStorage.getItem('fi_'","localStorage.getItem('fib_'");sub("localStorage.setItem('fi_'","localStorage.setItem('fib_'");sub("localStorage.removeItem('fi_'","localStorage.removeItem('fib_'");
 sub("<title>Field Inspector</title>","<title>Field Inspector TEST</title>");
 // Fake data that always stays in the test version, plus a Reset test data button in More
 sub("/* ---------- Boot ---------- */",()=>fs.readFileSync('src/beta-seed.js','utf8')+"\n/* ---------- Boot ---------- */");

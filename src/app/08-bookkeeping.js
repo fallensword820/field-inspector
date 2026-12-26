@@ -147,7 +147,7 @@ function nextInvNo(all,pfx){let n=(+bkOf().invStart||1001)-1;const re=new RegExp
    the old number is kept in j.invOld (Jacob 2026-12-20). */
 async function invDupFix(){const all=await DB.all('jobs'),by=new Map();for(const j of all)if(j.invNo){const a=by.get(j.invNo)||[];a.push(j);by.set(j.invNo,a)}
   let n=0;for(const [no,a] of by){if(a.length<2)continue;a.sort((x,y)=>(x.invAt||x.createdAt||0)-(y.invAt||y.createdAt||0)||String(x.id).localeCompare(String(y.id)));
-    const pfx=(/^([A-Z0-9]*?)\d+$/.exec(no)||[])[1]||'A';for(const j of a.slice(1)){j.invOld=[...(j.invOld||[]),no];j.invNo=nextInvNo(all,pfx);j.invAt=Date.now();j.updatedAt=Date.now();await putO('jobs',j);n++}}
+    const pfx=(/^([A-Z0-9]*?)\d+$/.exec(no)||[])[1]||'A';for(const j of a.slice(1)){j.invOld=[...(j.invOld||[]),no];j.invNo=nextInvNo(all,pfx);j.invAt=Date.now();j.updatedAt=Date.now();await putO('jobs',j,true);n++}}
   if(n)toast(`${n} invoice number${n===1?' was':'s were'} used on two devices while offline and ${n===1?'was':'were'} given a new number.`);return n}
 async function giveInvNo(j){const st=bkStart();if(j.invNo||!isJob(j)||j.hold||j.kind==='quote'||(!S.jobNew&&(j.createdAt||0)<st))return;j.invNo=nextInvNo(await DB.all('jobs'),pfxOf(meId()));j.invAt=Date.now()}
 const nextBillNo=j=>Math.max(1,...billsOf(j).map((b,i)=>+b.no||i+2),...(j.voidBills||[]).map(b=>+b.no||0))+1;
