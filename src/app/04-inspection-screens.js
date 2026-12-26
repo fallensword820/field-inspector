@@ -380,7 +380,7 @@ async function vInspection(){
   ${await rptCard(i)}
   ${i.repSent?`<div class="muted">Report emailed ${esc(new Date(i.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([i.repSent.to,i.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}
   ${shr.startsWith('<div')?'':shr}
-  ${i.test||i.example||EMBEDDED||hoOut(i)||shr.startsWith('<div')?'':`<button class="btn block" data-a="ho-out">&#8644; ${i.handoff&&i.handoff.state==='in'?'Hand back to '+esc(i.handoff.fromName||'the other device'):'Hand off to my other device (USB-C cable)'}</button>`}
+  ${i.handoff&&i.handoff.state==='in'&&!i.test?`<button class="btn block" data-a="ho-out">&#8644; Hand back to ${esc(i.handoff.fromName||'the other device')}</button>`:''}
   <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
   <button class="btn" data-a="reinsp">New inspection of this house (new client)</button>
   ${Sync.on()&&!i.example?'<button class="btn" data-a="archone">Remove from this device (stays in Google Drive)</button>':''}

@@ -148,7 +148,16 @@ const keys=Object.keys(last);await both('s3',`[${keys.map(k=>`n(${k.replace('.',
 console.log('Screens');
 for(const [p,n,w] of [[ph,'phone',412],[tb,'tablet',912]]){await openI(p,'s1');await p.evaluate(()=>{document.querySelector('#shrcard details').open=true;scrollTo(0,document.querySelector('#shrcard').getBoundingClientRect().top+scrollY-90)});await shot(p,n+'-card');
   ok(n+': fits the screen',await p.evaluate(w=>document.documentElement.scrollWidth<=w+1,w));ok(n+': names the other person',(await p.locator('[data-shr=send]').innerText())===(n==='phone'?'Send to Sam':'Send to Alex'))}
-await openI(ph,'solo');ok('not shared: one button to add a second inspector',await ph.locator('#shrcard').count()===0&&await ph.locator('[data-shr=who]').count()===1);
+await openI(ph,'solo');
+/* one person on two devices: phone for the exterior, computer for the interior */
+await tb.T(`localSet('myinsp','demo-ins-1')`);await mk(ph,'one');await ed(ph,'one',`n(0,0,'ext')`);await pic(ph,'oA','one');await ed(ph,'one',`i.sections[0].items[0].photos=['oA']`);await openI(ph,'one');
+ok('no hand-off button that locks the copy',await ph.locator('[data-a=ho-out]').count()===0&&await ph.locator('#solocard').count()===1);
+await ph.evaluate(()=>{document.querySelector('#solocard details').open=true;scrollTo(0,document.querySelector('#solocard').getBoundingClientRect().top+scrollY-90)});await shot(ph,'phone-switch');
+{const f=await file(ph);ok('the file is named after the device',/from phone/.test(f),f);await tb.T(`(async()=>{S.insp=null;S.stack=[];S.view='home';await render()})()`);await tb.setInputFiles('#importFile',f);await tb.locator('.overlay .dialog').waitFor();const t=await tb.locator('.overlay .dialog').innerText();ok('says it came from your phone',/from your phone, with 1 photo/.test(t),t);await shot(tb,'tablet-switch');await tb.locator('.overlay [data-x=ok]').click()}
+await ed(tb,'one',`n(1,0,'int')`);await openI(ph,'one');await ed(ph,'one',`n(0,1,'late ext')`);{const r=await give(ph,tb,'one');ok('a late exterior note is combined',eq(await g(tb,'one',`[n(0,0),n(0,1),n(1,0)]`),['ext','late ext','int']));ok('talks about devices, not people',/both devices/.test(r.t),r.t)}
+await openI(ph,'one');await sy(tb);await sy(ph);await ed(tb,'one',`n(1,1,'int2')`);await sy(tb);for(let k=0;k<5&&await ph.T(`S.insp.sections[1].items[1].notes`)!=='int2';k++){await ph.T(`(async()=>{(await IDX.get('_gidx')).t=1;await SHR.tick()})()`);await sleep(300)}ok('with signal: the open copy updates by itself for one person too',await ph.T(`S.insp.sections[1].items[1].notes`)==='int2');
+await tb.T(`localSet('myinsp','demo-ins-2')`);await openI(ph,'solo');
+ok('not shared: one button to add a second inspector',await ph.locator('#shrcard').count()===0&&await ph.locator('[data-shr=who]').count()===1);
 await ph.locator('[data-shr=who]').click();await shot(ph,'phone-pick');await ph.locator('.overlay [data-x=demo-ins-2]').click();await ph.locator('#shrcard').waitFor();ok('picked: it is shared, both names are on it',await g(ph,'solo','i.info.inspector')==='Alex Carter, Sam Rivera');
 /* the same job started twice */
 await ph.T(`(async()=>{const j=newJob(today());Object.assign(j,{id:'sj2',address:'2 Oak',client:{name:'Bo'},insp:'demo-ins-1',insps:['demo-ins-1','demo-ins-2'],services:[],createdAt:Date.now()});await putO('jobs',j)})()`);await go(ph);await go(tb);
