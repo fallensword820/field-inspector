@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 25, 2026, 11:21 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 25, 2026, 11:48 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -280,7 +280,7 @@ button.stbox{border-color:var(--accent);cursor:pointer;width:44px;height:44px;mi
 .rtsum{display:flex;gap:8px;text-align:center}.rtsum>div{flex:1;background:var(--surface-2);border-radius:10px;padding:8px 4px}.rtsum b{display:block;font-size:22px}.rtsum span{font-size:12px;color:var(--ink-2)}
 .rtstop{display:flex;gap:8px;align-items:flex-start}.rtn{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;margin-top:12px}
 .rtleg{font-size:12.5px;color:var(--ink-2);padding:2px 0 2px 34px}
-.ph button.hpb{left:4px;right:auto;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}.ph .hpbs{position:absolute;right:4px;bottom:32px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}.ph .hpbs button.hpb{position:relative;height:30px;min-width:76px;font-size:12px;background:#1f5fa8}.ph button.hpb.on{background:#1d7a3a}.ph.inhp{outline:3px solid #1d7a3a;outline-offset:-3px}
+.ph button.hpb{left:4px;right:auto;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}.ph .hpbs{position:absolute;left:4px;right:4px;bottom:32px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;pointer-events:none}.ph .hpbs button.hpb{pointer-events:auto;position:relative;inset:auto;width:100%;max-width:44px;height:26px;padding:0;font-size:12px;background:#1f5fa8}.ph .hpbs .tl{grid-column:1;justify-self:start}.ph .hpbs .tc{grid-column:2;justify-self:center}.ph .hpbs .tr{grid-column:3;justify-self:end}.ph .hpbs button.fw{grid-column:1/-1;max-width:none}.ph button.hpb.on{background:#1d7a3a}.ph.inhp{outline:3px solid #1d7a3a;outline-offset:-3px}
 .hpwbox{display:flex;flex-direction:column;gap:6px;margin:6px 0;max-width:680px}.hprow.wide{grid-template-columns:minmax(0,1fr)}.hprow.wide .hpimg{aspect-ratio:auto;max-height:260px}.hprow.wide .hpimg.empty{min-height:72px}
 .hprow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}.hps{display:flex;flex-direction:column;gap:4px;min-width:0}
 .hpimg{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--na-bg);border:1px solid var(--line)}.hpimg img{width:100%;height:100%;object-fit:cover;display:block}.hpimg.fixed img{object-fit:contain;background:#fff}
@@ -666,7 +666,9 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
  input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:none}
  .seg button{min-height:44px}
  .mini{width:36px;height:36px}
- .mini::before,.hpb::before,.mv::before{content:"";position:absolute;inset:-8px}
+ .mini::before,.hpb::before,.mv::before{content:"";position:absolute;inset:-8px}.hpbs .hpb::before{inset:-8px -1px -2px}
+ /* the x stays a 28 px circle: 44 px tall it covered the header buttons on small photos. Its tap area reaches left, over the photo */
+ .ph button[data-a=delphoto]{min-height:0}.ph button[data-a=delphoto]::before{content:"";position:absolute;inset:-4px -4px -2px -14px}
  .linkbtn{position:relative;padding:10px 0}
 }
 /* Usability 5-10 (Jacob 2026-12-16) */
@@ -2406,7 +2408,7 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(con
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1068 test","t":1798258908847};
+const APP_BUILD={"v":"1.1072 test","t":1798260529020};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2754,7 +2756,7 @@ async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(
    <input type="file" id="cam_${sid}" data-photo="${sid}" accept="image/*" capture="environment" hidden><input type="file" id="gal_${sid}" data-photo="${sid}" accept="image/*" multiple hidden>
    <div style="font-weight:700;margin-top:12px">Header spots</div>
    <div class="hprow${W?' wide':''}">${(await Promise.all(SP.map(slot))).join('')}</div>
-   <div class="muted" style="margin-top:6px">${left.length?`${left.length===1?'A photo':left.length+' photos'} you added to the left, center or right spot will print with the section photos, because this header is one full-width photo. `:''}${n&&W?'Tap the open spot, or tap <b>Full width</b> on any photo in this section. That photo then prints across the header instead of with the other photos.':n?'Tap an open spot, or tap <b>Top Left</b> / <b>Top Right</b> on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
+   <div class="muted" style="margin-top:6px">${left.length?`${left.length===1?'A photo':left.length+' photos'} you added to the left, center or right spot will print with the section photos, because this header is one full-width photo. `:''}${n&&W?'Tap the open spot, or tap <b>Full width</b> on any photo in this section. That photo then prints across the header instead of with the other photos.':n?'Tap an open spot, or tap <b>TL</b> (top left), <b>TC</b> (top center) or <b>TR</b> (top right) on any photo in this section. That photo then prints in the header instead of with the other photos.':'Every header spot is filled.'}</div>
    ${hasT?'<button class="linkbtn" data-a="hpoff">Hide the template images in this report</button>':off?'<button class="linkbtn" data-a="hpon">Show the template images again</button>':''}
    <input type="file" id="hpc_${s.id}" data-hphoto accept="image/*" capture="environment" hidden><input type="file" id="hpg_${s.id}" data-hphoto accept="image/*" hidden></details>`}
 /* Pick what goes in an open header spot: camera, gallery or one of this section's photos */
@@ -3603,8 +3605,9 @@ const hpStrip=(s,D)=>{const X=hpItemSet(s,D),L=hpLeft(s,D);if(L.length)s={...s,p
 const isItemPid=(s,pid)=>secAllPh(s).includes(pid);
 /* Spots with no template photo and no photo of this inspection yet */
 const hpOpen=(s,D)=>{const T=tplHP(s,D),O=ownHP(s),W=wideOf(s,D);if(W)return HPK.filter(([k,f])=>f===W.f&&!T[k]&&!O[k]).map(([k,f,,d])=>[k,f,HPWIDE,d]);return HPK.filter(([k])=>!T[k]&&!O[k])};
-/* One-tap buttons on a photo for each open header spot (Jacob 2026-12-16: "Top Left" / "Top Right" above Move, no menu) */
-const hpBtns=(pid,open)=>open.length?`<span class="hpbs">${open.map(([,f,l])=>`<button type="button" class="hpb" data-a="hpto" data-k="${f}" data-pid="${pid}" aria-label="Put this photo in the top ${l.toLowerCase()} header spot">${l===HPWIDE?'Full width':'Top '+l}</button>`).join('')}</span>`:'';
+/* One-tap buttons on a photo for each open header spot (Jacob 2026-12-16: "Top Left" / "Top Right" above Move, no menu).
+   Short labels TL / TC / TR in one row (Jacob 2026-12-26), each at its own side of the photo, so the photo stays visible */
+const hpBtns=(pid,open)=>open.length?`<span class="hpbs">${open.map(([,f,l])=>`<button type="button" class="hpb${l===HPWIDE?' fw':' t'+l[0].toLowerCase()}" data-a="hpto" data-k="${f}" data-pid="${pid}" title="${l===HPWIDE?'Full width':'Top '+l.toLowerCase()}" aria-label="Put this photo in the top ${l.toLowerCase()} header spot">${l===HPWIDE?'Full width':'T'+l[0]}</button>`).join('')}</span>`:'';
 /* Take a photo out of every header spot (it was deleted or moved to another item) */
 const hpUnlink=pid=>{for(const s of S.insp.sections)for(const [,f] of HPK)if(s[f]===pid)delete s[f]};
 const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
