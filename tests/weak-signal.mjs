@@ -40,7 +40,7 @@ class Drive{constructor(){this.f=new Map();this.n=0;this.req={list:0,up:0,down:0
         if(m==='DELETE'){this.req.del++;this.f.delete(mm[1]);return route.fulfill({status:204,body:''})}
         if(!x)return json({error:{message:'File not found',errors:[{reason:'notFound'}]}},404);
         if(u.searchParams.get('alt')==='media'){this.req.down++;this.bytesDown+=x.body.length;return route.fulfill({status:200,contentType:'application/octet-stream',body:x.body})}
-        this.req.other++;return json({id:x.id,sha256Checksum:x.sha})}
+        this.req.other++;return json({id:x.id,sha256Checksum:x.sha,appProperties:x.props})}
       this.req.other++;
       if(p.startsWith('/calendar/'))return json(p.endsWith('/primary')?{id:'test@example.com'}:{items:[]});
       return json({})}catch(e){R.errors.push('fake Drive: '+e.message);return json({error:{message:e.message}},500)}}

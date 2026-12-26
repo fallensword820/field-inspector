@@ -30,7 +30,7 @@ export class Drive{constructor(lat=5){this.f=new Map();this.n=0;this.lat=lat;thi
       const mm=p.match(/^\/drive\/v3\/files\/([^/]+)$/);
       if(mm){const x=this.f.get(mm[1]);if(m==='DELETE'){this.f.delete(mm[1]);return route.fulfill({status:204,body:''})}
         if(!x)return json({error:{message:'File not found',errors:[{reason:'notFound'}]}},404);
-        if(u.searchParams.get('alt')==='media')return route.fulfill({status:200,contentType:'application/octet-stream',body:x.body});return json({id:x.id,sha256Checksum:x.sha})}
+        if(u.searchParams.get('alt')==='media')return route.fulfill({status:200,contentType:'application/octet-stream',body:x.body});return json({id:x.id,sha256Checksum:x.sha,appProperties:x.props})}
       if(p.startsWith('/calendar/')&&m==='POST')return json({id:'c'+(++this.n)});
       if(p.startsWith('/calendar/'))return json(p.endsWith('/primary')?{id:'test@example.com'}:{items:[]});
       return json({})}catch(e){this.errs.push(e.message);return json({error:{message:e.message}},500)}}}
