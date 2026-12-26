@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 24, 2026, 5:17 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 25, 2026, 11:02 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2360,7 +2360,7 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(con
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1045 test","t":1798150652095};
+const APP_BUILD={"v":"1.1050 test","t":1798257766399};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4076,23 +4076,24 @@ async function keptCard(){const ok='&#9989;',no='&#9898;',warn='&#9888;&#65039;'
   if(Sync.on())row(days?ok:no,'Older inspections',days?`Your inspections not changed for ${days} days are removed from this device to save space and stay in Google Drive. They come back when you open one.`:'All kept on this device (no automatic clean-up).');
   row(RPT.on()?ok:no,'Final report PDFs',RPT.on()?`Saved in Google Drive in the “${esc(RPT.ROOT)}” folder, kept for good.`:'Not kept in Google Drive. Turn on "Keep final report PDFs in Google Drive" under Google and automations.');
   row(DBK.on()?ok:no,'Google Drive backup',DBK.on()?`On. A copy of your data (no photos) in the “${esc(DBK.FOLDER)}” folder, last saved ${agoText(DBK.last())}.`:'Off.');
-  if(BK.can())row(dir?ok:no,'Backup folder on this computer',dir?`“${esc(dir.name)}”, with photos, last saved ${agoText(BK.last())}.`:'Not chosen yet.');
-  else row(BK.last()?ok:no,'Backup file on this phone',BK.last()?`Last saved ${agoText(BK.last())}. Android needs a tap each time, so the home screen reminds you.`:'Never saved yet.');
+  if(BK.can())row(dir?ok:no,'Backup folder on this computer',dir?`“${esc(dir.name)}”, with photos, last saved ${agoText(BKS.full()||BK.last())}.`:'Not chosen yet.');
+  else row(BK.last()?(await BKS.photosAtRisk()?warn:ok):no,'Backup file on this phone',BK.last()?`Last saved ${BKS.lastText()}. ${await BKS.note()} Android needs a tap each time, so the home screen reminds you.`:'Never saved yet.');
   row(snaps?ok:no,'Restore points',`${snaps} cop${snaps===1?'y':'ies'} kept inside the app to undo a bad edit, every ${BK.mins()} minutes while you work.`);
   return `<div class="card"><b>How your data is kept on this device</b>${L.join('')}<div class="muted">Settings for these are on this page under Backups, and under Google and automations.</div></div>`}
 async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}" aria-label="${label}" style="width:auto;padding:6px 8px">${opts.map(([v,l])=>`<option value="${v}" ${+cur===v?'selected':''}>${l}</option>`).join('')}</select>`;
   const dir=BK.can()?await BK.dir():null,snaps=await SNAP.list();
-  return `<div class="card"><b>Backups</b>
+  const nt=await BKS.note(),bkWhen=`<div class="muted" data-bkwhen style="margin-top:6px">Last file saved: <b>${BKS.lastText()}</b>. ${nt}</div>`;
+  return `<div class="card" data-bkcard><b>Backups</b>
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">Automatic backups every</span>${sel('bkint',BK.mins(),[[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour'],[240,'4 hours'],[1440,'1 day']],'Backup interval')}</div>
    <div class="muted">Backups run while the app is open, and only when something changed.${BK.can()?' This covers the folder, Google Drive and restore points.':' On this phone that means the restore points below and Google Drive.'}</div>
    <div style="margin-top:6px;font-weight:600">${BK.can()?'Backup folder on this computer':'Backup file on this phone'}</div>
-   ${BK.can()?(dir?`<div class="muted">Saving to “${esc(dir.name)}”. Last saved ${agoText(BK.last())}. The file “field-inspector-backup latest.json” is updated each time, and one dated copy a day is kept for 14 days.</div>
+   ${BK.can()?(dir?`<div class="muted">Saving to “${esc(dir.name)}”. Last saved ${agoText(BKS.full()||BK.last())}. The file “field-inspector-backup latest.json” is updated each time, and one dated copy a day is kept for 14 days.</div>
      <div class="muted">Photos go in a “photos” folder inside it. Only new or changed photos are copied, so each backup stays quick.</div>
      <div class="row"><button class="btn grow" data-a="backup">Save a backup file now</button><button class="btn" data-a="bkpick">Change folder</button><button class="btn" data-a="bkoff">Turn off</button></div>
      <button class="btn block" data-a="bkrestore">Restore from a backup folder…</button>`
-     :`<div class="muted">Pick a folder once, for example in Documents or OneDrive, and the app saves to it automatically.</div><div class="row"><button class="btn grow primary" data-a="bkpick">Choose backup folder…</button><button class="btn" data-a="backup">Save a file now</button></div>
+     :`<div class="muted">Pick a folder once, for example in Documents or OneDrive, and the app saves to it automatically.</div>${bkWhen}<div class="row"><button class="btn grow primary" data-a="bkpick">Choose backup folder…</button><button class="btn" data-a="backup">Save a file now</button></div>
      <button class="btn block" data-a="bkrestore">Restore from a backup folder…</button>`)
-   :`<div class="muted">Android needs a tap to save a file, so the home screen reminds you. Last file saved ${agoText(BK.last())}.</div>
+   :`<div class="muted">Android needs a tap to save a file, so the home screen reminds you.</div>${bkWhen}
      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">Remind me after</span>${sel('bkrem',BK.remH(),[[1,'1 hour'],[4,'4 hours'],[8,'8 hours'],[24,'1 day'],[72,'3 days'],[168,'1 week']],'Reminder interval')}</div>
      <button class="btn block primary" data-a="backup">Save backup file</button>`}
    <div style="margin-top:8px;font-weight:600">Google Drive backup</div>
@@ -4100,7 +4101,7 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
      <div class="row"><input id="gbcid" placeholder="Google Client ID (ends in .apps.googleusercontent.com)" style="flex:1;min-width:0"><button class="btn" data-a="gbcid">Save</button></div>`
      :DBK.on()?`<div class="muted">On. Saves your data (no photos, so it stays small) to the “${DBK.FOLDER}” folder in your Google Drive. ${Sync.on()?'Photos are kept in Google Drive by sync.':'<b>Turn on sync so photos are kept in Google Drive too.</b>'} Last saved ${agoText(DBK.last())}.${DBK.token()?'':' Signed out, tap Sign in to continue.'}</div>
      <div class="row">${DBK.token()?'<button class="btn grow" data-a="gbnow">Back up to Drive now</button>':'<button class="btn grow primary" data-a="gbconnect">Sign in</button>'}<button class="btn" data-a="gboff">Turn off</button></div>`
-     :`<div class="muted">Saves a backup of your data (no photos, so it stays small) to a “${DBK.FOLDER}” folder in your own Google Drive. Photos are already kept in Google Drive by sync.</div><button class="btn block" data-a="gbconnect">Connect Google Drive</button>`}
+     :`<div class="muted">Saves a backup of your data (no photos, so it stays small) to a “${DBK.FOLDER}” folder in your own Google Drive. ${Sync.on()?"Photos are kept in Google Drive by sync.":"Photos go to Google Drive only while photo sync is on."}</div><button class="btn block" data-a="gbconnect">Connect Google Drive</button>`}
    <details style="margin-top:8px"><summary style="font-weight:600;cursor:pointer">Restore points (${snaps.length})</summary>
     <div class="muted">Copies of your inspections and templates kept inside the app, so you can undo a bad edit or a lost inspection. Photos removed since then come back from Recently deleted for 30 days. To go back on one inspection only, open it and tap History. Clearing the browser's data removes these too.</div>
     ${snaps.length?snaps.map(r=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow">${whenText(r.t)}<span class="muted" style="display:block">${(r.inspections||[]).length} inspections, ${(r.templates||[]).length} templates${r.why?' · '+esc(r.why):''}</span></span><button class="btn small" data-a="snaprestore" data-id="${r.id}">Restore</button></div>`).join(''):'<div class="muted">None yet. The first one is made after your next change.</div>'}
@@ -4985,7 +4986,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
     /* Backup first, so it can be undone with "Open an inspection or backup file" */
     try{let ph=true;const est=(await photoBytes())*1.37;if(est>350*1048576)ph=false;
       const blob=await BUSY.wrap('Saving a backup first…',()=>backupBlob(ph));
-      await saveBlob(`field-inspector-backup before start fresh ${today()}${ph?'':' data'}.json`,blob,'application/json',true);localSet('lastbackup',String(Date.now()))}
+      await saveBlob(`field-inspector-backup before start fresh ${today()}${ph?'':' data'}.json`,blob,'application/json',true);BKS.mark(ph)}
     catch(e){toast('The backup could not be saved, so nothing was cleared. '+(e.message||''));return}
     if(S.insp)await saveInsp();S.insp=null;S.stack=[];
     const at=Date.now();let n=0;
@@ -9939,9 +9940,9 @@ async function backupBlob(photos=true){const ins=await DB.all('inspections'),tpl
   parts.push(JSON.stringify({end:1,photos:n})+'\n');return new Blob(parts,{type:'application/json'})}
 async function photoBytes(){let t=0;for(const id of await photoKeysAll()){const r=await DB.get('photos',id);if(r){t+=(r.blob&&r.blob.size||0)+(r.orig&&r.orig.size||0)}}return t}
 async function exportAll(){let ph=true;const by=await photoBytes(),est=by*1.37;
-  if(est>350*1048576){const c=await pick('Backup file',`With all photos this file is about ${mb(est)}. A file that big is slow to save and to copy.\n\nData only is small and keeps every inspection, template, job and client. Photos are also kept in Google Drive when sync is on.`,[['data','Data only (small)','primary'],['all',`Include photos (${mb(est)})`,''],['','Cancel','']]);
+  if(est>350*1048576){const ps=await BKS.photos(),c=await pick('Backup file',`With all photos this file is about ${mb(est)}. A file that big is slow to save and to copy.\n\nData only is small and keeps every inspection, template, job and client, but no photos. ${BKS.photoText(ps)}`,[['data','Data only (small)',ps.miss?'':'primary'],['all',`Include photos (${mb(est)})`,ps.miss?'primary':''],['','Cancel','']]);
     if(!c)return;ph=c==='all'}
-  const blob=await BUSY.wrap('Making the backup file…',()=>backupBlob(ph));await saveBlob(`field-inspector-backup ${today()}${ph?'':' data'}.json`,blob,'application/json');localSet('lastbackup',String(Date.now()))}
+  const blob=await BUSY.wrap('Making the backup file…',()=>backupBlob(ph));if((await saveBlob(`field-inspector-backup ${today()}${ph?'':' data'}.json`,blob,'application/json'))===false)return;BKS.mark(ph)}
 /* Lines of a file, without reading it into memory in one piece */
 async function* fileLines(f){const rd=f.stream().pipeThrough(new TextDecoderStream()).getReader();let pend=[];
   for(;;){const {value,done}=await rd.read();if(done)break;let s=value,i;
@@ -10939,9 +10940,9 @@ const BK={
   mins:()=>+localGet('bkint')||10,
   remH:()=>+localGet('bkrem')||24,
   /* PC folder: due every N minutes when something changed */
-  async dueAuto(){const l=this.last();return Date.now()-l>=this.mins()*60e3-5000&&(await this.lastChange())>Math.max(l,1)},
+  async dueAuto(){const l=BKS.full();/* a data-only file saved by hand doesn't stand in for the folder, which has the photos */return Date.now()-l>=this.mins()*60e3-5000&&(await this.lastChange())>Math.max(l,1)},
   /* Phone reminder to save a backup file */
-  async due(){const l=this.last();return Date.now()-l>=this.remH()*3600e3&&(await this.lastChange())>Math.max(l,1)},
+  async due(){const l=this.last();return Date.now()-l>=this.remH()*3600e3&&((await this.lastChange())>Math.max(l,1)||await BKS.photosAtRisk())},
   async choose(){const h=await showDirectoryPicker({id:'fi-backups',mode:'readwrite'});await DB.put('settings',{id:'_bkdir',h},true);localSet('bkpaused','');await this.write(h);return h},
   async write(h){const ph=await h.getDirectoryHandle('photos',{create:true}),have=new Set();for await(const [n,e] of ph.entries())if(e.kind==='file')have.add(n);
     const idx=(await DB.get('settings','_bkph'))||{id:'_bkph',map:{}};let k=0;
@@ -10951,7 +10952,7 @@ const BK={
     const blob=await backupBlob('folder');const put=async n=>{const f=await h.getFileHandle(n,{create:true});const w=await f.createWritable();await w.write(blob);await w.close()};
     const name='field-inspector-backup latest.json';await put(name);
     if(localGet('bkday')!==today()){await put(`field-inspector-backup ${today()}.json`);localSet('bkday',today())}
-    localSet('lastbackup',String(Date.now()));
+    BKS.mark(true);
     const old=[];for await(const [n,e] of h.entries())if(e.kind==='file'&&/^field-inspector-backup \d{4}-\d{2}-\d{2}\.json$/.test(n))old.push(n);old.sort();
     for(const n of old.slice(0,-14))try{await h.removeEntry(n)}catch(e){}return name},
   /* Runs quietly; if the browser needs permission again, the home screen shows a one-tap button */
@@ -11270,12 +11271,13 @@ async function backupBanner(){if(EMBEDDED)return '';
   if(DBK.on()&&!DBK.token()&&!localGet('gbquiet'))return `<div class="banner row" style="gap:8px"><span class="grow">Google Drive backup needs a quick sign-in to keep going.</span><button class="btn small primary" data-a="gbconnect">Sign in</button></div>`;
   if(BK.can()&&localGet('bkpaused')!=='1'&&await BK.dir())return '';
   if(!(await BK.due()))return '';
-  return `<div class="banner row" style="gap:8px"><span class="grow"><b>Back up your work.</b> Last backup: ${agoText(BK.last())}. A backup file keeps your inspections safe if this browser's data is ever cleared.</span><button class="btn small primary" data-a="backup">Back up now</button></div>`}
+  return `<div class="banner row" style="gap:8px"><span class="grow"><b>Back up your work.</b> Last backup: ${BKS.lastText()}. ${await BKS.note()||"A backup file keeps your inspections safe if this browser's data is ever cleared."}</span><button class="btn small primary" data-a="backup">Back up now</button></div>`}
+/* Resolves to false only when the share screen was closed without sending the file anywhere */
 const saveFile=(name,obj)=>saveBlob(name,new Blob([JSON.stringify(obj)],{type:'application/json'}),'application/json');
 async function saveBlob(name,blob,type,direct){
   const file=new File([blob],name,{type});
   if(!direct&&!EMBEDDED&&navigator.canShare&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
-    try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});toast('File ready to send');return}}catch(e){if(e.name==='AbortError')return}
+    try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});toast('File ready to send');return}}catch(e){if(e.name==='AbortError')return false}
   }
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
@@ -12000,6 +12002,35 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
 async function wordWithProgress(i){let n=i.cover?1:0;const DD=await designOf(i);for(const s of i.sections){const hq=headPids(s,DD);n+=[hq.l,hq.c,hq.r,hq.w].filter(Boolean).length;n+=(s.refs||[]).filter(r=>!r.off&&r.pid).length;for(const it of s.items)n+=(it.photos||[]).length}
   n+=(await overviewOf(i)).refs.filter(r=>r.pid).length;if(RN.is(i))n+=(i.radon&&i.radon.chart?1:0)+RN.cfg().pages.length;WP.open(n);
   try{await exportWord(i)}catch(err){console.error(err);toast('Word report failed: '+err.message)}finally{WP.close()}}
+/* ---------- What the last backup held (Jacob 2026-12-26) ----------
+   Backups with photos and data-only backups are remembered apart (localStorage lastbk_full / lastbk_data, per device).
+   'lastbackup' stays the newest of any kind. A device updated from an older version has only 'lastbackup' until its next
+   backup, and then the app says it doesn't know whether photos were in it. The automatic Google Drive backup is always
+   data only and has its own time (DBK.last), so it never counts as a backup file here. */
+const BKS={
+  mark(full){const t=String(Date.now());localSet('lastbackup',t);localSet(full?'lastbk_full':'lastbk_data',t)},
+  full:()=>+localGet('lastbk_full')||0,
+  data:()=>+localGet('lastbk_data')||0,
+  /* the newest backup: 'full', 'data', '' (from an older version of the app, not known) or 'none' */
+  kind(){const l=BK.last(),f=this.full(),d=this.data();return !l?'none':l>Math.max(f,d)?'':f>=d?'full':'data'},
+  /* photos on this device, and how many of them Google Drive does not have in their newest form */
+  async photos(){let n=0,miss=0;const add=(id,s,b,x)=>{if(x||String(id).startsWith('tmpex'))return;n++;if(s!==b)miss++};
+    const pm=await PHM.all();if(pm)for(const r of pm)add(r.p,r.s,r.b,r.x);else for(const r of await DB.all('photos'))add(r.id,Sync.stamp(r),r._base,r.example);
+    return {n,miss,on:Sync.on()}},
+  photoText(p){if(!p.n)return 'There are no photos on this device.';const all=p.n===1?'The 1 photo':`All ${p.n} photos`;
+    if(!p.miss)return p.on?`${all} on this device ${p.n===1?'is':'are'} synced to Google Drive.`:`${all} on this device ${p.n===1?'was':'were'} sent to Google Drive earlier. Photo sync is off now.`;
+    const some=p.miss===p.n?(p.n===1?'The 1 photo on this device is':`None of the ${p.n} photos on this device are`):`${p.miss} of the ${p.n} photos on this device ${p.miss===1?'is':'are'}`;
+    return `${some} ${p.miss===p.n&&p.n>1?'':'not '}synced to Google Drive${p.on?` yet. ${NET.photoWait()?'They are waiting for Wi-Fi.':'They go up with the next sync.'}`:', and photo sync is off.'}`},
+  /* "2 days ago, data only" for the lines that name the last backup */
+  lastText(){const k=this.kind();return agoText(BK.last())+(k==='full'?', with photos':k==='data'?', data only':'')},
+  /* One or two sentences under it (HTML). Empty when the last backup had the photos in it. */
+  async note(){const k=this.kind();if(k==='full'||k==='none')return '';
+    if(!k)return 'It was made by an older version of the app, which did not note whether photos were included.';
+    const p=await this.photos(),f=this.full();
+    return `<b>Photos were not included.</b> ${esc(this.photoText(p))} ${f?`Last backup with photos: ${agoText(f)}.`:'No backup with photos has been made on this device yet.'}`},
+  /* The last backup left the photos out and Google Drive doesn't have them all: worth a reminder even when nothing else changed */
+  async photosAtRisk(){return this.kind()==='data'&&(await this.photos()).miss>0}
+};
 /* ---------- TEST VERSION ONLY: fake data (added by build-beta.mjs, never in the live app) ----------
    Every fake record has an id starting with "demo-". On each start, any that are missing are added back, so the
    test version always has data to try things on. More > "Reset test data" puts every fake record back as new. */
