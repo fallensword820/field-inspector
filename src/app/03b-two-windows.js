@@ -15,11 +15,13 @@ const WIN={ch:null,peers:new Set(),id:Math.random().toString(36).slice(2),
   /* the copy about to be replaced (inspections only; OM.keepOld sends the other records) */
   async before(s,id){return s==='inspections'&&this.others()?DB.run('inspections','readonly',o=>o.get(id)):null},
   after(s,id,old){if(!this.ch||!this.others())return;if(s==='inspections'){if(old)this.send({k:'insp',id,old})}
-    else if(s==='settings'&&(id==='office'||id==='report'))this.send({k:'set',id})},
+    else if(s==='settings'&&(id==='office'||id==='report'))this.send({k:'set',id});else if(s==='photos')this.send({k:'ph',id})},
   redraw(){clearTimeout(this.tm);this.tm=setTimeout(()=>{if(!isDirty())OS.redraw()},300)},
   async got(m){if(m.from===this.id)return;if(m.k==='bye'){this.peers.delete(m.from);return}this.peers.add(m.from);
     if(m.k==='hi')return this.send({k:'here'});
     if(m.k==='old'){OM.old.set(m.s+'/'+m.r.id+'/'+m.r._u,m.r);return this.redraw()}
+    /* a photo marked up or turned in the other window: read it again next time it is shown */
+    if(m.k==='ph'){THUMB.forget(m.id);const u=urlCache.get(m.id);if(u){urlCache.delete(m.id);setTimeout(()=>URL.revokeObjectURL(u),5000)}return}
     if(m.k==='set'){const r=await DB.get('settings',m.id);if(r)m.id==='office'?loadOff(r):Object.assign(REP,r);return this.redraw()}
     if(!S.insp||S.insp.id!==m.id)return;
     if(m.k==='gone'){Sync.gone=true;Sync.changed=Sync.changed||new Set();return Sync.apply()}

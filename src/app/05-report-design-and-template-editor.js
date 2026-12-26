@@ -681,31 +681,34 @@ async function keptCard(){const ok='&#9989;',no='&#9898;',warn='&#9888;&#65039;'
   if(Sync.on())row(days?ok:no,'Older inspections',days?`Your inspections not changed for ${days} days are removed from this device to save space and stay in Google Drive. They come back when you open one.`:'All kept on this device (no automatic clean-up).');
   row(RPT.on()?ok:no,'Final report PDFs',RPT.on()?`Saved in Google Drive in the “${esc(RPT.ROOT)}” folder, kept for good.`:'Not kept in Google Drive. Turn on "Keep final report PDFs in Google Drive" under Google and automations.');
   row(DBK.on()?ok:no,'Google Drive backup',DBK.on()?`On. A copy of your data (no photos) in the “${esc(DBK.FOLDER)}” folder, last saved ${agoText(DBK.last())}.`:'Off.');
-  if(BK.can())row(dir?ok:no,'Backup folder on this computer',dir?`“${esc(dir.name)}”, with photos, last saved ${agoText(BK.last())}.`:'Not chosen yet.');
-  else row(BK.last()?ok:no,'Backup file on this phone',BK.last()?`Last saved ${agoText(BK.last())}. Android needs a tap each time, so the home screen reminds you.`:'Never saved yet.');
+  if(BK.can())row(dir?ok:no,'Backup folder on this computer',dir?`“${esc(dir.name)}”, with photos, last saved ${agoText(BKS.full()||BK.last())}.`:'Not chosen yet.');
+  else row(BK.last()?(await BKS.photosAtRisk()?warn:ok):no,'Backup file on this phone',BK.last()?`Last saved ${BKS.lastText()}. ${await BKS.note()} Android needs a tap each time, so the home screen reminds you.`:'Never saved yet.');
   row(snaps?ok:no,'Restore points',`${snaps} cop${snaps===1?'y':'ies'} kept inside the app to undo a bad edit, every ${BK.mins()} minutes while you work.`);
   return `<div class="card"><b>How your data is kept on this device</b>${L.join('')}<div class="muted">Settings for these are on this page under Backups, and under Google and automations.</div></div>`}
 async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}" aria-label="${label}" style="width:auto;padding:6px 8px">${opts.map(([v,l])=>`<option value="${v}" ${+cur===v?'selected':''}>${l}</option>`).join('')}</select>`;
   const dir=BK.can()?await BK.dir():null,snaps=await SNAP.list();
-  return `<div class="card"><b>Backups</b>
+  const nt=await BKS.note(),bkWhen=`<div class="muted" data-bkwhen style="margin-top:6px">Last file saved: <b>${BKS.lastText()}</b>. ${nt}</div>`;
+  return `<div class="card" data-bkcard><b>Backups</b>
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">Automatic backups every</span>${sel('bkint',BK.mins(),[[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour'],[240,'4 hours'],[1440,'1 day']],'Backup interval')}</div>
    <div class="muted">Backups run while the app is open, and only when something changed.${BK.can()?' This covers the folder, Google Drive and restore points.':' On this phone that means the restore points below and Google Drive.'}</div>
    <div style="margin-top:6px;font-weight:600">${BK.can()?'Backup folder on this computer':'Backup file on this phone'}</div>
-   ${BK.can()?(dir?`<div class="muted">Saving to “${esc(dir.name)}”. Last saved ${agoText(BK.last())}. The file “field-inspector-backup latest.json” is updated each time, and one dated copy a day is kept for 14 days.</div>
+   ${BK.can()?(dir?`<div class="muted">Saving to “${esc(dir.name)}”. Last saved ${agoText(BKS.full()||BK.last())}. The file “field-inspector-backup latest.json” is updated each time, and one dated copy a day is kept for 14 days.</div>
      <div class="muted">Photos go in a “photos” folder inside it. Only new or changed photos are copied, so each backup stays quick.</div>
      <div class="row"><button class="btn grow" data-a="backup">Save a backup file now</button><button class="btn" data-a="bkpick">Change folder</button><button class="btn" data-a="bkoff">Turn off</button></div>
      <button class="btn block" data-a="bkrestore">Restore from a backup folder…</button>`
-     :`<div class="muted">Pick a folder once, for example in Documents or OneDrive, and the app saves to it automatically.</div><div class="row"><button class="btn grow primary" data-a="bkpick">Choose backup folder…</button><button class="btn" data-a="backup">Save a file now</button></div>
+     :`<div class="muted">Pick a folder once, for example in Documents or OneDrive, and the app saves to it automatically.</div>${bkWhen}<div class="row"><button class="btn grow primary" data-a="bkpick">Choose backup folder…</button><button class="btn" data-a="backup">Save a file now</button></div>
      <button class="btn block" data-a="bkrestore">Restore from a backup folder…</button>`)
-   :`<div class="muted">Android needs a tap to save a file, so the home screen reminds you. Last file saved ${agoText(BK.last())}.</div>
+   :`<div class="muted">Android needs a tap to save a file, so the home screen reminds you.</div>${bkWhen}
      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">Remind me after</span>${sel('bkrem',BK.remH(),[[1,'1 hour'],[4,'4 hours'],[8,'8 hours'],[24,'1 day'],[72,'3 days'],[168,'1 week']],'Reminder interval')}</div>
      <button class="btn block primary" data-a="backup">Save backup file</button>`}
+   <label class="btn block" for="bkChkFile">Check a backup file</label><input type="file" id="bkChkFile" accept=".json,application/json" hidden>
+   <div class="muted">Reads a backup file and tells you if it is complete, without restoring anything.</div>
    <div style="margin-top:8px;font-weight:600">Google Drive backup</div>
    ${EMBEDDED?'<div class="muted">Works in the installed app.</div>':!Sync.cid()?`<div class="muted">Not set up yet. It needs a one-time Google setup on your PC (a Client ID). Once that is pasted here, tap Connect.</div>
      <div class="row"><input id="gbcid" placeholder="Google Client ID (ends in .apps.googleusercontent.com)" style="flex:1;min-width:0"><button class="btn" data-a="gbcid">Save</button></div>`
      :DBK.on()?`<div class="muted">On. Saves your data (no photos, so it stays small) to the “${DBK.FOLDER}” folder in your Google Drive. ${Sync.on()?'Photos are kept in Google Drive by sync.':'<b>Turn on sync so photos are kept in Google Drive too.</b>'} Last saved ${agoText(DBK.last())}.${DBK.token()?'':' Signed out, tap Sign in to continue.'}</div>
      <div class="row">${DBK.token()?'<button class="btn grow" data-a="gbnow">Back up to Drive now</button>':'<button class="btn grow primary" data-a="gbconnect">Sign in</button>'}<button class="btn" data-a="gboff">Turn off</button></div>`
-     :`<div class="muted">Saves a backup of your data (no photos, so it stays small) to a “${DBK.FOLDER}” folder in your own Google Drive. Photos are already kept in Google Drive by sync.</div><button class="btn block" data-a="gbconnect">Connect Google Drive</button>`}
+     :`<div class="muted">Saves a backup of your data (no photos, so it stays small) to a “${DBK.FOLDER}” folder in your own Google Drive. ${Sync.on()?"Photos are kept in Google Drive by sync.":"Photos go to Google Drive only while photo sync is on."}</div><button class="btn block" data-a="gbconnect">Connect Google Drive</button>`}
    <details style="margin-top:8px"><summary style="font-weight:600;cursor:pointer">Restore points (${snaps.length})</summary>
     <div class="muted">Copies of your inspections and templates kept inside the app, so you can undo a bad edit or a lost inspection. Photos removed since then come back from Recently deleted for 30 days. To go back on one inspection only, open it and tap History. Clearing the browser's data removes these too.</div>
     ${snaps.length?snaps.map(r=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow">${whenText(r.t)}<span class="muted" style="display:block">${(r.inspections||[]).length} inspections, ${(r.templates||[]).length} templates${r.why?' · '+esc(r.why):''}</span></span><button class="btn small" data-a="snaprestore" data-id="${r.id}">Restore</button></div>`).join(''):'<div class="muted">None yet. The first one is made after your next change.</div>'}

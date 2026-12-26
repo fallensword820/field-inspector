@@ -258,9 +258,9 @@ async function backupBlob(photos=true){const ins=await DB.all('inspections'),tpl
   parts.push(JSON.stringify({end:1,photos:n})+'\n');return new Blob(parts,{type:'application/json'})}
 async function photoBytes(){let t=0;for(const id of await photoKeysAll()){const r=await DB.get('photos',id);if(r){t+=(r.blob&&r.blob.size||0)+(r.orig&&r.orig.size||0)}}return t}
 async function exportAll(){let ph=true;const by=await photoBytes(),est=by*1.37;
-  if(est>350*1048576){const c=await pick('Backup file',`With all photos this file is about ${mb(est)}. A file that big is slow to save and to copy.\n\nData only is small and keeps every inspection, template, job and client. Photos are also kept in Google Drive when sync is on.`,[['data','Data only (small)','primary'],['all',`Include photos (${mb(est)})`,''],['','Cancel','']]);
+  if(est>350*1048576){const ps=await BKS.photos(),c=await pick('Backup file',`With all photos this file is about ${mb(est)}. A file that big is slow to save and to copy.\n\nData only is small and keeps every inspection, template, job and client, but no photos. ${BKS.photoText(ps)}`,[['data','Data only (small)',ps.miss?'':'primary'],['all',`Include photos (${mb(est)})`,ps.miss?'primary':''],['','Cancel','']]);
     if(!c)return;ph=c==='all'}
-  const blob=await BUSY.wrap('Making the backup file…',()=>backupBlob(ph));await saveBlob(`field-inspector-backup ${today()}${ph?'':' data'}.json`,blob,'application/json');localSet('lastbackup',String(Date.now()))}
+  const blob=await BUSY.wrap('Making the backup file…',()=>backupBlob(ph));if((await saveBlob(`field-inspector-backup ${today()}${ph?'':' data'}.json`,blob,'application/json'))===false)return;BKS.mark(ph)}
 /* Lines of a file, without reading it into memory in one piece */
 async function* fileLines(f){const rd=f.stream().pipeThrough(new TextDecoderStream()).getReader();let pend=[];
   for(;;){const {value,done}=await rd.read();if(done)break;let s=value,i;
