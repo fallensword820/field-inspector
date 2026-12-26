@@ -48,7 +48,16 @@ async function exportWord(insp){
     const V=(v,w)=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},margins:{top:40,bottom:40,left:100,right:80},children:[new Paragraph({children:[new TextRun({text:String(v),size:Z(19)})]})]});
     const rows=[];for(let k=0;k<list.length;k+=2){const a=list[k],b=list[k+1]||['',''];rows.push(new TableRow({cantSplit:true,children:[L(a[0],22),V(a[1],28),L(b[0],22),V(b[1],28)]}))}
     return new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},rows})};
-  const photoGrid=async(ids,captions,per=PH.per,pw=PH.w,phh=PH.h)=>{const cells=[];const cw=Math.floor(100/per);
+  /* Rows of photos sized to the page (PHL), scaled for Word: each row is its own table, with a very thin line between so Word doesn't join them */
+  const PHW=672,photoRows=async(rows,k)=>{const out=[];for(const r of rows){const cells=[],cw=r.w.map(w=>Math.round((w*k+PHL.GAP)*15));
+      for(const [i,p] of r.P.entries()){const ph=await DB.get('photos',p.pid);const kids=[new Paragraph({alignment:AlignmentType.CENTER,children:ph?[await fit(ph.blob,Math.round(r.w[i]*k),Math.round(r.h*k)+1)]:[]})];
+        if(p.cap)kids.push(new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:p.cap,size:Z(17),color:MUTED})]}));
+        cells.push(new TableCell({width:{size:cw[i],type:WidthType.DXA},margins:{top:40,bottom:20,left:0,right:0},children:kids}))}
+      out.push(new Table({alignment:AlignmentType.CENTER,width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:'fixed',borders:NOB,rows:[new TableRow({cantSplit:true,children:cells})]}),new Paragraph({spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
+    return out};
+  /* Sizes of the photos that stay with the text, measured on the PDF's pages; a little smaller here, since Word's text can run longer */
+  let PFIT={};if(D.phPage!==false)try{PFIT=(await pdfHTML(insp)).fit||{}}catch(e){}
+  const photoGrid=async(ids,captions,per=PH.per,pw=PH.w,phh=PH.h)=>{if(!captions&&PFIT[ids.join()])return photoRows(PFIT[ids.join()],.92);const cells=[];const cw=Math.floor(100/per);
     /* Photo sizes picked in Proofread & edit (insp.phsz, in sixths of the page width) */
     const ZS=D._phsz||{};if(per>=1&&per<=3&&ids.some(p=>ZS[p])){const d=6/per,PW={1:95,2:200,3:300,4:400,5:480,6:600},rows=[];let row=[],used=0;
       const pad=()=>{if(!row.length)return;if(used<6)row.push(new TableCell({columnSpan:6-used,width:{size:Math.round((6-used)*100/6),type:WidthType.PERCENTAGE},children:[new Paragraph('')]}));rows.push(new TableRow({cantSplit:true,children:row}));row=[];used=0};
@@ -157,7 +166,7 @@ async function exportWord(insp){
   const runB=async k=>{if(k==='radon')await radonBlock();else if(k==='overview')await ovBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
   const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
   /* ---- Sections ---- */
-  for(const [six,s0] of insp.sections.entries()){const s=hpStrip(s0,D);
+  for(const [six,s0] of insp.sections.entries()){const {s,rest}=PHL.split(hpStrip(s0,D),D);
     {const o={pageBreakBefore:secNP(s,D)&&body.length>0};body.push(isBlankH(secHS(s,D))?new Paragraph({...o,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}):band(s.name,o,secHS(s,D)))}const IH=itemHS(s,D);
     {const HP=headPids(s,D),z=HPH[D.hph||'M'],zh=hpPx(D),gt=hpGapOf(D).tw;
      if(HP.w){const ph=await DB.get('photos',HP.w);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fitWide(ph.blob,wideOf(s,D))]}))}
@@ -215,6 +224,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
+    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,820/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
@@ -231,7 +241,7 @@ async function exportWord(insp){
       children:o[k].split('\n').map(l=>new Paragraph({alignment:AL3[k],children:[new TextRun({children:hfRuns(l),size:hsz,color:MUTED})]}))}))})]}),new Paragraph({spacing:{after:0},children:[new TextRun({text:'',size:2})]})]};
   const header=new Header({children:hfBlock(HF.head,true)});
   const footer=new Footer({children:hfBlock(HF.foot,false)});
-  const page={size:LETTER,margin:{top:1080,bottom:1080,left:1080,right:1080}};
+  const page={size:LETTER,...PBDR.word(window.docx),margin:{top:1080,bottom:1080,left:1080,right:1080}};
   const doc=new Document({creator:inspectorName||'Field Inspector',title:'Home Inspection Report',
     styles:{default:{document:{run:{font:'Calibri',size:Z(22),color:INK}}}},
     sections:[...(D.coverOn?[{properties:{page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page},headers:{default:header},footers:{default:footer},children:body}]});
@@ -366,16 +376,17 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
-  return {html:`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,addr,company:REP.company||'',hf:D.coverOn?hfResolved(D,inf):{...hfResolved(D,inf),cover:true}}}
+  const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`);
+  return {html:FT.html,fit:FT.map,addr,company:REP.company||'',hf:D.coverOn?hfResolved(D,inf):{...hfResolved(D,inf),cover:true}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
   await printDoc({html,addr,company,hf,title:`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report`});
   if(RPT.on()&&RPT.ready()){const f=()=>{removeEventListener('afterprint',f);setTimeout(()=>RPT.offer(insp),400)};addEventListener('afterprint',f)}}
 const cssContent=t=>{const p=String(t).replace(/["\\]/g,'').split(/(\{pages?\}|\n)/).filter(Boolean).map(x=>x==='{page}'?'counter(page)':x==='{pages}'?'counter(pages)':x==='\n'?'"\\A "':'"'+x+'"');return p.length?p.join(' '):'""'};
-const hfCSS=h=>{const box=(pos,t,line)=>`@${pos}{content:${cssContent(t)};font:${h.sz||8}pt Calibri,Carlito,sans-serif;color:#5f6b77;white-space:pre-wrap;${line?'border-bottom:.75pt solid #d5dbe2;vertical-align:bottom;padding-bottom:3pt;':'vertical-align:top;padding-top:3pt;'}}`;
+const hfCSS=(h,bd)=>{const box=(pos,t,line,pre,k)=>`@${pos}{${bd?PBDR.box(pre,k):''}content:${cssContent(t)};font:${h.sz||8}pt Calibri,Carlito,sans-serif;color:#5f6b77;white-space:pre-wrap;${line?'border-bottom:.75pt solid #d5dbe2;vertical-align:bottom;padding-bottom:3pt;':'vertical-align:top;padding-top:3pt;'}}`;
   const any=o=>['l','c','r'].some(k=>o[k].trim()),hl=h.line&&any(h.head);
-  const side=(o,pre,line)=>['l','c','r'].filter(k=>o[k].trim()||line).map(k=>box(pre+'-'+{l:'left',c:'center',r:'right'}[k],o[k],line)).join('');
+  const side=(o,pre,line)=>['l','c','r'].filter(k=>o[k].trim()||line).map(k=>box(pre+'-'+{l:'left',c:'center',r:'right'}[k],o[k],line,pre,k)).join('');
   return side(h.head,'top',hl)+side(h.foot,'bottom',false)};
 const colorHint=()=>new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<div class="dialog"><b>Keep the PDF in full color</b>
@@ -388,7 +399,7 @@ async function printDoc({html,addr,company,title,firstHeader,hf}){if(EMBEDDED){t
   if(!localGet('colorhint'))await colorHint();
   document.getElementById('pdfroot')?.remove();document.getElementById('pdfpage')?.remove();
   const root=document.createElement('div');root.id='pdfroot';root.innerHTML=html;document.body.appendChild(root);
-  const st=document.createElement('style');st.id='pdfpage';st.textContent=hf?`@page{size:letter;margin:.75in .7in .85in;${hfCSS(hf)}}${hf.cover?'':'@page:first{@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}'}`:`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}${firstHeader?'':'@page:first{@top-right{content:none}@bottom-center{content:none}}'}`;
+  const st=document.createElement('style');st.id='pdfpage';st.textContent=hf?`@page{size:letter;${PBDR.page()}${hfCSS(hf,1)}}${hf.cover?'':'@page:first{@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}'}`:`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}${firstHeader?'':'@page:first{@top-right{content:none}@bottom-center{content:none}}'}`;
   document.head.appendChild(st);
   await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
   const oldTitle=document.title;document.title=title;

@@ -110,6 +110,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `12-reports-and-forms.js` | Word report, backup files v2, PDF report, extra documents, NPMA-33, pre-inspection agreement |
 | `12b-radon.js` | Radon test screen, radon monitors, Indiana annual report |
 | `12c-equipment.js` | Mold equipment (calibration, expiration), supplies left and used per job, take-the-equipment reminder |
+| `12d-border-and-photo-pages.js` | Border around the report pages (`PBDR`), photos sized to the page and photo pages (`PHL`) |
 | `13-backups-setup-main-taps.js` | Backups, setup to-do list, report PDFs in Drive, templates file, the main tap handler (`case '...'`), example report |
 | `13b-backup-files.js` | What the last backup held (`BKS`: with photos / data only, photos not in Google Drive), "Check a backup file" (`BKCHK`) |
 | `13c-backup-password.js` | Optional password on backup files (`BKPW`) |
@@ -237,6 +238,8 @@ Edit template has its own steps (`THIST`, same file). It compares the open templ
 Every other screen (`04g-undo-everywhere.js`): `DB.put`, `DB.del` and `localSet` themselves note what a tap changed (`LHIST`), so new features need no undo code. Anything the app saves **on its own** (calendar sync, a signature arriving) must pass `bg=true` as the 4th argument of `DB.put` or the 3rd of `putO`, and `true` as the 3rd of `localSet`, or it becomes an undo step. Parts that must never be put back (signatures, sent emails, invoice numbers, PINs, calendar ids) are listed in `LHIST.SKIP` and `LHIST.DROP`. New app settings kept on the device go in `LHIST.PREF`. Steps are in memory only, 40 of them, and end when the app closes or another person uses the device. Test: `node tests/undo-everywhere.mjs`.
 
 Full-width section header photo: template section fields `hpW` (which spot prints: `hpL`, `hphoto` or `hpR`; unset = left, center, right), `hpH` (height in inches, unset = whole photo) and `hpY` (`top` / `bottom` = part kept when trimmed, unset = middle). `wideOf` / `wideHPHTML` in `05-report-design-and-template-editor.js` draw it for the screen and PDF, `fitWide` in `12-reports-and-forms.js` for Word. Test: `node tests/header-wide.mjs`.
+
+Page border: `REP.border {w,c}` (points, hex; unset = 1 pt blue; `w:0` = none), set under More > Reports, Templates, & Agreements. The PDF uses a real `@page` border (prints without "Background graphics"); header and footer boxes are moved inside it with margins, and the text area keeps its size. Photos on the page (template design `phPage`, on by default): a section with up to 3 photos keeps them with its text; with 4 or more the first 2 stay and the rest go on photo pages after the section (`PHL.split`, `PHL.pages`). `pdfHTML` measures each section that starts a new page and sizes its photos to the room left (`PHL.fit`); Word reuses those sizes. Sizes picked by hand (`insp.phsz`) win. Test: `node tests/photo-pages.mjs`.
 
 Default comments: the ★ beside each comment on the inspection screen (`starDef` in `11-comment-tools-camera-proofread.js`) sets one default per option, in the inspection and its template, with Undo. Test: `node tests/option-defaults.mjs`.
 

@@ -627,8 +627,9 @@ const pidOfURL=u=>{for(const [k,v] of urlCache)if(v===u)return k;return ''};
 /* Photo size in the report, in sixths of the page width (0 = the template's normal size) */
 const PHSZ=[[0,'Normal'],[2,'Small (1/3)'],[3,'Half'],[4,'Large (2/3)'],[6,'Full width']];
 const gridHTML=(urls,D,per,cls='rgrid',st='')=>{const Z=D._phsz||{},L=urls.map(u=>{const pid=pidOfURL(u);return {u,pid,n:(pid&&Z[pid])||0}});
-  if(!PROOF&&!L.some(x=>x.n))return `<div class="${cls}" style="grid-template-columns:repeat(${per},minmax(0,1fr))${st}">${urls.map(x=>`<img src="${x}" alt="">`).join('')}</div>`;
-  const d=6/per;return `<div class="${cls}" style="grid-template-columns:repeat(6,minmax(0,1fr))${st}">${L.map(x=>{const n=Math.min(6,x.n||d);return `<img src="${x.u}" alt="" style="grid-column:span ${n}${n>=4?`;max-height:${n>=6?6.2:4.6}in`:''}"${PROOF&&x.pid?` data-a="pfph" data-k="${x.pid}"`:''}>`}).join('')}</div>`};
+  const ft=D.phPage!==false&&L.length<=PHL.MAXIN&&!L.some(x=>x.n)&&L.every(x=>x.pid)?' data-fit':'';
+  if(!PROOF&&!L.some(x=>x.n))return `<div class="${cls}"${ft} style="grid-template-columns:repeat(${per},minmax(0,1fr))${st}">${urls.map(x=>`<img src="${x}" alt="">`).join('')}</div>`;
+  const d=6/per;return `<div class="${cls}"${ft} style="grid-template-columns:repeat(6,minmax(0,1fr))${st}">${L.map(x=>{const n=Math.min(6,x.n||d);return `<img src="${x.u}" alt="" style="grid-column:span ${n}${n>=4?`;max-height:${n>=6?6.2:4.6}in`:''}"${PROOF&&x.pid?` data-a="pfph" data-k="${x.pid}"`:''}>`}).join('')}</div>`};
 /* Turn a photo a quarter turn (deg 90 = right, -90 = left). The markup lines turn with it, so it can still be re-edited. */
 async function rotPhoto(pid,deg){const r=await DB.get('photos',pid);if(!r)return false;const was={...r};
   const turn=async b=>{const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.height;c.height=bm.width;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(bm,-bm.width/2,-bm.height/2);
@@ -663,21 +664,21 @@ async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsh
   for(const sec of sheet.querySelectorAll('section[data-sid]')){const bd=sec.querySelector(':scope > .rband');if(bd){bd.dataset.a='pfsec';bd.dataset.k=sec.dataset.sid}}
   const hfRow=(o,k)=>['l','c','r'].map(x=>`<span>${esc(o[x]||'').replace(/\n/g,'<br>')}</span>`).join('');
   const head=`<div class="pfhf pfhead${hf.line&&['l','c','r'].some(k=>(hf.head[k]||'').trim())?' line':''}" style="height:${MT}px;font-size:${hf.sz||8}pt">${hfRow(hf.head)}</div>`;
-  const foot=`<div class="pfhf pffoot" style="height:${MB}px;font-size:${hf.sz||8}pt">${hfRow(hf.foot)}</div>`;
+  const foot=`<div class="pfhf pffoot" style="height:${MB}px;font-size:${hf.sz||8}pt${['l','r'].some(k=>(hf.foot[k]||'').trim())?'':';grid-template-columns:0 1fr 0'}">${hfRow(hf.foot)}</div>`;
   const blank=(px,why)=>px>140?`<div class="pfblank" style="flex:1"><span>Blank space${why}</span></div>`:'<div style="flex:1"></div>';
   const first=document.createElement('div');first.className='pfgap';first.innerHTML=hf.cover?head:`<div class="pfhf" style="height:${MT}px"></div>`;doc.prepend(first);
   /* The blocks that are kept whole on a page */
   const A=[];const walk=(el,forced)=>{let f=forced;for(const c of el.children){if(c.classList.contains('pfgap'))continue;
     const isSec=c.tagName==='SECTION',fb=isSec&&(c.classList.contains('pbreak')||c.classList.contains('pcover'));
     if(isSec||(c.classList.contains('ritem')&&(split||c.offsetHeight>PH))){walk(c,f||(c.classList.contains('pbreak')?c:null));f=null;continue}
-    A.push({el:c,forced:f});f=null}};walk(doc,null);
+    A.push({el:c,forced:f||(c.classList.contains('phpage')?c:null)});f=null}};walk(doc,null);
   const top0=()=>sheet.getBoundingClientRect().top,pos=el=>{const r=el.getBoundingClientRect(),t=top0();return [r.top-t,r.bottom-t]};
   let pageTop=MT,page=1,last=MT;const gaps=[];
   for(const a of A){if(!a.el.offsetHeight&&!a.el.offsetWidth)continue;let [t,b]=pos(a.el);
     const brk=a.forced&&t>pageTop+4,over=b>pageTop+PH&&t>pageTop+4;
     if(brk||over){const rem=Math.max(0,pageTop+PH-t),g=document.createElement('div');g.className='pfgap';
       const sid=brk&&a.forced.dataset&&a.forced.dataset.sid;
-      g.innerHTML=blank(rem,brk?' (this section starts a new page)':' (the next part is kept whole on the next page)')+foot.replace('pffoot"','pffoot" data-pg="'+page+'"')+
+      g.innerHTML=blank(rem,brk?(a.el.classList.contains('phpage')?' (the photos start a new page)':' (this section starts a new page)'):' (the next part is kept whole on the next page)')+foot.replace('pffoot"','pffoot" data-pg="'+page+'"')+
         `<div class="pfbrk" style="height:${GAP}px">${sid?`<button type="button" class="pfnp" data-a="pfnp" data-k="${sid}">&#10005; Remove this page break</button>`:''}</div>`+head;
       g.style.height=(rem+MB+GAP+MT)+'px';a.el.before(g);gaps.push(g);page++;[t,b]=pos(a.el);pageTop=t}
     last=Math.max(last,b)}
@@ -690,7 +691,11 @@ async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsh
   if(S.pfSpell){const c=await pfSpellMark(sheet),el=document.getElementById('pfspn');if(el&&n===pfSeq)el.textContent=c<0?'Spell check could not start':c?`${c} word${c===1?'':'s'} to check. Tap a red word to fix it.`:'No spelling mistakes found.'}
   if(S.pfY!=null){scrollTo(0,S.pfY);S.pfY=null}}
 function pfFit(){const z=document.querySelector('.pfzoom'),w=document.querySelector('.pfwrap');if(!z||!w)return;
-  const k=localGet('pffit')==='0'?1:Math.min(1,(w.clientWidth-16)/PFPX.W);z.style.zoom=k}
+  const k=localGet('pffit')==='0'?1:Math.min(1,(w.clientWidth-16)/PFPX.W);z.style.zoom=k;pfFrames()}
+/* Page border: placed again whenever the zoom changes, since a zoomed page rounds its lines a little differently */
+function pfFrames(){const sheet=document.getElementById('pfsheet');if(!sheet)return;sheet.querySelectorAll('.pfframe').forEach(x=>x.remove());const G=[...sheet.querySelectorAll('.pfgap')];if(G.length<2)return;
+  const r=sheet.getBoundingClientRect(),q=sheet.offsetWidth/r.width,Y=e=>(e.getBoundingClientRect().bottom-r.top)*q,T=G.slice(0,-1).map(g=>Y(g)-PFPX.MT),end=Y(G[G.length-1]);
+  PBDR.proof(sheet,T.map((t,k)=>[t,(k+1<T.length?T[k+1]-PFPX.GAP:end)-t]))}
 addEventListener('resize',()=>{if(S.view==='proof')pfFit()});
 async function pfRedraw(){await saveInsp();S.pfY=scrollY;await render()}
 /* Small sheet that opens from the bottom */
