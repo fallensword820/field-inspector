@@ -61,7 +61,7 @@ for(const [name,vp,mobile] of [['phone',{width:412,height:860},true],['tablet',{
   await p.waitForSelector('.mk canvas');await pinch(120,260);q=await size();ok(q[0]===100,name+': photo markup: size stays');
   await p.locator('.mk [data-cancel]').click();await wait(200);
   for(const v of ['proof','report']){await go(v);await p.waitForSelector('main .paper');await wait(600);await pinch(150,300);q=await size();ok(q[0]===100&&(!mobile||q[2]>1.1),name+': '+v+': the pinch zooms in on the page ('+q+')');
-    if(v==='report'&&mobile){await go('sec');await wait(200);await pinch(420,300);q=await size();ok(is(q,100),name+': still zoomed in from the report: a pinch zooms back out first ('+q+')')}
+    if(v==='report'&&mobile){await go('sec');await wait(200);await pinch(420,200);q=await size();ok(is(q,100),name+': still zoomed in from the report: a pinch zooms back out first ('+q+')')}
     else{await pinch(420,100);await pinch(420,100)}}
 
   // Every screen: a pinch changes the size, except where a report page, receipt or agreement is what you look at
