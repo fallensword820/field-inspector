@@ -69,9 +69,9 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   k=await at('Lights appeared');await p.locator(`#tc_ael_${k}`).fill('Lights appeared functional. Dimmer noted.');await p.locator(`#tc_ael_${k}`).blur();await p.waitForTimeout(200);
   is((await L(1)).includes('Lights appeared functional.')&&!(await L(1)).some(t=>/Dimmer/.test(t)),'an only-here change stays here');
   /* delete everywhere / only here */
-  k=await at('reversed');await p.locator(`[data-a="tcdel"][data-k="0:0:${k}"]`).click();await shot('7-delete');await x(/Delete it in all 4 sections/).click();await p.waitForTimeout(250);
+  k=await at('reversed');await p.locator(`[data-a="tcdel"][data-k="0:0:${k}"]`).dblclick();await shot('7-delete');await x(/Delete it in all 4 sections/).click();await p.waitForTimeout(250);
   for(const s of [0,1,2,3])is(!(await L(s)).some(t=>/reversed/.test(t)),'deleted in room '+s);
-  k=await at('did not turn on');await p.locator(`[data-a="tcdel"][data-k="0:0:${k}"]`).click();await x(/Delete it only in Living Room/).click();await p.waitForTimeout(250);
+  k=await at('did not turn on');await p.locator(`[data-a="tcdel"][data-k="0:0:${k}"]`).dblclick();await x(/Delete it only in Living Room/).click();await p.waitForTimeout(250);
   is(!(await L(0)).some(t=>/did not turn/.test(t))&&(await L(1)).some(t=>/did not turn/.test(t)),'deleted only here');
   /* edit from another room: it goes back to the living room */
   await p.evaluate(()=>window.__T(`S.openCmt='1:0',OPEN.add('tcr_kel_ko'),rerender()`));await p.waitForTimeout(300);

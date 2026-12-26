@@ -26,7 +26,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   const pc=name==='pc',undo=p.locator('.top [data-a="hundo"]'),redo=p.locator('.top [data-a="hredo"]'),bar=p.locator('.undobar button');
   const idle=async()=>{await p.waitForTimeout(120);await p.waitForFunction(()=>!window.__T('THIST.dirty||THIST.busy'));await p.waitForTimeout(120)};
   const now=()=>T('JSON.stringify(S.tpl.sections)'),cm=k=>T(`(()=>{const [a,b]='${k}'.split(':');return S.tpl.sections[a].items[b].comments.map(c=>c.t).join('|')})()`),U=async()=>{await undo.click();await idle()},R=async()=>{await redo.click();await idle()},msg=()=>p.locator('.toast:not(.undobar)').allInnerTexts().then(x=>x.join());
-  const box=k=>p.locator(`.tcbox:has([data-tc="${k}"])`),del=async k=>{await box(k).locator('[data-a="tcdel"]').click();await p.locator('.overlay .btn.danger').click();await idle()};
+  const box=k=>p.locator(`.tcbox:has([data-tc="${k}"])`),del=async k=>{await box(k).locator('[data-a="tcdel"]').dblclick();await p.locator('.overlay .btn.danger').click();await idle()};
   const onScreen=s=>p.evaluate(s=>{const e=document.querySelector(s),r=e&&e.getBoundingClientRect();return !!r&&r.height>0&&r.bottom>50&&r.top<innerHeight-50},s);
   const same=()=>p.evaluate(()=>window.__T(`(()=>{let ok=true;for(const x of document.querySelectorAll('#app [data-tc]')){const [a,b,c]=x.dataset.tc.split(':');if(x.value!==S.tpl.sections[a].items[b].comments[c].t)ok=false}for(const x of document.querySelectorAll('#app [data-titem]')){const [a,b]=x.dataset.titem.split(':');if(x.value!==S.tpl.sections[a].items[b].name)ok=false}return ok&&document.querySelectorAll('#app [data-titem]').length===S.tpl.sections.reduce((n,s)=>n+s.items.length,0)})()`));
   await T(`(async()=>{const t={id:'undotest',name:'Undo test',sections:[...Array(6)].map((_,s)=>({id:'s'+s,name:['Exterior','Roof','Kitchen','Bathroom','Garage','Attic'][s],items:[...Array(5)].map((_,i)=>({id:'i'+s+i,name:['Outlets','Lights','Walls','Windows','Doors'][i],comments:[{t:'Loose'},{t:'Damaged'},{t:'Missing'}],...(i===0&&s>1&&s<5?{share:'x1',comments:[{t:'Outlet loose',sc:'c1'},{t:'Outlet dead',sc:'c2'}]}:{})}))}))};
@@ -37,7 +37,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   await box('3:2:1').scrollIntoViewIfNeeded();await del('3:2:1');ok(await cm('3:2')==='Loose|Missing',name+': comment deleted');
   ok(await bar.isVisible()&&/Bathroom, Walls: comment removed/.test(await p.locator('.undobar').innerText()),name+': an Undo message shows after a delete');
   if(SHOTS){await p.waitForTimeout(300);await p.screenshot({path:`${SHOTS}/t1-deleted-${name}.png`})}
-  await box('3:2:0').locator('[data-a="tcdel"]').click();ok(await p.evaluate(()=>+getComputedStyle(document.querySelector('.undobar')).zIndex<+getComputedStyle(document.querySelector('.overlay')).zIndex),name+': the message stays behind a question box');await p.locator('.overlay .btn').first().click();
+  await box('3:2:0').locator('[data-a="tcdel"]').dblclick();ok(await p.evaluate(()=>+getComputedStyle(document.querySelector('.undobar')).zIndex<+getComputedStyle(document.querySelector('.overlay')).zIndex),name+': the message stays behind a question box');await p.locator('.overlay .btn').first().click();
   await p.evaluate(()=>document.querySelector('.undobar')&&document.querySelector('.undobar').remove());
   await p.evaluate(()=>scrollTo(0,0));await U();ok(await now()===start&&await same(),name+': Undo puts the comment back in its place');
   ok(await onScreen('#tc_i32_1'),name+': and goes to it');if(SHOTS)await p.screenshot({path:`${SHOTS}/t2-undone-${name}.png`});ok(/Undone: Bathroom, Walls: comment removed/.test(await msg()),name+': says what was undone');
@@ -49,14 +49,14 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   await U();ok(await now()===start&&await T('isDirty()')&&/Tap Save template to keep it/.test(await msg()),name+': a saved delete can be undone after opening the template again');
   await p.click('.savebar button');await p.waitForTimeout(400);ok(await T(`(async()=>(await DB.get('templates','undotest')).sections[3].items[2].comments.length)()`)===3,name+': and saved');
   /* item, with another item's comments open */
-  await p.locator('[data-a="tidel"][data-si="3"][data-ii="1"]').click();await p.locator('.overlay .btn.danger').click({timeout:1500}).catch(()=>{});await idle();
+  await p.locator('[data-a="tidel"][data-si="3"][data-ii="1"]').dblclick();await p.locator('.overlay .btn.danger').click({timeout:1500}).catch(()=>{});await idle();
   ok(await T(`S.tpl.sections[3].items.length`)===4,name+': item deleted');await U();ok(await now()===start&&await same()&&await onScreen('#ti_i31'),name+': the item is back with its comments');
   ok(await p.locator('#tc_i32_0').count()===1,name+': the comments that were open are still open');
   /* section */
-  await p.locator('[data-a="tsdel"][data-si="1"]').click();await p.locator('.overlay .btn.danger').click();await idle();ok(await T(`S.tpl.sections.length`)===5,name+': section deleted');
+  await p.locator('[data-a="tsdel"][data-si="1"]').dblclick();await idle();ok(await T(`S.tpl.sections.length`)===5,name+': section deleted');
   await bar.click();await idle();ok(await now()===start&&await same()&&await onScreen('.edsec[data-sid="s1"]'),name+': the Undo message brings the whole section back');ok(await redo.isVisible(),name+': and Redo shows');
   /* shared comment: every section */
-  await open('2:0');await box('2:0:0').scrollIntoViewIfNeeded();await box('2:0:0').locator('[data-a="tcdel"]').click();const all=p.locator('.overlay .btn');await all.filter({hasText:/all|every|3 /i}).first().click();await idle();
+  await open('2:0');await box('2:0:0').scrollIntoViewIfNeeded();await box('2:0:0').locator('[data-a="tcdel"]').dblclick();const all=p.locator('.overlay .btn');await all.filter({hasText:/all|every|3 /i}).first().click();await idle();
   ok(await cm('2:0')==='Outlet dead'&&await cm('3:0')==='Outlet dead'&&await cm('4:0')==='Outlet dead',name+': shared comment deleted in all sections');ok(/in 3 sections/.test(await undo.getAttribute('aria-label')),name+': the step says 3 sections');
   await U();ok(await now()===start&&await same(),name+': one Undo brings it back in all 3 sections');await T('shFlush()');ok(await now()===start,name+': and it stays');
   await R();ok(await cm('4:0')==='Outlet dead',name+': one Redo too');await U();

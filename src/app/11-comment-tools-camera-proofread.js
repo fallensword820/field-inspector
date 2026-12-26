@@ -553,7 +553,7 @@ async function plateApply(it,r){if(!r)return;
   await saveInsp();toast(`${r.steps.length} thing${r.steps.length===1?'':'s'} filled in on ${it.name}`)}
 /* Data plate lines on screen: editable, with a remove button */
 function plateLinesHTML(it){const R=mrowsOf(it).filter(x=>String(x.id).startsWith('pl_'));if(!R.length)return '';
-  return `<div class="pllines">${R.map(x=>`<label class="pll"><span>${esc(x.name)}</span><input type="text" data-plrow="${it.id}:${x.id}" value="${esc(((it.msel||{})[x.id]||[])[0]||'')}" spellcheck="false"><button type="button" class="mini" data-a="plrowdel" data-item="${it.id}" data-r="${x.id}" aria-label="Remove ${esc(x.name)}">&times;</button></label>`).join('')}</div>`}
+  return `<div class="pllines">${R.map(x=>`<label class="pll"><span>${esc(x.name)}</span><input type="text" data-plrow="${it.id}:${x.id}" value="${esc(((it.msel||{})[x.id]||[])[0]||'')}" spellcheck="false"><button type="button" class="mini" data-a="plrowdel" data-item="${it.id}" data-r="${x.id}" data-x2="this row" title="Tap twice to remove" aria-label="Remove ${esc(x.name)}">&times;</button></label>`).join('')}</div>`}
 /* Template editor: which data plate fields this item pulls */
 function plateTplHTML(it,si,ii){const c=it.pcfg||plateDef(it),f=c.f||{};
   return `<div class="tmrow"><b style="font-size:13px">&#128269; Data plate reader</b>

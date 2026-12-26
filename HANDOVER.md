@@ -259,7 +259,7 @@ Photo grid buttons: each open header spot is a short TL / TC / TR button on the 
 
 ### × buttons need a double tap
 
-Owner's rule (2026-12-26): every new × that removes something needs a double tap. Put `data-x2="this photo"` on the button (the words finish "Tap the × again to remove ..."); `X2` in `01b-double-tap.js` does the rest. The first tap turns the × red for 3 seconds and stops there, the second reaches the button's normal code, so don't add an "are you sure?" box. Do offer Undo where it can be undone. In place on comments, photos, header photos and the camera's photo strip; older × buttons elsewhere still work as before. Test: `node tests/x-double-tap.mjs`.
+Owner's rule (2026-12-26): every × that removes something needs a double tap, old and new. Put `data-x2="this photo"` on the button (the words finish "Tap the × again to remove ..."); `X2` in `01b-double-tap.js` does the rest. The first tap turns the × red for 3 seconds and stops there, the second reaches the button's normal code, so leave out the "are you sure?" box where Undo is offered (items, sections, everything in Edit template that is not shared). The box stays after the double tap where nothing can bring it back (void an invoice, delete for good, remove a person, report PDF, library group, label) or there is a choice to make (shared comments, rows and items), and for template comments (owner, 2026-12-18: always ask). The delete PIN is separate and unchanged. The test fails if a × delete button without `data-x2` is added. Test: `node tests/x-double-tap.mjs`.
 
 ### Rolling back
 

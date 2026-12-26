@@ -143,7 +143,7 @@ async function rnPageHTML(insp,D){const R=insp.radon||{},A='#'+D.accent,C=RN.cfg
 /* ---------- The Radon screen ---------- */
 function rnChips(i,F){const C=RN.cfg(),L=C.opts[F.o]||[],ed=S.rnEdit,cur=String((i.radon||{})[F.k]||'');
   if(!F.o)return '';if(F.noPdf&&(i.radon||{}).tPdf&&!ed)return '';
-  return `<div class="qchips" role="group" aria-label="${esc(F.l)}">${L.map((o,k)=>`<button type="button" class="qchip${!ed&&cur===o?' on':''}" data-rna="${ed?'odel':'pick'}" data-k="${F.k}" data-ix="${k}" aria-pressed="${!ed&&cur===o}">${esc(o)}${ed?' &times;':''}</button>`).join('')}
+  return `<div class="qchips" role="group" aria-label="${esc(F.l)}">${L.map((o,k)=>`<button type="button" class="qchip${!ed&&cur===o?' on':''}" data-rna="${ed?'odel':'pick'}" data-k="${F.k}" data-ix="${k}" aria-pressed="${!ed&&cur===o}"${ed?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${ed?' &times;':''}</button>`).join('')}
     ${ed?`<button type="button" class="qchip add" data-rna="oadd" data-k="${F.k}" aria-label="Add a button to ${esc(F.l)}">+ Add</button>`:''}</div>
     ${S.rnAdd===F.k?`<div class="row" style="gap:6px"><input type="text" id="rnnew" class="grow" placeholder="New button" aria-label="New button for ${esc(F.l)}"><button type="button" class="btn small primary" data-rna="osave" data-k="${F.k}">Add</button><button type="button" class="btn small" data-rna="ocancel">Cancel</button></div>`:''}`}
 async function vRadon(){const i=S.insp,R=RN.r(i),C=RN.cfg();

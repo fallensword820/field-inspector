@@ -55,7 +55,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   k=await at('Outlets in');await type(`#tc_ael_${k}`,'Living outlets.');is(!(await raw(1)).comments.some(c=>/Living outlets/.test(c.t))&&!(await raw(2)).comments.some(c=>/Living outlets/.test(c.t)),'other rows stay separate');
   await type('#tmrn_af','Ceiling fans');await type('#tmro_af','Hugger, Rod');
   const kr=(await raw(1)).mrows[2];is(kr.name==='Ceiling fans'&&kr.opts.join()==='Hugger,Rod'&&await row(2,'Ceiling fans')!==null,'name and choices follow');
-  k=await at('missing a blade');await p.locator(`[data-a="tcdel"][data-k="0:0:${k}"]`).click();await x(/Delete it in all 3 sections/).click();await p.waitForTimeout(200);
+  k=await at('missing a blade');await p.locator(`[data-a="tcdel"][data-k="0:0:${k}"]`).dblclick();await x(/Delete it in all 3 sections/).click();await p.waitForTimeout(200);
   is(!/blade/.test(await row(1,'Ceiling fans'))&&!/blade/.test(await row(2,'Ceiling fans')),'a deleted comment goes everywhere');
   /* moved out of the row: only here */
   /* from the kitchen back, after saving and opening again */
@@ -72,9 +72,9 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   await chip('0:0:af').click();await x(/Add or change sections/).click();await p.locator('.shdlg details summary').first().click();await p.locator('.shdlg details .mvck',{hasText:'Garage'}).locator('input').check();await x('Save (3 sections)').click();await p.waitForTimeout(250);
   is(/Fan loose/.test(await row(4,'Ceiling fans')),'a row can go into any item');
   /* delete: only here, then everywhere */
-  await T(`(async()=>{S.openCmt='4:0';await rerender()})()`);await p.waitForTimeout(200);await p.locator('[data-a="tmrdel"]').click();await x(/only in Garage/).click();await p.waitForTimeout(250);
+  await T(`(async()=>{S.openCmt='4:0';await rerender()})()`);await p.waitForTimeout(200);await p.locator('[data-a="tmrdel"]').dblclick();await x(/only in Garage/).click();await p.waitForTimeout(250);
   is(await row(4,'Ceiling fans')===null&&(await raw(4)).comments.some(c=>c.t==='Fan loose.'&&!c.mg)&&/Fan loose/.test(await row(2,'Ceiling fans')),'deleted only here; its comments go to General');
-  await T(`(async()=>{S.openCmt='0:0';await rerender()})()`);await p.waitForTimeout(200);await p.locator('[data-a="tmrdel"][data-k="0:0:2"]').click();await p.locator('.overlay [data-wc]').check();await shot('5-delete-row');await x(/Delete it in both sections/).click();await p.waitForTimeout(250);
+  await T(`(async()=>{S.openCmt='0:0';await rerender()})()`);await p.waitForTimeout(200);await p.locator('[data-a="tmrdel"][data-k="0:0:2"]').dblclick();await p.locator('.overlay [data-wc]').check();await shot('5-delete-row');await x(/Delete it in both sections/).click();await p.waitForTimeout(250);
   is(await row(0,'Ceiling fans')===null&&await row(2,'Ceiling fans')===null&&!(await raw(0)).comments.some(c=>/Fan loose/.test(c.t))&&!(await raw(2)).comments.some(c=>/Fan loose/.test(c.t)),'deleted in both, with its comments');
   is((await raw(2)).comments.every(c=>!c.sc)&&/Kitchen only/.test(await row(1,'Ceiling fans')),'links cleared, the kitchen keeps its row');
   /* first row */

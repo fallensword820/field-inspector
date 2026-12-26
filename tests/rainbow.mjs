@@ -43,7 +43,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   const tc=()=>ec('details[data-det="tcr_ael_m"] .tcbox','borderLeftColor');ok(apart(await tc()),name+': template, comments differ');
   ok(await label()===before,name+': template, label colors are untouched');
   await p.click('details[data-det="tcr_ael_m"] [data-a="tcadd"]');await p.waitForTimeout(200);let c=await tc();ok(c.length===5&&apart(c),name+': a new comment gets the next color without a redraw');
-  await p.locator('details[data-det="tcr_ael_m"] [data-a="tcdel"]').nth(1).click();await p.waitForTimeout(300);{const y=p.locator('.overlay .btn.danger, .overlay .btn.primary').first();if(await y.count())await y.click()}await p.waitForTimeout(200);c=await tc();ok(c.length===4&&apart(c),name+': deleting one keeps neighbors different');
+  await p.locator('details[data-det="tcr_ael_m"] [data-a="tcdel"]').nth(1).dblclick();await p.waitForTimeout(300);{const y=p.locator('.overlay .btn.danger, .overlay .btn.primary').first();if(await y.count())await y.click()}await p.waitForTimeout(200);c=await tc();ok(c.length===4&&apart(c),name+': deleting one keeps neighbors different');
   await p.evaluate(()=>{document.activeElement.blur();document.querySelector('[data-tiw="0:0"] .tplitem').scrollIntoView();scrollBy(0,-130)});await shot('2-template');
   await p.evaluate(()=>{document.querySelector('.tmrow').scrollIntoView();scrollBy(0,-130)});await shot('3-template-row');
   /* the inspection */

@@ -270,7 +270,7 @@ async function rptCard(i){if(!RPT.on()||i.example||i.test||EMBEDDED)return '';
   const row=x=>{const q=P.get(x.id);return `<div class="li rptli" style="flex-wrap:wrap"><div class="grow" style="min-width:180px"><div class="t">${esc(x.label||'PDF')}</div>
     <div class="muted">${q?`<span class="pill warn">Waiting</span> goes to Drive when there is signal${RPT.token()?'':' and Google is signed in'}`:`<span class="pill ok">In Drive</span> ${(x.size/1048576).toFixed(1)} MB · ${esc(when(x.at))}`}</div></div>
     <div class="row" style="gap:6px;flex-wrap:wrap">${x._new?'':`<button class="btn small" data-a="rptopen" data-fid="${esc(x.fid)}" data-link="${esc(x.link||'')}">Open</button><button class="btn small" data-a="rptlink" data-fid="${esc(x.fid)}" data-link="${esc(x.link||'')}">Link</button>`}
-    ${q?'<button class="btn small" data-a="rptretry">Send now</button>':''}<button class="btn small" data-a="rptrep" data-pid="${esc(x.id)}">Replace</button><button class="btn small" data-a="rptdel" data-pid="${esc(x.id)}" aria-label="Remove">&#10005;</button></div></div>`};
+    ${q?'<button class="btn small" data-a="rptretry">Send now</button>':''}<button class="btn small" data-a="rptrep" data-pid="${esc(x.id)}">Replace</button><button class="btn small" data-a="rptdel" data-pid="${esc(x.id)}" data-x2="this PDF" title="Tap twice to remove" aria-label="Remove">&#10005;</button></div></div>`};
   return `<div class="card rptcard"><b>&#128196; Report PDFs in Google Drive${L.length?` (${L.length})`:''}</b>
    ${L.length?`<div class="list">${L.map(row).join('')}</div>`:`<div class="muted">After proofreading, add the final PDF here, plus any others (radon, sewer scope, re-inspection). They are kept in Drive for good, even after the photos are removed from this device.</div>`}
    <button class="btn ${L.length?'':'primary '}block" data-a="rptadd">${L.length?'+ Add another PDF':'&#11014; Add the final PDF'}</button></div>`}
@@ -525,7 +525,8 @@ $app.addEventListener('click',async e=>{
   case 'secedit':S.secEdit=!S.secEdit;render();break;
   case 'secup':{const x=S.insp.sections,k=+b.dataset.ix;if(k>0){[x[k-1],x[k]]=[x[k],x[k-1]];await saveInsp();await rerender()}break}
   case 'seccopy':{const k=+b.dataset.ix,s=S.insp.sections[k];if(!s)break;const ix=addCopy(baseName(s),s.unit);await saveInsp();await rerender();toast(`Added ${S.insp.sections[ix].name}`);break}
-  case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`)))break;
+  case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!s)break;/* the × has its own double tap; the Delete button in the list asks */
+    if(!('x2' in b.dataset)&&!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`)))break;
     for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();break}/* no toast: it would cover the Undo button */
   case 'dupitem':{const s=S.insp.sections[S.sec];const it=s.items.find(x=>x.id===b.dataset.item);const base=itemBase(it);
     const same=s.items.filter(x=>itemBase(x)===base);
@@ -534,7 +535,7 @@ $app.addEventListener('click',async e=>{
     const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base};itFold(ni,false);
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
-  case 'delitem':{if(!(await ask(`Remove "${findItem(b.dataset.item).name}" and its rating, comments and photos from this inspection?`,'Remove')))return;const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
+  case 'delitem':{const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
   case 'addsec':{const lib=S.insp.library||[];const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
     ${(S.insp.units||[]).length?`<div class="muted">Add it to</div><div class="seg" id="unitseg">${['',...S.insp.units].map(u=>`<button type="button" class="${u===(S.lastUnit??S.insp.units[0])?'on':''}" data-unit="${u}">${u?'Unit '+u:'Shared'}</button>`).join('')}</div>`:''}
@@ -799,7 +800,7 @@ $app.addEventListener('click',async e=>{
   case 'tmrdel':await shRowDel(b.dataset.k);break;
   case 'ticmt':{const was=S.openCmt;S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;await tiPatch(was,was===b.dataset.k?null:b.dataset.k);break}
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
-  case 'orefdel':{if(!(await ask('Remove this from the overview page?','Remove')))break;S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
+  case 'orefdel':{S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tovreset':{const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
   case 'hpdel':{const s=S.insp.sections[S.sec],f=b.dataset.k||'hphoto',pid=s[f];if(typeof pid!=='string')break;const it=isItemPid(s,pid);
     if(!it)await DB.del('photos',pid);delete s[f];await saveInsp();await rerender();if(it)toast('Photo is back where it was');break}
@@ -830,7 +831,7 @@ $app.addEventListener('click',async e=>{
     document.getElementById(`trc_${sec.id}_${sec.refs.length-1}`)?.focus();break}
   case 'tlkadd':{const sec=S.tpl.sections[+b.dataset.si];(sec.links=sec.links||[]).push({t:'',u:''});OPEN.add('tlk_'+sec.id);await rerender();document.getElementById(`tlt_${sec.id}_${sec.links.length-1}`)?.focus();break}
   case 'tlkdel':{const sec=S.tpl.sections[+b.dataset.si];sec.links.splice(+b.dataset.li,1);await rerender();break}
-  case 'trefdel':{const sec=S.tpl.sections[+b.dataset.si];if(!(await ask('Remove this from the template? Inspections already started keep it.','Remove')))break;sec.refs.splice(+b.dataset.ri,1);await rerender();break}
+  case 'trefdel':{const sec=S.tpl.sections[+b.dataset.si];sec.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tsadd':S.tpl.sections.push({id:uid(),name:'New section',items:[]});render();break;
   case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});await render();{const s=S.tpl&&S.tpl.sections[+b.dataset.si],l=s&&s.items[s.items.length-1],el=l&&document.getElementById('ti_'+l.id);if(el)el.focus()}break;
   case 'tscopy':{const src=S.tpl.sections[+b.dataset.si];const all=(await DB.all('templates')).filter(x=>!x.locked||x.id===S.tpl.id).map(x=>x.id===S.tpl.id?S.tpl:x);
@@ -855,7 +856,7 @@ $app.addEventListener('click',async e=>{
   case 'ticopy':await itemMove(+b.dataset.si,+b.dataset.ii,'copy');break;
   case 'tsup':{const i=+b.dataset.si;if(i>0){const x=S.tpl.sections;[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
   case 'tiup':{const x=S.tpl.sections[+b.dataset.si].items,i=+b.dataset.ii;if(i>0){[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
-  case 'tsdel':if(await ask(`Delete the section "${S.tpl.sections[+b.dataset.si].name}" and its items?`)){S.tpl.sections.splice(+b.dataset.si,1);render()}break;
+  case 'tsdel':S.tpl.sections.splice(+b.dataset.si,1);render();break;
   case 'tidel':if(await shItemDel(+b.dataset.si,+b.dataset.ii))await rerender();break;
   case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':{const L=uniEdit(),li=+b.dataset.li;OPEN.add('tlbl');
     if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;L.push({k:'l'+uid(),name:'New label',...sty(r)})}
