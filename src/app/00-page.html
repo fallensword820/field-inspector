@@ -274,7 +274,7 @@ button.stbox{border-color:var(--accent);cursor:pointer;width:44px;height:44px;mi
 .rtsum{display:flex;gap:8px;text-align:center}.rtsum>div{flex:1;background:var(--surface-2);border-radius:10px;padding:8px 4px}.rtsum b{display:block;font-size:22px}.rtsum span{font-size:12px;color:var(--ink-2)}
 .rtstop{display:flex;gap:8px;align-items:flex-start}.rtn{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;margin-top:12px}
 .rtleg{font-size:12.5px;color:var(--ink-2);padding:2px 0 2px 34px}
-.ph button.hpb{left:4px;right:auto;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}.ph .hpbs{position:absolute;right:4px;bottom:32px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}.ph .hpbs button.hpb{position:relative;height:30px;min-width:76px;font-size:12px;background:#1f5fa8}.ph button.hpb.on{background:#1d7a3a}.ph.inhp{outline:3px solid #1d7a3a;outline-offset:-3px}
+.ph button.hpb{left:4px;right:auto;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}.ph .hpbs{position:absolute;left:4px;right:4px;bottom:32px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;pointer-events:none}.ph .hpbs button.hpb{pointer-events:auto;position:relative;inset:auto;width:100%;max-width:44px;height:26px;padding:0;font-size:12px;background:#1f5fa8}.ph .hpbs .tl{grid-column:1;justify-self:start}.ph .hpbs .tc{grid-column:2;justify-self:center}.ph .hpbs .tr{grid-column:3;justify-self:end}.ph .hpbs button.fw{grid-column:1/-1;max-width:none}.ph button.hpb.on{background:#1d7a3a}.ph.inhp{outline:3px solid #1d7a3a;outline-offset:-3px}
 .hpwbox{display:flex;flex-direction:column;gap:6px;margin:6px 0;max-width:680px}.hprow.wide{grid-template-columns:minmax(0,1fr)}.hprow.wide .hpimg{aspect-ratio:auto;max-height:260px}.hprow.wide .hpimg.empty{min-height:72px}
 .hprow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}.hps{display:flex;flex-direction:column;gap:4px;min-width:0}
 .hpimg{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--na-bg);border:1px solid var(--line)}.hpimg img{width:100%;height:100%;object-fit:cover;display:block}.hpimg.fixed img{object-fit:contain;background:#fff}
@@ -660,7 +660,9 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
  input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:none}
  .seg button{min-height:44px}
  .mini{width:36px;height:36px}
- .mini::before,.hpb::before,.mv::before{content:"";position:absolute;inset:-8px}
+ .mini::before,.hpb::before,.mv::before{content:"";position:absolute;inset:-8px}.hpbs .hpb::before{inset:-8px -1px -2px}
+ /* the x stays a 28 px circle: 44 px tall it covered the header buttons on small photos. Its tap area reaches left, over the photo */
+ .ph button[data-a=delphoto]{min-height:0}.ph button[data-a=delphoto]::before{content:"";position:absolute;inset:-4px -4px -2px -14px}
  .linkbtn{position:relative;padding:10px 0}
 }
 /* Usability 5-10 (Jacob 2026-12-16) */

@@ -162,8 +162,9 @@ const hpStrip=(s,D)=>{const X=hpItemSet(s,D),L=hpLeft(s,D);if(L.length)s={...s,p
 const isItemPid=(s,pid)=>secAllPh(s).includes(pid);
 /* Spots with no template photo and no photo of this inspection yet */
 const hpOpen=(s,D)=>{const T=tplHP(s,D),O=ownHP(s),W=wideOf(s,D);if(W)return HPK.filter(([k,f])=>f===W.f&&!T[k]&&!O[k]).map(([k,f,,d])=>[k,f,HPWIDE,d]);return HPK.filter(([k])=>!T[k]&&!O[k])};
-/* One-tap buttons on a photo for each open header spot (Jacob 2026-12-16: "Top Left" / "Top Right" above Move, no menu) */
-const hpBtns=(pid,open)=>open.length?`<span class="hpbs">${open.map(([,f,l])=>`<button type="button" class="hpb" data-a="hpto" data-k="${f}" data-pid="${pid}" aria-label="Put this photo in the top ${l.toLowerCase()} header spot">${l===HPWIDE?'Full width':'Top '+l}</button>`).join('')}</span>`:'';
+/* One-tap buttons on a photo for each open header spot (Jacob 2026-12-16: "Top Left" / "Top Right" above Move, no menu).
+   Short labels TL / TC / TR in one row (Jacob 2026-12-26), each at its own side of the photo, so the photo stays visible */
+const hpBtns=(pid,open)=>open.length?`<span class="hpbs">${open.map(([,f,l])=>`<button type="button" class="hpb${l===HPWIDE?' fw':' t'+l[0].toLowerCase()}" data-a="hpto" data-k="${f}" data-pid="${pid}" title="${l===HPWIDE?'Full width':'Top '+l.toLowerCase()}" aria-label="Put this photo in the top ${l.toLowerCase()} header spot">${l===HPWIDE?'Full width':'T'+l[0]}</button>`).join('')}</span>`:'';
 /* Take a photo out of every header spot (it was deleted or moved to another item) */
 const hpUnlink=pid=>{for(const s of S.insp.sections)for(const [,f] of HPK)if(s[f]===pid)delete s[f]};
 const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];

@@ -255,6 +255,8 @@ For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and ope
 
 Photo grids use `thumbURL(id)` (`03c-thumbnails.js`): a JPEG of 300 px on the short side, kept in the `thumbs` store on this device only (never synced, never in backup files). Use `photoURL(id)` for anything that prints, is marked up or shows large. A thumbnail carries its photo's stamp; `PHM.put` / `PHM.del` remove it in the same step that changes or deletes the photo, so write photos only through `DB.put` / `DB.del`. Missing ones are made one at a time in quiet moments (`THUMB.fill`, 12 seconds after start; skipped above 90% storage), and until then the grid shows the full photo. Test: `node tests/thumbnails.mjs`.
 
+Photo grid buttons: each open header spot is a short TL / TC / TR button on the photo (`hpBtns`), in one row at its own side. Test: `node tests/header-buttons.mjs`.
+
 ### Rolling back
 
 `.github/workflows/rollback.yml` (Actions > Roll back live app) finds the previous live version on `main` by reading the version inside `docs/index.html` of earlier commits, restores that `docs/` (keeping the current `docs/beta/`), commits, pushes and deploys to Firebase itself (pushes made by the workflow's own token do not trigger the deploy workflow). Data is never touched. After a rollback, fix the problem on `staging`, then release again.
