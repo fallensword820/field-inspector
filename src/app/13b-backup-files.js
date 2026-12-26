@@ -27,3 +27,48 @@ const BKS={
   /* The last backup left the photos out and Google Drive doesn't have them all: worth a reminder even when nothing else changed */
   async photosAtRisk(){return this.kind()==='data'&&(await this.photos()).miss>0}
 };
+/* ---------- Check a backup file (Jacob 2026-12-26) ----------
+   Reads a backup file from start to end and says what is in it. Nothing is restored, saved or changed.
+   Unlike a restore it doesn't stop at the first problem, so a cut-off file still shows how much of it is there. */
+const BKCHK={
+  async read(f){const r={ok:false,why:'',when:null,insp:0,photos:0,mode:'',want:null,n:{},badRec:0};let line='';
+    try{line=await firstLine(f)}catch(e){r.why=e.message||'The file could not be read.';return r}
+    let d;try{d=JSON.parse(line)}catch(e){
+      /* the data part itself is cut short: its first words still say what it was */
+      if(!/^\s*\{\s*"format"\s*:\s*"field-inspector\/backup"/.test(line)){r.not='This is not a Field Inspector backup file, or it is too damaged to tell.';return r}
+      const m=/"exportedAt"\s*:\s*"([^"]+)"/.exec(line.slice(0,2000));r.when=m?m[1]:null;r.insp=r.photos=null;r.why='The file is cut off or damaged inside its main data, so nothing in it can be restored.';return r}
+    const F=d&&d.format;if(F==='field-inspector/inspection'){r.not='This file holds one inspection. It is not a backup file.';return r}
+    if(F==='field-inspector/templates'){r.not='This file holds templates. It is not a backup file.';return r}
+    if(F!=='field-inspector/backup'){r.not='This is not a Field Inspector backup file.';return r}
+    r.when=d.exportedAt||null;
+    for(const [k] of BK_KINDS){const L=(k==='inspections'||k==='templates'?d[k]:(d.office||{})[k])||[];if(!Array.isArray(L)){r.why='The main data in this file is damaged.';return r}r.n[k]=L.filter(x=>recOK(k,x)).length;r.badRec+=L.length-r.n[k]}
+    r.insp=r.n.inspections;
+    const good=v=>{const s=typeof v==='string'?v:v&&v.d;return typeof s==='string'&&/^data:[^,]*,./.test(s)};
+    if(d.version!==2){/* version 1: everything in one piece, so if it can be read at all it is whole */
+      r.mode='inline';const L=Object.values(d.photos||{});r.photos=L.filter(good).length;r.want=L.length;r.ok=r.photos===r.want;if(!r.ok)r.why=`${r.want-r.photos} of the ${r.want} photos can't be read.`;return r}
+    r.mode=d.photos||'none';r.listed=(d.photoIds||[]).length;let end=null,bad=0,first=true;
+    try{for await(const l of fileLines(f)){if(first){first=false;continue}let v=null;try{v=JSON.parse(l)}catch(e){}
+        if(v&&v.end){end=v;continue}if(end||!v||!v.p||!good(v))bad++;else r.photos++}}
+    catch(e){r.why=e.message||'The file could not be read to the end.';return r}
+    if(!end){r.why='The end of the file is missing. It was probably cut off while saving or copying.';if(r.mode==='inline')r.want=r.listed;return r}
+    r.want=end.photos;if(bad||r.photos!==end.photos){r.why=`${Math.max(bad,end.photos-r.photos)} of the ${end.photos} photos are missing or damaged.`;return r}
+    r.ok=true;return r},
+  /* [label, value] lines for the box */
+  rows(r){const L=[],num=(n,one,many)=>`${n.toLocaleString()} ${n===1?one:many}`;
+    L.push(['Made',r.when&&!isNaN(new Date(r.when))?new Date(r.when).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'Unknown date']);
+    L.push(['Complete',r.ok?'Yes':'No. '+r.why]);
+    L.push(['Inspections',r.insp===null?"Can't be read":r.insp.toLocaleString()]);
+    L.push(['Photos',r.photos===null?"Can't be read":r.mode==='none'?`None. This is a data-only backup.${r.listed?` The device had ${num(r.listed,'photo','photos')} when it was made.`:''}`
+      :r.mode==='folder'?`Not in this file. ${r.listed===1?'The 1 photo is':`The ${r.listed.toLocaleString()} photos are`} in the “photos” folder next to it, which this check does not open.`
+      :!r.ok&&r.want?`${r.photos.toLocaleString()} of ${r.want.toLocaleString()} can be read`:r.photos.toLocaleString()]);
+    const o=BK_KINDS.filter(([k])=>k!=='inspections'&&r.n[k]).map(([k,l])=>num(r.n[k],l.replace(/s$/,''),l));if(o.length)L.push(['Also in it',o.join(', ')]);
+    if(r.badRec)L.push(['Damaged',`${num(r.badRec,'record','records')} can't be read and would be skipped`]);
+    return L},
+  async run(f){const r=await BUSY.wrap('Checking the backup file…',()=>this.read(f));this.show(f,r)},
+  show(f,r){const o=document.createElement('div');o.className='overlay';const head=r.not?'Not a backup file':r.ok?'This backup file is complete':'This backup file is not complete';
+    o.innerHTML=`<div class="dialog bkchk" role="dialog" aria-modal="true" aria-label="${head}"><div class="bkhead ${r.not||!r.ok?'bad':'good'}"><span aria-hidden="true">${r.not||!r.ok?'&#9888;&#65039;':'&#9989;'}</span><b>${head}</b></div>
+     <div class="muted" style="overflow-wrap:anywhere">${esc(f.name||'')}${f.size?` · ${f.size<1048576?Math.max(1,Math.round(f.size/1024))+' KB':mb(f.size)}`:''}</div>
+     ${r.not?`<div>${esc(r.not)}</div>`:`<dl>${this.rows(r).map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`}
+     <div class="muted">Nothing was restored or changed on this device.</div><button class="btn primary" data-x="ok">OK</button></div>`;
+    o.addEventListener('click',e=>{if(e.target.closest('[data-x]')||e.target===o)o.remove()});document.body.appendChild(o);o.querySelector('[data-x]').focus()}
+};

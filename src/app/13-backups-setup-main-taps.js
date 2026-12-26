@@ -1009,6 +1009,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.trposi!==undefined){const sec=S.tpl.sections[+t.dataset.trposi];if(t.value)sec.refsPos=t.value;else delete sec.refsPos;OPEN.add('tref_'+sec.id);await rerender();return}
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
+  if(t.id==='bkChkFile'&&t.files[0]){const f=t.files[0];await BKCHK.run(f);t.value='';return}
   if((t.id==='importFile'||t.id==='hoFile'||t.id==='tplFile')&&t.files[0]){await importFile(t.files[0]);t.value='';return}
   if(t.dataset.sumon!==undefined){const [si,ii,pi]=t.dataset.sumon.split(':'),it=S.insp.sections[+si].items[+ii];
     if(pi==='n'){if(t.checked)delete it.nosumN;else it.nosumN=true}else{const p=it.picked[+pi];p.nosum=!t.checked}

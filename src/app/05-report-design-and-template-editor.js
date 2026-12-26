@@ -701,6 +701,8 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
    :`<div class="muted">Android needs a tap to save a file, so the home screen reminds you.</div>${bkWhen}
      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">Remind me after</span>${sel('bkrem',BK.remH(),[[1,'1 hour'],[4,'4 hours'],[8,'8 hours'],[24,'1 day'],[72,'3 days'],[168,'1 week']],'Reminder interval')}</div>
      <button class="btn block primary" data-a="backup">Save backup file</button>`}
+   <label class="btn block" for="bkChkFile">Check a backup file</label><input type="file" id="bkChkFile" accept=".json,application/json" hidden>
+   <div class="muted">Reads a backup file and tells you if it is complete, without restoring anything.</div>
    <div style="margin-top:8px;font-weight:600">Google Drive backup</div>
    ${EMBEDDED?'<div class="muted">Works in the installed app.</div>':!Sync.cid()?`<div class="muted">Not set up yet. It needs a one-time Google setup on your PC (a Client ID). Once that is pasted here, tap Connect.</div>
      <div class="row"><input id="gbcid" placeholder="Google Client ID (ends in .apps.googleusercontent.com)" style="flex:1;min-width:0"><button class="btn" data-a="gbcid">Save</button></div>`
