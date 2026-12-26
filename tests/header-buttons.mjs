@@ -9,11 +9,12 @@ for(const size of ['phone','tablet','pc']){
     S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.sec=0;S.view='sec';OPEN.add('xt_'+s.items[0].id);OPEN.add('sp_'+s.id);await render()})()`);
   await draw();const cell=p.locator('.ph:has([data-pid="hb-0"])').first(),names=()=>cell.locator('.hpbs button').allInnerTexts();
   ok((await names()).join(' ')==='TL TC TR',size+': three open spots show TL TC TR',(await names()).join(' '));
-  const r=await cell.evaluate(c=>{const B=[...c.querySelectorAll('.hpbs button,button.mv,[data-a=delphoto]')].map(b=>({t:b.innerText,r:b.getBoundingClientRect()})),o=[],C=c.getBoundingClientRect();
-    for(let a=0;a<B.length;a++){const x=B[a].r;if(x.left<C.left||x.right>C.right||x.top<C.top)o.push(B[a].t+' off the photo');const e=document.elementFromPoint(x.left+x.width/2,x.top+x.height/2);
+  const r=await cell.evaluate(c=>{const B=[...c.querySelectorAll('.hpbs button,button.mv,[data-a=delphoto],.pen')].map(b=>({t:b.innerText,r:b.getBoundingClientRect()})),o=[],C=c.getBoundingClientRect();
+    for(let a=0;a<B.length;a++){const x=B[a].r;if(x.left<C.left||x.right>C.right||x.top<C.top)o.push(B[a].t+' off the photo');
       for(let b=a+1;b<B.length;b++){const y=B[b].r;if(x.left<y.right-.5&&y.left<x.right-.5&&x.top<y.bottom-.5&&y.top<x.bottom-.5)o.push(B[a].t+' over '+B[b].t)}}
     return {o,h:Math.round([...c.querySelectorAll('.hpbs button')].reduce((m,b)=>Math.max(m,b.getBoundingClientRect().height),0)),w:Math.round(C.width)}});
   ok(!r.o.length,`${size}: no button sits on another (photo ${r.w} px)`,JSON.stringify(r));await p.evaluate(()=>scrollTo(0,0));await p.shot('tl-tc-tr','.ph');
+  if(size==='phone'){for(const w of [320,360,384]){await p.setViewportSize({width:w,height:800});await p.waitForTimeout(150);const o=await cell.evaluate(c=>{const a=c.querySelector('.pen').getBoundingClientRect(),b=c.querySelector('button.mv').getBoundingClientRect();return [Math.round(b.left-a.right),Math.round(c.clientWidth)]});ok(o[0]>=0,`${size} ${w} wide: Mark up and Move are side by side (photo ${o[1]} px)`,String(o))}await p.setViewportSize({width:412,height:860})}
   for(const [t,f] of [['TC','hphoto'],['TL','hpL'],['TR','hpR']]){await draw();await cell.locator('.hpbs button',{hasText:t}).click();await p.waitForFunction(()=>document.querySelector('.ph.inhp'));ok(await T(`S.insp.sections[0].${f}`)==='hb-0',`${size}: ${t} puts the photo in the right spot`,await T(`JSON.stringify(S.insp.sections[0].${f})`))}
   await draw(`s.hpL='hb-3'`);ok((await names()).join(' ')==='TC TR',size+': a filled spot has no button',(await names()).join(' '));
   await p.context().close()}
