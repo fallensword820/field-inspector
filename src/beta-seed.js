@@ -368,7 +368,7 @@ const TS={err:'',busy:null,last:0,lastRes:null,live:0,
 };
 setInterval(()=>TS.auto(),60e3);
 /* A template saved in test goes to live a few seconds later */
-try{const _put=DB.put.bind(DB);DB.put=async function(s,v,keep){const r=await _put(s,v,keep);if(s==='templates'&&!keep&&TS.on())TS.soon();return r}}catch(e){}
+try{const _put=DB.put.bind(DB);DB.put=async function(s,v,keep,bg){const r=await _put(s,v,keep,bg);if(s==='templates'&&!keep&&TS.on())TS.soon();return r}}catch(e){}
 /* The 1-hour Google pass ran out: the next tap renews it quietly (at most every 90 s) */
 document.addEventListener('click',e=>{if(!TS.on()||TS.token()||!navigator.onLine||EMBEDDED||e.target.closest('[data-ts]'))return;if(Date.now()-(TS.rn||0)<90e3)return;TS.rn=Date.now();
   TS.signIn(true).then(()=>TS.auto()).catch(err=>{TS.err='Google sign-in needed. Tap Sync now.'})},true);

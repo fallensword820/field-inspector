@@ -62,7 +62,7 @@ async function tplSaveCmt(it,p,txt,orig,mode){
   shAll(all,ti=>{ti.comments=ti.comments||[];fix(ti.comments)});
   if(mode==='upd')for(const s of S.insp.sections)for(const ti of s.items)if(all.some(([,x])=>x===ti)||shRel(S.insp.sections,it).some(x=>x.it===ti))for(const q of ti.picked||[])if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt;
   p.text=fillRoom(txt,secOfItem(it));delete p.src;delete p.ed;if(p.text!==txt)p.src=txt;
-  if(inT.length){await DB.put('templates',t);return t}return null}
+  if(inT.length){HIST.tpl=true;await DB.put('templates',t);return t}return null}
 function tplSaveDlg(it,p){const orig=pkOrig(it,p);return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog"><b>Save to template: ${esc(itemBase(it))}</b>
    <label class="f">Comment<textarea rows="4" required style="font-weight:400">${esc(p.text)}</textarea></label>
@@ -546,10 +546,10 @@ async function plateApply(it,r){if(!r)return;
   optSync(it,was);
   /* A new Type row goes into the template too */
   if(newRows.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(!ti)return false;for(const s of newRows){ti.mrows=mrowsOf(ti).slice();let row=ti.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};ti.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])]}return true};
-    add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections))await DB.put('templates',t)}
+    add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections)){HIST.tpl=true;await DB.put('templates',t)}}
   /* A new manufacturer button goes into the template too, so it is there next time */
   if(newOpts.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(ti){ti.mats=[...new Set([...(ti.mats||MATS[ti.name]||[]),...newOpts])];return true}};
-    add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections))await DB.put('templates',t)}
+    add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections)){HIST.tpl=true;await DB.put('templates',t)}}
   await saveInsp();toast(`${r.steps.length} thing${r.steps.length===1?'':'s'} filled in on ${it.name}`)}
 /* Data plate lines on screen: editable, with a remove button */
 function plateLinesHTML(it){const R=mrowsOf(it).filter(x=>String(x.id).startsWith('pl_'));if(!R.length)return '';

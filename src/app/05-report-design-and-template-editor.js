@@ -365,7 +365,7 @@ const edCol=si=>edMode()==='plain'?'#8a96a3':edMode()==='one'?edOne():EDPAL[si%E
 /* Comment library: one shared library of pre-written comments in groups (settings record 'cmtlib'). It can be locked so it stays as it is.
    Comments are copied into a template item from the template editor ("+ From library"), and the copy in the template can always be changed. */
 async function libGet(){const r=await DB.get('settings','cmtlib');const L=r||{id:'cmtlib',locked:false,groups:[]};if(!Array.isArray(L.groups))L.groups=[];for(const g of L.groups)g.comments=(g.comments||[]).map(cm);return L}
-async function libPut(L){L.updatedAt=Date.now();await DB.put('settings',L)}
+async function libPut(L){clearTimeout(libTimer);libTimer=null;L.updatedAt=Date.now();await DB.put('settings',L)}
 let libTimer=null;const libSaveSoon=()=>{clearTimeout(libTimer);libTimer=setTimeout(()=>S.lib&&libPut(S.lib),500)};
 function libAdd(L,gname,comments){let g=L.groups.find(x=>x.name.trim().toLowerCase()===gname.trim().toLowerCase());if(!g){g={id:uid(),name:gname,comments:[]};L.groups.push(g)}
   let n=0;for(const c of comments){const t=(c.t||'').trim();if(t&&!g.comments.some(x=>x.t.trim()===t)){g.comments.push({...cm(c),t,uses:0});n++}}return n}

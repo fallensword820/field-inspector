@@ -18,7 +18,7 @@ const PINCH={
   apply(z,x,y){const el=document.elementFromPoint(x,y),hold=e=>{const r=e.getBoundingClientRect(),part=r.height?(y-r.top)/r.height:0;return ()=>{const q=e.getBoundingClientRect();return q.top+q.height*part-y}};
     let sc=el;while(sc&&sc!==document.body&&!(sc.scrollHeight>sc.clientHeight+1&&/auto|scroll/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;
     if(sc===document.body)sc=null;const off=el&&hold(el),box=sc&&hold(sc),page=n=>scrollBy({top:n,behavior:'instant'});
-    localSet('uizoom',String(z));applyZoom();dispatchEvent(new Event('resize'));/* boxes measured on a size change follow */
+    localSet('uizoom',String(z),true);applyZoom();dispatchEvent(new Event('resize'));/* boxes measured on a size change follow */
     /* Inside a list that scrolls by itself: first the page puts the list back, then the list its own rows */
     if(box){page(box());sc.scrollTop+=off()/(z/100)}if(off)page(off());
     /* The size card in More, if it is showing */

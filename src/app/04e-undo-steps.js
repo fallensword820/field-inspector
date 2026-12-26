@@ -4,11 +4,12 @@
    item, each section's own settings, each property field) with how it was before, and only the pieces that changed are kept as a step.
    A step puts back only its own pieces, so work that came in from another device in the meantime is not touched.
    Typing in one box is one step until a pause. Steps last while the inspection is open in the app; History keeps older versions.
-   Not covered on purpose: the agreement and its signature, what was emailed, and hand-off. Templates keep their changes, except a ★. */
+   Not covered on purpose: the agreement and its signature, what was emailed, and hand-off. A change that also went into the template (Save to template,
+   a new option, the ★) is taken back there too. */
 const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:false,
   VIEWS:['insp','sec','info','docs','proof','report','npma'],TOP:['notes','cover','docs','phsz','split','npma','radon','units'],
   /* What the steps are about, and how it is saved. Edit template has its own (THIST, below). */
-  root:()=>S.insp,tops(){return this.TOP},save:()=>saveInsp(),tail:st=>st.tpl?'. The template keeps its change.':'',
+  root:()=>S.insp,tops(){return this.TOP},save:()=>saveInsp(),tail:st=>st.tpl&&!st.ltOk?'. The template keeps its change.':'',
   /* The inspection as a map of small pieces. null = ids are missing or repeated (a very old record), then there is no undo. */
   pieces(i){const M=new Map(),old=this.cur,put=(k,v)=>{if(M.has(k))return false;const j=JSON.stringify(v);if(j!==undefined)M.set(k,old&&old.get(k)===j?old.get(k):j);return true};
     for(const k of this.tops(i))put('t:'+k,i[k]);for(const k of Object.keys(i.info||{}))put('f:'+k,i.info[k]);
@@ -26,7 +27,7 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
     const l=this.past[this.past.length-1];
     if(tk&&l&&l.tk===tk&&!this.next.length&&Date.now()-l.t<4000){for(const [k,[b,a]] of ch)if(l.ch.has(k))l.ch.get(k)[1]=a;else l.ch.set(k,[b,a]);l.t=Date.now();
       if([...l.ch.values()].every(([b,a])=>b===a))this.past.pop();return this.paint()}
-    this.add({ch,tk,tpl,t:Date.now()})},
+    this.add({ch,tk,tpl,t:Date.now(),lt:tpl&&this===HIST?LHIST.past.find(x=>x.g===LHIST.G&&x.e.some(e=>e.s==='templates'))||null:null})},
   /* A photo that was turned or marked up: the picture itself changed, not the inspection. rec = the photo as it was */
   photo(pid,rec,what){if(!S.insp)return;this.note();this.add({ch:new Map(),ph:{pid,rec},what,t:Date.now()})},
   /* What a step did, in plain words */
@@ -60,7 +61,11 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
       await DB.put('photos',{...r,_u:now._u,_base:now._base});st.ph.rec=now;const u=urlCache.get(st.ph.pid);if(u){URL.revokeObjectURL(u);urlCache.delete(st.ph.pid)}S.insp.updatedAt=Date.now()}
     if(st.star)await st.star(back);
     const was=S.insp&&this===HIST?inspPhotoIds(S.insp):null;this.set(new Map([...st.ch].map(([k,v])=>[k,v[x]])));this.cur=this.pieces(this.root());if(was)await this.photos(was);
-    from.pop();to.push(st);return st},
+    st.ltOk=false;if(st.lt&&!st.star)st.ltOk=await this.withTpl(st.lt,back);
+    from.pop();st.ut=Date.now();to.push(st);return st},
+  /* the change also went into the template: take that back too */
+  async withTpl(lt,back){const A=back?LHIST.past:LHIST.next,B=back?LHIST.next:LHIST.past,k=A.indexOf(lt);if(k<0)return false;
+    try{LHIST.busy=true;const ok=await LHIST.apply(lt,back);A.splice(k,1);lt.ut=Date.now();B.push(lt);return ok}catch(e){return false}finally{LHIST.busy=false}},
   async photos(was){
     /* Photos that come back are taken out of Recently deleted; ones that go away are put there */
     await BIN.photosBack(S.insp);const now=inspPhotoIds(S.insp);for(const p of was)if(!now.has(p)&&!String(S.insp.id).startsWith('tst-'))await DB.del('photos',p);},
@@ -84,13 +89,8 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
     if(S.view==='sec'){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1300)}},
   can(){return !hoOut(S.insp)},
   on(){return this.VIEWS.includes(S.view)&&!!S.insp&&!hoOut(S.insp)},
-  /* The steps of the screen that is open */
-  now(){return THIST.on()?THIST:HIST},
-  btns(){if(!this.on())return '';const b=(a,ic,l)=>`<button type="button" class="iconbtn histb" data-a="${a}" aria-label="${l}" title="${l}" disabled><i aria-hidden="true">${ic}</i><span aria-hidden="true">${l}</span></button>`;
-    return b('hundo','&#8630;','Undo')+b('hredo','&#8631;','Redo')},
-  /* Undo is gray when there is nothing to undo; Redo only shows after an undo, so the bar stays short */
-  paint(){if(!this.on())return;for(const [a,L,l,k] of [['hundo',this.past,'Undo','Ctrl+Z'],['hredo',this.next,'Redo','Ctrl+Y']]){const b=$app.querySelector(`.top [data-a="${a}"]`);if(!b)continue;const st=L[L.length-1];
-    b.disabled=!st;if(a==='hredo')b.hidden=!st;const t=st?`${l}: ${this.name(st)}`:`Nothing to ${l.toLowerCase()}`;b.setAttribute('aria-label',t);b.title=st?`${t} (${k})`:t}}};
+  /* The buttons and which steps they use: UR in 04g-undo-everywhere.js */
+  paint(){UR.paint()}};
 /* ---------- Undo and redo in Edit template (Jacob 2026-12-23) ----------
    The same buttons and steps, for the open template. The editor changes the template in many places and only saves on Save template, so the
    steps are found by comparing: shortly after each tap or typing pause, and right before the next tap. A change that reached linked

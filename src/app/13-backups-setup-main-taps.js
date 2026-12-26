@@ -45,7 +45,7 @@ const SNAP={
   async auto(force){if(this.busy)return;const l=this.last();if(!force&&Date.now()-l<BK.mins()*60e3-5000)return;if((await BK.lastChange())<=l)return;
     this.busy=1;try{await this.take()}catch(e){console.warn('restore point',e)}finally{this.busy=0}},
   async restore(id){const r=await DB.get('settings',id);if(!r)throw new Error('That restore point is gone');
-    await this.take('Before restoring');for(const x of r.templates||[])await DB.put('templates',x);for(const x of r.inspections||[])await DB.put('inspections',x);
+    await this.take('Before restoring');LHIST.clear();LHIST.skip();for(const x of r.templates||[])await DB.put('templates',x);for(const x of r.inspections||[])await DB.put('inspections',x);
     if(S.insp){const cur=(r.inspections||[]).find(i=>i.id===S.insp.id);if(cur)S.insp=cur}return r}
 };
 /* Google Drive backup: saves the same backup file to a "Field Inspector Backups" folder in the user's own Drive.
@@ -422,8 +422,8 @@ async function importFile(f){
 $app.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(S.savePending)HIST.note();/* what was typed just before is its own undo step */UNDO.before(a);
   switch(a){
-  case 'hundo':await HIST.now().go(true);break;
-  case 'hredo':await HIST.now().go(false);break;
+  case 'hundo':await UR.go(true);break;
+  case 'hredo':await UR.go(false);break;
   case 'back':await saveInsp();if(['insp','sec','info','agree'].includes(S.view))Sync.soon(1500);back();break;
   case 'menu':go('menu');break;
   case 'barmenu':await barMenu();break;
@@ -445,7 +445,7 @@ $app.addEventListener('click',async e=>{
   case 'cfopen':await saveInsp();S.insp=await DB.get('inspections',b.dataset.id);S.stack.pop();go('insp');break;
   case 'cfkeep':{const i=S.insp,orig=i.conflictOf||i.id;const all=await DB.all('inspections'),drop=all.filter(x=>x.id!==i.id&&(x.id===orig||x.conflictOf===orig));
     if(!(await ask(`Keep this version and delete the other${drop.length>1?' '+drop.length:''}? Photos only in the other version are deleted.`,'Keep this one',false)))break;
-    const keep={...i,id:orig};delete keep.conflictOf;delete keep.conflictAt;const used=inspPhotoIds(keep);for(const x of all)if(x.id!==i.id&&!drop.includes(x))for(const p of inspPhotoIds(x))used.add(p);
+    LHIST.skip();const keep={...i,id:orig};delete keep.conflictOf;delete keep.conflictAt;const used=inspPhotoIds(keep);for(const x of all)if(x.id!==i.id&&!drop.includes(x))for(const p of inspPhotoIds(x))used.add(p);
     for(const x of drop)for(const p of inspPhotoIds(x))if(!used.has(p)){used.add(p);await DB.del('photos',p)}
     for(const x of drop)if(x.id!==orig)await DB.del('inspections',x.id);if(i.id!==orig)await DB.del('inspections',i.id);
     keep.updatedAt=Date.now();await DB.put('inspections',keep);S.insp=keep;Sync.soon(1500);await rerender();toast('Kept this version');break}
@@ -506,7 +506,7 @@ $app.addEventListener('click',async e=>{
   case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;const was=optSnap(it);
     if(!(row.opts||[]).includes(v))row.opts=[...(row.opts||[]),v];it.msel=it.msel||{};it.msel[rid]=[...new Set([...(it.msel[rid]||[]),v])];optSync(it,was);
     const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const tr=ti&&mrowsOf(ti).find(x=>x.id===rid);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
-    inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){await DB.put('templates',t);HIST.tpl=true}
+    inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){HIST.tpl=true;await DB.put('templates',t)}
     await saveInsp();await rerender();toast(`"${v}" added`);break}
   case 'matedit':{const prev=S.matEdit;S.matEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('mt_'+id))document.getElementById('mt_'+id).innerHTML=matChips(findItem(id));break}
   case 'matdel':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);await matApply(it,l=>l.filter(x=>x!==v));it.mat=(it.mat||[]).filter(x=>x!==v);optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
@@ -756,8 +756,7 @@ $app.addEventListener('click',async e=>{
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
   case 'delpinnew':await delPinNew();render();break;
   case 'delpinchg':{const v=await pinAsk('Enter the current delete PIN','','Next');if(v===null)break;if(await delHash(v)!==REP.delPin){toast('Wrong PIN. Nothing changed.');break}await delPinNew('Choose the new delete PIN');render();break}
-  case 'delinsp':if(await ask(Sync.on()?'Delete this inspection and its photos from every device and Google Drive? You can bring it back for 30 days from More, Recently deleted.':'Delete this inspection and its photos from this device? You can bring it back for 30 days from More, Recently deleted.')&&await delPinCheck()){const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==S.insp.id)for(const p of inspPhotoIds(x))used.add(p);
-    for(const p of inspPhotoIds(S.insp))if(!used.has(p))await DB.del('photos',p);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);RNS.unlog(S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
+  case 'delinsp':if(await ask(Sync.on()?'Delete this inspection and its photos from every device and Google Drive? You can bring it back for 30 days from More, Recently deleted.':'Delete this inspection and its photos from this device? You can bring it back for 30 days from More, Recently deleted.')&&await delPinCheck()){await inspPhotosGone(S.insp);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);RNS.unlog(S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'bin':go('bin');break;
   case 'errlog':go('errlog');break;

@@ -96,6 +96,6 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   if(!touch){await p.evaluate(()=>document.activeElement.blur());await act(`findItem('ua').rating='D'`);await p.keyboard.press('Control+z');await idle();ok(!(await it('ua','.rating')),name+': Ctrl+Z');await p.keyboard.press('Control+y');await idle();ok(await it('ua','.rating')==='D',name+': Ctrl+Y')}
   await U();ok(await redo.isVisible()&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&(innerWidth>640||document.querySelector('.top').offsetHeight<=46)),name+': the bar fits on one line with both buttons');
   if(touch){await p.setViewportSize({width:360,height:740});await p.waitForTimeout(200);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.top').offsetHeight<=46),name+': and on a small phone')}
-  await T(`(async()=>{S.view='sched';S.stack=[];await render()})()`);ok(await undo.count()===0,name+': no Undo button on other screens');
+  await T(`(async()=>{S.view='sched';S.stack=[];await render()})()`);ok(await undo.count()===1,name+': other screens have the button too (undo-everywhere.mjs)');
   await ctx.close()}
 await b.close();srv.close();console.log(bad.length?'\nFAILED:\n'+bad.join('\n'):'\nall good');process.exit(bad.length?1:0);
