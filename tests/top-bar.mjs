@@ -30,7 +30,7 @@ await Promise.all(sizes.map(async([name,vp,zoom])=>{const touch=vp.width<500,ph=
   await p.waitForSelector('#app .top');await p.waitForTimeout(1500);
   /* sync off on this device: gray light, and the tap only explains */
   ok(await p.locator('.top .slight').getAttribute('data-a')==='slightoff',name+': gray light when sync is off');
-  await p.locator('.top .slight').click();ok(/Sync is off/.test(await p.locator('.toast').first().textContent()),name+': gray light says where to turn sync on');
+  await p.locator('.top .slight').click();ok(/Connect for templates only/.test(await p.locator('.overlay').first().textContent()),name+': gray light offers the templates-only connection (test version)');await p.locator('.overlay button',{hasText:'Cancel'}).click();
   await T(SETUP);const views=await T('Object.keys(VIEWS)');count=views.length;
   for(view of views){let err='';
     try{await T(`(async()=>{${view==='quote'?"S.job=await newQuote();":view==='contact'?"S.contact={k:'clients',r:{...(await DB.get('clients','demo-cl-1'))}};S.contactNew=false;":view==='job'||view==='receipt'||view==='rcptset'?"S.job=JSON.parse(JSON.stringify(await DB.get('jobs','demo-job-1')));":''}S.view='${view}';await render()})()`)}catch(e){err=e.message.split('\n')[0]}

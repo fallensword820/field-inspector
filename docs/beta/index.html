@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 26, 2026, 12:43 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 26, 2026, 9:26 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2428,7 +2428,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1093 test","t":1798263784657};
+const APP_BUILD={"v":"1.1098 test","t":1798295173117};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4292,7 +4292,7 @@ async function vIHist(){const i=S.insp,cur=JSON.stringify(i.sections)+JSON.strin
    beside the list instead. The cards still come from menuRaw(), vOffSet(true) and vRepSet(true), cut at their
    <!--§key--> markers, so a new card needs a marker there and its key in a group below. "Find a setting" searches the
    text of every card, so new cards are found with no extra work. */
-const mgChunks=h=>{const o={},p=String(h).split(/<!--§(\w+)-->/);for(let i=1;i<p.length;i+=2)o[p[i]]=p[i+1];return o};
+const mgChunks=h=>{const o={},p=String(h).split(/<!--§(\w+)-->/);for(let i=1;i<p.length;i+=2)o[p[i]]=p[i+1];if(o.google!==undefined)o.google=tsHtml('st-google');if(o.sync)o.sync='';return o};
 const mgPick=(h,keys)=>{const c=mgChunks(h);return keys.map(k=>c[k]||'').join('')};
 const MG=[
  {k:'business',i:'&#128210;',c:'#2e7d4f',t:'Business',d:'Bookkeeping and taxes, analytics, quote tracking, change log',p:'analytics',x:['m.books','m.admin','m.qtrack','m.chlog']},
@@ -4322,7 +4322,7 @@ async function vMenu(){MGIDX=null;const G=mgVis(),wide=mgWide(),cur=wide?(G.find
   <label class="mgfind"><span aria-hidden="true">&#128269;</span><input type="search" id="mgq" placeholder="Find a setting…" autocomplete="off" enterkeyhint="search" aria-label="Find a setting"></label>
   <div id="mgres" class="mgres" hidden></div>
   <div class="mglist" id="mglist">${G.map(g=>`<button type="button" class="mgg${cur&&cur.k===g.k?' on':''}" data-a="mg-open" data-g="${g.k}"${cur&&cur.k===g.k?' aria-current="true"':''}>${mgIcon(g)}<span class="grow"><b>${g.t}</b><span class="muted">${g.d}</span></span><span class="mgch" aria-hidden="true">&#8250;</span></button>`).join('')}</div>
-  <div class="card" style="border-color:#b3261e"><b>Test version</b><div class="muted">Fake inspections, clients, agents and jobs are always kept here for trying things out. Google is used only to share templates with the live app (Templates screen); everything else stays on this device.</div><button class="btn" data-demoreset>Reset test data</button><button class="btn" data-demonew>Try the new device screen</button></div><div class="card" style="border-color:#b3261e"><b>Big fake data</b><div class="muted">Loads a large amount of fake data (up to 2 years at your volume) to check how the app feels with a full archive. Same data as the stress test. Ids start with sim-.</div><div class="row"><button class="btn grow" data-simload>Load big fake data</button><button class="btn grow" data-simclear>Remove big fake data</button></div></div><div class="card" style="border-color:#b3261e"><b>Copy templates from the live app</b><div class="muted">Brings copies of your real templates from the live app on this device into the test version. The live app is only read, never changed.</div><button class="btn primary" data-livecopy>Copy templates from live app</button></div></main>${cur?`<main class="mgpane"><h2 class="mgh">${mgIcon(cur)}${cur.t}</h2>${await mgTop(cur)}${await mgBody(cur)}</main>`:''}</div>`}
+  <div class="card" style="border-color:#b3261e"><b>Test version</b><div class="muted">Fake inspections, clients, agents and jobs are always kept here for trying things out. Google is used only to share templates with the live app (Google and automations, or the Templates screen); everything else stays on this device.</div><button class="btn" data-demoreset>Reset test data</button><button class="btn" data-demonew>Try the new device screen</button></div><div class="card" style="border-color:#b3261e"><b>Big fake data</b><div class="muted">Loads a large amount of fake data (up to 2 years at your volume) to check how the app feels with a full archive. Same data as the stress test. Ids start with sim-.</div><div class="row"><button class="btn grow" data-simload>Load big fake data</button><button class="btn grow" data-simclear>Remove big fake data</button></div></div><div class="card" style="border-color:#b3261e"><b>Copy templates from the live app</b><div class="muted">Brings copies of your real templates from the live app on this device into the test version. The live app is only read, never changed.</div><button class="btn primary" data-livecopy>Copy templates from live app</button></div></main>${cur?`<main class="mgpane"><h2 class="mgh">${mgIcon(cur)}${cur.t}</h2>${await mgTop(cur)}${await mgBody(cur)}</main>`:''}</div>`}
 async function vMgrp(){const G=mgVis(),g=G.find(x=>x.k===S.mg)||G[0];return topbar(g.t)+`<main>${await mgTop(g)}${await mgBody(g)}</main>`}
 async function mgOpen(g,k,keep){S.mg=g;if(g==='equip'&&k)S.eqTab=k;if(mgWide()){if(S.view!=='menu')go('menu');else{await rerender();if(!k&&!keep)scrollTo(0,0)}}else if(S.view==='mgrp'){await rerender();if(!k&&!keep)scrollTo(0,0)}else go('mgrp');if(k)stJump('mg-'+k)}
 /* Find a setting: every card of every group, searched by its words */
@@ -11356,7 +11356,7 @@ function slState(){const on1=Sync.on(),on2=OG.on();if(!on1&&!on2||EMBEDDED)retur
 const slText=st=>SGUARD.paused()?SGUARD.msg:st==='warn'?(OG.on()?OG.label():Sync.label()):st==='busy'?'Syncing now':st==='ok'?'Synced':(OG.on()?OG.label():Sync.label());
 /* On every screen (topbar). Gray = sync is off on this device; the tap then only says where to turn it on. */
 const slAct=()=>OG.on()?'o-sync':Sync.on()?'syncnow':'slightoff';
-const slTip=st=>st?slText(st):'Sync is off on this device',slAria=st=>slTip(st)+(st?'. Tap to sync now':'');
+const slTip=st=>!OG.on()&&!Sync.on()?TS.tip():st?slText(st):'Sync is off on this device',slAria=st=>slTip(st)+(st?'. Tap to sync now':'');
 function slBtn(){if(EMBEDDED)return '';const st=slState();return `<button class="iconbtn slight ${st}" data-a="${slAct()}" data-slight aria-label="${esc(slAria(st))}" title="${esc(slTip(st))}"><i></i></button>`}
 function slRefresh(){const st=slState();for(const b of document.querySelectorAll('[data-slight]')){b.className='iconbtn slight '+st;b.dataset.a=slAct();b.setAttribute('aria-label',slAria(st));b.title=slTip(st)}}
 /* Sync tile: same colors as the top bar light. */
@@ -12564,16 +12564,19 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-siml
      It never reads or writes clients, jobs, inspections, settings, deleted.json (so deletes and Start fresh never reach live).
    - Both ways, automatic (Jacob chose this): see TS.sync for the rules. The live app picks up sent templates on its next sync.
    Sync bases (stamp last got or sent, per template id) are kept in settings/_tsb on this device. */
-const BETA_GMSG='The test version connects to Google only to share templates with the live app. Use "Live templates (Google)" on the Templates screen.';
+const BETA_GMSG='The test version connects to Google only to share templates with the live app. Use "Live templates (Google)" in More, Google and automations.';
 try{OG.connect=async()=>{throw new Error(BETA_GMSG)};Sync.connect=async()=>{throw new Error(BETA_GMSG)};DBK.connect=async()=>{throw new Error(BETA_GMSG)}}catch(e){console.warn('test google lock',e)}
 function betaGoogleLock(){let n=0;try{if(localGet('ogon')==='1'){OG.off();n++}if(localGet('gsync')==='1'||localGet('isync')){Sync.off();localSet('isync','');n++}if(localGet('gbk')==='1'){DBK.off();n++}}catch(e){console.warn('test google lock',e)}return n}
+const TS_AT=['templates','sync','mgrp','menu'];/* screens that show the card */
 const TS={err:'',busy:null,last:0,lastRes:null,live:0,
   SCOPE:'https://www.googleapis.com/auth/drive.appdata',
   on:()=>localGet('tson')==='1',
   acct:()=>localGet('tsacct')||'',
   token(){try{const t=JSON.parse(localGet('tstok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
   /* From a tap: Google's window. quiet=true renews without the account chooser (still needs a tap) */
-  async signIn(quiet){if(!Sync.cid())throw new Error('No Google Client ID in this app.');await Sync.loadGIS();const want=this.acct();
+  async signIn(quiet,loud){if(!Sync.cid())throw new Error('No Google Client ID in this app.');const t0=Date.now();await Sync.loadGIS();const want=this.acct();
+    /* Weak signal: Google's script took so long that the phone would now block its window. Ask for a fresh tap. */
+    if(Date.now()-t0>3500){if(quiet&&!loud)return null;if(!(await ask('Google is ready now.','Open Google sign-in',false)))throw new Error('Not signed in to Google.')}
     const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:this.SCOPE,...(want?{login_hint:want}:{}),
       callback:x=>x&&x.access_token?res(x):rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed')),
       error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
@@ -12581,9 +12584,16 @@ const TS={err:'',busy:null,last:0,lastRes:null,live:0,
     localSet('tstok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));return r.access_token},
   async connect(){const t=await this.signIn(false);let em='';
     try{em=String(((await (await this.api('drive/v3/about?fields=user(emailAddress)')).json()).user||{}).emailAddress||'').toLowerCase()}catch(e){}
+    if(this.acct()&&em&&em!==this.acct()){localSet('tstok','');throw new Error(`That was ${em}. The test version uses ${this.acct()}. Tap again and pick that one.`)}
     if(!this.acct()){if(!(await ask(`You signed in as ${em||'this Google account'}. Is this the company account the live app uses?\n\nOnly templates and their pictures are shared. Clients, jobs and inspections in the test version stay here.`,'Yes, connect',false))){this.off();return false}
       localSet('tsacct',em)}
-    localSet('tson','1');this.err='';return true},
+    localSet('tson','1');this.err='';this.qf=0;return true},
+  /* From a tap: a pass that works. Google's account chooser only when the quiet renewal has just failed. */
+  async ready(){if(this.token())return true;if(this.qf)return this.connect();
+    try{await this.signIn(true,true);this.err='';return true}catch(e){this.qf=1;this.err='Google sign-in needed. Tap Sync now.';throw e}},
+  /* Sync light on the test version: templates only */
+  light(){if(!this.on())return '';if(this.busy)return 'busy';if(!navigator.onLine||this.err)return 'bad';return this.token()?(this.last?'ok':'busy'):'warn'},
+  tip(){const st=this.light();return !st?'Test version: Google is off on this device':st==='busy'?'Checking templates now':st==='ok'?'Templates in step with the live app':st==='warn'?'Google sign-in renews on your next tap':!navigator.onLine?'Offline · templates sync when signal returns':this.err},
   off(){try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('tstok','');localSet('tson','');localSet('tsacct','');this.last=0;this.lastRes=null},
   async api(path,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in needed. Tap Check now.'),{auth:1});
     const r=await gFetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
@@ -12626,7 +12636,7 @@ const TS={err:'',busy:null,last:0,lastRes:null,live:0,
      - Only in test: sent, except built-in templates (ids tpl-...) the live app doesn't have yet; those reach live with the app itself on "go live".
      - Deletes are never passed either way. */
   async sync(){if(this.busy)return this.busy;
-    return this.busy=(async()=>{const res={got:0,sent:0,ph:0};try{if(!this.on()||!this.token()||!navigator.onLine)return res;
+    this.busy=(async()=>{const res={got:0,sent:0,ph:0};try{if(!this.on()||!this.token()||!navigator.onLine)return res;
       const R=await this.remote(),B=await this.bases(),mine=await this.mine(),have=new Set(((await DB.run('photos','readonly',o=>o.getAllKeys()))||[]).map(String));
       for(const [id,r] of R){const t=mine.find(x=>x.id===id),b=B[id];
         if(!t){if(b===undefined){await this.getOne(id,r,B);res.got++}continue}   /* deleted in test after a sync: left alone */
@@ -12638,20 +12648,24 @@ const TS={err:'',busy:null,last:0,lastRes:null,live:0,
       for(const t of mine){if(R.has(t.id)||B[t.id]!==undefined||/^tpl-/.test(t.id))continue;res.ph+=await this.putOne(t,null,B,have);res.sent++}
       await this.setBases(B);this.live=R.size+mine.filter(t=>!R.has(t.id)&&B[t.id]!==undefined).length;this.last=Date.now();this.err='';
       if(res.got||res.sent)this.lastRes={...res,t:Date.now()};return res}
-      catch(e){this.err=e.message||String(e);return res}finally{this.busy=null}})()},
+      catch(e){this.err=e.message||String(e);return res}finally{this.busy=null;slRefresh()}})();const run=this.busy;slRefresh();return run},
   /* Runs by itself every minute and a few seconds after a template is saved, while signed in */
   async auto(){if(!this.on()||!this.token())return;const r=await this.sync();
-    if(r.got){toast(`${r.got} template${r.got===1?'':'s'} updated from the live app`)}if((r.got||r.sent)&&S.view==='templates'&&!document.querySelector('.overlay'))render()},
+    if(r.got){toast(`${r.got} template${r.got===1?'':'s'} updated from the live app`)}if((r.got||r.sent)&&TS_AT.includes(S.view)&&!document.querySelector('.overlay'))render()},
   soon(){clearTimeout(this.tm);this.tm=setTimeout(()=>this.auto(),5000)}
 };
 setInterval(()=>TS.auto(),60e3);
 /* A template saved in test goes to live a few seconds later */
 try{const _put=DB.put.bind(DB);DB.put=async function(s,v,keep){const r=await _put(s,v,keep);if(s==='templates'&&!keep&&TS.on())TS.soon();return r}}catch(e){}
 /* The 1-hour Google pass ran out: the next tap renews it quietly (at most every 90 s) */
-document.addEventListener('click',e=>{if(!TS.on()||TS.token()||!navigator.onLine||EMBEDDED||e.target.closest('[data-ts]'))return;if(Date.now()-(TS.rn||0)<90e3)return;TS.rn=Date.now();
-  TS.signIn(true).then(()=>TS.auto()).catch(err=>{TS.err='Google sign-in needed. Tap Sync now.'})},true);
-async function tsCard(){const C=s=>`<div class="card" style="border-color:#b3261e"><b>Live templates (Google)</b>${s}</div>`;
-  if(!TS.on())return C(`<div class="muted">Connect the test version to the company Google account for templates only. Template changes then go both ways by themselves: what you change here reaches the live app, and live changes come here. Clients, jobs, inspections, the calendar and deletes are never shared.</div><button class="btn primary" data-ts="connect">Connect for templates only</button>`);
+const tsGIS=()=>{if(!EMBEDDED&&navigator.onLine)Sync.loadGIS().catch(()=>{})};/* early, so a tap can open Google's window at once (phones block a late one) */
+document.addEventListener('click',e=>{if(!TS.on()||TS.token()||TS.qf||!navigator.onLine||EMBEDDED||e.target.closest('[data-ts],[data-a="slightoff"]'))return;
+  if(!(window.google&&google.accounts&&google.accounts.oauth2)){tsGIS();return}
+  if(Date.now()-(TS.rn||0)<90e3)return;TS.rn=Date.now();
+  TS.signIn(true).then(t=>t&&TS.auto()).catch(err=>{TS.qf=1;TS.err='Google sign-in needed. Tap Sync now.';slRefresh()})},true);
+async function tsCard(){return tsHtml()}
+function tsHtml(id=''){tsGIS();const C=s=>`<div class="card"${id?` id="${id}"`:''} style="border-color:#b3261e"><b>Live templates (Google)</b>${s}</div>`;
+  if(!TS.on())return C(`<div class="muted">Connect the test version to the company Google account for templates only. Template changes then go both ways by themselves: what you change here reaches the live app, and live changes come here. Clients, jobs, inspections, the calendar and deletes are never shared: those stay on this device in the test version.</div><button class="btn primary block" data-ts="connect">Connect for templates only</button>`);
   if(Date.now()-TS.last>60e3)setTimeout(()=>TS.auto(),300);const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),L=TS.lastRes;
   return C(`<div class="muted">Connected${TS.acct()?' as '+esc(TS.acct()):''} · templates and their pictures only, both ways, automatic.</div>
    ${TS.err?`<div style="color:#b3261e">${esc(TS.err)}</div>`:TS.last?`<div>&#10003; Templates in step with the live app · checked ${tm(TS.last)}</div>`:`<div class="muted">Not checked yet.</div>`}
@@ -12660,10 +12674,28 @@ async function tsCard(){const C=s=>`<div class="card" style="border-color:#b3261
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ts]');if(!b)return;e.stopPropagation();const a=b.dataset.ts;
   const say=r=>TS.err||([r.sent?`${r.sent} sent to the live app`:'',r.got?`${r.got} came from the live app`:''].filter(Boolean).join(', ')||'Templates already match the live app');
   try{if(a==='connect'){if(!(await TS.connect()))return;const r=await BUSY.wrap('Syncing templates with the live app…',()=>TS.sync());toast('Connected. '+say(r))}
-    else if(a==='check'){if(!TS.token())await TS.signIn(true);const r=await BUSY.wrap('Syncing templates…',()=>TS.sync());toast(say(r))}
+    else if(a==='check'){if(!(await TS.ready()))return;const r=await BUSY.wrap('Syncing templates…',()=>TS.sync());toast(say(r))}
     else if(a==='off'){if(!(await ask('Disconnect the test version from Google? Templates already here stay.','Disconnect',false)))return;TS.off();toast('Disconnected')}}
   catch(err){toast(err.message||String(err))}
-  if(S.view==='templates')render()},true);
+  slRefresh();if(TS_AT.includes(S.view))rerender()},true);
+/* Every other Google button in the test version (Jacob 2026-12-26: "it doesn't actually try to do a Google login"):
+   it says what the test version shares and its button starts that sign-in. The sync light checks the templates, or offers to connect. */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="syncon"],[data-a="o-gconnect"],[data-a="gbconnect"],[data-a="slightoff"]');if(!b||EMBEDDED)return;e.preventDefault();e.stopPropagation();tsGIS();
+  try{if(TS.on()&&b.dataset.a!=='slightoff'){toast('Google is already connected for templates. Everything else in the test version stays on this device.');return}
+    if(!TS.on()){if(!(await ask('The test version uses Google for one thing: sharing templates with the live app. Jobs, clients, inspections and backups in the test version stay on this device.','Connect for templates only',false))||!(await TS.connect()))return}
+    else if(!(await TS.ready()))return;
+    const r=await BUSY.wrap('Syncing templates with the live app…',()=>TS.sync());toast(TS.err||([r.sent?`${r.sent} sent to the live app`:'',r.got?`${r.got} came from the live app`:''].filter(Boolean).join(', ')||'Templates match the live app'))}
+  catch(err){toast(err.message||String(err))}
+  slRefresh();if(TS_AT.includes(S.view))rerender()},true);
+/* "Sync phone and PC" on the test version: only what it really does */
+VIEWS.sync=()=>topbar('Sync phone and PC')+`<main>${tsHtml()}<div class="card"><b>How it works in the test version</b><div class="muted">Full sync between phone and PC is only in the live app, so fake jobs never mix with real ones.<br><br>Here, Google shares templates and their pictures only. They are checked every minute while the app is open, and a few seconds after you save a template.<br><br>Google's sign-in lasts an hour. It renews on your next tap (a Google window may flash for a second).</div></div></main>`;
+/* The live wording stays in place while a test script fakes a full connection (OG.on), so the checks still cover the live app. */
+const slStateLive=slState,oBannerLive=oBanner,ogLabelLive=OG.label.bind(OG);
+slState=()=>OG.on()||Sync.on()?slStateLive():EMBEDDED?'':TS.light();
+OG.label=()=>OG.on()?ogLabelLive():'Test version · saved on this device';
+oBanner=async()=>OG.on()?oBannerLive():'<div class="banner">Test version: jobs here stay on this device and never go on Google Calendar.</div>';
+if(TS.on())tsGIS();
+addEventListener('online',()=>{if(TS.on()){tsGIS();TS.soon()}slRefresh()});addEventListener('offline',()=>slRefresh());
 
 /* ---------- Boot ---------- */
 async function seedExample(tpl){
