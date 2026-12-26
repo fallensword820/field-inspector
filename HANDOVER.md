@@ -101,6 +101,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `07b-booking-day.js` | The day beside an open booking on big screens, and dragging the yellow block (there and in the Schedule's pick mode) |
 | `07c-still-needed.js` | The "Still needed" list on bookings and in the Schedule's lists, and the utilities question on the Access card |
 | `07d-sync-reminder.js` | Night-before reminder when a tablet hasn't synced and there are inspections the next day (`SREM`) |
+| `07e-offline-setup.js` | "Get this device ready for no signal" reminder with Done, per device (`OFFR`) |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
@@ -208,6 +209,7 @@ The fee on an unsigned agreement is the client's current invoice total (`agJobFe
 - Safeguards: request time limits, a cap on Google requests per hour per device, retry backoff, a sync light in the top bar, an on-device error log (More > Data and safety > Error log).
 - Schedule first: every office sync starts with a small step (`OS.quick`): only changed job bundles, `o/deleted.json`, the office settings, then Google Calendar, using the saved Drive list (never a full relist) and up to 3 tries per request. Inspection sync waits for it (`OS.qwait`). If the full sync then fails, `OS.part` makes the light yellow and Schedule says "Weak signal. Schedule synced …". Test: `node tests/weak-signal.mjs`.
 - Night-before sync reminder (`SREM` in `07d-sync-reminder.js`, settings in `OFF.srem`): reads the device markers in Drive (`DEV`: `o` = last office sync, `t` = touch Windows PC, `i` = inspector) and shows a banner on the inspector's other devices. It also keeps an alert on the inspector's Google Calendar, placed up to 3 days ahead with a fixed id per inspector and day, and removed by whichever device sees that the tablet has synced. Test: `node tests/sync-reminder.mjs`.
+- No-signal setup reminder (`OFFR` in `07e-offline-setup.js`): shown on Schedule and Home on every device until Done is tapped there; the steps stay in More > This device. Kept per device in localStorage (`fi_offdone`, `fi_offinst`, `fi_offok`), never synced.
 - Data is tied to the web address. Moving devices to a new address needs a one-time backup-file move (More > backup / restore).
 - Apps Script parts (email signing, website requests, automations) are pasted by the owner into script.google.com under the company account; they do not use the Cloud project. Each is off by default and turned on in More > Google and automations.
 
