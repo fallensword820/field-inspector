@@ -1591,6 +1591,7 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     /* bin===false: the later dates of a repeating appointment, laid out again */
     if((!keep||bin==='me'||(s==='jobs'&&bin===false))&&LHIST.tracks(s,id))try{const r=await this.get(s,id);if(r)LHIST.gone(s,id,r)}catch(e){console.warn('undo step',e)}
     if(!keep&&s!=='settings'){await Sync.tomb(s,id);Sync.soon()}
+    if(s==='settings'&&String(id).startsWith('_ib-'))await this.del('settings','_cx-'+String(id).slice(4),true);
     if(!this.db){this.mem[s].delete(id);return}if(s==='photos')return PHM.del(id);if(s==='inspections'){const x=await IH.del(id);if(WIN.others())WIN.send({k:'gone',id});return x}return this.run(s,'readwrite',o=>o.delete(id))}
 };
 /* ---------- Stress-test fix 6: each template copy is stored once ----------
@@ -1611,9 +1612,9 @@ const LIB={cache:new Map(),
     if(!this.cache.has(h)){const r=await DB.run('settings','readonly',o=>o.get('_lib-'+h));this.cache.set(h,r&&r.j||'[]')}
     const j=this.cache.get(h);let c=null;delete v.libRef;
     Object.defineProperty(v,'library',{configurable:true,enumerable:true,get(){if(c===null)c=JSON.parse(j);return c},set(x){c=x}});return v},
-  /* settings records that hold inspections: sync base copies (_ib-) and restore points (_snap-) */
-  async fillSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)await this.fill(v.d);else if(id.startsWith('_snap-')&&Array.isArray(v.inspections))for(const i of v.inspections)await this.fill(i);return v},
-  stripSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)return {...v,d:this.stripNow(v.d)};if(id.startsWith('_snap-')&&Array.isArray(v.inspections))return {...v,inspections:v.inspections.map(i=>this.stripNow(i))};return v},
+  /* settings records that hold inspections: sync base copies (_ib-), copies sent by file (_cx-) and restore points (_snap-) */
+  async fillSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d){await this.fill(v.d);for(const p of v.prev||[])await this.fill(p.d)}else if(id.startsWith('_cx-'))for(const f of v.list||[])await this.fill(f.d);else if(id.startsWith('_snap-')&&Array.isArray(v.inspections))for(const i of v.inspections)await this.fill(i);return v},
+  stripSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)return {...v,d:this.stripNow(v.d),...(v.prev?{prev:v.prev.map(p=>({...p,d:this.stripNow(p.d)}))}:{})};if(id.startsWith('_cx-'))return {...v,list:(v.list||[]).map(f=>({...f,d:this.stripNow(f.d)}))};if(id.startsWith('_snap-')&&Array.isArray(v.inspections))return {...v,inspections:v.inspections.map(i=>this.stripNow(i))};return v},
   /* once per device: older inspections are stored the new, smaller way (in the background, a few at a time) */
   async compact(){if(!DB.db||localGet('libv1'))return;try{const keys=await DB.run('inspections','readonly',o=>o.getAllKeys());
     for(const k of keys){const r=await DB.run('inspections','readonly',o=>o.get(k));if(r&&Array.isArray(r.library)&&r.library.length){await IH.put(await this.strip(r))}
@@ -1625,7 +1626,7 @@ const LIB={cache:new Map(),
 const IH={
   rec(i){const f=i.info||{};let st={pct:0,done:0,total:0,D:0};try{const x=stats(i);st={pct:x.pct,done:x.done,total:x.total,D:x.c.D||0}}catch(e){st.bad=1}
     return {id:'_ih-'+i.id,p:i.id,v:2,info:{address:f.address||'',city:f.city||'',client:f.client||'',date:f.date||''},updatedAt:i.updatedAt||0,_u:i._u||0,b:i._base,tmp:String(i.id).startsWith('tmpex')?1:0,example:i.example?1:0,conflictOf:i.conflictOf||'',owner:i.owner||'',who:f.inspector||'',
-      ho:i.handoff&&i.handoff.state==='out'?1:0,st,q:[...Object.values(f).filter(v=>typeof v==='string'),fmtDate(f.date||''),i.templateName||'',i.notes||''].join(' ').slice(0,3000)}},
+      ho:i.handoff&&i.handoff.state==='out'?1:0,...(i.cab?{cx:1}:{}),...(i.team?{t:SHR.tm(i)}:{}),st,q:[...Object.values(f).filter(v=>typeof v==='string'),fmtDate(f.date||''),i.templateName||'',i.notes||''].join(' ').slice(0,3000)}},
   tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['inspections','settings'],'readwrite');const r=fn(t.objectStore('inspections'),t.objectStore('settings'));t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   put(v){const r=this.rec(v);return this.tx((p,m)=>{m.put(r);return p.put(v)}).then(x=>{this.mem=null;return x})},
   del(id){return this.tx((p,m)=>{m.delete('_ih-'+id);return p.delete(id)}).then(x=>{this.mem=null;return x})},
@@ -1877,12 +1878,12 @@ const OWN={
   name(){return (meName()||'').trim().toLowerCase()},
   all:()=>localGet('allinsp')==='1',
   /* own = owner id, nm = inspector name on the inspection. Unknown owner and no name = treat as mine (older inspections) */
-  mine(own,nm){if(own&&this.keys().includes(own))return true;const n=this.name();if(nm&&n&&multiList(nm).some(x=>x.toLowerCase()===n))return true;return !own&&!(nm&&n)},
+  mine(own,nm,id,t){if(own&&this.keys().includes(own))return true;if(SHR.mineJobs.has(id)||(t&&t.split(',').includes(localGet('myinsp'))))return true;const n=this.name();if(nm&&n&&multiList(nm).some(x=>x.toLowerCase()===n))return true;return !own&&!(nm&&n)},
   /* Inspections downloaded on purpose (tapped in "In Google Drive"): id -> time, so they stay on the device for a while */
   async pinMap(){return ((await DB.get('settings','_pinned'))||{}).map||{}},
   async pinned(){return Object.keys(await this.pinMap())},
   async pin(id,on){const p=await this.pinMap();if(on)p[id]=Date.now();else delete p[id];await DB.put('settings',{id:'_pinned',map:p},true)},
-  meta(i){const c=v=>String(v||'').slice(0,80);return {a:c(i.info&&i.info.address),cy:c(i.info&&i.info.city),c:c(i.info&&i.info.client),d:c(i.info&&i.info.date),i:c(i.info&&i.info.inspector),n:String(inspPhotoIds(i).size),...(((i.pdfs||[])[0]||i.finalPdf||{}).fid?{pf:String(((i.pdfs||[])[0]||i.finalPdf).fid)}:{})}}
+  meta(i){const c=v=>String(v||'').slice(0,80);return {a:c(i.info&&i.info.address),cy:c(i.info&&i.info.city),c:c(i.info&&i.info.client),d:c(i.info&&i.info.date),i:c(i.info&&i.info.inspector),n:String(inspPhotoIds(i).size),...(i.team?{t:SHR.tm(i)}:{}),...(((i.pdfs||[])[0]||i.finalPdf||{}).fid?{pf:String(((i.pdfs||[])[0]||i.finalPdf).fid)}:{})}}
 };
 /* Wi-Fi vs mobile data: per device, per kind of sync ('insp' = inspections and photos, 'office' = schedule, jobs, clients).
    fi_net_insp / fi_net_office: 'any' (default) or 'wifi'. Android Chrome reports the connection type; where the browser can't tell, sync goes ahead.
@@ -1934,7 +1935,9 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   on(){return (localGet('gsync')==='1'||(OG.on()&&localGet('isync')!=='0'))&&!!this.cid()},
   token(){if(OG.on())return OG.token();try{const t=JSON.parse(localGet('gtok')||'null');return t&&t.exp>Date.now()+60000?t.t:null}catch(e){return null}},
   last(){return +localGet('glast')||0},
-  soon(ms=15000){if(EMBEDDED||!this.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
+  soon(ms){if(EMBEDDED||!this.on())return;
+    /* a shared inspection on screen: send 6 s after the last change, and at least every 20 s while typing goes on */
+    if(ms===undefined){ms=15000;if(SHR.live()){this.s1=this.s1||Date.now();ms=Math.max(0,Math.min(6000,this.s1+20000-Date.now()))}}clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
   async tomb(s,id){const t=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};t.map[s+'/'+id]=await DB.delU(s,id);await DB.put('settings',t,true)},
   label(){const w=this.waiting?` · ${this.waiting} waiting to send`:'';if(!this.on())return navigator.onLine?'All data saved on this device':'Offline · all data saved on this device';
     if(this.state!=='busy'&&w&&(!navigator.onLine||this.state!=='idle'))return (!navigator.onLine?'Offline':'Not synced')+w;
@@ -1986,44 +1989,65 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   stamp:r=>r._u||r.updatedAt||1,
   async push(s,id,fid){const r=await DB.get(s,id);if(!r)return;const u=String(this.stamp(r));
     if(s==='inspections'&&!r.owner&&r._base===undefined){r.owner=OWN.me();await DB.put(s,r,true)}
+    if(s==='inspections'){const ib=(await DB.get('settings','_ib-'+id))||{};
+      /* Look again right before sending: another device may have sent its copy since the list was read (Jacob 2026-12-26) */
+      if(!fid&&r.cab){const f=((await (await this.api('drive/v3/files?spaces=appDataFolder&fields=files(id,name,appProperties)&q='+encodeURIComponent(`name='inspections/${id}'`))).json()).files||[]).find(x=>x.name==='inspections/'+id);if(f)fid=f.id}
+      if(fid){const f=await (await this.api('drive/v3/files/'+fid+'?fields=appProperties,sha256Checksum')).json(),fu=+(f.appProperties||{}).u||0;
+        if(fu&&fu===+u){await this.setBase(s,id,+u);return}
+        if(fu&&(r._base!==undefined||r.cab)&&fu!==r._base&&!(ib.anc||[]).includes(fu)){await this.conflict(id,{fid,u:fu,h:f.sha256Checksum||''});return}
+        /* a copy that never came from Google (a restored backup) replaces what is there, as before */
+        if(fu&&!ib.u&&r._base===undefined)Object.assign(ib,{u:fu,anc:[0]})}
+      const anc=SHR.anc(ib,r._base);
+      await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined,_anc:anc,_ancU:+u})],{type:'application/json'}),{u,own:r.owner||'',...OWN.meta(r)},fid);
+      await this.snap(id,r,+u,anc,true);await this.setBase(s,id,+u);return}
     if(s==='photos')await this.up(s+'/'+id,r.blob,{u,insp:r.inspectionId||'',ref:r.ref?'1':''},fid);
-    else await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined})],{type:'application/json'}),s==='inspections'?{u,own:r.owner||'',...OWN.meta(r)}:{u},fid);
-    if(s==='inspections')await this.snap(id,r);await this.setBase(s,id,+u)},
+    else await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined})],{type:'application/json'}),{u},fid);
+    await this.setBase(s,id,+u)},
   /* _base = the stamp this device last sent or received, so "changed here since the last sync" is _u !== _base */
-  async setBase(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r)},
+  async setBase(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r,u)},
   /* The copy both devices agree on, kept so a later clash can be merged piece by piece */
-  async snap(id,rec){const d={...rec};for(const k of ['_u','_base','updatedAt'])delete d[k];await DB.put('settings',{id:'_ib-'+id,d},true)},
-  /* Both devices changed this inspection: keep the other device's version as a separate copy, then send ours */
+  /* u = its stamp, anc = the stamps it was built on, own = this device sent it. prev = the copies before that, for when another device
+     overwrote what was sent (SHR.driveBase); the newest one always, the others for an hour. */
+  async snap(id,rec,u,anc,own){const o=own&&await DB.get('settings','_ib-'+id),now=Date.now();
+    const prev=o&&o.d&&o.u!==undefined&&o.u!==u?[{u:o.u,d:o.d,t:now},...(o.prev||[]).filter(p=>now-p.t<3600e3)].slice(0,4):[];
+    await DB.put('settings',{id:'_ib-'+id,d:SHR.strip(rec),u,anc:anc||[0],...(own?{own:1,prev}:{})},true)},
   /* The open inspection is about to be replaced by a synced copy: remember the copy it came from, so whatever is typed before the
      screen switches over is combined with the new copy instead of lost (Jacob 2026-12-21; used by saveInsp) */
   openBase:null,keepOpen(id,cur){const i=S.insp;if(!i||i.id!==id||!cur)return;const o=this.openBase;if(o&&o.id===id&&i._u!==cur._u)return;this.openBase={id,rec:cur}},
   async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid,rf.h)).text());
     if(S.insp&&S.insp.id===id)await saveInsp();
     const cur=await DB.get('inspections',id);this.keepOpen(id,cur);const snap=await DB.get('settings','_ib-'+id);
-    if(cur&&snap&&snap.d){const {res,flags}=merge3(snap.d,cur,{...rec,_u:rf.u},this.stamp(cur)>rf.u);
-      res.id=id;if(flags.length&&rec._by)res.mergeFrom=rec._by;res.mergeFlags=[...(res.mergeFlags||[]),...flags];if(!res.mergeFlags.length)delete res.mergeFlags;res._base=rf.u;res.updatedAt=Date.now();
-      await DB.put('inspections',res);this.merged=(this.merged||0)+1;this.flagged=(this.flagged||0)+flags.length;
+    const anc=rec._ancU===rec._u&&rec._anc||[0],drv=SHR.driveBase(snap,rec,rf.u);delete rec._anc;delete rec._ancU;
+    const c=cur&&await SHR.combine(id,cur,{...rec,_u:rf.u},drv,this.stamp(cur)>rf.u);
+    if(c){const {res,flags}=c;
+      res.id=id;SHR.flag(res,flags,rec._by);res._base=rf.u;res.updatedAt=Date.now();
+      await DB.put('inspections',res);await this.snap(id,rec,rf.u,anc);this.merged=(this.merged||0)+1;this.flagged=(this.flagged||0)+flags.length;
       if(S.insp&&S.insp.id===id)this.pending=res;this.changed.add('inspections');await this.push('inspections',id,rf.fid);return}
     const cid=id+'-v'+rf.u;
     if(!(await DB.get('inspections',cid))){await DB.put('inspections',{...rec,id:cid,conflictOf:id,conflictAt:rf.u,_base:undefined,updatedAt:Date.now()},false,true);this.conflicts=(this.conflicts||0)+1}
-    this.changed.add('inspections');await this.push('inspections',id,rf.fid)},
-  async pull(s,id,rf){const b=await this.down(rf.fid,rf.h);const cur=await DB.get(s,id);
+    this.changed.add('inspections');if(cur){cur._base=rf.u;await DB.put('inspections',cur,true);await this.snap(id,rec,rf.u,anc)}await this.push('inspections',id,rf.fid)},
+  async pull(s,id,rf){let anc=[];const b=await this.down(rf.fid,rf.h);const cur=await DB.get(s,id);
     if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u){await this.conflict(id,rf);return}
     if(cur&&this.stamp(cur)>=rf.u)return;
     let rec;if(s==='photos'){if(!b||!b.size)throw badFile(s+'/'+id,'empty photo file');rec={id,blob:b.type&&(b.type.startsWith('image/')||b.type==='application/pdf')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
     else{let t='';try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
-      if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');rec._u=rf.u}
+      if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');
+      if(s==='inspections'){const ib=cur&&await DB.get('settings','_ib-'+id);
+        /* the other device never saw what this one sent last: combine instead of taking its copy */
+        if(ib&&ib.own&&SHR.driveBase(ib,rec,rf.u)!==ib){await this.conflict(id,rf);return}
+        anc=rec._ancU===rec._u&&rec._anc||[0];delete rec._anc;delete rec._ancU}
+      rec._u=rf.u}
     if(s==='settings'&&id==='report'){const a=RNS.joinLog(cur,rec),b=EQ.join(cur,rec);if(a||b)RNS.logDirty=true}
     if(s==='inspections')this.keepOpen(id,cur);
-    rec._base=rf.u;await DB.put(s,rec,true);BADF.clear(s+'/'+id);if(s==='inspections')await this.snap(id,rec);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
+    rec._base=rf.u;await DB.put(s,rec,true);BADF.clear(s+'/'+id);if(s==='inspections')await this.snap(id,rec,rf.u,anc);this.changed.add(s);if(s==='inspections'&&S.insp&&S.insp.id===id)this.pending=rec},
   async run(){if(EMBEDDED||!this.on())return;if(this.running){this.again=true;return}
     if(!navigator.onLine){await this.countWaiting();this.show();return}
     if(!NET.ok('insp')){await this.countWaiting();this.show('wifi');return}
     if(OG.on()&&STAY.ready())await OG.ensure();if(!this.token()){await this.countWaiting();this.show('auth');return}
     if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
     if(!SGUARD.ok('insp'))return;
-    this.running=true;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
+    this.running=true;this.s1=0;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
     try{await saveInsp();await OS.qwait();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','');DEV.beat();CHECK.auto()}
     catch(e){this.full=isFull(e);if(!e.auth&&!e.guard&&!this.full)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',this.full?FULLMSG:e.message||String(e))}
     finally{this.running=false}
@@ -2037,7 +2061,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(this.again){this.again=false;this.soon(2000)}},
   async pass(){
     const R=new Map();
-    for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}const p=f.appProperties||{};R.set(f.name,{fid:f.id,u:+p.u||0,p,h:f.h||''})}
+    for(const f of (await this.list()).sort((a,b)=>a.id<b.id?-1:1)/* two files with one name: every device keeps the same one */){if(R.has(f.name)){await this.rm(f.id);continue}const p=f.appProperties||{};R.set(f.name,{fid:f.id,u:+p.u||0,p,h:f.h||''})}
     /* Merge deletes from every device */
     const lt=(await DB.get('settings','_tomb'))||{id:'_tomb',map:{}};let T={};const tf=R.get('deleted.json');
     if(tf){try{T=JSON.parse(await (await this.down(tf.fid)).text())||{}}catch(e){T={}}}
@@ -2046,18 +2070,20 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     await FRESH.check(T);const fI=FRESH.at(T,'inspections');
     /* Settings and templates first, then photos, then inspections, so an inspection never arrives before its photos */
     const arch=await ARCH.map();
+    /* jobs this person was added to: their inspections come down by themselves */
+    {let ch=false;for(const id of await SHR.refresh())if(arch[id]&&arch[id].o){delete arch[id];ch=true}if(ch)await ARCH.save(arch)}
     if(!OWN.all()){const pins=new Set(await OWN.pinned());let ch=false;
       for(const [n,rf] of R){if(!n.startsWith('inspections/'))continue;const id=n.slice(12);if(arch[id]||pins.has(id)||T[n]||(fI&&rf.u<=fI)||(await DB.get('inspections',id)))continue;
         let p=rf.p,rec=null;if(!('own' in p)){try{rec=JSON.parse(await (await this.down(rf.fid)).text())}catch(e){continue}}
-        const own=rec?rec.owner:p.own,nm=rec?(rec.info||{}).inspector:p.i;if(OWN.mine(own,nm))continue;
+        const own=rec?rec.owner:p.own,nm=rec?(rec.info||{}).inspector:p.i;if(OWN.mine(own,nm,id,rec?SHR.tm(rec):p.t))continue;
         const m=rec?OWN.meta(rec):p;arch[id]={address:m.a||'',city:m.cy||'',client:m.c||'',date:m.d||'',who:m.i||'',n:+m.n||0,o:1,...(m.pf?{pdf:m.pf}:{})};ch=true}
       if(ch)await ARCH.save(arch)}
     const plan=[],base=new Map(),phWait=NET.photoWait();this.phHeld=0;
     for(const s of ['settings','templates','photos','inspections']){const jobs=[];
-      const loc=new Map();const pm=s==='photos'?await PHM.all():null;
+      const loc=new Map(),cabs=new Set();const pm=s==='photos'?await PHM.all():null;
       if(pm)for(const r of pm){if(String(r.p).startsWith('tmpex')||r.x)continue;loc.set(r.p,r.s);base.set(s+'/'+r.p,r.b)}
       /* inspections: the small rows (IH) carry the stamps, so sync doesn't read every full inspection */
-      else if(s==='inspections'&&DB.db){for(const r of await IH.all()){if(String(r.id).startsWith('_')||r.tmp||r.example)continue;loc.set(r.id,r._u||r.updatedAt||1);base.set(s+'/'+r.id,r.b)}}
+      else if(s==='inspections'&&DB.db){for(const r of await IH.all()){if(String(r.id).startsWith('_')||r.tmp||r.example)continue;loc.set(r.id,r._u||r.updatedAt||1);base.set(s+'/'+r.id,r.b);if(r.cx)cabs.add(r.id)}}
       else for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts','palette'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
       const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
       for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=Math.max(T[key]||0,FRESH.sAt(T,s,rf));
@@ -2066,7 +2092,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
         if(s==='photos'&&phWait&&lu!==ru){this.phHeld++;continue}
         const bs=base.get(key);
         if(lu!==undefined&&lu===ru){if(bs!==lu)jobs.push(()=>this.setBase(s,id,lu));continue}
-        if(s==='inspections'&&lu!==undefined&&ru!==undefined&&bs!==undefined&&lu!==bs&&ru!==bs){jobs.push(()=>this.conflict(id,rf));continue}
+        if(s==='inspections'&&lu!==undefined&&ru!==undefined&&(bs!==undefined?lu!==bs&&ru!==bs:cabs.has(id))){jobs.push(()=>this.conflict(id,rf));continue}
         if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(()=>this.push(s,id,rf&&rf.fid));
         else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(()=>this.pull(s,id,rf))}
       plan.push(jobs);this.total+=jobs.length}
@@ -2099,7 +2125,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
    mine = this device's copy, theirs = the other device's copy. A piece changed on only one side is taken from that side.
    Lists with ids (rooms, items, picked comments) are merged entry by entry; photo and material lists are merged as sets.
    When both sides changed the same value differently, the later save wins and the spot is listed in mergeFlags. */
-const MERGE_SKIP=new Set(['_u','_base','updatedAt','conflictOf','conflictAt']);
+const MERGE_SKIP=new Set(['_u','_by','_anc','_ancU','cab','_base','updatedAt','conflictOf','conflictAt']);
 const MERGE_QUIET=new Set(['comments','library','mats','links','refs','uses','design','base']);
 const MERGE_LBL={rating:'rating',notes:'notes',picked:'comments',text:'comment wording',mat:'material',photos:'photos',name:'name',hphoto:'header photo',cover:'cover photo',color:'comment color',hl:'comment highlight',b:'bold',u:'underline',agreement:'agreement',templateName:'template'};
 const stab=v=>v===undefined?'~':JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
@@ -2114,6 +2140,8 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
   const flag=(ctx,key)=>{if(!MERGE_QUIET.has(key)&&!ctx.quiet)flags.push({id:'mf-'+Math.random().toString(36).slice(2,10),s:ctx.sec?ctx.sec.id:'',i:ctx.item?ctx.item.id:'',label:label(ctx,key)})};
   function val(b,m,t,ctx,key){
     if(meq(m,t))return m;if(meq(b,m))return t;if(meq(b,t))return m;
+    /* nothing known from before: a filled-in value beats a blank one */
+    if(b===undefined){const e=v=>v==null||v===''||(Array.isArray(v)&&!v.length);if(e(m))return t;if(e(t))return m}
     if(isObj(m)&&isObj(t))return obj(isObj(b)?b:{},m,t,ctx);
     if(listish(m)&&listish(t)&&(idList(m)||idList(t)))return list(Array.isArray(b)?b:[],m||[],t||[],ctx,key);
     if(primList(m)&&primList(t))return set(Array.isArray(b)?b:[],m,t);
@@ -2216,12 +2244,12 @@ const ARCH={
   async put(i){const why=await this.why(i);if(why)throw new Error(why);
     const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);
     for(const pid of inspPhotoIds(i))if(!used.has(pid)){await DB.del('photos',pid,true);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}}
-    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector);m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(RPT.list(i)[0]&&RPT.list(i)[0].fid?{pdf:RPT.list(i)[0].fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
-  async auto(full){const d=this.days()||(full?14:0);if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;
+    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector,i.id,SHR.tm(i));m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(RPT.list(i)[0]&&RPT.list(i)[0].fid?{pdf:RPT.list(i)[0].fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
+  async auto(full){const d=this.days()||(full?14:0);if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;await SHR.refresh();
     for(const h of await IH.all()){if(h.example||(S.insp&&S.insp.id===h.id))continue;
-      if((OWN.all()||OWN.mine(h.owner,h.who))&&(!d||Math.max(h.updatedAt||0,pm[h.id]||0)>cut))continue;
+      if((OWN.all()||OWN.mine(h.owner,h.who,h.id,h.t))&&(!d||Math.max(h.updatedAt||0,pm[h.id]||0)>cut))continue;
       const i=await DB.get('inspections',h.id);if(!i)continue;
-      const mine=OWN.all()||OWN.mine(i.owner,(i.info||{}).inspector);
+      const mine=OWN.all()||OWN.mine(i.owner,(i.info||{}).inspector,i.id,SHR.tm(i));
       /* Mine: removed after the chosen number of days. Someone else's that I downloaded: kept 7 days (or the chosen days, if longer) after the download. */
       if(mine){if(!d||Math.max(i.updatedAt||0,pm[i.id]||0)>cut)continue}else if(pins.has(i.id)&&Date.now()-pm[i.id]<Math.max(d,7)*864e5)continue;if(await this.why(i))continue;await this.put(i);n++}
     if(n&&S.view==='home')rerender();return n},
@@ -2297,6 +2325,136 @@ const THUMB={PX:300,urls:new Map(),ver:0,q:new Set(),busy:0,left:0,
   async keys(){const K=s=>DB.run(s,'readonly',o=>o.getAllKeys());return [(await K('photos')).map(String),(await K('thumbs')).map(String)]}
 };
 const thumbURL=id=>THUMB.url(id);
+/* ---------- Two inspectors on one inspection (Jacob 2026-12-26) ----------
+   Who is on it: the inspectors picked on the job (the first is the lead), or insp.team when there is no job.
+   With signal: every device of theirs gets the inspection by itself. Any open inspection looks for changes every 30 seconds, so one person
+   can also go from a phone to a computer (that replaced the old read-only hand-off; copies handed off before can still be handed back).
+   Without signal: "Send to ..." saves one file with the whole inspection and its photos. It goes to the other device over a USB-C cable
+   (or Quick Share), is opened there, and both people's work is combined. Nobody is locked out, and the file can go back the same way.
+
+   To combine two copies, merge3 needs the last copy both of them came from. Every file sent has a number, and insp.cab lists the newest
+   file of each device that is already in a copy ({device: number}). Both devices keep what was in the file (settings _cx-<id>), so any two
+   copies that hold the same file have a known starting point. Google sync uses the same starting points (Sync.conflict).
+
+   Google's copies: Sync.push sends _anc, the stamps of every version that copy was built on. If this device's own last upload is not in
+   that list, the other device overwrote it without having seen it, and the two are combined again (driveBase). */
+const SHR={ANC:400,open:null,mineJobs:new Set(),
+  strip(r){const d={...r};for(const k of ['_u','_base','updatedAt','_anc','_ancU'])delete d[k];return d},
+  joinCab(a,b){const o={...(a||{})};for(const [k,n] of Object.entries(b||{}))o[k]=Math.max(o[k]||0,n);return Object.keys(o).length?o:undefined},
+  /* ----- who is on it ----- */
+  async job(i){if(!i)return null;if(i.jobId){const j=await DB.get('jobs',i.jobId);if(j)return j}return null},
+  async people(i){const j=await this.job(i),l=j&&jIns(j).length?jIns(j):i&&i.team||[];return l.map(inspById).filter(Boolean)},
+  /* Inspections of jobs this person is on. The lead's stay like any of their own; the others' go back to Google Drive only after 14 days. */
+  async refresh(){const me=localGet('myinsp'),out=new Set();if(me)for(const j of await DB.view('jobs')){const l=jIns(j),k=l.indexOf(me);if(l.length<2||k<0||(k&&j.date<ymd(new Date(Date.now()-14*864e5))))continue;
+    for(const id of [j.inspectionId,...(j.moreInsp||[])])if(id)out.add(id)}
+    this.mineJobs=out;return out},
+  tm(i){return (i.team||[]).slice(0,4).join(',').slice(0,100)},
+  /* ----- faster updates while an inspection is on screen ----- */
+  live(){return !!this.open&&!!S.insp&&this.open===S.insp.id&&HIST.VIEWS.includes(S.view)},
+  async tick(){if(document.hidden||!S.insp||S.insp.test||!HIST.VIEWS.includes(S.view)||!Sync.on()||Sync.running||!navigator.onLine||!NET.ok('insp')||!Sync.token()||SGUARD.paused()||!SGUARD.ok('insp'))return;
+    const id=S.insp.id;if(S.insp.example||S.insp.conflictOf||hoOut(S.insp)){this.open=null;return}this.open=id;
+    const f=(await Sync.list()).find(x=>x.name==='inspections/'+id),h=(await IH.all()).find(x=>x.id===id);
+    if(f&&h&&![h._u||0,h.b].includes(+f.appProperties.u))await Sync.run()},
+  /* ----- the copy two versions both came from ----- */
+  /* the stamps for _anc. A 0 in front means older ones are not listed (a long history, or a copy from before this was added) */
+  anc(ib,base){const l=ib.u?[...(ib.anc||[0]),ib.u]:base!==undefined?[0,base]:[];return l.length>this.ANC?[0,...l.slice(1-this.ANC)]:l},
+  driveBase(ib,rec,u){if(!ib||!ib.d)return null;const A=rec._ancU&&rec._ancU===rec._u&&Array.isArray(rec._anc)?rec._anc:null;/* no list: an older app version. An empty one: a copy put there on its own, such as a restored backup, and then the newest wins as before */
+    if(!A||!A.length||ib.u===undefined)return ib;
+    const known=x=>x===u||A.includes(x)||(A[0]===0&&x<(A[1]||u));for(const c of [ib,...(ib.prev||[])])if(c.d&&known(c.u))return c;return ib.own?null:ib},
+  async files(id){return ((await DB.get('settings','_cx-'+id))||{}).list||[]},
+  async keep(id,x){const l=(await this.files(id)).filter(y=>!(y.dev===x.dev&&y.n===x.n));l.push(x);l.sort((a,b)=>a.t-b.t);await DB.put('settings',{id:'_cx-'+id,list:l.slice(-8)},true)},
+  async base(id,a,b,drv){const has=(r,f)=>((r.cab||{})[f.dev]||0)>=f.n;
+    const N=(await this.files(id)).filter(f=>has(a,f)&&has(b,f)).map(f=>({f,d:f.d,cab:f.d.cab||{},bu:f.bu||0}));if(drv&&drv.d)N.unshift({u:drv.u||0,d:drv.d,cab:drv.d.cab||{},bu:drv.u||0});
+    const from=(x,y)=>x!==y&&(y.f?(x.cab[y.f.dev]||0)>=y.f.n:x.bu>=y.u);   /* x was built on y */
+    const top=N.filter(y=>!N.some(x=>from(x,y)&&!from(y,x)));if(!top.length)return N.length?N[N.length-1].d:null;
+    let v=top[0];for(const t of top.slice(1)){const old=N.filter(x=>from(v,x)&&from(t,x)).pop();v={...t,d:merge3(old?old.d:{},v.d,t.d,false).res}}return v.d},
+  /* mine and theirs into one; null when there is no common starting point */
+  async combine(id,mine,theirs,drv,later,loose){let b=await this.base(id,mine,theirs,drv);if(!b){if(!loose)return null;b={}}
+    const r=merge3(b,mine,theirs,later),cab=this.joinCab(mine.cab,theirs.cab);if(cab)r.res.cab=cab;return r},
+  flag(res,flags,by){if(flags.length&&by)res.mergeFrom=by;const l=[...(res.mergeFlags||[]),...flags];if(l.length)res.mergeFlags=l;else delete res.mergeFlags},
+  /* ----- the file ----- */
+  async make(i){const dev=devId(),n=((i.cab||{})[dev]||0)+1;i.cab={...(i.cab||{}),[dev]:n};i.updatedAt=Date.now();await DB.put('inspections',i);
+    const ib=await DB.get('settings','_ib-'+i.id),t=Date.now(),d=JSON.parse(JSON.stringify(this.strip(i)));await this.keep(i.id,{dev,n,t,bu:ib&&ib.u||0,d});
+    const parts=[],ids=[...inspPhotoIds(i)];let np=0;
+    /* photo by photo, so 60 photos never have to fit in one string */
+    for(const p of ids){const r=await DB.get('photos',p);if(!r||!r.blob)continue;parts.push((np++?',':'')+JSON.stringify(p)+':'+JSON.stringify({v:await photoOut(r),u:r._u||1,b:r._base,i:r.inspectionId}))}
+    const job=await this.job(i),jo=job?{...job}:null;if(jo)for(const k of ['_b','_s'])delete jo[k];
+    const same=ib&&ib.d&&stab(ib.d.library)===stab(i.library),bd=ib&&ib.d&&ib.u?{u:ib.u,anc:ib.anc,d:{...ib.d,...(same?{library:0}:{})},same}:null;
+    const head=JSON.stringify({format:'field-inspector/combine',version:1,at:t,dev,n,by:byTag(),id:i.id,inspection:{...JSON.parse(JSON.stringify(i)),_base:undefined},base:bd,job:jo});
+    const hm=new Date(t).toTimeString().slice(0,5).replace(':',''),solo=(await this.people(i)).length<2,who=(!solo&&byTag().p||devLabel()).split(' ')[0].replace(/[^\w-]/g,'');
+    return {np,name:`COMBINE ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim().slice(0,40)} from ${who} ${hm}.json`,blob:new Blob([head.slice(0,-1),',"photos":{',...parts,'}}'],{type:'application/json'})}},
+  async send(share){const i=S.insp;if(!i)return;await saveInsp();toast('Making the file…');const f=await this.make(S.insp);
+    /* phones refuse to share .json files, so a shared one is named .txt; it opens the same */
+    const viaShare=share&&/Android/i.test(navigator.userAgent);if(viaShare){f.name=f.name.replace(/json$/,'txt');f.blob=new Blob([f.blob],{type:'text/plain'})}
+    await saveBlob(f.name,f.blob,f.blob.type,!viaShare);
+    if(!viaShare)toast(`Saved in Downloads with ${f.np} photo${f.np===1?'':'s'} (${(f.blob.size/1048576).toFixed(1)} MB): ${f.name}`);await rerender()},
+  async receive(d){const inc=d.inspection;if(!recOK('inspections',inc)||inc.id==null||!d.dev||!(d.n>0)){toast('That file is damaged or incomplete. Nothing was changed.');return}
+    if(d.dev===devId()){toast('That is the file this device sent. Open it on the other device.');return}
+    if(S.insp&&S.insp.id===inc.id)await saveInsp();
+    const ex=await DB.get('inspections',inc.id);
+    if(ex&&hoOut(ex)){toast('This inspection is handed off and read-only here. Open the hand-back file first.');return}
+    if(ex&&((ex.cab||{})[d.dev]||0)>=d.n){toast('This device already has everything in that file. Nothing changed.');return}
+    toast('Combining…');
+    /* photos first, with the stamps they had, so Google sync sees the same photo on both devices */
+    let np=0;for(const [id,p] of Object.entries(d.photos||{})){const old=await DB.get('photos',id);if(old&&(old._u||1)>=p.u)continue;const v=p.v,b=await dataURLToBlob(typeof v==='string'?v:v.d);if(!b.size)continue;
+      await DB.put('photos',{id,blob:b,...(typeof v==='string'?{}:{orig:v.o?await dataURLToBlob(v.o):undefined,marks:v.m}),...(p.i?{inspectionId:p.i}:{}),_u:p.u,...(p.b!==undefined?{_base:p.b}:{})},true);if(!old)np++;
+      const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}}
+    if(d.job&&d.job.id&&!(await DB.get('jobs',d.job.id))){const j={...d.job};delete j._u;await DB.put('jobs',j,false,true)}
+    const B=d.base&&d.base.d?{...d.base,d:{...d.base.d,...(d.base.same?{library:inc.library}:{})}}:null;
+    const snap={dev:d.dev,n:d.n,t:d.at||Date.now(),bu:B&&B.u||0,d:this.strip(inc)};
+    if(!ex){const m=await ARCH.map();if(m[inc.id]){delete m[inc.id];await ARCH.save(m)}await OWN.pin(inc.id,true);
+      if(B)await DB.put('settings',{id:'_ib-'+inc.id,d:B.d,u:B.u,anc:B.anc},true);await DB.put('inspections',{...inc,...(B?{_base:B.u}:{})},false,true);await this.keep(inc.id,snap);
+      return this.done(inc.id,d,{isNew:true,np,items:0,flags:0})}
+    const ib=await DB.get('settings','_ib-'+inc.id);
+    /* the older of the two Google versions is in both copies */
+    const drv=ib&&ib.u&&B?(ib.u<=B.u?ib:B):null,{res,flags}=await this.combine(inc.id,ex,inc,drv,Sync.stamp(ex)>(inc._u||0),true);
+    Object.assign(res,{id:ex.id,_u:ex._u,_base:ex._base,updatedAt:Date.now()});if(ex._base===undefined)delete res._base;this.flag(res,flags,d.by);
+    const was=new Map(ex.sections.flatMap(s=>s.items.map(it=>[it.id,stab(it)]))),items=res.sections.flatMap(s=>s.items).filter(it=>was.get(it.id)!==stab(it)).length;
+    await DB.put('inspections',res,false,true);await this.keep(inc.id,snap);
+    if(S.insp&&S.insp.id===res.id){Sync.openBase=null;S.insp=res;HIST.look()}
+    return this.done(inc.id,d,{np,items,flags:flags.length})},
+  async done(id,d,r){const me=byTag().p,own=d.by&&d.by.d&&(!d.by.p||d.by.p===me),who=own?'your '+(d.by.d==='Surface / tablet'?'Surface':d.by.d):d.by&&d.by.p||'the other device',n=(k,w)=>`${k} ${w}${k===1?'':'s'}`;S.insp=await DB.get('inspections',id);S.stack=[{view:'home',sec:0}];S.view='insp';await render();scrollTo(0,0);
+    const a=await pick(r.isNew?'Inspection received':'Combined',r.isNew?own?`This device now has the inspection from ${who}, with ${n(r.np,'photo')}. Keep working here. If you add more on ${who}, send it again and it is combined.`:`You now have ${who}'s inspection with ${n(r.np,'photo')}. You can both keep working. When you're done, send your part back the same way.`
+      :`${r.items||r.np?`Added ${who}'s work: ${n(r.items,'item')} updated, ${n(r.np,'new photo')}.`:`${who}'s file had nothing new.`} This device now has ${own?'everything from both devices':"both people's work"}.${r.flags?` ${n(r.flags,'spot')} changed on both; they are listed at the top to check.`:''}`,[['ok','OK','primary'],...(r.isNew?[]:[['back','Send it back to '+who]])]);
+    if(a==='back')await this.send()},
+  /* ----- the card on the inspection screen ----- */
+  async card(i){if(i.test||i.example||EMBEDDED||hoOut(i)||(i.handoff&&i.handoff.state==='in'))return '';const P=await this.people(i);this.open=i.conflictOf?null:i.id;
+    if(P.length<2)return (OFF.inspectors.length>1?'<button class="btn block" data-shr="who">&#128101; + Second inspector (work on this together)</button>':'<span hidden></span>')+await this.solo(i);
+    const me=localGet('myinsp'),oth=P.filter(x=>x.id!==me),o=oth.length===1?(oth[0].name||'the other inspector').split(' ')[0]:'the others',F=(await this.files(i.id)).pop();
+    return `<div class="card" id="shrcard"><div class="row" style="flex-wrap:nowrap"><div class="grow"><b>&#128101; Shared inspection</b><div>${P.map((x,k)=>esc(x.name||'(no name)')+(k?'':' (lead)')).join(' and ')}</div></div><button class="btn small" data-shr="who">Change</button></div>
+     <div class="muted">${Sync.on()?'With signal, both devices update by themselves in about a minute.'+(NET.photoWait()?' Photos wait for Wi-Fi.':''):'Google sync is off on this device, so use the file below.'}</div>
+     <b>No signal?</b><div class="row"><button class="btn grow primary" data-shr="send">Send to ${esc(o)}</button><label class="btn grow" for="shrFile">Open ${esc(o==='the others'?'their':o+"'s")} file</label></div><input type="file" id="shrFile" accept=".json,.txt,application/json,text/plain" hidden>
+     ${F?`<div class="muted">Last file: ${F.dev===devId()?'sent':'received'} ${esc(whenText(F.t))}</div>`:''}
+     ${this.how('Open their file')}</div>`},
+  how(open){return `<details class="cmts" data-det="shrhow"${OPEN.has('shrhow')?' open':''}><summary>How to use the USB-C cable</summary><ol style="margin:6px 0 0;padding-left:20px;line-height:1.5"><li>On the first device, tap <b>Send to</b>. The file goes to its Downloads.</li><li>Plug the phone into the Surface. On the phone, tap <b>Allow</b>, or pick <b>Transferring files</b> in the USB notification.</li><li>On the Surface, open File Explorer, then the phone, Internal storage, Download. Copy the newest <b>COMBINE</b> file to the Surface's Downloads (or from the Surface to the phone's Download folder).</li><li>On the other device, open this inspection and tap <b>${open}</b>. If it doesn't have this inspection yet, use <b>Open a file</b> on Home.</li></ol>
+      <div class="muted" style="margin-top:6px">One trip is enough for the second device to have everything. Send it back only if both need it.</div><button class="btn small" data-shr="share" style="margin-top:6px">Send with Quick Share instead</button></details>`},
+  /* one person, two devices: exterior on the phone, interior on the computer */
+  async solo(i){const F=(await this.files(i.id)).pop();return `<div class="card" id="solocard"><b>&#8644; Switch to my other device</b>
+     ${Sync.on()?`<div class="muted">With signal: tap Sync now, wait for the green light, then open this inspection on the other device. Both copies keep each other up to date.</div><button class="btn primary" data-a="syncnow">Sync now</button>`:'<div class="muted">Google sync is off on this device, so use the file below.</div>'}
+     <b>No signal?</b><div class="row"><button class="btn grow${Sync.on()?'':' primary'}" data-shr="send">Send to my other device</button><label class="btn grow" for="shrFile">Open the file here</label></div><input type="file" id="shrFile" accept=".json,.txt,application/json,text/plain" hidden>
+     ${F?`<div class="muted">Last file: ${F.dev===devId()?'sent':'received'} ${esc(whenText(F.t))}</div>`:''}${this.how('Open the file here')}</div>`},
+  async who(){const i=S.insp;await saveInsp();const j=await this.job(i),P=(await this.people(i)).map(x=>x.id),me=localGet('myinsp'),lead=P[0]||(inspById(me)?me:'')||(OFF.inspectors.find(x=>x.name&&multiList(i.info.inspector).includes(x.name))||{}).id||OFF.inspectors[0].id;
+    const oth=OFF.inspectors.filter(x=>x.id!==lead),sel=P.slice(1);
+    const r=await pick('Second inspector',`Lead: ${(inspById(lead)||{}).name||'(no name)'}. Who else is working on this inspection?`,[...oth.map(x=>[x.id,(sel.includes(x.id)?'\u2713 ':'')+(x.name||'(no name)'),sel.includes(x.id)?'primary':'']),...(sel.length?[['none','Nobody else']]:[]),['','Cancel']]);if(!r)return;
+    const l=r==='none'?[lead]:[lead,...(sel.includes(r)?sel.filter(x=>x!==r):[...sel,r])],nm=l.map(x=>(inspById(x)||{}).name).filter(Boolean);
+    if(j){if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0];j.calDirty=true;await putO('jobs',j)}else if(l.length>1)S.insp.team=l;else delete S.insp.team;
+    S.insp.info.inspector=nm.join(', ');await saveInsp();if(l.length>1)Sync.soon(500);await rerender();toast(l.length>1?`${nm.slice(1).join(' and ')} can work on this inspection too`:'Only '+(nm[0]||'the lead')+' is on this inspection')},
+  /* Before starting a job two people are on: has the other one started it already? Returns '' to go ahead, an inspection id to open, or null to stop. */
+  async before(j){if(jIns(j).length<2)return '';const o=jIns(j).filter(x=>x!==localGet('myinsp')).map(x=>((inspById(x)||{}).name||'').split(' ')[0]).filter(Boolean).join(' or ')||'the other inspector';let ok=false;
+    if(OG.on()&&navigator.onLine){toast('Checking if '+o+' started it…');for(let k=0;k<40&&OS.busy;k++)await new Promise(r=>setTimeout(r,250));await OS.run();ok=!OS.err&&!!OG.token();
+      const n=await DB.get('jobs',j.id);if(n&&n.inspectionId){j.inspectionId=n.inspectionId;return n.inspectionId}}
+    if(ok)return '';
+    return (await pick(`Has ${o} already started this one?`,`This device can't check without Google. Only one of you should tap Start. If ${o} started it, have ${o} tap "Send to" on that device and open the file here, so your work can be combined.`,[['go',`Start it here (${o} hasn't)`,'primary'],['','Cancel']]))==='go'?'':null},
+  async fetchOpen(id){toast('Getting the inspection…');const x=await DB.get('inspections',id)||(Sync.on()?await ARCH.fetch(id):null);if(!x){toast('Not in Google Drive yet. Try again in a minute, or open a file from the other device.');return}S.insp=x;go('insp')}
+};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-shr]');if(!b||b.disabled)return;e.preventDefault();b.disabled=true;
+  try{const a=b.dataset.shr;if(a==='who')await SHR.who();else if(a==='send')await SHR.send();else if(a==='share')await SHR.send(true);else if(a==='get')await SHR.fetchOpen(b.dataset.id)}
+  catch(x){console.error('shared inspection',x);toast(isFull(x)?'This device is out of storage space. Free some up and try again.':'That did not work: '+(x.message||x))}finally{b.disabled=false}});
+/* A COMBINE file can also be dragged from File Explorer onto the app */
+document.addEventListener('dragover',e=>{if([...(e.dataTransfer||{}).types||[]].includes('Files'))e.preventDefault()});
+document.addEventListener('drop',async e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();if(document.querySelector('.overlay'))return;if(!/^COMBINE .*\.(json|txt)$/i.test(f.name)){toast('Only COMBINE files can be dropped here. Use Open a file for other files.');return}
+  try{await importFile(f)}catch(x){console.error('drop',x);toast('That file could not be opened: '+(x.message||x))}});
+setInterval(()=>{SHR.tick().catch(e=>console.warn('shared check',e))},30e3);
 /* ---------- Photos ---------- */
 const urlCache=new Map();
 async function photoURL(id){
@@ -2421,7 +2579,7 @@ const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','
 async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const me=S.insp,cur=await DB.get('inspections',me.id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
-    if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}HIST.look()}}
+    if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});{const c=SHR.joinCab(me.cab,cur.cab);if(c)res.cab=c}const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}HIST.look()}}
   if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();
   try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
   try{RNS.log(S.insp)}catch(e){}
@@ -2480,7 +2638,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1126","t":1798308521439};
+const APP_BUILD={"v":"1.1137","t":1798325627708};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2556,7 +2714,7 @@ async function vHome(){
   </section>`:''}${can('office')?`<section class="hgrp"><h2>Move data to your PC</h2>
   <div><div class="muted">Open an inspection and tap <b>Save file for PC</b>, then copy the file over USB, email or Google Drive. On the PC, open this same app in Chrome or Edge and tap <b>Open a file</b>.</div>
   <div class="row"><label class="btn grow" for="importFile">Open a file</label><button class="btn grow" data-a="backup">Back up everything</button></div>
-  <input type="file" id="importFile" accept=".json,application/json" hidden></div></section>
+  <input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" hidden></div></section>
   </section>`:''}${can('templates')?`<section class="hgrp"><h2>Templates</h2>
   <button class="btn block" data-a="templates">Edit templates</button></section>`:''}
   </div></main>`;
@@ -2643,7 +2801,7 @@ async function vInspection(){
   /* found in the small list rows (IH), then only those are read: reading every inspection took 1 to 3 seconds on a PC with the full archive */
   const vers=[];for(const x of await IH.all())if(x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf)))){const v=await DB.get('inspections',x.id);if(v)vers.push(v)}
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
-  const miss=await PHCHK.html(i);
+  const miss=await PHCHK.html(i),shr=await SHR.card(i);
   return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${byLine(i)}${NP.isWdi(i)?'<button class="btn primary block" data-npa="nofull">&#8592; Back to the NPMA-33 screen</button>':''}${RN.is(i)?'<button class="btn primary block" data-rna="nofull">&#8592; Back to the Radon screen</button>':''}${miss}${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>${hoBanner(i)}
   ${(i.mergeFlags||[]).length?`<div class="banner" style="display:flex;flex-direction:column;gap:6px"><b>Work from two devices was combined.</b><div>These spots were changed on both devices${i.mergeFrom?` (the other copy came from <b>${esc(byText(i.mergeFrom))}</b>)`:''}, and the later change was kept. Check each one:</div>
    ${i.mergeFlags.map(f=>{const si=i.sections.findIndex(x=>x.id===f.s);return si>=0?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="mfgo" data-ix="${si}" data-item="${esc(f.i)}">${esc(f.label)}</button>`:f.label.startsWith('Property')?`<button class="linkbtn" style="font-size:14px;color:var(--ink)" data-a="info">${esc(f.label)}</button>`:`<div>${esc(f.label)}</div>`}).join('')}
@@ -2652,6 +2810,7 @@ async function vInspection(){
    <div>You are looking at ${i.conflictOf?'the version from the other device':'this device\'s version'} (${esc(vtime(i))}, ${stats(i).done} items done, ${inspPhotoIds(i).size} photos). Nothing has been lost. Look at both, then keep one.</div>
    ${vers.map(x=>`<button class="btn small" data-a="cfopen" data-id="${x.id}">Look at the ${x.conflictOf?'other device\'s':'first'} version (${esc(vtime(x))}, ${stats(x).done} done, ${inspPhotoIds(x).size} photos)</button>`).join('')}
    <button class="btn small primary" data-a="cfkeep">Keep this version, delete the other</button></div>`:''}
+  ${shr.startsWith('<div')?shr:''}
   <div class="card"><div class="row"><div class="grow"><b>${st.pct}% complete</b> <span class="muted">${st.done} of ${st.total} items done</span></div></div>
   <div class="prog"><i style="width:${st.pct}%"></i></div>
   <div class="row">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.short} ${st.c[r.k]}</span>`).join('')}</div></div>
@@ -2667,7 +2826,7 @@ async function vInspection(){
   ${i.kind==='reinsp'?`<div class="banner">Re-inspection of the ${esc(fmtDate(i.reOf))} inspection: ${i.sections.reduce((n,s)=>n+s.items.length,0)} items to check. On each item, pick Repaired, Partially repaired, Not repaired or Could not be verified, and add photos.</div>`:''}
   <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn grow" data-a="report">View report</button><button class="btn primary grow" data-a="proof">&#9998; Proofread &amp; edit</button></div>
   ${i.kind==='reinsp'||i.test?'':'<button class="btn block" data-a="reinspnew">&#8635; Start a re-inspection of this report (repairs check)</button>'}
-  <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><h2>Sections</h2><span class="grow"></span><button class="btn small" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="addsec">+ Add a room or area</button><button class="btn small${S.secEdit?' primary':''}" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
+  <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2>Sections</h2><span style="flex:1 1 0"></span><button class="btn small" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="addsec">+ Add a room or area</button><button class="btn small${S.secEdit?' primary':''}" style="white-space:nowrap;padding-left:10px;padding-right:10px" data-a="secedit">${S.secEdit?'Done':'Edit sections'}</button></div>
   ${S.secEdit?'<div class="muted">Tap × to delete a section from this inspection, or ↑ to move it up.</div>':''}<div class="list">${secs}</div>
   <button class="btn block" data-a="addsec">+ Add a room or area (Kitchen 2, Bathroom 3…)</button>
   <h2>General notes</h2>
@@ -2677,7 +2836,8 @@ async function vInspection(){
   <button class="btn block" data-a="repmail">&#9993; Email the report to the client and agent</button>
   ${await rptCard(i)}
   ${i.repSent?`<div class="muted">Report emailed ${esc(new Date(i.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([i.repSent.to,i.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}
-  ${i.test||i.example||EMBEDDED||hoOut(i)?'':`<button class="btn block" data-a="ho-out">&#8644; ${i.handoff&&i.handoff.state==='in'?'Hand back to '+esc(i.handoff.fromName||'the other device'):'Hand off to my other device (USB-C cable)'}</button>`}
+  ${shr.startsWith('<div')?'':shr}
+  ${i.handoff&&i.handoff.state==='in'&&!i.test?`<button class="btn block" data-a="ho-out">&#8644; Hand back to ${esc(i.handoff.fromName||'the other device')}</button>`:''}
   <div class="muted">The Word report opens in Word for proofreading, then use File &gt; Save As &gt; PDF. The PC file opens in this app on your PC, with all photos.</div>
   <button class="btn" data-a="reinsp">New inspection of this house (new client)</button>
   ${Sync.on()&&!i.example?'<button class="btn" data-a="archone">Remove from this device (stays in Google Drive)</button>':''}
@@ -4510,7 +4670,7 @@ const CHECK={busy:false,
       const locI=new Set((await DB.all('inspections')).map(x=>x.id)),locT=new Set((await DB.all('templates')).map(x=>x.id)),locP=new Set(((await PHM.all())||[]).map(r=>r.p));
       for(const [n,f] of names){const [s0,id]=[n.slice(0,n.indexOf('/')),n.slice(n.indexOf('/')+1)];const p=f.appProperties||{};if(T[n]||(s0==='inspections'&&+p.u<=FRESH.at(T,s0)))continue;
         if(s0==='templates'&&!locT.has(id))here++;
-        else if(s0==='inspections'&&!locI.has(id)&&!arch[id]&&(OWN.all()||OWN.mine(p.own,p.i)))here++}
+        else if(s0==='inspections'&&!locI.has(id)&&!arch[id]&&(OWN.all()||OWN.mine(p.own,p.i,id,p.t)))here++}
       for(const i of await DB.all('inspections'))for(const pid of inspPhotoIds(i))if(!locP.has(pid)&&names.has('photos/'+pid))ph++;
       const f=FPR.get(),res={t:Date.now(),up,here,ph,fn:f.n||0,fbad:f.bad||0,files:files.length};localSet('chk',JSON.stringify(res));
       if(up||here||ph){console.warn('sync check',JSON.stringify(res));Sync.soon(800)}return res}
@@ -5301,7 +5461,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
     const stores=[...(f?this.MAIN:[]),...(fc?this.CONT:[])];if(!stores.length)return 0;
     if(!DB.db){for(const s of stores)for(const [id,r] of DB.mem[s]){if(s==='photos'&&(r.ref||!r.inspectionId))continue;if(s==='jobs'&&isOff(r))continue;if(old(s,r)){DB.mem[s].delete(id);n++}}return n}
     for(const s of stores){
-      if(s==='inspections'){for(const h of await IH.all()){if(h.example||!old(s,h))continue;await IH.del(h.id);await DB.run('settings','readwrite',o=>o.delete('_ib-'+h.id));n++}
+      if(s==='inspections'){for(const h of await IH.all()){if(h.example||!old(s,h))continue;await IH.del(h.id);await DB.run('settings','readwrite',o=>{o.delete('_ib-'+h.id);return o.delete('_cx-'+h.id)});n++}
         await ARCH.save({});await DB.run('settings','readwrite',o=>o.delete('_pinned'));continue}
       if(s==='photos'){const ids=[];await new Promise((res,rej)=>{const t=DB.db.transaction('photos','readonly'),c=t.objectStore('photos').openCursor();
           c.onsuccess=()=>{const k=c.result;if(!k)return;const v=k.value;if(v&&v.inspectionId&&!v.ref&&!v.example&&old(s,v))ids.push(v.id);k.continue()};t.oncomplete=res;t.onerror=()=>rej(t.error)});
@@ -5931,7 +6091,7 @@ async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';
     o.remove();if(!n){toast('Nothing filled in');return}S.jobDirty=true;if(isQ)qSaveSoon();await rerender();
     toast(isQ?'Filled in. Check the quote.':`Filled in. Check it, then tap ${S.jobNew?'Book it':'Save'}.`);
     if(j.address&&OFF.mapsKey&&!has(j.travelManual)&&(!has(j.miles)||j.milesFor&&j.milesFor!==addrOf(j))&&navigator.onLine)fillMiles(true)})}
-function insChips(j){return `<div class="f fld"><span>Inspectors <span class="muted" style="font-weight:400">(tap more than one if needed${jIns(j).length>1?'; the first is the lead':''})</span></span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>{const on=jIns(j).includes(x.id),lead=on&&jIns(j).length>1&&jIns(j)[0]===x.id;return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jins" data-id="${x.id}" aria-pressed="${on}" style="${on?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${lead?' · lead':''}</button>`}).join('')}</div>`
+function insChips(j){return `<div class="f fld"><span>Inspectors <span class="muted" style="font-weight:400">(${jIns(j).length>1?'the first is the lead; both can work on the inspection together':'tap another one to add a second inspector'})</span></span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>{const on=jIns(j).includes(x.id),lead=on&&jIns(j).length>1&&jIns(j)[0]===x.id;return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jins" data-id="${x.id}" aria-pressed="${on}" style="${on?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${lead?' · lead':on&&jIns(j).length>1?' · second':''}</button>`}).join('')}</div>`
      :'<div class="muted">Add your inspectors under More &gt; Company and people so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-insp">Add inspectors</button></div>'}</div>`}
 function accCard(j){return `<div class="card" id="jaccess" data-ck="access"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
    <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red.</div>
@@ -6022,7 +6182,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${S.jobNew?'<div class="muted">Save the job first.</div>':insp||more.length?`<div class="row"><button class="btn grow" data-a="o-openinsp" data-id="${insp?insp.id:''}">Open ${esc(insp?insp.templateName:'inspection')}</button></div>
      ${more.map(m=>m.name?`<button class="btn" data-a="o-openinsp" data-id="${m.id}">Open ${esc(m.name)}</button>`:'<div class="muted">Another inspection for this job was started on another device.</div>').join('')}
      <button class="btn" data-a="o-startmore">+ Start another inspection (for example, septic)</button>`
-     :j.inspectionId?'<div class="muted">The inspection for this job was started on another device.</div>':`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button></div>
+     :j.inspectionId?`<div class="muted">The inspection for this job was started on another device.</div><div class="row">${Sync.on()?`<button class="btn grow primary" data-shr="get" data-id="${esc(j.inspectionId)}">Get it and open</button>`:''}<label class="btn grow" for="shrFile">Open a file from that device</label></div><input type="file" id="shrFile" accept=".json,.txt,application/json,text/plain" hidden>`:`<div class="row"><button class="btn grow primary" data-a="o-startinsp">Start inspection</button></div>
      <div class="muted">Fills in the address, client, date, inspector and fee for you.</div>`}</div>
   ${await visitsCard(j,all)}
   <div class="card"><label class="f">Notes (lockbox, access, pets…)<textarea data-j="notes" rows="3">${esc(j.notes||'')}</textarea></label>${autoCfg().on?`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jnoauto ${j.noAuto?'checked':''} style="width:auto;flex:none"><span>No automatic emails for this job</span></label>`:''}${autoCfg().on&&autoCfg().review.on?`<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jnorev ${j.noReview?'checked':''} style="width:auto;flex:none"><span>Don't ask this client for a Google review</span></label>`:''}</div>
@@ -8166,6 +8326,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     if(!insp&&j.reOf&&a!=='o-startmore'){const oj=await DB.get('jobs',j.reOf),oi=oj&&oj.inspectionId&&await DB.get('inspections',oj.inspectionId);
       if(oi){const n=reinspFrom(oi,j.id,await DB.get('templates',RE_TPL));n.info={...n.info,date:j.date,time:t12(j.start),client:cNames(j)||n.info.client,phone:pPhones(jClients(j))||n.info.phone,email:(j.client||{}).email||n.info.email,inspector:(insOf(j)||{}).name||n.info.inspector};
         if(n.sections.length&&await ask(`Start a re-inspection of the ${fmtDate(oi.info.date)} report? It lists its ${n.sections.reduce((k,s)=>k+s.items.length,0)} Defect and Maintenance items.`,'Re-inspection',false)){await DB.put('inspections',n);j.inspectionId=n.id;await putO('jobs',j);insp=await DB.get('inspections',n.id)}}}
+    if(!insp&&a!=='o-startmore'&&!j.inspectionId){const o=await SHR.before(j);if(o===null)break;if(o){await SHR.fetchOpen(o);break}}
     if(!insp){const tpls=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((x,y)=>x.name.localeCompare(y.name));let t=tpls[0];
       if(tpls.length>1){const used=[];for(const id of [j.inspectionId,...(j.moreInsp||[])].filter(Boolean)){const x=await DB.get('inspections',id);if(x)used.push(x.templateName)}
         const byS=(j.services||[]).map(x=>{const id=(OFF.services.find(y=>y.id===x.id)||{}).tpl;return id?tpls.find(t=>t.id===id):/drywall/i.test(x.name)?tpls.find(t=>/drywall/i.test(t.name)):/home inspection/i.test(x.name)?tpls.find(t=>t.id==='tpl-standard'):null}).filter(Boolean).filter(x=>!used.includes(x.name)),guess=byS[0]||(a==='o-startmore'?tpls.find(x=>!used.includes(x.name)):null)||((j.services||[]).some(x=>/drywall/i.test(x.name))?tpls.find(x=>/drywall/i.test(x.name)):tpls.find(x=>x.id==='tpl-standard'));
@@ -11928,6 +12089,7 @@ async function importFile(f){
     const rec=typeof v==='string'?{id,blob:await dataURLToBlob(v)}:{id,blob:await dataURLToBlob(v.d),orig:v.o?await dataURLToBlob(v.o):undefined,marks:v.m};
     await DB.put('photos',rec);const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}}};
   if(d.format==='field-inspector/templates'){await tplImport(d,putPhotos);return}
+  if(d.format==='field-inspector/combine'){if(d.inspection)await SHR.receive(d);else toast('That file is damaged. Nothing was changed.');return}
   if(d.format==='field-inspector/inspection'&&d.handoff&&d.inspection){await hoImport({...d,putPhotos});S.stack=[];S.view='home';render();return}
   if(d.format==='field-inspector/inspection'){
     if(!recOK('inspections',d.inspection)||d.inspection.id==null){toast('That inspection file is damaged. Nothing was changed.');return}
@@ -12536,7 +12698,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.tlkch!==undefined){const n=+t.value;if(!n)return;const sec=S.tpl.sections[+t.dataset.tlkch];sec.links=sec.links||[];const l=chLink(n);
     if(!sec.links.some(x=>x.u===l.u))sec.links.push(l);OPEN.add('tlk_'+sec.id);await rerender();return}
   if(t.id==='bkChkFile'&&t.files[0]){const f=t.files[0];await BKCHK.run(f);t.value='';return}
-  if((t.id==='importFile'||t.id==='hoFile'||t.id==='tplFile')&&t.files[0]){await importFile(t.files[0]);t.value='';return}
+  if((t.id==='importFile'||t.id==='hoFile'||t.id==='shrFile'||t.id==='tplFile')&&t.files[0]){await importFile(t.files[0]);t.value='';return}
   if(t.dataset.sumon!==undefined){const [si,ii,pi]=t.dataset.sumon.split(':'),it=S.insp.sections[+si].items[+ii];
     if(pi==='n'){if(t.checked)delete it.nosumN;else it.nosumN=true}else{const p=it.picked[+pi];p.nosum=!t.checked}
     await saveInsp();await rerender();toast(t.checked?'Back in the summary':'Left out of the summary (still in its section)');return}
