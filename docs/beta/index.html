@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 26, 2026, 11:14 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 26, 2026, 12:29 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -125,6 +125,11 @@ textarea{min-height:70px;resize:vertical}
 .list{display:flex;flex-direction:column;gap:10px}
 .li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
 .li:active{background:var(--surface-2)}
+.pressed{filter:brightness(.78)!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pressed{filter:brightness(1.45)!important}}
+:root[data-theme="dark"] .pressed{filter:brightness(1.45)!important}
+.edlite{padding:18px 10px;min-height:420px}.edsec.shut>.edlite{display:none}
+.crmnote{align-items:center;gap:8px;margin:2px 0 8px}.crmnote .grow{min-width:0}
 .li .t{font-weight:650}
 .prog{height:6px;background:var(--na-bg);border-radius:4px;overflow:hidden}
 .prog>i{display:block;height:100%;background:var(--accent)}
@@ -816,7 +821,7 @@ const edShutSave=(t,set)=>localSet('edshut_'+t.id,JSON.stringify([...set]));
 /* Universal labels (Jacob 2026-12-17): one label list for every template, kept in Report settings (REP.labels, syncs to all devices).
    Until it is first edited, it is the Master Inspection template's own labels (the master or its newest working copy with labels), else the standard four. */
 let MLBL=null;
-async function refreshMLbl(){try{const ts=(await DB.all('templates')).filter(x=>(x.id==='tpl-master'||x.masterId==='tpl-master')&&Array.isArray(x.labels)&&x.labels.length).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+async function refreshMLbl(){try{const ts=(await DB.view('templates')).filter(x=>(x.id==='tpl-master'||x.masterId==='tpl-master')&&Array.isArray(x.labels)&&x.labels.length).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   MLBL=ts.length?ts[0].labels.map(x=>({...x})):null}catch(e){}}
 const uniLabels=()=>Array.isArray(REP.labels)?REP.labels:(MLBL||LBL0());
 const uniEdit=()=>(REP.labels=uniLabels().map(x=>({...x})));
@@ -889,7 +894,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Comment search: true when every typed word is in the text, in any order. The end of a word may still be missing, so it works while typing. */
 const hasWords=(text,q)=>{const t=String(text||'').toLowerCase();return String(q||'').toLowerCase().split(/\s+/).every(w=>t.includes(w))};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const today=()=>{const d=new Date(),p=n=>n<10?'0'+n:n;return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 
 /* ---------- Double taps (bug check 2026-12-24) ----------
    A quick second tap in the same spot (a double tap, a bouncing screen) used to land on whatever the first tap had put under the finger:
@@ -916,6 +921,16 @@ addEventListener('click',e=>{const x=!TAP2.again(e)&&(!e.target.closest||!e.targ
 /* A double tap on a button that takes a moment opened its box twice, one on top of the other. The second copy is closed again (a tap beside the box = Cancel). */
 if(!EMBEDDED)new MutationObserver(L=>{for(const m of L)for(const o of m.addedNodes){if(o.nodeType!==1||!o.classList.contains('overlay')||o.dataset.lock||!o.isConnected)continue;o._at=Date.now();
   const w=[...document.querySelectorAll('body>.overlay')].find(x=>x!==o&&x._at&&o._at-x._at<700&&x.textContent===o.textContent);if(!w)continue;o.click();if(o.isConnected)o.remove()}}).observe(document.body,{childList:true});
+/* ---------- Buttons change color the moment they are touched (Jacob 2026-12-26) ----------
+   The color stays until the finger lifts and the new screen is drawn (or a moment later), so a tap never looks missed. Scrolling, swiping or dragging takes it off again. */
+const PRESS={el:null,x:0,y:0,tm:0,
+  off(){clearTimeout(this.tm);if(this.el)this.el.classList.remove('pressed');this.el=null},
+  on(e){this.off();const b=e.button>0||!e.target.closest?null:e.target.closest('button,summary,label.btn,a.btn,[role="button"]');if(!b||b.disabled||b.closest('.splitbar'))return;
+    this.el=b;this.x=e.clientX;this.y=e.clientY;b.classList.add('pressed');this.tm=setTimeout(()=>this.off(),3000)}};
+document.addEventListener('pointerdown',e=>PRESS.on(e),{capture:true,passive:true});
+document.addEventListener('pointermove',e=>{if(PRESS.el&&Math.hypot(e.clientX-PRESS.x,e.clientY-PRESS.y)>10)PRESS.off()},{capture:true,passive:true});
+document.addEventListener('pointercancel',()=>PRESS.off(),{capture:true,passive:true});
+document.addEventListener('pointerup',()=>{if(PRESS.el){clearTimeout(PRESS.tm);PRESS.tm=setTimeout(()=>PRESS.off(),220)}},{capture:true,passive:true});
 /* ---------- Standard residential template ---------- */
 const STD=[
  ['Grounds & Site',['Grading & drainage','Driveway','Walkways','Patio','Decks, porches & balconies','Exterior steps & railings','Fences & retaining walls','Vegetation & tree clearance']],
@@ -1523,8 +1538,9 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
         r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();toast('Field Inspector was updated in another window. Reopen the app.')};res(d)};r.onerror=()=>rej(r.error);});
     }catch(e){
       /* After a roll back to an older app copy, the database can be newer than this copy expects: open it as it is */
-      if(e&&e.name==='VersionError')try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('field-inspector');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return}catch(e2){e=e2}
+      if(e&&e.name==='VersionError')try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('field-inspector');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return this.watch()}catch(e2){e=e2}
       this.db=null;this.failed=(e&&(e.name||e.message))||'unknown'}
+    this.watch()
   },
   run(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const req=fn(t.objectStore(store));t.oncomplete=()=>res(req?req.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   async all(s){if(!this.db)return [...this.mem[s].values()];
@@ -1536,6 +1552,21 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     const a=await this.run(s,'readonly',o=>o.getAll());if(s==='inspections')for(const v of a)await LIB.fill(v);return a},
   async get(s,id){if(!this.db)return this.mem[s].get(id);const v=await this.run(s,'readonly',o=>o.get(id));
     return s==='inspections'?LIB.fill(v):s==='settings'?LIB.fillSet(v):v},
+  /* ---------- Lists kept in memory for drawing screens (Jacob 2026-12-26: faster switching between screens) ----------
+     view(store) = all(store), but read from the device only when something in that store was written since. Use it in code that draws a
+     screen. The records are shared by every screen: NEVER change one (use all() or get() for a record you will change; tests/speed.mjs
+     freezes them to catch that). The list itself is a copy, so sorting it is fine.
+     Every write goes through db.transaction, so watch() sees them all: the store counts as changed when a write starts and again when it is done. */
+  gens:{},views:new Map(),shared:new WeakSet(),gen(s){return this.gens[s]||0},
+  watch(){const d=this.db;if(!d)return;const tx=d.transaction.bind(d);d.transaction=(names,mode,o)=>{const t=tx(names,mode,o);
+    if(mode==='readwrite'){const L=[].concat(names),bump=()=>{for(const s of L)this.gens[s]=this.gen(s)+1};bump();t.addEventListener('complete',bump);t.addEventListener('abort',bump)}return t}},
+  async view(s){if(!this.db||WIN.others()/* the other window's saves are not seen here */)return this.all(s);
+    const g=this.gen(s);let c=this.views.get(s);
+    if(!c||c.g!==g){c={g,p:this.all(s).then(a=>{for(const r of a)this.shared.add(r);return a})};this.views.set(s,c);c.p.catch(()=>{if(this.views.get(s)===c)this.views.delete(s)})}
+    return [...await c.p]},
+  /* settings records whose id starts with p, without reading all the others */
+  async pre(p){if(!this.db)return [...this.mem.settings.values()].filter(r=>String(r.id).startsWith(p));
+    return Promise.all((await this.run('settings','readonly',o=>o.getAll(IDBKeyRange.bound(p,p+'\uffff')))).map(v=>LIB.fillSet(v)))},
   /* A device's clock can be wrong (bug check 2026-12-24: 5 minutes slow was enough to lose an edit or bring a deleted job back). So a change
      is always stamped later than the copy it replaces (nextU), and a delete at least as late as what it deletes (delU), whatever the clock says. */
   async lastU(s,id){if(!this.db)return +(this.mem[s].get(id)||{})._u||0;
@@ -1599,10 +1630,10 @@ const IH={
   del(id){return this.tx((p,m)=>{m.delete('_ih-'+id);return p.delete(id)}).then(x=>{this.mem=null;return x})},
   mem:null,
   /* Every row, newest change first; rebuilt from the inspections once if the counts differ (first run after the update, or after a restore) */
-  async all(){if(!DB.db)return (await DB.all('inspections')).map(i=>({...this.rec(i),id:i.id}));if(this.mem&&Date.now()-this.memT<20000)return this.mem;const R=IDBKeyRange.bound('_ih-','_ih-\uffff');
+  async all(){if(!DB.db)return (await DB.all('inspections')).map(i=>({...this.rec(i),id:i.id}));if(this.mem&&(Date.now()-this.memT<20000||(this.memG===DB.gen('inspections')&&!WIN.others())))return this.mem;const g0=DB.gen('inspections'),R=IDBKeyRange.bound('_ih-','_ih-\uffff');
     const [n,m]=await new Promise((res,rej)=>{const t=DB.db.transaction(['inspections','settings'],'readonly');const a=t.objectStore('inspections').count(),b=t.objectStore('settings').count(R);t.oncomplete=()=>res([a.result,b.result]);t.onerror=()=>rej(t.error)});
     if(n!==m)await this.rebuild();
-    let rows=await DB.run('settings','readonly',o=>o.getAll(R));if(rows.some(r=>r.v!==2)){await this.rebuild();rows=await DB.run('settings','readonly',o=>o.getAll(R))}this.memT=Date.now();return this.mem=rows.map(r=>({...r,id:r.p})).sort((a,b)=>b.updatedAt-a.updatedAt)},
+    let rows=await DB.run('settings','readonly',o=>o.getAll(R));if(rows.some(r=>r.v!==2)){await this.rebuild();rows=await DB.run('settings','readonly',o=>o.getAll(R))}this.memT=Date.now();this.memG=g0;return this.mem=rows.map(r=>({...r,id:r.p})).sort((a,b)=>b.updatedAt-a.updatedAt)},
   async rebuild(){const keys=new Set((await DB.run('inspections','readonly',o=>o.getAllKeys())).map(String));
     for(const k of await DB.run('settings','readonly',o=>o.getAllKeys(IDBKeyRange.bound('_ih-','_ih-\uffff'))))if(!keys.has(String(k).slice(4)))await DB.run('settings','readwrite',o=>o.delete(k));
     for(const k of keys){const i=await DB.run('inspections','readonly',o=>o.get(k));if(i)await DB.run('settings','readwrite',o=>o.put(this.rec(i)))}}
@@ -2210,13 +2241,13 @@ const WIN={ch:null,peers:new Set(),id:Math.random().toString(36).slice(2),
     /* named after the database, so the test version and the live app never talk to each other */
     this.ch=new BroadcastChannel('win-'+DB.db.name);this.ch.onmessage=e=>this.got(e.data||{}).catch(x=>console.warn('other window',x));
     this.send({k:'hi'});
-    addEventListener('pagehide',()=>this.send({k:'bye'}));addEventListener('pageshow',()=>this.send({k:'hi'}))},
+    addEventListener('pagehide',()=>this.send({k:'bye'}));addEventListener('pageshow',e=>{if(e.persisted){DB.views.clear();IH.mem=null}this.send({k:'hi'})})},
   /* the copy about to be replaced (inspections only; OM.keepOld sends the other records) */
   async before(s,id){return s==='inspections'&&this.others()?DB.run('inspections','readonly',o=>o.get(id)):null},
   after(s,id,old){if(!this.ch||!this.others())return;if(s==='inspections'){if(old)this.send({k:'insp',id,old})}
     else if(s==='settings'&&(id==='office'||id==='report'))this.send({k:'set',id});else if(s==='photos')this.send({k:'ph',id})},
   redraw(){clearTimeout(this.tm);this.tm=setTimeout(()=>{if(!isDirty())OS.redraw()},300)},
-  async got(m){if(m.from===this.id)return;if(m.k==='bye'){this.peers.delete(m.from);return}this.peers.add(m.from);
+  async got(m){if(m.from===this.id)return;if(m.k==='bye'){this.peers.delete(m.from);DB.views.clear();IH.mem=null;return}this.peers.add(m.from);
     if(m.k==='hi')return this.send({k:'here'});
     if(m.k==='old'){OM.old.set(m.s+'/'+m.r.id+'/'+m.r._u,m.r);return this.redraw()}
     /* a photo marked up or turned in the other window: read it again next time it is shown */
@@ -2448,7 +2479,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1116 test","t":1798301685109};
+const APP_BUILD={"v":"1.1121 test","t":1798306157095};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2482,8 +2513,8 @@ async function keepBack(k){
 async function homeSearch(list,arch){const q=(S.homeQ||'').trim().toLowerCase();if(!q)return '<div id="homeres"></div>';const ws=q.split(/\s+/),m=txt=>{txt=txt.toLowerCase();return ws.every(w=>txt.includes(w))};
   const iText=i=>i.q!==undefined?i.q:[...Object.values(i.info||{}).filter(v=>typeof v==='string'),fmtDate(i.info&&i.info.date||''),i.templateName||'',i.notes||''].join(' ');
   const ins=list.filter(i=>m(iText(i)));const ar=arch.filter(([id,a])=>m([a.address,a.client,a.date,fmtDate(a.date||'')].filter(Boolean).join(' ')));
-  let jobs=[],cons=[];try{jobs=(await DB.all('jobs')).filter(j=>isJob(j)&&m(jobText(j)+' '+(j.date||'')+' '+fmtDate(j.date||''))).sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')))}catch(e){}
-  for(const k of ['clients','realtors'])try{cons.push(...(await DB.all(k)).filter(c=>m([c.name,c.phone,c.email,c.company].filter(Boolean).join(' '))).map(c=>({...c,_k:k})))}catch(e){}
+  let jobs=[],cons=[];try{jobs=(await DB.view('jobs')).filter(j=>isJob(j)&&m(jobText(j)+' '+(j.date||'')+' '+fmtDate(j.date||''))).sort((a,b)=>((b.date||'')+(b.start||'')).localeCompare((a.date||'')+(a.start||'')))}catch(e){}
+  for(const k of ['clients','realtors'])try{cons.push(...(await DB.view(k)).filter(c=>m([c.name,c.phone,c.email,c.company].filter(Boolean).join(' '))).map(c=>({...c,_k:k})))}catch(e){}
   const contactLi=c=>`<button class="li" data-a="o-copen" data-k="${c._k}" data-id="${c.id}"><div class="grow"><div class="t">${esc(c.name||'(no name)')}</div><div class="muted">${[c._k==='clients'?'Client':'Agent',c.company,c.phone,c.email].filter(Boolean).map(esc).join(' · ')}</div></div></button>`;
   const iLi=i=>`<button class="li" data-a="open" data-id="${i.id}"><div class="grow"><div class="t">${esc(i.info.address||'(no address)')}</div><div class="muted">${esc(fmtDate(i.info.date))}${i.info.client?' · '+esc(i.info.client):''}${i.info.city?' · '+esc(i.info.city):''}</div></div><span class="count">${i.st?i.st.pct:stats(i).pct}%</span></button>`;
   const sec=(h,html,n)=>n?`<h2>${h} (${n})</h2><div class="list">${html}</div>`:'';
@@ -2583,7 +2614,7 @@ function infoFields(v){
 async function clientMatches(q){q=(q||'').trim().toLowerCase();if(q.length<2)return [];const dq=q.replace(/\D/g,''),seen=new Set(),out=[];
   const add=x=>{const n=(x.name||'').trim();if(!n)return;const key=n.toLowerCase()+'|'+(x.phone||'').replace(/\D/g,'');if(seen.has(key))return;
     if(!(n.toLowerCase().includes(q)||(x.email||'').toLowerCase().includes(q)||(dq.length>=3&&(x.phone||'').replace(/\D/g,'').includes(dq))))return;seen.add(key);out.push({name:n,phone:x.phone||'',email:x.email||'',id:x.id||''})};
-  try{for(const c of await DB.all('clients'))add(c)}catch(e){}
+  try{for(const c of await DB.view('clients'))add(c)}catch(e){}
   try{for(const i of (await DB.all('inspections')).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)))if(!S.insp||i.id!==S.insp.id)add({name:i.info.client,phone:i.info.phone,email:i.info.email})}catch(e){}
   return out.sort((a,b)=>(b.name.toLowerCase().startsWith(q))-(a.name.toLowerCase().startsWith(q))).slice(0,6)}
 async function clientSugg(q){const el=document.getElementById('clsugg');if(!el)return;const m=await clientMatches(q);S.clm=m;
@@ -2608,7 +2639,8 @@ async function vInspection(){
    i.sections.map((s,ix)=>{const ss=secStats(s);return `<div class="secrow"><button class="li secli" data-a="sec" data-ix="${ix}" style="--sc:${edCol(ix)}"><span class="secnum">${ix+1}</span>
    <div class="grow"><div class="t">${esc(s.name)}</div><div class="prog" style="margin-top:6px"><i style="width:${ss.total?ss.done/ss.total*100:0}%"></i></div>${leftTxt(ss)}</div>
    <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.photos?'':'<span class="pill warn" title="No photos in this section">No photos</span>'}${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button><div class="secact"><button class="mini" data-a="seccopy" data-ix="${ix}" aria-label="Add another ${esc(baseName(s))}" title="Add another ${esc(baseName(s))}">&#10697; Copy</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" title="Delete ${esc(s.name)}" style="color:var(--bad)">&#128465; Delete</button></div></div>`}).join('');
-  const vers=(await DB.all('inspections')).filter(x=>x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf))));
+  /* found in the small list rows (IH), then only those are read: reading every inspection took 1 to 3 seconds on a PC with the full archive */
+  const vers=[];for(const x of await IH.all())if(x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf)))){const v=await DB.get('inspections',x.id);if(v)vers.push(v)}
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
   const miss=await PHCHK.html(i);
   return topbar(i.info.address||'Inspection',`${fmtDate(i.info.date)} · ${i.templateName}`)+`<main>${byLine(i)}${NP.isWdi(i)?'<button class="btn primary block" data-npa="nofull">&#8592; Back to the NPMA-33 screen</button>':''}${RN.is(i)?'<button class="btn primary block" data-rna="nofull">&#8592; Back to the Radon screen</button>':''}${miss}${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="bkst" data-bkst>${await bkStatus()}</div>${hoBanner(i)}
@@ -3089,7 +3121,7 @@ const pkCard=(it,{p,sb,ld,LL,num,kc})=>`<div class="pk${sb?' sub':''}${ld?' lead
        ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
        <span class="pkend"><button type="button" class="mini pkfold" data-a="pkfold" data-pk="${p.id}" aria-expanded="true" aria-label="Minimize this comment" title="Minimize this comment">&#9652;</button><button class="mini" data-a="pkdel" data-x2="this comment" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment (tap twice)" title="Tap twice to remove">&times;</button></span></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`;
 async function vSection(){
-  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.all('templates')).find(x=>x.name===i.templateName);S.plT=T0;if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
+  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.view('templates')).find(x=>x.name===i.templateName);S.plT=T0;if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
   const inote=((T0&&(T0.sections||[]).find(x=>x.name===baseName(s)||x.name===s.name))||{}).inote||'';
   foldStart(i,s,T0);
@@ -3981,7 +4013,7 @@ async function vReport(){
 }
 
 async function vTemplates(){
-  const tpls=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));
+  const tpls=(await DB.view('templates')).sort((a,b)=>a.name.localeCompare(b.name));
   const li=t=>`<div class="secrow"><button class="li" data-a="edittpl" data-id="${t.id}" style="flex:1;min-width:0"><div class="grow"><div class="t">${t.locked?'&#128274; ':''}${esc(t.name)}</div><div class="muted">${t.sections.length} sections · ${t.sections.reduce((n,s)=>n+s.items.length,0)} items${t.masterId?' · copy of '+esc((tpls.find(x=>x.id===t.masterId)||{name:'a deleted master'}).name):''}</div></div><span class="count">${t.locked?'View':'Edit'}</span></button><button class="btn" data-a="tsttpl" data-id="${t.id}" style="flex:none;white-space:nowrap;font-size:14px" title="Open a test inspection with sample data from this template">&#9654; Test inspection</button></div>`;
   const M=tpls.filter(t=>t.locked),U=tpls.filter(t=>!t.locked),L=await libGet();
   return topbar('Templates')+`<main>${await tsCard()}${await liveDiffCard()}<div class="muted">Changes to a template apply to new inspections. Inspections you already started keep their own copy.</div>
@@ -4047,7 +4079,7 @@ async function libPut(L){clearTimeout(libTimer);libTimer=null;L.updatedAt=Date.n
 let libTimer=null;const libSaveSoon=()=>{clearTimeout(libTimer);libTimer=setTimeout(()=>S.lib&&libPut(S.lib),500)};
 function libAdd(L,gname,comments){let g=L.groups.find(x=>x.name.trim().toLowerCase()===gname.trim().toLowerCase());if(!g){g={id:uid(),name:gname,comments:[]};L.groups.push(g)}
   let n=0;for(const c of comments){const t=(c.t||'').trim();if(t&&!g.comments.some(x=>x.t.trim()===t)){g.comments.push({...cm(c),t,uses:0});n++}}return n}
-async function vCmtLib(){const L=S.lib=await libGet(),lk=L.locked,q=(S.libq||'').trim().toLowerCase(),tpls=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));
+async function vCmtLib(){const L=S.lib=await libGet(),lk=L.locked,q=(S.libq||'').trim().toLowerCase(),tpls=(await DB.view('templates')).sort((a,b)=>a.name.localeCompare(b.name));
   const gs=L.groups.map((g,gi)=>({g,gi,cs:g.comments.map((c,ci)=>({c,ci})).filter(x=>hasWords(g.name+' '+x.c.t,q))})).filter(x=>!q||x.cs.length);
   return topbar('Comment library')+`<main>
   <div class="card">${lk?`<div class="banner"><b>&#128274; Locked.</b> The library stays as it is. You can still copy its comments into any template and change them there.</div><button class="btn block" data-a="libunlock">Unlock to change the library</button>`
@@ -4224,7 +4256,56 @@ function showTplKeys(){const o=document.createElement('div');o.className='overla
 const foldSeg=(a,on,si,L)=>`<div class="seg">${L.map(([v,l])=>`<button type="button" class="${on===v?'on':''}" aria-pressed="${on===v}" data-a="${a}"${si===undefined?'':` data-si="${si}"`} data-v="${v}">${l}</button>`).join('')}</div>`;
 const foldAll=(L,k)=>{const n=L.filter(s=>s[k]).length;return !n?0:n===L.length?1:-1};
 const foldOpts=(L,si)=>`<div class="foldopt"><span>Items start</span>${foldSeg('tfold',si===undefined&&L.some(s=>s.items.some(i=>i.fold!=null))?-1:foldAll(L,'fold'),si,[[0,'Open'],[1,'Minimized']])}</div><div class="foldopt"><span>&#128205; Location tags start</span>${foldSeg('tlocshow',foldAll(L,'locShow'),si,[[0,'Hidden'],[1,'Showing']])}</div><div class="foldopt"><span>Material types</span>${foldSeg('tmathide',si===undefined&&L.some(s=>s.items.some(i=>i.matHide!=null))?-1:L.every(s=>(s.matHide||0)===(L[0].matHide||0))?(L[0]||{}).matHide||0:-1,si,[[0,'Show'],[1,'Hide empty'],[2,'Hide all']])}</div>`;
-function vTplEditSync(){
+/* ---------- Edit template opens in two steps (Jacob 2026-12-26) ----------
+   The Master template has over 20,000 fields and buttons; drawing them all took 1.7 s on a phone. When a template is opened, the first sections are drawn
+   right away and the others get only their bar; TLITE fills them in a moment later, the ones on the screen first. Any tap besides the top bar
+   or a text box finishes them first, so everything else can count on the whole page. Every other redraw of the editor is complete at once. */
+function tplSecHTML(t,s,si,lite){const shut=edShut(t).has(s.id),nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);return `<div class="tplsec edsec${shut?' shut':''}${lite?' lite':''}" data-sid="${s.id}" style="--sc:${edCol(si)}"><button type="button" class="edsecno" data-a="edshut" data-sid="${s.id}" aria-expanded="${!shut}"><span class="grow">Section ${si+1} of ${t.sections.length}<span class="edsum"> &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}</span></span><span class="edcar">${shut?'&#9656; Open':'&#9662; Minimize'}</span></button>${lite?'<div class="edlite muted">Loading…</div>':tplSecBody(t,s,si)}</div>`}
+function tplSecBody(t,s,si){return `
+    <div class="tplitem edhead"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" data-x2="this section" title="Tap twice to remove" aria-label="Delete section">&times;</button></div>
+    <label class="muted" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;align-items:center;font-size:13px;margin:-2px 0 4px 4px"><input type="checkbox" data-ttable="${si}" ${s.table?'checked':''}> Print as a table (item on the left, answer on the right)</label>
+    <label class="f" style="font-size:13px;margin:0 0 4px 4px">&#128205; Location tags for this section (separate with commas, blank = ${LOC0.join(', ')})<input type="text" id="tsl_${s.id}" data-tsloc="${si}" value="${esc((s.locs||[]).join(', '))}" placeholder="${esc(LOC0.join(', '))}" style="font-size:14px"></label>
+    ${t.id===RE_TPL?'':`<div class="foldbox"><b>In the report editor</b>${foldOpts([s],si)}</div>`}
+    ${s.items.map((it,ii)=>tiHTML(s,si,it,ii)).join('')}
+    <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
+    ${s.items.some(it=>(it.comments||[]).length)?`<input type="search" id="tsq_${s.id}" data-tsearch="${si}" placeholder="Search comments in ${esc(s.name)}" style="font-size:14px;padding:8px;margin-top:4px" aria-label="Search comments in this section"><div id="tsr_${si}" style="display:flex;flex-direction:column;gap:4px"></div>`:''}
+    ${hpTplHTML(s,si)}
+    <div class="row" style="gap:6px;margin:2px 0 4px"><button class="stylebtn" data-a="shsedit" data-si="${si}" data-k="hs" style="${s.hs?hsCSS(s.hs,''):''}">Aa Section heading${s.hs?'':' (default)'}</button>${s.hs?`<button class="mini" data-a="shsreset" data-si="${si}" data-k="hs" data-x2="this heading style" title="Tap twice to remove" aria-label="Use template heading style">&times;</button>`:''}
+     <button class="stylebtn" data-a="shsedit" data-si="${si}" data-k="ihs" style="${s.ihs?hsCSS(s.ihs,''):''}">Aa Item headings${s.ihs?'':' (default)'}</button>${s.ihs?`<button class="mini" data-a="shsreset" data-si="${si}" data-k="ihs" data-x2="this heading style" title="Tap twice to remove" aria-label="Use template item heading style">&times;</button>`:''}</div>
+    <details class="cmts" data-det="tlk_${s.id}"${OPEN.has('tlk_'+s.id)?' open':''}><summary>Code links (${(s.links||[]).length})</summary>
+     <div class="muted" style="margin:4px 0">Links shown at the top of this section during an inspection. Tap one to open the code book page.</div>
+     ${(s.links||[]).map((l,li)=>`<div class="tplitem" style="flex-wrap:wrap"><input type="text" id="tlt_${s.id}_${li}" data-tlk="${si}:${li}:t" value="${esc(l.t)}" placeholder="Label, e.g. Ch. 6 Wall Construction" style="flex:1 1 60%"><a class="mini" href="${esc(l.u)}" target="_blank" rel="noopener" aria-label="Open link" style="display:grid;place-items:center;text-decoration:none">&#8599;</a><button class="mini" data-a="tlkdel" data-si="${si}" data-li="${li}" data-x2="this link" title="Tap twice to remove" aria-label="Remove link">&times;</button>
+       <input type="text" inputmode="url" autocapitalize="off" spellcheck="false" id="tlu_${s.id}_${li}" data-tlk="${si}:${li}:u" value="${esc(l.u)}" placeholder="https://…" style="flex:1 1 100%;font-size:13px"></div>`).join('')}
+     <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="tlkadd" data-si="${si}">+ Link</button><select class="grow" data-tlkch="${si}" aria-label="Add a code chapter"><option value="">+ Code chapter…</option>${Object.keys(CODE_CH).map(n=>`<option value="${n}">Ch. ${n} ${CODE_CH[n]}</option>`).join('')}</select></div></details>
+    <details class="cmts" data-det="tin_${s.id}"${OPEN.has('tin_'+s.id)?' open':''}><summary>&#128221; Inspector notes${(s.inote||'').trim()?' ✓':''}</summary>
+     <div class="muted" style="margin:4px 0">Only for you during the inspection. Never printed in the report. For example: which code year the GFCI rules changed.</div>
+     <textarea id="tin_${s.id}" data-tinote="${si}" rows="4" placeholder="Notes for ${esc(s.name)}">${esc(s.inote||'')}</textarea></details>
+    <details class="cmts" data-det="tref_${s.id}"${OPEN.has('tref_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${(s.refs||[]).length})</summary>
+     <div class="muted" style="margin:6px 0 2px">Print these</div><div class="seg">${[['','Template default'],['top','Above the comments'],['bottom','Below the comments']].map(([v,l])=>`<button type="button" class="${(s.refsPos||'')===v?'on':''}" data-a="trpos" data-si="${si}" data-v="${v}">${l}</button>`).join('')}</div>
+     <select data-trposi="${si}" style="margin-top:6px;font-size:14px" aria-label="Print next to an item"><option value="">Or print next to an item…</option>${s.items.filter(x=>x.name.trim()).map(x=>['before','after'].map(w=>`<option value="${w}:${esc(x.name)}"${s.refsPos===w+':'+x.name?' selected':''}>${w==='before'?'Above':'Below'} ${esc(x.name)}</option>`).join('')).join('')}</select>
+     <div class="muted" style="margin:4px 0">These print in this section of every report, whatever the condition. Use them for general advice, e.g. "Having exterior lights on at night helps prevent trip hazards…". Add a photo, a comment, or both.</div>
+     <div class="reftpl">${(s.refs||[]).map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="trefdel" data-si="${si}" data-ri="${ri}" data-x2="this" title="Tap twice to remove" aria-label="Remove">&times;</button>
+       <div class="seg" style="margin:4px 0;width:calc(100% - 44px)">${(r.pid?[['','Grid'],...ALIGNS]:ALIGNS).map(([v,l])=>`<button type="button" class="${(r.align||(r.pid?'':'left'))===v?'on':''}" data-a="trefal" data-si="${si}" data-ri="${ri}" data-v="${v}">${l}</button>`).join('')}</div>
+       <select data-trefpos="${si}:${ri}" style="font-size:13px;padding:4px 6px;margin:4px 0;width:calc(100% - 44px)" aria-label="Where this prints"><option value="">Where: section setting</option><option value="top"${r.pos==='top'?' selected':''}>Top of section</option><option value="bottom"${r.pos==='bottom'?' selected':''}>Bottom of section</option>${s.items.filter(x=>x.name.trim()).map(x=>['before','after'].map(w=>`<option value="${w}:${esc(x.name)}"${r.pos===w+':'+x.name?' selected':''}>${w==='before'?'Above':'Below'} ${esc(x.name)}</option>`).join('')).join('')}</select>
+       ${r.pid?`<textarea id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML(`sr:${si}:${ri}`,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
+     <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="trefaddtxt" data-si="${si}">+ Comment</button><label class="btn small grow" for="tref_${s.id}">+ Photos</label></div>
+     <input type="file" id="tref_${s.id}" data-tref="${si}" accept="image/*" multiple hidden></details>`}
+const TLITE={FIRST:3,want:false,tm:0,
+  left:()=>S.view==='tpl'?[...$app.querySelectorAll('.edsec.lite')]:[],
+  fill(el){const si=S.tpl.sections.findIndex(s=>s.id===el.dataset.sid),b=el.querySelector('.edlite');if(si<0||!b){el.classList.remove('lite');return}
+    const s=S.tpl.sections[si];for(const i of s.items)i.comments=(i.comments||[]).map(cm);const tp=document.createElement('template');tp.innerHTML=tplSecBody(S.tpl,s,si);b.replaceWith(tp.content);el.classList.remove('lite');addMoveBtns(el);roleHide(el)},
+  /* everything that is left, now */
+  /* which items repeat in several sections takes a while to work out (0.2 s on a phone), so that card comes last */
+  card(){const e=document.getElementById('shlite');if(e)e.outerHTML=shCard(S.tpl)},
+  all(){clearTimeout(this.tm);this.tm=0;for(const el of this.left())this.fill(el);if(S.view==='tpl')this.card()},
+  start(ms=60){clearTimeout(this.tm);this.tm=0;if(this.left().length||document.getElementById('shlite'))this.tm=setTimeout(()=>this.step(),ms)},
+  step(){this.tm=0;const t0=performance.now();let L=this.left();while(L.length&&performance.now()-t0<20){const on=L.find(e=>{const r=e.getBoundingClientRect();return r.bottom>-200&&r.top<innerHeight*1.5});this.fill(on||L[0]);L=this.left()}
+    /* the gaps, and the card in a turn of its own, let a tap in between */
+    if(L.length)this.tm=setTimeout(()=>this.step(),40);else if(S.view==='tpl')this.tm=setTimeout(()=>{this.tm=0;if(S.view==='tpl'){this.card();tplNavSync()}},120)}};
+/* a finger on the screen: wait with filling in, so the tap (Back, for example) is answered first */
+document.addEventListener('pointerdown',()=>{if(TLITE.tm&&S.view==='tpl'){clearTimeout(TLITE.tm);TLITE.start(700)}},{capture:true,passive:true});
+document.addEventListener('click',e=>{if(S.view!=='tpl'||!e.target.closest)return;if(e.target.closest('.top [data-a="back"]')){if(TLITE.tm){clearTimeout(TLITE.tm);TLITE.start(700)}return}if(e.target.closest('.top,.savebar,input[type="text"],textarea'))return;TLITE.all()},true);
+function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.want=false;
   const t=S.tpl;for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);shFlush();openFollow();
   return topbar('Edit template',t.name,'back',`<button class="iconbtn tplkeys" data-a="tplkeys" aria-label="Shortcuts" title="Shortcuts you can use in this editor"><b>?</b><span> Shortcuts</span></button><button class="iconbtn" data-a="tpljump" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Preview</button>`)+`<div class="wide2 tplw">${tplNavHTML(t)}<main id="tplmain">${byLine(t)}<div class="dzgrid tplgrid"><div class="dzctl" style="gap:12px">
   ${t.locked?`<div class="card"><div class="banner" style="margin:0"><b>&#128274; Locked master template.</b> It can't be changed, so it stays a clean master. Make a working copy to change and use, or unlock it to change the master.</div>
@@ -4261,48 +4342,20 @@ function vTplEditSync(){
      ${r.pid?`<textarea id="orc_${ri}" data-orc="${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML('or:'+ri,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="orefaddtxt">+ Comment</button><label class="btn small grow" for="oref_in">+ Photos</label></div>
    <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
-  ${shCard(t)}
+  ${lite?'<details class="card cmts" id="shlite"><summary>&#128279; Shared comments</summary></details>':shCard(t)}
   ${npTplCard(t)}
   ${edColCard()}
   ${npHasTags(t.sections)?`<details class="card" data-det="npsecs"${OPEN.has('npsecs')?' open':''}><summary>The sections behind the NPMA-33 form (advanced)</summary><div class="muted">The NPMA-33 screen reads these. Change the buttons above instead; you rarely need this.</div>`:''}
   ${t.id===RE_TPL||!t.sections.length?'':`<div class="card"><b>In the report editor, every section</b><div class="muted">Sets all sections at once. Each section and item below can have its own. During an inspection you can still open or minimize anything with a tap.<br><b>Material types:</b> Hide empty takes away the + on items that have no material types. Hide all takes away the material buttons too.</div>${foldOpts(t.sections)}</div>`}
   <div class="row edshutbar"><span class="muted grow">Tap a section's bar to minimize or open it.</span><button class="btn small" data-a="edshutall" data-v="1">&#9652; Minimize all</button><button class="btn small" data-a="edshutall" data-v="0">&#9662; Expand all</button></div>
-  ${t.sections.map((s,si)=>{const shut=edShut(t).has(s.id),nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);return `<div class="tplsec edsec${shut?' shut':''}" data-sid="${s.id}" style="--sc:${edCol(si)}"><button type="button" class="edsecno" data-a="edshut" data-sid="${s.id}" aria-expanded="${!shut}"><span class="grow">Section ${si+1} of ${t.sections.length}<span class="edsum"> &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}</span></span><span class="edcar">${shut?'&#9656; Open':'&#9662; Minimize'}</span></button>
-    <div class="tplitem edhead"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" data-x2="this section" title="Tap twice to remove" aria-label="Delete section">&times;</button></div>
-    <label class="muted" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;align-items:center;font-size:13px;margin:-2px 0 4px 4px"><input type="checkbox" data-ttable="${si}" ${s.table?'checked':''}> Print as a table (item on the left, answer on the right)</label>
-    <label class="f" style="font-size:13px;margin:0 0 4px 4px">&#128205; Location tags for this section (separate with commas, blank = ${LOC0.join(', ')})<input type="text" id="tsl_${s.id}" data-tsloc="${si}" value="${esc((s.locs||[]).join(', '))}" placeholder="${esc(LOC0.join(', '))}" style="font-size:14px"></label>
-    ${t.id===RE_TPL?'':`<div class="foldbox"><b>In the report editor</b>${foldOpts([s],si)}</div>`}
-    ${s.items.map((it,ii)=>tiHTML(s,si,it,ii)).join('')}
-    <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
-    ${s.items.some(it=>(it.comments||[]).length)?`<input type="search" id="tsq_${s.id}" data-tsearch="${si}" placeholder="Search comments in ${esc(s.name)}" style="font-size:14px;padding:8px;margin-top:4px" aria-label="Search comments in this section"><div id="tsr_${si}" style="display:flex;flex-direction:column;gap:4px"></div>`:''}
-    ${hpTplHTML(s,si)}
-    <div class="row" style="gap:6px;margin:2px 0 4px"><button class="stylebtn" data-a="shsedit" data-si="${si}" data-k="hs" style="${s.hs?hsCSS(s.hs,''):''}">Aa Section heading${s.hs?'':' (default)'}</button>${s.hs?`<button class="mini" data-a="shsreset" data-si="${si}" data-k="hs" data-x2="this heading style" title="Tap twice to remove" aria-label="Use template heading style">&times;</button>`:''}
-     <button class="stylebtn" data-a="shsedit" data-si="${si}" data-k="ihs" style="${s.ihs?hsCSS(s.ihs,''):''}">Aa Item headings${s.ihs?'':' (default)'}</button>${s.ihs?`<button class="mini" data-a="shsreset" data-si="${si}" data-k="ihs" data-x2="this heading style" title="Tap twice to remove" aria-label="Use template item heading style">&times;</button>`:''}</div>
-    <details class="cmts" data-det="tlk_${s.id}"${OPEN.has('tlk_'+s.id)?' open':''}><summary>Code links (${(s.links||[]).length})</summary>
-     <div class="muted" style="margin:4px 0">Links shown at the top of this section during an inspection. Tap one to open the code book page.</div>
-     ${(s.links||[]).map((l,li)=>`<div class="tplitem" style="flex-wrap:wrap"><input type="text" id="tlt_${s.id}_${li}" data-tlk="${si}:${li}:t" value="${esc(l.t)}" placeholder="Label, e.g. Ch. 6 Wall Construction" style="flex:1 1 60%"><a class="mini" href="${esc(l.u)}" target="_blank" rel="noopener" aria-label="Open link" style="display:grid;place-items:center;text-decoration:none">&#8599;</a><button class="mini" data-a="tlkdel" data-si="${si}" data-li="${li}" data-x2="this link" title="Tap twice to remove" aria-label="Remove link">&times;</button>
-       <input type="text" inputmode="url" autocapitalize="off" spellcheck="false" id="tlu_${s.id}_${li}" data-tlk="${si}:${li}:u" value="${esc(l.u)}" placeholder="https://…" style="flex:1 1 100%;font-size:13px"></div>`).join('')}
-     <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="tlkadd" data-si="${si}">+ Link</button><select class="grow" data-tlkch="${si}" aria-label="Add a code chapter"><option value="">+ Code chapter…</option>${Object.keys(CODE_CH).map(n=>`<option value="${n}">Ch. ${n} ${CODE_CH[n]}</option>`).join('')}</select></div></details>
-    <details class="cmts" data-det="tin_${s.id}"${OPEN.has('tin_'+s.id)?' open':''}><summary>&#128221; Inspector notes${(s.inote||'').trim()?' ✓':''}</summary>
-     <div class="muted" style="margin:4px 0">Only for you during the inspection. Never printed in the report. For example: which code year the GFCI rules changed.</div>
-     <textarea id="tin_${s.id}" data-tinote="${si}" rows="4" placeholder="Notes for ${esc(s.name)}">${esc(s.inote||'')}</textarea></details>
-    <details class="cmts" data-det="tref_${s.id}"${OPEN.has('tref_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${(s.refs||[]).length})</summary>
-     <div class="muted" style="margin:6px 0 2px">Print these</div><div class="seg">${[['','Template default'],['top','Above the comments'],['bottom','Below the comments']].map(([v,l])=>`<button type="button" class="${(s.refsPos||'')===v?'on':''}" data-a="trpos" data-si="${si}" data-v="${v}">${l}</button>`).join('')}</div>
-     <select data-trposi="${si}" style="margin-top:6px;font-size:14px" aria-label="Print next to an item"><option value="">Or print next to an item…</option>${s.items.filter(x=>x.name.trim()).map(x=>['before','after'].map(w=>`<option value="${w}:${esc(x.name)}"${s.refsPos===w+':'+x.name?' selected':''}>${w==='before'?'Above':'Below'} ${esc(x.name)}</option>`).join('')).join('')}</select>
-     <div class="muted" style="margin:4px 0">These print in this section of every report, whatever the condition. Use them for general advice, e.g. "Having exterior lights on at night helps prevent trip hazards…". Add a photo, a comment, or both.</div>
-     <div class="reftpl">${(s.refs||[]).map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="trefdel" data-si="${si}" data-ri="${ri}" data-x2="this" title="Tap twice to remove" aria-label="Remove">&times;</button>
-       <div class="seg" style="margin:4px 0;width:calc(100% - 44px)">${(r.pid?[['','Grid'],...ALIGNS]:ALIGNS).map(([v,l])=>`<button type="button" class="${(r.align||(r.pid?'':'left'))===v?'on':''}" data-a="trefal" data-si="${si}" data-ri="${ri}" data-v="${v}">${l}</button>`).join('')}</div>
-       <select data-trefpos="${si}:${ri}" style="font-size:13px;padding:4px 6px;margin:4px 0;width:calc(100% - 44px)" aria-label="Where this prints"><option value="">Where: section setting</option><option value="top"${r.pos==='top'?' selected':''}>Top of section</option><option value="bottom"${r.pos==='bottom'?' selected':''}>Bottom of section</option>${s.items.filter(x=>x.name.trim()).map(x=>['before','after'].map(w=>`<option value="${w}:${esc(x.name)}"${r.pos===w+':'+x.name?' selected':''}>${w==='before'?'Above':'Below'} ${esc(x.name)}</option>`).join('')).join('')}</select>
-       ${r.pid?`<textarea id="trc_${s.id}_${ri}" data-trc="${si}:${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML(`sr:${si}:${ri}`,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
-     <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="trefaddtxt" data-si="${si}">+ Comment</button><label class="btn small grow" for="tref_${s.id}">+ Photos</label></div>
-     <input type="file" id="tref_${s.id}" data-tref="${si}" accept="image/*" multiple hidden></details></div>`}).join('')}
+  ${t.sections.map((s,si)=>tplSecHTML(t,s,si,lite&&si>=TLITE.FIRST)).join('')}
   ${npHasTags(t.sections)?'</details>':''}
   <button class="btn block" data-a="tsadd">+ Add section</button>
   <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div>
   ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</div>
   <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100*var(--vh) - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main></div>`;
 }
-async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
+async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await DB.view('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
   const SL=REP.sumLbl||{},sumRow=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600;min-width:min-content;overflow-wrap:break-word">${esc(name).replace(/\//g,'/<wbr>')}</span><div class="seg" style="display:flex;flex-direction:row;min-width:220px"><button type="button" class="${SL[k]!==false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="1" style="flex:1">Checked</button><button type="button" class="${SL[k]===false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="0" style="flex:1">Unchecked</button></div></div>`;
   const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
   const H=`
@@ -4340,7 +4393,7 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
   if(raw)return H;
   return topbar('Report settings')+'<main><div class="muted">Comment labels, the summary and the overview page, for every report. Agreements have their own button under More &gt; Reports, Templates, &amp; Agreements. Company name, logo and the delete PIN are under More &gt; Company and people.</div>'+mgPick(H,['labels','summary','overview'])+'<button class="btn primary block" data-a="back">Done</button></main>'}
 /* More > Final reports in Google Drive (office-wide switch, off by default) */
-async function rptSetCard(){if(EMBEDDED)return '';let n=0;for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-'))n++;
+async function rptSetCard(){if(EMBEDDED)return '';const n=(await DB.pre('_rpq-')).length;
   return `<div class="card" id="st-pdf"><label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:flex-start"><input type="checkbox" data-rptdrive ${RPT.on()?'checked':''} style="margin-top:3px"><span><b>&#128196; Keep final report PDFs in Google Drive</b><span class="muted" style="display:block">Each inspection gets an <b>Add the final PDF</b> button, and can hold more PDFs (radon, sewer scope, re-inspection). PDFs go to the folder <b>${esc(RPT.ROOT)}</b>, one folder per year, in the connected Google account, and stays there for good. Removing an old inspection's photos from a phone never removes its report. Only the PDF is kept, not the Word file, since the app can make the Word file again from the inspection. Same setting on every device.</span></span></label>
    ${RPT.on()?`${RPT.ready()?'':'<div class="banner">Connect Google first (Office settings, Google), or the PDFs can\'t go to Drive.</div>'}${n?`<div class="muted">${n} report${n===1?'':'s'} waiting on this device to go to Drive.</div>`:''}<button class="btn" data-a="reports">Find a past report</button>`:''}</div>`}
 async function spaceCard(){let est='';try{const e=await navigator.storage.estimate();est=`This device is using about ${(e.usage/1048576).toFixed(0)} MB for the app. `}catch(e){}
@@ -4353,7 +4406,7 @@ async function spaceCard(){let est='';try{const e=await navigator.storage.estima
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">Who are you on this device? ${localGet('myinsp')&&typeof inspById==='function'&&inspById(localGet('myinsp'))?'<b>'+esc(inspById(localGet('myinsp')).name)+'</b>':'Pick "This is me" under Inspectors in Office settings, so your phone and PC both know which inspections are yours.'}</span></div></div>`}
 /* "How your data is kept" (Jacob 2026-12-18): says what THIS device really does right now, one line per kind of data */
 async function keptCard(){const ok='&#9989;',no='&#9898;',warn='&#9888;&#65039;',L=[];const row=(i,t,d)=>L.push(`<div class="kprow"><span aria-hidden="true">${i}</span><div><b>${t}</b><div class="muted">${d}</div></div></div>`);
-  let dir=null;try{dir=BK.can()?await BK.dir():null}catch(e){}const snaps=(await SNAP.list()).length,days=ARCH.days();
+  let dir=null;try{dir=BK.can()?await BK.dir():null}catch(e){}const snaps=(await SNAP.brief()).length,days=ARCH.days();
   row(PERSIST.state==='no'?warn:ok,'On this device',`Everything you work on is saved on this device first, so the app works with no signal.${PERSIST.state==='no'?' This browser may clear it if the device runs low on space; install the app to protect it.':PERSIST.state==='yes'?' Protected from being cleared by the browser.':''}`);
   row(OG.on()?ok:no,'Schedule, jobs, clients and settings',OG.on()?`Synced through the company Google account${OG.acct()?' ('+esc(OG.acct())+')':''}, the same on every device.`:'Only on this device. Connect the company Google account to share them with other devices.');
   row(Sync.on()?ok:no,'Inspections and photos',Sync.on()?`Synced to Google Drive, so your other devices get them.${OWN.all()?' Other inspectors\' inspections are downloaded to this device too.':' Other inspectors\' inspections stay in Google Drive until you open one.'}`:'Only on this device. Turn on inspection sync to keep a copy in Google Drive.');
@@ -4365,7 +4418,7 @@ async function keptCard(){const ok='&#9989;',no='&#9898;',warn='&#9888;&#65039;'
   row(snaps?ok:no,'Restore points',`${snaps} cop${snaps===1?'y':'ies'} kept inside the app to undo a bad edit, every ${BK.mins()} minutes while you work.`);
   return `<div class="card"><b>How your data is kept on this device</b>${L.join('')}<div class="muted">Settings for these are on this page under Backups, and under Google and automations.</div></div>`}
 async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}" aria-label="${label}" style="width:auto;padding:6px 8px">${opts.map(([v,l])=>`<option value="${v}" ${+cur===v?'selected':''}>${l}</option>`).join('')}</select>`;
-  const dir=BK.can()?await BK.dir():null,snaps=await SNAP.list();
+  const dir=BK.can()?await BK.dir():null,snaps=await SNAP.brief();
   const nt=await BKS.note(),bkWhen=`<div class="muted" data-bkwhen style="margin-top:6px">Last file saved: <b>${BKS.lastText()}</b>. ${nt}</div>`;
   return `<div class="card" data-bkcard><b>Backups</b>
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">Automatic backups every</span>${sel('bkint',BK.mins(),[[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour'],[240,'4 hours'],[1440,'1 day']],'Backup interval')}</div>
@@ -4392,7 +4445,7 @@ async function bkCard(){const sel=(k,cur,opts,label)=>`<select data-bkset="${k}"
      :`<div class="muted">Saves a backup of your data (no photos, so it stays small) to a “${DBK.FOLDER}” folder in your own Google Drive. ${Sync.on()?"Photos are kept in Google Drive by sync.":"Photos go to Google Drive only while photo sync is on."}</div><button class="btn block" data-a="gbconnect">Connect Google Drive</button>`}
    <details style="margin-top:8px"><summary style="font-weight:600;cursor:pointer">Restore points (${snaps.length})</summary>
     <div class="muted">Copies of your inspections and templates kept inside the app, so you can undo a bad edit or a lost inspection. Photos removed since then come back from Recently deleted for 30 days. To go back on one inspection only, open it and tap History. Clearing the browser's data removes these too.</div>
-    ${snaps.length?snaps.map(r=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow">${whenText(r.t)}<span class="muted" style="display:block">${(r.inspections||[]).length} inspections, ${(r.templates||[]).length} templates${r.why?' · '+esc(r.why):''}</span></span><button class="btn small" data-a="snaprestore" data-id="${r.id}">Restore</button></div>`).join(''):'<div class="muted">None yet. The first one is made after your next change.</div>'}
+    ${snaps.length?snaps.map(r=>`<div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span class="grow">${whenText(r.t)}<span class="muted" style="display:block">${r.ni} inspections, ${r.nt} templates${r.why?' · '+esc(r.why):''}</span></span><button class="btn small" data-a="snaprestore" data-id="${r.id}">Restore</button></div>`).join(''):'<div class="muted">None yet. The first one is made after your next change.</div>'}
    </details></div>`}
 /* Home screen warnings: data could be cleared, storage almost full, Drive items that could not be read */
 /* Tech fix 6: the app is made for Chrome and Edge (Android, Windows). Other browsers get a notice once per device. */
@@ -4406,7 +4459,7 @@ async function safeBanner(){if(EMBEDDED)return '';let h='';
   const nb=await BADF.n();if(nb)h+=`<div class="banner row" style="gap:8px"><span class="grow">${nb} item${nb===1?'':'s'} in Google Drive could not be read, so ${nb===1?'it was':'they were'} skipped. Everything else syncs.</span><button class="btn small" data-a="menu">Details</button></div>`;
   return h}
 /* More: storage bar, protection, Recently deleted, unreadable items */
-async function safeCard(){await SPACE.check();const p=SPACE.pct(),bin=await BIN.all(),bn=bin.filter(r=>r.s!=='photos').length,bad=await BADF.map(),bk=Object.entries(bad);
+async function safeCard(){/* can take a quarter second with a full archive: then the last reading is shown */await Promise.race([SPACE.check(),wait(SPACE.q?60:5000)]);const p=SPACE.pct(),bin=await BIN.all(),bn=bin.filter(r=>r.s!=='photos').length,bad=await BADF.map(),bk=Object.entries(bad);
   return `<div class="card"><b>Data safety on this device</b>
    <div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap"><span class="grow">Storage used by the app</span><b>${SPACE.q?p+'%':'?'}</b></div>
    <div class="prog spacebar${p>=80?' full':''}" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="Storage used"><i style="width:${Math.max(2,p)}%"></i></div>
@@ -4525,7 +4578,7 @@ const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq'
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
-  if(need.has('m'))src.m=await menuRaw();if(need.has('o'))src.o=await vOffSet(true);
+  if(need.has('m'))src.m=await menuRaw(new Set(g.x.map(x=>x.slice(2))));if(need.has('o'))src.o=await vOffSet(true);
   if(need.has('r')){if(REP.logo&&!S.logoURL)S.logoURL=await photoURL(REP.logo);src.r=await vRepSet(true)}
   const ch={};for(const k in src)ch[k]=mgChunks(src[k]);
   /* a group with tabs shows one card set at a time (S.eqTab) */
@@ -4558,7 +4611,8 @@ async function mgFilter(q){const res=document.getElementById('mgres'),list=docum
 $app.addEventListener('input',e=>{if(e.target.id==='mgq')mgFilter(e.target.value)});
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-a^="mg-"]');if(!b)return;
   if(b.dataset.a==='mg-tab'){S.eqTab=b.dataset.v;rerender()}else if(b.dataset.a==='mg-open')mgOpen(b.dataset.g);else if(b.dataset.a==='mg-find')mgOpen(b.dataset.g,b.dataset.k)});
-async function menuRaw(){return `
+/* want = the cards asked for: the ones that read the device are left out otherwise. A new card that awaits something needs W('key')? too. */
+async function menuRaw(want){const W=k=>!want||want.has(k);return `
   <!--§setup-->${setupCard()}
   <!--§tsize-->
   <!--§devices--><button class="btn block" data-a="devices">&#128241; Devices and sync check</button>
@@ -4614,13 +4668,13 @@ async function menuRaw(){return `
    <label style="display:flex;gap:10px;align-items:flex-start;margin-top:4px"><input type="checkbox" data-pinch ${PINCH.on()?'checked':''} style="margin-top:3px"><span><b>Pinch to change the size</b><span class="muted" style="display:block">On any screen, spread two fingers apart for bigger or pinch them together for smaller. On photos and report pages a pinch still zooms in. Turn this off to have a pinch zoom the screen everywhere.</span></span></label></div>
   <!--§photo--><div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
-  <!--§rptpdf-->${await rptSetCard()}
-  <!--§safe-->${await safeCard()}
-  <!--§space-->${Sync.on()?await spaceCard():''}
-  <!--§bk-->${await bkCard()}
+  <!--§rptpdf-->${W('rptpdf')?await rptSetCard():''}
+  <!--§safe-->${W('safe')?await safeCard():''}
+  <!--§space-->${Sync.on()&&W('space')?await spaceCard():''}
+  <!--§bk-->${W('bk')?await bkCard():''}
   <!--§openfile--><label class="btn block" for="importFile">Open an inspection or backup file</label>
   <!--§fresh--><div class="card" id="st-fresh"><b>&#129529; Start fresh</b><div class="muted">For going live: clears every job, inspection, photo, invoice, payment, expense, mileage entry and quote on every device and in Google Drive, and starts invoice numbers over. Templates, labels, report design, settings, staff and prices stay. Asks for the delete PIN and saves a backup file first.${+localGet('freshdone')?` Last started fresh ${esc(new Date(+localGet('freshdone')).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}.`:''}</div><button class="btn danger" data-a="freshstart">Start fresh&hellip;</button></div><input type="file" id="importFile" accept=".json,application/json" hidden>
-  <!--§howkept-->${await keptCard()}
+  <!--§howkept-->${W('howkept')?await keptCard():''}
   `}
 function vSync(){const on=Sync.on(),fixed=!!GCID_DEFAULT;
   return topbar('Sync phone and PC')+`<main>
@@ -4784,12 +4838,12 @@ const jobDisc=j=>r2(dscAmts(j).reduce((t,a)=>t+a,0));
 const dscOnLbl=on=>on==='job'||!on?'whole job':on==='termite'?'termite inspection':((OFF.services.find(x=>x.id===on)||{}).name||'a removed service');
 const dscVal=d=>d.kind==='pct'?(+d.value||0)+'%':money(d.value);
 const dscName=d=>(d.name||'Discount');
-const isReturnClient=async j=>!!j.clientId&&(await DB.all('jobs')).some(x=>x.id!==j.id&&x.clientId===j.clientId&&!isOff(x)&&x.status!=='cancelled');
+const isReturnClient=async j=>!!j.clientId&&(await DB.view('jobs')).some(x=>x.id!==j.id&&x.clientId===j.clientId&&!isOff(x)&&x.status!=='cancelled');
 const jobCalc=j=>jobGross(j)-jobDisc(j);
 const jobTotal=j=>has(j.priceManual)?+j.priceManual:jobCalc(j);
 /* Paid so far: the client's invoice plus any separate invoices (a termite inspection billed to the seller) */
 const jobPaid=j=>['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billPaid(j,id),0);
-const jobDue=j=>r2(['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billDue(j,id),0));
+const jobDue=j=>BILLM.get(j,'owed',()=>r2(['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billDue(j,id),0)));
 /* Paid more than an invoice's total (Jacob 2026-12-20): shown as overpaid so it can be refunded or moved */
 const billOver=(j,bid)=>Math.max(0,r2(billPaid(j,bid)-billRefund(j,bid)-billTotal(j,bid)));
 const jobOver=j=>r2(['main',...billsOf(j).map(b=>b.id)].reduce((s,id)=>s+billOver(j,id),0));
@@ -4995,7 +5049,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   return c}
 function jLog(o,n,by){const w=jDiff(o,n);if(!w.length)return;const L=Array.isArray(n.log)?n.log:(n.log=[]);L.push({t:Date.now(),by,w});if(L.length>100)L.splice(0,L.length-100)}
 const logLi=(e,title,id)=>`<div class="lgi">${title?`<div>${id?`<button class="linkbtn" data-a="o-job" data-id="${esc(id)}" style="font-weight:600;text-align:left">${esc(title)}</button>`:`<b>${esc(title)}</b>`}</div>`:''}<div class="muted"><b style="color:var(--ink)">${esc(e.by||'?')}</b> · ${esc(new Date(e.t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</div><ul>${(e.w||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
-async function vChLog(){const L=S.chlog||(S.chlog={who:'',q:''}),all=await DB.all('jobs');let rows=[];
+async function vChLog(){const L=S.chlog||(S.chlog={who:'',q:''}),all=await DB.view('jobs');let rows=[];
   for(const j of all)for(const e of j.log||[])rows.push({e,title:jTitle(j),id:j.id});
   for(const d of OFF.dellog||[])rows.push({e:{t:d.t,by:d.by,w:['Deleted']},title:d.title,id:''});
   const people=[...new Set(rows.map(r=>r.e.by).filter(Boolean))].sort();
@@ -5485,7 +5539,7 @@ function jobLi(j,showDate){if(isOff(j)){const col=offColor(j);
 const navURL=a=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(a);
 const radonCount=j=>(j.services||[]).reduce((n,x)=>n+(/radon/i.test(x.name||'')?Math.max(1,+x.qty||1):0),0);
 async function vRoute(){const R=S.route||(S.route={day:today(),who:localGet('myinsp')||''});
-  const all=await DB.all('jobs'),list=all.filter(j=>!isOff(j)&&j.status!=='cancelled'&&j.date===R.day&&(!R.who||jIns(j).includes(R.who))).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  const all=await DB.view('jobs'),list=all.filter(j=>!isOff(j)&&j.status!=='cancelled'&&j.date===R.day&&(!R.who||jIns(j).includes(R.who))).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
   const offs=all.filter(j=>isOff(j)&&offDays(j).includes(R.day)&&(!R.who||j.insp===R.who));
   const insp=list.filter(isJob),picks=list.filter(isPick),rad=insp.reduce((n,j)=>n+radonCount(j),0);
   const stops=[OFF.address||'',...list.map(addrOf)];let need=false;
@@ -5505,7 +5559,7 @@ async function vRoute(){const R=S.route||(S.route={day:today(),who:localGet('myi
    ${list.length?`${OFF.address?`<div class="muted">Start: office, ${esc(OFF.address)}</div>`:''}${list.map((j,k)=>`${leg(k?addrOf(list[k-1]):OFF.address,addrOf(j))}<div class="rtstop"><div class="rtn">${k+1}</div><div class="grow" style="min-width:0">${jobLi(j)}${radonCount(j)&&!isPick(j)?`<div class="muted" style="margin:2px 0 0 4px">&#9762; ${radonCount(j)} radon monitor${radonCount(j)===1?'':'s'}</div>`:''}${isPick(j)?'<div class="muted" style="margin:2px 0 0 4px">Pick up the radon monitor</div>':''}</div>${addrOf(j)?`<a class="btn small" href="${navURL(addrOf(j))}" target="_blank" rel="noopener" style="text-decoration:none;align-self:center">Go</a>`:''}</div>`).join('')}`
      :'<div class="empty">Nothing booked this day.</div>'}
   </main>`}
-async function todayCard(){const t=today(),all=await DB.all('jobs'),list=all.filter(j=>!isOff(j)&&j.date===t&&j.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+async function todayCard(){const t=today(),all=await DB.view('jobs'),list=all.filter(j=>!isOff(j)&&j.date===t&&j.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
   const offs=all.filter(j=>isOff(j)&&offDays(j).includes(t));
   return `<div class="row"><button class="btn grow primary" data-a="o-sched">&#128197; Schedule</button><button class="btn grow" data-a="o-crm">&#128101; Clients &amp; agents</button></div>
    ${await quoteHome()}
@@ -5592,7 +5646,7 @@ function calGrid(by,days,sdays,{wk,one,P}){const t=today();
   return `<div class="tg tgs${wk?' w7':''}"><div class="tghr" style="width:${wk?32:38}px"><div class="tgh0"></div><div>${hrs}</div></div><div class="tgvp"><div class="tgstrip" style="grid-template-columns:repeat(${sdays.length},minmax(0,1fr))">${sdays.map(k=>{const x=parseYmd(k);return `<button class="tgh${k===t?' today':''}" data-a="o-day" data-d="${k}" aria-label="${esc(longDay(k))}"${days.includes(k)?'':' tabindex="-1"'}>${wk?x.toLocaleDateString([],{weekday:'narrow'}):x.toLocaleDateString([],{weekday:'short'})}<b>${x.getDate()}</b></button>`}).join('')}${cols}</div></div></div>`}
 async function vSched(){const P=calPickOn(),C=calInit();
   /* While picking, the job being moved shows as the outlined block, not at its old saved time */
-  const all=(await DB.all('jobs')).filter(j=>!P||j.id!==P.id),noIns=all.some(j=>!isOff(j)&&!jIns(j).some(inspById));
+  const all=(await DB.view('jobs')).filter(j=>!P||j.id!==P.id),noIns=all.some(j=>!isOff(j)&&!jIns(j).some(inspById));
   /* One tap on a name shows only that inspector (green ring, the others fade); tapping it again shows everyone (Jacob 2026-12-22) */
   if(C.who&&(C.who==='none'?!noIns:!inspById(C.who)))C.who='';
   const shown=id=>!C.who||C.who===(inspById(id)?id:'none'),vis=j=>(isOff(j)?(offStaff(j)?!C.who:shown(j.insp||'none')):(jIns(j).length?jIns(j).some(shown):shown('none')))&&(C.cx||j.status!=='cancelled');
@@ -5884,7 +5938,7 @@ function accCard(j){return `<div class="card" id="jaccess" data-ck="access"><div
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
      <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}
    ${utilsHTML(j)}</div>`}
-async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.all('jobs');if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
+async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.view('jobs');if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
@@ -5978,7 +6032,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   </main></div><nav class="stickybar"><button class="btn" data-a="back">Close</button>${slotOn(j)&&j.hold?'<button class="btn primary" data-a="o-jhold">Hold this time</button></nav>':`${(S.jobNew||j.hold)&&j.status!=='cancelled'?`<button class="btn" data-a="o-jhold">${j.hold?'Save hold':'Save as hold'}</button>`:''}<button class="btn primary" data-a="o-jsave">${S.jobNew||j.hold?(j.hold?'Confirm booking':'Book it'):'Save'}</button></nav>`}`}
 /* Booking warnings: the inspector is busy or off at that time (clash), or there is not enough time to drive between visits (tight) */
 /* Radon pickup, re-inspections, and the first inspection (for a re-inspection) */
-async function visitsCard(j,all){all=all||await DB.all('jobs');const h=pkHours(j),pk=all.find(x=>isPick(x)&&x.parentId===j.id),re=all.filter(x=>isJob(x)&&x.reOf===j.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),orig=j.reOf&&all.find(x=>x.id===j.reOf);
+async function visitsCard(j,all){all=all||await DB.view('jobs');const h=pkHours(j),pk=all.find(x=>isPick(x)&&x.parentId===j.id),re=all.filter(x=>isJob(x)&&x.reOf===j.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),orig=j.reOf&&all.find(x=>x.id===j.reOf);
   const parts=[];
   if(j.reOf)parts.push(`<div class="muted">This is a re-inspection${orig?' of':'. The first inspection was deleted.'}</div>${orig?`<div class="list">${jobLi(orig,true)}</div>`:''}`);
   if(h||pk)parts.push(`<div class="row" style="gap:8px"><b class="grow">Radon pickup</b>${pk&&pk.status!=='cancelled'?(accOK(pk)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'):''}</div>`+
@@ -6006,7 +6060,7 @@ async function vPick(all){const j=S.job,par=j.parentId&&await DB.get('jobs',j.pa
   ${(j.log||[]).length?`<details class="card"><summary style="font-weight:600;cursor:pointer">Change history (${j.log.length})</summary><div class="lglist">${j.log.slice().reverse().map(e=>logLi(e)).join('')}</div></details>`:''}
   ${j.ev?`<div class="muted">On Google Calendar.${j.calDirty?' Changes are waiting to sync.':''}</div>`:''}
   </main></div><nav class="stickybar"><button class="btn" data-a="back">Close</button><button class="btn primary" data-a="o-jsave">Save</button></nav>`}
-async function clashHTML(j,all){all=all||await DB.all('jobs');const c=clashes(j,all),t=tightGaps(j,all);
+async function clashHTML(j,all){all=all||await DB.view('jobs');const c=clashes(j,all),t=tightGaps(j,all);
   if(!EMBEDDED&&(OFF.mapsKey||'').trim()&&navigator.onLine){const miss=nearVisits(j,all).filter(v=>addrOf(v.from)&&addrOf(v.to)&&dtGet(addrOf(v.from),addrOf(v.to))==null);
     if(miss.length)Promise.all(miss.map(v=>dtFetch(addrOf(v.from),addrOf(v.to)))).then(r=>{if(r.some(Boolean)&&S.job&&S.job.id===j.id)clashHTML(S.job).then(h=>{const el=document.getElementById('jclash');if(el)el.innerHTML=h})})}
   return slotWhy(j)+(c.length?`<div class="banner">${c.map(esc).join('<br>')}</div>`:'')+(t.length?`<div class="banner tight">${t.map(g=>'&#9201; '+esc(gapText(g))).join('<br>')}</div>`:'')}
@@ -6054,13 +6108,20 @@ const agCopyOn=(j,ag)=>j.agentCopy!==undefined?!!j.agentCopy:!(ag&&ag.noCopy);
 /* Referral numbers for one agent's jobs (cancelled jobs already left out) */
 function agStats(js,yr=today().slice(0,4)){const t=today(),done=js.filter(j=>(j.date||'')<=t),y=js.filter(j=>(j.date||'').startsWith(yr));
   return {n:js.length,yr:y.length,tot:js.reduce((s,j)=>s+jobTotal(j),0),yrTot:y.reduce((s,j)=>s+jobTotal(j),0),last:done.map(j=>j.date).sort().pop()||'',up:js.filter(j=>(j.date||'')>t).length,sent:js.filter(j=>j.repSent&&j.repSent.cc).length,done:done.length}}
-async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.all('jobs');
-  const list=(await DB.all(tab)).filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+/* Clients & agents opens with the last 30 days (Jacob 2026-12-26): added, or with a job or quote dated or made since then (coming up counts too).
+   Search always looks at everyone. Long lists show CRMAX names until "Show all". */
+const CRMAX=200;
+async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.view('jobs');
+  const every=await DB.view(tab),list=every.filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   const key=tab==='clients'?'clientId':'realtorId';
   const byC=new Map(),xk=tab==='clients'?'clients2':'realtors2';for(const j of jobs)if(j.status!=='cancelled')for(const id of new Set([j[key],...(j[xk]||[]).map(x=>x.id)].filter(Boolean))){if(!byC.has(id))byC.set(id,[]);byC.get(id).push(j)}
-  const AG=tab==='realtors',yr=today().slice(0,4),st=x=>agStats(byC.get(x.id)||[],yr),srt=S.agSort||'jobs';
+  const AG=tab==='realtors',yr=today().slice(0,4),stM=new Map(),st=x=>{let g=stM.get(x.id);if(!g)stM.set(x.id,g=agStats(byC.get(x.id)||[],yr));return g},srt=S.agSort||'jobs';
   if(AG&&srt!=='name')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
-  const rows=list.map(x=>{const js=byC.get(x.id)||[],g=st(x);return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
+  const t30=Date.now()-30*864e5,d30=ymd(new Date(t30)),qd=new Set((await DB.view('quotes')).filter(x=>x[key]&&Math.max(x.createdAt||0,x.sentAt||0)>=t30).map(x=>x[key]));
+  const isNew=x=>(x.createdAt||0)>=t30||qd.has(x.id)||(byC.get(x.id)||[]).some(j=>(j.date||'')>=d30||(j.createdAt||0)>=t30);
+  const part=S.crmAll?list:q?list:list.filter(isNew),shown=S.crmAll?part:part.slice(0,CRMAX),w=tab==='clients'?'clients':'agents',N=n=>n.toLocaleString();
+  const note=!every.length||(q&&shown.length===part.length)?'':S.crmAll?`All ${N(list.length)} ${w}.`:q?`Showing ${N(shown.length)} of ${N(part.length)} matches. Keep typing to narrow it down.`:`Last 30 days: ${N(part.length)} of ${N(every.length)} ${w}${shown.length<part.length?`, first ${CRMAX} shown`:''}. Search finds everyone.`;
+  const rows=shown.map(x=>{const js=byC.get(x.id)||[],g=st(x);return `<button class="li" data-a="o-copen" data-k="${tab}" data-id="${x.id}"><div class="grow"><div class="t">${esc(x.name||'(no name)')}</div>
     <div class="muted">${[x.company,x.phone,x.email].filter(Boolean).map(esc).join(' · ')}</div>${AG&&g.n?`<div class="muted" style="font-size:13px">${g.yr} this year · last job ${esc(shortDay(g.last))}${g.up?` · ${g.up} coming up`:''}</div>`:''}</div><div style="text-align:right"><span class="count">${js.length} job${js.length===1?'':'s'}</span>${AG&&js.length?`<div class="count">${money(g.tot)}</div>`:''}</div></button>`}).join('');
   const agAll=AG?agStats([...byC.values()].flat(),yr):null,agN=AG?list.filter(x=>st(x).yr).length:0;
   return oTop('Clients & agents')+`<main>
@@ -6071,10 +6132,10 @@ async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase()
    <div class="row"><button class="btn grow" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button><label class="btn grow" for="ciFile">Import from a file</label></div>
    <input type="file" id="ciFile" accept=".csv,.vcf,.txt,text/csv,text/vcard,text/x-vcard,text/comma-separated-values" hidden>
    ${list.length?'':`<div class="muted">Have a contact list already? Export it as a CSV file (Google Contacts: Export, Google CSV; Outlook: Export contacts) or a .vcf file from your phone's Contacts app, then tap <b>Import from a file</b>.</div>`}
-   <div id="crmres"><div class="list">${rows||`<div class="empty">${q?'No match.':tab==='clients'?'No clients yet. They are added when you book an inspection.':'No agents yet. They are added when you book an inspection.'}</div>`}</div>
+   <div id="crmres">${note?`<div class="row crmnote"><span class="muted grow">${note}</span>${S.crmAll?`<button class="btn small" data-a="o-crmall" data-v="">Last 30 days</button>`:shown.length<list.length?`<button class="btn small" data-a="o-crmall" data-v="1">Show all</button>`:''}</div>`:''}<div class="list">${rows||`<div class="empty">${q?'No match.':every.length?`No ${w} in the last 30 days.`:tab==='clients'?'No clients yet. They are added when you book an inspection.':'No agents yet. They are added when you book an inspection.'}</div>`}</div>
    ${tab==='realtors'&&list.length?`<div class="muted">The number on the right is how many jobs each agent has sent you, and their total. Cancelled jobs don't count.</div>`:''}</div></main>`}
 async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='text')=>`<label class="f">${l}<input type="${t}" data-ct="${key}" value="${esc(r[key]||'')}"></label>`;
-  const js=S.contactNew?[]:(await DB.all('jobs')).filter(j=>j[isC?'clientId':'realtorId']===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const js=S.contactNew?[]:(await DB.view('jobs')).filter(j=>j[isC?'clientId':'realtorId']===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const tel=(r.phone||'').replace(/[^\d+]/g,'');
   return topbar(isC?'Client':'Real estate agent',r.name||'')+`<main>${byLine(r)}<div class="card">${f('name','Name')}<div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${isC?'':f('company','Brokerage')}
    <label class="f">Notes<textarea data-ct="notes" rows="3">${esc(r.notes||'')}</textarea></label>
@@ -6101,7 +6162,7 @@ function stayCard(o){const lk=STAY.ready();
    ${o('stay.url','Web app URL','url','https://script.google.com/macros/s/…/exec','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <div class="row"><button class="btn" data-a="o-sttest">Test</button>${lk?'<button class="btn grow" data-a="o-stdevs">Linked devices</button><button class="btn" data-a="o-stunlink">Unlink this device</button>':`<button class="btn grow primary" data-a="o-stlink" ${STAY.url()?'':'disabled'}>Link this device</button>`}</div>
    <div id="stdevs"></div></div>`}
-async function vOffSet(raw){const TPLS=(await DB.all('templates')).sort((a,b)=>a.name.localeCompare(b.name));const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
+async function vOffSet(raw){const TPLS=(await DB.view('templates')).sort((a,b)=>a.name.localeCompare(b.name));const o=(k,l,t='text',ph='',extra='')=>`<label class="f">${l}<input type="${t}" data-off="${k}" ${t==='number'?'data-num inputmode="decimal" step="any"':''} value="${esc(k.split('.').reduce((a,x)=>a&&a[x],OFF)??'')}" placeholder="${esc(ph)}" ${extra}></label>`;
   const ex=[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');
   const P=S.view==='pricing';
   const PR=`
@@ -6230,7 +6291,11 @@ const billFor=(j,k)=>billsOf(j).find(b=>(b.items||[]).includes(k));
 const billLines0=(j,bid)=>jobLines(j).filter(l=>{const b=billFor(j,l.of||l.k);return bid==='main'?!b:!!b&&b.id===bid});
 /* Sales tax (Bookkeeping): a tax line on each invoice's own items when the job carries a rate */
 const billLines=(j,bid)=>{const L=billLines0(j,bid),t=taxRateOf(j);if(!t)return L;const a=r2(L.reduce((s,l)=>s+l.v,0)*t/100);return a>0?[...L,{k:'tax',n:`${bkOf().tax.name||'Sales tax'} (${t}%)`,v:a,tax:true}]:L};
-const billTotal=(j,bid)=>Math.round(billLines(j,bid).reduce((s,l)=>s+l.v,0)*100)/100;
+/* Bookkeeping asks for the same bill many times: BILLM remembers the answers while one screen is drawn, only for the shared records of
+   DB.view (those never change; an open booking does). */
+const BILLM={m:null,n:0,get(j,k,f){if(!this.m||!DB.shared.has(j))return f();let o=this.m.get(j);if(!o)this.m.set(j,o={});return k in o?o[k]:o[k]=f()},
+  async during(f){if(!this.n++)this.m=new WeakMap();try{return await f()}finally{if(!--this.n)this.m=null}}};
+const billTotal=(j,bid)=>BILLM.get(j,'t:'+bid,()=>Math.round(billLines(j,bid).reduce((s,l)=>s+l.v,0)*100)/100);
 const billPay=(j,bid)=>bid==='main'?(j.pay||{}):((billsOf(j).find(b=>b.id===bid)||{}).pay||{});
 function billPaid0(j,bid){const p=billPay(j,bid);return p.status==='paid'?(has(p.amount)?+p.amount:billTotal(j,bid)):p.status==='partial'?(+p.amount||0):0}
 /* Paid = the first payment plus any more payments (refunds are kept apart: they lower income, not what was paid toward the bill) */
@@ -6566,7 +6631,7 @@ function daySide(j,all){const D=daySideOf(j),day=D.day,list=all.filter(x=>x.id!=
 function daySideScroll(){const el=document.querySelector('.dayside .daybody'),D=S.daySide;if(!el||!D)return;
   if(D.y===null){const g=el.querySelector('.tghost');D.y=g?Math.max(0,g.offsetTop-70):0}el.scrollTop=D.y}
 $app.addEventListener('scroll',e=>{if(S.daySide&&e.target.classList&&e.target.classList.contains('daybody'))S.daySide.y=e.target.scrollTop},true);
-async function daySideDraw(){const j=S.job,was=document.querySelector('.dayside');if(!j||!was)return;const all=await DB.all('jobs'),el=document.querySelector('.dayside');
+async function daySideDraw(){const j=S.job,was=document.querySelector('.dayside');if(!j||!was)return;const all=await DB.view('jobs'),el=document.querySelector('.dayside');
   if(!el||S.job!==j||S.view!=='job')return;el.outerHTML=daySide(j,all);daySideScroll()}
 function daySideName(){const n=document.querySelector('.dayside .tghost [data-gn]');if(n)n.textContent=(S.job.address||'This job')}
 function daySideTap(a,b,e){const j=S.job;if(!j||j.status==='cancelled'&&a!=='o-dsnav')return;
@@ -6705,7 +6770,7 @@ const SREM={AHEAD:3,OLD:45*864e5,busy:false,sig:null,show:false,
   text({x,L,day},now=Date.now()){const n=L.length,t=ymd(new Date(now)),wd=day===t?'today':day===SREM.plus(t,1)?'tomorrow':'on '+shortDay(day),nm=SREM.name(x),s=SREM.at(x),nw=L.filter(j=>SREM.chgT(j)+60e3>s).length,Nm=nm[0].toUpperCase()+nm.slice(1);
     return {h:`Sync ${nm} ${day===t?'before you leave':'tonight'}`,
       b:`You have ${n} inspection${n===1?'':'s'} ${wd}, ${n===1?'at':'the first at'} ${t12(L[0].start)}. ${Nm} last synced ${s?whenText(s).replace(/^(Today|Yesterday)/,w=>w.toLowerCase()):'never'}${s&&nw?`, and ${nw===1?'1 booking was':nw+' bookings were'} added or changed since`:''}.`}},
-  async banner(all){all=all||await DB.all('jobs');const D=SREM.due(all);SREM.sig=SREM.key(D);let L=D,pv=false;
+  async banner(all){all=all||await DB.view('jobs');const D=SREM.due(all);SREM.sig=SREM.key(D);let L=D,pv=false;
     if(SREM.show){SREM.show=false;if(!L.length){L=SREM.due(all,Date.now(),true).slice(0,1);pv=true}}
     const ck=+localGet('devcacheT')||0;
     return L.map(d=>{const t=SREM.text(d);return `<div class="banner srem"><b>&#128242; ${esc(t.h)}</b>${pv?' <span class="pill na">Example</span>':''}<div>${esc(t.b)}</div><div>Turn it on where there is Wi-Fi, open the app and wait for the green light.</div>
@@ -6713,7 +6778,7 @@ const SREM={AHEAD:3,OLD:45*864e5,busy:false,sig:null,show:false,
       <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn small primary" data-srem="chk">Check again</button><button type="button" class="btn small" data-srem="${pv?'hide':'no'}" data-id="${esc(d.x.id)}" data-d="${esc(d.day)}">Not taking it</button></div></div>`}).join('')},
   key:D=>D.map(d=>[d.x.id,d.day,SREM.at(d.x),d.L.map(j=>j.id+j.start).join()].join('|')).join(';'),
   /* redraw Schedule or Home only when what the banner says has changed */
-  async look(){if(SREM.sig===null||!['sched','home'].includes(S.view)||calPickOn())return;if(SREM.key(SREM.due(await DB.all('jobs')))!==SREM.sig)OS.redraw()},
+  async look(){if(SREM.sig===null||!['sched','home'].includes(S.view)||calPickOn())return;if(SREM.key(SREM.due(await DB.view('jobs')))!==SREM.sig)OS.redraw()},
   /* after an office sync: read the other devices' markers (at most every 5 minutes), keep the calendar alerts right */
   async tick(force){if(SREM.busy||!OG.on()||!DEV.ok()||(!force&&SREM.cfg().off&&!localGet('sremcal')))return;SREM.busy=true;
     try{if(force||Date.now()-(+localGet('devcacheT')||0)>5*60e3)await DEV.list();await SREM.cal();await SREM.look()}catch(e){console.warn('sync reminder',e)}finally{SREM.busy=false}},
@@ -6727,7 +6792,7 @@ const SREM={AHEAD:3,OLD:45*864e5,busy:false,sig:null,show:false,
     /* a booking made that evening, after the alert: 15 minutes later, but not after 10 PM */
     let at=SREM.hourOn(eve,c.hour);const ch=SREM.chg(L);if(ch>at)at=Math.ceil((ch+15*60e3)/3e5)*3e5;if(at>SREM.hourOn(eve,22))return null;
     return {at,n:L.length,x:X.map(SREM.name).join(' and '),s:eve===t?Math.max(...X.map(SREM.at)):0}},
-  async cal(){let K={};try{K=JSON.parse(localGet('sremcal')||'{}')||{}}catch(e){}const now=Date.now(),t=ymd(new Date(now)),all=await DB.all('jobs'),keep={};
+  async cal(){let K={};try{K=JSON.parse(localGet('sremcal')||'{}')||{}}catch(e){}const now=Date.now(),t=ymd(new Date(now)),all=await DB.view('jobs'),keep={};
     try{for(const i of OFF.inspectors){if(!i.calId)continue;
       for(let d=-1;d<=SREM.AHEAD;d++){const day=SREM.plus(t,d),id=SREM.evId(i,day),p=SREM.plan(i,day,all,now),sig=p?JSON.stringify(p):'-';
         /* the evening is over: the entry goes away the day after. Nothing was ever there for a day without inspections */
@@ -6811,7 +6876,7 @@ const jobText=j=>{return [isWork(j)&&'work appointment '+workName(j),...jClients
 const jPayState=j=>jobDue(j)<=0?'paid':jobPaid(j)>0?'partial':'unpaid';
 /* The jobs the Analytics filters pick (no time off, no radon pickups). pool = the same filters without the dates, for cash-basis income. */
 async function anList(){const A=S.an||(S.an={range:'year',q:'',insp:''});const [from,to]=anRange(A),q=(A.q||'').trim().toLowerCase();
-  const all=await DB.all('jobs');
+  const all=await DB.view('jobs');
   const pool=all.filter(j=>isJob(j)&&j.date&&(!A.insp||jIns(j).includes(A.insp))&&(!A.svc||(j.services||[]).some(x=>(x.name||'').trim().toLowerCase()===A.svc))
     &&(!A.pay||(j.status!=='cancelled'&&jPayState(j)===A.pay))&&(!q||q.split(/\s+/).every(w=>jobText(j).includes(w))));
   const list=pool.filter(j=>j.date>=from&&j.date<=to).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
@@ -6850,14 +6915,14 @@ const expAmt=e=>e.cat==='mile'?r2((+e.miles||0)*(has(e.rate)?+e.rate:mileRate(e.
 const expDed=e=>!expLn(e.cat)?0:e.cat==='meals'?r2(expAmt(e)/2):expAmt(e);
 /* Every expense row in the dates: the ones typed in, plus driving to jobs (one row per job, not saved) */
 async function expRows(A,from,to,all){const rows=[];
-  for(const e of await DB.all('expenses'))if(e.date&&!isInc(e)&&(!A.insp||e.insp===A.insp))for(const d of expOcc(e,from,to))rows.push({...e,id:e.rep?e.id+'@'+d:e.id,sid:e.id,date:d,rcpt:e.rep?((e.rcptBy||{})[d]||[]):(e.rcpt||[]),reimb:e.oopBy?(e.rep?(e.reimbBy||{})[d]:e.reimb)||null:null,amount:expAmt(e),ded:expDed(e)});
+  for(const e of await DB.view('expenses'))if(e.date&&!isInc(e)&&(!A.insp||e.insp===A.insp))for(const d of expOcc(e,from,to))rows.push({...e,id:e.rep?e.id+'@'+d:e.id,sid:e.id,date:d,rcpt:e.rep?((e.rcptBy||{})[d]||[]):(e.rcpt||[]),reimb:e.oopBy?(e.rep?(e.reimbBy||{})[d]:e.reimb)||null:null,amount:expAmt(e),ded:expDed(e)});
     for(const r of rows)if(r.oopBy&&!r.reimb&&isSCorp()&&!r.pend){r.pend=true;r.ded=0}
-  if(OFF.mileJobs!==false){const tod=today();for(const j of all||await DB.all('jobs')){if(!isJob(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!has(j.miles)||+j.miles<=0)continue;
+  if(OFF.mileJobs!==false){const tod=today();for(const j of all||await DB.view('jobs')){if(!isJob(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!has(j.miles)||+j.miles<=0)continue;
     /* One row for each inspector who drove, so each person's own log has it */
     const mi=r2(+j.miles*2),rate=mileRate(j.date),amount=r2(mi*rate),pd=isSCorp()&&!bkOf().mileReimb,dr=jDrivers(j);
     for(const who of dr.length?dr:[''])if(!A.insp||who===A.insp)rows.push({id:'job:'+j.id+(who&&who!==dr[0]?':'+who:''),jobId:j.id,auto:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:addrOf(j),note:'Drive to inspection and back'+((j.services||[]).length?' ('+j.services.map(x=>x.name).filter(Boolean).join(', ')+')':''),insp:who})}}
   /* Work appointments with miles count from their day on, by the same pay-back rule as driving to jobs */
-  {const tod=today(),pd=isSCorp()&&!bkOf().mileReimb;for(const j of all||await DB.all('jobs')){if(!isWork(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!(+j.rtMiles>0))continue;
+  {const tod=today(),pd=isSCorp()&&!bkOf().mileReimb;for(const j of all||await DB.view('jobs')){if(!isWork(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!(+j.rtMiles>0))continue;
     const mi=r2(j.rtMiles),rate=mileRate(j.date),amount=r2(mi*rate),dr=jDrivers(j);for(const who of dr.length?dr:[''])if(!A.insp||who===A.insp)rows.push({id:'job:'+j.id+(who&&who!==dr[0]?':'+who:''),jobId:j.id,auto:true,work:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:[j.place,addrOf(j)].filter(Boolean).join(', '),note:[j.what,j.notes].filter(Boolean).join(': '),insp:who})}}
   return rows.sort((a,b)=>b.date.localeCompare(a.date)||(a.auto?1:0)-(b.auto?1:0))}
 /* Income in the dates. Cash basis: money counts on the day it was paid (each invoice's payment date). Accrual: the job's price on the job's date. */
@@ -6931,13 +6996,13 @@ function payList(j,bid){const p=billPay(j,bid),out=[],base=billPaid0(j,bid);
 const payLbl=x=>`${x.kind==='refund'?'Refunded':'Paid'}${x.method?(x.kind==='refund'?' by ':' by ')+x.method:''}${x.date?' on '+fmtDate(x.date):''}${x.note?' · '+x.note:''}`;
 /* Sales tax */
 const taxRateOf=j=>has(j&&j.taxRate)&&+j.taxRate>0?+j.taxRate:0;
-const billTax=(j,bid)=>r2(billLines(j,bid).filter(l=>l.tax).reduce((s,l)=>s+l.v,0));
+const billTax=(j,bid)=>taxRateOf(j)?BILLM.get(j,'x:'+bid,()=>r2(billLines(j,bid).filter(l=>l.tax).reduce((s,l)=>s+l.v,0))):0;
 const jobTax=j=>r2(rcptIds(j).reduce((s,id)=>s+billTax(j,id),0));
 /* Due date and past due */
 const addDays=(d,n)=>{const x=parseYmd(d);x.setDate(x.getDate()+(+n||0));return ymd(x)};
-const jDueDate=j=>j.dueDate||addDays(j.date,bkOf().payDays);
+const jDueDate=j=>j.dueDate||BILLM.get(j,'due',()=>addDays(j.date,bkOf().payDays));
 const pastDue=j=>!!j&&isJob(j)&&!j.hold&&!j.void&&j.status!=='cancelled'&&jobDue(j)>0&&!!j.date&&today()>jDueDate(j);
-const daysLate=j=>Math.max(0,Math.round((parseYmd(today())-parseYmd(jDueDate(j)))/864e5));
+const daysLate=j=>BILLM.get(j,'late',()=>Math.max(0,Math.round((parseYmd(today())-parseYmd(jDueDate(j)))/864e5)));
 /* Invoice numbers */
 const meId=()=>localGet('mestaff')&&(OFF.staff||[]).some(x=>x.id===localGet('mestaff'))?localGet('mestaff'):(localGet('myinsp')||'');
 const pfxOf=id=>{const B=bkOf(),x=people().find(p=>p.id===id);return String((B.invPfx||{})[id]||(x&&x.name||'').trim().charAt(0)||'A').toUpperCase().replace(/[^A-Z0-9]/g,'')||'A'};
@@ -7035,7 +7100,7 @@ function payMoreHTML(j,bid){const p=billPay(j,bid),M=payMore(p),due=billDue(j,bi
    gross pay -> 'wages' (or 'offpay' for an owner, 1120-S line 7) and the business's own payroll taxes -> 'tax' (line 12).
    Both records carry pr {run, emp, name, gross, wh, net, er, owner}; wh/net are for the per-person W-2 check only. */
 const prRuns=ex=>{const m=new Map();for(const e of ex)if(e.pr&&e.pr.run){const r=m.get(e.pr.run)||{...e.pr,date:e.date,ids:[]};r.ids.push(e.id);m.set(e.pr.run,r)}return [...m.values()].sort((a,b)=>b.date.localeCompare(a.date))};
-async function bkPayrollCard(y,from,to,ed){const runs=prRuns((await DB.all('expenses')).filter(e=>e.date>=from&&e.date<=to)),by=new Map();
+async function bkPayrollCard(y,from,to,ed){const runs=prRuns((await DB.view('expenses')).filter(e=>e.date>=from&&e.date<=to)),by=new Map();
   for(const r of runs){const k=r.emp||r.name;const g=by.get(k)||{name:r.name,owner:r.owner,gross:0,wh:0,er:0,n:0};g.gross=r2(g.gross+(+r.gross||0));g.wh=r2(g.wh+(+r.wh||0));g.er=r2(g.er+(+r.er||0));g.n++;by.set(k,g)}
   const G=[...by.values()],tg=r2(G.reduce((s,g)=>s+g.gross,0)),te=r2(G.reduce((s,g)=>s+g.er,0));
   return `<div class="card"><div class="row" style="align-items:center"><b class="grow">Employee pay (W-2)</b><b>${money(Math.round(tg+te))}</b></div>
@@ -7082,12 +7147,12 @@ function contDlg(c0){return new Promise(res=>{const c=c0?{...c0}:{id:'ct-'+uid()
   F.onsubmit=ev=>{ev.preventDefault();if(!v('name'))return;Object.assign(c,{name:v('name'),biz:v('biz'),addr:v('addr'),email:v('email'),phone:v('phone'),w9:F.elements.w9.checked,w9At:v('w9At'),tinType:v('tinType'),tin4:v('tin4').replace(/\D/g,'').slice(-4)});o.remove();res(c)}})}
 const bkSave=B=>{OFF.bk=B;saveOffSoon()};
 /* Bookkeeping page (More > Bookkeeping and taxes) */
-async function vBooks(){const ty=+today().slice(0,4),y=S.bkY||(+today().slice(5,7)<=4?ty-1:ty),from=y+'-01-01',to=y+'-12-31',all=await DB.all('jobs'),jobs=all.filter(isJob),B=bkOf(),ed=can('office');
+async function vBooks(){const ty=+today().slice(0,4),y=S.bkY||(+today().slice(5,7)<=4?ty-1:ty),from=y+'-01-01',to=y+'-12-31',all=await DB.view('jobs'),jobs=all.filter(isJob),B=bkOf(),ed=can('office');
   const ev=bkPayEvents(jobs,from,to),pays=ev.filter(x=>x.kind!=='refund'),refs=ev.filter(x=>x.kind==='refund'),inv=bkInvoices(jobs,from,to),voids=inv.filter(x=>x.st==='Void');
   const owed=jobs.filter(j=>j.status!=='cancelled'&&!j.hold&&!j.void&&j.date&&j.date<=today()&&jobDue(j)>0).sort((a,b)=>a.date.localeCompare(b.date));
   const age=[['Not due yet',j=>!pastDue(j)],['1 to 30 days late',j=>pastDue(j)&&daysLate(j)<=30],['31 to 60',j=>daysLate(j)>30&&daysLate(j)<=60],['61 to 90',j=>daysLate(j)>60&&daysLate(j)<=90],['Over 90',j=>daysLate(j)>90]];
   const N=await bk1099(y),min=nec1099Min(y),need=N.filter(g=>g.nec>=min),taxIn=r2(ev.reduce((s,x)=>s+x.tax,0)),pk=JSON.parse(localGet('bkpkg')||'{}');
-  const recs=[...all.map(j=>j.date),...(await DB.all('expenses')).map(e=>e.date)].filter(Boolean).sort(),oldest=recs[0]?recs[0].slice(0,4):'';
+  const recs=[...all.map(j=>j.date),...(await DB.view('expenses')).map(e=>e.date)].filter(Boolean).sort(),oldest=recs[0]?recs[0].slice(0,4):'';
   const kpi=(l,v,s='',cls='')=>`<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
   const ro=ed?'':'disabled',oth=await incRows({},from,to),edx=can('expenses'),exC=await bkExpCard(y,from,to,all,edx),exAll=await expRows({},from,to,all),formC=bkFormCard(y,exAll,ed),payC=await bkPayrollCard(y,from,to,can('office'));
   return oTop('Bookkeeping and taxes')+`<main>
@@ -7134,7 +7199,7 @@ const INCSH={get '1'(){return 'Line '+TF().gross},get '6'(){return 'Line '+TF().
 const isInc=e=>!!e&&e.kind==='inc';
 /* Other income in the dates. Search, service, payment and inspector filters are about jobs, so they leave it out. */
 async function incRows(A,from,to){if(A&&(A.insp||anFilt(A)))return [];
-  return (await DB.all('expenses')).filter(e=>isInc(e)&&e.date&&e.date>=from&&e.date<=to).map(e=>({...e,amt:r2(e.amt),line:e.line==='6'?'6':'1'})).sort((a,b)=>b.date.localeCompare(a.date))}
+  return (await DB.view('expenses')).filter(e=>isInc(e)&&e.date&&e.date>=from&&e.date<=to).map(e=>({...e,amt:r2(e.amt),line:e.line==='6'?'6':'1'})).sort((a,b)=>b.date.localeCompare(a.date))}
 /* Add or change other income */
 function incDlg(e0){return new Promise(res=>{const e=e0?{...e0}:{id:'inc-'+uid(),kind:'inc',date:today(),amt:'',line:'1',vendor:'',note:''},o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:440px;text-align:left" autocomplete="off"><b>${e0?'Change income':'Add income not from a job'}</b>
@@ -7639,7 +7704,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
 function qRow(q){const [sl,sc]=QST[qState(q)];return `<div class="li" style="gap:8px"><button class="grow" data-a="q-open" data-id="${q.id}" style="all:unset;cursor:pointer;flex:1;min-width:0"><div class="t">${esc((q.client||{}).name||'(no name)')} <span class="pill ${sc}">${sl}</span></div>
   <div class="muted">${esc(q.no||'')} · ${esc(q.address||'(no address)')} · <b>${money(q.status==='booked'&&has(q.bookedTotal)?q.bookedTotal:jobTotal(q))}</b></div><div class="muted">${esc(qWhen(q))}</div></button>
   ${qState(q)==='follow'?`<button class="btn small" data-a="q-follow" data-id="${q.id}">Follow up</button>`:qOpen(q)?`<button class="btn small" data-a="q-bookid" data-id="${q.id}">&#128197; Book it</button>`:''}</div>`}
-async function vQuotes(){const all=(await DB.all('quotes')).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)),tab=S.qTab||'open',qq=(S.qQ||'').trim().toLowerCase();
+async function vQuotes(){const all=(await DB.view('quotes')).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)),tab=S.qTab||'open',qq=(S.qQ||'').trim().toLowerCase();
   const T=[['open','Open',q=>qOpen(q)],['follow','Follow up',q=>qState(q)==='follow'],['booked','Booked',q=>qState(q)==='booked'],['closed','Not booked',q=>['lost','expired'].includes(qState(q))],['all','All',()=>true]];
   const flt=T.find(t=>t[0]===tab)[2],txt=q=>[q.no,q.address,q.city,(q.client||{}).name,(q.client||{}).email,(q.client||{}).phone,(q.realtor||{}).name,...(q.services||[]).map(x=>x.name)].join(' ').toLowerCase();
   const list=all.filter(flt).filter(q=>!qq||qq.split(/\s+/).every(w=>txt(q).includes(w)));
@@ -7653,7 +7718,7 @@ async function vQuotes(){const all=(await DB.all('quotes')).sort((a,b)=>(b.updat
 /* Quote tracking (in More/settings): everything here is counted automatically from the quotes */
 function qRange(k){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d);
   return k==='month'?[f(new Date(y,m,1)),f(new Date(y,m+1,0))]:k==='90'?[f(new Date(t.getTime()-89*864e5)),today()]:k==='year'?[f(new Date(y,0,1)),f(new Date(y,11,31))]:k==='12m'?[f(new Date(y,m-11,1)),f(new Date(y,m+1,0))]:['0000-01-01','9999-12-31']}
-async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk),all=await DB.all('quotes'),jobs=new Map((await DB.all('jobs')).map(j=>[j.id,j]));
+async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk),all=await DB.view('quotes'),jobs=new Map((await DB.view('jobs')).map(j=>[j.id,j]));
   const sent=all.filter(q=>q.sentAt&&qDay(q.sentAt)>=from&&qDay(q.sentAt)<=to),bk=sent.filter(q=>q.status==='booked'),lost=sent.filter(q=>['lost','expired'].includes(qState(q))),open=all.filter(q=>['waiting','follow'].includes(qState(q))),due=all.filter(q=>qState(q)==='follow');
   const val=q=>{const j=q.jobId&&jobs.get(q.jobId);return j?jobTotal(j):has(q.bookedTotal)?+q.bookedTotal:jobTotal(q)};
   const quoted=sent.reduce((s,q)=>s+jobTotal(q),0),won=bk.reduce((s,q)=>s+val(q),0),cxl=bk.filter(q=>{const j=q.jobId&&jobs.get(q.jobId);return j&&j.status==='cancelled'}).length;
@@ -7701,7 +7766,7 @@ async function qFollow(q){if(!q)return;qMail(q,'Following up: inspection quote f
   (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await qPut(q);toast('Follow-up written. Send it from your mail app.')}
 /* Home screen: Quotes buttons and the follow-up reminder.
    Jacob 2026-12-24: tap the heading to minimize the list. Minimized, the heading shows a red !!! on yellow, so due follow-ups are not forgotten. Remembered per device (fi_qduemin). */
-async function quoteHome(){const all=await DB.all('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[],qMin=localGet('qduemin')==='1';
+async function quoteHome(){const all=await DB.view('quotes'),open=all.filter(qOpen).length,due=qsOf().homeNudge?all.filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)):[],qMin=localGet('qduemin')==='1';
   return `<div class="row"><button class="btn grow" data-a="q-new">+ Quote</button><button class="btn grow" data-a="q-list">&#128172; Quotes${open?` (${open} open)`:''}</button></div>
   ${due.length?`<section class="hgrp qdue${qMin?' min':''}"><h2 class="hfold"><button type="button" data-a="q-duemin" aria-expanded="${!qMin}" title="${qMin?'Tap to open':'Tap to minimize'}"><span>Quotes to follow up (${due.length})</span><span class="hbang" role="img" aria-label="Needs attention">!!!</span><span class="cbchev" aria-hidden="true">${qMin?'\u25B8':'\u25BE'}</span></button></h2><div class="list">${due.slice(0,5).map(qRow).join('')}</div>${due.length>5?`<button class="btn block" data-a="q-listdue">Show all ${due.length}</button>`:''}</section>`:''}`}
 
@@ -7879,7 +7944,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.cimap!==undefined){if(t.value!=='auto')C.map[d.cimap]=+t.value<0?[]:[+t.value];ciBuild();await rerender();return}});
 $app.addEventListener('input',e=>{const t=e.target;if(t.dataset.ciq===undefined||!S.ci)return;S.ci.q=t.value;S.ci.n=200;clearTimeout(S.ciT);S.ciT=setTimeout(()=>swapParts(['cires']),200)});
 function ciBar(){const b=document.getElementById('cigo');if(b){b.textContent=ciBtnText();b.disabled=!ciCounts().on}}
-const OVIEWS={books:vBooks,aulog:vAuLog,wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:vAdmin,sched:vSched,job:vJob,crm:vCrm,contact:vContact,cimp:vCImp,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
+const OVIEWS={books:()=>BILLM.during(vBooks),aulog:vAuLog,wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:()=>BILLM.during(vAdmin),sched:vSched,job:vJob,crm:vCrm,contact:vContact,cimp:vCImp,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
 async function upsertContact(store,idKey,snap,h){if(!snap||!snap.name||!snap.name.trim())return;const j=h||S.job;
   let rec=j[idKey]&&await DB.get(store,j[idKey]);
@@ -7934,7 +7999,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   switch(a){
   case 'o-sched':go('sched');break;
   case 'o-calpick':if(document.activeElement)document.activeElement.blur();await calPickStart();break;
-  case 'o-crm':S.crmQ='';go('crm');break;
+  case 'o-crm':S.crmQ='';S.crmAll=false;go('crm');break;
   case 'o-admin':go('admin');break;
   case 'o-books':go('books');break;
   case 'o-bkpkg':{const y=S.bkY||(+today().slice(5,7)<=4?+today().slice(0,4)-1:+today().slice(0,4));try{await bkPackage(y)}catch(e){console.error(e);toast('Could not make the package: '+e.message)}break}
@@ -8113,7 +8178,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
   case 'o-openinsp':{const x=await DB.get('inspections',b.dataset.id||j.inspectionId);if(!x){toast('That inspection is not on this device');break}S.insp=x;go('insp');break}
-  case 'o-crmtab':S.crmTab=b.dataset.v;S.crmQ='';render();break;
+  case 'o-crmtab':S.crmTab=b.dataset.v;S.crmQ='';S.crmAll=false;render();break;
+  case 'o-crmall':S.crmAll=!!b.dataset.v;rerender();break;
   case 'o-cikind':{const C=S.ci,p=C&&C.P.find(x=>x.i===+b.dataset.i);if(!p)break;p.kind=p.kind==='realtors'?'clients':'realtors';delete p.act;ciMatchOne(p);await rerender();break}
   case 'o-cishow':S.ci.show=b.dataset.v;S.ci.n=200;await rerender();break;
   case 'o-cimore':S.ci.n+=200;await rerender();break;
@@ -8792,7 +8858,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();if(S.view==='tpl')tplNavSync();if(S.view==='job')daySideScroll();WHOME.look()}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
 /* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
 function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;document.querySelector('main.secv')?.classList.toggle('srch',!!q);
   for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
@@ -10849,7 +10915,7 @@ const RN={
     notes:['The radon monitor was moved during the test.','The home was occupied during the test.']},
   names:new Set(),
   cfg(){REP.radon=REP.radon||{};const c=REP.radon;c.opts=c.opts||{};for(const k in RN.OPTS0)if(!Array.isArray(c.opts[k]))c.opts[k]=[...RN.OPTS0[k]];c.pages=c.pages||[];return c},
-  async refresh(){try{RN.names=new Set((await DB.all('templates')).filter(t=>t.design&&t.design.radon).map(t=>t.name))}catch(e){}},
+  async refresh(){try{RN.names=new Set((await DB.view('templates')).filter(t=>t.design&&t.design.radon).map(t=>t.name))}catch(e){}},
   is:i=>!!i&&!i.kind&&(!!i.radon||RN.names.has(i.templateName)),
   r(i){return i.radon=i.radon||{}},
   /* Text of every page as items {s,x,y} (y from the top) and lines {y,t} */
@@ -11200,7 +11266,7 @@ const EQ={
     P=EQ.sups().map(s=>{const q=EQ.sst(s);return `<li>${esc(s.name)}${q.left===null?'':` (${q.left} left${q.k&&q.left&&q.left<=(+s.low||0)?', running low':''})`}</li>`});
     return `<ul class="eqpack">${[...G,...P].join('')}</ul>`},
   /* Schedule and Home: take the equipment today, log what was used, and dates or supplies that need attention */
-  async banner(all){all=all||await DB.all('jobs');EQ.day=today();const now=new Date(),got=EQ.hid('eqgot'),out=[];
+  async banner(all){all=all||await DB.view('jobs');EQ.day=today();const now=new Date(),got=EQ.hid('eqgot'),out=[];
     for(const j of all.filter(j=>j.date===today()&&j.status!=='cancelled'&&!got[j.id+j.date]&&EQ.isMold(j)&&EQ.mine(j)&&jobEnd(j)>now).sort((a,b)=>(a.start||'').localeCompare(b.start||'')))
       out.push(`<div class="banner eqtoday"><b>&#129514; Take the mold equipment today</b><div>${esc([t12(j.start),j.address,cNames(j)].filter(Boolean).join(' · '))}</div>${EQ.packHTML()}<div class="row"><button type="button" class="btn small primary" data-eq="got" data-id="${esc(j.id+j.date)}">Got it</button><button type="button" class="btn small" data-a="o-job" data-id="${esc(j.id)}">Open job</button></div></div>`);
     for(const j of EQ.ask(all).slice(0,3))out.push(`<div class="banner"><b>&#129514; How many cassettes and swabs did you use?</b><div>${esc([shortDay(j.date),j.address||'(no address)'].join(' · '))}</div><div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn small primary" data-eq="use" data-id="${esc(j.id)}">Log supplies used</button><button type="button" class="btn small" data-eq="none" data-id="${esc(j.id)}">None used</button></div></div>`);
@@ -11455,7 +11521,7 @@ const BK={
   can:()=>!EMBEDDED&&'showDirectoryPicker' in window,
   async dir(){try{const r=await DB.get('settings','_bkdir');return r&&r.h||null}catch(e){return null}},
   /* remembered until something is saved again (DB.w), so Home doesn't read every job and client each time */
-  async lastChange(){if(this._lc!=null&&this._lcAt>DB.w)return this._lc;const at=Date.now();let t=0;for(const i of await IH.all())if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.all('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.all(k))t=Math.max(t,x._u||0);this._lc=t;this._lcAt=at;return t},
+  async lastChange(){if(this._lc!=null&&this._lcAt>DB.w)return this._lc;const at=Date.now();let t=0;for(const i of await IH.all())if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.view('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.view(k))t=Math.max(t,x._u||0);this._lc=t;this._lcAt=at;return t},
   last:()=>+localGet('lastbackup')||0,
   mins:()=>+localGet('bkint')||10,
   remH:()=>+localGet('bkrem')||24,
@@ -11485,11 +11551,15 @@ const BK={
    Newest 12 are kept, plus the last one of each of the past 7 days. Ids start with _ so sync and backups skip them. */
 const SNAP={
   last:()=>+localGet('snaplast')||0,
-  async list(){return (await DB.all('settings')).filter(r=>String(r.id).startsWith('_snap-')).sort((a,b)=>b.t-a.t)},
+  async list(){return (await DB.pre('_snap-')).sort((a,b)=>b.t-a.t)},
+  /* only when, why and how many: a restore point holds whole inspections, so reading them all just to show the list was slow. They never change once made. */
+  seen:new Map(),async brief(){const keys=DB.db?await DB.run('settings','readonly',o=>o.getAllKeys(IDBKeyRange.bound('_snap-','_snap-\uffff'))):(await this.list()).map(r=>r.id),out=[];
+    for(const k of keys){let b=this.seen.get(k);if(!b){const r=DB.db?await DB.run('settings','readonly',o=>o.get(k)):DB.mem.settings.get(k);if(!r)continue;b={id:k,t:r.t,why:r.why,ni:(r.inspections||[]).length,nt:(r.templates||[]).length};this.seen.set(k,b)}out.push(b)}
+    return out.sort((a,b)=>b.t-a.t)},
   /* Stress-test fix 6: a restore point keeps inspections changed in the last 90 days (older ones are safe in Google Drive and backups), not the whole archive each time */
   async take(why=''){const ins=[];for(const r of await IH.all())if(!r.example&&(r.updatedAt||0)>Date.now()-90*864e5){const i=await DB.get('inspections',r.id);if(i)ins.push(i)}const tpls=await DB.all('templates');const t=Date.now();
-    await DB.put('settings',{id:'_snap-'+t,t,why,inspections:ins,templates:tpls},true);localSet('snaplast',String(t));await this.prune()},
-  async prune(){const all=await this.list(),keep=new Set(all.slice(0,12).map(r=>r.id)),days=new Set();
+    await DB.put('settings',{id:'_snap-'+t,t,why,inspections:ins,templates:tpls},true);this.seen.set('_snap-'+t,{id:'_snap-'+t,t,why,ni:ins.length,nt:tpls.length});localSet('snaplast',String(t));await this.prune()},
+  async prune(){const all=await this.brief(),keep=new Set(all.slice(0,12).map(r=>r.id)),days=new Set();
     for(const r of all){const d=new Date(r.t).toDateString();if(!days.has(d)&&Date.now()-r.t<7*86400e3){days.add(d);keep.add(r.id)}}
     for(const r of all)if(!keep.has(r.id))await DB.del('settings',r.id,true)},
   async auto(force){if(this.busy)return;const l=this.last();if(!force&&Date.now()-l<BK.mins()*60e3-5000)return;if((await BK.lastChange())<=l)return;
@@ -11635,7 +11705,7 @@ const RPT={ROOT:'Field Inspector Reports',busy:false,
     if(loc){const r=await gFetch(loc,{method:'PUT',headers:{'Content-Type':'application/pdf'},body:blob});if(r.ok)return r.json();if(r.status===401)throw Object.assign(new Error('Google sign-in expired'),{auth:1})}
     const B='fr'+uid(),body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/pdf\r\n\r\n`,blob,`\r\n--${B}--`]);
     return (await DBK.api(`upload/drive/v3/files${fid?'/'+fid:''}?uploadType=multipart${F}`,{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body})).json()},
-  async pending(iid){const out=[];for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-'+iid+'-'))out.push(r);return out},
+  async pending(iid){return DB.pre('_rpq-'+iid+'-')},
   /* Picked file -> Drive now, or queued for later. pid = the PDF entry being replaced, or none for a new one. Returns 'sent' or 'queued'. */
   async add(i,file,label,pid){if(!file)return;if(!/\.pdf$/i.test(file.name||'')&&file.type!=='application/pdf')throw new Error('Pick a PDF (a file ending in .pdf).');
     if(!this.ready())throw new Error('Connect Google first (Office settings > Google).');
@@ -11660,7 +11730,7 @@ const RPT={ROOT:'Field Inspector Reports',busy:false,
   trash(fid){return DBK.api('drive/v3/files/'+fid,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})},
   async flush(){if(this.busy||EMBEDDED||!navigator.onLine||!this.token())return 0;this.busy=true;let n=0;
     try{for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpdel-')){try{await this.trash(r.fid);await DB.del('settings',r.id,true)}catch(e){console.warn('report remove',e);if(e.auth)break;if(/404|not found/i.test(e.message))await DB.del('settings',r.id,true)}}
-    for(const r of await DB.all('settings'))if(String(r.id).startsWith('_rpq-')){try{await this.send(r.iid,r.pid);n++}catch(e){console.warn('report upload',e);if(e.auth)break}}}finally{this.busy=false}
+    for(const r of await DB.pre('_rpq-')){try{await this.send(r.iid,r.pid);n++}catch(e){console.warn('report upload',e);if(e.auth)break}}}finally{this.busy=false}
     if(n&&['insp','home','reports'].includes(S.view))rerender();return n},
   /* Past reports: every PDF the app put in Drive, newest first. A search looks in the file name and the words inside the PDF. iid = one inspection's PDFs. */
   async find(q,iid){q=String(q||'').trim();let s=`appProperties has { key='fi' and value='report' } and trashed=false`;
@@ -11949,7 +12019,7 @@ $app.addEventListener('click',async e=>{
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();await rerender();break}
   case 'delphoto':{const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);hpUnlink(b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const L=S.insp.sections[S.sec].items;const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;L.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});itFold(L[L.length-1],false);await saveInsp();render();break}
-  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
+  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it);break}
   case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);await saveInsp();
     if((it.comments||[]).some(c=>c.mg)){await rerender();break}const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
   case 'plrowdel':{const it=findItem(b.dataset.item),rid=b.dataset.r;if(!it)break;it.mrows=mrowsOf(it).filter(x=>x.id!==rid);if(it.msel)delete it.msel[rid];await saveInsp();const y=scrollY;await render();scrollTo(0,y);break}
@@ -11959,14 +12029,14 @@ $app.addEventListener('click',async e=>{
     inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){HIST.tpl=true;await DB.put('templates',t)}
     await saveInsp();await rerender();toast(`"${v}" added`);break}
   case 'matedit':{const prev=S.matEdit;S.matEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('mt_'+id))document.getElementById('mt_'+id).innerHTML=matChips(findItem(id));break}
-  case 'matdel':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);await matApply(it,l=>l.filter(x=>x!==v));it.mat=(it.mat||[]).filter(x=>x!==v);optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}document.getElementById('mt_'+it.id).innerHTML=matChips(it);break}
+  case 'matdel':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);await matApply(it,l=>l.filter(x=>x!==v));it.mat=(it.mat||[]).filter(x=>x!==v);optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}{const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it)}break}
   case 'matadd':{const it=findItem(b.dataset.item);const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><label class="f">New material / type for ${esc(itemBase(it))}<input type="text" id="newmat" placeholder="e.g. Fiber cement"></label>
      <div class="muted">Saved to your template, so it shows on every future inspection.</div>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add</button></div></form>`;
     document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=ip.value.trim();o.remove();if(!v)return;
-      const was=optSnap(it);await matApply(it,l=>l.includes(v)?l:[...l,v]);it.mat=[...new Set([...(it.mat||[]),v])];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg))await rerender();else document.getElementById('mt_'+it.id).innerHTML=matChips(it);toast(`"${v}" added`)};break}
+      const was=optSnap(it);await matApply(it,l=>l.includes(v)?l:[...l,v]);it.mat=[...new Set([...(it.mat||[]),v])];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg))await rerender();else{const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it)}toast(`"${v}" added`)};break}
   case 'loc':{const it=findItem(b.dataset.item),v=b.dataset.v;it.loc=it.loc||[];it.loc=it.loc.includes(v)?it.loc.filter(x=>x!==v):[...it.loc,v];await saveInsp();locPaint(it);break}
   case 'locedit':{const prev=S.locEdit;S.locEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('lc_'+id))locPaint(findItem(id));break}
   case 'locdel':{const it=findItem(b.dataset.item),v=b.dataset.v;await locApply(it,l=>l.filter(x=>x!==v));it.loc=(it.loc||[]).filter(x=>x!==v);await saveInsp();locPaint(it);break}
@@ -12241,7 +12311,7 @@ $app.addEventListener('click',async e=>{
     await saveInsp();await SNAP.take('Before going back to '+whenText(r.t));const x=JSON.parse(JSON.stringify(v)),ph=await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);S.insp=x;
     toast(`Restored the version from ${whenText(r.t)}${ph.back?`, with ${ph.back} photo${ph.back===1?'':'s'} put back`:''}${ph.gone?`. ${ph.gone} photo${ph.gone===1?' is':'s are'} gone for good`:''}`);back();break}
   case 'bkrestore':try{const h=await showDirectoryPicker({id:'fi-backups',mode:'read'});await restoreFromFolder(h)}catch(e){if(e.name!=='AbortError')await pick('Backup not restored',e.message||String(e),[['ok','OK','primary']])}break;
-  case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;go('tpl');break;
+  case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;TLITE.want=true;go('tpl');break;
   case 'tplshare':await tplShare();break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
   case 'tsgo':{S.openCmt=b.dataset.k;const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];await rerender();
