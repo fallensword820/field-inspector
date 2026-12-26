@@ -3,8 +3,8 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   async open(){if(this.db||this.failed)return;
     try{
       this.db=await new Promise((res,rej)=>{
-        const r=indexedDB.open('field-inspector',7);
-        r.onupgradeneeded=()=>{const d=r.result;for(const s of ['templates','inspections','photos','settings','clients','realtors','jobs','quotes','expenses','receipts','bin'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})};
+        const r=indexedDB.open('field-inspector',8);
+        r.onupgradeneeded=()=>{const d=r.result;for(const s of ['templates','inspections','photos','settings','clients','realtors','jobs','quotes','expenses','receipts','bin','thumbs'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})};
         /* An older copy of the app open in another window holds the database until it closes */
         r.onblocked=()=>toast('Close the other Field Inspector windows or tabs to finish updating.');
         r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();toast('Field Inspector was updated in another window. Reopen the app.')};res(d)};r.onerror=()=>rej(r.error);});
@@ -106,9 +106,10 @@ const FPR={get(){try{return JSON.parse(localGet('fpr')||'{}')}catch(e){return {}
    Each photo has a settings record _pm-<id> {s: stamp, b: _base, x: example}, written in the same save as the photo so they never drift apart. */
 const PHM={
   rec(v){return {id:'_pm-'+v.id,p:v.id,s:v._u||v.updatedAt||1,b:v._base,x:v.example?1:0}},
-  tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['photos','settings'],'readwrite');const r=fn(t.objectStore('photos'),t.objectStore('settings'));t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
-  put(v){return this.tx((p,m)=>{m.put(this.rec(v));return p.put(v)})},
-  del(id){return this.tx((p,m)=>{m.delete('_pm-'+id);return p.delete(id)})},
+  /* the thumbnail (THUMB) of a changed or deleted photo goes in the same step */
+  tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['photos','settings',...(THUMB.has()?['thumbs']:[])],'readwrite');const r=fn(t.objectStore('photos'),t.objectStore('settings'),THUMB.has()?t.objectStore('thumbs'):null);t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  async put(v){const s=this.rec(v);let same=false;const x=await this.tx((p,m,h)=>{m.put(s);if(h){const g=h.get(v.id);g.onsuccess=()=>{if(g.result)g.result.s===s.s?same=true:h.delete(v.id)}}return p.put(v)});if(!same){THUMB.forget(v.id);THUMB.want(v.id)}return x},
+  async del(id){const x=await this.tx((p,m,h)=>{m.delete('_pm-'+id);if(h)h.delete(id);return p.delete(id)});THUMB.forget(id);return x},
   /* All stamps; rebuilt from the photos once if the counts differ (first run after the update, or after a restore) */
   async all(){if(!DB.db)return null;const R=IDBKeyRange.bound('_pm-','_pm-\uffff');
     const [n,m]=await new Promise((res,rej)=>{const t=DB.db.transaction(['photos','settings'],'readonly');const a=t.objectStore('photos').count(),b=t.objectStore('settings').count(R);t.oncomplete=()=>res([a.result,b.result]);t.onerror=()=>rej(t.error)});

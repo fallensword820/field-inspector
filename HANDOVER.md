@@ -87,6 +87,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `01b-double-tap.js` | A quick second tap that would land on something else, or on a delete button, is ignored (`TAP2`; off in automated tests) |
 | `02-built-in-templates.js` | Standard, septic, WDI and pre-drywall templates; template item helpers |
 | `03-storage-and-sync.js` | IndexedDB (`DB`), data safety, Google Drive sync (`merge3`), device space, Client ID (`GCID_DEFAULT`) |
+| `03c-thumbnails.js` | Small copies of photos for the photo grids (`THUMB`, `thumbURL`) |
 | `03b-two-windows.js` | The app open in two windows on one device: they tell each other what they save (`WIN`) |
 | `04-inspection-screens.js` | Photos, app state (`S`), calendar swipes, unsaved-changes guard, Home, New, Inspection and Section screens |
 | `04b-side-by-side.js` | Drag bar between side-by-side panels (`SPLITS`) |
@@ -118,7 +119,7 @@ To add a new area, make a new file whose number puts it in the right place (for 
 grep -n '/\* ----------' src/app/*
 ```
 
-Main areas: standard template, Storage (`DB`, IndexedDB stores `templates, inspections, photos, settings, clients, realtors, jobs, quotes, expenses, receipts, bin`), Google Drive sync (`merge3` three-way merge), Views (render functions `v…`), Office (schedule, clients, Calendar, Maps), Roles and PIN login, Bookkeeping, Quotes, Email signing, Website requests, Automations, Word report, PDF report, Backups, Boot (bottom of file). App state lives in `S`; screens are drawn by `render()`; clicks are handled by delegated `data-…` attributes.
+Main areas: standard template, Storage (`DB`, IndexedDB stores `templates, inspections, photos, settings, clients, realtors, jobs, quotes, expenses, receipts, bin, thumbs`), Google Drive sync (`merge3` three-way merge), Views (render functions `v…`), Office (schedule, clients, Calendar, Maps), Roles and PIN login, Bookkeeping, Quotes, Email signing, Website requests, Automations, Word report, PDF report, Backups, Boot (bottom of file). App state lives in `S`; screens are drawn by `render()`; clicks are handled by delegated `data-…` attributes.
 
 ### Settings screen (More)
 
@@ -242,6 +243,10 @@ For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and ope
 ### Backups with photos and data-only backups
 
 `BKS` in `13b-backup-files.js` keeps the two apart (localStorage `fi_lastbk_full`, `fi_lastbk_data`; `fi_lastbackup` is the newest of any kind). Whatever saves a backup calls `BKS.mark(true|false)`. When the newest one was data only, the home reminder and the Backups card say photos were not included and how many photos Google Drive doesn't have yet (from the photo stamps, `PHM`). While some are missing there, the reminder also comes when nothing else changed. Test: `node tests/backup-kinds.mjs`.
+
+### Photo thumbnails
+
+Photo grids use `thumbURL(id)` (`03c-thumbnails.js`): a JPEG of 300 px on the short side, kept in the `thumbs` store on this device only (never synced, never in backup files). Use `photoURL(id)` for anything that prints, is marked up or shows large. A thumbnail carries its photo's stamp; `PHM.put` / `PHM.del` remove it in the same step that changes or deletes the photo, so write photos only through `DB.put` / `DB.del`. Missing ones are made one at a time in quiet moments (`THUMB.fill`, 12 seconds after start; skipped above 90% storage), and until then the grid shows the full photo. Test: `node tests/thumbnails.mjs`.
 
 ### Rolling back
 
