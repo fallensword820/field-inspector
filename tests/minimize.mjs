@@ -57,7 +57,6 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   ok(await shut()===5&&!await p.locator('#it_mc.fold').count()&&await vis('#lc_mc'),name+': the template starts the section minimized, one item open, tags showing, in an inspection already started');
   await p.fill('[data-csearch]','trim');ok(await vis('#it_mb .chip')&&!await vis('#it_ma'),name+': section search finds comments in minimized items');await p.fill('[data-csearch]','');ok(await shut()===5&&!await vis('#it_mb .chip'),name+': clearing the search minimizes them again');
   await p.click('#it_mb .ihead');await T(`rerender()`);await p.waitForTimeout(200);ok(await shut()===4,name+': what you open stays open while you work');
-  await p.click('#it_mc .xtbtn');await p.click('#it_mc [data-a="nextun"]');await p.waitForTimeout(700);ok(!await p.locator('#it_md.fold').count()&&await vis('#it_md .xtbtn'),name+': Next item not done opens the minimized item it goes to');
   await p.fill('#newitem','Mailbox');await p.locator('[data-a="additem"]').click();await p.waitForTimeout(400);ok(await p.locator('.item:not(.fold) .ihead',{hasText:'Mailbox'}).count()===1,name+': an item you add starts open');
   await T(`(async()=>{S.sec=1;await render()})()`);ok(await shut()===0&&!await vis('#lc_mg'),name+': the other section keeps its own setting');
   /* Edit template */

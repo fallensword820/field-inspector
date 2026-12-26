@@ -47,7 +47,17 @@ await Promise.all([['pc',{width:1440,height:900},false,100],['surface',{width:13
     const [a,c]=await drag(90);ok(Math.abs(c.bar-a.bar-90)<4&&Math.abs(c.l-a.l-90)<4,`${name} ${k}: bar follows the drag (${Math.round(c.bar-a.bar)})`);ok(c.over<=0,`${name} ${k}: no sideways scrolling`);await shot(k+'-2-wider');
     const [,lo]=await drag(-2000);ok(lo.l>=100&&lo.l<a.l+1,`${name} ${k}: stops at the narrowest left panel (${Math.round(lo.l)})`);if(k==='sec'||k==='tpl')ok(await p.evaluate(()=>[...document.querySelectorAll('.secnavb')].every(b=>b.scrollHeight<=b.clientHeight+1)),`${name} ${k}: names fit their buttons at the narrowest`);await shot(k+'-3-narrow');
     const [,hi]=await drag(2000);if(k==='rcptset'){/* fonts differ between computers: wider letters must not push the page sideways */const st=await p.addStyleTag({content:'.dzprev *{letter-spacing:2px!important}'});ok((await geo()).over<=0,`${name} ${k}: wide letters in the preview do not push the page sideways`);await st.evaluate(e=>e.remove())}ok(hi.r>=270&&hi.over<=0,`${name} ${k}: stops at the narrowest right panel (${Math.round(hi.r)})`);await shot(k+'-4-widest');
-    await tap2();const r=await geo();ok(Math.abs(r.l-g0.l)<1,`${name} ${k}: double-tap goes back to normal`);ok(await T('uiZoom()')===zoom,`${name} ${k}: the double-tap pressed nothing else`);
+    if(k==='sec'){/* the open section: a double tap minimizes the list, another one brings it back as wide as it was */
+      const shut=()=>p.evaluate(()=>!document.querySelector('.secnav').offsetWidth);await T('(()=>{const s=SPLIT.find();SPLIT.set(s,0);SPLIT.save(s)})()');const w=(await drag(60))[1].l;await shot(k+'-5-list');
+      await p.evaluate(()=>scrollTo(0,700));await p.waitForTimeout(150);const top=()=>p.evaluate(()=>{const y=document.querySelector('#app .top').getBoundingClientRect().bottom,a=window.__a&&window.__a.isConnected?window.__a:(window.__a=[...document.querySelector('main.secv').children].find(x=>x.getBoundingClientRect().bottom>y+10));return a.getBoundingClientRect().top}),y0=await top();
+      await tap2();let m=await geo();ok(await shut()&&m.l===0&&m.r>g0.r+100&&m.vis&&m.over<=0,`${name} sec: double-tap minimizes the list`);ok(Math.abs(await top()-y0)<2,`${name} sec: the item on screen stays put`);await shot(k+'-6-minimized');
+      await T('rerender()');await p.waitForTimeout(200);ok(await shut(),`${name} sec: stays minimized after a redraw`);await T(`(async()=>{S.sec=1;await render()})()`);ok(await shut(),`${name} sec: and in the next section`);
+      await open();await T(go);await p.waitForTimeout(400);ok(await shut(),`${name} sec: and after reopening`);
+      await tap2();ok(!await shut()&&Math.abs((await geo()).l-w)<1,`${name} sec: another double-tap brings it back as wide as it was`);
+      await tap2();await drag(15);ok(await shut(),`${name} sec: a small nudge leaves it minimized`);await drag(170);ok(!await shut()&&(await geo()).l>120,`${name} sec: pulling the bar out brings it back too`);await T('rerender()');await p.waitForTimeout(200);ok(!await shut(),`${name} sec: and it stays`);
+      if(!touch){await p.focus('.splitbar');await p.keyboard.press('Enter');const a=await shut();await p.keyboard.press('Enter');ok(a&&!await shut(),`${name} sec: Enter on the bar does the same`)}
+      await T('(()=>{const s=SPLIT.find();SPLIT.set(s,0);SPLIT.save(s)})()')}
+    else await tap2();const r=await geo();ok(Math.abs(r.l-g0.l)<1,`${name} ${k}: back to normal width`);ok(await T('uiZoom()')===zoom,`${name} ${k}: the double-tap pressed nothing else`);
     const d=k==='sec'?120:60;kept[k]=(await drag(d))[1].l;
     await T('rerender()');await p.waitForTimeout(200);ok(Math.abs((await geo()).l-kept[k])<1,`${name} ${k}: width stays after a redraw`)}
   if(name!=='phone'){

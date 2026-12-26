@@ -39,6 +39,12 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   await set("s.hpR='sp3'");ok(!/No photos/.test(await row()),name+': a header photo alone counts');
   await set("s.photos=['sp1','sp2'];s.hpR='sp3'",'sec');ok(!/No photo/.test(await p.locator('#it_qa h3').innerText()),name+': no No photo tag on the defect');
   if(name==='pc')ok(/Nothing filled in: Fence/.test(await p.locator('.secnavb').first().innerText()),name+': the side list names it too');
+  if(name==='pc'){/* side list: sections with something left are yellow, and follow every tap */
+    const L=p.locator('.secnavb').first(),yel=()=>L.evaluate(x=>x.classList.contains('todo')),sub=()=>p.locator('.top .sub').textContent();
+    ok(await yel()&&/3\/4 done/.test(await L.innerText())&&/1 D/.test(await L.innerText()),name+': an unfinished section is yellow and keeps its details');
+    await T(`(async()=>{S.insp.sections[0].items[3].mats=['Wood','Vinyl'];await render()})()`);await p.locator('#mt_qd [data-a="mat"]').first().click();await p.waitForTimeout(400);
+    ok(!await yel()&&/4\/4 done/.test(await L.innerText())&&/4\/4 done/.test(await sub()),name+': filling in the last item clears the yellow at once');
+    await p.locator('#mt_qd [data-a="mat"]').first().click();await p.waitForTimeout(400);ok(await yel()&&/3\/4 done/.test(await sub()),name+': taking it back turns it yellow again')}
   await p.evaluate(()=>scrollTo(0,0));await shot('3-section');
   await set("s.photos=['sp1'];s.items[3].rating='S'");ok(/4\/4/.test(await row())&&!/Nothing filled/.test(await row()),name+': all filled in shows 4/4 and no name');
   await set("s.items.forEach(x=>{x.rating='';x.notes=''})");ok(/0\/4/.test(await row())&&!/Nothing filled/.test(await row()),name+': an untouched section lists no names');

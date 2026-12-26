@@ -119,7 +119,7 @@ let saveTimer=null;
 function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;HIST.tk=(document.activeElement||{}).id||'typing';saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const me=S.insp,cur=await DB.get('inspections',me.id);if(S.insp!==me)return;
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const me=S.insp,cur=await DB.get('inspections',me.id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
     if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}HIST.look()}}
@@ -169,6 +169,14 @@ const lacksPhoto=(s,it)=>['D','M'].includes(kindOf(it))&&!(it.photos||[]).length
 /* Names the last one or two items with nothing filled in, so 6/7 says which one is left */
 const leftTxt=ss=>ss.done&&ss.left.length&&ss.left.length<3?`<span class="muted secleft">Nothing filled in: ${ss.left.map(esc).join(', ')}</span>`:'';
 function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(const i of s.items){photos+=(i.photos||[]).length;if(isDone(i))done++;else left.push(i.name);const k=kindOf(i);if(k==='D')d++;if(k==='M')m++}return {done,d,m,photos,left,total:s.items.length}}
+/* The section list beside an open section on big screens. A section with items left to fill in is yellow (Jacob 2026-12-26). */
+const secTodo=q=>q.done<q.total,secCount=q=>`${q.done}/${q.total} done`;
+const secNavTxt=(s,q)=>`${esc(s.name)}<span class="muted" style="display:block">${secCount(q)}${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span>${leftTxt(q)}`;
+/* Some taps (materials, notes) save without redrawing the screen: keep the list and the count in the top bar right */
+function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
+  for(const b of $app.querySelectorAll('.secnavb[data-a="secjump"]')){const s=S.insp.sections[+b.dataset.ix];if(!s)continue;const q=secStats(s),h=secNavTxt(s,q),g=b.querySelector('.grow');
+    b.classList.toggle('todo',secTodo(q));if(g._h!==h){g._h=h;g.innerHTML=h}
+    if(+b.dataset.ix===S.sec){const t=$app.querySelector('.top .sub');if(t)t.textContent=t.textContent.replace(/\d+\/\d+ done/,secCount(q))}}}
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
@@ -577,15 +585,6 @@ function finishCheck(i){const L=finishIssues(i);if(!L.length)return Promise.reso
     o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Before you make the report</b><ul style="margin:4px 0 4px 18px;padding:0;line-height:1.45">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
      <div class="row"><button class="btn grow" data-x="0">Go back and fix</button><button class="btn primary grow" data-x="1">Make it anyway</button></div></div>`;
     o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});document.body.appendChild(o)})}
-/* 3. Next unrated item, this section first, then the following sections */
-async function nextUnrated(fromId){const i=S.insp;const s=i.sections[S.sec],ix=s.items.findIndex(x=>x.id===fromId);
-  const un=x=>!isDone(x);let hit=s.items.slice(ix+1).find(un),si=S.sec;
-  if(!hit)for(let k=S.sec+1;k<i.sections.length&&!hit;k++){hit=i.sections[k].items.find(un);if(hit)si=k}
-  if(!hit){hit=s.items.slice(0,ix).find(un);}
-  if(!hit)for(let k=0;k<S.sec&&!hit;k++){hit=i.sections[k].items.find(un);if(hit)si=k}
-  if(!hit){toast('Every item has been looked at');return}
-  if(si!==S.sec){S.sec=si;await render();scrollTo(0,0)}
-  itFold(hit,false);const el=document.getElementById('it_'+hit.id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}}
 /* 9. A new inspection of the same house for a new client: property facts and room layout only. No client, agent, day details, ratings, comments or photos.
    Last time's Defect and Maintenance comments show on each item as "Last inspection" to re-verify, each one added again with a tap. */
 const DAYKEYS=['client','phone','email','date','time','endTime','inspector','weather','recentRain','ground','temp','lowTemp','occupancy','utilities','present'];
@@ -751,11 +750,11 @@ const inoteHTML=t=>{const L=String(t).split('\n'),out=[];
   return out.join('\n').replace(/<\/div>\n/g,'</div>')};
 /* Jacob 2026-12-23: each item's Extra notes box, Camera and Gallery (and its photos) sit behind a "++" button, closed until tapped, because he
    groups his photos at the bottom of the section. When closed, an item that has notes or photos shows them in one small line; tapping it opens them.
-   Jacob 2026-12-23 (later): "+ Add comment" and "Next item not done" moved in there too; the quick + beside the Comments button stays out.
+   Jacob 2026-12-23 (later): "+ Add comment" moved in there too; the quick + beside the Comments button stays out.
    Jacob 2026-12-23: the pin and ++ sit on the item's top line, left of "+ Another", so they don't take a line of their own. What they open shows right
    under that line, next to the button that was tapped. */
 const xtKey=it=>'xt_'+it.id,xtOpen=it=>OPEN.has(xtKey(it));
-const xtBtn=it=>{const o=xtOpen(it);return `<button type="button" class="btn small xtbtn${o?' on':''}" data-a="xtog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} more for ${esc(it.name)}: add comment, notes, camera, gallery, next item" title="${o?'Hide':'Show'} add comment, notes, camera, gallery and next item">${o?'&minus;&minus;':'++'}</button>`};
+const xtBtn=it=>{const o=xtOpen(it);return `<button type="button" class="btn small xtbtn${o?' on':''}" data-a="xtog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} more for ${esc(it.name)}: add comment, notes, camera, gallery" title="${o?'Hide':'Show'} add comment, notes, camera and gallery">${o?'&minus;&minus;':'++'}</button>`};
 async function xtLine(it){const ph=it.photos||[],n=String(it.notes||'').trim(),MAX=n?2:3;if(!ph.length&&!n)return '';
   const th=(await Promise.all(ph.slice(0,MAX).map(async p=>`<img alt="" src="${await thumbURL(p)}">`))).join('');
   return `<button type="button" class="xtline" data-a="xtog" data-item="${it.id}" aria-label="Show ${[n&&'notes',ph.length&&ph.length+' photo'+(ph.length>1?'s':'')].filter(Boolean).join(' and ')} for ${esc(it.name)}">${n?`<span class="xtnote">&#128221; ${esc(n)}</span>`:''}${ph.length?`<span class="xtph">${th}<b>${ph.length} photo${ph.length>1?'s':''}</b></span>`:''}</button>`}
@@ -835,8 +834,7 @@ async function vSection(){
      <textarea id="nt_${it.id}" data-note="${it.id}" placeholder="Extra notes (optional)">${esc(it.notes||'')}</textarea>
      ${SRec?`<div class="row">${micBtn('nt_'+it.id,'Talk notes')}</div>`:''}
      ${photos.length?`<div class="photos">${photos.join('')}</div>`:''}
-     <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div>
-     <button class="btn small nextun" data-a="nextun" data-item="${it.id}">Next item not done &#8595;</button></div>`:await xtLine(it)}
+     <div class="row"><button class="btn small grow" data-a="multicam" data-item="${it.id}">Camera (take several)</button><label class="btn small grow" for="gal_${it.id}">Gallery (pick several)</label></div></div>`:await xtLine(it)}
      ${rwBox(it,0,pkP.after(`<div class="qchips" id="mt_${it.id}"${matHidden(it)?' hidden':''}>${matChips(it)}</div>${cg?cgBlocks.m:''}`,'m'),(!matHidden(it)&&(matsOf(it).length||matName(it)))||(cg&&(cgBlocks.m||pkP.at('m'))))}
      ${cg?cgBlocks.rows:mrowsOf(it).some(r=>(r.opts||[]).length)?`<div id="mr_${it.id}">${mrowChips(it)}</div>`:''}${plateLinesHTML(it)}
      ${secLinks(s).length&&citedCodes(it).length?`<div class="codelinks">${citedCodes(it).filter(c=>CODE_CH[codeChapter(c)]).map(c=>linkA(chLink(codeChapter(c)),c)).join('')}</div>`:''}
@@ -849,8 +847,8 @@ async function vSection(){
     </div>`);
   }
   const ss=secStats(s);
-  return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${ss.done}/${ss.total} done`,'back',hoOut(i)?'':`<button class="iconbtn" data-a="secmenu" aria-label="Section options and More">&#8942;</button>`)+
-  `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${esc(x.name)}<span class="muted" style="display:block">${q.done}/${q.total} done${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span>${leftTxt(q)}</span></button>`}).join('')}</aside>
+  return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${secCount(ss)}`,'back',hoOut(i)?'':`<button class="iconbtn" data-a="secmenu" aria-label="Section options and More">&#8942;</button>`)+
+  `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}${secTodo(q)?' todo':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${secNavTxt(x,q)}</span></button>`}).join('')}</aside>
   <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><div class="row foldrow"><button class="btn grow" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.length>1?`<button class="btn" data-a="ifoldall">${foldAllTxt()}</button>`:''}${/* there from the start: showing up at the first pick would push the page down under the finger */s.items.some(it=>(it.comments||[]).length||(it.picked||[]).length)?`<button class="btn" data-a="pkfoldall">${pkAllTxt()}</button>`:''}</div>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
   ${await secPhCard(s)}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main></div>

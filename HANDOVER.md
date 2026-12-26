@@ -164,7 +164,7 @@ The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and
 
 ### Drag bar between side-by-side panels
 
-`04b-side-by-side.js` puts a bar between the two panels of the open section, Edit template, More, Report design and Receipt design. `SPLITS` lists those boxes with the narrowest width of each side; `render()` calls `SPLIT.add()`. Each screen's width is kept per device (localStorage `fi_split_…`, percent). A new side-by-side screen needs a line in `SPLITS` and a column rule with `var(--sbw)` in `00-page.html`. Test: `node tests/side-by-side.mjs`.
+`04b-side-by-side.js` puts a bar between the two panels of the open section, Edit template, More, Report design and Receipt design. `SPLITS` lists those boxes with the narrowest width of each side; `render()` calls `SPLIT.add()`. A double tap goes back to the normal width; on the screens in `SHUT` (the open section) it minimizes the section list instead, and another one brings it back (`fi_split_sec_shut`). Each screen's width is kept per device (localStorage `fi_split_…`, percent). A new side-by-side screen needs a line in `SPLITS` and a column rule with `var(--sbw)` in `00-page.html`. Test: `node tests/side-by-side.mjs`.
 
 `04d-pinch-size.js` lets two fingers step through the sizes in More > This device > Size of text and buttons (`UIZ`). On or off per device (localStorage `fi_pinchsize`, on unless `0`). While it is on, `html.pinchsz` stops the browser's own pinch zoom, except where something in `PINCH.look` is showing (photos, markup, report pages). Add new picture or report screens to that list. Test: `node tests/pinch-size.mjs`.
 

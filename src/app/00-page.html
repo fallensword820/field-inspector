@@ -237,7 +237,6 @@ textarea:is([data-tc],[data-lc],[data-pk],[data-pfc]){field-sizing:content;min-h
 .ph button.mv{top:auto;bottom:4px;right:4px;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}
 .mic.on{background:var(--bad);border-color:var(--bad);color:#fff}
 .prevbox{border:1px dashed var(--warn);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--warn-bg)}.prevbox .chip{text-align:left}
-.nextun{align-self:flex-end}
 .card.flash{outline:3px solid var(--accent);outline-offset:2px}
 .stcard .stbar{height:8px;border-radius:4px;background:var(--line);margin:8px 0;overflow:hidden}.stcard .stbar i{display:block;height:100%;background:var(--accent)}
 .stcard .sthead{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:4px 0;min-height:44px;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -607,9 +606,14 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
  .secnavb .grow{min-width:0;overflow-wrap:anywhere}
  .secnavb{flex-shrink:0}.secnavb b{white-space:nowrap}
  .secnavb.on{background:color-mix(in srgb,var(--sc) 14%,var(--surface));border-color:var(--sc);box-shadow:0 0 0 2px var(--sc) inset}
+ .secnavb.todo{background:color-mix(in srgb,#f9c513 38%,var(--surface));border-color:#c99700;border-left-color:var(--sc)}
+ .secnavb.todo.on{border-color:var(--sc)}
+ .secnavb.todo .muted{color:var(--ink)}
  .secnavb:hover{border-color:var(--sc)}
  .tplnav{gap:4px}.tplnav .secnavb{min-height:38px;padding:4px 7px}.tplnav .secnavb.plain{--sc:var(--accent)}
 }
+/* The section list minimized by a double tap on the drag bar (SPLIT.shut in 04b-side-by-side.js, Jacob 2026-12-26) */
+@media (min-width:1000px){.wide2.navshut{grid-template-columns:var(--sbw) minmax(0,1fr)!important}.wide2.navshut>.secnav{display:none}}
 /* Big screens: the booking's day beside the open job (07b-booking-day.js, Jacob 2026-12-23) */
 .dayside{display:none}
 @media (min-width:1000px){
