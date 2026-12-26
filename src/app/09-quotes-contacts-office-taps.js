@@ -374,7 +374,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);
   if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed'}
   OS.soon(800);return true}
 /* Keep the job's radon pickup in step: add it, move it with the job (until it is moved by hand), cancel or restore it with the job, remove it when no service needs it */
-async function syncPickup(j){const no={what:''};if(!isJob(j)||j.hold)return no;const h=pkHours(j),pk=(await DB.all('jobs')).find(x=>isPick(x)&&x.parentId===j.id);
+async function syncPickup(j,bg){const no={what:''};if(!isJob(j)||j.hold)return no;const h=pkHours(j),pk=(await DB.all('jobs')).find(x=>isPick(x)&&x.parentId===j.id);
   if(!h||j.noPick){if(pk&&!j.noPick){await delO('jobs',pk.id);dropEvents(pk);return {what:'removed'}}return no}
   if(!pk&&j.status==='cancelled')return no;
   const at=new Date(jobStart(j).getTime()+h*36e5),when={date:ymd(at),start:`${pad2(at.getHours())}:${pad2(at.getMinutes())}`};
@@ -383,7 +383,7 @@ async function syncPickup(j){const no={what:''};if(!isJob(j)||j.hold)return no;c
   if(r.auto)Object.assign(r,when);
   if(j.status==='cancelled')r.status='cancelled';else if(r.status==='cancelled'&&!r.cxSelf)r.status='booked';
   if(pk&&JSON.stringify(r)===was)return no;
-  const moved=pk&&when0!==r.date+' '+r.start;r.calDirty=true;r.updatedAt=Date.now();await putO('jobs',r);return {what:pk?(moved?'moved':'updated'):'added',pk:r}}
+  const moved=pk&&when0!==r.date+' '+r.start;r.calDirty=true;r.updatedAt=Date.now();await putO('jobs',r,bg);return {what:pk?(moved?'moved':'updated'):'added',pk:r}}
 
 /* "Discard changes?" when leaving an unsaved job */
 
@@ -682,7 +682,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
     if(d.agimp==='std'){if(REP.agreement&&REP.agreement.trim()&&!(await ask('Replace the standard agreement text with "'+f.name+'"?','Replace',false)))return;REP.agreement=txt}
     else if(d.agimp==='new'){REP.agreements=REP.agreements||[];const id='ag-'+uid();REP.agreements.push({id,name:f.name.replace(/\.docx$/i,''),text:txt,svcs:[]});OPEN.add('ag_'+id)}
     else{const a=(REP.agreements||[]).find(x=>x.id===d.agimp);if(!a)return;if(!(await ask('Replace this agreement\'s text with "'+f.name+'"?','Replace',false)))return;a.text=txt}
-    clearTimeout(repTimer);await DB.put('settings',{...REP});await rerender();toast('Agreement loaded from '+f.name+'. Check it over, then turn it on for the inspections that need it.');return}
+    await saveRepNow();await rerender();toast('Agreement loaded from '+f.name+'. Check it over, then turn it on for the inspections that need it.');return}
   if(d.jvisit!==undefined&&S.job){S.job.visit=t.checked;S.jobDirty=true;await rerender();return}
   if(d.tpcfg!==undefined){const [si,ii,k]=d.tpcfg.split(':'),ti=S.tpl.sections[+si].items[+ii];const c=ti.pcfg?{on:ti.pcfg.on,f:{...ti.pcfg.f}}:plateDef(ti);if(k==='on'){c.on=t.checked;if(c.on&&!Object.values(c.f).some(Boolean))c.f={brand:true,age:true,serial:true}}else c.f[k]=t.checked;ti.pcfg=c;await rerender();return}
   if(d.ttable!==undefined){S.tpl.sections[+d.ttable].table=t.checked;toast(t.checked?'This section prints as a table':'This section prints as normal items');return}

@@ -145,8 +145,8 @@ const OFF0={id:'office',address:'',mapsKey:'',dur:180,start:'09:00',buffer:15,in
   discounts:[{id:'dsc-vet',name:'Veteran discount',kind:'pct',value:100,on:'termite'},{id:'dsc-return',name:'Return client discount',kind:'amt',value:50,on:'job',auto:'return'}]};
 let OFF=JSON.parse(JSON.stringify(OFF0));
 const loadOff=r=>{OFF=Object.assign(JSON.parse(JSON.stringify(OFF0)),r||{});for(const k of ['inspectors','staff','dellog','discounts','services','tiers','ageTiers','sqftTiers'])if(!Array.isArray(OFF[k]))OFF[k]=[];if(!OFF.mileRates||typeof OFF.mileRates!=='object')OFF.mileRates={...OFF0.mileRates}};
-let offTimer=null;const saveOffSoon=()=>{clearTimeout(offTimer);offTimer=setTimeout(saveOff,500)};
-async function saveOff(){clearTimeout(offTimer);await DB.put('settings',OFF);OS.soon();try{AUTO&&AUTO.cfgSoon()}catch(e){}}
+let offTimer=null;const saveOffSoon=()=>{clearTimeout(offTimer);const g=LHIST.offG=LHIST.G;offTimer=setTimeout(()=>saveOff(g),500)};
+async function saveOff(g){clearTimeout(offTimer);offTimer=null;LHIST.useG=typeof g==='number'?g:null;await DB.put('settings',OFF);OS.soon();try{AUTO&&AUTO.cfgSoon()}catch(e){}}
 const ICOL=['#1f5fa8','#2e7d4f','#c55a11','#6a3fa0','#00796b','#b3261e','#9c6500','#1a2f6b','#c2185b','#546e7a'];
 const PAYM=['Square','PayPal','Cash','Check','Other'];
 const pad2=n=>String(n).padStart(2,'0');
@@ -440,7 +440,8 @@ function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
     ${PERMS.map(([p,l])=>`<tr><td>${esc(l)}</td>${ROLES.map(([r])=>`<td><input type="checkbox" data-rperm="${r}.${p}" ${rolePerms(r)[p]?'checked':''} ${r==='manager'||!edit?'disabled':''} aria-label="${esc(roleLbl(r)+': '+l)}" style="width:auto"></td>`).join('')}</tr>`).join('')}
     </tbody></table></div><div class="muted">Manager always has everything, so nobody gets locked out.</div>${edit?'<button class="btn" data-a="o-roledef">Back to the suggested roles</button>':''}</details></div>`}
 /* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
-async function putO(s,r){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs')jLog(o,r,WHO())}catch(e){console.warn('combine',e)}await DB.put(s,r);OS.soon()}
+/* bg: the app saved this on its own, so it is not an undo step */
+async function putO(s,r,bg){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs')jLog(o,r,WHO())}catch(e){console.warn('combine',e)}await DB.put(s,r,false,bg);OS.soon()}
 async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
   await OS.tomb(s,id);await DB.del(s,id,true,'me');OS.soon()}
 /* Who is using this device: office staff ("This is me" under Office staff) or an inspector ("This is me" under Inspectors) */
@@ -753,7 +754,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
     for(const b of await BIN.all())if(stores.includes(b.s))await BIN.drop(b.id);
     if(f)for(const r of await SNAP.list())await DB.run('settings','readwrite',o=>o.delete(r.id));
     if(f&&S.insp&&!(await DB.get('inspections',S.insp.id))){S.insp=null;S.stack=[]}
-    DB.w=Date.now();IH.mem=null;return n},
+    LHIST.clear();DB.w=Date.now();IH.mem=null;return n},
   async counts(){const c={inspections:0,photos:0,jobs:0,quotes:0,expenses:0,receipts:0,clients:0,realtors:0,arch:0,off:0};
     for(const h of await IH.all())if(!h.example)c.inspections++;c.arch=Object.keys(await ARCH.map()).length;
     if(DB.db)await new Promise(res=>{const t=DB.db.transaction('photos','readonly'),q=t.objectStore('photos').openCursor();q.onsuccess=()=>{const k=q.result;if(!k)return;if(k.value&&k.value.inspectionId&&!k.value.ref&&!k.value.example)c.photos++;k.continue()};t.oncomplete=res;t.onerror=res});
@@ -819,7 +820,7 @@ const CAL={
       if(em&&ins.shared!==em&&/^\S+@\S+\.\S+$/.test(em)){
         await OG.api(this.base+'calendars/'+encodeURIComponent(ins.calId)+'/acl?sendNotifications=true',{method:'POST',body:JSON.stringify({role:'reader',scope:{type:'user',value:em}})});
         ins.shared=em;ch=true}}
-    if(ch){await DB.put('settings',OFF);OS.changed=true}},
+    if(ch){await DB.put('settings',OFF,false,true);OS.changed=true}},
   body(j){if(isOff(j)){const ins=inspById(j.insp),days=offSpan(j),last=days[days.length-1],b={summary:`Time off: ${ins?ins.name:'Inspector'}${j.note?' – '+j.note:''}`,description:(j.note?j.note+'\n':'')+'Marked in Field Inspector',transparency:'opaque',extendedProperties:{private:{fiJob:j.id}}};
       const rr=j.rep?(()=>{const d=parseYmd(j.date),n=nthOf(d),bd=['SU','MO','TU','WE','TH','FR','SA'][d.getDay()],u=j.repUntil?`;UNTIL=${j.repUntil.replace(/-/g,'')}${j.allDay?'':'T235959Z'}`:'';
         return [j.rep==='weekly'?`RRULE:FREQ=WEEKLY${u}`:j.rep==='monthly'?`RRULE:FREQ=MONTHLY;BYMONTHDAY=${d.getDate()}${u}`:`RRULE:FREQ=MONTHLY;BYDAY=${n===5?-1:n}${bd}${u}`]})():null;
@@ -857,25 +858,25 @@ const CAL={
         else{const e=await (await OG.api(this.evURL(cal),{method:'POST',body:JSON.stringify(this.body(j))})).json();j.ev={cal,id:e.id}}}}
     /* deleted while the event was being sent: don't bring it back, take the event off again. Changed meanwhile: DB.put combines both, and it goes out again */
     if(!(await DB.get('jobs',j.id))){dropEvents(j);return}
-    j.calDirty=false;await DB.put('jobs',j)},
+    j.calDirty=false;await DB.put('jobs',j,false,true)},
   async flush(){let n=0;for(const j of await DB.all('jobs'))if(j.calDirty){const ins=inspById(isOff(j)?j.insp:jIns(j)[0]);if(ins&&!ins.calId&&j.status!=='cancelled')continue;await this.push(j);n++}if(n)OS.changed=true;return n},
   /* Bring back changes made in Google Calendar: a job dragged to a new time or calendar, or deleted */
   async pull(){const seen=new Map();
     for(const ins of OFF.inspectors){if(!ins.calId)continue;const k='opull_'+ins.calId,since=+localGet(k)||0,t0=Date.now();let pt='';
       do{const u=this.evURL(ins.calId)+'?showDeleted=true&maxResults=250&singleEvents=true'+(since?'&updatedMin='+encodeURIComponent(new Date(since-120000).toISOString()):'&timeMin='+encodeURIComponent(new Date(Date.now()-120*864e5).toISOString()))+(pt?'&pageToken='+encodeURIComponent(pt):'');
-        const r=await OG.api(u,{soft:1});if(!r.ok){if(r.status===404){ins.calId='';ins.shared='';await DB.put('settings',OFF)}break}
+        const r=await OG.api(u,{soft:1});if(!r.ok){if(r.status===404){ins.calId='';ins.shared='';await DB.put('settings',OFF,false,true)}break}
         const j=await r.json();for(const ev of j.items||[]){const pv=ev.extendedProperties&&ev.extendedProperties.private,id=pv&&pv.fiJob;if(!id||pv.fiX)continue;
           const prev=seen.get(id);if(!prev||(prev.ev.status==='cancelled'&&ev.status!=='cancelled'))seen.set(id,{ev,ins})}
         pt=j.nextPageToken}while(pt);
       localSet(k,String(t0))}
     for(const [id,{ev,ins}] of seen){const j=await DB.get('jobs',id);if(!j||isOff(j))continue;if((Date.parse(ev.updated)||0)<=(j._u||0)+3000)continue;
       const o0=JSON.parse(JSON.stringify(j));
-      if(ev.status==='cancelled'){if(j.ev&&j.ev.id===ev.id&&j.ev.cal===ins.calId&&j.status!=='cancelled'){j.status='cancelled';jLog(o0,j,'Google Calendar');j.ev=null;if(j.evx)j.calDirty=true;await DB.put('jobs',j);OS.changed=true}continue}
+      if(ev.status==='cancelled'){if(j.ev&&j.ev.id===ev.id&&j.ev.cal===ins.calId&&j.status!=='cancelled'){j.status='cancelled';jLog(o0,j,'Google Calendar');j.ev=null;if(j.evx)j.calDirty=true;await DB.put('jobs',j,false,true);OS.changed=true}continue}
       const s=new Date(ev.start.dateTime||ev.start.date+'T09:00:00'),e=new Date(ev.end.dateTime||ev.end.date+'T12:00:00');
       const was=jIns(j),when0=j.date+j.start,W=ev.start.dateTime?tzWall(s):{date:ymd(s),time:`${pad2(s.getHours())}:${pad2(s.getMinutes())}`};Object.assign(j,{date:W.date,start:W.time,dur:Math.max(15,Math.round((e-s)/6e4)),insp:ins.id,ev:{cal:ins.calId,id:ev.id},status:'booked'});
       if(was.length>1)j.insps=[ins.id,...was.filter(x=>x!==ins.id)];else delete j.insps;
       if(isPick(j)&&when0!==j.date+j.start)j.auto=false;jLog(o0,j,'Google Calendar');
-      await DB.put('jobs',j);OS.changed=true;if(isJob(j)&&when0!==j.date+j.start)await syncPickup(j)}}
+      await DB.put('jobs',j,false,true);OS.changed=true;if(isJob(j)&&when0!==j.date+j.start)await syncPickup(j,true)}}
 };
 
 /* ---------- Google Maps: driving miles from the office ---------- */

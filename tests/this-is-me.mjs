@@ -79,7 +79,7 @@ for(const [n,vp,touch] of [['phone',PH,true],['tablet',{width:912,height:1200},t
 const office=await open(b,{width:1280,height:800},false,drive,'office');await office.click('.whome .li >> nth=0');await google(office);ok(!await sync(office),'office PC synced');
 const fresh=await open(b,PH,true,drive,'fresh',{seed:false});
 ok(!await asks(fresh)&&await fresh.locator('main').count()===1,'new phone, not connected yet: the app opens, nothing to get stuck on');
-ok(/Once connected, this device asks who you are/.test(await fresh.locator('main').innerText()),'the Schedule says it will ask');
+ok(/Once connected, this device asks who you are/.test(await fresh.T(`oBannerLive()`)),'the Schedule says it will ask');
 await google(fresh);off.fresh=true;await sync(fresh);ok(!await asks(fresh),'no signal: still not stuck');off.fresh=false;await fresh.T(`SGUARD.resume();S.view='offset';rerender()`);
 ok(!await sync(fresh),'signal: first sync');await fresh.waitForSelector('.whome').catch(()=>{});ok(await asks(fresh),'it asks as soon as the list of people arrives, on the More screen too');
 await office.T(`(async()=>{OFF.staff.push({id:'stf-new',name:'Nora New'});await saveOff()})()`);await sync(office);await fresh.T(`(async()=>{const x=await IDX.get('_oidx');if(x)x.t-=60000})()`);await fresh.click('.whome .btn');

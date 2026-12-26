@@ -94,6 +94,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04c-comment-box.js` | Height of the comment list boxes: steady while scrolling, drag bar, Bigger / Normal size (`CBOX`) |
 | `04d-pinch-size.js` | Pinch the screen to change the size of text and buttons (`PINCH`) |
 | `04e-undo-steps.js` | Undo and redo buttons in the inspection and Proofread & edit (`HIST`) and in Edit template (`THIST`) |
+| `04g-undo-everywhere.js` | Undo and redo on every other screen: open bookings, quotes, contacts, report design and the new-inspection form (`DHIST`), saved changes (`LHIST`), and which steps the buttons use (`UR`) |
 | `04f-keep-place.js` | Reopens the inspection where it was after a restart (`PLACE`), keeps camera photos until Done (`SHOTS`) and a half-typed comment (`DRAFT`), Back closes an open box |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
@@ -232,6 +233,8 @@ Every comment search uses `hasWords` (`01-helpers.js`): a comment matches when a
 Undo and redo: `HIST` in `04e-undo-steps.js`. Every save of the open inspection (`saveInsp`) calls `HIST.note()`, which keeps only the pieces that changed (one item, one section's settings, one property field) as a step. New inspection features are covered by themselves when they change `S.insp` and call `saveInsp`; a new top-level field must be added to `HIST.TOP`. A changed photo file is kept with `HIST.photo`. Steps are in memory only, 60 per inspection. Test: `node tests/undo-steps.mjs`.
 
 Edit template has its own steps (`THIST`, same file). It compares the open template (`S.tpl`) shortly after every tap or typing pause, so new editor features need no undo code. Not covered: comment labels (`REP.labels`) and the Report design screen. Test: `node tests/undo-template.mjs`.
+
+Every other screen (`04g-undo-everywhere.js`): `DB.put`, `DB.del` and `localSet` themselves note what a tap changed (`LHIST`), so new features need no undo code. Anything the app saves **on its own** (calendar sync, a signature arriving) must pass `bg=true` as the 4th argument of `DB.put` or the 3rd of `putO`, and `true` as the 3rd of `localSet`, or it becomes an undo step. Parts that must never be put back (signatures, sent emails, invoice numbers, PINs, calendar ids) are listed in `LHIST.SKIP` and `LHIST.DROP`. New app settings kept on the device go in `LHIST.PREF`. Steps are in memory only, 40 of them, and end when the app closes or another person uses the device. Test: `node tests/undo-everywhere.mjs`.
 
 Full-width section header photo: template section fields `hpW` (which spot prints: `hpL`, `hphoto` or `hpR`; unset = left, center, right), `hpH` (height in inches, unset = whole photo) and `hpY` (`top` / `bottom` = part kept when trimmed, unset = middle). `wideOf` / `wideHPHTML` in `05-report-design-and-template-editor.js` draw it for the screen and PDF, `fitWide` in `12-reports-and-forms.js` for Word. Test: `node tests/header-wide.mjs`.
 
