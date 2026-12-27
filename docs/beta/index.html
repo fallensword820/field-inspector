@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 5:36 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 5:39 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -676,7 +676,11 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
  .bookw>main{max-width:none;margin:0;padding-left:0;padding-right:0;min-width:0}
  .dayside{display:flex;flex-direction:column;gap:8px;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100*var(--vh) - 180px);padding:14px 4px 0 0;min-width:0}
  .dayside .calhead{margin:0}.dayside .daybody{overflow:auto;min-height:0;overscroll-behavior:contain;border-radius:10px}
- .dayside .tgh,.dayside .tgh0{display:none}.dayside .tgstrip{width:100%;transform:none;will-change:auto}
+ .bookw.d3{grid-template-columns:440px var(--sbw) minmax(0,1fr)}.dsseg{flex-wrap:nowrap}.dsseg button{flex:1}
+ .bookw:not(.d3) .dayside .tgh,.bookw:not(.d3) .dayside .tgh0{display:none}
+ /* 3 days: the day names stay at the top while the hours scroll. clip, not hidden: hidden would stop sticky */
+ .d3 .dayside :is(.tg,.tgvp){overflow:clip}.d3 .dayside :is(.tgh,.tgh0){position:sticky;top:0;z-index:4}
+ .dayside .tgstrip{width:100%;transform:none;will-change:auto}
 }
 /* Edit template: sections in one full-width column on every screen, report preview below them (Jacob 2026-12-22) */
 .dzgrid.tplgrid{display:flex;gap:14px;align-items:stretch}.tplgrid .dzprev{position:static;width:100%;max-width:860px;margin:14px auto 0}
@@ -2741,7 +2745,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1323 test","t":1798410961830};
+const APP_BUILD={"v":"1.1327 test","t":1798411173476};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3453,7 +3457,7 @@ async function vInfo(){return topbar('Property & client')+`<main>${await coverCa
    on the open section (SHUT) it minimizes the section list instead, and brings it back at the width it had (Jacob 2026-12-26).
    To give a new side-by-side screen a bar: add its box here, and a --sbw / grid-template-columns rule beside .splitbar in 00-page.html.
    [css selector, saved name, narrowest left panel, narrowest right panel] */
-const SPLITS=[['.wide2.tplw','tpl',120,420],['.wide2','sec',120,420],['.bookw','book',240,420],['.mgwrap','more',270,360],['.dzgrid:not(.tplgrid)','dz',280,320]];
+const SPLITS=[['.wide2.tplw','tpl',120,420],['.wide2','sec',120,420],['.bookw.d3','book3',300,420],['.bookw','book',240,420],['.mgwrap','more',270,360],['.dzgrid:not(.tplgrid)','dz',280,320]];
 const SHUT=['sec'];
 const SPLIT={
   key:k=>'split_'+(k==='dz'?S.view:k),
@@ -6408,7 +6412,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
-  return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.hold?'Hold a time':j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<div class="bookw">${daySide(j,all)}<main>
+  return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.hold?'Hold a time':j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<div class="${dsClass()}">${daySide(j,all)}<main>
   ${slotBar(j)}
   ${j.status!=='cancelled'?`<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message${S.jobNew?' to fill this in':''}</button>`:''}
   ${slotOn(j)&&j.hold?'<div class="banner">Blocks this time on the calendar. A name or address is optional and can be added later.</div>':j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
@@ -6511,7 +6515,7 @@ async function visitsCard(j,all){all=all||await DB.view('jobs');const h=pkHours(
 /* The radon pickup visit: when, who, and access */
 async function vPick(all){const j=S.job,par=j.parentId&&await DB.get('jobs',j.parentId),c=j.client||{},f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(j[k]??'')}"></label>`;
   const durs=[15,30,45,60,90];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
-  return topbar('Radon pickup',j.address||'')+`<div class="bookw">${daySide(j,all)}<main>
+  return topbar('Radon pickup',j.address||'')+`<div class="${dsClass()}">${daySide(j,all)}<main>
   ${j.status==='cancelled'?`<div class="banner">This pickup is cancelled${par&&par.status==='cancelled'?' because the inspection job is cancelled':''}. It is not on Google Calendar.</div>`:''}
   <div class="card" data-ck="when"><b>When</b><div class="grid2">${dateBox(j)}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
@@ -7123,17 +7127,22 @@ let rcPrevT=null;function rcPrevSoon(){clearTimeout(rcPrevT);rcPrevT=setTimeout(
    Big screens: the left side of the job screen shows one day with everyone's jobs and time off, and this booking as a yellow block.
    Tap a time or drag the block to move the booking. The arrows only look at another day; nothing moves until a time is tapped there.
    The same block can be dragged in the full calendar behind the Date box's calendar button (S.calPick). Nothing is saved until Save.
-   S.daySide = {id, day (on show), at (the booking's date when day was set), y (scroll)}. */
+   "1 day | 3 days" (Jacob 2026-12-27) is remembered on each device (localStorage ds3); 3 days has its own panel width. The arrows move one day in both.
+   S.daySide = {id, day (first day on show), at (the booking's date when day was set), y (scroll)}. */
+const ds3=()=>localGet('ds3')==='1',dsClass=()=>ds3()?'bookw d3':'bookw';
+const dsDays=day=>Array.from({length:ds3()?3:1},(_,k)=>{const x=parseYmd(day);x.setDate(x.getDate()+k);return ymd(x)});
 function daySideOf(j){let D=S.daySide;const at=j.date||'';if(!D||D.id!==j.id)D=S.daySide={id:j.id,day:at||today(),at,y:null};
   /* the booking moved to another day (typed, pasted, picked): show that day */
-  else if(D.at!==at){D.at=at;D.day=at||D.day;D.y=null}return D}
-function daySide(j,all){const D=daySideOf(j),day=D.day,list=all.filter(x=>x.id!==j.id&&x.status!=='cancelled'&&(isOff(x)?offDays(x).includes(day):x.date===day));
-  list.sort((a,b)=>(a.start||'').localeCompare(b.start||''));const away=j.date&&j.date!==day,live=j.status!=='cancelled';
-  const P=live&&j.date===day&&j.start?{date:day,start:j.start,dur:+j.dur||180}:null;
-  return `<aside class="dayside calpick" aria-label="Schedule for ${esc(longDay(day))}">
-   <div class="calhead"><button class="calarw" type="button" data-a="o-dsnav" data-v="-1" aria-label="Look at the day before" title="Day before">${ARW(-1)}</button><b class="grow" style="text-align:center">${day===today()?'Today, ':''}${esc(shortDay(day))}</b><button class="calarw" type="button" data-a="o-dsnav" data-v="1" aria-label="Look at the day after" title="Day after">${ARW(1)}</button></div>
-   ${away?`<div class="banner" style="margin:0">This booking is on ${esc(shortDay(j.date))}. ${live?'Tap a time to move it here. ':''}<button type="button" class="linkbtn" data-a="o-dsnav" data-v="0">Back to ${esc(shortDay(j.date))}</button></div>`:live?'<div class="muted">Drag the yellow block or tap a time.</div>':''}
-   <div class="daybody">${calGrid(new Map([[day,list]]),[day],[day],{wk:false,one:true,P})}</div></aside>`}
+  else if(D.at!==at){D.at=at;if(at&&!dsDays(D.day).includes(at))D.day=at;D.y=null}return D}
+function daySide(j,all){const D=daySideOf(j),day=D.day,days=dsDays(day),three=days.length>1,open=all.filter(x=>x.id!==j.id&&x.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  const by=new Map(days.map(k=>[k,open.filter(x=>isOff(x)?offDays(x).includes(k):x.date===k)])),md=k=>parseYmd(k).toLocaleDateString([],{month:'short',day:'numeric'});
+  const away=j.date&&!days.includes(j.date),live=j.status!=='cancelled';
+  const P=live&&!away&&j.date&&j.start?{date:j.date,start:j.start,dur:+j.dur||180}:null;
+  return `<aside class="dayside calpick" aria-label="Schedule for ${esc(longDay(day))}${three?' to '+esc(longDay(days[2])):''}">
+   <div class="calhead"><button class="calarw" type="button" data-a="o-dsnav" data-v="-1" aria-label="Look at the day before" title="Day before">${ARW(-1)}</button><b class="grow" style="text-align:center">${three?esc(md(day)+' – '+md(days[2])):(day===today()?'Today, ':'')+esc(shortDay(day))}</b><button class="calarw" type="button" data-a="o-dsnav" data-v="1" aria-label="Look at the day after" title="Day after">${ARW(1)}</button></div>
+   <div class="seg dsseg" role="group" aria-label="Days to show">${[[1,'1 day'],[3,'3 days']].map(([n,l])=>`<button type="button" class="${three===(n>1)?'on':''}" aria-pressed="${three===(n>1)}" data-a="o-dsdays" data-v="${n}">${l}</button>`).join('')}</div>
+   ${away?`<div class="banner" style="margin:0">This booking is on ${esc(shortDay(j.date))}. ${live?'Tap a time to move it here. ':''}<button type="button" class="linkbtn" data-a="o-dsnav" data-v="0">Back to ${esc(shortDay(j.date))}</button></div>`:live?`<div class="muted">Drag the yellow block or tap a time.${three?' Tap a day at the top to keep the same time.':''}</div>`:''}
+   <div class="daybody">${calGrid(by,days,days,{wk:false,one:!three,P})}</div></aside>`}
 /* Keeps the day where it was scrolled; the first time it opens at the booking */
 function daySideScroll(){const el=document.querySelector('.dayside .daybody'),D=S.daySide;if(!el||!D)return;
   if(D.y===null){const g=el.querySelector('.tghost');D.y=g?Math.max(0,g.offsetTop-70):0}el.scrollTop=D.y}
@@ -7141,12 +7150,17 @@ $app.addEventListener('scroll',e=>{if(S.daySide&&e.target.classList&&e.target.cl
 async function daySideDraw(){const j=S.job,was=document.querySelector('.dayside');if(!j||!was)return;const all=await DB.view('jobs'),el=document.querySelector('.dayside');
   if(!el||S.job!==j||S.view!=='job')return;el.outerHTML=daySide(j,all);daySideScroll()}
 function daySideName(){const n=document.querySelector('.dayside .tghost [data-gn]');if(n)n.textContent=(S.job.address||'This job')}
-function daySideTap(a,b,e){const j=S.job;if(!j||j.status==='cancelled'&&a!=='o-dsnav')return;
+function daySideTap(a,b,e){const j=S.job;if(!j||j.status==='cancelled'&&a!=='o-dsnav'&&a!=='o-dsdays')return;
   if(a==='o-dsnav'){const D=daySideOf(j),n=+b.dataset.v;if(!n)D.day=j.date;else{const d=parseYmd(D.day);d.setDate(d.getDate()+n);D.day=ymd(d)}D.y=n?D.y:null;daySideDraw()}
+  else if(a==='o-dsdays'){const n=b.dataset.v==='3';if(n===ds3())return;const D=daySideOf(j);
+    /* back to one day: the booking's own day if it was on show */
+    if(!n&&j.date&&dsDays(D.day).includes(j.date))D.day=j.date;localSet('ds3',n?'1':'',true);D.y=null;
+    const w=document.querySelector('.bookw');if(w){w.className=dsClass();SPLIT.add()}daySideDraw()}
+  else if(a==='o-day')jobMove(b.dataset.d,j.start||OFF.start||'09:00');
   else if(a==='o-slot')jobMove(b.dataset.d,slotTime(b,e))}
 /* Moves the open booking without redrawing the screen, so typing and scrolling stay where they are */
 async function jobMove(date,start){const j=S.job;if(!j)return;if(j.date===date&&j.start===start){daySideDraw();return}
-  j.date=date;j.start=start;if(isPick(j))j.auto=false;S.jobDirty=true;if(S.daySide&&S.daySide.id===j.id){S.daySide.at=date;S.daySide.day=date}
+  j.date=date;j.start=start;if(isPick(j))j.auto=false;S.jobDirty=true;if(S.daySide&&S.daySide.id===j.id){S.daySide.at=date;if(!dsDays(S.daySide.day).includes(date))S.daySide.day=date}
   const set=(k,v)=>{const i=document.querySelector(`main [data-j="${k}"]`);if(i)i.value=v};set('date',date);set('start',start);
   await daySideDraw();const h=await clashHTML(j);if(S.job!==j||S.view!=='job')return;const el=document.getElementById('jclash');if(el)el.innerHTML=h;
   const c=document.querySelector('.card[data-ck="when"].min'),hd=c&&c.querySelector('[data-ckh]');if(hd)ckSetup(c,hd,true)}
@@ -14116,4 +14130,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my6fgb7u';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my6fkuj7';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>

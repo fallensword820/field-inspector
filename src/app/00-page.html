@@ -671,7 +671,11 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
  .bookw>main{max-width:none;margin:0;padding-left:0;padding-right:0;min-width:0}
  .dayside{display:flex;flex-direction:column;gap:8px;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100*var(--vh) - 180px);padding:14px 4px 0 0;min-width:0}
  .dayside .calhead{margin:0}.dayside .daybody{overflow:auto;min-height:0;overscroll-behavior:contain;border-radius:10px}
- .dayside .tgh,.dayside .tgh0{display:none}.dayside .tgstrip{width:100%;transform:none;will-change:auto}
+ .bookw.d3{grid-template-columns:440px var(--sbw) minmax(0,1fr)}.dsseg{flex-wrap:nowrap}.dsseg button{flex:1}
+ .bookw:not(.d3) .dayside .tgh,.bookw:not(.d3) .dayside .tgh0{display:none}
+ /* 3 days: the day names stay at the top while the hours scroll. clip, not hidden: hidden would stop sticky */
+ .d3 .dayside :is(.tg,.tgvp){overflow:clip}.d3 .dayside :is(.tgh,.tgh0){position:sticky;top:0;z-index:4}
+ .dayside .tgstrip{width:100%;transform:none;will-change:auto}
 }
 /* Edit template: sections in one full-width column on every screen, report preview below them (Jacob 2026-12-22) */
 .dzgrid.tplgrid{display:flex;gap:14px;align-items:stretch}.tplgrid .dzprev{position:static;width:100%;max-width:860px;margin:14px auto 0}
