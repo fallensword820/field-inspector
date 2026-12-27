@@ -418,7 +418,7 @@ function insChips(j){return `<div class="f fld"><span>Inspectors <span class="mu
      :'<div class="muted">Add your inspectors under More &gt; Company and people so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-insp">Add inspectors</button></div>'}</div>`}
 function accCard(j){return `<div class="card" id="jaccess" data-ck="access"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
    <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red.</div>
-   <div class="seg" role="group" aria-label="Access confirmed by">${ACC.map(([k,l])=>`<button type="button" class="${j.access&&j.access.how===k?'on':''}" data-a="o-acc" data-v="${k}" aria-pressed="${!!(j.access&&j.access.how===k)}">${l}</button>`).join('')}</div>
+   ${AB.html('acc',j)}
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
      <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}
    ${utilsHTML(j)}</div>`}
