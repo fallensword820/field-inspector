@@ -586,6 +586,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-cigo':await ciGo();break;
   case 'o-ciundo':await ciUndo();break;
   case 'o-cidone':S.ci=null;back();break;
+  case 'o-clisort':NSORT.set(b.dataset.v);rerender();break;
   case 'o-agsort':S.agSort=b.dataset.v;render();break;
   case 'o-cadd':S.contact={k:S.crmTab||'clients',r:{id:((S.crmTab||'clients')==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()}};S.contactNew=true;go('contact');break;
   case 'o-copen':S.contact={k:b.dataset.k,r:{...(await DB.get(b.dataset.k,b.dataset.id))}};S.contactNew=false;go('contact');break;
