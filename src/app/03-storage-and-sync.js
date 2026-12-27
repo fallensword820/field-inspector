@@ -401,6 +401,10 @@ function fetchT(url,o={},ms){const b=o.body,sz=b&&(b.size||b.length)||0;ms=ms||4
 const isFull=e=>!!e&&(e.name==='QuotaExceededError'||/quota/i.test(e.message||''));
 const FULLMSG='This device is out of storage space, so sync stopped. Older inspections that are safe in Google Drive are being removed from this device to make room. Also free up space on the device (old photos, videos or apps).';
 const gFetch=(url,o={})=>{SGUARD.hit(o.gk);const {gk,...r}=o;return fetchT(url,r)};
+/* Reading an inspection, changing it and writing it back is one step at a time. Without this, a save that had just read the old copy could
+   write over a copy sync stored a moment later, and the other device's change was gone on both (found 2026-12-27; tests/combine.mjs).
+   Never call saveInsp, push or conflict from inside fn: they wait for the same turn. */
+const INSP1={last:Promise.resolve(),run(fn){const p=this.last.then(fn);this.last=p.catch(()=>{});return p}};
 const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total:0,pending:null,
   cid(){return localGet('gcid')||GCID_DEFAULT},
   on(){return (localGet('gsync')==='1'||(OG.on()&&localGet('isync')!=='0'))&&!!this.cid()},
@@ -458,8 +462,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async pool(jobs,n=4){let i=0;const w=async()=>{while(i<jobs.length){const j=jobs[i++];try{await j()}catch(e){if(!e.bad)throw e;if(await BADF.add(e.key,e.why))this.badNew=(this.badNew||0)+1}this.done++;this.show()}};
     await Promise.all(Array.from({length:Math.min(n,jobs.length)},w))},
   stamp:r=>r._u||r.updatedAt||1,
-  async push(s,id,fid){const r=await DB.get(s,id);if(!r)return;const u=String(this.stamp(r));
-    if(s==='inspections'&&!r.owner&&r._base===undefined){r.owner=OWN.me();await DB.put(s,r,true)}
+  async push(s,id,fid){const r=s==='inspections'?await INSP1.run(async()=>{const r=await DB.get(s,id);if(r&&!r.owner&&r._base===undefined){r.owner=OWN.me();await DB.put(s,r,true)}return r}):await DB.get(s,id);if(!r)return;const u=String(this.stamp(r));
     if(s==='inspections'){const ib=(await DB.get('settings','_ib-'+id))||{};
       /* Look again right before sending: another device may have sent its copy since the list was read (Jacob 2026-12-26) */
       if(!fid&&r.cab){const f=((await (await this.api('drive/v3/files?spaces=appDataFolder&fields=files(id,name,appProperties)&q='+encodeURIComponent(`name='inspections/${id}'`))).json()).files||[]).find(x=>x.name==='inspections/'+id);if(f)fid=f.id}
@@ -475,7 +478,8 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     else await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined})],{type:'application/json'}),{u},fid);
     await this.setBase(s,id,+u)},
   /* _base = the stamp this device last sent or received, so "changed here since the last sync" is _u !== _base */
-  async setBase(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r,u)},
+  async setBase(s,id,u){if(s==='inspections')return INSP1.run(()=>this.setBase0(s,id,u));return this.setBase0(s,id,u)},
+  async setBase0(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r,u)},
   /* The copy both devices agree on, kept so a later clash can be merged piece by piece */
   /* u = its stamp, anc = the stamps it was built on, own = this device sent it. prev = the copies before that, for when another device
      overwrote what was sent (SHR.driveBase); the newest one always, the others for an hour. */
@@ -487,18 +491,22 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   openBase:null,keepOpen(id,cur){const i=S.insp;if(!i||i.id!==id||!cur)return;const o=this.openBase;if(o&&o.id===id&&i._u!==cur._u)return;this.openBase={id,rec:cur}},
   async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid,rf.h)).text());
     if(S.insp&&S.insp.id===id)await saveInsp();
+    await INSP1.run(async()=>{
     const cur=await DB.get('inspections',id);this.keepOpen(id,cur);const snap=await DB.get('settings','_ib-'+id);
     const anc=rec._ancU===rec._u&&rec._anc||[0],drv=SHR.driveBase(snap,rec,rf.u);delete rec._anc;delete rec._ancU;
     const c=cur&&await SHR.combine(id,cur,{...rec,_u:rf.u},drv,this.stamp(cur)>rf.u);
     if(c){const {res,flags}=c;
       res.id=id;SHR.flag(res,flags,rec._by);res._base=rf.u;res.updatedAt=Date.now();
       await DB.put('inspections',res);await this.snap(id,rec,rf.u,anc);this.merged=(this.merged||0)+1;this.flagged=(this.flagged||0)+flags.length;
-      if(S.insp&&S.insp.id===id)this.pending=res;this.changed.add('inspections');await this.push('inspections',id,rf.fid);return}
+      if(S.insp&&S.insp.id===id)this.pending=res;this.changed.add('inspections');return}
     const cid=id+'-v'+rf.u;
     if(!(await DB.get('inspections',cid))){await DB.put('inspections',{...rec,id:cid,conflictOf:id,conflictAt:rf.u,_base:undefined,updatedAt:Date.now()},false,true);this.conflicts=(this.conflicts||0)+1}
-    this.changed.add('inspections');if(cur){cur._base=rf.u;await DB.put('inspections',cur,true);await this.snap(id,rec,rf.u,anc)}await this.push('inspections',id,rf.fid)},
-  async pull(s,id,rf){let anc=[];const b=await this.down(rf.fid,rf.h);const cur=await DB.get(s,id);
-    if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u){await this.conflict(id,rf);return}
+    this.changed.add('inspections');if(cur){cur._base=rf.u;await DB.put('inspections',cur,true);await this.snap(id,rec,rf.u,anc)}});
+    await this.push('inspections',id,rf.fid)},
+  async pull(s,id,rf){const b=await this.down(rf.fid,rf.h);if(s!=='inspections')return this.pull0(s,id,rf,b);
+    if(await INSP1.run(()=>this.pull0(s,id,rf,b))==='conflict')await this.conflict(id,rf)},
+  async pull0(s,id,rf,b){let anc=[];const cur=await DB.get(s,id);
+    if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u)return 'conflict';
     if(cur&&this.stamp(cur)>=rf.u)return;
     let rec;if(s==='photos'){if(!b||!b.size)throw badFile(s+'/'+id,'empty photo file');rec={id,blob:b.type&&(b.type.startsWith('image/')||b.type==='application/pdf')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
@@ -506,7 +514,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');
       if(s==='inspections'){const ib=cur&&await DB.get('settings','_ib-'+id);
         /* the other device never saw what this one sent last: combine instead of taking its copy */
-        if(ib&&ib.own&&SHR.driveBase(ib,rec,rf.u)!==ib){await this.conflict(id,rf);return}
+        if(ib&&ib.own&&SHR.driveBase(ib,rec,rf.u)!==ib)return 'conflict';
         anc=rec._ancU===rec._u&&rec._anc||[0];delete rec._anc;delete rec._ancU}
       rec._u=rf.u}
     if(s==='settings'&&id==='report'){const a=RNS.joinLog(cur,rec),b=EQ.join(cur,rec);if(a||b)RNS.logDirty=true}

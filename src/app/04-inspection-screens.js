@@ -119,7 +119,8 @@ let saveTimer=null;
 function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;HIST.tk=(document.activeElement||{}).id||'typing';saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const me=S.insp,cur=await DB.get('inspections',me.id);if(S.insp!==me)return;
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
+async function saveInsp0(id){const me=S.insp;if(!me||me.id!==id)return;const cur=await DB.get('inspections',id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
     if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});{const c=SHR.joinCab(me.cab,cur.cab);if(c)res.cab=c}const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}HIST.look()}}
