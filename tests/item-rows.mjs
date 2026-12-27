@@ -24,6 +24,7 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);aw
   ok(await names()==='Stove/Oven,Stove/Oven 2,Exhaust Fan,Fridge/Freezer',z+': Stove/Oven 2 sits under Stove/Oven',await names());
   ok(await A(`it.picked.length===4&&it.comments.length===8`)&&(await btns())[1].includes('Stove/Oven 2 comments (2)'),z+': with its own comments and default picked');
   const id2=await A(`it.mrows[1].id`);
+  ok(await p.T(`(async()=>{const t=await DB.get('templates','rowtpl'),r=t.sections[0].items[0].mrows[0],it=S.insp.sections[0].items[0],ts=t.sections[0],ti=ts.items[0],a=optRow(it,'${id2}',ti);r.opt=1;return !a&&optRow(it,'${id2}',ti)&&!optRow(it,'rf',ti)})()`),z+': a copy of an optional row is optional too');
   await p.locator(`[data-det="ia~${id2}"] .cmtbtn`).click();await p.locator(`[data-det="ia~${id2}"] .chip`,{hasText:'burner'}).click();await wait();
   ok(await A(`rowPicks(it,'rs').size===1&&rowPicks(it,'${id2}').size===1&&it.picked.find(p=>p.text.includes('burner')).mg.startsWith('${id2}')`)&&/✓ 1/.test((await btns())[1])&&await p.locator(`[data-det="ia~${id2}"] .chip.on`).count()===1,z+': a comment picked in the copy stays in the copy');
   ok(await A(`JSON.stringify(matBlocks(it,pkJoin(it)).blocks.map(b=>[b.head,b.list.map(x=>x.text)]))`)==='[["Stove/Oven",["Operated Normally"]],["Stove/Oven 2",["A burner did not light."]],["Exhaust Fan",["Operated Normally"]],["Fridge/Freezer",["Operated Normally"]]]',z+': the report names both');
