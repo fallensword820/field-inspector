@@ -110,28 +110,28 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.palpick===u
 const HLHEX={yellow:'FFF176',green:'B9F6CA',cyan:'B3ECFF',magenta:'F8BBD0',lightGray:'DFE3E8'};
 const plainRuns=txt=>String(txt||'').split('\n').map(l=>l?[{t:l}]:[]);
 const runsText=R=>R.map(p=>p.map(r=>r.t).join('')).join('\n');
-const runsHTML=R=>R.map(p=>`<div>${p.length?p.map(r=>`<span style="${styleCSS(r)}">${esc(r.t)}</span>`).join(''):'<br>'}</div>`).join('');
+const runsHTML=R=>R.map(p=>`<div${LAL.of(p)?` style="${LAL.css(LAL.of(p))}"`:''}>${p.length?p.map(r=>`<span style="${styleCSS(r)}">${esc(r.t)}</span>`).join(''):'<br>'}</div>`).join('');
 const rgbHex=c=>{const m=/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c||'');if(!m||(m[4]!==undefined&&+m[4]===0))return null;return [m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join('').toUpperCase()};
-function rteParse(root){const P=[[]];
+function rteParse(root){const P=[[]],AL=LAL.has(root.dataset.rteed||''),side=[];
   const styleAt=el=>{const cs=getComputedStyle(el),hex=rgbHex(cs.color);const c=CCOL.find(x=>x.hex===hex);const ccol=c?c.k:(hex&&hex!=='1B2530'?'#'+hex.toLowerCase():'');let hl='',u=false;
     for(let a=el;a&&a!==root.parentElement;a=a.parentElement){const s=getComputedStyle(a);if(!u&&/underline/.test(s.textDecorationLine))u=true;if(!hl&&a!==root){const h=rgbHex(s.backgroundColor);if(h)hl=Object.keys(HLHEX).find(k=>HLHEX[k]===h)||('#'+h.toLowerCase())}}
     const fam=(cs.fontFamily.split(',')[0]||'').replace(/["']/g,'').trim();const font=FONTS.includes(fam)&&fam!=='Calibri'?fam:'';
     return {color:ccol,hl,b:+cs.fontWeight>=600,u,font}};
   const walk=n=>{for(const c of n.childNodes){
-    if(c.nodeType===3){const t=c.data.replace(/\u00a0/g,' ');if(t)P[P.length-1].push({t,...styleAt(c.parentElement)})}
+    if(c.nodeType===3){const t=c.data.replace(/\u00a0/g,' ');if(t){P[P.length-1].push({t,...styleAt(c.parentElement)});if(AL&&!side[P.length-1]){const a=getComputedStyle(c.parentElement).textAlign;side[P.length-1]=/center/.test(a)?'c':/right/.test(a)?'r':'l'}}}
     else if(c.nodeName==='BR'){P.push([])}
     else if(c.nodeType===1){const blk=/^(DIV|P)$/.test(c.nodeName);if(blk&&P[P.length-1].length)P.push([]);walk(c);if(blk&&P[P.length-1].length)P.push([])}}};
   walk(root);while(P.length>1&&!P[P.length-1].length)P.pop();
-  return P.map(p=>p.reduce((a,r)=>{const l=a[a.length-1];if(l&&l.color===r.color&&l.hl===r.hl&&!!l.b===!!r.b&&!!l.u===!!r.u&&(l.font||'')===(r.font||''))l.t+=r.t;else a.push({...r});return a},[]).map(r=>{const o={t:r.t};if(r.color)o.color=r.color;if(r.hl)o.hl=r.hl;if(r.b)o.b=true;if(r.u)o.u=true;if(r.font)o.font=r.font;return o}))}
+  return P.map((p,pi)=>p.reduce((a,r)=>{const l=a[a.length-1];if(l&&l.color===r.color&&l.hl===r.hl&&!!l.b===!!r.b&&!!l.u===!!r.u&&(l.font||'')===(r.font||''))l.t+=r.t;else a.push({...r});return a},[]).map((r,ri)=>{const o={t:r.t};if(!ri&&/[cr]/.test(side[pi]||''))o.al=side[pi];if(r.color)o.color=r.color;if(r.hl)o.hl=r.hl;if(r.b)o.b=true;if(r.u)o.u=true;if(r.font)o.font=r.font;return o}))}
 function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="display:flex;flex-direction:column;gap:4px;${barStyle}"><div class="rtebar">
    <select data-rtefont="${key}" aria-label="Font for selected words" style="width:auto;padding:4px 6px;font-size:13px;min-height:30px"><option value="">Font…</option>${FONTS.map(f=>`<option value="${esc(f||'Calibri')}">${f||'Report default (Calibri)'}</option>`).join('')}</select>
    <button type="button" class="hlbtn" data-rte="bold" style="font-weight:800">B</button><button type="button" class="hlbtn" data-rte="underline" style="text-decoration:underline">U</button>
    </div><div class="muted" style="font-size:12px">Text color</div>${palRow('text','rtefore','',`<button type="button" class="sw" data-rte="fore" data-v="#1B2530" style="background:#1b2530" title="Default" aria-label="Default text color"></button>`)}
    <div class="muted" style="font-size:12px">Highlight</div>${palRow('hl','rtehili','',`<button type="button" class="hlbtn" data-rte="hili" data-v="transparent">None</button>`)}<div class="rtebar">
-   <button type="button" class="hlbtn" data-rte="clear">Clear style</button></div></div>
+   <button type="button" class="hlbtn" data-rte="clear">Clear style</button></div></div>${LAL.has(key)?LAL.bar(key):''}
    <div class="paper rte" contenteditable="true" data-rteed="${key}" spellcheck="true">${runsHTML(R)}</div>`}
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
-  return {intro,walkthrough,introR:o.intro!=null&&o.introR?o.introR:plainRuns(intro),walkR:o.walkthrough!=null&&o.walkthroughR?o.walkthroughR:plainRuns(walkthrough),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
+  return {intro,walkthrough,introR:o.intro!=null?o.introR||plainRuns(intro):LAL.rich(intro,REP.introR),walkR:o.walkthrough!=null?o.walkthroughR||plainRuns(walkthrough):LAL.rich(walkthrough,REP.walkthroughR),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
 /* Overviews for inspection types (Report settings > Overview page): REP.ovTypes [{id,name,svcs:[service ids],title,intro,walkthrough}].
    A report looks at its job's services tied to its template (More > Prices); if none are, at the services tied to no template. The first with an overview wins. Blank fields fall back to the template's text. */
 async function ovTypeOf(insp,t){const L=REP.ovTypes||[];if(!L.length||!insp.jobId||insp.kind==='reinsp')return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
@@ -139,7 +139,7 @@ async function ovTypeOf(insp,t){const L=REP.ovTypes||[];if(!L.length||!insp.jobI
   for(const x of mine.length?mine:sv.filter(x=>!tp(x))){const r=L.find(r=>(r.svcs||[]).includes(x.id));if(r)return r}return null}
 async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName),o=ovFrom(t);
   const ty=await ovTypeOf(insp,t);if(ty){const has=v=>String(v||'').trim()!=='';
-    return {...o,type:ty.name||'',title:has(ty.title)?ty.title.trim():'',...(has(ty.intro)?{intro:ty.intro,introR:plainRuns(ty.intro)}:{}),...(has(ty.walkthrough)?{walkthrough:ty.walkthrough,walkR:plainRuns(ty.walkthrough)}:{})}}
+    return {...o,type:ty.name||'',title:has(ty.title)?ty.title.trim():'',titleAl:ty.titleAl,...(has(ty.intro)?{intro:ty.intro,introR:LAL.rich(ty.intro,ty.introR)}:{}),...(has(ty.walkthrough)?{walkthrough:ty.walkthrough,walkR:LAL.rich(ty.walkthrough,ty.walkthroughR)}:{})}}
   if(insp.kind==='reinsp'&&insp.templateName===((await DB.get('templates',RE_TPL))||{}).name){const dt=fmtDate(insp.reOf)||'an earlier date',sub=x=>String(x||'').replace(/\{date\}/g,dt);
     return {...o,intro:sub(o.intro),introR:o.introR.map(p=>p.map(r=>({...r,t:sub(r.t)})))}}
   if(insp.kind==='reinsp'){const t=`This re-inspection was limited to the items listed below from the inspection on ${fmtDate(insp.reOf)||'an earlier date'}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.`;
@@ -189,9 +189,9 @@ const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b|
    section's text instead of under each item. With the Summary on, photos of items in the Summary stay under their own comments. */
 const keepPh=(it,D)=>!D.secPh||!!(D.summary&&!D._re&&['D','M'].includes(kindOf(it))&&inSum(it));
 const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||it._ph||anyMat(it);
-function bandHTML(text,D,h,sec){h=h||D.secHead||H0;if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
-  if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
-  const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
+function bandHTML(text,D,h,sec,al){h=h||D.secHead||H0;al=al==='c'||al==='r'?';'+LAL.css(al):'';if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
+  if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}${al}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0${al}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
+  const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}${al}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
 /* D.runin (Jacob 2026-12-08, 2026-12-27): "Comment beside the heading" starts on the heading line, right after the item name, and wraps under it,
    in this order: picked types (Concrete), then the first comment. Several rows follow each other there until the first comment; the rest prints under.
    A template that prints comments before the types keeps the comment first. Used by the screen/PDF (itemHTML) and Word.
@@ -254,7 +254,7 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="card"><b>Pages in this report</b><div class="muted">Turn whole pages or parts on or off for reports made from this template (for example, a septic report without the home inspection overview).</div>
    <div class="muted">Cover page</div>${seg('coverOn',[['true','Include cover'],['false','Leave it out']])}
    <div class="muted">Overview page</div>${seg('ovOn',[['true','Include overview'],['false','Leave it out']])}
-   ${D.ovOn?`<label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(D.ovTitle||'')}" placeholder="Inspection Overview"></label>
+   ${D.ovOn?`<label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(D.ovTitle||'')}" placeholder="Inspection Overview"></label>${LAL.titleBar('t',D.ovTitleAl||'l')}
    <div class="muted">Opening text (edit the words in Edit templates, Inspection overview page)</div>${seg('ovIntro',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">"How items are rated" table</div>${seg('ovRate',[['true','Show it'],['false','Leave it out']])}`:''}
    <div id="dz-prop"><div class="muted">Property information (address, age, weather, times)</div>${seg('propAt',[['own','Its own page'],...(D.ovOn?[['ov','On the overview page']]:[]),[D.ovOn||D.propAt!=='ov'?'off':'ov','Leave it out']])}</div>
@@ -330,7 +330,7 @@ async function vReport(){
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="proof" aria-label="Proofread and edit the report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">&#9998; Edit</button><button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
   ${D.coverOn?`<div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>`:'<div class="muted">No cover page (turned off in this template\'s Report design).</div>'}
-  ${D.ovOn?`<h4>${esc(OV.title||D.ovTitle||'Inspection overview')}</h4>${OV.type?`<div class="muted" style="font-size:12px">Overview for: ${esc(OV.type)} (Report settings)</div>`:''}${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
+  ${D.ovOn?`<h4 style="${LAL.css(OV.titleAl||D.ovTitleAl)}">${esc(OV.title||D.ovTitle||'Inspection overview')}</h4>${OV.type?`<div class="muted" style="font-size:12px">Overview for: ${esc(OV.type)} (Report settings)</div>`:''}${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
   ${D.ovOn&&D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
@@ -458,7 +458,7 @@ function hpTplHTML(s,si){const W=s.hpW,inp=(k,l,has)=>`<label class="btn small" 
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
   let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   const wk=D.walk&&ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:'';
-  let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.propAt==='own'?'':wk}`;
+  let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML(D.ovTitle||'Inspection Overview',D,null,false,D.ovTitleAl)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.propAt==='own'?'':wk}`;
   if(D.propAt==='own')h+=bandHTML('Property Information',D)+'<div style="color:#5f6b77">Address, client, age, style, weather and times are listed here, on their own page.</div>'+wk;
   if(D.summary)h+=bandHTML('Summary',D)+'<div style="color:#5f6b77">Defects and maintenance items are listed here.</div>';
   for(const x of t.sections){const sample={name:x.name,base:x.name,hphoto:x.hphoto,refs:(x.refs||[]).map(r=>({...r,off:false})),
@@ -676,7 +676,8 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
    ${alCount(t)&&!t.locked?`<button class="btn small" data-a="autolbl">Fill in missing labels (${alCount(t)} comment${alCount(t)===1?'':'s'} without one)</button>`:''}
    ${lblRowsHTML()}<div class="muted">These labels are the same in every template. Changes here save right away and show everywhere, also in Report settings.</div></div></details></fieldset>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
-   <div class="muted">Select words, then pick a font, a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
+   <div class="muted">Select words, then pick a font, a color, a highlight, B or U. For left, center or right, tap a line (or select several) and use the buttons above the box.</div>
+   <label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(designFrom(t).ovTitle||'')}" placeholder="Inspection Overview"></label>${LAL.titleBar('t',designFrom(t).ovTitleAl||'l')}
    <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
    <label class="row" style="gap:8px;font-size:14px;align-items:center"><input type="checkbox" data-walk ${designFrom(t).walk?'checked':''}> Print the final walk-through note on page 2</label>
    ${designFrom(t).walk?`<div class="f fld"><span>Final walk-through note</span>${rteHTML('walkthrough',ov.walkR)}</div>`:''}
@@ -716,17 +717,17 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
    ${LB.map(l=>sumRow(l.k,l.name,styleCSS(l))).join('')}${sumRow('none','Comments with no label','')}
    <div class="row" style="align-items:center;gap:8px"><span class="grow" style="padding:6px 8px;font-weight:600">&#9733; Standard (default) comments</span><span class="muted">Never in the summary</span></div></div>
   <!--§overview--><div class="card" id="st-overview"><b>Overview page</b><div class="muted">Each report uses the first overview that fits: 1. one for its inspection type (below), 2. its template's own overview, 3. the standard overview.</div>
-  <div style="font-weight:700;margin-top:6px">Standard overview</div><div class="muted" style="margin-top:-4px">Used by every template and inspection type that doesn't have its own.</div>
-  <label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
-  <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label>
+  <div style="font-weight:700;margin-top:6px">Standard overview</div><div class="muted" style="margin-top:-4px">Used by every template and inspection type that doesn't have its own. Tap a line, then left, center or right.</div>
+  ${ovBox('rs:intro','What a home inspection is',LAL.rich(REP.intro,REP.introR))}
+  ${ovBox('rs:walkthrough','Final walk-through note',LAL.rich(REP.walkthrough,REP.walkthroughR))}
   <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Each template</div><div class="muted" style="margin-top:-4px">Tap Edit to give a template its own overview text, colors, title and always-in-report photos.</div>
   ${TPLS.map(t=>{const o=t.overview||{},own=o.intro!=null||o.walkthrough!=null||(o.refs||[]).length;return `<div class="row" style="align-items:center;gap:8px"><span class="grow" style="min-width:0"><b>${esc(t.name)}</b><br><span class="muted" style="font-size:13px">${esc(designFrom(t).ovOn===false?'Overview page turned off':(own?'Own overview':'Uses the standard overview')+' · title: '+(designFrom(t).ovTitle||'Inspection Overview'))}</span></span><button type="button" class="btn small" data-a="tplovedit" data-id="${esc(t.id)}">${t.locked?'View':'Edit'}</button></div>`}).join('')}
   <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Inspection types</div><div class="muted" style="margin-top:-4px">For when one template is used for different kinds of inspections (for example buyer's, pre-listing or new construction). A report gets this overview when its job has one of the chosen services. Leave a box blank to use the template's text.</div>
   ${(REP.ovTypes||[]).map((a,k)=>`<div class="card" style="background:var(--surface-2)"><label class="f">Name<input type="text" data-ovt="${k}" data-ovf="name" value="${esc(a.name||'')}" placeholder="Pre-listing inspection"></label>
    <div class="f fld"><span>Use it for these services</span><div class="qchips">${OFF.services.map(x=>`<button type="button" class="qchip${(a.svcs||[]).includes(x.id)?' on':''}" data-a="ovtsvc" data-ix="${k}" data-sid="${x.id}">${esc(x.name||'(no name)')}</button>`).join('')||'<span class="muted">Add services under More &gt; Prices and services first.</span>'}</div>${(a.svcs||[]).length?'':'<div class="muted" style="color:var(--bad)">Pick at least one service, or no report will use it.</div>'}</div>
-   <label class="f">Overview page title (blank = the template's title)<input type="text" data-ovt="${k}" data-ovf="title" value="${esc(a.title||'')}" placeholder="Pre-Listing Inspection Overview"></label>
-   <label class="f">What a home inspection is (blank = the template's text)<textarea data-ovt="${k}" data-ovf="intro" rows="9">${esc(a.intro||'')}</textarea></label>
-   <label class="f">Final walk-through note (blank = the template's text)<textarea data-ovt="${k}" data-ovf="walkthrough" rows="3">${esc(a.walkthrough||'')}</textarea></label>
+   <label class="f">Overview page title (blank = the template's title)<input type="text" data-ovt="${k}" data-ovf="title" value="${esc(a.title||'')}" placeholder="Pre-Listing Inspection Overview"></label>${LAL.titleBar(k,a.titleAl||'')}<div class="muted" style="margin-top:-4px">None picked = the same side as the template. Tap a picked one again to clear it.</div>
+   ${ovBox(`ovt:${k}:intro`,'What a home inspection is (blank = the template\'s text)',LAL.rich(a.intro,a.introR))}
+   ${ovBox(`ovt:${k}:walkthrough`,'Final walk-through note (blank = the template\'s text)',LAL.rich(a.walkthrough,a.walkthroughR))}
    <button type="button" class="btn danger" data-a="ovtdel" data-ix="${k}">Delete this overview</button></div>`).join('')}
   <button type="button" class="btn" data-a="ovtadd">+ Add an overview for an inspection type</button></div>
   <!--§npma-->${npFormsCard()}
