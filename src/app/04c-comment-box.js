@@ -28,7 +28,7 @@ const CBOX={
 };
 CBOX.show();
 $app.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.cmts'))CBOX.bars()},true);
-$app.addEventListener('input',e=>{if(e.target.matches('[data-isearch],[data-csearch]'))setTimeout(CBOX.bars)});
+$app.addEventListener('input',e=>{if(e.target.matches('[data-isearch]'))setTimeout(CBOX.bars)});
 addEventListener('resize',()=>CBOX.bars());
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-cbbig]');if(!b)return;e.preventDefault();e.stopPropagation();const g=b.parentElement,c=CBOX.chips(g),big=!CBOX.size();
   CBOX.hold(c,()=>CBOX.save(big?CBOX.full(c,g):0));
