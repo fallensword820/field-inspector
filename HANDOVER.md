@@ -191,6 +191,10 @@ A swipe down no longer refreshes the page (`overscroll-behavior-y:none` in `00-p
 
 The box around an item's comment list scrolls inside itself. Its height uses `--svh` (steady), not `--vh` (follows the browser's address bar, so the box changed size while the page scrolled). `CBOX` in `04c-comment-box.js` draws the bar under a list that does not fit: drag it or tap Bigger / Normal size. One height for all comment boxes per device (localStorage `fi_cmtbox`). Test: `node tests/comment-box.mjs`.
 
+### Common house (areas picked before an inspection starts)
+
+`askSecs` in `11-comment-tools-camera-proofread.js` draws "What does this house have?". "Save as common house" stores the counts, foundation and units on the template (`t.house`), so it syncs and copies with it, and every new inspection from that template starts with them; needs the Templates permission. Without one, the last counts used on this device come back (localStorage `fi_secpick:…`). A foundation or unit count from the booking wins. Area colors come from `edCol` (Section colors). Test: `node tests/common-house.mjs`.
+
 ### Work appointments
 
 A drive that is not an inspection (supply store, agent meeting) is a record in the `jobs` store with `kind:'work'`: `what`, `place`, `address`, `rtMiles` (**round trip** miles; a job's `miles` are one way). `isJob()` leaves it out, so it never gets an invoice, agreement or income. `workDialog` in `10-apps-script-features.js` edits it; `expRows` in `08-bookkeeping.js` puts its miles in the mileage log from its day on. Each person has their own mileage log (`mileByPerson`); a job's drive goes to every inspector on it, except anyone marked as riding along (`noDrive`, see `jDrivers`). Work appointments can have several people the same way (`insps`). Repeats are separate records sharing `series`, so each date keeps its own miles. "Paste a text or email" is `workParse` (it reuses the booking reader `PB`). Test: `node tests/work.mjs`.

@@ -18,7 +18,7 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
   await sv.click();await hs.waitFor();ok(await hs.getAttribute('aria-pressed')==='true'&&await sv.isDisabled(),size+': saved in one tap, and the screen shows it is the common house');
   const h1=await house();ok(JSON.parse(h1).foundation==='Crawlspace'&&JSON.parse(h1).areas.find(a=>a.name==='Bedroom').n===3,size+': kept on the template, so it syncs');await p.shot('2-saved');
   /* an unusual house does not change it */
-  const y0=(await row('Grounds').boundingBox()).y;await more('Grounds');ok(Math.abs((await row('Grounds').boundingBox()).y-y0)<1,size+': the list does not move when a number changes');await less('Grounds');ok(await hs.getAttribute('aria-pressed')==='true',size+': back on the same numbers counts as the common house');
+  await row('Grounds').scrollIntoViewIfNeeded();const y0=(await row('Grounds').boundingBox()).y;await more('Grounds');ok(Math.abs((await row('Grounds').boundingBox()).y-y0)<1,size+': the list does not move when a number changes');await less('Grounds');ok(await hs.getAttribute('aria-pressed')==='true',size+': back on the same numbers counts as the common house');
   await p.locator('[data-f="Basement"]').click();await p.locator('[data-units="2"]').click();await more('Bedroom');await more('Loft');
   ok(await hs.getAttribute('aria-pressed')==='false'&&await sv.isEnabled(),size+': changed numbers are not the common house');const odd=await go();ok(odd.f==='Basement'&&odd.u.length===2&&odd.n.includes('Unit B - Bedroom 4'),size+': the inspection starts with the changed numbers');
   await ask();ok(await house()===h1&&await num('Bedroom')===3&&await num('Loft')===0&&await num('Basement')===0&&await on('Crawlspace').count()===1&&await on('1 (house)').count()===1,size+': the next one starts from the common house again');
@@ -38,7 +38,7 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
   const fit=await p.evaluate(()=>{const d=document.querySelector('.secpick'),r=d.getBoundingClientRect();return r.bottom<=innerHeight&&r.right<=innerWidth&&d.scrollWidth<=d.clientWidth&&[...d.querySelectorAll('.sphouse .btn,.sprow .mini')].every(b=>b.getBoundingClientRect().height>=44)&&document.querySelector('.splist').clientHeight>=200});ok(fit,size+': fits the screen, buttons are big enough');
   await cancel();for(const [m,n] of [['one',1],['plain',1]]){await T(`localSet('edcol','${m}')`);await ask();ok(new Set(await cols()).size===n,size+': Section colors "'+m+'" is followed');await cancel()}
   await T(`localSet('edcol','rainbow')`);
-  if(process.env.SHOTS){await T(`document.documentElement.setAttribute('data-theme','dark')`);await ask();await p.shot('4-dark');await cancel()}
+  if(process.env.SHOTS){await T(`localSet('uitheme','dark');localSet('uimode','dark');applyTheme()`);await ask();await p.shot('4-dark');await cancel()}
   /* someone who may not edit templates can use it, not change it */
   await T(`{OFF.rolesOn=true;window.__m=mePerson()}`);const may=await T(`can('templates')`);await T(`{const r=personRole(mePerson());OFF.roles={...(OFF.roles||{}),[r]:{...rolePerms(r),templates:false}}}`);
   await ask();const no=await T(`can('templates')`);ok(no||(await sv.count()===0&&await hs.count()===1),size+': without the Templates permission it can be used but not changed ('+may+'/'+no+')');await cancel();
