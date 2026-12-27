@@ -69,7 +69,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .inotetx{white-space:pre-wrap;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.inotetx .inoteh{display:inline-block;margin-top:6px}.inotetx .codelink{display:inline-block;margin:2px 0}.inotetb{overflow-x:auto;margin:2px 0 6px}.inotetb table{border-collapse:collapse;font-size:13px;white-space:nowrap;letter-spacing:-.2px}.inotetb th,.inotetb td{border:1px solid var(--line);padding:2px 4px;text-align:center}.inotetb th:first-child{position:sticky;left:0;background:var(--surface);white-space:normal;min-width:64px}.inotetb tr:first-child th{background:var(--surface-2);font-size:12px}.inotetb th:first-child{text-align:left}
 .codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
 .rtebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.rtebar .sw{width:26px;height:26px}.rtebar .hlbtn{min-height:30px;padding:3px 8px}
-.rte{font-weight:400;min-height:90px;outline:none;padding:10px 12px;white-space:normal;font-size:14px;line-height:1.45;cursor:text}.rte:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+.lalbar{display:flex;gap:4px;align-items:center}/* stays in view above a long text */.lalbar[data-lalbar]{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:3;background:var(--surface);padding:4px 0}@media (max-width:640px){.lalbar[data-lalbar]{top:calc(43px + env(safe-area-inset-top,0px))}}.lalbar .muted{font-size:13px;margin-right:4px;min-width:2.4em}.lalb{display:inline-grid;place-items:center;min-width:48px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;cursor:pointer}.lalb.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rte{text-align:left;font-weight:400;min-height:90px;outline:none;padding:10px 12px;white-space:normal;font-size:14px;line-height:1.45;cursor:text}.rte:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
 .palrow{align-items:center}.palrow .sw{position:relative}.palx{display:none;position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:var(--bad);color:#fff;font-size:13px;line-height:18px;text-align:center;font-weight:700}
 .rcrt:not(.aa) [data-rtewrap]{display:none!important}.rcrt .rte{min-height:52px}.rcpart{border-top:1px solid var(--line);padding:4px 0}.rcpart>summary{min-height:40px;display:flex;align-items:center;cursor:pointer}.rcpart>summary::after{content:'\25BE';margin-left:auto;color:var(--muted)}.rcpart[open]>summary::after{content:'\25B4'}
 .palx.arm{box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 45%,transparent);transform:scale(1.25)}.palrow.editing .palx{display:block}.palrow .palreset{display:none}.palrow.editing .palreset{display:inline-block}
@@ -162,11 +163,20 @@ textarea{min-height:70px;resize:vertical}
 .cmts>summary.cmtsum{list-style:none;display:flex;gap:10px;align-items:stretch;padding:0;margin:4px 0 6px;color:inherit;font-size:inherit}.cmtsum::-webkit-details-marker{display:none}
 .cmtbtn{flex:none;display:flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:10px;padding:12px 16px;font-weight:700;font-size:17px}.cmts[open] .car{display:inline-block;transform:rotate(180deg)}
 .cmthead{flex:none;display:flex;gap:10px;align-items:stretch;max-width:100%}.cmthead .cmtbtn{flex:0 1 auto;min-width:0}.cmthead .cgpk{white-space:nowrap;flex:none}
-@media (max-width:640px){.cmts.cg .cmthead .cmtbtn{padding:10px;gap:6px}.cmthead{gap:8px}}
+@media (max-width:640px){.cmts.cg .cmthead .cmtbtn{padding:10px;gap:6px}.cmthead{gap:8px}
+/* phones: + above the row's ⋮, so the X doesn't take width from the row's name */
+.cmthead:has(>.rowmore){display:grid;grid-template-columns:44px minmax(0,auto) 48px;justify-content:start;gap:6px 8px}.cmthead:has(>.rowmore)>:is(.cmtna,.cmtbtn){grid-row:1/3}.cmthead>.rowmore{width:48px}}
 .rowmore{flex:none;width:40px;min-height:44px;padding:0;font:700 24px/1 system-ui,sans-serif;border:1px solid var(--line);color:var(--ink);background:var(--surface);border-radius:10px;cursor:pointer}
 /* two narrow columns (a tablet held upright): + and the row's ⋮ on top of each other, so the name keeps its width */
-@container (min-width:620px) and (max-width:900px){.pkgrid:has(>.picked) .cmthead:has(>.rowmore){display:grid;grid-template-columns:minmax(0,auto) 48px;gap:6px 10px}.pkgrid:has(>.picked) .cmthead:has(>.rowmore)>.cmtbtn{grid-row:1/3}.pkgrid:has(>.picked) .rowmore{width:48px}}
+@container (min-width:620px) and (max-width:900px){.pkgrid:has(>.picked) .cmthead:has(>.rowmore){display:grid;grid-template-columns:44px minmax(0,auto) 48px;gap:6px 8px}.pkgrid:has(>.picked) .cmts.cg .cmthead:has(>.rowmore)>.cmtbtn{padding:10px;gap:6px}.pkgrid:has(>.picked) .cmthead:has(>.rowmore)>:is(.cmtna,.cmtbtn){grid-row:1/3}.pkgrid:has(>.picked) .rowmore{width:48px}}
 .cmtplus{flex:none;width:48px;min-height:44px;padding:0;font:700 26px/1 system-ui,sans-serif;border:2px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:10px;cursor:pointer}
+/* X left of a Comments button = not needed (11e): the button fades but still works */
+.cmtna{flex:none;width:44px;min-height:44px;padding:0;font:700 20px/1 system-ui,sans-serif;border:2px solid var(--line);color:var(--ink-2);background:var(--surface);border-radius:10px;cursor:pointer}
+.cmtna.on{background:var(--ink-2);border-color:var(--ink-2);color:var(--surface)}
+.cmtbtn{overflow-wrap:anywhere}.cmtbtn>span{white-space:nowrap;flex:none}
+/* very large text on a phone: the Comments button gets a line of its own, with X, + and ⋮ under it */
+@container (max-width:250px){.cmts.cg .cmthead.cmthead:has(>.rowmore){display:flex;flex-wrap:wrap}.cmts.cg .cmthead.cmthead:has(>.rowmore)>.cmtbtn{order:-1;flex:1 1 100%}}
+.cmthead.na>.cmtbtn,.cmthead.na>.cmtplus{opacity:.45}.natag{font-weight:600;font-size:14px;white-space:nowrap}
 .isrch{flex:1;min-width:0;font-size:15px;margin:0}
 .cmts.cg:not([open]) .isrch{display:none}.cmts.cg>summary.cmtsum{margin:2px 0 4px}.cmts.cg .cmtbtn{font-size:16px;padding:10px 14px;min-height:44px}.qmk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-right:5px;border-radius:999px;background:#f9c513;color:#3a2a00;font:800 14px/1 system-ui,sans-serif;box-shadow:0 0 0 1.5px #fff;vertical-align:middle}
 .cgpk{background:#1e8e3e;color:#fff;border-radius:999px;padding:2px 9px;font-size:14px;font-weight:700;box-shadow:0 0 0 1.5px #fff}
@@ -350,6 +360,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 12px;min-height:40px;cursor:pointer;line-height:1.15}
 .seg .abed{color:var(--accent);border-style:dashed}
+#jaccmv:empty{display:none}#jaccst{flex:none}.accft{display:grid;grid-template-columns:auto 1fr;gap:4px 10px}.accft span{color:var(--ink-2)}.accft s{color:var(--ink-2)}.accask:focus{outline:none}.accask{max-height:calc(100dvh - 24px);overflow:auto}
 .abox{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line);border-radius:12px;padding:10px}.abrow{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}.abline{display:flex;gap:8px;align-items:center}.abline input{flex:1;min-width:0;font-weight:600}.abline .mini{width:44px;height:44px;font-size:18px}.abline .abx{color:var(--bad)}.abck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px}.abck input{width:22px;height:22px;flex:none}.abck select{flex:1;min-width:0;max-width:380px}
 .seg button small{display:block;font-size:11px;font-weight:500;color:var(--ink-2)}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.seg button.on small{color:inherit}
@@ -393,6 +404,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .xtnote{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xtph{flex:none;display:flex;align-items:center;gap:4px}.xtph img{width:36px;height:36px;object-fit:cover;border-radius:6px}.xtph b{margin-left:4px;font-size:13px}
 .secph .photos{margin:8px 0}
+.secroom{min-height:22px;margin:8px 0}.roommsg{font-weight:600;font-size:14px;border-left:4px solid #b26a00;padding:4px 0 4px 8px}.roommsg.yes{border-color:#1d7a3a}.roompk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px;font-size:14px}.roompk .seg button{min-height:44px;min-width:88px}
 .secph>summary{min-height:44px;flex-wrap:wrap;gap:4px}.secph .spmin{margin-left:auto;white-space:nowrap}.secph .spmin .t::before{content:'Open'}.secph[open] .spmin .t::before{content:'Minimize'}
 /* A photo with its buttons (Jacob 2026-12-27: "make the buttons on photos larger"): the picture on top, only the x on it, and full-size
    buttons under it: the open header spots, then Mark up and Move. Nothing covers the photo or its marks. */
@@ -527,7 +539,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pdfdoc{border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35}
 .pdfdoc .rgrid img{aspect-ratio:auto;object-fit:contain;max-height:3.4in}.pdfdoc .pbreak{break-before:page}.pdfdoc .ritem{break-inside:avoid}.pdfdoc .rband{break-after:avoid}.pdfdoc img{break-inside:avoid}
 .phrow{display:flex;gap:8px;justify-content:center;align-items:flex-end;break-inside:avoid}.phrow+.phrow{margin-top:8px}.phrow figure{margin:0;min-width:0}.phrow img{display:block;margin:0 auto;height:auto;max-width:none;border-radius:0}.phrow figcaption{font-size:8.5pt;line-height:17px;height:17px;color:#5f6b77;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.phpage{margin-top:12px}.pdfdoc .phpage{break-before:page;break-inside:avoid;margin-top:0}.phpage .ph2{margin:0 0 8px;font-size:13pt;line-height:26px;height:26px;overflow:hidden}
+.phpage{margin-top:12px}.pdfdoc section:has(>.phpage:last-child)+section:not(.pbreak)>.rband:first-child{margin-top:14px}.pdfdoc .phpage{break-before:page;break-inside:avoid;margin-top:0}.phpage .ph2{margin:0 0 8px;font-size:13pt;line-height:26px;height:26px;overflow:hidden}
 .pfsheet{position:relative}.pfframe{position:absolute;box-sizing:border-box;pointer-events:none}
 .pbprev{flex:none;width:128px;height:166px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 5px rgba(0,0,0,.2);padding:6px;box-sizing:border-box}.pbprev>div{height:100%;box-sizing:border-box;padding:6px;display:flex;flex-direction:column;gap:5px}.pbprev i{display:block;height:3px;background:#c3cad2;flex:none}
 .pkdemo{display:flex;gap:14px;justify-content:center;padding:6px 0}.pkc{display:grid;gap:3px;flex:1;min-height:0;width:100%;grid-auto-rows:1fr}.pkc u{background:#9cc3e6;color:#16324f;font:700 11px system-ui,sans-serif;text-decoration:none;display:flex;align-items:center;justify-content:center;min-height:0;border-radius:2px}
@@ -676,7 +688,11 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
  .bookw>main{max-width:none;margin:0;padding-left:0;padding-right:0;min-width:0}
  .dayside{display:flex;flex-direction:column;gap:8px;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100*var(--vh) - 180px);padding:14px 4px 0 0;min-width:0}
  .dayside .calhead{margin:0}.dayside .daybody{overflow:auto;min-height:0;overscroll-behavior:contain;border-radius:10px}
- .dayside .tgh,.dayside .tgh0{display:none}.dayside .tgstrip{width:100%;transform:none;will-change:auto}
+ .bookw.d3{grid-template-columns:440px var(--sbw) minmax(0,1fr)}.dsseg{flex-wrap:nowrap}.dsseg button{flex:1}
+ .bookw:not(.d3) .dayside .tgh,.bookw:not(.d3) .dayside .tgh0{display:none}
+ /* 3 days: the day names stay at the top while the hours scroll. clip, not hidden: hidden would stop sticky */
+ .d3 .dayside :is(.tg,.tgvp){overflow:clip}.d3 .dayside :is(.tgh,.tgh0){position:sticky;top:0;z-index:4}
+ .dayside .tgstrip{width:100%;transform:none;will-change:auto}
 }
 /* Edit template: sections in one full-width column on every screen, report preview below them (Jacob 2026-12-22) */
 .dzgrid.tplgrid{display:flex;gap:14px;align-items:stretch}.tplgrid .dzprev{position:static;width:100%;max-width:860px;margin:14px auto 0}
@@ -826,7 +842,7 @@ const sumPicked=it=>pkJoin(it).filter(p=>sumOn(it,p));
 const sumNotes=it=>it.notes&&!it.nosumN?it.notes:'';
 const inSum=it=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it).length>0||!!sumNotes(it).trim();
 function kindOf(it){if(it.rating)return it.rating;let k='';for(const p of it.picked||[]){const x=KCOL[p.color||''];if(x&&(!k||KRANK[x]>KRANK[k]))k=x}return k}
-const isDone=it=>!!(it.rating||(it.picked||[]).length||(it.notes||'').trim()||(it.photos||[]).length||anyMat(it));
+const isDone=it=>!!(it.rating||(it.picked||[]).length||(it.notes||'').trim()||(it.photos||[]).length||anyMat(it)||(it.cna||[]).length/* comments marked not needed (11e) */);
 /* Comment text colors (v = on-screen token, hex = Word) and highlight colors (k = Word highlight name) */
 const CCOL=[['','Black','var(--ink)','000000'],['red','Red','var(--c-red)','C00000'],['darkred','Dark red','var(--c-darkred)','7B1A12'],['orange','Orange','var(--c-orange)','C55A11'],['gold','Gold','var(--c-gold)','9C6500'],['green','Green','var(--c-green)','2E7D4F'],['teal','Teal','var(--c-teal)','00796B'],['blue','Blue','var(--c-blue)','1F5FA8'],['navy','Navy','var(--c-navy)','1A2F6B'],['purple','Purple','var(--c-purple)','6A3FA0'],['brown','Brown','var(--c-brown)','6D4C41'],['gray','Gray','var(--c-gray)','666666']].map(([k,label,v,hex])=>({k,label,v,hex}));
 const CC=Object.fromEntries(CCOL.map(c=>[c.k,c]));
@@ -1424,7 +1440,7 @@ function optSync(it,was){if(S.insp&&S.insp.kind==='reinsp')return;const now=optS
     return W.find(c=>c.def&&was.has(c.mg)&&!now.has(c.mg)&&(!p.mg||p.mg===c.mg))};
   it.picked=(it.picked||[]).flatMap(p=>{if(p.ed)return [p];const o=offDef(p);if(!o&&(!p.auto||slotAll(p.mg)||!rows.has(ro(p.mg))||now.has(p.mg)))return [p];
     const q=o?{...p,mg:o.mg}:p,c=D.find(c=>same(q,c));return c?[{...p,mg:c.mg}]:[]});
-  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it)))}
+  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!naOn(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it)))}
 /* Fill-ins (Jacob 2026-12-14): a comment can hold tap-pick choices like [bricks|stones|tiles] and {room} (the room's name).
    Tapping one asks for each choice (one tap per blank) and fills {room} from the section, so one comment replaces a group of look-alikes. */
 const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
@@ -2262,7 +2278,7 @@ const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new M
   /* v was read at v._u, but something newer is stored now: bring that in */
   fresh(s,v,old){if(!old||!v._u||v._u===old._u)return false;const b=this.old.get(s+'/'+v.id+'/'+v._u);if(!b)return false;
     this.into(v,{...this.merge(b,v,old,true),_u:old._u});return true},
-  save(s,v){return this.tx(s,v.id,old=>{const by=v._by;this.fresh(s,v,old);for(const k of ['_b','_h','_s'])delete v[k];v._by=by;v._u=Date.now();
+  save(s,v){return this.tx(s,v.id,old=>{const by=v._by;this.fresh(s,v,old);if(s==='jobs')accStamp(old,v);for(const k of ['_b','_h','_s'])delete v[k];v._by=by;v._u=Date.now();
     if(!old&&v._un)v._u=Math.max(v._u,v._un);delete v._un;if(old){v._u=Math.max(v._u,(old._u||0)+1);this.keepOld(s,old);const unsent=old._b&&old._s!==old._u;
       v._h=unsent?old._h||[]:[...(old._h||[]),old._u||1].slice(-20);if(OG.on())v._b=unsent?old._b:this.strip(old);else if(old._b){v._b=old._b;v._s=old._s}}
     return v})},
@@ -2518,7 +2534,7 @@ document.addEventListener('drop',async e=>{const f=e.dataTransfer&&e.dataTransfe
 setInterval(()=>{SHR.tick().catch(e=>console.warn('shared check',e))},30e3);
 /* ---------- Photos ---------- */
 const urlCache=new Map();
-async function photoURL(id){
+async function photoURL(id){if(String(id).startsWith('~room'))return ROOM.BLANK;
   if(urlCache.has(id))return urlCache.get(id);
   const p=await DB.get('photos',id); if(!p)return '';
   const u=URL.createObjectURL(p.blob); urlCache.set(id,u); return u;
@@ -2637,7 +2653,7 @@ let saveTimer=null;
 function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;{const a=document.activeElement||{};HIST.tk=a.id||(a.dataset&&a.dataset.cp)||'typing'};saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items)if(it.xrows)rowSweep(it);secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items){if(it.xrows)rowSweep(it);if(it.cna)naSweep(it)}secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
 async function saveInsp0(id){const me=S.insp;if(!me||me.id!==id)return;const cur=await DB.get('inspections',id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
@@ -2713,7 +2729,7 @@ const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt)r
   if(rid==='m')return !!ti.mopt;if(!rid)return !!ti.copt;
   const L=ti.mrows||[],nm=((mrowsOf(it).find(r=>r.id===rid)||{}).name||'').replace(/\s+\d+$/,''),r=L.find(r=>r.id===rid)||(nm&&L.find(r=>r.name===nm));return !!(r&&r.opt)};
 /* What still has a yellow ? on an item that has something filled in (Jacob 2026-12-27: Kitchen said 8/8 done with no flooring type picked). Same rules as the
-   qMark calls in matChips, mrowLine, cmtOneHTML, cgParts and locChips; location tags only where the template shows them from the start. ts = template section.
+   qMark calls in matChips, mrowLine, naTag (Comments buttons) and locChips; location tags only where the template shows them from the start. ts = template section.
    Items rated with the old S/M/D buttons count as answered. */
 function itMiss(it,s,ts){const ti=tplItem(it,ts);if(it.rating||ti.opt)return [];const out=[],C=(it.comments||[]).map(cm),hide=ti.matHide!=null?ti.matHide:ts.matHide;
   if(ts.locShow&&!(it.loc||[]).length&&(it.locs||s.locs||LOC0).length)out.push('location');
@@ -2721,7 +2737,7 @@ function itMiss(it,s,ts){const ti=tplItem(it,ts);if(it.rating||ti.opt)return [];
   for(const r of mrowsOf(it))if((r.opts||[]).length&&!((it.msel||{})[r.id]||[]).length&&!optRow(it,r.id,ti))out.push(r.name||'type');
   if(C.length){const K=new Set(mgKeys(it)),by=new Map();for(const c of C){const r=c.mg&&K.has(c.mg)?c.mg.split('|')[0]:'';if(!by.has(r))by.set(r,[]);by.get(r).push(c)}
     const pk=(it.picked||[]).length,one=by.size===1&&by.has('');
-    for(const [r,L] of by)if(!optRow(it,r,ti)&&(!pk||!(L.some(c=>pkOn(it,c))||typedN(it,one?undefined:r)))){const n=r==='m'?matName(it):r?(mrowsOf(it).find(x=>x.id===r)||{}).name:'';out.push((n?n+' ':'')+(one||r?'comments':'other comments'))}}
+    for(const [r,L] of by)if(!optRow(it,r,ti)&&!naOn(it,r)&&(!pk||!(L.some(c=>pkOn(it,c))||typedN(it,one?undefined:r)))){const n=r==='m'?matName(it):r?(mrowsOf(it).find(x=>x.id===r)||{}).name:'';out.push((n?n+' ':'')+(one||r?'comments':'other comments'))}}
   return out}
 /* Says what is left, so 6/7 is not a puzzle: the last one or two items with nothing filled in, and the items that still have a ? */
 const leftTxt=ss=>{const L=[],n=ss.part.length,li=t=>`<span class="muted secleft">${t}</span>`;
@@ -2734,14 +2750,14 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);let opt=0;const left=
 const secTodo=q=>q.done<q.total||q.noph,secCount=q=>q.opt&&!q.total?'Optional':`${q.done}/${q.total} done`;
 const secNavTxt=(s,q)=>`${esc(s.name)}<span class="muted" style="display:block">${secCount(q)}${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span>${q.noph?'<span class="secnoph">&#128247; No photos</span>':''}${leftTxt(q)}`;
 /* Some taps (materials, notes) save without redrawing the screen: keep the list and the count in the top bar right */
-function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
+function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
   for(const b of $app.querySelectorAll('.secnavb[data-a="secjump"]')){const s=S.insp.sections[+b.dataset.ix];if(!s)continue;const q=secStats(s),h=secNavTxt(s,q),g=b.querySelector('.grow');
     b.classList.toggle('todo',secTodo(q));if(g._h!==h){g._h=h;g.innerHTML=h}
     if(+b.dataset.ix===S.sec){const t=$app.querySelector('.top .sub');if(t)t.textContent=t.textContent.replace(/\d+\/\d+ done|Optional$/,secCount(q))}}}
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1322","t":1798410424786};
+const APP_BUILD={"v":"1.1344","t":1798414541315};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3052,14 +3068,14 @@ const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="add
 const typedN=(it,row)=>{const L=(it.comments||[]).map(cm);return (it.picked||[]).filter(p=>!L.some(c=>c.t===p.text||c.t===p.src)&&(row===undefined||cRow(it,p)===row)).length};
 function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
   const pk=it.comments.map(cm).filter(c=>pkOn(it,c)).length+typedN(it);
-  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(!optRow(it,''),'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}</details>`}
+  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead${naOn(it,'')?' na':''}">${naBtn(it,'',it.name+' comments')}<span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+naTag(it,'','')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
 function cgParts(it,pkP){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
   const box=(det,row,label,L,body)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
-    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(!optRow(it,row),label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}${row?rowBtn(it,row):''}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead${naOn(it,row)?' na':''}">${naBtn(it,row,label)}<span class="cmtbtn">&#128172; ${esc(label).replace(/\/(?=\w)/g,'/<wbr>')} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+naTag(it,row,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}${row?rowBtn(it,row):''}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
   const blocks=[],mgOn1=([c])=>+(slotAll(c.mg)||mgOn(it,c.mg));
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const D=L.filter(([c])=>c.def).sort((x,y)=>mgOn1(y)-mgOn1(x)||rk.indexOf(x[0].mg)-rk.indexOf(y[0].mg)),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
@@ -3107,6 +3123,7 @@ async function secPhCard(s){const ss=secStats(s),D=await designOf(S.insp),T=tplH
   return `<details class="card cmts secph" data-spm="${esc(SPM.key(s))}"${SPM.shut(s)?'':' open'}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}${ss.noph?' <span class="pill warn">No photos</span>':''}<span class="spmin"><span class="t"></span> <span class="car">&#9662;</span></span></summary>
    ${ss.photos||PHN.skip?'':`<div class="nophrow"><span>${ss.noph?'No photos added to this section yet.':'Photos are not needed for this section.'}</span><button type="button" class="btn small" data-a="phneed">${ss.noph?'Photos not needed here':'Remind me about photos again'}</button></div>`}
    <div class="muted" style="margin-top:4px">Add as many photos as you like for ${esc(s.name)}. They print together at the end of this section.${n?' Put one in a header spot to save space.':''}</div>
+   ${PHN.skip||D.phPage===false?'':ROOM.slot(s)}
    ${ph.length?`<div class="photos">${ph.join('')}</div>`:''}
    <div class="row"><button class="btn small grow" data-a="multicam" data-item="${sid}">Camera (take several)</button><label class="btn small grow" for="gal_${sid}">Gallery (pick several)</label></div>
    <input type="file" id="cam_${sid}" data-photo="${sid}" accept="image/*" capture="environment" hidden><input type="file" id="gal_${sid}" data-photo="${sid}" accept="image/*" multiple hidden>
@@ -3358,7 +3375,7 @@ function foldAllSync(){const b=$app.querySelector('[data-a="ifoldall"]');if(b)b.
 /* One line under a minimized item's name: what has been filled in */
 function itSum(it){const op=optAll(it,PHN.sec(secOfItem(it))),k=kindOf(it),n=(it.picked||[]).length,p=(it.photos||[]).length,opts=[...(it.mat||[]),...mrowsOf(it).flatMap(r=>(it.msel||{})[r.id]||[])];
   const L=[opts.length&&esc(opts.join(', ')),n&&`${n} comment${n>1?'s':''}`,p&&`${p} photo${p>1?'s':''}`,String(it.notes||'').trim()&&'notes',(it.loc||[]).length&&`&#128205; ${esc(it.loc.join(', '))}`].filter(Boolean);
-  return `${k==='D'?'<span class="pill bad">D</span> ':k==='M'?'<span class="pill warn">M</span> ':''}${isDone(it)&&!itMiss(it,secOfItem(it),PHN.sec(secOfItem(it))).length?'<span class="cgpk">&#10003;</span> ':qMark(!op,it.name)+' '}${L.join(' &middot; ')||(op?'Optional, left blank':'Nothing picked yet')}`}
+  return `${k==='D'?'<span class="pill bad">D</span> ':k==='M'?'<span class="pill warn">M</span> ':''}${isDone(it)&&!itMiss(it,secOfItem(it),PHN.sec(secOfItem(it))).length?'<span class="cgpk">&#10003;</span> ':qMark(!op,it.name)+' '}${L.join(' &middot; ')||(op?'Optional, left blank':(it.cna||[]).length?'Comments not needed':'Nothing picked yet')}`}
 /* How this section's template wants its items and location tags to start */
 function foldStart(i,s,T){if(S.foldFor!==i.id){S.foldFor=i.id;for(const k of [...OPEN])if(/^(fo|fs|lo|lh|po|ps)_/.test(k))OPEN.delete(k)}
   const at=L=>(L||[]).find(x=>x.name===baseName(s)||x.name===s.name),ts=at(T&&T.sections)||at(i.library)||{};S.locDef=!!ts.locShow;
@@ -3453,7 +3470,7 @@ async function vInfo(){return topbar('Property & client')+`<main>${await coverCa
    on the open section (SHUT) it minimizes the section list instead, and brings it back at the width it had (Jacob 2026-12-26).
    To give a new side-by-side screen a bar: add its box here, and a --sbw / grid-template-columns rule beside .splitbar in 00-page.html.
    [css selector, saved name, narrowest left panel, narrowest right panel] */
-const SPLITS=[['.wide2.tplw','tpl',120,420],['.wide2','sec',120,420],['.bookw','book',240,420],['.mgwrap','more',270,360],['.dzgrid:not(.tplgrid)','dz',280,320]];
+const SPLITS=[['.wide2.tplw','tpl',120,420],['.wide2','sec',120,420],['.bookw.d3','book3',300,420],['.bookw','book',240,420],['.mgwrap','more',270,360],['.dzgrid:not(.tplgrid)','dz',280,320]];
 const SHUT=['sec'];
 const SPLIT={
   key:k=>'split_'+(k==='dz'?S.view:k),
@@ -3630,13 +3647,13 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
     if(K.includes('o')){const [b,a]=val('o'),nm=(id,x)=>(J((st.ch.get('s:'+id)||[])[x])||{}).name||'Section',n=a.find(x=>!b.includes(x)),g=b.find(x=>!a.includes(x));
       return n?nm(n,1)+' added':g?nm(g,0)+' removed':'Sections moved'}
     const T={notes:'General notes',cover:'Cover photo',docs:'Documents',phsz:'Photo size',split:'Fill pages',npma:'NPMA-33 form',radon:'Radon test',units:'Units'};
-    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc,x.matName,x.xrows,(x.mrows||[]).map(r=>[r.id,r.name])]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
+    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc,x.matName,x.xrows,x.cna,(x.mrows||[]).map(r=>[r.id,r.name])]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
     const vis=seen.filter(([,b,a])=>!b||!a||txt(b)!==txt(a));
     if(vis.length>1){const same=vis.every(([,b,a])=>b&&a&&(b.photos||[]).length!==(a.photos||[]).length);return same&&vis.length===2?'Photo moved':vis.length+' items changed'}
     if(vis.length){const [,b,a]=vis[0],n=x=>(x||[]).length,I=(a||b).name||'Item',e=(x,y)=>JSON.stringify(x||'')===JSON.stringify(y||'');
       const rw=(x,y)=>(x.mrows||[]).find(r=>!(y.mrows||[]).some(q=>q.id===r.id)),up=b&&a&&rw(a,b),down=b&&a&&rw(b,a);
       const w=!b?'item added':!a?'item removed':n(a.xrows)>n(b.xrows)?((down||{name:b.matName}).name||'row')+' removed':up&&up.of?up.name+' added':n(a.photos)>n(b.photos)?'photo added':n(a.photos)<n(b.photos)?'photo removed':!e(a.photos,b.photos)?'photos moved':
-        !e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
+        n(a.cna)>n(b.cna)?'comments not needed':n(a.cna)<n(b.cna)&&n(a.picked)<=n(b.picked)?'comments needed again':!e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
         !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':e(a.name,b.name)?'row renamed':'renamed';return I+': '+w}
     const f=K.filter(k=>k[0]==='f');if(f.length)return f.length>1?'Property & client changed':((FMAP[f[0].slice(2)]||{}).l||'Property & client')+' changed';
     const t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Inspection')+' changed';
@@ -3872,7 +3889,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   title(s,r){try{return s==='jobs'?jTitle(r):s==='quotes'?'Quote '+(r.no||''):this.KIND[s]+' '+BIN.name({s,rec:r})}catch(e){return this.KIND[s]||'Record'}},
   OFFL:{accBtns:'Access buttons',utBtns:'Utilities buttons',address:'Office address',mapsKey:'Google Maps key',dur:'Usual inspection length',start:'Usual start time',buffer:'Time between jobs',inspectors:'Inspectors',staff:'Office staff',services:'Services and prices',tiers:'Travel fees',stepMiles:'Travel fees',stepFee:'Travel fees',ageTiers:'Age fees',sqftTiers:'Square feet fees',sqftStepSize:'Square feet fees',sqftStepFee:'Square feet fees',
     mileRates:'Mileage rates',mileJobs:'Mileage log',discounts:'Discounts',quote:'Quote settings',esMail:'Agreement email',signPage:'Signing page',webReq:'Website requests',auto:'Automatic emails',bk:'Bookkeeping',roles:'Roles',rolesOn:'Roles',need:'Still needed list',srem:'Sync reminder',setup:'Setup to-do list',rptDrive:'Reports in Google Drive',taxCats:'Bookkeeping'},
-  REPL:{company:'Company name',inspectorName:'Inspector name',license:'License',phone:'Phone',email:'Email',website:'Website',logo:'Logo',intro:'Overview text',walkthrough:'Walk-through text',agreement:'Agreement text',agreements:'Agreements',agStd:'Agreements',labels:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overview pages',rcpt:'Receipt design',rcptBy:'Receipt design',radon:'Radon settings',spellWords:'Dictionary',npma:'NPMA-33 settings',fee:'Fee'},
+  REPL:{company:'Company name',inspectorName:'Inspector name',license:'License',phone:'Phone',email:'Email',website:'Website',logo:'Logo',intro:'Overview text',walkthrough:'Walk-through text',introR:'Overview text',walkthroughR:'Walk-through text',agreement:'Agreement text',agreements:'Agreements',agStd:'Agreements',labels:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overview pages',rcpt:'Receipt design',rcptBy:'Receipt design',radon:'Radon settings',spellWords:'Dictionary',npma:'NPMA-33 settings',fee:'Fee'},
   words(s,o,n,ch){const K=[...ch.keys()];
     if(s==='jobs'){let d=[];try{d=jDiff(o,n)}catch(e){}return this.title(s,n)+': '+(d.length?d.slice(0,2).join(', ')+(d.length>2?' and more':''):'changed')}
     if(s!=='settings')return this.title(s,n)+' changed';
@@ -4190,28 +4207,28 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.palpick===u
 const HLHEX={yellow:'FFF176',green:'B9F6CA',cyan:'B3ECFF',magenta:'F8BBD0',lightGray:'DFE3E8'};
 const plainRuns=txt=>String(txt||'').split('\n').map(l=>l?[{t:l}]:[]);
 const runsText=R=>R.map(p=>p.map(r=>r.t).join('')).join('\n');
-const runsHTML=R=>R.map(p=>`<div>${p.length?p.map(r=>`<span style="${styleCSS(r)}">${esc(r.t)}</span>`).join(''):'<br>'}</div>`).join('');
+const runsHTML=R=>R.map(p=>`<div${LAL.of(p)?` style="${LAL.css(LAL.of(p))}"`:''}>${p.length?p.map(r=>`<span style="${styleCSS(r)}">${esc(r.t)}</span>`).join(''):'<br>'}</div>`).join('');
 const rgbHex=c=>{const m=/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c||'');if(!m||(m[4]!==undefined&&+m[4]===0))return null;return [m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join('').toUpperCase()};
-function rteParse(root){const P=[[]];
+function rteParse(root){const P=[[]],AL=LAL.has(root.dataset.rteed||''),side=[];
   const styleAt=el=>{const cs=getComputedStyle(el),hex=rgbHex(cs.color);const c=CCOL.find(x=>x.hex===hex);const ccol=c?c.k:(hex&&hex!=='1B2530'?'#'+hex.toLowerCase():'');let hl='',u=false;
     for(let a=el;a&&a!==root.parentElement;a=a.parentElement){const s=getComputedStyle(a);if(!u&&/underline/.test(s.textDecorationLine))u=true;if(!hl&&a!==root){const h=rgbHex(s.backgroundColor);if(h)hl=Object.keys(HLHEX).find(k=>HLHEX[k]===h)||('#'+h.toLowerCase())}}
     const fam=(cs.fontFamily.split(',')[0]||'').replace(/["']/g,'').trim();const font=FONTS.includes(fam)&&fam!=='Calibri'?fam:'';
     return {color:ccol,hl,b:+cs.fontWeight>=600,u,font}};
   const walk=n=>{for(const c of n.childNodes){
-    if(c.nodeType===3){const t=c.data.replace(/\u00a0/g,' ');if(t)P[P.length-1].push({t,...styleAt(c.parentElement)})}
+    if(c.nodeType===3){const t=c.data.replace(/\u00a0/g,' ');if(t){P[P.length-1].push({t,...styleAt(c.parentElement)});if(AL&&!side[P.length-1]){const a=getComputedStyle(c.parentElement).textAlign;side[P.length-1]=/center/.test(a)?'c':/right/.test(a)?'r':'l'}}}
     else if(c.nodeName==='BR'){P.push([])}
     else if(c.nodeType===1){const blk=/^(DIV|P)$/.test(c.nodeName);if(blk&&P[P.length-1].length)P.push([]);walk(c);if(blk&&P[P.length-1].length)P.push([])}}};
   walk(root);while(P.length>1&&!P[P.length-1].length)P.pop();
-  return P.map(p=>p.reduce((a,r)=>{const l=a[a.length-1];if(l&&l.color===r.color&&l.hl===r.hl&&!!l.b===!!r.b&&!!l.u===!!r.u&&(l.font||'')===(r.font||''))l.t+=r.t;else a.push({...r});return a},[]).map(r=>{const o={t:r.t};if(r.color)o.color=r.color;if(r.hl)o.hl=r.hl;if(r.b)o.b=true;if(r.u)o.u=true;if(r.font)o.font=r.font;return o}))}
+  return P.map((p,pi)=>p.reduce((a,r)=>{const l=a[a.length-1];if(l&&l.color===r.color&&l.hl===r.hl&&!!l.b===!!r.b&&!!l.u===!!r.u&&(l.font||'')===(r.font||''))l.t+=r.t;else a.push({...r});return a},[]).map((r,ri)=>{const o={t:r.t};if(!ri&&/[cr]/.test(side[pi]||''))o.al=side[pi];if(r.color)o.color=r.color;if(r.hl)o.hl=r.hl;if(r.b)o.b=true;if(r.u)o.u=true;if(r.font)o.font=r.font;return o}))}
 function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="display:flex;flex-direction:column;gap:4px;${barStyle}"><div class="rtebar">
    <select data-rtefont="${key}" aria-label="Font for selected words" style="width:auto;padding:4px 6px;font-size:13px;min-height:30px"><option value="">Font…</option>${FONTS.map(f=>`<option value="${esc(f||'Calibri')}">${f||'Report default (Calibri)'}</option>`).join('')}</select>
    <button type="button" class="hlbtn" data-rte="bold" style="font-weight:800">B</button><button type="button" class="hlbtn" data-rte="underline" style="text-decoration:underline">U</button>
    </div><div class="muted" style="font-size:12px">Text color</div>${palRow('text','rtefore','',`<button type="button" class="sw" data-rte="fore" data-v="#1B2530" style="background:#1b2530" title="Default" aria-label="Default text color"></button>`)}
    <div class="muted" style="font-size:12px">Highlight</div>${palRow('hl','rtehili','',`<button type="button" class="hlbtn" data-rte="hili" data-v="transparent">None</button>`)}<div class="rtebar">
-   <button type="button" class="hlbtn" data-rte="clear">Clear style</button></div></div>
+   <button type="button" class="hlbtn" data-rte="clear">Clear style</button></div></div>${LAL.has(key)?LAL.bar(key):''}
    <div class="paper rte" contenteditable="true" data-rteed="${key}" spellcheck="true">${runsHTML(R)}</div>`}
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
-  return {intro,walkthrough,introR:o.intro!=null&&o.introR?o.introR:plainRuns(intro),walkR:o.walkthrough!=null&&o.walkthroughR?o.walkthroughR:plainRuns(walkthrough),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
+  return {intro,walkthrough,introR:o.intro!=null?o.introR||plainRuns(intro):LAL.rich(intro,REP.introR),walkR:o.walkthrough!=null?o.walkthroughR||plainRuns(walkthrough):LAL.rich(walkthrough,REP.walkthroughR),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
 /* Overviews for inspection types (Report settings > Overview page): REP.ovTypes [{id,name,svcs:[service ids],title,intro,walkthrough}].
    A report looks at its job's services tied to its template (More > Prices); if none are, at the services tied to no template. The first with an overview wins. Blank fields fall back to the template's text. */
 async function ovTypeOf(insp,t){const L=REP.ovTypes||[];if(!L.length||!insp.jobId||insp.kind==='reinsp')return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
@@ -4219,7 +4236,7 @@ async function ovTypeOf(insp,t){const L=REP.ovTypes||[];if(!L.length||!insp.jobI
   for(const x of mine.length?mine:sv.filter(x=>!tp(x))){const r=L.find(r=>(r.svcs||[]).includes(x.id));if(r)return r}return null}
 async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName),o=ovFrom(t);
   const ty=await ovTypeOf(insp,t);if(ty){const has=v=>String(v||'').trim()!=='';
-    return {...o,type:ty.name||'',title:has(ty.title)?ty.title.trim():'',...(has(ty.intro)?{intro:ty.intro,introR:plainRuns(ty.intro)}:{}),...(has(ty.walkthrough)?{walkthrough:ty.walkthrough,walkR:plainRuns(ty.walkthrough)}:{})}}
+    return {...o,type:ty.name||'',title:has(ty.title)?ty.title.trim():'',titleAl:ty.titleAl,...(has(ty.intro)?{intro:ty.intro,introR:LAL.rich(ty.intro,ty.introR)}:{}),...(has(ty.walkthrough)?{walkthrough:ty.walkthrough,walkR:LAL.rich(ty.walkthrough,ty.walkthroughR)}:{})}}
   if(insp.kind==='reinsp'&&insp.templateName===((await DB.get('templates',RE_TPL))||{}).name){const dt=fmtDate(insp.reOf)||'an earlier date',sub=x=>String(x||'').replace(/\{date\}/g,dt);
     return {...o,intro:sub(o.intro),introR:o.introR.map(p=>p.map(r=>({...r,t:sub(r.t)})))}}
   if(insp.kind==='reinsp'){const t=`This re-inspection was limited to the items listed below from the inspection on ${fmtDate(insp.reOf)||'an earlier date'}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.`;
@@ -4269,9 +4286,9 @@ const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b|
    section's text instead of under each item. With the Summary on, photos of items in the Summary stay under their own comments. */
 const keepPh=(it,D)=>!D.secPh||!!(D.summary&&!D._re&&['D','M'].includes(kindOf(it))&&inSum(it));
 const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||it._ph||anyMat(it);
-function bandHTML(text,D,h,sec){h=h||D.secHead||H0;if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
-  if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
-  const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
+function bandHTML(text,D,h,sec,al){h=h||D.secHead||H0;al=al==='c'||al==='r'?';'+LAL.css(al):'';if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
+  if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}${al}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0${al}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
+  const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}${al}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
 /* D.runin (Jacob 2026-12-08, 2026-12-27): "Comment beside the heading" starts on the heading line, right after the item name, and wraps under it,
    in this order: picked types (Concrete), then the first comment. Several rows follow each other there until the first comment; the rest prints under.
    A template that prints comments before the types keeps the comment first. Used by the screen/PDF (itemHTML) and Word.
@@ -4334,7 +4351,7 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="card"><b>Pages in this report</b><div class="muted">Turn whole pages or parts on or off for reports made from this template (for example, a septic report without the home inspection overview).</div>
    <div class="muted">Cover page</div>${seg('coverOn',[['true','Include cover'],['false','Leave it out']])}
    <div class="muted">Overview page</div>${seg('ovOn',[['true','Include overview'],['false','Leave it out']])}
-   ${D.ovOn?`<label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(D.ovTitle||'')}" placeholder="Inspection Overview"></label>
+   ${D.ovOn?`<label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(D.ovTitle||'')}" placeholder="Inspection Overview"></label>${LAL.titleBar('t',D.ovTitleAl||'l')}
    <div class="muted">Opening text (edit the words in Edit templates, Inspection overview page)</div>${seg('ovIntro',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">"How items are rated" table</div>${seg('ovRate',[['true','Show it'],['false','Leave it out']])}`:''}
    <div id="dz-prop"><div class="muted">Property information (address, age, weather, times)</div>${seg('propAt',[['own','Its own page'],...(D.ovOn?[['ov','On the overview page']]:[]),[D.ovOn||D.propAt!=='ov'?'off':'ov','Leave it out']])}</div>
@@ -4410,7 +4427,7 @@ async function vReport(){
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="proof" aria-label="Proofread and edit the report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">&#9998; Edit</button><button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
   ${D.coverOn?`<div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>`:'<div class="muted">No cover page (turned off in this template\'s Report design).</div>'}
-  ${D.ovOn?`<h4>${esc(OV.title||D.ovTitle||'Inspection overview')}</h4>${OV.type?`<div class="muted" style="font-size:12px">Overview for: ${esc(OV.type)} (Report settings)</div>`:''}${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
+  ${D.ovOn?`<h4 style="${LAL.css(OV.titleAl||D.ovTitleAl)}">${esc(OV.title||D.ovTitle||'Inspection overview')}</h4>${OV.type?`<div class="muted" style="font-size:12px">Overview for: ${esc(OV.type)} (Report settings)</div>`:''}${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
   ${D.ovOn&&D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
@@ -4538,7 +4555,7 @@ function hpTplHTML(s,si){const W=s.hpW,inp=(k,l,has)=>`<label class="btn small" 
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
   let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   const wk=D.walk&&ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:'';
-  let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.propAt==='own'?'':wk}`;
+  let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML(D.ovTitle||'Inspection Overview',D,null,false,D.ovTitleAl)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.propAt==='own'?'':wk}`;
   if(D.propAt==='own')h+=bandHTML('Property Information',D)+'<div style="color:#5f6b77">Address, client, age, style, weather and times are listed here, on their own page.</div>'+wk;
   if(D.summary)h+=bandHTML('Summary',D)+'<div style="color:#5f6b77">Defects and maintenance items are listed here.</div>';
   for(const x of t.sections){const sample={name:x.name,base:x.name,hphoto:x.hphoto,refs:(x.refs||[]).map(r=>({...r,off:false})),
@@ -4756,7 +4773,8 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
    ${alCount(t)&&!t.locked?`<button class="btn small" data-a="autolbl">Fill in missing labels (${alCount(t)} comment${alCount(t)===1?'':'s'} without one)</button>`:''}
    ${lblRowsHTML()}<div class="muted">These labels are the same in every template. Changes here save right away and show everywhere, also in Report settings.</div></div></details></fieldset>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
-   <div class="muted">Select words, then pick a font, a color, a highlight, B or U. Works on single words or whole paragraphs.</div>
+   <div class="muted">Select words, then pick a font, a color, a highlight, B or U. For left, center or right, tap a line (or select several) and use the buttons above the box.</div>
+   <label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(designFrom(t).ovTitle||'')}" placeholder="Inspection Overview"></label>${LAL.titleBar('t',designFrom(t).ovTitleAl||'l')}
    <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
    <label class="row" style="gap:8px;font-size:14px;align-items:center"><input type="checkbox" data-walk ${designFrom(t).walk?'checked':''}> Print the final walk-through note on page 2</label>
    ${designFrom(t).walk?`<div class="f fld"><span>Final walk-through note</span>${rteHTML('walkthrough',ov.walkR)}</div>`:''}
@@ -4796,17 +4814,17 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
    ${LB.map(l=>sumRow(l.k,l.name,styleCSS(l))).join('')}${sumRow('none','Comments with no label','')}
    <div class="row" style="align-items:center;gap:8px"><span class="grow" style="padding:6px 8px;font-weight:600">&#9733; Standard (default) comments</span><span class="muted">Never in the summary</span></div></div>
   <!--§overview--><div class="card" id="st-overview"><b>Overview page</b><div class="muted">Each report uses the first overview that fits: 1. one for its inspection type (below), 2. its template's own overview, 3. the standard overview.</div>
-  <div style="font-weight:700;margin-top:6px">Standard overview</div><div class="muted" style="margin-top:-4px">Used by every template and inspection type that doesn't have its own.</div>
-  <label class="f">What a home inspection is<textarea id="rs_intro" data-rs="intro" rows="9">${esc(REP.intro)}</textarea></label>
-  <label class="f">Final walk-through note<textarea id="rs_walk" data-rs="walkthrough" rows="4">${esc(REP.walkthrough)}</textarea></label>
+  <div style="font-weight:700;margin-top:6px">Standard overview</div><div class="muted" style="margin-top:-4px">Used by every template and inspection type that doesn't have its own. Tap a line, then left, center or right.</div>
+  ${ovBox('rs:intro','What a home inspection is',LAL.rich(REP.intro,REP.introR))}
+  ${ovBox('rs:walkthrough','Final walk-through note',LAL.rich(REP.walkthrough,REP.walkthroughR))}
   <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Each template</div><div class="muted" style="margin-top:-4px">Tap Edit to give a template its own overview text, colors, title and always-in-report photos.</div>
   ${TPLS.map(t=>{const o=t.overview||{},own=o.intro!=null||o.walkthrough!=null||(o.refs||[]).length;return `<div class="row" style="align-items:center;gap:8px"><span class="grow" style="min-width:0"><b>${esc(t.name)}</b><br><span class="muted" style="font-size:13px">${esc(designFrom(t).ovOn===false?'Overview page turned off':(own?'Own overview':'Uses the standard overview')+' · title: '+(designFrom(t).ovTitle||'Inspection Overview'))}</span></span><button type="button" class="btn small" data-a="tplovedit" data-id="${esc(t.id)}">${t.locked?'View':'Edit'}</button></div>`}).join('')}
   <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Inspection types</div><div class="muted" style="margin-top:-4px">For when one template is used for different kinds of inspections (for example buyer's, pre-listing or new construction). A report gets this overview when its job has one of the chosen services. Leave a box blank to use the template's text.</div>
   ${(REP.ovTypes||[]).map((a,k)=>`<div class="card" style="background:var(--surface-2)"><label class="f">Name<input type="text" data-ovt="${k}" data-ovf="name" value="${esc(a.name||'')}" placeholder="Pre-listing inspection"></label>
    <div class="f fld"><span>Use it for these services</span><div class="qchips">${OFF.services.map(x=>`<button type="button" class="qchip${(a.svcs||[]).includes(x.id)?' on':''}" data-a="ovtsvc" data-ix="${k}" data-sid="${x.id}">${esc(x.name||'(no name)')}</button>`).join('')||'<span class="muted">Add services under More &gt; Prices and services first.</span>'}</div>${(a.svcs||[]).length?'':'<div class="muted" style="color:var(--bad)">Pick at least one service, or no report will use it.</div>'}</div>
-   <label class="f">Overview page title (blank = the template's title)<input type="text" data-ovt="${k}" data-ovf="title" value="${esc(a.title||'')}" placeholder="Pre-Listing Inspection Overview"></label>
-   <label class="f">What a home inspection is (blank = the template's text)<textarea data-ovt="${k}" data-ovf="intro" rows="9">${esc(a.intro||'')}</textarea></label>
-   <label class="f">Final walk-through note (blank = the template's text)<textarea data-ovt="${k}" data-ovf="walkthrough" rows="3">${esc(a.walkthrough||'')}</textarea></label>
+   <label class="f">Overview page title (blank = the template's title)<input type="text" data-ovt="${k}" data-ovf="title" value="${esc(a.title||'')}" placeholder="Pre-Listing Inspection Overview"></label>${LAL.titleBar(k,a.titleAl||'')}<div class="muted" style="margin-top:-4px">None picked = the same side as the template. Tap a picked one again to clear it.</div>
+   ${ovBox(`ovt:${k}:intro`,'What a home inspection is (blank = the template\'s text)',LAL.rich(a.intro,a.introR))}
+   ${ovBox(`ovt:${k}:walkthrough`,'Final walk-through note (blank = the template\'s text)',LAL.rich(a.walkthrough,a.walkthroughR))}
    <button type="button" class="btn danger" data-a="ovtdel" data-ix="${k}">Delete this overview</button></div>`).join('')}
   <button type="button" class="btn" data-a="ovtadd">+ Add an overview for an inspection type</button></div>
   <!--§npma-->${npFormsCard()}
@@ -4980,6 +4998,47 @@ async function vIHist(){const i=S.insp,cur=JSON.stringify(i.sections)+JSON.strin
      return `<div class="li" style="cursor:default"><div class="grow"><div class="t">${whenText(r.t)}</div><div class="muted">${st.done} of ${st.total} items done · ${n} photo${n===1?'':'s'}${d?` (${d>0?d+' more':-d+' fewer'} than now)`:''}${gone?` · ${gone} photo${gone===1?' is':'s are'} gone for good`:''}${r.why?' · '+esc(r.why):''}</div></div>
        <button class="btn small" data-a="ihrest" data-id="${esc(r.id)}">Restore</button></div>`}).join('')}</div>`
      :'<div class="empty">No earlier versions yet. One is saved after your next change.</div>'}</main>`}
+/* ---------- Left, center or right for each line of the overview page (Jacob 2026-12-27) ----------
+   The side is kept on the first styled run of a line: al 'c' or 'r' (left = nothing saved), so it travels with the wording in templates, settings, sync and backups.
+   The page title has its own: design.ovTitleAl per template, titleAl per inspection type (unset = the template's; 'l' = left on purpose). */
+const LAL={
+  LIST:[['l','Left',[14,9,14,7]],['c','Center',[14,8,14,8]],['r','Right',[14,9,14,7]]],
+  /* The boxes that have the buttons; other rich boxes (receipts, section comments) keep their own placement */
+  has:key=>/^(intro$|walkthrough$|or:|rs:|ovt:)/.test(key),
+  of:p=>(p&&p[0]&&p[0].al)||'',
+  css:al=>al==='c'?'text-align:center':al==='r'?'text-align:right':'',
+  word(al){const A=docx.AlignmentType;return al==='c'?{alignment:A.CENTER}:al==='r'?{alignment:A.RIGHT}:{}},
+  icon(k,W){return `<svg viewBox="0 0 18 16" width="20" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${W.map((w,i)=>{const x=k==='l'?2:k==='c'?9-w/2:16-w;return `<path d="M${x} ${2+i*4}h${w}"/>`}).join('')}</svg>`},
+  btns:(at,cur='')=>LAL.LIST.map(([k,l,W])=>`<button type="button" class="lalb${cur===k?' on':''}" ${at(k)} aria-pressed="${cur===k}" title="${l}" aria-label="${l}">${LAL.icon(k,W)}</button>`).join(''),
+  bar:key=>`<div class="lalbar" data-lalbar="${esc(key)}"><span class="muted">Line</span>${LAL.btns(k=>`data-lal="${k}"`)}</div>`,
+  titleBar:(ix,cur)=>`<div class="lalbar"><span class="muted">Title</span>${LAL.btns(k=>`data-laltitle="${k}" data-ix="${ix}"`,cur)}</div>`,
+  /* The saved styled lines, unless the plain wording was changed since (an older app version on another device saves only the plain wording) */
+  rich:(txt,R)=>Array.isArray(R)&&runsText(R)===String(txt||'')?R:plainRuns(txt),
+  styled:R=>R.some(p=>p.some(r=>r.color||r.hl||r.b||r.u||r.font||r.al)),
+  /* The lines of a paragraph list, grouped by side */
+  groups(R){const G=[];for(const p of R){const al=p.length?LAL.of(p):G.length?G[G.length-1].al:'',g=G[G.length-1];if(g&&g.al===al)g.L.push(p);else G.push({al,L:[p]})}return G},
+  at:null,/* where the cursor last was: a tap on the buttons can take it out of the box */
+  range(ed){const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))return s.getRangeAt(0);
+    const r=LAL.at;return r&&ed.contains(r.startContainer)&&ed.contains(r.endContainer)?r:null},
+  side(ed,r){let n=r.startContainer;if(n===ed)n=ed.childNodes[Math.min(r.startOffset,ed.childNodes.length-1)]||ed;const t=getComputedStyle(n.nodeType===1?n:n.parentElement).textAlign;return /center/.test(t)?'c':/right/.test(t)?'r':'l'},
+  paint(ed){const bar=ed.parentElement.querySelector('[data-lalbar]');if(!bar)return;const r=LAL.range(ed),v=r?LAL.side(ed,r):'';
+    for(const b of bar.querySelectorAll('[data-lal]')){const on=b.dataset.lal===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}},
+  /* every selected line, or the one with the cursor */
+  set(ed,k){const r=LAL.range(ed);if(!r){toast('Tap a line in the box first, then tap left, center or right');return}
+    const s=getSelection(),c=r.cloneRange();ed.focus({preventScroll:true});s.removeAllRanges();s.addRange(c);
+    try{document.execCommand('styleWithCSS',false,true)}catch(x){}
+    document.execCommand(k==='c'?'justifyCenter':k==='r'?'justifyRight':'justifyLeft');rteSave(ed);LAL.paint(ed)}};
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s.rangeCount)return;const n=s.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement),ed=el&&el.closest('[data-rteed]');
+  if(ed&&LAL.has(ed.dataset.rteed)){LAL.at=s.getRangeAt(0).cloneRange();LAL.paint(ed)}});
+$app.addEventListener('mousedown',e=>{if(e.target.closest('[data-lal]'))e.preventDefault()});
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-lal]');
+  if(b){e.stopPropagation();const ed=document.querySelector(`[data-rteed="${CSS.escape(b.closest('[data-lalbar]').dataset.lalbar)}"]`);if(ed)LAL.set(ed,b.dataset.lal);return}
+  const t=e.target.closest('[data-laltitle]');if(!t)return;e.stopPropagation();const v=t.dataset.laltitle;
+  if(t.dataset.ix==='t'){const D=designFrom(S.tpl);D.ovTitleAl=v==='l'?'':v;S.tpl.design=D;if(S.view==='tpl')OPEN.add('tov')}
+  else{const a=(REP.ovTypes||[])[+t.dataset.ix];if(!a)return;/* a second tap: same as the template again */if(a.titleAl===v)delete a.titleAl;else a.titleAl=v;saveRepSoon()}
+  await rerender()},true);
+/* A box in Report settings: the side buttons always show; font, color and bold open with Aa (as on Receipt design) */
+const ovBox=(key,label,R)=>`<div class="f fld rcrt${S.rcAa===key?' aa':''}"><span class="row" style="gap:8px;align-items:center"><span class="grow">${label}</span><button type="button" class="hlbtn${S.rcAa===key?' on':''}" data-a="o-rcaa" data-k="${key}" aria-expanded="${S.rcAa===key}">Aa Font, color, bold</button></span>${rteHTML(key,R)}</div>`;
 /* ---------- More: settings in 7 groups + "Find a setting" (Jacob 2026-12-17) ----------
    More lists the groups; each opens its own page (mgrp). On a wide screen (PC, Surface landscape) the open group shows
    beside the list instead. The cards still come from menuRaw(), vOffSet(true) and vRepSet(true), cut at their
@@ -5148,7 +5207,7 @@ const jDrivers=j=>{const l=jIns(j),d=l.filter(x=>!(j.noDrive||[]).includes(x));r
 const jLic=j=>{const l=jIns(j).map(inspById).filter(x=>x&&x.license);return l.length?l.map(x=>x.license).join(', '):(REP.license||'')};
 const insOf=j=>{const l=jIns(j).map(inspById).filter(Boolean);return l.length?{...l[0],name:l.map(x=>x.name||'(no name)').join(' & ')}:null};
 /* Access to the house: how it was confirmed with the seller or listing agent, plus a note (lockbox code etc.). The buttons: AB in 07g-access-buttons.js */
-const accOK=j=>!!(j.access&&j.access.how);
+const accOK=j=>!!(j.access&&j.access.how)&&!accMoved(j); /* accMoved: confirmed for another day or time, 07h-access-moved.js */
 const accLbl=j=>accOK(j)?AB.lbl('acc',j):'';
 const ACC_RED='#c62828';
 const accWarn=j=>!isOff(j)&&!isWork(j)&&!j.hold&&!accOK(j)&&j.status!=='cancelled'&&j.date>=today();
@@ -5424,7 +5483,7 @@ function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
     </tbody></table></div><div class="muted">Manager always has everything, so nobody gets locked out.</div>${edit?'<button class="btn" data-a="o-roledef">Back to the suggested roles</button>':''}</details></div>`}
 /* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
 /* bg: the app saved this on its own, so it is not an undo step */
-async function putO(s,r,bg){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs')jLog(o,r,WHO())}catch(e){console.warn('combine',e)}await DB.put(s,r,false,bg);OS.soon()}
+async function putO(s,r,bg){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs'){accStamp(o,r);jLog(o,r,WHO())}}catch(e){console.warn('combine',e)}await DB.put(s,r,false,bg);OS.soon()}
 async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
   await OS.tomb(s,id);await DB.del(s,id,true,'me');OS.soon()}
 /* Who is using this device: office staff ("This is me" under Office staff) or an inspector ("This is me" under Inspectors) */
@@ -5460,7 +5519,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   for(const [k,l] of [['client','Client'],['realtor','Agent']])for(const f of ['name','phone','email','company'])if(t((o[k]||{})[f])!==t((n[k]||{})[f]))c.push(`${l} ${f} ${q((o[k]||{})[f])} to ${q((n[k]||{})[f])}`);
   const sv=j=>(j.services||[]).map(x=>(x.name||'Service')+(lnManual(x)?' $'+x.manual+' by hand':t(x.price)?' $'+x.price:'')).join(', ')||'none';if(sv(o)!==sv(n))c.push(`Services ${sv(o)} to ${sv(n)}`);
   for(const [k,l] of [['yearBuilt','Year built'],['sqft','Square feet'],['miles','Miles'],['travelManual','Travel fee'],['priceManual','Price'],['what','What for'],['place','Place'],['rtMiles','Round trip miles']])if(t(o[k])!==t(n[k]))c.push(`${l} ${q(o[k])} to ${q(n[k])}`);
-  const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how))c.push(`Access ${ac(n).how?'confirmed: '+accLbl(n):'not confirmed'}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
+  const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how)||accOK(o)!==accOK(n))c.push(`Access ${accOK(n)?'confirmed: '+accLbl(n):accMoved(n)?'needs confirming for the new time (was '+accWas(n)+')':'not confirmed'}`);else if(accOK(n)&&ac(n).on&&(ac(o).on||accKey(o))!==ac(n).on)c.push(`Access confirmed for the new time: ${accLbl(n)}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
   {const ut=j=>{const u=j.utils||{};return u.how?abLow(AB.lbl('ut',j))+(u.how==='off'&&t(u.note)?' ('+t(u.note)+')':''):'not confirmed'};if(ut(o)!==ut(n))c.push(`Utilities ${ut(n)}`)}
   {const sk=j=>NEEDS.filter(x=>(j.needSkip||{})[x.k]).map(x=>x.l.toLowerCase()).join(', ')||'nothing';if(sk(o)!==sk(n))c.push(`Marked as not needed: ${sk(n)}`)}
   {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
@@ -5812,7 +5871,7 @@ const CAL={
     if(isWork(j)){const ins=insOf(j);return {summary:'Work: '+workName(j),description:[has(j.rtMiles)&&`Round trip: ${j.rtMiles} mi`,j.notes&&`Notes: ${j.notes}`,ins&&`Inspector: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean).join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}}
     if(isPick(j)){const ins=insOf(j),c=j.client||{};
-      const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
+      const acc=accHead(j);
       return {summary:`${accWarn(j)?'⚠ Access? · ':''}Radon pickup: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,
         description:[acc,'','Pick up the radon monitor.',c.name&&`Client: ${[c.name,c.phone].filter(Boolean).join(' · ')}`,j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean).join('\n'),location:addrOf(j),
         start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}}
@@ -5821,7 +5880,7 @@ const CAL={
     const desc=[...jClients(j).map(c=>`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`),...jAgents(j).map(r=>`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`),
       EQ.isMold(j)&&'TAKE THE MOLD EQUIPMENT',svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
       j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',...(j.esignX||[]).map(x=>x.agree?`Agreement also signed by ${x.agree.name}`:`Agreement sent to ${x.name||x.to}, not signed yet`),j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
-    const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
+    const acc=accHead(j);
     return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}${j.visit?'Property visit':'Inspection'}: ${j.address||'(no address)'}${cNames(j)?' ('+cNames(j)+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}},
   /* Extra inspectors on a job each get a copy of the event on their own calendar */
@@ -5858,7 +5917,7 @@ const CAL={
       const s=new Date(ev.start.dateTime||ev.start.date+'T09:00:00'),e=new Date(ev.end.dateTime||ev.end.date+'T12:00:00');
       const was=jIns(j),when0=j.date+j.start,W=ev.start.dateTime?tzWall(s):{date:ymd(s),time:`${pad2(s.getHours())}:${pad2(s.getMinutes())}`};Object.assign(j,{date:W.date,start:W.time,dur:Math.max(15,Math.round((e-s)/6e4)),insp:ins.id,ev:{cal:ins.calId,id:ev.id},status:'booked'});
       if(was.length>1)j.insps=[ins.id,...was.filter(x=>x!==ins.id)];else delete j.insps;
-      if(isPick(j)&&when0!==j.date+j.start)j.auto=false;jLog(o0,j,'Google Calendar');
+      if(isPick(j)&&when0!==j.date+j.start)j.auto=false;accStamp(o0,j);if(accMoved(j))j.calDirty=true;/* its text still says confirmed */jLog(o0,j,'Google Calendar');
       await DB.put('jobs',j,false,true);OS.changed=true;if(isJob(j)&&when0!==j.date+j.start)await syncPickup(j,true)}}
 };
 
@@ -6356,17 +6415,17 @@ async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';
     if(j.address&&OFF.mapsKey&&!has(j.travelManual)&&(!has(j.miles)||j.milesFor&&j.milesFor!==addrOf(j))&&navigator.onLine)fillMiles(true)})}
 function insChips(j){return `<div class="f fld"><span>Inspectors <span class="muted" style="font-weight:400">(${jIns(j).length>1?'the first is the lead; both can work on the inspection together':'tap another one to add a second inspector'})</span></span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>{const on=jIns(j).includes(x.id),lead=on&&jIns(j).length>1&&jIns(j)[0]===x.id;return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jins" data-id="${x.id}" aria-pressed="${on}" style="${on?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${lead?' · lead':on&&jIns(j).length>1?' · second':''}</button>`}).join('')}</div>`
      :'<div class="muted">Add your inspectors under More &gt; Company and people so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-insp">Add inspectors</button></div>'}</div>`}
-function accCard(j){return `<div class="card" id="jaccess" data-ck="access"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
-   <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red.</div>
-   ${AB.html('acc',j)}
+function accCard(j){accShown=accState(j);return `<div class="card" id="jaccess" data-ck="access"><div class="row" style="gap:8px"><b class="grow">Access</b><span id="jaccst">${accPill(j)}</span></div>
+   <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red. If the day or time changes, it has to be confirmed again.</div>
+   <div id="jaccmv">${accMvHTML(j)}</div><div id="jaccbt">${AB.html('acc',j)}</div>
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
      <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}
    ${utilsHTML(j)}</div>`}
-async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.view('jobs');if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
+async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.view('jobs');if(!S.jobNew)accStamp(S.job,S.job);if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
-  return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.hold?'Hold a time':j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<div class="bookw">${daySide(j,all)}<main>
+  return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.hold?'Hold a time':j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<div class="${dsClass()}">${daySide(j,all)}<main>
   ${slotBar(j)}
   ${j.status!=='cancelled'?`<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message${S.jobNew?' to fill this in':''}</button>`:''}
   ${slotOn(j)&&j.hold?'<div class="banner">Blocks this time on the calendar. A name or address is optional and can be added later.</div>':j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
@@ -6459,7 +6518,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
 async function visitsCard(j,all){all=all||await DB.view('jobs');const h=pkHours(j),pk=all.find(x=>isPick(x)&&x.parentId===j.id),re=all.filter(x=>isJob(x)&&x.reOf===j.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),orig=j.reOf&&all.find(x=>x.id===j.reOf);
   const parts=[];
   if(j.reOf)parts.push(`<div class="muted">This is a re-inspection${orig?' of':'. The first inspection was deleted.'}</div>${orig?`<div class="list">${jobLi(orig,true)}</div>`:''}`);
-  if(h||pk)parts.push(`<div class="row" style="gap:8px"><b class="grow">Radon pickup</b>${pk&&pk.status!=='cancelled'?(accOK(pk)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'):''}</div>`+
+  if(h||pk)parts.push(`<div class="row" style="gap:8px"><b class="grow">Radon pickup</b>${pk?accPill(pk):''}</div>`+
     (pk?`<div class="list">${jobLi(pk,true)}</div><div class="muted">${pk.auto?`Set ${h} hours after the start, and moves with this job until you change it. `:'Moved by hand, so it stays put when this job moves. '}Tap it to change the time, inspector or access.</div>${clashes(pk,all).length||tightGaps(pk,all).length?await clashHTML(pk,all):''}`
      :h&&j.noPick?`<div class="muted">No pickup visit for this job.</div><button class="btn small" data-a="o-pkadd" style="align-self:flex-start">+ Add pickup visit</button>`
      :h?`<div class="muted">A ${durText(30)} pickup visit is added ${h} hours after the start (${(()=>{const d=new Date(jobStart(j).getTime()+h*36e5);return shortDay(ymd(d))+' at '+t12(pad2(d.getHours())+':'+pad2(d.getMinutes()))})()}) when you ${S.jobNew?'book':'save'}, with ${esc((inspById(jIns(j)[0])||{}).name||'the lead inspector')}. You can change it after.</div>`:''));
@@ -6469,7 +6528,7 @@ async function visitsCard(j,all){all=all||await DB.view('jobs');const h=pkHours(
 /* The radon pickup visit: when, who, and access */
 async function vPick(all){const j=S.job,par=j.parentId&&await DB.get('jobs',j.parentId),c=j.client||{},f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(j[k]??'')}"></label>`;
   const durs=[15,30,45,60,90];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
-  return topbar('Radon pickup',j.address||'')+`<div class="bookw">${daySide(j,all)}<main>
+  return topbar('Radon pickup',j.address||'')+`<div class="${dsClass()}">${daySide(j,all)}<main>
   ${j.status==='cancelled'?`<div class="banner">This pickup is cancelled${par&&par.status==='cancelled'?' because the inspection job is cancelled':''}. It is not on Google Calendar.</div>`:''}
   <div class="card" data-ck="when"><b>When</b><div class="grid2">${dateBox(j)}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
@@ -7081,17 +7140,22 @@ let rcPrevT=null;function rcPrevSoon(){clearTimeout(rcPrevT);rcPrevT=setTimeout(
    Big screens: the left side of the job screen shows one day with everyone's jobs and time off, and this booking as a yellow block.
    Tap a time or drag the block to move the booking. The arrows only look at another day; nothing moves until a time is tapped there.
    The same block can be dragged in the full calendar behind the Date box's calendar button (S.calPick). Nothing is saved until Save.
-   S.daySide = {id, day (on show), at (the booking's date when day was set), y (scroll)}. */
+   "1 day | 3 days" (Jacob 2026-12-27) is remembered on each device (localStorage ds3); 3 days has its own panel width. The arrows move one day in both.
+   S.daySide = {id, day (first day on show), at (the booking's date when day was set), y (scroll)}. */
+const ds3=()=>localGet('ds3')==='1',dsClass=()=>ds3()?'bookw d3':'bookw';
+const dsDays=day=>Array.from({length:ds3()?3:1},(_,k)=>{const x=parseYmd(day);x.setDate(x.getDate()+k);return ymd(x)});
 function daySideOf(j){let D=S.daySide;const at=j.date||'';if(!D||D.id!==j.id)D=S.daySide={id:j.id,day:at||today(),at,y:null};
   /* the booking moved to another day (typed, pasted, picked): show that day */
-  else if(D.at!==at){D.at=at;D.day=at||D.day;D.y=null}return D}
-function daySide(j,all){const D=daySideOf(j),day=D.day,list=all.filter(x=>x.id!==j.id&&x.status!=='cancelled'&&(isOff(x)?offDays(x).includes(day):x.date===day));
-  list.sort((a,b)=>(a.start||'').localeCompare(b.start||''));const away=j.date&&j.date!==day,live=j.status!=='cancelled';
-  const P=live&&j.date===day&&j.start?{date:day,start:j.start,dur:+j.dur||180}:null;
-  return `<aside class="dayside calpick" aria-label="Schedule for ${esc(longDay(day))}">
-   <div class="calhead"><button class="calarw" type="button" data-a="o-dsnav" data-v="-1" aria-label="Look at the day before" title="Day before">${ARW(-1)}</button><b class="grow" style="text-align:center">${day===today()?'Today, ':''}${esc(shortDay(day))}</b><button class="calarw" type="button" data-a="o-dsnav" data-v="1" aria-label="Look at the day after" title="Day after">${ARW(1)}</button></div>
-   ${away?`<div class="banner" style="margin:0">This booking is on ${esc(shortDay(j.date))}. ${live?'Tap a time to move it here. ':''}<button type="button" class="linkbtn" data-a="o-dsnav" data-v="0">Back to ${esc(shortDay(j.date))}</button></div>`:live?'<div class="muted">Drag the yellow block or tap a time.</div>':''}
-   <div class="daybody">${calGrid(new Map([[day,list]]),[day],[day],{wk:false,one:true,P})}</div></aside>`}
+  else if(D.at!==at){D.at=at;if(at&&!dsDays(D.day).includes(at))D.day=at;D.y=null}return D}
+function daySide(j,all){const D=daySideOf(j),day=D.day,days=dsDays(day),three=days.length>1,open=all.filter(x=>x.id!==j.id&&x.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  const by=new Map(days.map(k=>[k,open.filter(x=>isOff(x)?offDays(x).includes(k):x.date===k)])),md=k=>parseYmd(k).toLocaleDateString([],{month:'short',day:'numeric'});
+  const away=j.date&&!days.includes(j.date),live=j.status!=='cancelled';
+  const P=live&&!away&&j.date&&j.start?{date:j.date,start:j.start,dur:+j.dur||180}:null;
+  return `<aside class="dayside calpick" aria-label="Schedule for ${esc(longDay(day))}${three?' to '+esc(longDay(days[2])):''}">
+   <div class="calhead"><button class="calarw" type="button" data-a="o-dsnav" data-v="-1" aria-label="Look at the day before" title="Day before">${ARW(-1)}</button><b class="grow" style="text-align:center">${three?esc(md(day)+' – '+md(days[2])):(day===today()?'Today, ':'')+esc(shortDay(day))}</b><button class="calarw" type="button" data-a="o-dsnav" data-v="1" aria-label="Look at the day after" title="Day after">${ARW(1)}</button></div>
+   <div class="seg dsseg" role="group" aria-label="Days to show">${[[1,'1 day'],[3,'3 days']].map(([n,l])=>`<button type="button" class="${three===(n>1)?'on':''}" aria-pressed="${three===(n>1)}" data-a="o-dsdays" data-v="${n}">${l}</button>`).join('')}</div>
+   ${away?`<div class="banner" style="margin:0">This booking is on ${esc(shortDay(j.date))}. ${live?'Tap a time to move it here. ':''}<button type="button" class="linkbtn" data-a="o-dsnav" data-v="0">Back to ${esc(shortDay(j.date))}</button></div>`:live?`<div class="muted">Drag the yellow block or tap a time.${three?' Tap a day at the top to keep the same time.':''}</div>`:''}
+   <div class="daybody">${calGrid(by,days,days,{wk:false,one:!three,P})}</div></aside>`}
 /* Keeps the day where it was scrolled; the first time it opens at the booking */
 function daySideScroll(){const el=document.querySelector('.dayside .daybody'),D=S.daySide;if(!el||!D)return;
   if(D.y===null){const g=el.querySelector('.tghost');D.y=g?Math.max(0,g.offsetTop-70):0}el.scrollTop=D.y}
@@ -7099,13 +7163,18 @@ $app.addEventListener('scroll',e=>{if(S.daySide&&e.target.classList&&e.target.cl
 async function daySideDraw(){const j=S.job,was=document.querySelector('.dayside');if(!j||!was)return;const all=await DB.view('jobs'),el=document.querySelector('.dayside');
   if(!el||S.job!==j||S.view!=='job')return;el.outerHTML=daySide(j,all);daySideScroll()}
 function daySideName(){const n=document.querySelector('.dayside .tghost [data-gn]');if(n)n.textContent=(S.job.address||'This job')}
-function daySideTap(a,b,e){const j=S.job;if(!j||j.status==='cancelled'&&a!=='o-dsnav')return;
+function daySideTap(a,b,e){const j=S.job;if(!j||j.status==='cancelled'&&a!=='o-dsnav'&&a!=='o-dsdays')return;
   if(a==='o-dsnav'){const D=daySideOf(j),n=+b.dataset.v;if(!n)D.day=j.date;else{const d=parseYmd(D.day);d.setDate(d.getDate()+n);D.day=ymd(d)}D.y=n?D.y:null;daySideDraw()}
+  else if(a==='o-dsdays'){const n=b.dataset.v==='3';if(n===ds3())return;const D=daySideOf(j);
+    /* back to one day: the booking's own day if it was on show */
+    if(!n&&j.date&&dsDays(D.day).includes(j.date))D.day=j.date;localSet('ds3',n?'1':'',true);D.y=null;
+    const w=document.querySelector('.bookw');if(w){w.className=dsClass();SPLIT.add()}daySideDraw()}
+  else if(a==='o-day')jobMove(b.dataset.d,j.start||OFF.start||'09:00');
   else if(a==='o-slot')jobMove(b.dataset.d,slotTime(b,e))}
 /* Moves the open booking without redrawing the screen, so typing and scrolling stay where they are */
 async function jobMove(date,start){const j=S.job;if(!j)return;if(j.date===date&&j.start===start){daySideDraw();return}
-  j.date=date;j.start=start;if(isPick(j))j.auto=false;S.jobDirty=true;if(S.daySide&&S.daySide.id===j.id){S.daySide.at=date;S.daySide.day=date}
-  const set=(k,v)=>{const i=document.querySelector(`main [data-j="${k}"]`);if(i)i.value=v};set('date',date);set('start',start);
+  j.date=date;j.start=start;if(isPick(j))j.auto=false;S.jobDirty=true;if(S.daySide&&S.daySide.id===j.id){S.daySide.at=date;if(!dsDays(S.daySide.day).includes(date))S.daySide.day=date}
+  const set=(k,v)=>{const i=document.querySelector(`main [data-j="${k}"]`);if(i)i.value=v};set('date',date);set('start',start);accDraw();
   await daySideDraw();const h=await clashHTML(j);if(S.job!==j||S.view!=='job')return;const el=document.getElementById('jclash');if(el)el.innerHTML=h;
   const c=document.querySelector('.card[data-ck="when"].min'),hd=c&&c.querySelector('[data-ckh]');if(hd)ckSetup(c,hd,true)}
 /* ---- Dragging the block. 15-minute steps; sideways moves it to another day. Near the top or bottom edge the calendar scrolls. ---- */
@@ -7145,8 +7214,8 @@ const NEEDS=(()=>{const t=x=>String(x??'').trim(),svc=j=>!j.visit||(j.services||
   {k:'time',l:'Start time',c:'when',f:'start',miss:j=>!t(j.start)},
   {k:'insp',l:'Inspector',c:'when',when:()=>OFF.inspectors.length>0,miss:j=>!jIns(j).length},
   {k:'addr',l:'Address',c:'prop',f:'address',miss:j=>!t(j.address)},
-  {k:'access',l:'Access confirmed',c:'access',miss:j=>!accOK(j)},
-  {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>!!(AB.get('acc',(j.access||{}).how)||{}).ask,miss:j=>t(j.access.note)?false:j.access.how==='code'?true:`Code or note for ${accLbl(j)}`},
+  {k:'access',l:'Access confirmed',c:'access',miss:j=>accMoved(j)?'Access for the new time':!accOK(j)},
+  {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>accOK(j)&&!!(AB.get('acc',j.access.how)||{}).ask,miss:j=>t(j.access.note)?false:j.access.how==='code'?true:`Code or note for ${accLbl(j)}`},
   {k:'utils',l:'Utilities on',c:'access',when:j=>svc(j)&&(AB.live('ut').length>0||!!(j.utils||{}).how),miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: '+abLow(AB.lbl('ut',j)):true},
   {k:'client',l:'Client name',c:'client',f:'client.name',miss:j=>!t((j.client||{}).name)},
   {k:'phone',l:'Client phone',c:'client',f:'client.phone',miss:j=>!t((j.client||{}).phone)},
@@ -7370,7 +7439,7 @@ const AB={
   all(g){const L=OFF[this.KEY[g]];return Array.isArray(L)?L.filter(x=>x&&x.id):this.DEF[g]},
   live(g){return this.all(g).filter(x=>!x.off)},
   get(g,id){return this.all(g).find(x=>x.id===id)},
-  cur(g,j){const a=(g==='acc'?j.access:j.utils)||{};return a.how?(g==='acc'?a.how:a.b||a.how):''},
+  cur(g,j){const a=(g==='acc'?j.access:j.utils)||{};return a.how?(g==='acc'?(accOK(j)?a.how:''):a.b||a.how):''},
   /* the name of the button picked on this booking */
   lbl(g,j){const id=this.cur(g,j);if(!id)return '';const x=this.get(g,id);return x?x.name:((g==='acc'?j.access:j.utils).l||'Other')},
   /* the buttons to show: the current ones, and a removed one while this booking still has it */
@@ -7448,6 +7517,51 @@ const NSORT={
   get(){try{return localStorage.getItem('fi_clisort')==='name'?'name':'last'}catch(e){return 'last'}},
   set(v){try{localStorage.setItem('fi_clisort',v)}catch(e){}}
 };
+/* ---------- Access has to be confirmed again when a booking moves (Jacob 2026-12-27) ----------
+   "If that appointment changes time and or day, force confirm updated access details." Confirmed access counts for one day and time only:
+   j.access.on = 'YYYY-MM-DD|HH:MM' it was confirmed for. When the booking is at another day or time, accOK (06) is false: half red on the calendar,
+   back on the Still needed list, "Access?" on Google Calendar. It is worked out from the two times, not stored, so every way a booking moves is
+   covered (form, dragging, Schedule, Google Calendar, another device, a pickup that follows its job), and moving it back or Undo confirms it again.
+   Saving a moved booking asks (accAsk). "Not confirmed yet" is kept as j.access.later = the time it was answered for, so it asks once per move.
+   Bookings from before this have no `on`: accStamp fills it in from the copy that was stored, just before a change is saved. */
+const accKey=j=>(j.date||'')+'|'+(j.start||'');
+/* Past bookings are left alone: correcting the time afterwards is not a move */
+function accMoved(j){const a=j.access;if(!a||!a.how||!a.on||!(j.date>=today()))return false;const [d,s]=a.on.split('|');return d!==j.date||!!s&&s!==(j.start||'')}
+/* the way in that was picked, also when it is no longer confirmed */
+const accWas=j=>{const a=j.access||{},x=AB.get('acc',a.how);return x?x.name:a.l||'Other'};
+const accWhen=k=>{const [d,s]=k.split('|');return shortDay(d)+(s?' at '+t12(s):'')};
+/* o = the stored copy (none for a new booking), n = the copy being saved */
+function accStamp(o,n){const a=n&&n.access;if(!a||!a.how||a.on||!n.date)return;const b=(o||{}).access||{};
+  a.on=o&&b.how===a.how&&(b.at||0)===(a.at||0)?b.on||accKey(o):accKey(n)}
+function accConfirm(j,how){const a=j.access=j.access||{};a.how=how;a.l=accWas(j);a.at=Date.now();delete a.later;
+  /* a new booking has no time to move from until it is saved */
+  if(S.jobNew&&S.job===j)delete a.on;else a.on=accKey(j)}
+/* First lines of the Google Calendar event */
+const accHead=j=>(accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}`:accMoved(j)?`ACCESS NOT CONFIRMED FOR THE NEW TIME\nFor ${accWhen(j.access.on)} it was: ${accWas(j)}`:'ACCESS NOT CONFIRMED YET')+(j.access&&j.access.note?'\n'+j.access.note:'');
+const accPill=j=>j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':`<span class="pill bad">${accMoved(j)?'Confirm access again':'Access not confirmed'}</span>`;
+const accMvHTML=j=>j.status!=='cancelled'&&accMoved(j)?`<div class="banner"><b>The ${isPick(j)?'pickup':'booking'} moved, so confirm access again.</b><br>${esc(accWas(j))} was confirmed for ${esc(accWhen(j.access.on))}. It is now ${esc(accWhen(accKey(j)))}.
+   <button type="button" class="btn primary" data-am="same" style="margin-top:8px;width:100%">&#10003; ${esc(accWas(j))} still works for the new time</button></div>`:'';
+/* The Access card follows the date and time while they change, without redrawing the form */
+let accShown='';const accState=j=>accMoved(j)?accKey(j):accOK(j)?'ok':'';
+function accDraw(){const j=S.job,c=document.getElementById('jaccess');if(!c||!j||S.view!=='job'||accState(j)===accShown)return;accShown=accState(j);
+  const p=document.getElementById('jaccst'),m=document.getElementById('jaccmv'),b=document.getElementById('jaccbt');if(p)p.innerHTML=accPill(j);if(m)m.innerHTML=accMvHTML(j);if(b&&!AB.editing('acc',j))b.innerHTML=AB.html('acc',j);needSoon()}
+$app.addEventListener('input',accDraw);$app.addEventListener('change',accDraw);
+$app.addEventListener('click',async e=>{if(!e.target.closest('[data-am="same"]')||!S.job)return;accConfirm(S.job,S.job.access.how);S.jobDirty=true;await rerender()});
+/* Asks for the access details of the new time. '' = go back (nothing changed), 'ok' = confirmed, 'later' = saved as not confirmed */
+const accNeedsAsk=j=>!isOff(j)&&!isWork(j)&&!j.hold&&j.status!=='cancelled'&&accMoved(j)&&j.access.later!==accKey(j);
+function accAsk(j,back=true){return new Promise(res=>{const a=j.access,L=AB.live('acc'),o=document.createElement('div');let how=a.how;if(!L.some(x=>x.id===how))L.push({id:how,name:accWas(j)});
+  o.className='overlay';o.innerHTML=`<div class="dialog accask" role="dialog" aria-modal="true" aria-label="Confirm access for the new time" tabindex="-1"><b>Confirm access for the new time</b>
+    <div>The ${isPick(j)?'radon pickup':'booking'}${j.address?' at '+esc(j.address):''} moved.</div>
+    <div class="accft"><span>Was</span><s>${esc(accWhen(a.on))}</s><span>Now</span><b>${esc(accWhen(accKey(j)))}</b></div>
+    <div class="f fld"><span>How to get in</span><div class="seg" role="group" aria-label="How to get in">${L.map(x=>`<button type="button" data-h="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div></div>
+    <label class="f">Access note<textarea id="aanote" rows="2" placeholder="Code, lockbox, showing time, gate…">${esc(a.note||'')}</textarea></label>
+    <button type="button" class="btn primary" data-x="ok">&#10003; Access confirmed for the new time</button>
+    <button type="button" class="btn" data-x="later">Not confirmed yet</button><div class="muted">Not confirmed yet saves the new time and keeps the booking half red until access is confirmed.</div>
+    ${back?'<button type="button" class="linkbtn" data-x="">Go back without saving</button>':''}</div>`;
+  const paint=()=>{for(const b of o.querySelectorAll('[data-h]')){const on=b.dataset.h===how;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}};paint();
+  o.addEventListener('click',e=>{const h=e.target.closest('[data-h]'),b=e.target.closest('[data-x]');if(h){how=h.dataset.h;paint();return}if(!b)return;const r=b.dataset.x;o.remove();
+    if(r){a.note=o.querySelector('#aanote').value.trim();if(r==='ok')accConfirm(j,how);else a.later=accKey(j)}res(r)});
+  document.body.appendChild(o);o.firstElementChild.focus()})}
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
 function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d),q0=m-m%3;
@@ -8552,6 +8666,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
   if(!pk&&j.status!=='cancelled'){const na=normAddr(j.address),old=all.find(x=>x.id===j.id);
     if(na&&(!old||old.date!==j.date||normAddr(old.address)!==na)){const same=all.filter(x=>x.id!==j.id&&x.status!=='cancelled'&&isJob(x)&&x.date===j.date&&normAddr(x.address)===na);
       if(same.length&&!(await ask(`${addrOf(j)} is already booked that day${same[0].start?' at '+same.map(x=>t12(x.start)).join(', '):''}${(same[0].client||{}).name?' for '+same[0].client.name:''}. Book another job there anyway?`,'Book anyway',false)))return false}}
+  accStamp(all.find(x=>x.id===j.id),j);if(accNeedsAsk(j)){const r=await accAsk(j);if(!r)return false}
   if(!pk){
     if(j.address&&!has(j.miles)&&OFF.mapsKey&&navigator.onLine)await fillMiles(true);
     await upsertContact('clients','clientId',j.client);await upsertContact('realtors','realtorId',j.realtor);
@@ -8563,7 +8678,9 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
   {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!j.noAuto&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){
     if(c.practice!==false)toast('Practice mode: the agreement was not emailed');else try{const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Agreement emailed to '+j.client.email.trim())}else toast('No signal. The agreement is saved and emails by itself when signal returns.')}catch(e){toast('Agreement not sent: '+e.message)}}}
   if(j.fromReq&&!j.reqMarked){j.reqMarked=true;await putO('jobs',j);WREQ.mark(j.fromReq,'booked',j.id).catch(()=>{})}
-  if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed'}
+  if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed';
+    /* the pickup moved along: its access was for the old time too */
+    if(r.what==='moved'&&accNeedsAsk(r.pk)&&await accAsk(r.pk,false)){r.pk.calDirty=true;r.pk.updatedAt=Date.now();await putO('jobs',r.pk)}}
   OS.soon(800);return true}
 /* Keep the job's radon pickup in step: add it, move it with the job (until it is moved by hand), cancel or restore it with the job, remove it when no service needs it */
 async function syncPickup(j,bg){const no={what:''};if(!isJob(j)||j.hold)return no;const h=pkHours(j),pk=(await DB.all('jobs')).find(x=>isPick(x)&&x.parentId===j.id);
@@ -8636,7 +8753,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-jagauto':{const cur=agIdsForJob(j);for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;delete j.agreeIds;j.agreeAt=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
   case 'o-jdrove':{const id=b.dataset.id,d=jDrivers(j),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');break}const no=jIns(j).filter(x=>x===id?on:!d.includes(x));if(no.length)j.noDrive=no;else delete j.noDrive;S.jobDirty=true;await rerender();break}
-  case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.l=AB.lbl('acc',j);a.at=Date.now();S.jobDirty=true;await rerender();break}
+  case 'o-acc':{if(AB.cur('acc',j)===b.dataset.v){const a=j.access;a.how='';a.l='';a.at=Date.now();delete a.on;delete a.later}else accConfirm(j,b.dataset.v);S.jobDirty=true;await rerender();break}
   case 'o-accnote':S.accNote=true;await rerender();document.getElementById('jaccnote')?.focus();break;
   case 'o-off':{/* Only the name at the top of a time off block opens it (with a little room around it for a finger); the rest of the block is still an open slot (Jacob 2026-12-23). A keyboard press has no position, so it opens the time off. */
     if(b.classList.contains('toff')&&e.detail&&e.clientY>b.querySelector('span').getBoundingClientRect().bottom+12){slotBook(b.closest('.tcol'),e);break}
@@ -8680,7 +8797,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     else for(const x of (await DB.all('jobs')).filter(x=>isPick(x)&&x.parentId===j.id)){await delO('jobs',x.id);dropEvents(x)}
     S.jobDirty=false;back();toast(pk?'Pickup deleted':'Job deleted')}break}
   case 'o-pkadd':{delete j.noPick;if(S.jobDirty){S.pkMsg='';if(await saveJob()){toast(S.pkMsg||'Saved');S.pkMsg=''}}else{await putO('jobs',j);const r=await syncPickup(j);if(r.pk)toast(`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`);OS.soon(800)}await rerender();break}
-  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,l:accLbl(par),note:par.access.note||'',at:Date.now()};S.jobDirty=true;await rerender();break}
+  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,l:accLbl(par),note:par.access.note||''};accConfirm(j,par.access.how);S.jobDirty=true;await rerender();break}
   case 'o-reinsp':{if(S.jobDirty&&!(await saveJob()))break;const p=j,sv=OFF.services.find(x=>/re-?\s?inspect/i.test(x.name||'')),d=parseYmd(p.date>today()?p.date:today());d.setDate(d.getDate()+7);
     const n=newJob(ymd(d));Object.assign(n,{start:p.start||n.start,dur:90,insp:jIns(p)[0]||n.insp,address:p.address||'',city:p.city||'',client:{...(p.client||{})},realtor:{...(p.realtor||{})},
       miles:p.miles??'',mins:p.mins||0,milesFor:p.milesFor||'',yearBuilt:p.yearBuilt||'',sqft:p.sqft||'',reOf:p.id,services:[sv?{id:sv.id,name:sv.name,price:sv.price}:{id:'x-'+uid(),name:'Re-inspection',price:''}],
@@ -9488,7 +9605,7 @@ async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSl
   let added=null,gone=[];await clear(was);const setOn=()=>libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
   const setOff=async()=>{if(on)await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'');for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'')};
   if(on){await setOn();
-    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
+    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))&&!naOn(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
       if(!it.picked.some(p=>(p.text===c.t||p.src===c.t)&&cRow(it,p)===cRow(it,c))){added=autoPk(ds?{...c,...ds}:c,secOfItem(it));it.picked.push(added)}}}
   await saveInsp();
   /* ↶ and ↷ also change the ★ in the template */
@@ -10130,7 +10247,7 @@ function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of
    so the Word report, the PDF and View report all match what is shown here. ---------- */
 let PROOF=false;
 const pfA=(a,k)=>PROOF?` data-a="${a}" data-k="${esc(k)}"`:'';
-const pidOfURL=u=>{for(const [k,v] of urlCache)if(v===u)return k;return ''};
+const pidOfURL=u=>{if(u===ROOM.BLANK)return '~room';for(const [k,v] of urlCache)if(v===u)return k;return ''};
 /* Photo size in the report, in sixths of the page width (0 = the template's normal size) */
 const PHSZ=[[0,'Normal'],[2,'Small (1/3)'],[3,'Half'],[4,'Large (2/3)'],[6,'Full width']];
 const gridHTML=(urls,D,per,cls='rgrid',st='')=>{const Z=D._phsz||{},L=urls.map(u=>{const pid=pidOfURL(u);return {u,pid,n:(pid&&Z[pid])||0}});
@@ -10844,6 +10961,32 @@ function rowMenu(iid,rid){const it=findItem(iid),L=it?rowsSeen(it):[],r=L.find(x
   o.querySelector('[data-dup]').onclick=async()=>{const x=now();if(!x)return;const q=rowDup(x,rid);await saveInsp();await rerender();go(q.id);toast(q.name+' added')};
   const d=o.querySelector('[data-del]');if(d)d.onclick=async()=>{const x=now();if(!x)return;UNDO.before('rowdel');UNDO.pend.msg=nm+' removed';rowDel(x,rid);await saveInsp();await rerender()};
   o.querySelector('form').onsubmit=async e=>{e.preventDefault();const v=o.querySelector('#rowname').value.trim(),x=now();if(!x||!v||v===(r.name||'').trim())return;rowRename(x,rid,v);await saveInsp();await rerender()}}
+/* ---------- X left of a Comments button: comments not needed (Jacob 2026-12-27) ----------
+   "On ledger board I hit a N/A button so I don't need the comment under them." The X fades that row's Comments button and takes its yellow ? away, so the
+   item counts as done. Nothing is deleted from the lists: the faded button still opens, and picking or typing a comment there takes the X off again.
+   it.cna = ids of rows marked so in this inspection ('' = comments under no row, 'm' = first row). Never in the template and never in the report: the picked
+   option prints as usual. A row that has a picked comment never counts as marked, whatever cna says (a comment can come in from another device), and naSweep
+   clears it at the next save. An emptied list stays [], so merge3 can combine two devices' lists. */
+const naHas=(it,row)=>(it.picked||[]).some(p=>pkRow(it,p)===row)||rowPicks(it,row).size>0;
+const naOn=(it,row)=>(it.cna||[]).includes(row)&&!naHas(it,row);
+const naSweep=it=>{if(it.cna.some(r=>naHas(it,r)))it.cna=it.cna.filter(r=>!naHas(it,r))};
+const naBtn=(it,row,label)=>{const on=naOn(it,row),t=on?'Not needed. Tap to use these comments again':'Not needed on this inspection';
+  return `<button type="button" class="cmtna${on?' on':''}" data-a="cmtna" data-item="${it.id}" data-row="${esc(row)}" aria-pressed="${on}" title="${t}" aria-label="${esc(label)}: ${t}"><span aria-hidden="true">&#10005;</span></button>`};
+/* What stands on the button in place of the ? */
+const naTag=(it,row,label)=>naOn(it,row)?'<span class="natag">N/A</span>':qMark(!optRow(it,row),label);
+async function naTap(iid,row){let it=findItem(iid);if(!it)return;
+  if(naOn(it,row)){it.cna=it.cna.filter(r=>r!==row);
+    /* the row's ★ default comes back for the options picked now */
+    if(S.insp.kind!=='reinsp'){const L=slotDefs(it,k=>(k?k.split('|')[0]:'')===row&&(slotAll(k)||mgOn(it,k)));
+      it.picked=[...(it.picked||[]),...L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t)).map(c=>autoPk(c,secOfItem(it)))]}
+  }else{const gone=()=>{const G=rowPicks(it,row);for(const p of it.picked||[])if(pkRow(it,p)===row)G.add(p.id);return G};
+    /* a ★ default goes without asking; anything he picked, typed or edited himself is asked about first */
+    const own=it.picked?it.picked.filter(p=>gone().has(p.id)&&(!p.auto||p.ed)).length:0;
+    if(own){if(!(await ask(`${own===1?'1 comment is':own+' comments are'} picked here. Take ${own===1?'it':'them'} out of the report and mark this as not needed?`,'Take out')))return;
+      it=findItem(iid);if(!it)return}
+    const G=gone();it.picked=(it.picked||[]).filter(p=>!G.has(p.id));it.cna=[...new Set([...(it.cna||[]),row])];
+    OPEN.delete(row?iid+'~'+row:iid)}
+  await saveInsp();await rerender()}
 /* ---------- Word report ---------- */
 let docxLoading=null;
 function loadDocx(){if(window.docx)return Promise.resolve();
@@ -10873,7 +11016,7 @@ async function exportWord(insp){
   const NB={style:BorderStyle.NONE,size:0,color:'FFFFFF'},NOB={top:NB,bottom:NB,left:NB,right:NB,insideHorizontal:NB,insideVertical:NB};
   const HAIR={style:BorderStyle.SINGLE,size:4,color:'D5DBE2'};
   const P=(text,o={})=>new Paragraph({spacing:{after:100},...o,children:[new TextRun({text:String(text),...(o.run||{})})]});
-  const richParas=(R,al)=>R.map(p=>new Paragraph({...(al?{alignment:al}:{}),spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}));
+  const richParas=(R,al)=>R.map(p=>new Paragraph({...(al?{alignment:al}:LAL.word(LAL.of(p))),spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}));
   const lines=(t,o)=>String(t||'').split('\n').filter(x=>x.trim()).map(x=>P(x,o));
   const fit=async(blob,maxW,maxH)=>{WP.step(`Adding photos… ${WP.n+1} of ${WP.total}`);let w=maxW,h=Math.round(maxW*.75),out=blob;try{const bm=await createImageBitmap(blob);const k=Math.min(maxW/bm.width,maxH/bm.height);w=Math.round(bm.width*k);h=Math.round(bm.height*k);
       /* Keep about twice the printed size: sharp on paper, much smaller file */
@@ -10885,7 +11028,7 @@ async function exportWord(insp){
       c.getContext('2d').drawImage(bm,0,-Math.round((bm.height-ch)*(HPY[o.y||'']??.5)));src=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9))}}catch(e){}
     return fit(src,PW,HPWMAX*96)};
   const band=(text,o={},h=D.secHead||H0)=>{const bg=barOf(h,D);
-    if(D.headStyle==='bar'&&bg)return new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:bg,color:'auto'},...o,children:[new TextRun(hsRun('  '+text,h,isLight(bg)?INK:'FFFFFF',Z(30)))]});
+    if(D.headStyle==='bar'&&bg)return new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:bg,color:'auto'},...o,children:[new TextRun(hsRun(o.alignment===AlignmentType.CENTER?text:o.alignment===AlignmentType.RIGHT?text+'\u00a0\u00a0':'  '+text,h,isLight(bg)?INK:'FFFFFF',Z(30)))]});
     if(D.headStyle==='bar')return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},...o,children:[new TextRun(hsRun(text,h,NAVY,Z(32)))]});
     return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},border:{bottom:{style:BorderStyle.SINGLE,size:18,color:bg||NAVY,space:2}},...o,children:[new TextRun(hsRun(text,h,NAVY,Z(32)))]})};
   const kvTable=(rows,w=38,sz)=>new Table({width:{size:100,type:WidthType.PERCENTAGE},columnWidths:[w,100-w].map(x=>Math.round(x*100.8)),borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},
@@ -10974,10 +11117,11 @@ async function exportWord(insp){
   const OV=await overviewOf(insp);
   /* The final walk-through note prints under the property information when that has its own page, so the overview stays on one page (Jacob 2026-12-27) */
   const PG=D.propAt==='own'?propGroups(inf,addr,inspectorName):[],WALK=!D.ovOn||!D.walk||!OV.walkthrough.trim()?'':PG.length?'prop':'ov';
-  const walkW=(k=WALK==='prop'?ONE.prop:ONE.ov)=>new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
+  /* One paragraph per side; Word draws paragraphs with the same border and shading as one box */
+  const walkW=(k=WALK==='prop'?ONE.prop:ONE.ov)=>LAL.groups(OV.walkR).map((g,gi,G)=>new Paragraph({...LAL.word(g.al),spacing:{before:gi?0:300,after:gi===G.length-1?100:0},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
     border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
-    children:[new TextRun({text:'Final walk-through: ',bold:true,...KS(k,22)}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r,KS(k,22))))])]});
-  const body=[];const ovBlock=async()=>{if(D.ovOn){body.push(band(OV.title||D.ovTitle||'Inspection Overview',{pageBreakBefore:body.length>0}));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r,KS(ONE.ov,22))))})));
+    children:[...(gi?[]:[new TextRun({text:'Final walk-through: ',bold:true,...KS(k,22)})]),...g.L.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r,KS(k,22))))])]}));
+  const body=[];const ovBlock=async()=>{if(D.ovOn){{const al=OV.titleAl||D.ovTitleAl||'';body.push(band(OV.title||D.ovTitle||'Inspection Overview',{pageBreakBefore:body.length>0,...LAL.word(al)}))};if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({...LAL.word(LAL.of(p)),spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r,KS(ONE.ov,22))))})));
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
     if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
   /* Word's table maker stops on a table without rows, so leave out what is not filled in yet */
@@ -10987,12 +11131,12 @@ async function exportWord(insp){
   if(D.ovRate)body.push(
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'How items are rated',color:NAVY})]}),
     kvTable(RATE_DEF,16,19*(ONE.ov||1)));
-  if(WALK==='ov')body.push(walkW())}
+  if(WALK==='ov')body.push(...walkW())}
 
   if(RC&&RC.pos==='overview')body.push(...await rcW())};
   /* ---- Property information on its own page ---- */
   const propBlock=async()=>{if(!PG.length)return;body.push(band('Property Information',{pageBreakBefore:body.length>0}));
-    for(const [t,r] of PG)body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:120},children:[new TextRun({text:t,color:NAVY})]}),kvTable(r,38,ONE.prop<1?22*ONE.prop:0));if(WALK==='prop')body.push(walkW())};
+    for(const [t,r] of PG)body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:120},children:[new TextRun({text:t,color:NAVY})]}),kvTable(r,38,ONE.prop<1?22*ONE.prop:0));if(WALK==='prop')body.push(...walkW())};
   const docsBlock=async()=>{
   {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:body.length>0}));
     for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
@@ -11081,7 +11225,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,(820-HFW.px(D))/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
+    for(const b of await PHL.restPages(rest,PHL.forSec(s,D))){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,(820-HFW.px(D))/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
@@ -11217,13 +11361,14 @@ async function onePage(html,D){const word={};if(!html.includes('pone'))return {h
     box.style.width=PHL.W*wide+'px';for(const s of S1)word[s.dataset.one]=fit(s,PH-30);box.style.width=PHL.W+'px';for(const s of S1)fit(s);
     return {html:box.innerHTML,word}}finally{box.remove()}}
 const CALIBRI_W=2875;/* width of T at 100px in Calibri (Carlito has the same widths) */
-async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
+/* only: lay out one section and what stands before it on its page (12f-photo-room.js) */
+async function pdfHTML(insp,{only}={}){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
   const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
   const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;
   const contact=[insp_&&`Inspector: ${insp_}`,licOf(insp_)&&`License #${licOf(insp_)}`,REP.phone,REP.email,REP.website].filter(Boolean);
-  let h=D.coverOn?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
+  let h=D.coverOn&&!only?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
   const sumH=async()=>{let h='';
   if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);if(!list.length)continue;
       sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>${subsHTML(p,D)}`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
@@ -11234,8 +11379,8 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   return h};
   const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  const PG=D.propAt==='own'?propGroups(inf,addr,insp_):[],WALK=!D.ovOn||!D.walk||!OV.walkthrough.trim()?'':PG.length?'prop':'ov',walkH=`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`;
-  const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak${PG.length?' pone':''}" data-one="ov">${bandHTML(OV.title||D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
+  const PG=D.propAt==='own'?propGroups(inf,addr,insp_):[],WALK=!D.ovOn||!D.walk||!OV.walkthrough.trim()?'':PG.length?'prop':'ov',walkH=`<div class="pwalk">${LAL.of(OV.walkR[0])?`<div style="${LAL.css(LAL.of(OV.walkR[0]))}"><b>Final walk-through:</b></div>`:'<b>Final walk-through:</b> '}${runsHTML(OV.walkR)}</div>`;
+  const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak${PG.length?' pone':''}" data-one="ov">${bandHTML(OV.title||D.ovTitle||'Inspection Overview',D,null,false,OV.titleAl||D.ovTitleAl)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
     ${D.propAt==='ov'?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
     ${D.ovRate?`${h2('How items are rated')}${kv(RATE_DEF).replace('pkv','pkv prate')}`:''}
     ${WALK==='ov'?walkH:''}</section>`;
@@ -11244,12 +11389,14 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   const docsH=async()=>{const dh=await docsHTML(insp);return dh?`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`:''};
   const agreeH=async()=>insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach?`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`:'';
   const runH=async k=>k==='radon'?(RN.is(insp)?await rnPageHTML(insp,D):''):k==='overview'?await ovH():k==='prop'?propH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
-  const FP=flowPlan(insp,D);for(const k of FP.start)h+=await runH(k);
-  for(const [six,s] of insp.sections.entries()){h+=`<section data-sid="${s.id}" class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH();
+  const FP=flowPlan(insp,D),to=only?insp.sections.findIndex(s=>s.id===only):-1;let from=Math.max(0,to);while(from>0&&!secNP(insp.sections[from],D))from--;if(only)D._room=only;
+  if(!only||(from===0&&!secNP(insp.sections[0],D)))for(const k of FP.start)h+=await runH(k);
+  for(const [six,s] of insp.sections.entries()){if(only&&six<from)continue;h+=`<section data-sid="${s.id}" class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(six===to)break;if(RC&&RC.at(s))h+=await rcH();
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
   const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}${spCSS(D)}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
+  if(only)return {fit:FT};
   const O=await onePage(FT.html,D);
   return {html:O.html,one:O.word,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
@@ -12160,7 +12307,9 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   PACK:{1:1,2:1,3:1,4:2,6:2,8:2},
   sec(D){return this.SEC[D.phSec]||this.SEC.r2},
   max(D){return this.PACK[D.phPack]?+D.phPack:6},
-  packFor(n,D){return Object.keys(this.PACK).map(Number).filter(k=>k<=this.max(D)).find(k=>k>=n)||this.max(D)},
+  packFor(n,D){return D._pick?this.max(D):Object.keys(this.PACK).map(Number).filter(k=>k<=this.max(D)).find(k=>k>=n)||this.max(D)},
+  /* The design with the photo page picked for this section on the inspection (12f): always that layout, also with fewer photos */
+  forSec(s,D){return this.PACK[s.phPack]?{...D,phPack:s.phPack,_pick:1}:D},
   /* Width / height of a photo */
   ratio(u){if(this.ar.has(u))return this.ar.get(u);const p=new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth/i.naturalHeight||4/3);i.onerror=()=>r(4/3);i.src=u});this.ar.set(u,p);if(this.ar.size>600)this.ar.delete(this.ar.keys().next().value);return p},
   /* Which photos of a section stay (s) and which go on photo pages (rest: [{pid,cap}]). Works on a copy; the inspection is not changed. */
@@ -12188,7 +12337,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   rowsHTML(rows){return rows.map(r=>`<div class="phrow">${r.P.map((p,i)=>`<figure style="width:${(r.w[i]/this.W*100).toFixed(2)}%"><img src="${p.u}" alt="${esc(p.cap||'')}" style="width:${(r.pw[i]/r.w[i]*100).toFixed(2)}%;aspect-ratio:${(r.pw[i]/r.ph[i]).toFixed(4)}${r.t[i]?';object-fit:cover':''}">${r.P.some(x=>x.cap)?`<figcaption>${esc(p.cap)}</figcaption>`:''}</figure>`).join('')}</div>`).join('')},
   async restPages(rest,D){if(!rest.length)return [];const Z=D._phsz||{},P=[];for(const x of rest){const u=await photoURL(x.pid);if(u)P.push({...x,u,k:Z[x.pid]||0,ar:await this.ratio(u)})}return this.pages(P,D)},
   title:s=>`${s.name} photos`,
-  async restHTML(s,rest,D){return (await this.restPages(rest,D)).map(b=>`<div class="phpage"><h3 class="ph2" style="color:#${D.accent}">${esc(this.title(s))}</h3>${this.rowsHTML(b.rows)}</div>`).join('')},
+  async restHTML(s,rest,D){return (await this.restPages(rest,this.forSec(s,D))).map(b=>`<div class="phpage"><h3 class="ph2" style="color:#${D.accent}">${esc(this.title(s))}</h3>${this.rowsHTML(b.rows)}</div>`).join('')},
   /* The same section after photos were moved to the photo page because they did not fit (ids: their photo ids) */
   kick(s,rest,ids){if(!ids||!ids.length)return {s,rest};const X=new Set(ids),mv=[],cut=(L,cap)=>(L||[]).filter(p=>{if(!X.has(p))return true;mv.push({pid:p,cap});return false});
     const items=s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:cut(it.photos,it.name+locTxt(it)),_ph:1}:it),photos=cut(s.photos,'');return {s:{...s,items,photos},rest:[...mv,...rest]}},
@@ -12198,11 +12347,15 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   inRows(P,cols,h,flow,D){const box=p=>{if(p.k){const w=this.handW(p);return {w,ph:w/p.ar}}const w=Math.min(this.W,h*(D.phTrim?4/3:p.ar));return {w,ph:D.phTrim?h:w/p.ar,t:!!D.phTrim}},R=[];
     for(const p of P){const b=box(p),l=R[R.length-1];if(l&&(flow||(l.P.length<cols&&!p.k===!l.P[0].k))&&l.w.reduce((a,x)=>a+x+this.GAP,0)+b.w<=this.W+.5){l.P.push(p);l.B.push(b);l.w.push(b.w)}else R.push({P:[p],B:[b],w:[b.w]})}
     return R.map(r=>({P:r.P,w:r.w,pw:r.w,ph:r.B.map(b=>b.ph),t:r.B.map(b=>!!b.t),h:Math.max(...r.B.map(b=>b.ph))}))},
-  /* How many pages the blocks take when each block is kept whole, like the printed page */
-  count(secs,split,D){let n=1,start=null;const PH=this.PH-HFW.px(D)-20,walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
-      const r=c.getBoundingClientRect();if(start==null)start=r.top;if(c.classList.contains('phpage')){n++;start=r.top;continue}if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return n},
+  /* How many pages the blocks take when each block is kept whole, like the printed page. Infinity when the last section's own photos would start a page
+     by themselves (Jacob 2026-12-27: 2 photos alone on a page and the other 2 on the next one). slack: room left free at the bottom of each page */
+  count(secs,split,D,slack){let n=1,start=null,alone=false;const PH=this.PH-HFW.px(D)-slack,last=secs[secs.length-1],walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
+      const r=c.getBoundingClientRect();if(start==null)start=r.top;if(c.classList.contains('phpage')){n++;start=r.top;continue}if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top;if(c.parentElement===last&&c.classList.contains('phgrid'))alone=true}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return alone?Infinity:n},
+  /* Printed lines come out a little taller or shorter than measured, and over several pages that adds up. A layout must work at each of these */
+  SLACK:[20,10,0],
   /* Photos that stay with the text: tried on a hidden page at 2.4, 2.2 and 2 inches high, first in the pack's columns, then closer together.
-     Photos that still need another page move to the section's photo page, last one first. Sections that run together never move photos. */
+     Photos that still need another page move to the section's photo page, last one first. In sections that run together that happens only when the section
+     has a photo page anyway or one was picked for it; otherwise the photos just run on to the next page. */
   async fit(html,D){const box=document.createElement('div');box.setAttribute('aria-hidden','true');box.style.cssText=`position:absolute;left:0;top:0;width:${this.W}px;visibility:hidden;overflow:hidden;height:0;zoom:${1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1)}`;
     box.innerHTML=html;const map={},moved={},Z=D._phsz||{},REG=D._reg||{};if(!box.querySelector('[data-fit]'))return {html,map,moved};document.body.append(box);
     try{await Promise.all([...box.querySelectorAll('section img')].map(i=>i.complete&&i.naturalWidth?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,8000)})));const split=!!box.querySelector('.pfsplit');
@@ -12212,9 +12365,9 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
         const pgs=[...sec.querySelectorAll(':scope > .phpage')];pgs.forEach(x=>x.remove());
         const secs=[sec];if(!own)for(let e=sec.previousElementSibling;e&&!e.classList.contains('pcover');e=e.previousElementSibling){secs.unshift(e);if(e.classList.contains('pbreak'))break}
         const total=PG.flat().length,cols=this.sec(D)[1],put=(n,h,flow)=>{let left=n;const out=PG.map(P=>{const Q=P.slice(0,Math.max(0,left));left-=P.length;return this.inRows(Q,cols,h,flow,D)});G.forEach((g,i)=>{g.innerHTML=this.rowsHTML(out[i]);g.style.display=out[i].length?'':'none'});return out};
-        put(0,0);const base=this.count(secs,split,D);let R=null,n=total;
-        for(;n>0&&!R;n--)for(const flow of [false,true]){for(const h of this.HTS){const o=put(n,h,flow);if(this.count(secs,split,D)<=base){R=o;break}}if(R)break}
-        if(R)n++;else if(!own){n=total;R=put(n,this.HTS[2],false)}else{n=0;put(0,0)}
+        put(0,0);const cnt=()=>this.SLACK.map(x=>this.count(secs,split,D,x)),base=cnt();let R=null,n=total;
+        for(;n>0&&!R;n--)for(const flow of [false,true]){for(const h of this.HTS){const o=put(n,h,flow);if(cnt().every((x,i)=>x<=base[i])){R=o;break}}if(R)break}
+        if(R)n++;else if(!own&&!reg.rest.length&&D._room!==sid&&!(reg.s&&reg.s.phPack)){n=total;R=put(n,this.HTS[2],false)}else{n=0;put(0,0)}
         if(R)PG.forEach((P,i)=>{if(R[i].length)map[R[i].flatMap(r=>r.P.map(p=>p.pid)).join()]=R[i]});
         G.forEach(g=>{if(!g.innerHTML)g.remove()});
         if(n<total){const mv=PG.flat().slice(n).map(p=>({pid:p.pid,cap:reg.cap[p.pid]||''}));moved[sid]=mv.map(x=>x.pid);sec.insertAdjacentHTML('beforeend',await this.restHTML(reg.s,[...mv,...reg.rest],D))}
@@ -12300,6 +12453,34 @@ const HFW={W:682,T:72,B:82,EDGE:40,/* paper edge to the outermost part: inside t
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){toast('That file is not a picture the app can read');return false}
     const id='ref-hf-'+uid();await DB.put('photos',{id,blob,ref:true});const D=designFrom(S.tpl),H=hfOf(D);H[p].wp=id;D.hf=H;S.tpl.design=D;return true}
 };
+/* ---------- Room for photos on the section's page (Jacob 2026-12-27) ----------
+   The Section photos card says how many photos fit under the section's text. When some or all of them need a photo page, he picks 4 or 6 photos per page there.
+   The pick is section.phPack ('4' / '6') on this inspection's section; without it the template's Report design decides (design.phPack).
+   Header photos never count. The answer comes from the report itself: pdfHTML(insp,{only}) lays out this section and the ones it shares a page with,
+   topped up with blank 4:3 photos (ids starting with ~room) to see what would still fit. */
+const ROOM={last:new Map(),t:0,busy:false,
+  BLANK:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960"><rect width="1280" height="960" fill="#ccc"/></svg>'),
+  /* {n: photos now (without header photos), stay: how many of them, or of the pack when there are fewer, fit on the section's page} */
+  async measure(insp,s){const D=await designOf(insp);if(D.phPage===false)return null;const c=hpStrip(s,D),n=(c.photos||[]).length+s.items.reduce((a,it)=>a+((c.items.find(x=>x.id===it.id)||it).photos||[]).length,0),
+      pad=Math.max(0,PHL.sec(D)[0]-n),s2={...s,photos:[...(s.photos||[]),...Array.from({length:pad},(_,k)=>'~room'+k)]},
+      r=await pdfHTML({...insp,sections:insp.sections.map(x=>x.id===s.id?s2:x)},{only:s.id});
+    return {n,stay:n+pad-PHL.split(hpStrip(s2,D),D).rest.length-(r.fit.moved[s.id]||[]).length,max:PHL.max(D)}},
+  html(s,m){if(!m)return '';const {n,stay}=m,page=Math.max(0,n-stay),ph=k=>k+' photo'+(k===1?'':'s'),
+      msg=!n?(stay?`Room for ${ph(stay)} on the section's page. Any more go on a photo page.`:`No room for photos on the section's page. They go on a photo page.`)
+        :!page?(n===1?`The photo fits on the section's page.`:`${n===2?'Both':'All '+n} photos fit on the section's page.`)+(stay>n?` Room for ${stay-n} more.`:'')
+        :stay?`${ph(stay)} fit${stay===1?'s':''} on the section's page. The other ${page===1?'one goes':page+' go'} on a photo page.`
+        :`No room on the section's page. ${n===1?'The photo goes':`${n===2?'Both':'All '+n} photos go`} on a photo page.`;
+    return `<div class="roommsg${stay?' yes':''}">${stay?'&#10003; ':''}${msg}</div>`+(page||!stay?`<div class="roompk"><b>Photo page:</b><div class="seg" role="group" aria-label="Photos on the photo page">${['4','6'].map(v=>`<button type="button" data-a="phpack" data-v="${v}" class="${s.phPack===v?'on':''}" aria-pressed="${s.phPack===v}">${v} photos</button>`).join('')}</div></div>
+      <div class="muted">${s.phPack?`Up to ${s.phPack} photos on a page, all the same size. Tap ${s.phPack} again to go back to the template's setting.`:`Nothing picked: the template's setting is used, up to ${m.max} on a page.`}</div>`:'')},
+  /* In the card: the last answer right away, a new one shortly after */
+  slot(s){this.later();return `<div class="secroom" data-room="${s.id}" aria-live="polite">${this.last.get(S.insp.id+s.id)?.html||''}</div>`},
+  later(){clearTimeout(this.t);this.t=setTimeout(()=>this.check(),900)},
+  async check(){const i=S.insp,s=S.view==='sec'&&i&&i.sections[S.sec],el=()=>document.querySelector('.secph[open] [data-room="'+(s&&s.id)+'"]');if(!s||!el())return;if(this.busy)return this.later();
+    const key=JSON.stringify([i.id,i.sections.slice(0,i.sections.indexOf(s)+1),i.phsz,i.info,await designOf(i)]),id=i.id+s.id,was=this.last.get(id);if(was&&was.key===key){const e=el();if(e&&!e.innerHTML)e.innerHTML=was.html;return}
+    this.busy=true;try{const html=this.html(s,await this.measure(JSON.parse(JSON.stringify(i)),JSON.parse(JSON.stringify(s))));this.last.set(id,{key,html});if(this.last.size>60)this.last.delete(this.last.keys().next().value);const e=el();if(e&&S.insp===i)e.innerHTML=html}
+    catch(e){console.warn('photo room',e)}finally{this.busy=false}},
+  async pick(s,v){if(s.phPack===v)delete s.phPack;else s.phPack=v;await saveInsp();await rerender()}};
+addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('secph')&&e.target.open)ROOM.later()},true);
 /* ---------- Backups ----------
    Phone: a reminder on the home screen when there are changes not backed up for a day, with one-tap backup.
    PC (Chrome/Edge): pick a folder once and a dated backup is written there automatically each day (keeps the last 14). */
@@ -12881,6 +13062,7 @@ $app.addEventListener('click',async e=>{
     let txt=c.t;if(ix<0&&(hasChoice(c.t)||hasPlate(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it),it);if(txt===null)break}
     if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1,false,c.mg||'')}
     await saveInsp();await rerender();break}
+  case 'cmtna':await naTap(b.dataset.item,b.dataset.row||'');break;
   case 'cdef':{const it=findItem(b.dataset.item);if(it&&it.comments[+b.dataset.c])await starDef(it,+b.dataset.c);break}
   case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
     if(b.dataset.a==='pksep'){const L=it.picked.find(x=>x.id===p.under);delete p.under;it.picked=it.picked.filter(x=>x!==p);const last=L?Math.max(...it.picked.map((x,k)=>x===L||x.under===L.id?k:-1)):-1;it.picked.splice(last+1,0,p);toast('Now its own comment')}
@@ -13045,7 +13227,7 @@ $app.addEventListener('click',async e=>{
   case 'docdel':{const d=S.insp.docs[+b.dataset.ix];if(!(await ask(`Delete "${d.title||'this item'}" and its files?`,'Delete')))break;for(const f of d.files||[])for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);S.insp.docs.splice(+b.dataset.ix,1);await saveInsp();await rerender();break}
   case 'docpages':{const d=S.insp.docs[+b.dataset.ix];let ok=0,bad=0;for(const f of d.files||[])if(/pdf/.test(f.type||'')&&!(f.pages&&f.pages.length)){if(await docMakePages(f))ok++;else bad++}await saveInsp();await rerender();toast(bad?'Could not read this PDF. It may be damaged or password protected.':'PDF pages added to the report');break}
   case 'sumlbl':{REP.sumLbl={...(REP.sumLbl||{})};if(b.dataset.v==='1')delete REP.sumLbl[b.dataset.k];else REP.sumLbl[b.dataset.k]=false;await saveRepNow();await rerender();toast('Saved. New choices apply to comments you haven\'t checked or unchecked by hand.');break}
-  case 'ovtadd':{REP.ovTypes=REP.ovTypes||[];REP.ovTypes.push({id:'ov-'+uid(),name:'',svcs:[],title:'',intro:REP.intro,walkthrough:''});saveRepSoon();await rerender();toast('Added. Its text starts as a copy of the standard overview.');break}
+  case 'ovtadd':{REP.ovTypes=REP.ovTypes||[];REP.ovTypes.push({id:'ov-'+uid(),name:'',svcs:[],title:'',intro:REP.intro,...(REP.introR?{introR:REP.introR}:{}),walkthrough:''});saveRepSoon();await rerender();toast('Added. Its text starts as a copy of the standard overview.');break}
   case 'ovtsvc':{const a=REP.ovTypes[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.ovTypes)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
   case 'ovtdel':{const a=REP.ovTypes[+b.dataset.ix];if(!(await ask(`Delete the overview "${a.name||'(no name)'}"? Reports from its services go back to the template's overview.`,'Delete')))break;REP.ovTypes.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
   case 'tplovedit':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;OPEN.add('tov');go('tpl');{const sc=n=>{const el=document.querySelector('[data-det="tov"]');if(el&&S.view==='tpl')el.scrollIntoView({block:'start'});else if(n)setTimeout(()=>sc(n-1),100)};setTimeout(()=>sc(30),50)}break;
@@ -13124,6 +13306,7 @@ $app.addEventListener('click',async e=>{
   case 'hpto':{const s=S.insp.sections[S.sec],l=(HPK.find(x=>x[1]===b.dataset.k)||[])[2]||'';hpUnlink(b.dataset.pid);s[b.dataset.k]=b.dataset.pid;await saveInsp();await rerender();toast(wideOf(s,await designOf(S.insp))?'Photo is now the full-width header':'Photo is now in the top '+l.toLowerCase()+' spot');break}
   case 'hpitem':await hpFromItem(S.insp.sections[S.sec],b.dataset.pid);break;
   case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back where it was');break}
+  case 'phpack':await ROOM.pick(S.insp.sections[S.sec],b.dataset.v);break;
   case 'phneed':{PHN.toggle(S.insp.sections[S.sec]);await saveInsp();await rerender();break}
   case 'trefal':{const sec=S.tpl.sections[+b.dataset.si],r=sec.refs[+b.dataset.ri],v=b.dataset.v;if(!v||(v==='left'&&!r.pid))delete r.align;else r.align=v;OPEN.add('tref_'+sec.id);await rerender();break}
   /* Full-width header photo: on/off, which photo, height, part kept */
@@ -13246,6 +13429,7 @@ document.addEventListener('beforeinput',e=>{if(e.inputType==='insertText'||e.inp
 document.addEventListener('compositionstart',()=>penApply(),true);
 function rteSave(ed){const k=ed.dataset.rteed,R=rteParse(ed),txt=runsText(R);
   if(k.startsWith('rc:')){const f=k.slice(3);rcPut(f,txt);rcPut(f+'R',R.some(p=>p.some(r=>r.color||r.hl||r.b||r.u||r.font))?R:null);rcPrevSoon();return}
+  if(k.startsWith('rs:')||k.startsWith('ovt:')){const q=k.split(':'),f=q.pop(),a=q[0]==='rs'?REP:(REP.ovTypes||[])[+q[1]];if(!a)return;a[f]=txt;if(LAL.styled(R))a[f+'R']=R;else delete a[f+'R'];saveRepSoon();return}
   const o=S.tpl.overview=S.tpl.overview||{};
   if(k.startsWith('sr:')){const [,si,ri]=k.split(':').map(Number);const r=S.tpl.sections[si].refs[ri];r.caption=txt;r.capR=R}
   else if(k.startsWith('or:')){const r=o.refs[+k.split(':')[1]];r.caption=txt;r.capR=R}
@@ -13646,4 +13830,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fi-my6f4ssy';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fi-my6hl14z';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
