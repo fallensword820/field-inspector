@@ -792,7 +792,7 @@ function itFold(it,shut){const [o,s]=foldKeys(it);OPEN.delete(shut?o:s);OPEN.add
 function foldSync(it){const el=document.getElementById('it_'+it.id);if(!el)return;const sh=itShut(it);el.classList.toggle('fold',sh);el.querySelector('.ihead').setAttribute('aria-expanded',!sh);el.querySelector('.isum').innerHTML=itSum(it);foldAllSync()}
 const foldAnyOpen=()=>S.insp.sections[S.sec].items.some(it=>!itShut(it));
 const foldAllTxt=()=>foldAnyOpen()?'&#9652; Minimize all':'&#9662; Open all';
-function foldAllSync(){const b=$app.querySelector('[data-a="ifoldall"]');if(b)b.innerHTML=foldAllTxt()}
+function foldAllSync(){const b=$app.querySelector('[data-a="ifoldall"]');if(b)b.innerHTML=foldAllTxt();NAMEFIT.look()}
 /* One line under a minimized item's name: what has been filled in */
 function itSum(it){const k=kindOf(it),n=(it.picked||[]).length,p=(it.photos||[]).length,opts=[...(it.mat||[]),...mrowsOf(it).flatMap(r=>(it.msel||{})[r.id]||[])];
   const L=[opts.length&&esc(opts.join(', ')),n&&`${n} comment${n>1?'s':''}`,p&&`${p} photo${p>1?'s':''}`,String(it.notes||'').trim()&&'notes',(it.loc||[]).length&&`&#128205; ${esc(it.loc.join(', '))}`].filter(Boolean);
@@ -810,7 +810,7 @@ const locOpen=it=>OPEN.has('lo_'+it.id)||(S.locDef&&!OPEN.has('lh_'+it.id));
 const locBtn=it=>{const o=locOpen(it),v=(it.loc||[]).join(', ');return `<button type="button" class="btn small lcbtn${o?' on':''}${v?' has':''}" id="lcb_${it.id}" data-a="loctog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} location tags for ${esc(it.name)}${v?' (picked: '+esc(v)+')':''}" title="${o?'Hide':'Show'} location tags"><span aria-hidden="true">&#128205;</span>${v?`<span class="lcv">${esc(v)}</span>`:''}</button>`};
 /* On phones the picked tags show in small print under the item's name, so the buttons still fit beside it */
 const locNote=it=>(it.loc||[]).length&&!locOpen(it)?esc(it.loc.join(', ')):'';
-function locPaint(it){const n=document.getElementById('lcn_'+it.id);if(n)n.innerHTML=locNote(it);const el=document.getElementById('lc_'+it.id),b=document.getElementById('lcb_'+it.id);if(el){el.innerHTML=locChips(it);el.hidden=!locOpen(it)}if(b)b.outerHTML=locBtn(it)}
+function locPaint(it){const n=document.getElementById('lcn_'+it.id);if(n)n.innerHTML=locNote(it);const el=document.getElementById('lc_'+it.id),b=document.getElementById('lcb_'+it.id);if(el){el.innerHTML=locChips(it);el.hidden=!locOpen(it)}if(b)b.outerHTML=locBtn(it);NAMEFIT.look()}
 /* Where an item's picked comments show, per device: 'right' = beside the row they were picked in (under it when the screen is too narrow for two columns,
    see .pkgrid; Jacob picked this one 2026-12-24), 'below' = under that row, 'bottom' = all together at the end of the item. Only this screen changes, not the report. */
 const PKPLACE=[['right','Right of the row','Beside the row they belong to. On a narrow screen, like a phone held upright, they go under the row instead'],['below','Below the row','Under the row they belong to'],['bottom','Bottom of the item','All together at the end of the item']];

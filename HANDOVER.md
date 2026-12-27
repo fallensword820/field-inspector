@@ -96,6 +96,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04d-pinch-size.js` | Pinch the screen to change the size of text and buttons (`PINCH`) |
 | `04e-undo-steps.js` | Undo and redo buttons in the inspection and Proofread & edit (`HIST`) and in Edit template (`THIST`) |
 | `04g-undo-everywhere.js` | Undo and redo on every other screen: open bookings, quotes, contacts, report design and the new-inspection form (`DHIST`), saved changes (`LHIST`), and which steps the buttons use (`UR`) |
+| `04h-item-name-size.js` | Item names on the inspection screen as big as their bar allows without making it taller (`NAMEFIT`) |
 | `04f-keep-place.js` | Reopens the inspection where it was after a restart (`PLACE`), keeps camera photos until Done (`SHOTS`) and a half-typed comment (`DRAFT`), Back closes an open box |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
