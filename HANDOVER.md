@@ -98,6 +98,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04g-undo-everywhere.js` | Undo and redo on every other screen: open bookings, quotes, contacts, report design and the new-inspection form (`DHIST`), saved changes (`LHIST`), and which steps the buttons use (`UR`) |
 | `04h-item-name-size.js` | Item names on the inspection screen as big as their bar allows without making it taller (`NAMEFIT`) |
 | `04f-keep-place.js` | Reopens the inspection where it was after a restart (`PLACE`), keeps camera photos until Done (`SHOTS`) and a half-typed comment (`DRAFT`), Back closes an open box |
+| `04i-city-state-zip.js` | City, state and ZIP boxes and the city buttons on bookings, quotes and the inspection (`CSZ`). The record still keeps one text in `city` ("Columbus, IN 47201"), so nothing else had to change: read parts with `CSZ.parse`, never add separate state or ZIP fields. Indiana (`HOME_ST`) is filled in when no state was given. The city buttons are the quick options `FOPTS.city` (synced). Test: `tests/city-boxes.mjs` |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
