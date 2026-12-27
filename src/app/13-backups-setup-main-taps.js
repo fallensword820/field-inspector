@@ -813,6 +813,7 @@ $app.addEventListener('click',async e=>{
   case 'hpto':{const s=S.insp.sections[S.sec],l=(HPK.find(x=>x[1]===b.dataset.k)||[])[2]||'';hpUnlink(b.dataset.pid);s[b.dataset.k]=b.dataset.pid;await saveInsp();await rerender();toast(wideOf(s,await designOf(S.insp))?'Photo is now the full-width header':'Photo is now in the top '+l.toLowerCase()+' spot');break}
   case 'hpitem':await hpFromItem(S.insp.sections[S.sec],b.dataset.pid);break;
   case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back where it was');break}
+  case 'phneed':{PHN.toggle(S.insp.sections[S.sec]);await saveInsp();await rerender();break}
   case 'hpoff':{S.insp.sections[S.sec].hpOff=true;await saveInsp();await rerender();break}
   case 'hpon':{const s=S.insp.sections[S.sec];delete s.hpOff;if(s.hphoto===false)delete s.hphoto;
     /* a template image comes back: a photo of this inspection in that spot goes back under its item (or is kept out if it was its own photo) */
@@ -883,6 +884,7 @@ $app.addEventListener('click',async e=>{
   case 'tfold':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.fold=1;else delete s.fold;await rerender();break}
   case 'tlocshow':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.locShow=1;else delete s.locShow;await rerender();break}
   case 'tmathide':{const s=S.tpl.sections[+b.dataset.si],v=+b.dataset.v;if(v)s.matHide=v;else delete s.matHide;await rerender();break}
+  case 'tphoff':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.phOff=1;else delete s.phOff;await rerender();break}
   case 'timat':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.matHide;else it.matHide=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'tifold':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.fold;else it.fold=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'edshut':edShutToggle(b.closest('.edsec'));break;

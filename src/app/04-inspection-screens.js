@@ -171,15 +171,25 @@ function stats(insp){let total=0,done=0,c={S:0,M:0,D:0,NI:0,NP:0};
   for(const s of insp.sections)for(const i of s.items){total++;if(isDone(i))done++;const k=kindOf(i);if(k)c[k]++}
   return {total,done,c,pct:total?Math.round(done/total*100):0}}
 /* This inspection's photos kept on the section itself: the Section photos card and the header spots (Jacob 2026-12-24: he adds photos per section, not per item) */
-const secOwnPh=s=>{const O=ownHP(s);return new Set([...(s.photos||[]),O.l,O.c,O.r].filter(Boolean)).size};
+const secOwnPh=s=>{const O=ownHP(s);return new Set([...(s.photos||[]),O.l,O.c,O.r].filter(p=>p&&!PHN.tp.has(p))).size};
+/* Which sections need a photo taken at the inspection (Jacob 2026-12-27): all of them, unless the template section (phOff 1) or this inspection's
+   own section (phOff 1 = not needed, 0 = needed after all) says otherwise. The template's own pictures (tp) never count.
+   load() runs before each screen or check that uses it, so a template change also works in inspections already started. */
+const PHN={T:null,tp:new Set(),skip:false,
+  async load(i){const T=this.T=i._tpl||(await DB.view('templates')).find(t=>t.name===i.templateName)||null;this.skip=RN.is(i)||NP.isWdi(i);
+    this.tp=new Set(((T&&T.sections)||[]).flatMap(s=>[s.hpL,s.hphoto,s.hpR,...(s.refs||[]).map(r=>r.pid)]).filter(Boolean))},
+  tplOff(s){const L=(this.T&&this.T.sections)||[],t=L.find(x=>x.name===baseName(s))||L.find(x=>x.name===s.name);return !!(t&&t.phOff)},
+  off(s){return this.skip||(s.phOff==null?this.tplOff(s):!!s.phOff)},
+  toggle(s){const v=!this.off(s);if(v===this.tplOff(s))delete s.phOff;else s.phOff=v?1:0}};
 /* A Defect or Maintenance item with no photo of its own, in a section with no section photos either */
 const lacksPhoto=(s,it)=>['D','M'].includes(kindOf(it))&&!(it.photos||[]).length&&!secOwnPh(s);
 /* Names the last one or two items with nothing filled in, so 6/7 says which one is left */
 const leftTxt=ss=>ss.done&&ss.left.length&&ss.left.length<3?`<span class="muted secleft">Nothing filled in: ${ss.left.map(esc).join(', ')}</span>`:'';
-function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(const i of s.items){photos+=(i.photos||[]).length;if(isDone(i))done++;else left.push(i.name);const k=kindOf(i);if(k==='D')d++;if(k==='M')m++}return {done,d,m,photos,left,total:s.items.length}}
-/* The section list beside an open section on big screens. A section with items left to fill in is yellow (Jacob 2026-12-26). */
-const secTodo=q=>q.done<q.total,secCount=q=>`${q.done}/${q.total} done`;
-const secNavTxt=(s,q)=>`${esc(s.name)}<span class="muted" style="display:block">${secCount(q)}${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span>${leftTxt(q)}`;
+function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);const left=[];for(const i of s.items){photos+=(i.photos||[]).length;if(isDone(i))done++;else left.push(i.name);const k=kindOf(i);if(k==='D')d++;if(k==='M')m++}return {done,d,m,photos,noph:!photos&&!PHN.off(s),left,total:s.items.length}}
+/* The section list beside an open section on big screens. A section with items left to fill in is yellow (Jacob 2026-12-26),
+   and so is one with no photos from this inspection (Jacob 2026-12-27). */
+const secTodo=q=>q.done<q.total||q.noph,secCount=q=>`${q.done}/${q.total} done`;
+const secNavTxt=(s,q)=>`${esc(s.name)}<span class="muted" style="display:block">${secCount(q)}${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span>${q.noph?'<span class="secnoph">&#128247; No photos</span>':''}${leftTxt(q)}`;
 /* Some taps (materials, notes) save without redrawing the screen: keep the list and the count in the top bar right */
 function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
   for(const b of $app.querySelectorAll('.secnavb[data-a="secjump"]')){const s=S.insp.sections[+b.dataset.ix];if(!s)continue;const q=secStats(s),h=secNavTxt(s,q),g=b.querySelector('.grow');
@@ -345,6 +355,7 @@ const localSet=(k,v,auto)=>{let was=null;try{was=localStorage.getItem('fi_'+k);l
   if(!auto)try{LHIST.pref(k,was,v);if((k==='myinsp'||k==='mestaff')&&(was||'')!==String(v))LHIST.clear()}catch(e){}};
 
 async function vInspection(){
+  await PHN.load(S.insp);
   await RN.refresh();if(RN.is(S.insp)&&S.rnFull!==S.insp.id)return vRadon(); /* Jacob 2026-12-21: a radon test opens as the Radon screen */
   if(NP.isWdi(S.insp)&&S.wdiFull!==S.insp.id)return vNpma(true); /* Jacob 2026-12-21: a WDI inspection is just the NPMA-33 screen */
   const i=S.insp,st=stats(i);
@@ -352,7 +363,7 @@ async function vInspection(){
      <button class="mini" data-a="secup" data-ix="${ix}" aria-label="Move ${esc(s.name)} up" ${ix?'':'disabled'}>&#8593;</button><button class="mini" data-a="secdel" data-ix="${ix}" data-x2="this section" title="Tap twice to remove" aria-label="Delete ${esc(s.name)}" style="color:var(--bad)">&times;</button></div>`).join(''):
    i.sections.map((s,ix)=>{const ss=secStats(s);return `<div class="secrow"><button class="li secli" data-a="sec" data-ix="${ix}" style="--sc:${edCol(ix)}"><span class="secnum">${ix+1}</span>
    <div class="grow"><div class="t">${esc(s.name)}</div><div class="prog" style="margin-top:6px"><i style="width:${ss.total?ss.done/ss.total*100:0}%"></i></div>${leftTxt(ss)}</div>
-   <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.photos?'':'<span class="pill warn" title="No photos in this section">No photos</span>'}${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button><div class="secact"><button class="mini" data-a="seccopy" data-ix="${ix}" aria-label="Add another ${esc(baseName(s))}" title="Add another ${esc(baseName(s))}">&#10697; Copy</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" title="Delete ${esc(s.name)}" style="color:var(--bad)">&#128465; Delete</button></div></div>`}).join('');
+   <div class="row" style="gap:4px;flex-wrap:nowrap">${ss.noph?'<span class="pill warn" title="No photos added to this section">No photos</span>':''}${ss.d?`<span class="pill bad">${ss.d} D</span>`:''}${ss.m?`<span class="pill warn">${ss.m} M</span>`:''}<span class="count">${ss.done}/${ss.total}</span></div></button><div class="secact"><button class="mini" data-a="seccopy" data-ix="${ix}" aria-label="Add another ${esc(baseName(s))}" title="Add another ${esc(baseName(s))}">&#10697; Copy</button><button class="mini" data-a="secdel" data-ix="${ix}" aria-label="Delete ${esc(s.name)}" title="Delete ${esc(s.name)}" style="color:var(--bad)">&#128465; Delete</button></div></div>`}).join('');
   /* found in the small list rows (IH), then only those are read: reading every inspection took 1 to 3 seconds on a PC with the full archive */
   const vers=[];for(const x of await IH.all())if(x.id!==i.id&&(x.conflictOf===i.id||(i.conflictOf&&(x.id===i.conflictOf||x.conflictOf===i.conflictOf)))){const v=await DB.get('inspections',x.id);if(v)vers.push(v)}
   const vtime=x=>new Date(x.conflictOf?x.conflictAt||x.updatedAt:x._u||x.updatedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
@@ -537,7 +548,7 @@ async function matApply(it,fn){HIST.tpl=true;it.mats=fn([...matsOf(it)]);
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
-async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&!!(wideOf(s,D)?HPK.some(([k,f])=>f===wideOf(s,D).f&&T[k]):T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[],W=wideOf(s,D),left=hpLeft(s,D),SP=W?HPK.filter(([,f])=>f===W.f).map(([k,f])=>[k,f,HPWIDE]):HPK;
+async function secPhCard(s){const ss=secStats(s),D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),off=hpOff(s),open=hpOpen(s,D),hasT=!off&&!!(wideOf(s,D)?HPK.some(([k,f])=>f===wideOf(s,D).f&&T[k]):T.l||T.c||T.r),anyO=O.l||O.c||O.r,used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[],W=wideOf(s,D),left=hpLeft(s,D),SP=W?HPK.filter(([,f])=>f===W.f).map(([k,f])=>[k,f,HPWIDE]):HPK;
   const slot=async([k,f,l])=>{const tp=T[k],op=O[k];
     if(op&&(k==='c'||!tp)){const it=isItemPid(s,op);return `<div class="hps"><div class="hpimg"><img alt="${l} header photo" src="${await (W?photoURL:thumbURL)(op)}"><button class="mini" data-a="hpdel" data-x2="this photo" title="Tap twice to remove" data-k="${f}" aria-label="Take the photo out of the ${l.toLowerCase()} spot (tap twice)">&times;</button></div><div class="hpl">${l}: ${it?'your photo':'this inspection'}</div></div>`}
     if(tp)return `<div class="hps"><div class="hpimg fixed"><img alt="${l} template image" src="${await photoURL(tp)}"></div><div class="hpl">${l}: always on</div></div>`;
@@ -545,7 +556,8 @@ async function secPhCard(s){const D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(
   const n=open.length,ph=[];
   for(const pid of sp){const mk=await THUMB.marked(pid);ph.push(`<div class="ph${mk?' mkd':''}${used.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${sid}" data-pid="${pid}" aria-label="${mk?'Marked up. Change the markup':'Mark up photo'}"><img alt="" src="${await thumbURL(pid)}"></button>${used.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back with the section photos">&#10003; In header</button>`:hpBtns(pid,open)}${penTag(mk)}<button data-a="delphoto" data-x2="this photo" title="Tap twice to remove" data-item="${sid}" data-pid="${pid}" aria-label="Remove photo (tap twice)">&times;</button><button class="mv" data-a="mvphoto" data-item="${sid}" data-pid="${pid}" aria-label="Move photo to an item">Move</button></div>`)}
   const cnt=sp.filter(p=>!used.has(p)).length;
-  return `<details class="card cmts secph" data-det="sp_${s.id}"${OPEN.has('sp_'+s.id)?' open':''}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}</summary>
+  return `<details class="card cmts secph" data-det="sp_${s.id}"${OPEN.has('sp_'+s.id)?' open':''}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}${ss.noph?' <span class="pill warn">No photos</span>':''}</summary>
+   ${ss.photos||PHN.skip?'':`<div class="nophrow"><span>${ss.noph?'No photos added to this section yet.':'Photos are not needed for this section.'}</span><button type="button" class="btn small" data-a="phneed">${ss.noph?'Photos not needed here':'Remind me about photos again'}</button></div>`}
    <div class="muted" style="margin-top:4px">Add as many photos as you like for ${esc(s.name)}. They print together at the end of this section. Put one in a header spot to save space.</div>
    ${ph.length?`<div class="photos">${ph.join('')}</div>`:''}
    <div class="row"><button class="btn small grow" data-a="multicam" data-item="${sid}">Camera (take several)</button><label class="btn small grow" for="gal_${sid}">Gallery (pick several)</label></div>
@@ -598,13 +610,15 @@ function finishIssues(i){const out=[];let un=0,np=0;const where=[];
   i.sections.forEach((s,si)=>s.items.forEach(it=>{if(!isDone(it)){un++}else if(lacksPhoto(s,it)){np++;if(where.length<6)where.push(`${s.name}: ${it.name}`)}}));
   if(un)out.push(`${un} item${un===1?' has':'s have'} nothing filled in yet`);
   if(np)out.push(`${np} Defect or Maintenance item${np===1?' has':'s have'} no photo (${where.join(', ')}${np>where.length?'…':''})`);
+  const nop=PHN.skip?[]:i.sections.filter(s=>secStats(s).noph).map(s=>s.name);
+  if(nop.length)out.push(`${nop.length} section${nop.length===1?' has':'s have'} no photos (${nop.slice(0,6).join(', ')}${nop.length>6?'…':''})`);
   const need=[['address','property address'],['client','client name'],['date','inspection date'],['inspector','inspector']].filter(([k])=>!String(i.info[k]||'').trim()).map(x=>x[1]);
   if(need.length)out.push('Missing '+need.join(', '));
   if(!i.cover)out.push('No cover photo');
   if(RN.is(i)&&!(i.radon&&String(i.radon.epa||'').trim()))out.push('No radon monitor PDF or EPA average yet');
   if(!(i.agreement&&i.agreement.signedAt))out.push('Pre-inspection agreement not signed');
   return out}
-function finishCheck(i){const L=finishIssues(i);if(!L.length)return Promise.resolve(true);
+async function finishCheck(i){await PHN.load(i);const L=finishIssues(i);if(!L.length)return true;
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Before you make the report</b><ul style="margin:4px 0 4px 18px;padding:0;line-height:1.45">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
      <div class="row"><button class="btn grow" data-x="0">Go back and fix</button><button class="btn primary grow" data-x="1">Make it anyway</button></div></div>`;
@@ -842,7 +856,7 @@ const pkCard=(it,{p,sb,ld,LL,num,kc})=>`<div class="pk${sb?' sub':''}${ld?' lead
        ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
        <span class="pkend"><button type="button" class="mini pkfold" data-a="pkfold" data-pk="${p.id}" aria-expanded="true" aria-label="Minimize this comment" title="Minimize this comment">&#9652;</button><button class="mini" data-a="pkdel" data-x2="this comment" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment (tap twice)" title="Tap twice to remove">&times;</button></span></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`;
 async function vSection(){
-  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.view('templates')).find(x=>x.name===i.templateName);S.plT=T0;if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
+  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.view('templates')).find(x=>x.name===i.templateName);S.plT=T0;await PHN.load(i);if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
   const inote=((T0&&(T0.sections||[]).find(x=>x.name===baseName(s)||x.name===s.name))||{}).inote||'';
   foldStart(i,s,T0);

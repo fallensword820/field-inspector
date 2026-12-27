@@ -258,6 +258,7 @@ Page border and photo packs (per template, Report design & layout; `12d-border-a
 Default comments: the ★ beside each comment on the inspection screen (`starDef` in `11-comment-tools-camera-proofread.js`) sets one default per option, in the inspection and its template, with Undo. Turning an option off removes its own default, also when it was ticked by hand (`optSync`); edited words stay. Test: `node tests/option-defaults.mjs`.
 
 Section photos count: photos in the Section photos card and in this inspection's header spots clear the "No photos" tag, the "No photo" tag on items and the photo line in the check before a report (`secOwnPh`, `lacksPhoto` in `04-inspection-screens.js`). The 6/7 count is about items with something filled in, not photos; `leftTxt` names the last one or two left. Test: `node tests/section-photos.mjs`.
+The section list flags a section with no photos from this inspection as yellow with "No photos", even when every item is done (`PHN`, `secStats().noph`). Template pictures never count. Turn it off per section in Edit template (`sections[].phOff`), or for one inspection in the Section photos card. The check before a report names those sections.
 
 App colors (More > This device) default to Outdoor (`uiMode` in `01-helpers.js`). The setting is per device and is stored only when someone taps a choice, so a device with a stored choice, Auto included, keeps it. Test: `node tests/colors.mjs`.
 
