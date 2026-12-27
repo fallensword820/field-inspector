@@ -3,14 +3,14 @@
    while the client is on the phone), and as one line under the job in the Schedule's lists. Tap one to open its card.
    NEEDS: k = key, l = label, c = card (data-ck), f = field to put the cursor in, when(j) = does it apply, miss(j) = is it missing (a string = a better label).
    Which ones are checked for every booking: OFF.need {key:true/false} over the defaults here (off:1 = off until turned on).
-   Not needed on one booking: j.needSkip {key:true}. Utilities: j.utils {how:'on'|'off', note, at}. */
+   Not needed on one booking: j.needSkip {key:true}. Utilities: j.utils {how:'on'|'off', b, note, at}, see 07g. */
 const NEEDS=(()=>{const t=x=>String(x??'').trim(),svc=j=>!j.visit||(j.services||[]).length>0;return [
   {k:'time',l:'Start time',c:'when',f:'start',miss:j=>!t(j.start)},
   {k:'insp',l:'Inspector',c:'when',when:()=>OFF.inspectors.length>0,miss:j=>!jIns(j).length},
   {k:'addr',l:'Address',c:'prop',f:'address',miss:j=>!t(j.address)},
   {k:'access',l:'Access confirmed',c:'access',miss:j=>!accOK(j)},
-  {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>(j.access||{}).how==='code',miss:j=>!t(j.access.note)},
-  {k:'utils',l:'Utilities on',c:'access',when:svc,miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: some are off':true},
+  {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>!!(AB.get('acc',(j.access||{}).how)||{}).ask,miss:j=>t(j.access.note)?false:j.access.how==='code'?true:`Code or note for ${accLbl(j)}`},
+  {k:'utils',l:'Utilities on',c:'access',when:j=>svc(j)&&(AB.live('ut').length>0||!!(j.utils||{}).how),miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: '+abLow(AB.lbl('ut',j)):true},
   {k:'client',l:'Client name',c:'client',f:'client.name',miss:j=>!t((j.client||{}).name)},
   {k:'phone',l:'Client phone',c:'client',f:'client.phone',miss:j=>!t((j.client||{}).phone)},
   {k:'email',l:'Client email',c:'client',f:'client.email',miss:j=>!t((j.client||{}).email)},
@@ -43,8 +43,8 @@ function needDraw(){const el=document.getElementById('jneed'),j=S.job;if(S.view!
 let needT=null;const needSoon=()=>{if(S.view!=='job')return;clearTimeout(needT);needT=setTimeout(needDraw,150)};
 $app.addEventListener('input',needSoon);$app.addEventListener('change',needSoon);
 /* Utilities, on the Access card: asked at the same time as how to get in */
-function utilsHTML(j){if(!isJob(j)||j.status==='cancelled')return '';const u=j.utils||{};
-  return `<div class="f fld" id="jutils"><span>Utilities (water, gas, electric)</span><div class="seg" role="group" aria-label="Utilities">${[['on','All on'],['off','Some are off']].map(([k,l])=>`<button type="button" class="${u.how===k?'on':''}" data-nd="utils" data-v="${k}" aria-pressed="${u.how===k}">${l}</button>`).join('')}</div>
+function utilsHTML(j){if(!isJob(j)||j.status==='cancelled')return '';const u=j.utils||{};if(!can('office')&&!AB.show('ut',j).length)return '';
+  return `<div class="f fld" id="jutils"><span>Utilities (water, gas, electric)</span>${AB.html('ut',j)}
    ${u.how==='off'?`<label class="f">What is off, and who turns it on<input type="text" data-j="utils.note" value="${esc(u.note||'')}" placeholder="e.g. Gas off, agent is calling"></label>`:''}</div>`}
 /* More > Booking and prices */
 const needSetHTML=()=>`<div class="card" id="st-need"><b>Still needed list on bookings</b><div class="muted">Pick what every upcoming booking is checked for. On one booking you can still mark something as not needed.</div>
@@ -63,4 +63,4 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-nd]');if
   if(a==='go')await needGo(k);
   else if(a==='pick'){S.needPick=S.needPick===j.id?'':j.id;needDraw()}
   else if(a==='skip'){const s={...(j.needSkip||{})};if(s[k])delete s[k];else s[k]=true;if(Object.keys(s).length)j.needSkip=s;else delete j.needSkip;S.jobDirty=true;needDraw()}
-  else if(a==='utils'){const u={...(j.utils||{})};u.how=u.how===b.dataset.v?'':b.dataset.v;u.at=Date.now();j.utils=u;S.jobDirty=true;await rerender()}});
+  else if(a==='utils'){const u={...(j.utils||{})},v=b.dataset.v,x=AB.get('ut',v);if(AB.cur('ut',j)===v){u.how='';delete u.b;delete u.l}else if(x){u.how=x.how==='on'?'on':'off';u.b=v;u.l=x.name}u.at=Date.now();j.utils=u;S.jobDirty=true;await rerender()}});
