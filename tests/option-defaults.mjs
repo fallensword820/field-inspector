@@ -56,16 +56,15 @@ await Promise.all([['phone',{width:412,height:860},true],['tablet',{width:912,he
   ok(html.split(nd).length===2&&html.includes('Service viewed from the ground.')&&!html.includes('100 amp is small'),name+': report has it once, plus the Any default');
   await p.evaluate(()=>{const e=[...document.querySelectorAll('#app .ritem')].find(x=>x.textContent.includes('No visible damage'));e.scrollIntoView();scrollBy(0,-200)});await shot('4-report');
   await T("go('sec')");await p.waitForSelector('#app .chip[data-a="cmt"]');await p.waitForTimeout(400);
-  /* a problem leaves the defaults in (Jacob 2026-12-27: only remove comments that I remove); one he took off doesn't come back */
+  /* a problem replaces the row's defaults, and tapping options doesn't bring them back */
   await p.locator('#app .chip[data-a="cmt"]',{hasText:'The mast was loose.'}).click();await p.waitForTimeout(400);
-  const M='m|Overhead service>The mast was loose.',chip=t=>p.locator('#app .chip.on[data-a="cmt"]',{hasText:t});
-  same(await pk(),[...any,O,M],'a second comment leaves every default in');await p.locator('#app .pk').first().scrollIntoViewIfNeeded();await shot('6-second-comment');
-  await chip('The mast was loose.').click();await p.waitForTimeout(300);same(await pk(),[...any,O],'taking the second one off leaves the defaults too');
+  same(await pk(),['am|*>Amperage read at the main breaker.','m|Overhead service>The mast was loose.'],'a problem replaces that row’s defaults');await p.locator('#app .pk').first().scrollIntoViewIfNeeded();await shot('6-default-removed');
+  /* a default he turns back on stays on, whatever is picked or typed next (Jacob 2026-12-27) */
+  const dchip=p.locator('#app .chip[data-a="cmt"]',{hasText:'Service viewed from the ground.'});await dchip.click();await p.waitForTimeout(300);ok((await pk()).includes(any[0]),name+': a default can be turned back on');await shot('7-default-back-on');
+  for(const n of [1,2]){await p.locator('#app .chip.on[data-a="cmt"]',{hasText:'The mast was loose.'}).click();await p.waitForTimeout(300);await p.locator('#app .chip[data-a="cmt"]',{hasText:'The mast was loose.'}).click();await p.waitForTimeout(300)}
   await p.locator('#app .cmtplus').first().click();await p.fill('#newcmt','Typed by hand.');await p.click('.overlay .btn.primary');await p.waitForTimeout(400);
-  same((await pk()).slice(0,3),[...any,O],'a typed comment leaves the defaults in');await T("(async()=>{S.insp.sections[0].items[0].picked.pop();await saveInsp();await rerender()})()");
-  await p.locator('#app .chip[data-a="cmt"]',{hasText:'The mast was loose.'}).click();await p.waitForTimeout(300);
-  for(const t of ['Service viewed from the ground.',nd]){await chip(t).first().click();await p.waitForTimeout(300)}
-  same(await pk(),['am|*>Amperage read at the main breaker.',M],'defaults he takes off are gone');
+  ok((await pk()).includes(any[0]),name+': and it stays on when other comments are picked or typed');
+  await T("(async()=>{S.insp.sections[0].items[0].picked.pop();await saveInsp();await rerender()})()");await dchip.click();await p.waitForTimeout(300);
   await tap('mat','Underground');same(await pk(),['am|*>Amperage read at the main breaker.','m|Overhead service>The mast was loose.'],'"no damage" does not come back next to a problem');
   await tap('mat','Underground');await p.locator('#app .chip.on[data-a="cmt"]',{hasText:'The mast was loose.'}).click();await p.waitForTimeout(300);
   await tap('mat','Overhead service');await tap('mat','Overhead service');ok((await pk()).includes(O),name+': picked again after the problem is taken off');
@@ -79,7 +78,7 @@ await Promise.all([['phone',{width:412,height:860},true],['tablet',{width:912,he
   const d0=await defs(),p0=await T('JSON.stringify(S.insp.sections[0].items[0])');
   await star(1);same(await defs(),[true,false,false,false,true,true,true],'star off clears one option, same words or not');
   await undo();same(await defs(),d0,'Undo puts it back');
-  const pk0=await pk();await star(2);same(await defs(),[true,false,true,false,true,true,true],'a new star replaces the old one for that option only');ok((await Promise.all(pk0.map(async x=>(await pk()).includes(x)))).every(Boolean),name+': starring another comment removes nothing from the report');ok((await pk()).includes('m|Overhead service>The mast was loose.'),name+': a default set here is picked right away');
+  await star(2);same(await defs(),[true,false,true,false,true,true,true],'a new star replaces the old one for that option only');ok((await pk()).includes('m|Overhead service>The mast was loose.'),name+': a default set here is picked right away');
   ok(/Overhead service/.test(await p.evaluate(()=>document.querySelector('.undobar').textContent)),name+': the message names the option');
   await undo();ok(await T('JSON.stringify(S.insp.sections[0].items[0])')===p0,name+': Undo puts the old default and picks back exactly');
   /* saved to the template: a new inspection starts with it; a locked master stays as it was */
