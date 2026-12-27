@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 4:25 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 4:26 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -344,6 +344,8 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 @media (min-width:900px){.dzgrid{--sbw:26px;display:grid;gap:0;grid-template-columns:minmax(0,1fr) var(--sbw) minmax(0,1fr);align-items:start}.dzprev{position:sticky;top:calc(70px + env(safe-area-inset-top,0px))}.dzjump{display:none}}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 12px;min-height:40px;cursor:pointer;line-height:1.15}
+.seg .abed{color:var(--accent);border-style:dashed}
+.abox{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line);border-radius:12px;padding:10px}.abrow{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}.abline{display:flex;gap:8px;align-items:center}.abline input{flex:1;min-width:0;font-weight:600}.abline .mini{width:44px;height:44px;font-size:18px}.abline .abx{color:var(--bad)}.abck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px}.abck input{width:22px;height:22px;flex:none}.abck select{flex:1;min-width:0;max-width:380px}
 .seg button small{display:block;font-size:11px;font-weight:500;color:var(--ink-2)}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.seg button.on small{color:inherit}
 /* Report paper: a printed page, so it keeps light colors in both themes */
@@ -2733,7 +2735,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1276 test","t":1798406723053};
+const APP_BUILD={"v":"1.1282 test","t":1798406811553};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3859,7 +3861,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   /* ---- words ---- */
   KIND:{jobs:'Job',clients:'Client',realtors:'Agent',quotes:'Quote',expenses:'Expense',receipts:'Receipt',templates:'Template',inspections:'Inspection'},
   title(s,r){try{return s==='jobs'?jTitle(r):s==='quotes'?'Quote '+(r.no||''):this.KIND[s]+' '+BIN.name({s,rec:r})}catch(e){return this.KIND[s]||'Record'}},
-  OFFL:{address:'Office address',mapsKey:'Google Maps key',dur:'Usual inspection length',start:'Usual start time',buffer:'Time between jobs',inspectors:'Inspectors',staff:'Office staff',services:'Services and prices',tiers:'Travel fees',stepMiles:'Travel fees',stepFee:'Travel fees',ageTiers:'Age fees',sqftTiers:'Square feet fees',sqftStepSize:'Square feet fees',sqftStepFee:'Square feet fees',
+  OFFL:{accBtns:'Access buttons',utBtns:'Utilities buttons',address:'Office address',mapsKey:'Google Maps key',dur:'Usual inspection length',start:'Usual start time',buffer:'Time between jobs',inspectors:'Inspectors',staff:'Office staff',services:'Services and prices',tiers:'Travel fees',stepMiles:'Travel fees',stepFee:'Travel fees',ageTiers:'Age fees',sqftTiers:'Square feet fees',sqftStepSize:'Square feet fees',sqftStepFee:'Square feet fees',
     mileRates:'Mileage rates',mileJobs:'Mileage log',discounts:'Discounts',quote:'Quote settings',esMail:'Agreement email',signPage:'Signing page',webReq:'Website requests',auto:'Automatic emails',bk:'Bookkeeping',roles:'Roles',rolesOn:'Roles',need:'Still needed list',srem:'Sync reminder',setup:'Setup to-do list',rptDrive:'Reports in Google Drive',taxCats:'Bookkeeping'},
   REPL:{company:'Company name',inspectorName:'Inspector name',license:'License',phone:'Phone',email:'Email',website:'Website',logo:'Logo',intro:'Overview text',walkthrough:'Walk-through text',agreement:'Agreement text',agreements:'Agreements',agStd:'Agreements',labels:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overview pages',rcpt:'Receipt design',rcptBy:'Receipt design',radon:'Radon settings',spellWords:'Dictionary',npma:'NPMA-33 settings',fee:'Fee'},
   words(s,o,n,ch){const K=[...ch.keys()];
@@ -5124,10 +5126,9 @@ const jIns=j=>{const l=Array.isArray(j.insps)&&j.insps.length?j.insps:(j.insp?[j
 const jDrivers=j=>{const l=jIns(j),d=l.filter(x=>!(j.noDrive||[]).includes(x));return d.length?d:l.slice(0,1)};
 const jLic=j=>{const l=jIns(j).map(inspById).filter(x=>x&&x.license);return l.length?l.map(x=>x.license).join(', '):(REP.license||'')};
 const insOf=j=>{const l=jIns(j).map(inspById).filter(Boolean);return l.length?{...l[0],name:l.map(x=>x.name||'(no name)').join(' & ')}:null};
-/* Access to the house: how it was confirmed with the seller or listing agent, plus a note (lockbox code etc.) */
-const ACC=[['supra','Supra'],['showing','Showing time'],['code','Code']];
+/* Access to the house: how it was confirmed with the seller or listing agent, plus a note (lockbox code etc.). The buttons: AB in 07g-access-buttons.js */
 const accOK=j=>!!(j.access&&j.access.how);
-const accLbl=j=>accOK(j)?(ACC.find(x=>x[0]===j.access.how)||['',''])[1]:'';
+const accLbl=j=>accOK(j)?AB.lbl('acc',j):'';
 const ACC_RED='#c62828';
 const accWarn=j=>!isOff(j)&&!isWork(j)&&!j.hold&&!accOK(j)&&j.status!=='cancelled'&&j.date>=today();
 /* Calendar color: inspectors side by side (lead on the left). Upcoming jobs without confirmed access: inspector colors on the top half, red on the bottom half.
@@ -5439,7 +5440,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   const sv=j=>(j.services||[]).map(x=>(x.name||'Service')+(lnManual(x)?' $'+x.manual+' by hand':t(x.price)?' $'+x.price:'')).join(', ')||'none';if(sv(o)!==sv(n))c.push(`Services ${sv(o)} to ${sv(n)}`);
   for(const [k,l] of [['yearBuilt','Year built'],['sqft','Square feet'],['miles','Miles'],['travelManual','Travel fee'],['priceManual','Price'],['what','What for'],['place','Place'],['rtMiles','Round trip miles']])if(t(o[k])!==t(n[k]))c.push(`${l} ${q(o[k])} to ${q(n[k])}`);
   const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how))c.push(`Access ${ac(n).how?'confirmed: '+accLbl(n):'not confirmed'}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
-  {const ut=j=>{const u=j.utils||{};return u.how==='on'?'all on':u.how==='off'?'some are off'+(t(u.note)?' ('+t(u.note)+')':''):'not confirmed'};if(ut(o)!==ut(n))c.push(`Utilities ${ut(n)}`)}
+  {const ut=j=>{const u=j.utils||{};return u.how?abLow(AB.lbl('ut',j))+(u.how==='off'&&t(u.note)?' ('+t(u.note)+')':''):'not confirmed'};if(ut(o)!==ut(n))c.push(`Utilities ${ut(n)}`)}
   {const sk=j=>NEEDS.filter(x=>(j.needSkip||{})[x.k]).map(x=>x.l.toLowerCase()).join(', ')||'nothing';if(sk(o)!==sk(n))c.push(`Marked as not needed: ${sk(n)}`)}
   {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
   if(t(o.notes)!==t(n.notes))c.push(`Notes changed to ${q(n.notes)}`);if(t(o.note)!==t(n.note))c.push(`Note changed to ${q(n.note)}`);
@@ -6336,7 +6337,7 @@ function insChips(j){return `<div class="f fld"><span>Inspectors <span class="mu
      :'<div class="muted">Add your inspectors under More &gt; Company and people so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-insp">Add inspectors</button></div>'}</div>`}
 function accCard(j){return `<div class="card" id="jaccess" data-ck="access"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
    <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red.</div>
-   <div class="seg" role="group" aria-label="Access confirmed by">${ACC.map(([k,l])=>`<button type="button" class="${j.access&&j.access.how===k?'on':''}" data-a="o-acc" data-v="${k}" aria-pressed="${!!(j.access&&j.access.how===k)}">${l}</button>`).join('')}</div>
+   ${AB.html('acc',j)}
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
      <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}
    ${utilsHTML(j)}</div>`}
@@ -6514,11 +6515,12 @@ function agStats(js,yr=today().slice(0,4)){const t=today(),done=js.filter(j=>(j.
    Search always looks at everyone. Long lists show CRMAX names until "Show all". */
 const CRMAX=200;
 async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.view('jobs');
-  const every=await DB.view(tab),list=every.filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  const every=await DB.view(tab),list=every.filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q)));
   const key=tab==='clients'?'clientId':'realtorId';
   const byC=new Map(),xk=tab==='clients'?'clients2':'realtors2';for(const j of jobs)if(j.status!=='cancelled')for(const id of new Set([j[key],...(j[xk]||[]).map(x=>x.id)].filter(Boolean))){if(!byC.has(id))byC.set(id,[]);byC.get(id).push(j)}
-  const AG=tab==='realtors',yr=today().slice(0,4),stM=new Map(),st=x=>{let g=stM.get(x.id);if(!g)stM.set(x.id,g=agStats(byC.get(x.id)||[],yr));return g},srt=S.agSort||'jobs';
-  if(AG&&srt!=='name')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
+  const AG=tab==='realtors',yr=today().slice(0,4),stM=new Map(),st=x=>{let g=stM.get(x.id);if(!g)stM.set(x.id,g=agStats(byC.get(x.id)||[],yr));return g},srt=AG?S.agSort||'jobs':NSORT.get();
+  NSORT.by(list,srt==='last'?'last':'name');
+  if(AG&&srt!=='name'&&srt!=='last')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
   const t30=Date.now()-30*864e5,d30=ymd(new Date(t30)),qd=new Set((await DB.view('quotes')).filter(x=>x[key]&&Math.max(x.createdAt||0,x.sentAt||0)>=t30).map(x=>x[key]));
   const isNew=x=>(x.createdAt||0)>=t30||qd.has(x.id)||(byC.get(x.id)||[]).some(j=>(j.date||'')>=d30||(j.createdAt||0)>=t30);
   const part=S.crmAll?list:q?list:list.filter(isNew),shown=S.crmAll?part:part.slice(0,CRMAX),w=tab==='clients'?'clients':'agents',N=n=>n.toLocaleString();
@@ -6530,7 +6532,7 @@ async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase()
    <div class="seg"><button class="${tab==='clients'?'on':''}" data-a="o-crmtab" data-v="clients">Clients</button><button class="${tab==='realtors'?'on':''}" data-a="o-crmtab" data-v="realtors">Real estate agents</button></div>
    <input type="search" data-crmq value="${esc(S.crmQ||'')}" placeholder="Search by name, phone or email">
    ${AG?`<div class="card"><b>Agent referrals in ${yr}</b><div class="agstats">${[[agAll.yr,'jobs from agents'],[agN,'agents sent jobs'],[money(agAll.yrTot),'from agent jobs']].map(([v,l])=>`<div><div class="v">${v}</div><div class="muted">${l}</div></div>`).join('')}</div></div>
-   <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['name','A–Z']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:''}
+   <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['last','Last name'],['name','First name']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:`<div class="seg" role="group" aria-label="Sort clients"><span class="muted" style="align-self:center">Sort by</span>${[['last','Last name'],['name','First name']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-clisort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`}
    <div class="row"><button class="btn grow" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button><label class="btn grow" for="ciFile">Import from a file</label></div>
    <input type="file" id="ciFile" accept=".csv,.vcf,.txt,text/csv,text/vcard,text/x-vcard,text/comma-separated-values" hidden>
    ${list.length?'':`<div class="muted">Have a contact list already? Export it as a CSV file (Google Contacts: Export, Google CSV; Outlook: Export contacts) or a .vcf file from your phone's Contacts app, then tap <b>Import from a file</b>.</div>`}
@@ -7117,14 +7119,14 @@ document.addEventListener('click',e=>{if(Date.now()-gdAt<350&&e.target.closest('
    while the client is on the phone), and as one line under the job in the Schedule's lists. Tap one to open its card.
    NEEDS: k = key, l = label, c = card (data-ck), f = field to put the cursor in, when(j) = does it apply, miss(j) = is it missing (a string = a better label).
    Which ones are checked for every booking: OFF.need {key:true/false} over the defaults here (off:1 = off until turned on).
-   Not needed on one booking: j.needSkip {key:true}. Utilities: j.utils {how:'on'|'off', note, at}. */
+   Not needed on one booking: j.needSkip {key:true}. Utilities: j.utils {how:'on'|'off', b, note, at}, see 07g. */
 const NEEDS=(()=>{const t=x=>String(x??'').trim(),svc=j=>!j.visit||(j.services||[]).length>0;return [
   {k:'time',l:'Start time',c:'when',f:'start',miss:j=>!t(j.start)},
   {k:'insp',l:'Inspector',c:'when',when:()=>OFF.inspectors.length>0,miss:j=>!jIns(j).length},
   {k:'addr',l:'Address',c:'prop',f:'address',miss:j=>!t(j.address)},
   {k:'access',l:'Access confirmed',c:'access',miss:j=>!accOK(j)},
-  {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>(j.access||{}).how==='code',miss:j=>!t(j.access.note)},
-  {k:'utils',l:'Utilities on',c:'access',when:svc,miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: some are off':true},
+  {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>!!(AB.get('acc',(j.access||{}).how)||{}).ask,miss:j=>t(j.access.note)?false:j.access.how==='code'?true:`Code or note for ${accLbl(j)}`},
+  {k:'utils',l:'Utilities on',c:'access',when:j=>svc(j)&&(AB.live('ut').length>0||!!(j.utils||{}).how),miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: '+abLow(AB.lbl('ut',j)):true},
   {k:'client',l:'Client name',c:'client',f:'client.name',miss:j=>!t((j.client||{}).name)},
   {k:'phone',l:'Client phone',c:'client',f:'client.phone',miss:j=>!t((j.client||{}).phone)},
   {k:'email',l:'Client email',c:'client',f:'client.email',miss:j=>!t((j.client||{}).email)},
@@ -7157,8 +7159,8 @@ function needDraw(){const el=document.getElementById('jneed'),j=S.job;if(S.view!
 let needT=null;const needSoon=()=>{if(S.view!=='job')return;clearTimeout(needT);needT=setTimeout(needDraw,150)};
 $app.addEventListener('input',needSoon);$app.addEventListener('change',needSoon);
 /* Utilities, on the Access card: asked at the same time as how to get in */
-function utilsHTML(j){if(!isJob(j)||j.status==='cancelled')return '';const u=j.utils||{};
-  return `<div class="f fld" id="jutils"><span>Utilities (water, gas, electric)</span><div class="seg" role="group" aria-label="Utilities">${[['on','All on'],['off','Some are off']].map(([k,l])=>`<button type="button" class="${u.how===k?'on':''}" data-nd="utils" data-v="${k}" aria-pressed="${u.how===k}">${l}</button>`).join('')}</div>
+function utilsHTML(j){if(!isJob(j)||j.status==='cancelled')return '';const u=j.utils||{};if(!can('office')&&!AB.show('ut',j).length)return '';
+  return `<div class="f fld" id="jutils"><span>Utilities (water, gas, electric)</span>${AB.html('ut',j)}
    ${u.how==='off'?`<label class="f">What is off, and who turns it on<input type="text" data-j="utils.note" value="${esc(u.note||'')}" placeholder="e.g. Gas off, agent is calling"></label>`:''}</div>`}
 /* More > Booking and prices */
 const needSetHTML=()=>`<div class="card" id="st-need"><b>Still needed list on bookings</b><div class="muted">Pick what every upcoming booking is checked for. On one booking you can still mark something as not needed.</div>
@@ -7177,7 +7179,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-nd]');if
   if(a==='go')await needGo(k);
   else if(a==='pick'){S.needPick=S.needPick===j.id?'':j.id;needDraw()}
   else if(a==='skip'){const s={...(j.needSkip||{})};if(s[k])delete s[k];else s[k]=true;if(Object.keys(s).length)j.needSkip=s;else delete j.needSkip;S.jobDirty=true;needDraw()}
-  else if(a==='utils'){const u={...(j.utils||{})};u.how=u.how===b.dataset.v?'':b.dataset.v;u.at=Date.now();j.utils=u;S.jobDirty=true;await rerender()}});
+  else if(a==='utils'){const u={...(j.utils||{})},v=b.dataset.v,x=AB.get('ut',v);if(AB.cur('ut',j)===v){u.how='';delete u.b;delete u.l}else if(x){u.how=x.how==='on'?'on':'off';u.b=v;u.l=x.name}u.at=Date.now();j.utils=u;S.jobDirty=true;await rerender()}});
 /* ---------- Night-before sync reminder (Jacob 2026-12-24): "the Surface hasn't synced and you have inspections tomorrow" ----------
    A tablet that stays off until a rural job without signal has no newer bookings. Each device leaves a marker in Google Drive when it
    syncs (DEV); this looks at the markers of the devices that go along on inspections. From the set hour the evening before, until the
@@ -7334,6 +7336,97 @@ const UPD={st:'',
     try{await limit(new Promise((yes,no)=>{const f=()=>{if(w.state==='activated')yes();else if(w.state==='redundant')no(new Error('stopped'))};w.addEventListener('statechange',f);navigator.serviceWorker.addEventListener('controllerchange',yes,{once:true});f()}),180000);this.ready()}
     catch(e){this.set('');toast(e.message==='slow'?'Still downloading the new version. "Update now" shows when it is ready.':'Could not finish downloading the new version. Try again when the signal is better.')}}};
 document.addEventListener('click',e=>{if(e.target.closest('[data-upd]'))UPD.check()});
+/* ---------- The Access and Utilities buttons on a booking, and changing them (Jacob 2026-12-27) ----------
+   "Under access give me the option to change and remove the buttons present for both access and utilities." Edit at the end of each row of buttons
+   turns it into a list: rename, move up, remove (×, double tap), + Add. Shared by the whole office: OFF.accBtns and OFF.utBtns (missing = the standard ones).
+   Access: {id,name,ask}: any of them confirms access; ask = "Still needed" wants the code or a note too. Job: j.access {how: button id, l: its name then, note, at}.
+   Utilities: {id,name,how}: how 'on' = nothing left to do, 'off' = stays on the Still needed list and asks what is off. Job: j.utils {how, b: button id, l, note, at}.
+   The job keeps its own how, so changing what a button means never changes bookings already made.
+   A removed button stays in the list with off:1, so bookings that use it still show its name (and show the button until another one is picked). */
+const AB={
+  DEF:{acc:[{id:'supra',name:'Supra'},{id:'showing',name:'Showing time'},{id:'code',name:'Code',ask:1}],ut:[{id:'on',name:'All on',how:'on'},{id:'off',name:'Some are off',how:'off'}]},
+  KEY:{acc:'accBtns',ut:'utBtns'},
+  all(g){const L=OFF[this.KEY[g]];return Array.isArray(L)?L.filter(x=>x&&x.id):this.DEF[g]},
+  live(g){return this.all(g).filter(x=>!x.off)},
+  get(g,id){return this.all(g).find(x=>x.id===id)},
+  cur(g,j){const a=(g==='acc'?j.access:j.utils)||{};return a.how?(g==='acc'?a.how:a.b||a.how):''},
+  /* the name of the button picked on this booking */
+  lbl(g,j){const id=this.cur(g,j);if(!id)return '';const x=this.get(g,id);return x?x.name:((g==='acc'?j.access:j.utils).l||'Other')},
+  /* the buttons to show: the current ones, and a removed one while this booking still has it */
+  show(g,j){const L=this.live(g),id=this.cur(g,j);return id&&!L.some(x=>x.id===id)?[...L,{id,name:this.lbl(g,j)}]:L},
+  std(g){return JSON.stringify(this.live(g).map(x=>[x.id,x.name,x.ask?1:0,x.how||'']))===JSON.stringify(this.DEF[g].map(x=>[x.id,x.name,x.ask?1:0,x.how||'']))},
+  /* change the list: f gets a copy to change */
+  async put(g,f){const L=this.all(g).map(x=>({...x}));const r=f(L);if(r===false)return false;OFF[this.KEY[g]]=Array.isArray(r)?r:L;await saveOff();return true},
+  editing(g,j){return S.abEdit===g+j.id&&can('office')},
+  html(g,j){const T=g==='acc'?'Access confirmed by':'Utilities';if(this.editing(g,j))return this.edit(g);const c=this.cur(g,j);
+    return `<div class="seg" role="group" aria-label="${T}">${this.show(g,j).map(x=>`<button type="button" class="${c===x.id?'on':''}" ${g==='acc'?'data-a="o-acc"':'data-nd="utils"'} data-v="${esc(x.id)}" aria-pressed="${c===x.id}">${esc(x.name)}</button>`).join('')}${can('office')?`<button type="button" class="abed" data-ab="edit" data-g="${g}" aria-label="Edit the ${g==='acc'?'access':'utilities'} buttons">Edit</button>`:''}</div>`},
+  edit(g){const L=this.live(g),acc=g==='acc',w=acc?'access':'utilities';
+    return `<div class="abox" data-abox="${g}"><div class="muted">These are the ${w} buttons on every booking. Bookings that already use one you remove keep it.</div>
+     ${L.map((x,i)=>`<div class="abrow"><div class="abline"><input type="text" id="ab_${esc(x.id)}" data-abn="${esc(x.id)}" data-g="${g}" value="${esc(x.name)}" maxlength="40" autocomplete="off" aria-label="Button name"><button type="button" class="mini" data-ab="up" data-g="${g}" data-id="${esc(x.id)}" aria-label="Move ${esc(x.name)} up"${i?'':' disabled'}>&#8593;</button>${acc&&L.length<2?'':`<button type="button" class="mini abx" data-ab="del" data-g="${g}" data-id="${esc(x.id)}" data-x2="${esc(x.name)}" title="Tap twice to remove" aria-label="Remove ${esc(x.name)}">&times;</button>`}</div>
+       ${acc?`<label class="abck"><input type="checkbox" data-abask="${esc(x.id)}"${x.ask?' checked':''}><span>Needs a code or note typed in</span></label>`
+         :`<label class="abck"><span>Means</span><select data-abhow="${esc(x.id)}" aria-label="What ${esc(x.name)} means"><option value="on"${x.how==='on'?' selected':''}>All good, nothing left to do</option><option value="off"${x.how==='on'?'':' selected'}>Not ready, keep it under Still needed</option></select></label>`}</div>`).join('')}
+     ${L.length?'':'<div class="muted">No buttons, so bookings don\'t ask about utilities.</div>'}
+     <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-ab="add" data-g="${g}">+ Add a button</button>${this.std(g)?'':`<button type="button" class="btn small" data-ab="reset" data-g="${g}">Reset to standard</button>`}<button type="button" class="btn small primary" data-ab="done" data-g="${g}" style="margin-left:auto">Done</button></div></div>`},
+  same(L,n,id){return L.find(x=>x.id!==id&&x.name.trim().toLowerCase()===n.toLowerCase())},
+  addBox(g){const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Add a button"><b>Add ${g==='acc'?'an access':'a utilities'} button</b><label class="f">Button name<input type="text" id="abnew" maxlength="40" autocomplete="off" placeholder="${g==='acc'?'e.g. Seller will be home':'e.g. Gas off'}"></label>
+     ${g==='acc'?'<label class="abck"><input type="checkbox" id="abask"><span>Needs a code or note typed in</span></label>':'<label class="f">What it means<select id="abhow"><option value="off">Not ready, keep it under Still needed</option><option value="on">All good, nothing left to do</option></select></label>'}
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn grow primary">Add</button></div></form>`;
+    o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});
+    o.querySelector('form').onsubmit=async e=>{e.preventDefault();const n=o.querySelector('#abnew').value.trim();if(!n)return;const ex=g==='acc'?{ask:o.querySelector('#abask').checked?1:0}:{how:o.querySelector('#abhow').value};
+      /* a removed button with this name comes back as the same button */
+      const r=await this.put(g,L=>{const h=this.same(L,n);if(h&&!h.off)return false;if(h){L.splice(L.indexOf(h),1);delete h.off;L.push(Object.assign(h,{name:n},ex))}else L.push({id:'b'+uid(),name:n,...ex})});
+      if(!r){toast('There is already a button with that name');return}o.remove();await rerender()};
+    document.body.appendChild(o);o.querySelector('#abnew').focus()}};
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-ab]');if(!b||!S.job||!can('office'))return;const a=b.dataset.ab,g=b.dataset.g,id=b.dataset.id;
+  if(a==='edit'){S.abEdit=g+S.job.id;await rerender()}
+  else if(a==='done'){S.abEdit='';await rerender()}
+  else if(a==='add')AB.addBox(g);
+  else if(a==='del'){const x=AB.get(g,id);if(!x||g==='acc'&&AB.live(g).length<2)return;await AB.put(g,L=>{L.find(y=>y.id===id).off=1});await rerender();toast(`${x.name} removed`)}
+  else if(a==='up'){await AB.put(g,L=>{const V=L.filter(y=>!y.off),k=V.findIndex(y=>y.id===id);if(k<1)return false;const p=L.indexOf(V[k-1]),q=L.indexOf(V[k]);[L[p],L[q]]=[L[q],L[p]]});await rerender()}
+  else if(a==='reset'){const D=AB.DEF[g];if(!(await askReset(`The ${g==='acc'?'access':'utilities'} buttons go back to ${D.map(x=>x.name).join(', ')}, on every booking.`,'Bookings that already use one of your own buttons keep it.')))return;
+    await AB.put(g,L=>[...D.map(x=>({...x})),...L.filter(x=>!D.some(d=>d.id===x.id)).map(x=>({...x,off:1}))]);await rerender()}});
+$app.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};if(!can('office'))return;
+  if(d.abn){const g=d.g,x=AB.get(g,d.abn),n=t.value.trim();if(!x)return;if(!n||AB.same(AB.live(g),n,x.id)){t.value=x.name;toast(n?'There is already a button with that name':'A button needs a name. Tap × twice to remove it.');return}
+    if(n!==x.name)await AB.put(g,L=>{L.find(y=>y.id===d.abn).name=n});t.value=n}
+  else if(d.abask)await AB.put('acc',L=>{L.find(y=>y.id===d.abask).ask=t.checked?1:0});
+  else if(d.abhow)await AB.put('ut',L=>{L.find(y=>y.id===d.abhow).how=t.value})});
+/* for the middle of a sentence: "All on" -> "all on", "HOA has it" stays */
+const abLow=s=>/^[A-Z][a-z ]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
+/* ---------- Clients & agents sorted by last name (Jacob 2026-12-27) ----------
+   Names stay in one box, typed any way: this only works out which word to sort by. Nothing on the record changes.
+   "John & Mary Smith", "Smith, John", "Dr. John Smith Jr." and "John Smith & Mary Jones" all sort under Smith. "Dick Van Dyke" sorts under Van Dyke.
+   Companies, trusts and estates sort by their first word ("The" doesn't count). */
+const NSORT={
+  co:/^(llc|llp|lp|inc|corp|corporation|co|company|ltd|pllc|realty|realtors|realtor|homes|properties|property|group|trust|estate|builders|construction|investments|investors|rentals|management|holdings|partners|associates|enterprises|services|ministries|foundation|association|hoa|sons|team|family)$/,
+  tail:/^(jr|sr|ii|iii|iv|md|phd|dds|esq|cpa|gri|abr|crs)$/,
+  title:/^(mr|mrs|ms|miss|dr|rev|pastor)$/,
+  pre:/^(van|von|de|del|della|der|den|di|da|la|le|du|dos|st|ter|ten)$/,
+  k:w=>w.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),
+  /* the word (or words) to sort by */
+  last(name){
+    const s=String(name||'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim(),all=s.split(' ').filter(w=>this.k(w));if(!all.length)return '';
+    if(/^\d/.test(s)||all.some((w,i)=>i&&this.co.test(this.k(w))&&!(this.k(w)==='realtor'&&/,/.test(all[i-1]))))return all.slice(all.length>1&&this.k(all[0])==='the'?1:0).join(' ');
+    /* one person's words, without Mr/Dr in front and Jr/III behind */
+    const clean=t=>{const w=t.trim().split(' ').filter(x=>this.k(x));while(w.length>1&&this.title.test(this.k(w[0])))w.shift();if(w.length===1&&this.title.test(this.k(w[0])))return [];while(w.length>1&&this.tail.test(this.k(w[w.length-1])))w.pop();return w};
+    const ppl=s.split(/\s*(?:&|\+|\/|;|\sand\s)\s*/i).filter(x=>x.trim());
+    for(const [i,p] of ppl.entries()){
+      const [a,...rest]=p.split(','),w=clean(a),after=clean(rest.join(' '));if(!w.length)continue;
+      /* "Smith, John": the last name is typed first */
+      if(after.length&&!this.tail.test(this.k(after[0]))&&this.k(after[0])!=='realtor'&&(w.length===1||this.pre.test(this.k(w[0]))))return w.join(' ');
+      /* only a first name (or first name and initial): the last name comes with the next person */
+      if((w.length===1||this.k(w[w.length-1]).length===1)&&i<ppl.length-1)continue;
+      let n=w.length-1;while(n>1&&this.pre.test(this.k(w[n-1])))n--;
+      return w.slice(n).join(' ')}
+    return clean(s.replace(/,/g,' ')).pop()||s},
+  cmp:new Intl.Collator('en',{sensitivity:'base',numeric:true,ignorePunctuation:true}).compare,
+  /* sorts a list of clients or agents: by last name, then by the whole name; people with no name go last */
+  by(list,how){const m=new Map(list.map(x=>[x,{l:how==='last'?this.last(x.name):'',n:String(x.name||'').trim()}]));
+    return list.sort((a,b)=>{const A=m.get(a),B=m.get(b);return !A.n-!B.n||this.cmp(A.l,B.l)||this.cmp(A.n,B.n)})},
+  /* Clients: last name unless this device was switched to first name */
+  get(){try{return localStorage.getItem('fi_clisort')==='name'?'name':'last'}catch(e){return 'last'}},
+  set(v){try{localStorage.setItem('fi_clisort',v)}catch(e){}}
+};
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
 function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d),q0=m-m%3;
@@ -8522,7 +8615,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-jagauto':{const cur=agIdsForJob(j);for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;delete j.agreeIds;j.agreeAt=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
   case 'o-jdrove':{const id=b.dataset.id,d=jDrivers(j),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');break}const no=jIns(j).filter(x=>x===id?on:!d.includes(x));if(no.length)j.noDrive=no;else delete j.noDrive;S.jobDirty=true;await rerender();break}
-  case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.at=Date.now();S.jobDirty=true;await rerender();break}
+  case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.l=AB.lbl('acc',j);a.at=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-accnote':S.accNote=true;await rerender();document.getElementById('jaccnote')?.focus();break;
   case 'o-off':{/* Only the name at the top of a time off block opens it (with a little room around it for a finger); the rest of the block is still an open slot (Jacob 2026-12-23). A keyboard press has no position, so it opens the time off. */
     if(b.classList.contains('toff')&&e.detail&&e.clientY>b.querySelector('span').getBoundingClientRect().bottom+12){slotBook(b.closest('.tcol'),e);break}
@@ -8566,7 +8659,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     else for(const x of (await DB.all('jobs')).filter(x=>isPick(x)&&x.parentId===j.id)){await delO('jobs',x.id);dropEvents(x)}
     S.jobDirty=false;back();toast(pk?'Pickup deleted':'Job deleted')}break}
   case 'o-pkadd':{delete j.noPick;if(S.jobDirty){S.pkMsg='';if(await saveJob()){toast(S.pkMsg||'Saved');S.pkMsg=''}}else{await putO('jobs',j);const r=await syncPickup(j);if(r.pk)toast(`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`);OS.soon(800)}await rerender();break}
-  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,note:par.access.note||'',at:Date.now()};S.jobDirty=true;await rerender();break}
+  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,l:accLbl(par),note:par.access.note||'',at:Date.now()};S.jobDirty=true;await rerender();break}
   case 'o-reinsp':{if(S.jobDirty&&!(await saveJob()))break;const p=j,sv=OFF.services.find(x=>/re-?\s?inspect/i.test(x.name||'')),d=parseYmd(p.date>today()?p.date:today());d.setDate(d.getDate()+7);
     const n=newJob(ymd(d));Object.assign(n,{start:p.start||n.start,dur:90,insp:jIns(p)[0]||n.insp,address:p.address||'',city:p.city||'',client:{...(p.client||{})},realtor:{...(p.realtor||{})},
       miles:p.miles??'',mins:p.mins||0,milesFor:p.milesFor||'',yearBuilt:p.yearBuilt||'',sqft:p.sqft||'',reOf:p.id,services:[sv?{id:sv.id,name:sv.name,price:sv.price}:{id:'x-'+uid(),name:'Re-inspection',price:''}],
@@ -8664,6 +8757,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-cigo':await ciGo();break;
   case 'o-ciundo':await ciUndo();break;
   case 'o-cidone':S.ci=null;back();break;
+  case 'o-clisort':NSORT.set(b.dataset.v);rerender();break;
   case 'o-agsort':S.agSort=b.dataset.v;render();break;
   case 'o-cadd':S.contact={k:S.crmTab||'clients',r:{id:((S.crmTab||'clients')==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()}};S.contactNew=true;go('contact');break;
   case 'o-copen':S.contact={k:b.dataset.k,r:{...(await DB.get(b.dataset.k,b.dataset.id))}};S.contactNew=false;go('contact');break;
@@ -13914,4 +14008,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my6cxgko';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my6czcui';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
