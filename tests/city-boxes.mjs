@@ -17,6 +17,7 @@ const {open,ok,done}=await start();
 await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(size),T=p.T,touch=size!=='pc',n=t=>size+': '+t;
  const tap=async s=>{const l=p.locator(s).first();await l.scrollIntoViewIfNeeded();await(touch?l.tap():l.click());await p.waitForTimeout(200)};
  const boxes=()=>p.evaluate(()=>['city','st','zip'].map(k=>document.querySelector(`[data-cp="${k}"]`).value).join('|')),kept=()=>T(`S.job.city`),chip=c=>`#fo_city [data-a="fopt"][data-v="${c}"]`;
+ await p.waitForSelector('#calbody',{state:'attached'});/* the opening screen is drawn, and won't be drawn over the test's */
  await T(`(async()=>{ask=async()=>true;OFF.mapsKey='';for(const [id,city] of [['c-old','Columbus'],['c-full','Cincinnati, OH 45202'],['c-odd','Columbus, Bartholomew County']])await putO('jobs',{...newJob(dDay(6)),id,insp:'demo-ins-1',address:'12 Elm St',city,miles:9,milesFor:'12 Elm St, '+city,client:{name:'Pat Example',phone:'',email:''}})})()`);
  const job=id=>T(`(async()=>{S.stack=[{view:'home',sec:0}];S.view='sched';S.job=${id?`JSON.parse(JSON.stringify(await DB.get('jobs','${id}')))`:`newJob(dDay(5))`};S.jobNew=${!id};S.jobDirty=false;ckOpen&&(ckOpen().prop=1);return go('job')})()`).then(()=>p.waitForSelector('.cszb',{state:'attached'})).then(()=>p.waitForTimeout(250));
  await job('');
