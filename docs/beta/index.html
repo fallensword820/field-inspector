@@ -326,6 +326,8 @@ fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,field
 .qchip.add{color:var(--accent);border-style:dashed}
 .fld{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--ink-2);font-weight:600}
 .fld.full{grid-column:1/-1}
+.cszb :is(input,select){height:46px}.cszb{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px 10px;align-items:end}.cszo{grid-column:1/-1;grid-row:2}
+@media (max-width:700px){.cszb{grid-template-columns:3fr 2fr}.cszc{grid-column:1/-1}}
 .refrow{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink);padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
 .refrow img{width:84px;height:56px;object-fit:cover;border-radius:6px;flex:none}
 .refrow input{width:22px;height:22px;flex:none}
@@ -2541,7 +2543,7 @@ const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
 function go(view,extra={}){S.hdOpen='';if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
   if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} const r=render();scrollTo(0,0);return r}
-function back(fromPop){
+function back(fromPop){CSZ.leave();
   if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
   const pk=S.view==='sched'&&S.calPick;if(pk)calPickEnd();
   S.hdOpen='';delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} const r=p&&p.keep?keepBack(p.keep).then(render):render();if(pk)r.then(()=>scrollTo(0,pk.y));}
@@ -2624,7 +2626,7 @@ addEventListener('beforeunload',e=>{if(FLOG.leaving)return;if(isDirty()||S.saveP
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S.savePending)saveInsp()});
 
 let saveTimer=null;
-function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;HIST.tk=(document.activeElement||{}).id||'typing';saveTimer=setTimeout(saveInsp,400)}
+function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;{const a=document.activeElement||{};HIST.tk=a.id||(a.dataset&&a.dataset.cp)||'typing'};saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
 async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items)if(it.xrows)rowSweep(it);secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
@@ -2731,7 +2733,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1276 test","t":1798406727204};
+const APP_BUILD={"v":"1.1276 test","t":1798406723053};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2824,7 +2826,7 @@ async function vNew(){
 const TIMES=['Now','8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'];
 const FIELDS=[
  {k:'address',l:'Property address',ph:'123 County Rd 4',full:1,opts:[]},
- {k:'city',l:'City, state, ZIP',opts:[]},
+ {k:'city',l:'City, state, ZIP',ol:'City',opts:['Columbus','Seymour','North Vernon']},
  {k:'client',l:'Client name',opts:[]},
  {k:'phone',l:'Client phone',t:'tel',opts:[]},
  {k:'email',l:'Client email',t:'email',opts:[]},
@@ -2855,11 +2857,11 @@ const multiList=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
 /* Inspector to start a new inspection with: "This is me" in Office settings, else the last one typed on this device. More can be tapped in. */
 const meName=()=>{const id=localGet('myinsp'),x=id&&typeof inspById==='function'&&inspById(id);return (x&&x.name)||multiList(localGet('inspector'))[0]||''};
 function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
-  const on=o=>f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
+  const on=o=>k==='city'?CSZ.same(o,val):f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
   return optsFor(k).map(o=>`<button type="button" class="qchip${!edit&&on(o)?' on':''}" data-a="${edit?'foptdel':'fopt'}" data-k="${k}" data-v="${esc(o)}"${edit?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${edit?' &times;':''}</button>`).join('')+
-   (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
+   (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.ol||f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
 function infoFields(v){
-  return `<div class="grid2">${FIELDS.map(f=>`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
+  return `<div class="grid2">${FIELDS.map(f=>f.k==='city'?`<div class="f fld full">${CSZ.html(v.city,'data-info="city"',S.view==='info')}</div>`:`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
    <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} class="${S.view==='info'&&!String(v[f.k]||'').trim()?'blank':''}" id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
    ${f.k==='client'?'<div id="clsugg"></div>':''}<div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`).join('')}</div>`}
 /* Saved clients as you type a client name: the client list plus clients from past inspections on this device */
@@ -3926,7 +3928,7 @@ const DHIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,base:null,tk:null,
   pieces(o){const M=new Map();if(!o)return M;if(S.view==='new'){for(const e of this.form())M.set(e.id,JSON.stringify(e.type==='checkbox'?e.checked:e.value));return M}
     if(S.view==='design'){M.set('design',JSON.stringify(o.design||null));return M}
     for(const k of Object.keys(o))if(!this.skips(k)&&o[k]!==undefined)M.set(k,JSON.stringify(o[k]));return M},
-  set(P){const o=this.root();if(S.view==='new'){for(const [k,v] of P){const e=document.getElementById(k);if(!e||v===undefined)continue;const x=JSON.parse(v);if(e.type==='checkbox')e.checked=x;else e.value=x;const r=e.dataset.info&&document.getElementById('fo_'+e.dataset.info);if(r)r.innerHTML=chipRow(e.dataset.info,e.value)}return}
+  set(P){const o=this.root();if(S.view==='new'){for(const [k,v] of P){const e=document.getElementById(k);if(!e||v===undefined)continue;const x=JSON.parse(v);if(e.type==='checkbox')e.checked=x;else e.value=x;const r=e.dataset.info&&document.getElementById('fo_'+e.dataset.info);if(e.id==='i_city')CSZ.paint();else if(r)r.innerHTML=chipRow(e.dataset.info,e.value)}return}
     for(const [k,v] of P){if(v===undefined||(k==='design'&&S.view==='design'&&v==='null'))delete o[k];else o[k]=JSON.parse(v)}},
   look(){if(!this.on()){if(this.obj&&S.view!=='menu'&&S.view!=='mgrp'){this.obj=null;this.past=[];this.next=[]}return}
     const o=this.root(),key=(S.view==='receipt'?'job':S.view)+'/'+o.id;
@@ -3955,7 +3957,7 @@ const DHIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,base:null,tk:null,
   save(){},async showAt(){if(S.view!=='new')await rerender()}};
 document.addEventListener('click',()=>{LHIST.act();if(!DHIST.on())return;if(DHIST.dirty)DHIST.note();DHIST.soon(250)},true);
 document.addEventListener('pointerup',()=>{if(DHIST.on())DHIST.soon(400)},true);
-for(const ev of ['input','change'])document.addEventListener(ev,e=>{const t=e.target||{},k=t.id||(t.dataset&&JSON.stringify({...t.dataset}))||t.tagName||'box',n=Date.now();
+for(const ev of ['input','change'])document.addEventListener(ev,e=>{const t=e.target||{},k=(t.dataset&&t.dataset.cpk)||t.id||(t.dataset&&JSON.stringify({...t.dataset}))||t.tagName||'box',n=Date.now();
   if(k!==LHIST.box||n-(LHIST.boxT||0)>4000)LHIST.act();LHIST.box=k;LHIST.boxT=n;
   if(!DHIST.on()||DHIST.busy)return;if(DHIST.dirty&&DHIST.tk!==k)DHIST.note();if(ev==='input')DHIST.tk=k;DHIST.soon(350)},true);
 /* ---------- Which steps the two buttons use ----------
@@ -3997,6 +3999,74 @@ const NAMEFIT={sizes:[24,22,20,19,18,17],
     left.forEach(plain);
     /* a long name can end up on fewer or tighter lines: the bar stays as tall as it was */
     for(const x of all)if(!left.includes(x))x.r.style.minHeight=x.css+'px'}};
+/* ---------- City, state and ZIP in their own boxes (Jacob 2026-12-27) ----------
+   Bookings, quotes and the inspection's Property & client page show three boxes, but the record still keeps ONE text, `city` ("Columbus, IN 47201").
+   So reports, agreements, invoices, maps, mileage, search and exports need no change, old records need no conversion, and a device
+   that still runs an older version reads and writes the same field.
+   parse() splits that text, join() makes it. Text it does not understand stays whole in the City box; nothing is dropped.
+   The real box is a hidden input (data-j="city" or data-info="city", id i_city). The three visible ones (data-cp) only write to it, so every
+   listener for that field (miles, undo, saving) works as before.
+   City buttons are the quick options of the field 'city' (FOPTS.city): + and Edit sit beside them, one list for every screen and device. */
+const HOME_ST='IN';
+const STATES={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+const CSZ={
+  NAMES:Object.entries(STATES).map(([k,n])=>[k,n.toLowerCase()]).sort((a,b)=>b[1].length-a[1].length),
+  /* "Columbus, IN 47201" to {city,st,zip}. A city that is also a state name (Nevada, Port Washington) stays a city. */
+  parse(v){const all=String(v??'').trim();let s=all,zip='',st='',m;
+    if((m=s.match(/^(|.*?[,\s])(\d{5}(?:-\d{0,4})?)$/))){zip=m[2];s=m[1]}
+    else if((m=s.match(/^((?:.*[,\s])?([A-Z]{2}))\s+(\d{1,4})$/))&&STATES[m[2]]){zip=m[3];s=m[1]}/* a ZIP that is still being typed */
+    s=s.replace(/[,\s]+$/,'');
+    if((m=s.match(/^(?:(.*?)(\s*,\s*|\s+))?([A-Za-z]{2})\.?$/))){const c=m[3].toUpperCase(),comma=/,/.test(m[2]||'');
+      if(STATES[c]&&(m[3]===c||(m[1]&&(comma||zip||c===HOME_ST)))){st=c;s=m[1]||''}}
+    if(!st){const l=s.toLowerCase(),hit=this.NAMES.find(([,n])=>l.endsWith(n)&&(l.length===n.length||/[,\s]/.test(l[l.length-n.length-1])));
+      if(hit){const [c,n]=hit,b=s.slice(0,s.length-n.length),city=b.replace(/[,\s]+$/,''),comma=/,\s*$/.test(b);
+        if(city?(comma||c===HOME_ST||(zip&&c!=='WA')):(c===HOME_ST&&zip)){st=c;s=city}}}
+    return {city:s.trim(),st,zip}},
+  join({city='',st='',zip=''}){city=String(city).trim().replace(/[,\s]+$/,'');zip=String(zip).trim();
+    if(!city&&!zip&&st===HOME_ST)return '';/* only the state that is always there */
+    return [[city,st].filter(Boolean).join(', '),zip].filter(Boolean).join(' ')},
+  /* a plain city name, so the state can only be missing */
+  plain:c=>/^\p{L}[\p{L}.' -]*$/u.test(c),
+  st(p){return p.st||(!p.city||this.plain(p.city)?HOME_ST:'')},
+  /* the same text with Indiana added when only the state is missing */
+  norm(v){const s=String(v??'').trim();if(!s)return s;const p=this.parse(s);return p.st||!this.st(p)?s:this.join({...p,st:this.st(p)})},
+  /* on saving a booking or quote: the screen showed Indiana, so the record says it too. Miles stay. */
+  fix(o){const v=this.norm(o.city);if(v===String(o.city??'').trim())return;const was=addrOf(o);o.city=v;if(o.milesFor&&o.milesFor===was)o.milesFor=addrOf(o)},
+  leave(){if(S.view!=='info'||!S.insp)return;const v=this.norm(S.insp.info.city);if(v!==String(S.insp.info.city||'').trim()){S.insp.info.city=v;saveInspSoon()}},
+  html(v,attr,blank){const p=this.parse(v),st=this.st(p),
+    /* first data- attribute on purpose: a redraw puts half-typed text back by it (typingNow), and that must be the same record, not the next screen */
+    own=k=>`data-cpr="${k}:${esc(S.view+':'+((S.view==='info'?S.insp:S.view==='new'?null:S.job)||{id:''}).id)}"`;
+    return `<div class="cszb"><input type="hidden" id="i_city" ${attr} value="${esc(v||'')}">
+     <label class="f cszc">City<input type="text" ${own('city')} data-cp="city" class="${blank&&!p.city?'blank':''}" value="${esc(p.city)}" placeholder="Columbus" autocomplete="off"></label>
+     <div class="qchips cszo" id="fo_city">${chipRow('city',v)}</div>
+     <label class="f cszs">State<select ${own('st')} data-cp="st">${st?'':'<option value="" selected>Pick a state</option>'}${Object.entries(STATES).map(([k,n])=>`<option value="${k}" ${k===st?'selected':''}>${n}</option>`).join('')}</select></label>
+     <label class="f cszz">ZIP<input type="text" inputmode="numeric" maxlength="10" ${own('zip')} data-cp="zip" value="${esc(p.zip)}" placeholder="47201" autocomplete="off"></label></div>`},
+  box:()=>document.querySelector('.cszb'),
+  part:k=>document.querySelector(`.cszb [data-cp="${k}"]`),
+  /* what the three boxes say. A whole "Columbus, IN 47201" pasted in the City box counts too. */
+  read(){const o={city:this.part('city').value,st:this.part('st').value,zip:this.part('zip').value},p=this.parse(o.city);
+    return p.city&&(p.st||p.zip)?{city:p.city,st:p.st||o.st,zip:p.zip||o.zip}:o},
+  write(ev,k){const h=document.getElementById('i_city');if(!h)return;h.dataset.cpk='cp-'+k;/* each box is its own undo step */h.value=this.join(this.read());h.dispatchEvent(new Event(ev,{bubbles:true}));this.chips()},
+  chips(){const h=document.getElementById('i_city'),r=document.getElementById('fo_city');if(h&&r)r.innerHTML=chipRow('city',h.value)},
+  /* boxes from the kept text (after undo, a button or a paste) */
+  paint(){const h=document.getElementById('i_city');if(!h||!this.box())return;const p=this.parse(h.value),c=this.part('city');c.value=p.city;c.classList.toggle('blank',S.view==='info'&&!p.city);
+    this.part('zip').value=p.zip;this.part('st').value=this.st(p);this.chips()},
+  same:(a,b)=>{const x=CSZ.parse(a).city.toLowerCase();return !!x&&x===CSZ.parse(b).city.toLowerCase()},
+  /* a city button: fills the city, another tap clears it. Changing to another city drops the old city's ZIP and goes back to Indiana. */
+  pick(v){const h=document.getElementById('i_city');if(!h)return;const n=this.read(),p=this.parse(v),was=n.city.trim();
+    if(this.same(h.value,v))n.city='';
+    else{if(was){n.zip='';n.st=HOME_ST}n.city=p.city;n.st=p.st||n.st||HOME_ST;if(p.zip)n.zip=p.zip}
+    h.dataset.cpk='cp-pick'+Date.now();h.value=this.join(n);this.paint();if(!n.city){this.part('st').value=n.st||HOME_ST;this.part('zip').value=n.zip}
+    h.dispatchEvent(new Event('input',{bubbles:true}));h.dispatchEvent(new Event('change',{bubbles:true}))}
+};
+/* Typing in one of the three boxes is passed on as typing in the real one. Caught on window, before the undo steps see it, so it counts once. */
+for(const ev of ['input','change'])addEventListener(ev,e=>{const t=e.target,k=t&&t.dataset&&t.dataset.cp;if(!k||!t.closest('.cszb'))return;e.stopImmediatePropagation();
+  if(k==='zip'){const v=t.value.replace(/[^\d-]/g,'');if(v!==t.value)t.value=v}
+  if(k==='city')t.classList.toggle('blank',S.view==='info'&&!t.value.trim());
+  if(ev==='input'){CSZ.write('input',k);return}
+  CSZ.write('input',k);if(k==='city'){const r=CSZ.read();if(r.city!==t.value){t.value=r.city;CSZ.part('st').value=r.st;CSZ.part('zip').value=r.zip}}
+  /* miles are looked up once, after the last of the three boxes, not after each one */
+  setTimeout(()=>{const a=document.activeElement;if(a&&a.dataset&&a.dataset.cp)return;const h=document.getElementById('i_city');if(h)h.dispatchEvent(new Event('change',{bubbles:true}))},0)},true);
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -6231,7 +6301,7 @@ async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';
     const cHit=isQ?null:find(clients,r.phone,r.email),aHit=isQ?null:(ag.phone||ag.email)&&find(agents,ag.phone,ag.email)||(ag.name&&agents.find(x=>nl(x.name)===nl(ag.name)))||null;
     rows=[['client.name','Client name',r.name||(cHit&&cHit.name)||''],['client.phone','Client phone',r.phone],['client.email','Client email',r.email],
       ...r.xc.flatMap((x,n)=>{const N=(j.clients2||[]).length+2+n,sv=find(clients,x.phone,x.email);return [['+c'+n+'.name',`Client ${N} name${sv?' (saved client)':''}`,x.name||(sv&&sv.name)||'','','',!x.name&&!sv],['+c'+n+'.phone',`Client ${N} phone`,x.phone,'tel','',!x.name&&!sv],['+c'+n+'.email',`Client ${N} email`,x.email,'email','',!x.name&&!sv]]}),
-      ['address','Address',r.address],['city','City, state, ZIP',r.city],
+      ['address','Address',r.address],['city','City, state, ZIP',CSZ.norm(r.city)],
       ...(isQ?[]:[['date','Date',r.date,'date',r.dateText],['start','Start time',r.start,'time',r.startText]]),['yearBuilt','Year built',r.yearBuilt],['sqft','Square feet',r.sqft],
       ['realtor.name','Agent name',ag.name],['realtor.phone','Agent phone',ag.phone],['realtor.email','Agent email',ag.email],...(isQ?[]:[['realtor.company','Agent brokerage',ag.company]]),
       ...r.xa.flatMap((x,n)=>{const N=(j.realtors2||[]).length+2+n,sv=find(agents,x.phone,x.email)||(x.name&&agents.find(a=>nl(a.name)===nl(x.name)));return [['+a'+n+'.name',`Agent ${N} name${sv?' (saved agent)':''}`,x.name||(sv&&sv.name)||''],['+a'+n+'.phone',`Agent ${N} phone`,x.phone,'tel'],['+a'+n+'.email',`Agent ${N} email`,x.email,'email'],...(isQ?[]:[['+a'+n+'.company',`Agent ${N} brokerage`,x.company||(sv&&sv.company)||'']])]})].filter(x=>x[2]);
@@ -6285,7 +6355,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}
    <div id="jclash">${await clashHTML(j,all)}</div></div>
-  <div class="card" data-ck="prop"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
+  <div class="card" data-ck="prop"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${CSZ.html(j.city,'data-j="city"')}
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${j.mins?`About ${durText(j.mins)} drive from the office. `:''}${OFF.mapsKey?'Miles fill in from Google Maps when you enter the address.':'Type the miles, or add a Google Maps key in More &gt; Booking and prices to fill them in.'}</div>
    ${jIns(j).length>1?`<div class="f fld" id="jdrove" style="margin-top:8px"><span>Who drove <span class="muted" style="font-weight:400">(each one gets the round trip in their own mileage log)</span></span><div class="qchips">${jIns(j).map(id=>{const x=inspById(id)||{},on=jDrivers(j).includes(id),c=inspColor(id);return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jdrove" data-id="${esc(id)}" aria-pressed="${on}" style="${on?`background:${c};border-color:${c};color:${inkOn(c)}`:''}"><span class="dot" style="background:${c}"></span>${esc(x.name||'(no name)')}</button>`}).join('')}</div><div class="muted">Rode together? Untap the one who rode along.</div></div>`:''}
@@ -6444,12 +6514,11 @@ function agStats(js,yr=today().slice(0,4)){const t=today(),done=js.filter(j=>(j.
    Search always looks at everyone. Long lists show CRMAX names until "Show all". */
 const CRMAX=200;
 async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.view('jobs');
-  const every=await DB.view(tab),list=every.filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q)));
+  const every=await DB.view(tab),list=every.filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   const key=tab==='clients'?'clientId':'realtorId';
   const byC=new Map(),xk=tab==='clients'?'clients2':'realtors2';for(const j of jobs)if(j.status!=='cancelled')for(const id of new Set([j[key],...(j[xk]||[]).map(x=>x.id)].filter(Boolean))){if(!byC.has(id))byC.set(id,[]);byC.get(id).push(j)}
-  const AG=tab==='realtors',yr=today().slice(0,4),stM=new Map(),st=x=>{let g=stM.get(x.id);if(!g)stM.set(x.id,g=agStats(byC.get(x.id)||[],yr));return g},srt=AG?S.agSort||'jobs':NSORT.get();
-  NSORT.by(list,srt==='last'?'last':'name');
-  if(AG&&srt!=='name'&&srt!=='last')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
+  const AG=tab==='realtors',yr=today().slice(0,4),stM=new Map(),st=x=>{let g=stM.get(x.id);if(!g)stM.set(x.id,g=agStats(byC.get(x.id)||[],yr));return g},srt=S.agSort||'jobs';
+  if(AG&&srt!=='name')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
   const t30=Date.now()-30*864e5,d30=ymd(new Date(t30)),qd=new Set((await DB.view('quotes')).filter(x=>x[key]&&Math.max(x.createdAt||0,x.sentAt||0)>=t30).map(x=>x[key]));
   const isNew=x=>(x.createdAt||0)>=t30||qd.has(x.id)||(byC.get(x.id)||[]).some(j=>(j.date||'')>=d30||(j.createdAt||0)>=t30);
   const part=S.crmAll?list:q?list:list.filter(isNew),shown=S.crmAll?part:part.slice(0,CRMAX),w=tab==='clients'?'clients':'agents',N=n=>n.toLocaleString();
@@ -6461,7 +6530,7 @@ async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase()
    <div class="seg"><button class="${tab==='clients'?'on':''}" data-a="o-crmtab" data-v="clients">Clients</button><button class="${tab==='realtors'?'on':''}" data-a="o-crmtab" data-v="realtors">Real estate agents</button></div>
    <input type="search" data-crmq value="${esc(S.crmQ||'')}" placeholder="Search by name, phone or email">
    ${AG?`<div class="card"><b>Agent referrals in ${yr}</b><div class="agstats">${[[agAll.yr,'jobs from agents'],[agN,'agents sent jobs'],[money(agAll.yrTot),'from agent jobs']].map(([v,l])=>`<div><div class="v">${v}</div><div class="muted">${l}</div></div>`).join('')}</div></div>
-   <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['last','Last name'],['name','First name']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:`<div class="seg" role="group" aria-label="Sort clients"><span class="muted" style="align-self:center">Sort by</span>${[['last','Last name'],['name','First name']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-clisort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`}
+   <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['name','A–Z']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:''}
    <div class="row"><button class="btn grow" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button><label class="btn grow" for="ciFile">Import from a file</label></div>
    <input type="file" id="ciFile" accept=".csv,.vcf,.txt,text/csv,text/vcard,text/x-vcard,text/comma-separated-values" hidden>
    ${list.length?'':`<div class="muted">Have a contact list already? Export it as a CSV file (Google Contacts: Export, Google CSV; Outlook: Export contacts) or a .vcf file from your phone's Contacts app, then tap <b>Import from a file</b>.</div>`}
@@ -7265,40 +7334,6 @@ const UPD={st:'',
     try{await limit(new Promise((yes,no)=>{const f=()=>{if(w.state==='activated')yes();else if(w.state==='redundant')no(new Error('stopped'))};w.addEventListener('statechange',f);navigator.serviceWorker.addEventListener('controllerchange',yes,{once:true});f()}),180000);this.ready()}
     catch(e){this.set('');toast(e.message==='slow'?'Still downloading the new version. "Update now" shows when it is ready.':'Could not finish downloading the new version. Try again when the signal is better.')}}};
 document.addEventListener('click',e=>{if(e.target.closest('[data-upd]'))UPD.check()});
-/* ---------- Clients & agents sorted by last name (Jacob 2026-12-27) ----------
-   Names stay in one box, typed any way: this only works out which word to sort by. Nothing on the record changes.
-   "John & Mary Smith", "Smith, John", "Dr. John Smith Jr." and "John Smith & Mary Jones" all sort under Smith. "Dick Van Dyke" sorts under Van Dyke.
-   Companies, trusts and estates sort by their first word ("The" doesn't count). */
-const NSORT={
-  co:/^(llc|llp|lp|inc|corp|corporation|co|company|ltd|pllc|realty|realtors|realtor|homes|properties|property|group|trust|estate|builders|construction|investments|investors|rentals|management|holdings|partners|associates|enterprises|services|ministries|foundation|association|hoa|sons|team|family)$/,
-  tail:/^(jr|sr|ii|iii|iv|md|phd|dds|esq|cpa|gri|abr|crs)$/,
-  title:/^(mr|mrs|ms|miss|dr|rev|pastor)$/,
-  pre:/^(van|von|de|del|della|der|den|di|da|la|le|du|dos|st|ter|ten)$/,
-  k:w=>w.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),
-  /* the word (or words) to sort by */
-  last(name){
-    const s=String(name||'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim(),all=s.split(' ').filter(w=>this.k(w));if(!all.length)return '';
-    if(/^\d/.test(s)||all.some((w,i)=>i&&this.co.test(this.k(w))&&!(this.k(w)==='realtor'&&/,/.test(all[i-1]))))return all.slice(all.length>1&&this.k(all[0])==='the'?1:0).join(' ');
-    /* one person's words, without Mr/Dr in front and Jr/III behind */
-    const clean=t=>{const w=t.trim().split(' ').filter(x=>this.k(x));while(w.length>1&&this.title.test(this.k(w[0])))w.shift();if(w.length===1&&this.title.test(this.k(w[0])))return [];while(w.length>1&&this.tail.test(this.k(w[w.length-1])))w.pop();return w};
-    const ppl=s.split(/\s*(?:&|\+|\/|;|\sand\s)\s*/i).filter(x=>x.trim());
-    for(const [i,p] of ppl.entries()){
-      const [a,...rest]=p.split(','),w=clean(a),after=clean(rest.join(' '));if(!w.length)continue;
-      /* "Smith, John": the last name is typed first */
-      if(after.length&&!this.tail.test(this.k(after[0]))&&this.k(after[0])!=='realtor'&&(w.length===1||this.pre.test(this.k(w[0]))))return w.join(' ');
-      /* only a first name (or first name and initial): the last name comes with the next person */
-      if((w.length===1||this.k(w[w.length-1]).length===1)&&i<ppl.length-1)continue;
-      let n=w.length-1;while(n>1&&this.pre.test(this.k(w[n-1])))n--;
-      return w.slice(n).join(' ')}
-    return clean(s.replace(/,/g,' ')).pop()||s},
-  cmp:new Intl.Collator('en',{sensitivity:'base',numeric:true,ignorePunctuation:true}).compare,
-  /* sorts a list of clients or agents: by last name, then by the whole name; people with no name go last */
-  by(list,how){const m=new Map(list.map(x=>[x,{l:how==='last'?this.last(x.name):'',n:String(x.name||'').trim()}]));
-    return list.sort((a,b)=>{const A=m.get(a),B=m.get(b);return !A.n-!B.n||this.cmp(A.l,B.l)||this.cmp(A.n,B.n)})},
-  /* Clients: last name unless this device was switched to first name */
-  get(){try{return localStorage.getItem('fi_clisort')==='name'?'name':'last'}catch(e){return 'last'}},
-  set(v){try{localStorage.setItem('fi_clisort',v)}catch(e){}}
-};
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
 function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d),q0=m-m%3;
@@ -8077,7 +8112,7 @@ async function newQuote(){return {id:'q-'+uid(),kind:'quote',no:await qNextNo(),
 const qWorth=q=>!!(((q.client||{}).name||'').trim()||((q.client||{}).email||'').trim()||((q.client||{}).phone||'').trim()||(q.address||'').trim());
 let qTimer=null;
 function qSaveSoon(){const q=S.job;if(!q||q.kind!=='quote')return;clearTimeout(qTimer);qTimer=setTimeout(()=>qSave(q),500)}
-async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;if(q.fromReq&&!q.reqMarked){q.reqMarked=true;WREQ.mark(q.fromReq,'quoted',q.id).catch(()=>{})}clearTimeout(qTimer);q.total=jobTotal(q);q.updatedAt=Date.now();await qPut(q);if(S.job===q)S.jobDirty=false;return true}
+async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;if(q.fromReq&&!q.reqMarked){q.reqMarked=true;WREQ.mark(q.fromReq,'quoted',q.id).catch(()=>{})}clearTimeout(qTimer);CSZ.fix(q);q.total=jobTotal(q);q.updatedAt=Date.now();await qPut(q);if(S.job===q)S.jobDirty=false;return true}
 /* Saves a copy; the open quote then carries on from what was stored, unless more was typed meanwhile (then the next save combines them) */
 async function qPut(q){const c=qClone(q),was=JSON.stringify(q);await putO('quotes',c);if(JSON.stringify(q)===was)OM.into(q,qClone(c))}
 /* Called after a job made from a quote is saved: the quote counts as booked */
@@ -8113,7 +8148,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
   ${fin?'':'<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message</button>'}
   <div class="card" data-ck="client"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>${xPeopleHTML(q,f,'clients2')}</div>
-  <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
+  <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${CSZ.html(q.city,'data-j="city"')}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':'Type the miles. The travel fee comes from your Pricing page.'}</div></div>
@@ -8394,7 +8429,7 @@ async function fillMiles(quiet){const j=S.job,dest=addrOf(j);if(!j.address){if(!
     const el=document.querySelector('[data-j="miles"]');if(el)el.value=r.miles;
     const n=document.getElementById('jmilesnote');if(n)n.textContent=`About ${durText(r.mins)} drive from the office (${r.miles} miles).`;
     const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j)}catch(e){if(!quiet)toast(e.message)}}
-async function saveJob(hold){const j=S.job,pk=isPick(j);
+async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
   if(!j.date){toast('Pick a date');return false}
   if(OFF.inspectors.length&&!jIns(j).length&&j.status!=='cancelled'&&!(await ask(`No inspector is picked, so this ${pk?'pickup':'job'} will not go on Google Calendar. Save anyway?`,'Save',false)))return false;
   const all=await DB.all('jobs');
@@ -8614,7 +8649,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
           <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Start</button></div></form>`;document.body.appendChild(o);
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
       if(!t)break;const pk=await askSecs(t,{});if(!pk)break;const ins=insOf(j),c=j.client||{};
-      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:cNames(j),phone:pPhones(jClients(j)),email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
+      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:CSZ.norm(j.city),client:cNames(j),phone:pPhones(jClients(j)),email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
         notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:agJobFee(j)||undefined}};
       await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
@@ -8629,7 +8664,6 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-cigo':await ciGo();break;
   case 'o-ciundo':await ciUndo();break;
   case 'o-cidone':S.ci=null;back();break;
-  case 'o-clisort':NSORT.set(b.dataset.v);rerender();break;
   case 'o-agsort':S.agSort=b.dataset.v;render();break;
   case 'o-cadd':S.contact={k:S.crmTab||'clients',r:{id:((S.crmTab||'clients')==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()}};S.contactNew=true;go('contact');break;
   case 'o-copen':S.contact={k:b.dataset.k,r:{...(await DB.get(b.dataset.k,b.dataset.id))}};S.contactNew=false;go('contact');break;
@@ -8926,7 +8960,7 @@ setTimeout(function wrTick(){if(!document.hidden)WREQ.poll().then(ch=>{if(ch&&['
 const wrWhen=r=>{const tl={morning:'morning',afternoon:'afternoon',evening:'evening'}[String(r.time||'').toLowerCase()]||r.time||'';return [r.date&&/^\d{4}-\d\d-\d\d$/.test(r.date)?longDay(r.date):r.date,tl].filter(Boolean).join(', ')||'Any day'};
 const wrAgo=t=>{const m=Math.round((Date.now()-Date.parse(t))/6e4);return isNaN(m)?'':m<60?`${Math.max(1,m)} min ago`:m<1440?`${Math.round(m/60)} hr ago`:`${Math.round(m/1440)} day${Math.round(m/1440)===1?'':'s'} ago`};
 /* Fill a new job or quote from a request */
-function wrFill(x,r){x.client={...(x.client||{}),name:r.name||'',phone:r.phone||'',email:r.email||''};x.address=r.address||'';x.city=[r.city,r.zip].filter(Boolean).join(' ');
+function wrFill(x,r){x.client={...(x.client||{}),name:r.name||'',phone:r.phone||'',email:r.email||''};x.address=r.address||'';{const p=CSZ.parse(r.city);x.city=CSZ.norm(CSZ.join({...p,zip:r.zip||p.zip}))};
   if(r.agent||r.agent_phone)x.realtor={...(x.realtor||{}),name:r.agent||'',phone:r.agent_phone||''};
   const want=String(r.services||'').split(/[,;\n]/).map(s=>s.trim().toLowerCase()).filter(Boolean),svc=OFF.services.filter(s=>want.includes((s.name||'').trim().toLowerCase()));
   if(svc.length)x.services=svc.map(s=>({...s}));
@@ -11724,7 +11758,7 @@ const RNS={
     const bad=L.some(x=>x.s.k>=2);return `<div class="banner" style="${bad?'border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))':''}"><b>&#9762; Radon monitor calibration</b>${L.map(x=>`<div>${esc(RNS.label(x.d))}: ${esc(x.s.txt)}</div>`).join('')}<div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn small" data-rna="devdis">Dismiss</button><button type="button" class="btn small" data-rna="devset">Radon monitors</button></div><div class="muted" style="font-size:13px">Dismiss hides this on this device until a monitor gets closer to due or goes out of calibration.</div></div>`},
   lic:name=>(RN.cfg().lic||{})[String(name||'').trim().toLowerCase()]||'',
   zip:i=>((String(i.info.city||'')+' '+String(i.info.address||'')).match(/\b(\d{5})(?:-\d{4})?\b(?!.*\b\d{5}\b)/)||[])[1]||'',
-  city:i=>String(i.info.city||'').replace(/,?\s*[A-Z]{2}\s*\d{5}(-\d{4})?\s*$/,'').replace(/,?\s*\d{5}\s*$/,'').replace(/,\s*$/,'').trim(),
+  city:i=>CSZ.parse(i.info.city).city,
   locCode(R){const v=String(R.locCode||R.loc||'');if(R.locCode)return R.locCode;return /basement|lower/i.test(v)?RNS.LOC[0]:/first|main|1st|ground/i.test(v)?RNS.LOC[1]:/second|2nd|upper/i.test(v)?RNS.LOC[2]:RNS.LOC[3]},
   durCode(R){const h=parseFloat(R.dur)||48;return h>90*24?RNS.DUR[1]:RNS.DUR[0]},
   mdY:d=>{const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?`${m[2]}/${m[3]}/${m[1]}`:String(d||'')},
@@ -12545,7 +12579,7 @@ $app.addEventListener('click',async e=>{
   case 'new':go('new');break;
   case 'create':{
     const t=await DB.get('templates',document.getElementById('n_tpl').value);
-    const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());
+    const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());info.city=CSZ.norm(info.city);
     if(!info.address){toast('Enter the property address first');document.getElementById('i_address').focus();return}
     if(DB.failed){toast('This device is not saving right now. Close the app fully and open it again.');return}
     {const na=normAddr(info.address),same=(await IH.all()).filter(x=>!x.example&&!x.conflictOf&&normAddr((x.info||{}).address)===na&&((x.info||{}).date===info.date||Date.now()-(x.createdAt||x.updatedAt||0)<60*864e5)).sort((a,b)=>b.updatedAt-a.updatedAt);
@@ -12717,7 +12751,7 @@ $app.addEventListener('click',async e=>{
       dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...r,...(mg?{mg}:{})})}
       if(lib){HIST.tpl=true;const lt=await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);if(lt!==t)it.picked[it.picked.length-1].src=lt}
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
-  case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
+  case 'fopt':if(b.dataset.k==='city'){CSZ.pick(b.dataset.v);break}{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
     if(f.k==='date'&&v==='Today')inp.value=today();
     else if(v==='Now'){const d=new Date();inp.value=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
     else if(f.mode==='multi'){let l=multiList(inp.value);l=l.includes(v)?l.filter(x=>x!==v):[...l,v];inp.value=l.join(', ')}
@@ -12729,7 +12763,7 @@ $app.addEventListener('click',async e=>{
     document.getElementById('fo_'+k).innerHTML=chipRow(k,document.getElementById('i_'+k).value);break}
   case 'foptadd':{const k=b.dataset.k,f=FMAP[k],cur=document.getElementById('i_'+k).value.trim();
     const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><label class="f">New quick option for ${esc(f.l)}<input type="text" id="newopt" value="${esc(f.mode==='multi'?'':cur)}" placeholder="e.g. ${esc(optsFor(k)[0]||'Your option')}"></label>
+    o.innerHTML=`<form class="dialog"><label class="f">New quick option for ${esc(f.ol||f.l)}<input type="text" id="newopt" value="${esc(f.mode==='multi'?'':cur)}" placeholder="e.g. ${esc(optsFor(k)[0]||'Your option')}"></label>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add option</button></div></form>`;
     document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();ip.select();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=ip.value.trim();o.remove();if(!v)return;
@@ -13880,4 +13914,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my6cxjrp';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my6cxgko';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
