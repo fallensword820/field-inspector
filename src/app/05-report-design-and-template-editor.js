@@ -78,9 +78,10 @@ document.addEventListener('click',e=>{
   const x=e.target.closest('[data-paldel]');if(x&&x.closest('.palrow.editing')){e.preventDefault();e.stopPropagation();const [kind,v]=x.dataset.paldel.split('|');
     PAL[kind]=PAL[kind].filter(c=>c!==v);savePal();document.querySelectorAll(`.palrow[data-pal="${kind}"] [data-paldel="${kind}|${CSS.escape(v)}"]`).forEach(n=>n.parentElement.remove());return}
   const ed=e.target.closest('[data-paledit]');if(ed){e.preventDefault();e.stopPropagation();const row=ed.closest('.palrow');row.classList.toggle('editing');ed.textContent=row.classList.contains('editing')?'Done':'Edit colors';return}
-  const rs=e.target.closest('[data-palreset]');if(rs){e.preventDefault();e.stopPropagation();const row=rs.closest('.palrow'),kind=row.dataset.pal;PAL[kind]=PALDEF()[kind];savePal();
+  const rs=e.target.closest('[data-palreset]');if(rs){e.preventDefault();e.stopPropagation();const row=rs.closest('.palrow'),kind=row.dataset.pal;
+    askReset(`Your ${{text:'text',hl:'highlight',bg:'heading and border',rc:'receipt'}[kind]||''} color buttons go back to the ones the app came with. Colors you added are removed from the buttons.`,'Comments and headings that already use a color keep it.').then(y=>{if(!y)return;PAL[kind]=PALDEF()[kind];savePal();
     document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{r.querySelectorAll('.sw:not(.palplus)').forEach(n=>{if(n.querySelector('[data-paldel]'))n.remove()});r.querySelector('.palplus').insertAdjacentHTML('beforebegin',PAL[kind].map(v=>palBtn(kind,r.dataset.mk,v,false)).join(''))});
-    row.classList.remove('editing');row.querySelector('[data-paledit]').textContent='Edit colors';toast('Colors reset');return}
+    row.classList.remove('editing');row.querySelector('[data-paledit]').textContent='Edit colors';toast('Colors reset')});return}
   const sv=e.target.closest('[data-palsave]');if(sv){e.preventDefault();e.stopPropagation();const [kind,v]=sv.dataset.palsave.split('|');if(!PAL[kind].includes(v)){PAL[kind].push(v);savePal()}
     sv.remove();toast('Color saved to your colors');return}
 },true);

@@ -140,6 +140,12 @@ function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
   o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><div style="white-space:pre-line">${esc(msg)}</div><div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow ${danger?'danger':'primary'}" data-x="1">${esc(ok)}</button></div></div>`;
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});
   document.body.appendChild(o);o.querySelector('[data-x="1"]').focus();})}
+/* Jacob's rule (2026-12-27): everything that goes back to a default, standard or original version asks this first. what = one plain
+   sentence on what goes back, note = what stays, or whether it is saved yet. Cancel has the focus, so Enter alone never resets. */
+function askReset(what,note='',ok='Yes, reset'){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog" role="alertdialog" aria-modal="true" aria-label="Are you sure?" data-askreset><b>Are you sure?</b><div>${esc(what)}</div>${note?`<div class="muted">${esc(note)}</div>`:''}<div class="row"><button type="button" class="btn grow" data-x="0">Cancel</button><button type="button" class="btn grow danger" data-x="1">${esc(ok)}</button></div></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});
+  document.body.appendChild(o);o.querySelector('[data-x="0"]').focus()})}
 
 /* PIN entry box. Returns the typed PIN, or null on Cancel. */
 function pinAsk(title,msg='',ok='OK'){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';

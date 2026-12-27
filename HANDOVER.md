@@ -278,6 +278,10 @@ Owner's request (2026-12-26). Test: `node tests/speed.mjs` (same content and tot
 - **Bookkeeping:** `BILLM.during(f)` remembers each bill's total while a screen is drawn, only for records from `DB.view`.
 - **Clients and agents:** lists people from the last 30 days: added since then, or with a job dated or booked since then (upcoming jobs count), or a quote started or sent since then. Search looks through everyone; "Show all" lists everyone (200 at most, then search).
 
+### Every reset asks "Are you sure?"
+
+Owner's rule (2026-12-27): any button that puts something back to its default, standard or original version asks first, old and new. Start its code with `if(!(await askReset('what goes back','what stays, or when it is saved')))break;` (`askReset` is in `04-inspection-screens.js`; Cancel has the focus, so Enter alone never resets). The test fails if a click action with "reset" in its name does not ask. Not included: the × that drops a heading style (double tap), a double tap on the drag bar, and one-field links such as "Use calculated". Test: `node tests/reset-confirm.mjs`.
+
 ### × buttons need a double tap
 
 Owner's rule (2026-12-26): every × that removes something needs a double tap, old and new. Put `data-x2="this photo"` on the button (the words finish "Tap the × again to remove ..."); `X2` in `01b-double-tap.js` does the rest. The first tap turns the × red for 3 seconds and stops there, the second reaches the button's normal code, so leave out the "are you sure?" box where Undo is offered (items, sections, everything in Edit template that is not shared). The box stays after the double tap where nothing can bring it back (void an invoice, delete for good, remove a person, report PDF, library group, label) or there is a choice to make (shared comments, rows and items), and for template comments (owner, 2026-12-18: always ask). The delete PIN is separate and unchanged. The test fails if a × delete button without `data-x2` is added. Test: `node tests/x-double-tap.mjs`.
