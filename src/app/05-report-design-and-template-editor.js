@@ -61,15 +61,19 @@ const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
 /* ---------- Shared color palette (editable: add any color from the color wheel, remove swatches) ---------- */
-const PALDEF=()=>({text:CCOL.map(c=>c.k).filter(Boolean),hl:HCOL.map(h=>h.k).filter(Boolean),bg:BGCOLS.map(b=>b[0])});
+const PALDEF=()=>({text:CCOL.map(c=>c.k).filter(Boolean),hl:HCOL.map(h=>h.k).filter(Boolean),bg:BGCOLS.map(b=>b[0]),
+  /* invoices and receipts (Jacob 2026-12-27): their own list, so removing a color there never takes it out of the template editor */
+  rc:['#000000','#5f6b77','#16324f','#0000ff','#1f5fa8','#1a2f6b','#2e7d4f','#00796b','#b3261e','#c2185b','#c55a11','#9c6500','#6a3fa0','#546e7a']});
 let PAL=PALDEF();
+/* Takes over a stored palette. A kind it doesn't have (saved before that kind existed) is left as it is, or with def put back to the standard colors. */
+const palLoad=(r,def)=>{const D=PALDEF();for(const k of Object.keys(D))if(Array.isArray(r[k]))PAL[k]=r[k];else if(def)PAL[k]=D[k]};
 const savePal=()=>DB.put('settings',{id:'palette',...PAL});
-const palCss=(kind,v)=>kind==='text'?colOf(v).v:kind==='hl'?hlCss(v):'#'+v;
-const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].label:v.toUpperCase()):((BGCOLS.find(b=>b[0]===v)||[])[1]||'#'+v);
+const palCss=(kind,v)=>kind==='text'?colOf(v).v:kind==='hl'?hlCss(v):kind==='rc'?v:'#'+v;
+const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].label:v.toUpperCase()):kind==='rc'?v.toUpperCase():((BGCOLS.find(b=>b[0]===v)||[])[1]||'#'+v);
 /* How a swatch applies its value in each place it is used */
 const palAttrs=(mk,v)=>mk==='col'?`data-col="${esc(v)}"`:mk==='hl'?`data-hl="${esc(v)}"`:mk==='bg'?`data-bg="${esc(v)}"`:mk==='dzacc'?`data-a="dz" data-k="accent" data-v="${esc(v)}"`
-  :mk==='pbdr'?`data-a="dz" data-k="bdC" data-v="${esc(v)}"`:mk==='rtefore'?`data-rte="fore" data-v="#${colOf(v).hex}"`:mk==='rtehili'?`data-rte="hili" data-v="${isHex(v)?v:'#'+HLHEX[v]}"`:'';
-const palBtn=(kind,mk,v,on)=>`<button type="button" class="sw${on?' on':''}" ${palAttrs(mk,v)} style="background:${palCss(kind,v)}" title="${esc(palLabel(kind,v))}" aria-label="${esc(palLabel(kind,v))}"><span class="palx" data-paldel="${kind}|${esc(v)}" aria-label="Remove this color">&times;</span></button>`;
+  :mk==='pbdr'?`data-a="dz" data-k="bdC" data-v="${esc(v)}"`:mk.startsWith('rc:')?`data-a="o-rcv" data-k="${mk.slice(3)}" data-v="${esc(v)}"`:mk==='rtefore'?`data-rte="fore" data-v="#${colOf(v).hex}"`:mk==='rtehili'?`data-rte="hili" data-v="${isHex(v)?v:'#'+HLHEX[v]}"`:'';
+const palBtn=(kind,mk,v,on)=>`<button type="button" class="sw${on?' on':''}" ${palAttrs(mk,v)} style="background:${palCss(kind,v)}" title="${esc(palLabel(kind,v))}" aria-label="${esc(palLabel(kind,v))}"><span class="palx" data-paldel="${kind}|${esc(v)}" data-x2="this color" title="Tap twice to remove" aria-label="Remove this color">&times;</span></button>`;
 function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal="${kind}" data-mk="${mk}">${lead}${PAL[kind].map(v=>palBtn(kind,mk,v,cur===v)).join('')}
    <label class="sw palplus" title="Pick any color from the color wheel" aria-label="Pick any color"><input type="color" data-palpick value="${kind==='bg'?'#16324f':'#c00000'}"></label>
    <button type="button" class="hlbtn paledit" data-paledit>Edit colors</button><button type="button" class="hlbtn palreset" data-palreset>Reset colors</button></div>`}
@@ -77,12 +81,14 @@ function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal=
 document.addEventListener('click',e=>{
   const x=e.target.closest('[data-paldel]');if(x&&x.closest('.palrow.editing')){e.preventDefault();e.stopPropagation();const [kind,v]=x.dataset.paldel.split('|');
     PAL[kind]=PAL[kind].filter(c=>c!==v);savePal();document.querySelectorAll(`.palrow[data-pal="${kind}"] [data-paldel="${kind}|${CSS.escape(v)}"]`).forEach(n=>n.parentElement.remove());return}
-  const ed=e.target.closest('[data-paledit]');if(ed){e.preventDefault();e.stopPropagation();const row=ed.closest('.palrow');row.classList.toggle('editing');ed.textContent=row.classList.contains('editing')?'Done':'Edit colors';return}
+  const ed=e.target.closest('[data-paledit]');if(ed){e.preventDefault();e.stopPropagation();const row=ed.closest('.palrow');row.classList.toggle('editing');ed.textContent=row.classList.contains('editing')?'Done':'Edit colors';
+    if(row.dataset.pal==='rc'&&!row.classList.contains('editing'))rerender();/* a removed color that is still in use shows again, with Save this color */return}
   const rs=e.target.closest('[data-palreset]');if(rs){e.preventDefault();e.stopPropagation();const row=rs.closest('.palrow'),kind=row.dataset.pal;PAL[kind]=PALDEF()[kind];savePal();
     document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{r.querySelectorAll('.sw:not(.palplus)').forEach(n=>{if(n.querySelector('[data-paldel]'))n.remove()});r.querySelector('.palplus').insertAdjacentHTML('beforebegin',PAL[kind].map(v=>palBtn(kind,r.dataset.mk,v,false)).join(''))});
     row.classList.remove('editing');row.querySelector('[data-paledit]').textContent='Edit colors';toast('Colors reset');return}
   const sv=e.target.closest('[data-palsave]');if(sv){e.preventDefault();e.stopPropagation();const [kind,v]=sv.dataset.palsave.split('|');if(!PAL[kind].includes(v)){PAL[kind].push(v);savePal()}
-    sv.remove();toast('Color saved to your colors');return}
+    document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{const own=[...r.querySelectorAll('.palown')].find(n=>n.dataset.v===v);if(own)own.remove();
+      if(!r.querySelector(`[data-paldel="${kind}|${CSS.escape(v)}"]`))r.querySelector('.palplus').insertAdjacentHTML('beforebegin',palBtn(kind,r.dataset.mk,v,!!own))});toast('Color saved to your colors');return}
 },true);
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.palpick===undefined)return;e.stopPropagation();const row=t.closest('.palrow'),kind=row.dataset.pal,mk=row.dataset.mk;
   const v=kind==='bg'?t.value.slice(1).toUpperCase():t.value.toLowerCase();
