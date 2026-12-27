@@ -106,6 +106,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `07d-sync-reminder.js` | Night-before reminder when a tablet hasn't synced and there are inspections the next day (`SREM`) |
 | `07e-offline-setup.js` | "Get this device ready for no signal" reminder with Done, per device (`OFFR`) |
 | `07f-check-updates.js` | "Check for updates" button beside the version and in More > This device (`UPD`); the "Update now" box itself is made at the end of `build.mjs` / `build-beta.mjs` |
+| `07g-contact-sort.js` | Clients & agents by last name (`NSORT`): works out the last name from the single name box |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
@@ -294,6 +295,7 @@ Owner's request (2026-12-26). Test: `node tests/speed.mjs` (same content and tot
 - **Edit template:** opening one draws the first sections in full and the rest as bars; `TLITE` (`05-...js`) fills those in a moment later. A tap outside the top bar fills in everything first, so taps always find the full page. Every later `render()` draws in full.
 - **Bookkeeping:** `BILLM.during(f)` remembers each bill's total while a screen is drawn, only for records from `DB.view`.
 - **Clients and agents:** lists people from the last 30 days: added since then, or with a job dated or booked since then (upcoming jobs count), or a quote started or sent since then. Search looks through everyone; "Show all" lists everyone (200 at most, then search).
+  Sorting: clients by last name (default) or first name, kept per device in localStorage `fi_clisort`; agents also have Last name and First name beside Most jobs, This year and Recent. Names stay in one box; `NSORT.last` handles couples, "Smith, John", Jr., Van/De names and companies (by first word). Test: `node tests/contact-sort.mjs`.
 
 ### Every reset asks "Are you sure?"
 
