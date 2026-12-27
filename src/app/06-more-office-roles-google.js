@@ -166,7 +166,7 @@ const jDrivers=j=>{const l=jIns(j),d=l.filter(x=>!(j.noDrive||[]).includes(x));r
 const jLic=j=>{const l=jIns(j).map(inspById).filter(x=>x&&x.license);return l.length?l.map(x=>x.license).join(', '):(REP.license||'')};
 const insOf=j=>{const l=jIns(j).map(inspById).filter(Boolean);return l.length?{...l[0],name:l.map(x=>x.name||'(no name)').join(' & ')}:null};
 /* Access to the house: how it was confirmed with the seller or listing agent, plus a note (lockbox code etc.). The buttons: AB in 07g-access-buttons.js */
-const accOK=j=>!!(j.access&&j.access.how);
+const accOK=j=>!!(j.access&&j.access.how)&&!accMoved(j); /* accMoved: confirmed for another day or time, 07h-access-moved.js */
 const accLbl=j=>accOK(j)?AB.lbl('acc',j):'';
 const ACC_RED='#c62828';
 const accWarn=j=>!isOff(j)&&!isWork(j)&&!j.hold&&!accOK(j)&&j.status!=='cancelled'&&j.date>=today();
@@ -442,7 +442,7 @@ function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
     </tbody></table></div><div class="muted">Manager always has everything, so nobody gets locked out.</div>${edit?'<button class="btn" data-a="o-roledef">Back to the suggested roles</button>':''}</details></div>`}
 /* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
 /* bg: the app saved this on its own, so it is not an undo step */
-async function putO(s,r,bg){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs')jLog(o,r,WHO())}catch(e){console.warn('combine',e)}await DB.put(s,r,false,bg);OS.soon()}
+async function putO(s,r,bg){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs'){accStamp(o,r);jLog(o,r,WHO())}}catch(e){console.warn('combine',e)}await DB.put(s,r,false,bg);OS.soon()}
 async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
   await OS.tomb(s,id);await DB.del(s,id,true,'me');OS.soon()}
 /* Who is using this device: office staff ("This is me" under Office staff) or an inspector ("This is me" under Inspectors) */
@@ -478,7 +478,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   for(const [k,l] of [['client','Client'],['realtor','Agent']])for(const f of ['name','phone','email','company'])if(t((o[k]||{})[f])!==t((n[k]||{})[f]))c.push(`${l} ${f} ${q((o[k]||{})[f])} to ${q((n[k]||{})[f])}`);
   const sv=j=>(j.services||[]).map(x=>(x.name||'Service')+(lnManual(x)?' $'+x.manual+' by hand':t(x.price)?' $'+x.price:'')).join(', ')||'none';if(sv(o)!==sv(n))c.push(`Services ${sv(o)} to ${sv(n)}`);
   for(const [k,l] of [['yearBuilt','Year built'],['sqft','Square feet'],['miles','Miles'],['travelManual','Travel fee'],['priceManual','Price'],['what','What for'],['place','Place'],['rtMiles','Round trip miles']])if(t(o[k])!==t(n[k]))c.push(`${l} ${q(o[k])} to ${q(n[k])}`);
-  const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how))c.push(`Access ${ac(n).how?'confirmed: '+accLbl(n):'not confirmed'}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
+  const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how)||accOK(o)!==accOK(n))c.push(`Access ${accOK(n)?'confirmed: '+accLbl(n):accMoved(n)?'needs confirming for the new time (was '+accWas(n)+')':'not confirmed'}`);else if(accOK(n)&&ac(n).on&&(ac(o).on||accKey(o))!==ac(n).on)c.push(`Access confirmed for the new time: ${accLbl(n)}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
   {const ut=j=>{const u=j.utils||{};return u.how?abLow(AB.lbl('ut',j))+(u.how==='off'&&t(u.note)?' ('+t(u.note)+')':''):'not confirmed'};if(ut(o)!==ut(n))c.push(`Utilities ${ut(n)}`)}
   {const sk=j=>NEEDS.filter(x=>(j.needSkip||{})[x.k]).map(x=>x.l.toLowerCase()).join(', ')||'nothing';if(sk(o)!==sk(n))c.push(`Marked as not needed: ${sk(n)}`)}
   {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
@@ -830,7 +830,7 @@ const CAL={
     if(isWork(j)){const ins=insOf(j);return {summary:'Work: '+workName(j),description:[has(j.rtMiles)&&`Round trip: ${j.rtMiles} mi`,j.notes&&`Notes: ${j.notes}`,ins&&`Inspector: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean).join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}}
     if(isPick(j)){const ins=insOf(j),c=j.client||{};
-      const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
+      const acc=accHead(j);
       return {summary:`${accWarn(j)?'⚠ Access? · ':''}Radon pickup: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,
         description:[acc,'','Pick up the radon monitor.',c.name&&`Client: ${[c.name,c.phone].filter(Boolean).join(' · ')}`,j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean).join('\n'),location:addrOf(j),
         start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}}
@@ -839,7 +839,7 @@ const CAL={
     const desc=[...jClients(j).map(c=>`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`),...jAgents(j).map(r=>`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`),
       EQ.isMold(j)&&'TAKE THE MOLD EQUIPMENT',svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
       j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',...(j.esignX||[]).map(x=>x.agree?`Agreement also signed by ${x.agree.name}`:`Agreement sent to ${x.name||x.to}, not signed yet`),j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
-    const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
+    const acc=accHead(j);
     return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}${j.visit?'Property visit':'Inspection'}: ${j.address||'(no address)'}${cNames(j)?' ('+cNames(j)+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}},
   /* Extra inspectors on a job each get a copy of the event on their own calendar */
@@ -876,7 +876,7 @@ const CAL={
       const s=new Date(ev.start.dateTime||ev.start.date+'T09:00:00'),e=new Date(ev.end.dateTime||ev.end.date+'T12:00:00');
       const was=jIns(j),when0=j.date+j.start,W=ev.start.dateTime?tzWall(s):{date:ymd(s),time:`${pad2(s.getHours())}:${pad2(s.getMinutes())}`};Object.assign(j,{date:W.date,start:W.time,dur:Math.max(15,Math.round((e-s)/6e4)),insp:ins.id,ev:{cal:ins.calId,id:ev.id},status:'booked'});
       if(was.length>1)j.insps=[ins.id,...was.filter(x=>x!==ins.id)];else delete j.insps;
-      if(isPick(j)&&when0!==j.date+j.start)j.auto=false;jLog(o0,j,'Google Calendar');
+      if(isPick(j)&&when0!==j.date+j.start)j.auto=false;accStamp(o0,j);if(accMoved(j))j.calDirty=true;/* its text still says confirmed */jLog(o0,j,'Google Calendar');
       await DB.put('jobs',j,false,true);OS.changed=true;if(isJob(j)&&when0!==j.date+j.start)await syncPickup(j,true)}}
 };
 

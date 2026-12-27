@@ -694,7 +694,7 @@ const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new M
   /* v was read at v._u, but something newer is stored now: bring that in */
   fresh(s,v,old){if(!old||!v._u||v._u===old._u)return false;const b=this.old.get(s+'/'+v.id+'/'+v._u);if(!b)return false;
     this.into(v,{...this.merge(b,v,old,true),_u:old._u});return true},
-  save(s,v){return this.tx(s,v.id,old=>{const by=v._by;this.fresh(s,v,old);for(const k of ['_b','_h','_s'])delete v[k];v._by=by;v._u=Date.now();
+  save(s,v){return this.tx(s,v.id,old=>{const by=v._by;this.fresh(s,v,old);if(s==='jobs')accStamp(old,v);for(const k of ['_b','_h','_s'])delete v[k];v._by=by;v._u=Date.now();
     if(!old&&v._un)v._u=Math.max(v._u,v._un);delete v._un;if(old){v._u=Math.max(v._u,(old._u||0)+1);this.keepOld(s,old);const unsent=old._b&&old._s!==old._u;
       v._h=unsent?old._h||[]:[...(old._h||[]),old._u||1].slice(-20);if(OG.on())v._b=unsent?old._b:this.strip(old);else if(old._b){v._b=old._b;v._s=old._s}}
     return v})},
