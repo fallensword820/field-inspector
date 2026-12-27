@@ -34,7 +34,7 @@ async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSl
   let added=null,gone=[];await clear(was);const setOn=()=>libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
   const setOff=async()=>{if(on)await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'');for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'')};
   if(on){await setOn();
-    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
+    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))&&!naOn(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
       if(!it.picked.some(p=>(p.text===c.t||p.src===c.t)&&cRow(it,p)===cRow(it,c))){added=autoPk(ds?{...c,...ds}:c,secOfItem(it));it.picked.push(added)}}}
   await saveInsp();
   /* ↶ and ↷ also change the ★ in the template */

@@ -119,7 +119,7 @@ let saveTimer=null;
 function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;{const a=document.activeElement||{};HIST.tk=a.id||(a.dataset&&a.dataset.cp)||'typing'};saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items)if(it.xrows)rowSweep(it);secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items){if(it.xrows)rowSweep(it);if(it.cna)naSweep(it)}secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
 async function saveInsp0(id){const me=S.insp;if(!me||me.id!==id)return;const cur=await DB.get('inspections',id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
@@ -195,7 +195,7 @@ const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt)r
   if(rid==='m')return !!ti.mopt;if(!rid)return !!ti.copt;
   const L=ti.mrows||[],nm=((mrowsOf(it).find(r=>r.id===rid)||{}).name||'').replace(/\s+\d+$/,''),r=L.find(r=>r.id===rid)||(nm&&L.find(r=>r.name===nm));return !!(r&&r.opt)};
 /* What still has a yellow ? on an item that has something filled in (Jacob 2026-12-27: Kitchen said 8/8 done with no flooring type picked). Same rules as the
-   qMark calls in matChips, mrowLine, cmtOneHTML, cgParts and locChips; location tags only where the template shows them from the start. ts = template section.
+   qMark calls in matChips, mrowLine, naTag (Comments buttons) and locChips; location tags only where the template shows them from the start. ts = template section.
    Items rated with the old S/M/D buttons count as answered. */
 function itMiss(it,s,ts){const ti=tplItem(it,ts);if(it.rating||ti.opt)return [];const out=[],C=(it.comments||[]).map(cm),hide=ti.matHide!=null?ti.matHide:ts.matHide;
   if(ts.locShow&&!(it.loc||[]).length&&(it.locs||s.locs||LOC0).length)out.push('location');
@@ -203,7 +203,7 @@ function itMiss(it,s,ts){const ti=tplItem(it,ts);if(it.rating||ti.opt)return [];
   for(const r of mrowsOf(it))if((r.opts||[]).length&&!((it.msel||{})[r.id]||[]).length&&!optRow(it,r.id,ti))out.push(r.name||'type');
   if(C.length){const K=new Set(mgKeys(it)),by=new Map();for(const c of C){const r=c.mg&&K.has(c.mg)?c.mg.split('|')[0]:'';if(!by.has(r))by.set(r,[]);by.get(r).push(c)}
     const pk=(it.picked||[]).length,one=by.size===1&&by.has('');
-    for(const [r,L] of by)if(!optRow(it,r,ti)&&(!pk||!(L.some(c=>pkOn(it,c))||typedN(it,one?undefined:r)))){const n=r==='m'?matName(it):r?(mrowsOf(it).find(x=>x.id===r)||{}).name:'';out.push((n?n+' ':'')+(one||r?'comments':'other comments'))}}
+    for(const [r,L] of by)if(!optRow(it,r,ti)&&!naOn(it,r)&&(!pk||!(L.some(c=>pkOn(it,c))||typedN(it,one?undefined:r)))){const n=r==='m'?matName(it):r?(mrowsOf(it).find(x=>x.id===r)||{}).name:'';out.push((n?n+' ':'')+(one||r?'comments':'other comments'))}}
   return out}
 /* Says what is left, so 6/7 is not a puzzle: the last one or two items with nothing filled in, and the items that still have a ? */
 const leftTxt=ss=>{const L=[],n=ss.part.length,li=t=>`<span class="muted secleft">${t}</span>`;
@@ -534,14 +534,14 @@ const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="add
 const typedN=(it,row)=>{const L=(it.comments||[]).map(cm);return (it.picked||[]).filter(p=>!L.some(c=>c.t===p.text||c.t===p.src)&&(row===undefined||cRow(it,p)===row)).length};
 function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
   const pk=it.comments.map(cm).filter(c=>pkOn(it,c)).length+typedN(it);
-  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(!optRow(it,''),'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}</details>`}
+  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead${naOn(it,'')?' na':''}">${naBtn(it,'',it.name+' comments')}<span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+naTag(it,'','')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
 function cgParts(it,pkP){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
   const box=(det,row,label,L,body)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
-    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(!optRow(it,row),label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}${row?rowBtn(it,row):''}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead${naOn(it,row)?' na':''}">${naBtn(it,row,label)}<span class="cmtbtn">&#128172; ${esc(label).replace(/\/(?=\w)/g,'/<wbr>')} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+naTag(it,row,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}${row?rowBtn(it,row):''}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
   const blocks=[],mgOn1=([c])=>+(slotAll(c.mg)||mgOn(it,c.mg));
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const D=L.filter(([c])=>c.def).sort((x,y)=>mgOn1(y)-mgOn1(x)||rk.indexOf(x[0].mg)-rk.indexOf(y[0].mg)),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
@@ -840,7 +840,7 @@ function foldAllSync(){const b=$app.querySelector('[data-a="ifoldall"]');if(b)b.
 /* One line under a minimized item's name: what has been filled in */
 function itSum(it){const op=optAll(it,PHN.sec(secOfItem(it))),k=kindOf(it),n=(it.picked||[]).length,p=(it.photos||[]).length,opts=[...(it.mat||[]),...mrowsOf(it).flatMap(r=>(it.msel||{})[r.id]||[])];
   const L=[opts.length&&esc(opts.join(', ')),n&&`${n} comment${n>1?'s':''}`,p&&`${p} photo${p>1?'s':''}`,String(it.notes||'').trim()&&'notes',(it.loc||[]).length&&`&#128205; ${esc(it.loc.join(', '))}`].filter(Boolean);
-  return `${k==='D'?'<span class="pill bad">D</span> ':k==='M'?'<span class="pill warn">M</span> ':''}${isDone(it)&&!itMiss(it,secOfItem(it),PHN.sec(secOfItem(it))).length?'<span class="cgpk">&#10003;</span> ':qMark(!op,it.name)+' '}${L.join(' &middot; ')||(op?'Optional, left blank':'Nothing picked yet')}`}
+  return `${k==='D'?'<span class="pill bad">D</span> ':k==='M'?'<span class="pill warn">M</span> ':''}${isDone(it)&&!itMiss(it,secOfItem(it),PHN.sec(secOfItem(it))).length?'<span class="cgpk">&#10003;</span> ':qMark(!op,it.name)+' '}${L.join(' &middot; ')||(op?'Optional, left blank':(it.cna||[]).length?'Comments not needed':'Nothing picked yet')}`}
 /* How this section's template wants its items and location tags to start */
 function foldStart(i,s,T){if(S.foldFor!==i.id){S.foldFor=i.id;for(const k of [...OPEN])if(/^(fo|fs|lo|lh|po|ps)_/.test(k))OPEN.delete(k)}
   const at=L=>(L||[]).find(x=>x.name===baseName(s)||x.name===s.name),ts=at(T&&T.sections)||at(i.library)||{};S.locDef=!!ts.locShow;

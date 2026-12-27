@@ -68,7 +68,7 @@ const sumPicked=it=>pkJoin(it).filter(p=>sumOn(it,p));
 const sumNotes=it=>it.notes&&!it.nosumN?it.notes:'';
 const inSum=it=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it).length>0||!!sumNotes(it).trim();
 function kindOf(it){if(it.rating)return it.rating;let k='';for(const p of it.picked||[]){const x=KCOL[p.color||''];if(x&&(!k||KRANK[x]>KRANK[k]))k=x}return k}
-const isDone=it=>!!(it.rating||(it.picked||[]).length||(it.notes||'').trim()||(it.photos||[]).length||anyMat(it));
+const isDone=it=>!!(it.rating||(it.picked||[]).length||(it.notes||'').trim()||(it.photos||[]).length||anyMat(it)||(it.cna||[]).length/* comments marked not needed (11e) */);
 /* Comment text colors (v = on-screen token, hex = Word) and highlight colors (k = Word highlight name) */
 const CCOL=[['','Black','var(--ink)','000000'],['red','Red','var(--c-red)','C00000'],['darkred','Dark red','var(--c-darkred)','7B1A12'],['orange','Orange','var(--c-orange)','C55A11'],['gold','Gold','var(--c-gold)','9C6500'],['green','Green','var(--c-green)','2E7D4F'],['teal','Teal','var(--c-teal)','00796B'],['blue','Blue','var(--c-blue)','1F5FA8'],['navy','Navy','var(--c-navy)','1A2F6B'],['purple','Purple','var(--c-purple)','6A3FA0'],['brown','Brown','var(--c-brown)','6D4C41'],['gray','Gray','var(--c-gray)','666666']].map(([k,label,v,hex])=>({k,label,v,hex}));
 const CC=Object.fromEntries(CCOL.map(c=>[c.k,c]));

@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 5:43 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 5:53 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -162,11 +162,20 @@ textarea{min-height:70px;resize:vertical}
 .cmts>summary.cmtsum{list-style:none;display:flex;gap:10px;align-items:stretch;padding:0;margin:4px 0 6px;color:inherit;font-size:inherit}.cmtsum::-webkit-details-marker{display:none}
 .cmtbtn{flex:none;display:flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:10px;padding:12px 16px;font-weight:700;font-size:17px}.cmts[open] .car{display:inline-block;transform:rotate(180deg)}
 .cmthead{flex:none;display:flex;gap:10px;align-items:stretch;max-width:100%}.cmthead .cmtbtn{flex:0 1 auto;min-width:0}.cmthead .cgpk{white-space:nowrap;flex:none}
-@media (max-width:640px){.cmts.cg .cmthead .cmtbtn{padding:10px;gap:6px}.cmthead{gap:8px}}
+@media (max-width:640px){.cmts.cg .cmthead .cmtbtn{padding:10px;gap:6px}.cmthead{gap:8px}
+/* phones: + above the row's ⋮, so the X doesn't take width from the row's name */
+.cmthead:has(>.rowmore){display:grid;grid-template-columns:44px minmax(0,auto) 48px;justify-content:start;gap:6px 8px}.cmthead:has(>.rowmore)>:is(.cmtna,.cmtbtn){grid-row:1/3}.cmthead>.rowmore{width:48px}}
 .rowmore{flex:none;width:40px;min-height:44px;padding:0;font:700 24px/1 system-ui,sans-serif;border:1px solid var(--line);color:var(--ink);background:var(--surface);border-radius:10px;cursor:pointer}
 /* two narrow columns (a tablet held upright): + and the row's ⋮ on top of each other, so the name keeps its width */
-@container (min-width:620px) and (max-width:900px){.pkgrid:has(>.picked) .cmthead:has(>.rowmore){display:grid;grid-template-columns:minmax(0,auto) 48px;gap:6px 10px}.pkgrid:has(>.picked) .cmthead:has(>.rowmore)>.cmtbtn{grid-row:1/3}.pkgrid:has(>.picked) .rowmore{width:48px}}
+@container (min-width:620px) and (max-width:900px){.pkgrid:has(>.picked) .cmthead:has(>.rowmore){display:grid;grid-template-columns:44px minmax(0,auto) 48px;gap:6px 8px}.pkgrid:has(>.picked) .cmts.cg .cmthead:has(>.rowmore)>.cmtbtn{padding:10px;gap:6px}.pkgrid:has(>.picked) .cmthead:has(>.rowmore)>:is(.cmtna,.cmtbtn){grid-row:1/3}.pkgrid:has(>.picked) .rowmore{width:48px}}
 .cmtplus{flex:none;width:48px;min-height:44px;padding:0;font:700 26px/1 system-ui,sans-serif;border:2px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:10px;cursor:pointer}
+/* X left of a Comments button = not needed (11e): the button fades but still works */
+.cmtna{flex:none;width:44px;min-height:44px;padding:0;font:700 20px/1 system-ui,sans-serif;border:2px solid var(--line);color:var(--ink-2);background:var(--surface);border-radius:10px;cursor:pointer}
+.cmtna.on{background:var(--ink-2);border-color:var(--ink-2);color:var(--surface)}
+.cmtbtn{overflow-wrap:anywhere}.cmtbtn>span{white-space:nowrap;flex:none}
+/* very large text on a phone: the Comments button gets a line of its own, with X, + and ⋮ under it */
+@container (max-width:250px){.cmts.cg .cmthead.cmthead:has(>.rowmore){display:flex;flex-wrap:wrap}.cmts.cg .cmthead.cmthead:has(>.rowmore)>.cmtbtn{order:-1;flex:1 1 100%}}
+.cmthead.na>.cmtbtn,.cmthead.na>.cmtplus{opacity:.45}.natag{font-weight:600;font-size:14px;white-space:nowrap}
 .isrch{flex:1;min-width:0;font-size:15px;margin:0}
 .cmts.cg:not([open]) .isrch{display:none}.cmts.cg>summary.cmtsum{margin:2px 0 4px}.cmts.cg .cmtbtn{font-size:16px;padding:10px 14px;min-height:44px}.qmk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-right:5px;border-radius:999px;background:#f9c513;color:#3a2a00;font:800 14px/1 system-ui,sans-serif;box-shadow:0 0 0 1.5px #fff;vertical-align:middle}
 .cgpk{background:#1e8e3e;color:#fff;border-radius:999px;padding:2px 9px;font-size:14px;font-weight:700;box-shadow:0 0 0 1.5px #fff}
@@ -831,7 +840,7 @@ const sumPicked=it=>pkJoin(it).filter(p=>sumOn(it,p));
 const sumNotes=it=>it.notes&&!it.nosumN?it.notes:'';
 const inSum=it=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it).length>0||!!sumNotes(it).trim();
 function kindOf(it){if(it.rating)return it.rating;let k='';for(const p of it.picked||[]){const x=KCOL[p.color||''];if(x&&(!k||KRANK[x]>KRANK[k]))k=x}return k}
-const isDone=it=>!!(it.rating||(it.picked||[]).length||(it.notes||'').trim()||(it.photos||[]).length||anyMat(it));
+const isDone=it=>!!(it.rating||(it.picked||[]).length||(it.notes||'').trim()||(it.photos||[]).length||anyMat(it)||(it.cna||[]).length/* comments marked not needed (11e) */);
 /* Comment text colors (v = on-screen token, hex = Word) and highlight colors (k = Word highlight name) */
 const CCOL=[['','Black','var(--ink)','000000'],['red','Red','var(--c-red)','C00000'],['darkred','Dark red','var(--c-darkred)','7B1A12'],['orange','Orange','var(--c-orange)','C55A11'],['gold','Gold','var(--c-gold)','9C6500'],['green','Green','var(--c-green)','2E7D4F'],['teal','Teal','var(--c-teal)','00796B'],['blue','Blue','var(--c-blue)','1F5FA8'],['navy','Navy','var(--c-navy)','1A2F6B'],['purple','Purple','var(--c-purple)','6A3FA0'],['brown','Brown','var(--c-brown)','6D4C41'],['gray','Gray','var(--c-gray)','666666']].map(([k,label,v,hex])=>({k,label,v,hex}));
 const CC=Object.fromEntries(CCOL.map(c=>[c.k,c]));
@@ -1429,7 +1438,7 @@ function optSync(it,was){if(S.insp&&S.insp.kind==='reinsp')return;const now=optS
     return W.find(c=>c.def&&was.has(c.mg)&&!now.has(c.mg)&&(!p.mg||p.mg===c.mg))};
   it.picked=(it.picked||[]).flatMap(p=>{if(p.ed)return [p];const o=offDef(p);if(!o&&(!p.auto||slotAll(p.mg)||!rows.has(ro(p.mg))||now.has(p.mg)))return [p];
     const q=o?{...p,mg:o.mg}:p,c=D.find(c=>same(q,c));return c?[{...p,mg:c.mg}]:[]});
-  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it)))}
+  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!naOn(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it)))}
 /* Fill-ins (Jacob 2026-12-14): a comment can hold tap-pick choices like [bricks|stones|tiles] and {room} (the room's name).
    Tapping one asks for each choice (one tap per blank) and fills {room} from the section, so one comment replaces a group of look-alikes. */
 const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
@@ -2642,7 +2651,7 @@ let saveTimer=null;
 function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;{const a=document.activeElement||{};HIST.tk=a.id||(a.dataset&&a.dataset.cp)||'typing'};saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items)if(it.xrows)rowSweep(it);secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items){if(it.xrows)rowSweep(it);if(it.cna)naSweep(it)}secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
 async function saveInsp0(id){const me=S.insp;if(!me||me.id!==id)return;const cur=await DB.get('inspections',id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
@@ -2718,7 +2727,7 @@ const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt)r
   if(rid==='m')return !!ti.mopt;if(!rid)return !!ti.copt;
   const L=ti.mrows||[],nm=((mrowsOf(it).find(r=>r.id===rid)||{}).name||'').replace(/\s+\d+$/,''),r=L.find(r=>r.id===rid)||(nm&&L.find(r=>r.name===nm));return !!(r&&r.opt)};
 /* What still has a yellow ? on an item that has something filled in (Jacob 2026-12-27: Kitchen said 8/8 done with no flooring type picked). Same rules as the
-   qMark calls in matChips, mrowLine, cmtOneHTML, cgParts and locChips; location tags only where the template shows them from the start. ts = template section.
+   qMark calls in matChips, mrowLine, naTag (Comments buttons) and locChips; location tags only where the template shows them from the start. ts = template section.
    Items rated with the old S/M/D buttons count as answered. */
 function itMiss(it,s,ts){const ti=tplItem(it,ts);if(it.rating||ti.opt)return [];const out=[],C=(it.comments||[]).map(cm),hide=ti.matHide!=null?ti.matHide:ts.matHide;
   if(ts.locShow&&!(it.loc||[]).length&&(it.locs||s.locs||LOC0).length)out.push('location');
@@ -2726,7 +2735,7 @@ function itMiss(it,s,ts){const ti=tplItem(it,ts);if(it.rating||ti.opt)return [];
   for(const r of mrowsOf(it))if((r.opts||[]).length&&!((it.msel||{})[r.id]||[]).length&&!optRow(it,r.id,ti))out.push(r.name||'type');
   if(C.length){const K=new Set(mgKeys(it)),by=new Map();for(const c of C){const r=c.mg&&K.has(c.mg)?c.mg.split('|')[0]:'';if(!by.has(r))by.set(r,[]);by.get(r).push(c)}
     const pk=(it.picked||[]).length,one=by.size===1&&by.has('');
-    for(const [r,L] of by)if(!optRow(it,r,ti)&&(!pk||!(L.some(c=>pkOn(it,c))||typedN(it,one?undefined:r)))){const n=r==='m'?matName(it):r?(mrowsOf(it).find(x=>x.id===r)||{}).name:'';out.push((n?n+' ':'')+(one||r?'comments':'other comments'))}}
+    for(const [r,L] of by)if(!optRow(it,r,ti)&&!naOn(it,r)&&(!pk||!(L.some(c=>pkOn(it,c))||typedN(it,one?undefined:r)))){const n=r==='m'?matName(it):r?(mrowsOf(it).find(x=>x.id===r)||{}).name:'';out.push((n?n+' ':'')+(one||r?'comments':'other comments'))}}
   return out}
 /* Says what is left, so 6/7 is not a puzzle: the last one or two items with nothing filled in, and the items that still have a ? */
 const leftTxt=ss=>{const L=[],n=ss.part.length,li=t=>`<span class="muted secleft">${t}</span>`;
@@ -2746,7 +2755,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1333 test","t":1798411402913};
+const APP_BUILD={"v":"1.1336 test","t":1798412029740};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3057,14 +3066,14 @@ const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="add
 const typedN=(it,row)=>{const L=(it.comments||[]).map(cm);return (it.picked||[]).filter(p=>!L.some(c=>c.t===p.text||c.t===p.src)&&(row===undefined||cRow(it,p)===row)).length};
 function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
   const pk=it.comments.map(cm).filter(c=>pkOn(it,c)).length+typedN(it);
-  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+qMark(!optRow(it,''),'')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}</details>`}
+  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead${naOn(it,'')?' na':''}">${naBtn(it,'',it.name+' comments')}<span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+naTag(it,'','')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
 function cgParts(it,pkP){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
   const box=(det,row,label,L,body)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
-    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(!optRow(it,row),label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}${row?rowBtn(it,row):''}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead${naOn(it,row)?' na':''}">${naBtn(it,row,label)}<span class="cmtbtn">&#128172; ${esc(label).replace(/\/(?=\w)/g,'/<wbr>')} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+naTag(it,row,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}${row?rowBtn(it,row):''}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
   const blocks=[],mgOn1=([c])=>+(slotAll(c.mg)||mgOn(it,c.mg));
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const D=L.filter(([c])=>c.def).sort((x,y)=>mgOn1(y)-mgOn1(x)||rk.indexOf(x[0].mg)-rk.indexOf(y[0].mg)),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
@@ -3363,7 +3372,7 @@ function foldAllSync(){const b=$app.querySelector('[data-a="ifoldall"]');if(b)b.
 /* One line under a minimized item's name: what has been filled in */
 function itSum(it){const op=optAll(it,PHN.sec(secOfItem(it))),k=kindOf(it),n=(it.picked||[]).length,p=(it.photos||[]).length,opts=[...(it.mat||[]),...mrowsOf(it).flatMap(r=>(it.msel||{})[r.id]||[])];
   const L=[opts.length&&esc(opts.join(', ')),n&&`${n} comment${n>1?'s':''}`,p&&`${p} photo${p>1?'s':''}`,String(it.notes||'').trim()&&'notes',(it.loc||[]).length&&`&#128205; ${esc(it.loc.join(', '))}`].filter(Boolean);
-  return `${k==='D'?'<span class="pill bad">D</span> ':k==='M'?'<span class="pill warn">M</span> ':''}${isDone(it)&&!itMiss(it,secOfItem(it),PHN.sec(secOfItem(it))).length?'<span class="cgpk">&#10003;</span> ':qMark(!op,it.name)+' '}${L.join(' &middot; ')||(op?'Optional, left blank':'Nothing picked yet')}`}
+  return `${k==='D'?'<span class="pill bad">D</span> ':k==='M'?'<span class="pill warn">M</span> ':''}${isDone(it)&&!itMiss(it,secOfItem(it),PHN.sec(secOfItem(it))).length?'<span class="cgpk">&#10003;</span> ':qMark(!op,it.name)+' '}${L.join(' &middot; ')||(op?'Optional, left blank':(it.cna||[]).length?'Comments not needed':'Nothing picked yet')}`}
 /* How this section's template wants its items and location tags to start */
 function foldStart(i,s,T){if(S.foldFor!==i.id){S.foldFor=i.id;for(const k of [...OPEN])if(/^(fo|fs|lo|lh|po|ps)_/.test(k))OPEN.delete(k)}
   const at=L=>(L||[]).find(x=>x.name===baseName(s)||x.name===s.name),ts=at(T&&T.sections)||at(i.library)||{};S.locDef=!!ts.locShow;
@@ -3635,13 +3644,13 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
     if(K.includes('o')){const [b,a]=val('o'),nm=(id,x)=>(J((st.ch.get('s:'+id)||[])[x])||{}).name||'Section',n=a.find(x=>!b.includes(x)),g=b.find(x=>!a.includes(x));
       return n?nm(n,1)+' added':g?nm(g,0)+' removed':'Sections moved'}
     const T={notes:'General notes',cover:'Cover photo',docs:'Documents',phsz:'Photo size',split:'Fill pages',npma:'NPMA-33 form',radon:'Radon test',units:'Units'};
-    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc,x.matName,x.xrows,(x.mrows||[]).map(r=>[r.id,r.name])]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
+    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc,x.matName,x.xrows,x.cna,(x.mrows||[]).map(r=>[r.id,r.name])]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
     const vis=seen.filter(([,b,a])=>!b||!a||txt(b)!==txt(a));
     if(vis.length>1){const same=vis.every(([,b,a])=>b&&a&&(b.photos||[]).length!==(a.photos||[]).length);return same&&vis.length===2?'Photo moved':vis.length+' items changed'}
     if(vis.length){const [,b,a]=vis[0],n=x=>(x||[]).length,I=(a||b).name||'Item',e=(x,y)=>JSON.stringify(x||'')===JSON.stringify(y||'');
       const rw=(x,y)=>(x.mrows||[]).find(r=>!(y.mrows||[]).some(q=>q.id===r.id)),up=b&&a&&rw(a,b),down=b&&a&&rw(b,a);
       const w=!b?'item added':!a?'item removed':n(a.xrows)>n(b.xrows)?((down||{name:b.matName}).name||'row')+' removed':up&&up.of?up.name+' added':n(a.photos)>n(b.photos)?'photo added':n(a.photos)<n(b.photos)?'photo removed':!e(a.photos,b.photos)?'photos moved':
-        !e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
+        n(a.cna)>n(b.cna)?'comments not needed':n(a.cna)<n(b.cna)&&n(a.picked)<=n(b.picked)?'comments needed again':!e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
         !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':e(a.name,b.name)?'row renamed':'renamed';return I+': '+w}
     const f=K.filter(k=>k[0]==='f');if(f.length)return f.length>1?'Property & client changed':((FMAP[f[0].slice(2)]||{}).l||'Property & client')+' changed';
     const t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Inspection')+' changed';
@@ -9593,7 +9602,7 @@ async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSl
   let added=null,gone=[];await clear(was);const setOn=()=>libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
   const setOff=async()=>{if(on)await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'');for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'')};
   if(on){await setOn();
-    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
+    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))&&!naOn(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
       if(!it.picked.some(p=>(p.text===c.t||p.src===c.t)&&cRow(it,p)===cRow(it,c))){added=autoPk(ds?{...c,...ds}:c,secOfItem(it));it.picked.push(added)}}}
   await saveInsp();
   /* ↶ and ↷ also change the ★ in the template */
@@ -10949,6 +10958,32 @@ function rowMenu(iid,rid){const it=findItem(iid),L=it?rowsSeen(it):[],r=L.find(x
   o.querySelector('[data-dup]').onclick=async()=>{const x=now();if(!x)return;const q=rowDup(x,rid);await saveInsp();await rerender();go(q.id);toast(q.name+' added')};
   const d=o.querySelector('[data-del]');if(d)d.onclick=async()=>{const x=now();if(!x)return;UNDO.before('rowdel');UNDO.pend.msg=nm+' removed';rowDel(x,rid);await saveInsp();await rerender()};
   o.querySelector('form').onsubmit=async e=>{e.preventDefault();const v=o.querySelector('#rowname').value.trim(),x=now();if(!x||!v||v===(r.name||'').trim())return;rowRename(x,rid,v);await saveInsp();await rerender()}}
+/* ---------- X left of a Comments button: comments not needed (Jacob 2026-12-27) ----------
+   "On ledger board I hit a N/A button so I don't need the comment under them." The X fades that row's Comments button and takes its yellow ? away, so the
+   item counts as done. Nothing is deleted from the lists: the faded button still opens, and picking or typing a comment there takes the X off again.
+   it.cna = ids of rows marked so in this inspection ('' = comments under no row, 'm' = first row). Never in the template and never in the report: the picked
+   option prints as usual. A row that has a picked comment never counts as marked, whatever cna says (a comment can come in from another device), and naSweep
+   clears it at the next save. An emptied list stays [], so merge3 can combine two devices' lists. */
+const naHas=(it,row)=>(it.picked||[]).some(p=>pkRow(it,p)===row)||rowPicks(it,row).size>0;
+const naOn=(it,row)=>(it.cna||[]).includes(row)&&!naHas(it,row);
+const naSweep=it=>{if(it.cna.some(r=>naHas(it,r)))it.cna=it.cna.filter(r=>!naHas(it,r))};
+const naBtn=(it,row,label)=>{const on=naOn(it,row),t=on?'Not needed. Tap to use these comments again':'Not needed on this inspection';
+  return `<button type="button" class="cmtna${on?' on':''}" data-a="cmtna" data-item="${it.id}" data-row="${esc(row)}" aria-pressed="${on}" title="${t}" aria-label="${esc(label)}: ${t}"><span aria-hidden="true">&#10005;</span></button>`};
+/* What stands on the button in place of the ? */
+const naTag=(it,row,label)=>naOn(it,row)?'<span class="natag">N/A</span>':qMark(!optRow(it,row),label);
+async function naTap(iid,row){let it=findItem(iid);if(!it)return;
+  if(naOn(it,row)){it.cna=it.cna.filter(r=>r!==row);
+    /* the row's ★ default comes back for the options picked now */
+    if(S.insp.kind!=='reinsp'){const L=slotDefs(it,k=>(k?k.split('|')[0]:'')===row&&(slotAll(k)||mgOn(it,k)));
+      it.picked=[...(it.picked||[]),...L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t)).map(c=>autoPk(c,secOfItem(it)))]}
+  }else{const gone=()=>{const G=rowPicks(it,row);for(const p of it.picked||[])if(pkRow(it,p)===row)G.add(p.id);return G};
+    /* a ★ default goes without asking; anything he picked, typed or edited himself is asked about first */
+    const own=it.picked?it.picked.filter(p=>gone().has(p.id)&&(!p.auto||p.ed)).length:0;
+    if(own){if(!(await ask(`${own===1?'1 comment is':own+' comments are'} picked here. Take ${own===1?'it':'them'} out of the report and mark this as not needed?`,'Take out')))return;
+      it=findItem(iid);if(!it)return}
+    const G=gone();it.picked=(it.picked||[]).filter(p=>!G.has(p.id));it.cna=[...new Set([...(it.cna||[]),row])];
+    OPEN.delete(row?iid+'~'+row:iid)}
+  await saveInsp();await rerender()}
 /* ---------- Word report ---------- */
 let docxLoading=null;
 function loadDocx(){if(window.docx)return Promise.resolve();
@@ -12987,6 +13022,7 @@ $app.addEventListener('click',async e=>{
     let txt=c.t;if(ix<0&&(hasChoice(c.t)||hasPlate(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it),it);if(txt===null)break}
     if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1,false,c.mg||'')}
     await saveInsp();await rerender();break}
+  case 'cmtna':await naTap(b.dataset.item,b.dataset.row||'');break;
   case 'cdef':{const it=findItem(b.dataset.item);if(it&&it.comments[+b.dataset.c])await starDef(it,+b.dataset.c);break}
   case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
     if(b.dataset.a==='pksep'){const L=it.picked.find(x=>x.id===p.under);delete p.under;it.picked=it.picked.filter(x=>x!==p);const last=L?Math.max(...it.picked.map((x,k)=>x===L||x.under===L.id?k:-1)):-1;it.picked.splice(last+1,0,p);toast('Now its own comment')}
@@ -14179,4 +14215,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my6fprk7';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my6g378h';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
