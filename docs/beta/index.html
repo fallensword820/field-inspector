@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 11:42 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 12:20 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1945,6 +1945,10 @@ function fetchT(url,o={},ms){const b=o.body,sz=b&&(b.size||b.length)||0;ms=ms||4
 const isFull=e=>!!e&&(e.name==='QuotaExceededError'||/quota/i.test(e.message||''));
 const FULLMSG='This device is out of storage space, so sync stopped. Older inspections that are safe in Google Drive are being removed from this device to make room. Also free up space on the device (old photos, videos or apps).';
 const gFetch=(url,o={})=>{SGUARD.hit(o.gk);const {gk,...r}=o;return fetchT(url,r)};
+/* Reading an inspection, changing it and writing it back is one step at a time. Without this, a save that had just read the old copy could
+   write over a copy sync stored a moment later, and the other device's change was gone on both (found 2026-12-27; tests/combine.mjs).
+   Never call saveInsp, push or conflict from inside fn: they wait for the same turn. */
+const INSP1={last:Promise.resolve(),run(fn){const p=this.last.then(fn);this.last=p.catch(()=>{});return p}};
 const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total:0,pending:null,
   cid(){return localGet('gcid')||GCID_DEFAULT},
   on(){return (localGet('gsync')==='1'||(OG.on()&&localGet('isync')!=='0'))&&!!this.cid()},
@@ -2002,8 +2006,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   async pool(jobs,n=4){let i=0;const w=async()=>{while(i<jobs.length){const j=jobs[i++];try{await j()}catch(e){if(!e.bad)throw e;if(await BADF.add(e.key,e.why))this.badNew=(this.badNew||0)+1}this.done++;this.show()}};
     await Promise.all(Array.from({length:Math.min(n,jobs.length)},w))},
   stamp:r=>r._u||r.updatedAt||1,
-  async push(s,id,fid){const r=await DB.get(s,id);if(!r)return;const u=String(this.stamp(r));
-    if(s==='inspections'&&!r.owner&&r._base===undefined){r.owner=OWN.me();await DB.put(s,r,true)}
+  async push(s,id,fid){const r=s==='inspections'?await INSP1.run(async()=>{const r=await DB.get(s,id);if(r&&!r.owner&&r._base===undefined){r.owner=OWN.me();await DB.put(s,r,true)}return r}):await DB.get(s,id);if(!r)return;const u=String(this.stamp(r));
     if(s==='inspections'){const ib=(await DB.get('settings','_ib-'+id))||{};
       /* Look again right before sending: another device may have sent its copy since the list was read (Jacob 2026-12-26) */
       if(!fid&&r.cab){const f=((await (await this.api('drive/v3/files?spaces=appDataFolder&fields=files(id,name,appProperties)&q='+encodeURIComponent(`name='inspections/${id}'`))).json()).files||[]).find(x=>x.name==='inspections/'+id);if(f)fid=f.id}
@@ -2019,7 +2022,8 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     else await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined})],{type:'application/json'}),{u},fid);
     await this.setBase(s,id,+u)},
   /* _base = the stamp this device last sent or received, so "changed here since the last sync" is _u !== _base */
-  async setBase(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r,u)},
+  async setBase(s,id,u){if(s==='inspections')return INSP1.run(()=>this.setBase0(s,id,u));return this.setBase0(s,id,u)},
+  async setBase0(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r,u)},
   /* The copy both devices agree on, kept so a later clash can be merged piece by piece */
   /* u = its stamp, anc = the stamps it was built on, own = this device sent it. prev = the copies before that, for when another device
      overwrote what was sent (SHR.driveBase); the newest one always, the others for an hour. */
@@ -2031,18 +2035,22 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   openBase:null,keepOpen(id,cur){const i=S.insp;if(!i||i.id!==id||!cur)return;const o=this.openBase;if(o&&o.id===id&&i._u!==cur._u)return;this.openBase={id,rec:cur}},
   async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid,rf.h)).text());
     if(S.insp&&S.insp.id===id)await saveInsp();
+    await INSP1.run(async()=>{
     const cur=await DB.get('inspections',id);this.keepOpen(id,cur);const snap=await DB.get('settings','_ib-'+id);
     const anc=rec._ancU===rec._u&&rec._anc||[0],drv=SHR.driveBase(snap,rec,rf.u);delete rec._anc;delete rec._ancU;
     const c=cur&&await SHR.combine(id,cur,{...rec,_u:rf.u},drv,this.stamp(cur)>rf.u);
     if(c){const {res,flags}=c;
       res.id=id;SHR.flag(res,flags,rec._by);res._base=rf.u;res.updatedAt=Date.now();
       await DB.put('inspections',res);await this.snap(id,rec,rf.u,anc);this.merged=(this.merged||0)+1;this.flagged=(this.flagged||0)+flags.length;
-      if(S.insp&&S.insp.id===id)this.pending=res;this.changed.add('inspections');await this.push('inspections',id,rf.fid);return}
+      if(S.insp&&S.insp.id===id)this.pending=res;this.changed.add('inspections');return}
     const cid=id+'-v'+rf.u;
     if(!(await DB.get('inspections',cid))){await DB.put('inspections',{...rec,id:cid,conflictOf:id,conflictAt:rf.u,_base:undefined,updatedAt:Date.now()},false,true);this.conflicts=(this.conflicts||0)+1}
-    this.changed.add('inspections');if(cur){cur._base=rf.u;await DB.put('inspections',cur,true);await this.snap(id,rec,rf.u,anc)}await this.push('inspections',id,rf.fid)},
-  async pull(s,id,rf){let anc=[];const b=await this.down(rf.fid,rf.h);const cur=await DB.get(s,id);
-    if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u){await this.conflict(id,rf);return}
+    this.changed.add('inspections');if(cur){cur._base=rf.u;await DB.put('inspections',cur,true);await this.snap(id,rec,rf.u,anc)}});
+    await this.push('inspections',id,rf.fid)},
+  async pull(s,id,rf){const b=await this.down(rf.fid,rf.h);if(s!=='inspections')return this.pull0(s,id,rf,b);
+    if(await INSP1.run(()=>this.pull0(s,id,rf,b))==='conflict')await this.conflict(id,rf)},
+  async pull0(s,id,rf,b){let anc=[];const cur=await DB.get(s,id);
+    if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u)return 'conflict';
     if(cur&&this.stamp(cur)>=rf.u)return;
     let rec;if(s==='photos'){if(!b||!b.size)throw badFile(s+'/'+id,'empty photo file');rec={id,blob:b.type&&(b.type.startsWith('image/')||b.type==='application/pdf')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
@@ -2050,7 +2058,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');
       if(s==='inspections'){const ib=cur&&await DB.get('settings','_ib-'+id);
         /* the other device never saw what this one sent last: combine instead of taking its copy */
-        if(ib&&ib.own&&SHR.driveBase(ib,rec,rf.u)!==ib){await this.conflict(id,rf);return}
+        if(ib&&ib.own&&SHR.driveBase(ib,rec,rf.u)!==ib)return 'conflict';
         anc=rec._ancU===rec._u&&rec._anc||[0];delete rec._anc;delete rec._ancU}
       rec._u=rf.u}
     if(s==='settings'&&id==='report'){const a=RNS.joinLog(cur,rec),b=EQ.join(cur,rec);if(a||b)RNS.logDirty=true}
@@ -2400,7 +2408,7 @@ const SHR={ANC:400,open:null,mineJobs:new Set(),
     const r=merge3(b,mine,theirs,later),cab=this.joinCab(mine.cab,theirs.cab);if(cab)r.res.cab=cab;return r},
   flag(res,flags,by){if(flags.length&&by)res.mergeFrom=by;const l=[...(res.mergeFlags||[]),...flags];if(l.length)res.mergeFlags=l;else delete res.mergeFlags},
   /* ----- the file ----- */
-  async make(i){const dev=devId(),n=((i.cab||{})[dev]||0)+1;i.cab={...(i.cab||{}),[dev]:n};i.updatedAt=Date.now();await DB.put('inspections',i);
+  async make(i){const dev=devId(),n=((i.cab||{})[dev]||0)+1;i.cab={...(i.cab||{}),[dev]:n};await saveInsp();i=S.insp;
     const ib=await DB.get('settings','_ib-'+i.id),t=Date.now(),d=JSON.parse(JSON.stringify(this.strip(i)));await this.keep(i.id,{dev,n,t,bu:ib&&ib.u||0,d});
     const parts=[],ids=[...inspPhotoIds(i)];let np=0;
     /* photo by photo, so 60 photos never have to fit in one string */
@@ -2418,7 +2426,8 @@ const SHR={ANC:400,open:null,mineJobs:new Set(),
   async receive(d){const inc=d.inspection;if(!recOK('inspections',inc)||inc.id==null||!d.dev||!(d.n>0)){toast('That file is damaged or incomplete. Nothing was changed.');return}
     if(d.dev===devId()){toast('That is the file this device sent. Open it on the other device.');return}
     if(S.insp&&S.insp.id===inc.id)await saveInsp();
-    const ex=await DB.get('inspections',inc.id);
+    const r=await INSP1.run(()=>this.take(d,inc));if(r)await this.done(inc.id,d,r)},
+  async take(d,inc){const ex=await DB.get('inspections',inc.id);
     if(ex&&hoOut(ex)){toast('This inspection is handed off and read-only here. Open the hand-back file first.');return}
     if(ex&&((ex.cab||{})[d.dev]||0)>=d.n){toast('This device already has everything in that file. Nothing changed.');return}
     toast('Combining…');
@@ -2431,7 +2440,7 @@ const SHR={ANC:400,open:null,mineJobs:new Set(),
     const snap={dev:d.dev,n:d.n,t:d.at||Date.now(),bu:B&&B.u||0,d:this.strip(inc)};
     if(!ex){const m=await ARCH.map();if(m[inc.id]){delete m[inc.id];await ARCH.save(m)}await OWN.pin(inc.id,true);
       if(B)await DB.put('settings',{id:'_ib-'+inc.id,d:B.d,u:B.u,anc:B.anc},true);await DB.put('inspections',{...inc,...(B?{_base:B.u}:{})},false,true);await this.keep(inc.id,snap);
-      return this.done(inc.id,d,{isNew:true,np,items:0,flags:0})}
+      return {isNew:true,np,items:0,flags:0}}
     const ib=await DB.get('settings','_ib-'+inc.id);
     /* the older of the two Google versions is in both copies */
     const drv=ib&&ib.u&&B?(ib.u<=B.u?ib:B):null,{res,flags}=await this.combine(inc.id,ex,inc,drv,Sync.stamp(ex)>(inc._u||0),true);
@@ -2439,7 +2448,7 @@ const SHR={ANC:400,open:null,mineJobs:new Set(),
     const was=new Map(ex.sections.flatMap(s=>s.items.map(it=>[it.id,stab(it)]))),items=res.sections.flatMap(s=>s.items).filter(it=>was.get(it.id)!==stab(it)).length;
     await DB.put('inspections',res,false,true);await this.keep(inc.id,snap);
     if(S.insp&&S.insp.id===res.id){Sync.openBase=null;S.insp=res;HIST.look()}
-    return this.done(inc.id,d,{np,items,flags:flags.length})},
+    return {np,items,flags:flags.length}},
   async done(id,d,r){const me=byTag().p,own=d.by&&d.by.d&&(!d.by.p||d.by.p===me),who=own?'your '+(d.by.d==='Surface / tablet'?'Surface':d.by.d):d.by&&d.by.p||'the other device',n=(k,w)=>`${k} ${w}${k===1?'':'s'}`;S.insp=await DB.get('inspections',id);S.stack=[{view:'home',sec:0}];S.view='insp';await render();scrollTo(0,0);
     const a=await pick(r.isNew?'Inspection received':'Combined',r.isNew?own?`This device now has the inspection from ${who}, with ${n(r.np,'photo')}. Keep working here. If you add more on ${who}, send it again and it is combined.`:`You now have ${who}'s inspection with ${n(r.np,'photo')}. You can both keep working. When you're done, send your part back the same way.`
       :`${r.items||r.np?`Added ${who}'s work: ${n(r.items,'item')} updated, ${n(r.np,'new photo')}.`:`${who}'s file had nothing new.`} This device now has ${own?'everything from both devices':"both people's work"}.${r.flags?` ${n(r.flags,'spot')} changed on both; they are listed at the top to check.`:''}`,[['ok','OK','primary'],...(r.isNew?[]:[['back','Send it back to '+who]])]);
@@ -2603,7 +2612,8 @@ let saveTimer=null;
 function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;HIST.tk=(document.activeElement||{}).id||'typing';saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const me=S.insp,cur=await DB.get('inspections',me.id);if(S.insp!==me)return;
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
+async function saveInsp0(id){const me=S.insp;if(!me||me.id!==id)return;const cur=await DB.get('inspections',id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
     if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});{const c=SHR.joinCab(me.cab,cur.cab);if(c)res.cab=c}const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}HIST.look()}}
@@ -2671,7 +2681,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1212 test","t":1798389731438};
+const APP_BUILD={"v":"1.1219 test","t":1798392005051};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -13677,4 +13687,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my62t9qs';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my64602r';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
