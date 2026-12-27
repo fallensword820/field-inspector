@@ -57,7 +57,7 @@ await Promise.all(sizes.map(async([name,vp,zoom])=>{const touch=vp.width<500,ph=
   await T(`S.jobDirty=true`);await tap('barmenu');await p.click('.overlay [data-x=""]');ok(await at()==='job'&&await T('S.jobDirty'),name+': ⋮ asks before leaving unsaved changes');
   await tap('barmenu');await p.click('.overlay [data-x="discard"]');ok(await until('menu'),name+': Don\'t save goes on to More');await tap('barmenu');ok(await until('home'),name+': ⋮ in More closes it');
   await T(`(async()=>{S.insp=await DB.get('inspections','demo-insp-2');S.sec=1;return go('sec')})()`);
-  await tap('secmenu');ok(await p.locator('#secrename').isVisible(),name+': ⋮ in a section keeps the section options');await p.click('.overlay [data-more]');ok(await until('menu'),name+': and has More');
+  await tap('secmenu');ok(await p.locator('#secrename').waitFor({timeout:4000}).then(()=>true,()=>false),name+': ⋮ in a section keeps the section options');await p.click('.overlay [data-more]');ok(await until('menu'),name+': and has More');
   await T(`(async()=>{S.insp=await DB.get('inspections','demo-insp-1')})()`);await tap('back');ok(await until('sec')&&await T(`S.insp.id+S.sec`)==='demo-insp-21',name+': Back returns to the same section');
   await T(`go('proof')`);await p.waitForTimeout(300);await tap('barmenu');
   if(ph){ok(await p.locator('.overlay [data-k]').count()===2,name+': ⋮ on Proofread lists Word and PDF');if(SHOTS)await p.screenshot({path:`${SHOTS}/${name}-menu-proof.png`});await p.click('.overlay [data-more]')}ok(await until('menu'),name+': More from Proofread');

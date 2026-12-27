@@ -46,7 +46,7 @@ const SHR={ANC:400,open:null,mineJobs:new Set(),
     const r=merge3(b,mine,theirs,later),cab=this.joinCab(mine.cab,theirs.cab);if(cab)r.res.cab=cab;return r},
   flag(res,flags,by){if(flags.length&&by)res.mergeFrom=by;const l=[...(res.mergeFlags||[]),...flags];if(l.length)res.mergeFlags=l;else delete res.mergeFlags},
   /* ----- the file ----- */
-  async make(i){const dev=devId(),n=((i.cab||{})[dev]||0)+1;i.cab={...(i.cab||{}),[dev]:n};i.updatedAt=Date.now();await DB.put('inspections',i);
+  async make(i){const dev=devId(),n=((i.cab||{})[dev]||0)+1;i.cab={...(i.cab||{}),[dev]:n};await saveInsp();i=S.insp;
     const ib=await DB.get('settings','_ib-'+i.id),t=Date.now(),d=JSON.parse(JSON.stringify(this.strip(i)));await this.keep(i.id,{dev,n,t,bu:ib&&ib.u||0,d});
     const parts=[],ids=[...inspPhotoIds(i)];let np=0;
     /* photo by photo, so 60 photos never have to fit in one string */
@@ -64,7 +64,8 @@ const SHR={ANC:400,open:null,mineJobs:new Set(),
   async receive(d){const inc=d.inspection;if(!recOK('inspections',inc)||inc.id==null||!d.dev||!(d.n>0)){toast('That file is damaged or incomplete. Nothing was changed.');return}
     if(d.dev===devId()){toast('That is the file this device sent. Open it on the other device.');return}
     if(S.insp&&S.insp.id===inc.id)await saveInsp();
-    const ex=await DB.get('inspections',inc.id);
+    const r=await INSP1.run(()=>this.take(d,inc));if(r)await this.done(inc.id,d,r)},
+  async take(d,inc){const ex=await DB.get('inspections',inc.id);
     if(ex&&hoOut(ex)){toast('This inspection is handed off and read-only here. Open the hand-back file first.');return}
     if(ex&&((ex.cab||{})[d.dev]||0)>=d.n){toast('This device already has everything in that file. Nothing changed.');return}
     toast('Combining…');
@@ -77,7 +78,7 @@ const SHR={ANC:400,open:null,mineJobs:new Set(),
     const snap={dev:d.dev,n:d.n,t:d.at||Date.now(),bu:B&&B.u||0,d:this.strip(inc)};
     if(!ex){const m=await ARCH.map();if(m[inc.id]){delete m[inc.id];await ARCH.save(m)}await OWN.pin(inc.id,true);
       if(B)await DB.put('settings',{id:'_ib-'+inc.id,d:B.d,u:B.u,anc:B.anc},true);await DB.put('inspections',{...inc,...(B?{_base:B.u}:{})},false,true);await this.keep(inc.id,snap);
-      return this.done(inc.id,d,{isNew:true,np,items:0,flags:0})}
+      return {isNew:true,np,items:0,flags:0}}
     const ib=await DB.get('settings','_ib-'+inc.id);
     /* the older of the two Google versions is in both copies */
     const drv=ib&&ib.u&&B?(ib.u<=B.u?ib:B):null,{res,flags}=await this.combine(inc.id,ex,inc,drv,Sync.stamp(ex)>(inc._u||0),true);
@@ -85,7 +86,7 @@ const SHR={ANC:400,open:null,mineJobs:new Set(),
     const was=new Map(ex.sections.flatMap(s=>s.items.map(it=>[it.id,stab(it)]))),items=res.sections.flatMap(s=>s.items).filter(it=>was.get(it.id)!==stab(it)).length;
     await DB.put('inspections',res,false,true);await this.keep(inc.id,snap);
     if(S.insp&&S.insp.id===res.id){Sync.openBase=null;S.insp=res;HIST.look()}
-    return this.done(inc.id,d,{np,items,flags:flags.length})},
+    return {np,items,flags:flags.length}},
   async done(id,d,r){const me=byTag().p,own=d.by&&d.by.d&&(!d.by.p||d.by.p===me),who=own?'your '+(d.by.d==='Surface / tablet'?'Surface':d.by.d):d.by&&d.by.p||'the other device',n=(k,w)=>`${k} ${w}${k===1?'':'s'}`;S.insp=await DB.get('inspections',id);S.stack=[{view:'home',sec:0}];S.view='insp';await render();scrollTo(0,0);
     const a=await pick(r.isNew?'Inspection received':'Combined',r.isNew?own?`This device now has the inspection from ${who}, with ${n(r.np,'photo')}. Keep working here. If you add more on ${who}, send it again and it is combined.`:`You now have ${who}'s inspection with ${n(r.np,'photo')}. You can both keep working. When you're done, send your part back the same way.`
       :`${r.items||r.np?`Added ${who}'s work: ${n(r.items,'item')} updated, ${n(r.np,'new photo')}.`:`${who}'s file had nothing new.`} This device now has ${own?'everything from both devices':"both people's work"}.${r.flags?` ${n(r.flags,'spot')} changed on both; they are listed at the top to check.`:''}`,[['ok','OK','primary'],...(r.isNew?[]:[['back','Send it back to '+who]])]);

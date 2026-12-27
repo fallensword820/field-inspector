@@ -35,10 +35,11 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   await item.fill('north side');ok(only(await vis(chips),1),name+': a phrase still works');
   await item.fill('trim gutter');ok((await vis(chips)).length===0,name+': every word has to be there');
   await item.fill('');ok((await vis(chips)).length===4,name+': clearing shows them all');
-  const sec=p.locator('[data-csearch]');await sec.fill('broken trim');v=await vis('main .card.item .cbody .chip');
-  ok(only(v,1)&&/^1 matching comment\./.test((await vis('#csres'))[0]||''),name+': section search "broken trim" '+JSON.stringify(v));
-  await p.evaluate(()=>scrollTo(0,0));await shot('2-section-search');
-  await sec.fill('gutters leaves');ok((await vis('#it_qb .cbody .chip')).length===1&&!(await p.locator('#it_qa').isVisible()),name+': item name and comment words mix');
+  /* only the search inside each Comments button is left: no bar for the whole section */
+  ok(!await p.locator('main.secv input[type=search]:not(.isrch)').count(),name+': no section search bar');
+  await T(`(async()=>{const it=S.insp.sections[0].items[0];it.mrows=[{id:'rc',name:'Condition',opts:[]}];it.comments[0].mg=it.comments[1].mg='rc|*';OPEN.clear();await render()})()`);
+  v=await p.evaluate(()=>[...document.querySelectorAll('main.secv details.cmts.cg')].map(d=>d.querySelectorAll('[data-isearch]').length));ok(v.length>2&&v.every(n=>n===1),name+': every Comments button has its own search '+JSON.stringify(v));
+  await p.locator('[data-det="qa~rc"] .cmtbtn').click();await p.fill('[data-isearch="qa~rc"]','trim side');v=await vis('[data-det="qa~rc"] .cbody .chip');ok(only(v,1),name+': row search '+JSON.stringify(v));
   // Edit template search, library and pick lists
   await T(`(async()=>{const t=S.tpl={id:'cs-t',name:'Search test',sections:[{id:'cs-s',name:'Exterior',items:[{id:'cs-i',name:'Walls',mrows:[{id:'rc',name:'Condition',opts:[]}],comments:${CM}}]}]};
     await DB.put('templates',t);await libPut({id:'cmtlib',locked:false,groups:[{id:'g1',name:'Exterior',comments:${CM}}]});S.stack=[{view:'home',sec:0}];S.view='tpl';await render();tplSearch(0,'trim side')})()`);

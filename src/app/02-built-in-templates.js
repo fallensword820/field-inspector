@@ -442,17 +442,22 @@ const slotAll=k=>!k||mgVal0(k)==='*';
 /* A default with data plate words ({serial}...) waits until the plate is read (11c), so it never prints with the brackets */
 const slotDefs=(it,keep)=>{const seen=new Set();return (it.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t||hasPlate(c.t))return false;const k=cSlot(it,c);if(seen.has(k)||!keep(k))return false;seen.add(k);return true})};
 /* Is template comment c the one behind pick p? Two options can have the same words ("No visible damage"): then "Under:" tells them apart,
-   except for a default that stands for both picked options at once (it prints once). */
-const pkIs=(it,p,c)=>(p.text===c.t||p.src===c.t)&&(!p.mg||(p.mg||'')===(c.mg||'')||(!!p.auto&&!!c.def&&!!c.mg&&mgOn(it,c.mg))||!(it.comments||[]).some(x=>{x=cm(x);return x.t===c.t&&x.mg===p.mg}));
+   except for a default that stands for both picked options of its row at once (it prints once). */
+const pkIs=(it,p,c)=>(p.text===c.t||p.src===c.t)&&(!p.mg||(p.mg||'')===(c.mg||'')||(!!p.auto&&!!c.def&&!!c.mg&&mgOn(it,c.mg)&&cRow(it,p)===cRow(it,c))||!(it.comments||[]).some(x=>{x=cm(x);return x.t===c.t&&x.mg===p.mg}));
 const autoPk=(c,sec)=>{const t=sec?fillRoom(c.t,sec):c.t;return {id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}};
 /* Something other than a default was picked in this row, so its defaults stay out */
 const rowBusy=(it,row)=>{const D=slotDefs(it,()=>true);return (it.picked||[]).some(p=>!p.auto&&!p.plate&&cRow(it,p)===row&&!D.some(c=>pkIs(it,p,c)))};
 /* Options tapped on or off: take optSnap(it) before the change, call optSync(it,was) after it. Only the rows that changed are touched,
-   so a default he removed by hand doesn't come back. */
+   so a default he removed by hand doesn't come back. Turning an option off takes its own ★ default away, also one he had ticked by hand (Jacob 2026-12-27);
+   a comment ticked by hand while its option is off stays, and so does one whose words he edited. offDef = the default of a just turned-off option behind pick p
+   (older picks don't say their option; with the same words under "any" too, they stay). */
 const optSnap=it=>new Set(mgKeys(it).filter(k=>!slotAll(k)&&mgOn(it,k)));
 function optSync(it,was){if(S.insp&&S.insp.kind==='reinsp')return;const now=optSnap(it),ro=k=>k.split('|')[0],rows=new Set([...[...was].filter(k=>!now.has(k)),...[...now].filter(k=>!was.has(k))].map(ro));if(!rows.size)return;
   const D=slotDefs(it,k=>now.has(k)&&rows.has(ro(k))),same=(p,c)=>(p.text===c.t||p.src===c.t)&&p.mg&&ro(p.mg)===ro(c.mg);
-  it.picked=(it.picked||[]).flatMap(p=>{if(!p.auto||p.ed||slotAll(p.mg)||!rows.has(ro(p.mg))||now.has(p.mg))return [p];const c=D.find(c=>same(p,c));return c?[{...p,mg:c.mg}]:[]});
+  const L=(it.comments||[]).map(cm),offDef=p=>{const W=L.filter(c=>p.text===c.t||p.src===c.t);if(p.plate||(!p.mg&&W.some(c=>slotAll(cSlot(it,c)))))return null;
+    return W.find(c=>c.def&&was.has(c.mg)&&!now.has(c.mg)&&(!p.mg||p.mg===c.mg))};
+  it.picked=(it.picked||[]).flatMap(p=>{if(p.ed)return [p];const o=offDef(p);if(!o&&(!p.auto||slotAll(p.mg)||!rows.has(ro(p.mg))||now.has(p.mg)))return [p];
+    const q=o?{...p,mg:o.mg}:p,c=D.find(c=>same(q,c));return c?[{...p,mg:c.mg}]:[]});
   for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it)))}
 /* Fill-ins (Jacob 2026-12-14): a comment can hold tap-pick choices like [bricks|stones|tiles] and {room} (the room's name).
    Tapping one asks for each choice (one tap per blank) and fills {room} from the section, so one comment replaces a group of look-alikes. */
@@ -560,7 +565,7 @@ const matsOf=it=>it.mats||MATS[itemBase(it)]||MATS[it.name]||[];
 /* Extra material/type rows per item (Jacob 2026-12-11, e.g. Main Panel: Amperage, Main wire, Branch wire). Template item: mrows [{id,name,opts}].
    Inspection item: msel {rowId:[values]}. Comments can sit under one material option: c.mg = 'm|Value' (main row) or rowId+'|Value'. */
 const mrowsOf=it=>it.mrows||[];
-const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
+const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),...(x.opt?{opt:1}:{}),...(x.of?{of:x.of}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
 /* Jacob 2026-12-15: a blank first-row name stays blank (no "Material / type" label on screen or in the report). matLbl is only for Edit template wording. */
 const matName=it=>(it.matName||'').trim();
 const matLbl=it=>matName(it)||'Type';

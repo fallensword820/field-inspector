@@ -12,7 +12,7 @@ await new Promise(r=>srv.listen(PORT,r));
 const PIN=(readApp().match(/const PIN_HASH='([0-9a-f]+)'/)||[])[1]||'';
 const ok=(c,t)=>{console.log((c?'ok   ':'FAIL ')+t);if(!c)bad.push(t)};
 const b=await chromium.launch();
-for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width:1280,height:860},false]]){
+for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['tablet',{width:912,height:1368},true],['pc',{width:1280,height:860},false]]){
   const ctx=await b.newContext({viewport:vp,deviceScaleFactor:SHOTS?2:1,...(touch?{hasTouch:true,isMobile:true}:{})});
   await ctx.addInitScript(h=>{localStorage.setItem('fib_pinok',h);localStorage.getItem('fib_myinsp')??localStorage.setItem('fib_myinsp','demo-ins-1')},PIN);
   await ctx.route(u=>!/^http:\/\/localhost/.test(u.href),r=>r.abort());
@@ -51,6 +51,20 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   /* The template's own "always on" pictures never count (Jacob 2026-12-24) */
   const tp=await T(`(()=>{const s=newSection({name:'Grounds',hpL:'ref-a',hphoto:'ref-b',hpR:'ref-c',refs:[{id:'r1',pid:'ref-d'}],items:[{id:'x',name:'Driveway',comments:[]}]});const a=secStats(s).photos;s.hpR='sp3';return [a,secStats(s).photos]})()`);
   ok(tp[0]===0&&tp[1]===1,name+': always-on template photos do not count, one added in the inspection does');
+  /* The list flags a finished section with no photos from this inspection (Jacob 2026-12-27) */
+  const L=p.locator('.secnavb').first(),flag=async()=>name==='pc'?/No photos/.test(await L.innerText())&&await L.evaluate(x=>x.classList.contains('todo')):T(`secTodo(secStats(S.insp.sections[0]))`);
+  const chk=()=>T(`(async()=>{await PHN.load(S.insp);return finishIssues({...S.insp,sections:[S.insp.sections[0]]}).join('|')})()`),tap=async()=>{await T(`(async()=>{OPEN.add('sp_'+S.insp.sections[0].id);await render()})()`);await p.locator('[data-a="phneed"]').click();await p.waitForTimeout(400)};
+  await T(`(async()=>{const i=S.insp,t={id:'phtpl',name:'Photo test',sections:[{id:'pt1',name:'Grounds',hphoto:'ref-b',refs:[{id:'r1',pid:'ref-d'}],items:[]}]};await DB.put('templates',t);i.templateName=t.name;i.sections[0].base='Grounds'})()`);
+  const full="s.items.forEach(x=>{x.rating='S';x.photos=[]});";
+  await set(full,'sec');ok(await flag(),name+': 4/4 done with no photos is still flagged');ok(/1 section has no photos \(Grounds\)/.test(await chk()),name+': the check before a report names it');await p.evaluate(()=>scrollTo(0,0));await shot('4-flagged');
+  await set(full+"s.hphoto='ref-b';s.photos=['ref-d']",'sec');ok(await flag(),name+': a template picture stored in the inspection does not count');
+  for(const [w,js] of [['item',"s.items[0].photos=['sp1']"],['section',"s.photos=['sp1']"],['header',"s.hpL='sp1'"]]){await set(full+js,'sec');ok(!await flag()&&!/no photos/.test(await chk()),name+`: one ${w} photo clears it`)}
+  await set(full,'sec');await tap();ok(!await flag()&&!/no photos/.test(await chk()),name+': "Photos not needed here" clears it');await p.locator('.secph').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-200));await shot('5-not-needed');
+  await tap();ok(await flag()&&await T(`S.insp.sections[0].phOff===undefined`),name+': and it can be turned back on');await shot('6-section-photos');
+  await T(`(async()=>{const t=await DB.get('templates','phtpl');t.sections[0].phOff=1;await DB.put('templates',t);await render()})()`);ok(!await flag(),name+': the template setting works in an inspection already started');
+  await tap();ok(await flag(),name+': one inspection can still ask for photos');await T(`(()=>{delete S.insp.sections[0].phOff})()`);
+  await T(`(async()=>{S.tpl=await DB.get('templates','phtpl');return go('tpl')})()`);await p.locator('[data-a="tphoff"][data-v="0"]').click();await p.waitForTimeout(300);ok(await T(`S.tpl.sections[0].phOff===undefined`),name+': the setting is in Edit template');
+  await p.locator('[data-a="tphoff"]').first().evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-420));await shot('7-template');
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+': fits the screen');
   await ctx.close();
 }
