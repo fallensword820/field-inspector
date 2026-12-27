@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 10:41 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 11:06 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -505,7 +505,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pcimg{max-width:100%;max-height:4.6in;object-fit:contain;margin:0 auto .3in;display:block}.paddr{font-weight:700;font-size:1.8em}.pcity{font-size:1.25em;margin-bottom:.25in}
 .pmeta{font-size:1.15em;margin:.04in 0}.pmeta span{color:#5f6b77}.pcontact{border-top:1.5px solid;margin-top:.35in;padding-top:.1in;color:#5f6b77;font-size:.9em}
 .ptbl{width:100%;border-collapse:collapse;margin:4px 0 10px}.ptbl th,.ptbl td{border:1.5px solid #000;padding:var(--sp-c,3px) 7px;text-align:left;vertical-align:middle}.ptbl th{font-weight:400;width:27%}.ptbl td div+div{margin-top:var(--sp-t,3px)}
-.pkv{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:.92em}.pkv th,.pkv td{border-top:1px solid #d5dbe2;border-bottom:1px solid #d5dbe2;padding:4px 7px;text-align:left;vertical-align:top}.pkv th{background:#eef1f4;font-weight:700;width:22%}.pkv4 th{width:16%}
+.pkv{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:.92em}.pkv th,.pkv td{border-top:1px solid #d5dbe2;border-bottom:1px solid #d5dbe2;padding:4px 7px;text-align:left;vertical-align:top}.pkv th{background:#eef1f4;font-weight:700;width:22%}.pkv4 th{width:16%}.prate th{width:16%}.ppropinfo .pkv{font-size:1em}.ppropinfo .pkv th{width:38%}.ppropinfo .pkv th,.ppropinfo .pkv td{padding:4.5px 9px}.ppropinfo>:last-child{margin-bottom:0}
 .ph2{font-size:1.15em;margin:14px 0 6px}.rnscale{width:100%;border-collapse:collapse;margin:6px 0 2px;table-layout:fixed}.rnscale td{border:1px solid #333;text-align:center;font-weight:700;font-size:.85em;padding:3px 0;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rnleg{font-size:.85em;margin:2px 0 8px}.rnkv th{width:24%}.rnmain .rnstats{display:flex;gap:8px;flex-wrap:wrap}.rnmain .rnstats>div{flex:1 1 30%;min-width:96px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2)}.rnmain .rnstats b{font-size:20px}.pwalk{margin:16px 0;padding:8px 10px;border:1.5px solid #A86A00;background:#FFF4D6}.prich>div{margin:0 0 4px}.pmuted{color:#5f6b77;margin:4px 0 8px}
 .psum{margin:4px 0 8px;padding-left:20px}.psum li{margin:3px 0}.pfig{margin:8px auto;text-align:center}.pfig img{max-width:70%;max-height:3.2in}.pfig figcaption{color:#5f6b77;font-style:italic;font-size:.85em}
 @media print{
@@ -2644,7 +2644,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1152 test","t":1798386116669};
+const APP_BUILD={"v":"1.1158 test","t":1798387564730};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2788,6 +2788,11 @@ const infoKV=inf=>[['Address',[inf.address,inf.city].filter(Boolean).join(', ')]
   ...FIELDS.filter(f=>!['address','city','date'].includes(f.k)).map(f=>[f.l.replace('Client name','Client'),inf[f.k]])].filter(x=>x[1]);
 /* Home details shown on the report's overview page (contact details stay on the cover) */
 const homeKV=inf=>FIELDS.filter(f=>!['address','city','client','phone','email','date','inspector'].includes(f.k)).map(f=>[f.l,inf[f.k]]).filter(x=>x[1]);
+/* The same details grouped for the report's own Property information page (Jacob 2026-12-27) */
+const PROP_DAY=['weather','recentRain','ground','temp','lowTemp','time','endTime','present'];
+const propGroups=(inf,addr,inspector)=>{const f=(k)=>[FMAP[k].l,inf[k]],home=FIELDS.filter(x=>!['address','city','client','phone','email','date','inspector',...PROP_DAY].includes(x.k)).map(x=>f(x.k));
+  return [['The property',[['Address',addr],['Client',inf.client],...home]],['Day of the inspection',[['Inspection date',fmtDate(inf.date)],['Inspector',inspector],...['time','endTime','present','weather','recentRain','ground','temp','lowTemp'].map(f)]]]
+    .map(([t,r])=>[t,r.filter(x=>x[1])]).filter(g=>g[1].length)};
 async function saveFopts(){await DB.put('settings',{id:'fieldopts',map:FOPTS})}
 const localGet=k=>{try{return localStorage.getItem('fib_'+k)}catch(e){return null}};
 const localDel=k=>{try{localStorage.removeItem('fib_'+k)}catch(e){}};
@@ -3933,7 +3938,10 @@ const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).spl
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({...o,l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v),...(o.w?{w:hfFill(o.w,v)}:{})});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
 const DESIGN0={hpGap:'S',spI:'M',spR:'M',runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',phPage:true,phSec:'r2',phPack:'6',phTrim:false,bdW:'1',bdC:'1F5FA8',newPage:true,unrated:true,rcptPos:'none'};
-const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
+/* D.propAt: where the property information prints. 'own' = its own page (D.flow slot 'prop'), 'ov' = on the overview page, 'off' = left out.
+   A template saved before this setting (Jacob 2026-12-27) gets its own page when its overview has opening text; short overviews (septic, WDI) and re-inspections keep it on the overview. */
+const propAtOf=(d,t)=>['own','ov','off'].includes(d.propAt)?d.propAt:!d.ovOn||d.ovProp===false?'off':!d.ovIntro||(t&&t.id===RE_TPL)?'ov':'own';
+const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};d.propAt=propAtOf(d,t);if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
 /* ---------- Shared color palette (editable: add any color from the color wheel, remove swatches) ---------- */
@@ -4012,7 +4020,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
   if(insp.kind==='reinsp'){const t=`This re-inspection was limited to the items listed below from the inspection on ${fmtDate(insp.reOf)||'an earlier date'}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.`;
     return {...o,intro:t,introR:plainRuns(t),refs:[],walkthrough:''}}
   return o}
-async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
+async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true;if(d.propAt==='own')d.propAt='ov'}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
@@ -4111,8 +4119,8 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Overview page</div>${seg('ovOn',[['true','Include overview'],['false','Leave it out']])}
    ${D.ovOn?`<label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(D.ovTitle||'')}" placeholder="Inspection Overview"></label>
    <div class="muted">Opening text (edit the words in Edit templates, Inspection overview page)</div>${seg('ovIntro',[['true','Show it'],['false','Leave it out']])}
-   <div class="muted">Property information table</div>${seg('ovProp',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">"How items are rated" table</div>${seg('ovRate',[['true','Show it'],['false','Leave it out']])}`:''}
+   <div id="dz-prop"><div class="muted">Property information (address, age, weather, times)</div>${seg('propAt',[['own','Its own page'],...(D.ovOn?[['ov','On the overview page']]:[]),[D.ovOn||D.propAt!=='ov'?'off':'ov','Leave it out']])}</div>
    <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
   </div>
   <details class="card" data-det="dzflow"${OPEN.has('dzflow')?' open':''}><summary><b>Order of the report</b></summary><div class="muted">Move any page or section up, down, or between others with &#8593; &#8595; and &#8645;. Moving a section here also moves it in the template.</div>
@@ -4312,7 +4320,9 @@ function hpTplHTML(s,si){const W=s.hpW,inp=(k,l,has)=>`<label class="btn small" 
 /* Live report preview for the template being edited: overview page, then each section with the first comment of each item as a sample */
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
   let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.walk&&ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:''}`;
+  const wk=D.walk&&ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:'';
+  let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.propAt==='own'?'':wk}`;
+  if(D.propAt==='own')h+=bandHTML('Property Information',D)+'<div style="color:#5f6b77">Address, client, age, style, weather and times are listed here, on their own page.</div>'+wk;
   if(D.summary)h+=bandHTML('Summary',D)+'<div style="color:#5f6b77">Defects and maintenance items are listed here.</div>';
   for(const x of t.sections){const sample={name:x.name,base:x.name,hphoto:x.hphoto,refs:(x.refs||[]).map(r=>({...r,off:false})),
     items:x.items.filter(i=>i.name.trim()).map(i=>{const c=(i.comments||[]).map(cm).find(c=>c.t.trim());return {name:i.name,rating:'',mat:[],notes:'',photos:[],picked:c?[{text:c.t,...sty(c)}]:[]}})};
@@ -6763,18 +6773,19 @@ function mvList(k,ds){const T=S.tpl;
 function addMoveBtns(root){for(const b of (root||$app).querySelectorAll('[data-a="secup"],[data-a="tsup"],[data-a="tiup"],[data-a="tcup"],[data-a="tmrup"],[data-a="tlup"],[data-a="cvup"],[data-a="dzup"],[data-a="flup"]')){if(b.dataset.mvd)continue;b.dataset.mvd=1;
   const mk=(lbl,dir,aria)=>{const n=document.createElement('button');n.type='button';n.className=b.className||'mini';n.innerHTML=lbl;n.setAttribute('aria-label',aria);for(const [k,v] of Object.entries(b.dataset))if(k!=='a'&&k!=='mvd')n.dataset[k]=v;n.dataset.a='mv';n.dataset.mvk=b.dataset.a;n.dataset.dir=dir;return n};
   if(b.dataset.a==='tiup')b.after(mk('&#8595;','1','Move down'));else b.after(mk('&#8595;','1','Move down'),mk('&#8645;','to','Move to…'))}}
-/* Order of the report (per template): D.flow lists 'overview','summary','docs','agree' and 'sec:<name>' slots.
+/* Order of the report (per template): D.flow lists 'overview','prop','summary','docs','agree' and 'sec:<name>' slots.
    The slots are filled with the template's sections in the template's order, so moving a section here also moves it in the template.
    Without a saved order it starts from the older summary position setting (sumPos). The cover always comes first. */
 /* Each section can start a new page or run on after the one before (D.np[name]); otherwise the template's default (D.newPage) */
 const secNP=(s,D)=>{if(s&&s.np!=null)return !!s.np;const m=D.np||{},k=[s.name,baseName(s)].find(x=>m[x]!=null);return k!=null?!!m[k]:!!D.newPage};
-const FLOWB={radon:'Radon results page',overview:'Overview page',summary:'Summary',docs:'Additional information & documents',agree:'Signed agreement'};
-function flowOf(D,names){names=[...new Set(names||[])];const has=k=>k!=='radon'||!!D.radon;let f=Array.isArray(D.flow)?D.flow.filter(k=>(FLOWB[k]&&has(k))||k.startsWith('sec:')):null;
+const FLOWB={radon:'Radon results page',overview:'Overview page',prop:'Property information page',summary:'Summary',docs:'Additional information & documents',agree:'Signed agreement'};
+function flowOf(D,names){names=[...new Set(names||[])];const has=k=>k==='radon'?!!D.radon:k==='prop'?D.propAt==='own':true;let f=Array.isArray(D.flow)?D.flow.filter(k=>(FLOWB[k]&&has(k))||k.startsWith('sec:')):null;
   if(!f){f=['overview',...names.map(n=>'sec:'+n),'docs','agree'];const sp=D.sumPos||'overview';const at=sp==='top'?0:sp==='end'?1+names.length:sp.startsWith('sec:')&&names.includes(sp.slice(4))?f.indexOf(sp)+1:1;f.splice(at,0,'summary')}
   if(D.radon&&!f.includes('radon'))f.unshift('radon');
+  if(has('prop')&&!f.includes('prop'))f.splice(f.indexOf('overview')+1,0,'prop');
   for(const k of Object.keys(FLOWB))if(!f.includes(k)&&has(k))f.push(k);
   const out=[];let i=0,lastSlot=-1;for(const k of f){if(k.startsWith('sec:')){if(i<names.length){out.push('sec:'+names[i++]);lastSlot=out.length-1}}else out.push(k)}
-  if(i<names.length)out.splice(lastSlot<0?out.indexOf('overview')+1:lastSlot+1,0,...names.slice(i).map(n=>'sec:'+n));return out}
+  if(i<names.length)out.splice(lastSlot<0?Math.max(out.indexOf('overview'),out.indexOf('prop'))+1:lastSlot+1,0,...names.slice(i).map(n=>'sec:'+n));return out}
 function flowPlan(insp,D){const f=flowOf(D,D._tn||insp.sections.map(baseName)),last=new Map();insp.sections.forEach((s,i)=>{last.set(baseName(s),i);last.set(s.name,i)});
   const start=[],after=new Map();let anchor=-1;
   for(const k of f){if(k.startsWith('sec:')){const n=k.slice(4);if(last.has(n))anchor=last.get(n);continue}
@@ -10355,10 +10366,10 @@ async function exportWord(insp){
     if(D.headStyle==='bar'&&bg)return new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:bg,color:'auto'},...o,children:[new TextRun(hsRun('  '+text,h,isLight(bg)?INK:'FFFFFF',Z(30)))]});
     if(D.headStyle==='bar')return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},...o,children:[new TextRun(hsRun(text,h,NAVY,Z(32)))]});
     return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},border:{bottom:{style:BorderStyle.SINGLE,size:18,color:bg||NAVY,space:2}},...o,children:[new TextRun(hsRun(text,h,NAVY,Z(32)))]})};
-  const kvTable=rows=>new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},
+  const kvTable=(rows,w=38,sz)=>new Table({width:{size:100,type:WidthType.PERCENTAGE},columnWidths:[w,100-w].map(x=>Math.round(x*100.8)),borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},
     rows:rows.map(([k,v])=>new TableRow({children:[
-      new TableCell({width:{size:38,type:WidthType.PERCENTAGE},shading:{type:ShadingType.CLEAR,fill:LIGHT,color:'auto'},margins:{top:60,bottom:60,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:k,bold:true,color:NAVY})]})]}),
-      new TableCell({width:{size:62,type:WidthType.PERCENTAGE},margins:{top:60,bottom:60,left:120,right:120},children:[new Paragraph({children:[new TextRun(String(v))]})]})]}))});
+      new TableCell({width:{size:w,type:WidthType.PERCENTAGE},shading:{type:ShadingType.CLEAR,fill:LIGHT,color:'auto'},margins:{top:60,bottom:60,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:k,bold:true,color:NAVY,...(sz?{size:Z(sz)}:{})})]})]}),
+      new TableCell({width:{size:100-w,type:WidthType.PERCENTAGE},margins:{top:60,bottom:60,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:String(v),...(sz?{size:Z(sz)}:{})})]})]})]}))});
   const kv4=list=>{const L=(k,w)=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},shading:{type:ShadingType.CLEAR,fill:LIGHT,color:'auto'},margins:{top:40,bottom:40,left:100,right:80},children:[new Paragraph({children:[new TextRun({text:k,bold:true,color:NAVY,size:Z(19)})]})]});
     const V=(v,w)=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},margins:{top:40,bottom:40,left:100,right:80},children:[new Paragraph({children:[new TextRun({text:String(v),size:Z(19)})]})]});
     const rows=[];for(let k=0;k<list.length;k+=2){const a=list[k],b=list[k+1]||['',''];rows.push(new TableRow({cantSplit:true,children:[L(a[0],22),V(a[1],28),L(b[0],22),V(b[1],28)]}))}
@@ -10437,21 +10448,27 @@ async function exportWord(insp){
   };
   /* ---- Page 2: overview ---- */
   const OV=await overviewOf(insp);
-  const body=[];const ovBlock=async()=>{if(D.ovOn){body.push(band(OV.title||D.ovTitle||'Inspection Overview'));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
+  /* The final walk-through note prints under the property information when that has its own page, so the overview stays on one page (Jacob 2026-12-27) */
+  const PG=D.propAt==='own'?propGroups(inf,addr,inspectorName):[],WALK=!D.ovOn||!D.walk||!OV.walkthrough.trim()?'':PG.length?'prop':'ov';
+  const walkW=()=>new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
+    border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
+    children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]});
+  const body=[];const ovBlock=async()=>{if(D.ovOn){body.push(band(OV.title||D.ovTitle||'Inspection Overview',{pageBreakBefore:body.length>0}));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
     if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
   /* Word's table maker stops on a table without rows, so leave out what is not filled in yet */
-  if(D.ovProp){const a=[['Address',addr],['Client',inf.client]].filter(x=>x[1]),b=[['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1]);
+  if(D.propAt==='ov'){const a=[['Address',addr],['Client',inf.client]].filter(x=>x[1]),b=[['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1]);
     if(a.length||b.length)body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'Property information',color:NAVY})]}));
     if(a.length)body.push(kvTable(a),new Paragraph({spacing:{after:0},children:[]}));if(b.length)body.push(kv4(b))}
   if(D.ovRate)body.push(
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'How items are rated',color:NAVY})]}),
-    kv4([['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.']]));
-  if(D.walk&&OV.walkthrough.trim())body.push(new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
-    border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
-    children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]}));}
+    kvTable(RATE_DEF,16,19));
+  if(WALK==='ov')body.push(walkW())}
 
   if(RC&&RC.pos==='overview')body.push(...await rcW())};
+  /* ---- Property information on its own page ---- */
+  const propBlock=async()=>{if(!PG.length)return;body.push(band('Property Information',{pageBreakBefore:body.length>0}));
+    for(const [t,r] of PG)body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:120},children:[new TextRun({text:t,color:NAVY})]}),kvTable(r));if(WALK==='prop')body.push(walkW())};
   const docsBlock=async()=>{
   {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:body.length>0}));
     for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
@@ -10479,7 +10496,7 @@ async function exportWord(insp){
     if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},rows}));
     for(const pid of C.pages){const ph=await DB.get('photos',pid);if(ph)body.push(new Paragraph({pageBreakBefore:true,alignment:AlignmentType.CENTER,children:[await fit(ph.blob,672,850-HFW.px(D))]}))}};
   /* ---- Report order (Report design > Order of the report): blocks before the first section, or after a section ---- */
-  const runB=async k=>{if(k==='radon')await radonBlock();else if(k==='overview')await ovBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
+  const runB=async k=>{if(k==='radon')await radonBlock();else if(k==='overview')await ovBlock();else if(k==='prop')await propBlock();else if(k==='summary')await sumBlock();else if(k==='docs')await docsBlock();else if(k==='agree')await agreeBlock()};
   const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
   /* ---- Sections ---- */
   for(const [six,s0] of insp.sections.entries()){const S1=PHL.split(hpStrip(s0,D),D),{s,rest}=PHL.kick(S1.s,S1.rest,PMOV[s0.id]);
@@ -10680,14 +10697,16 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   return h};
   const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
+  const PG=D.propAt==='own'?propGroups(inf,addr,insp_):[],WALK=!D.ovOn||!D.walk||!OV.walkthrough.trim()?'':PG.length?'prop':'ov',walkH=`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`;
   const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak">${bandHTML(OV.title||D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
-    ${D.ovProp?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
-    ${D.ovRate?`${h2('How items are rated')}${kv4(RATE_DEF)}`:''}
-    ${D.walk&&OV.walkthrough.trim()?`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}</section>`;
+    ${D.propAt==='ov'?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
+    ${D.ovRate?`${h2('How items are rated')}${kv(RATE_DEF).replace('pkv','pkv prate')}`:''}
+    ${WALK==='ov'?walkH:''}</section>`;
   if(RC&&RC.pos==='overview')h+=await rcH();return h};
+  const propH=()=>PG.length?`<section class="pbreak ppropinfo">${bandHTML('Property Information',D)}${PG.map(([t,r])=>h2(t)+kv(r)).join('')}${WALK==='prop'?walkH:''}</section>`:'';
   const docsH=async()=>{const dh=await docsHTML(insp);return dh?`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`:''};
   const agreeH=async()=>insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach?`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`:'';
-  const runH=async k=>k==='radon'?(RN.is(insp)?await rnPageHTML(insp,D):''):k==='overview'?await ovH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
+  const runH=async k=>k==='radon'?(RN.is(insp)?await rnPageHTML(insp,D):''):k==='overview'?await ovH():k==='prop'?propH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
   const FP=flowPlan(insp,D);for(const k of FP.start)h+=await runH(k);
   for(const [six,s] of insp.sections.entries()){h+=`<section data-sid="${s.id}" class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH();
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
