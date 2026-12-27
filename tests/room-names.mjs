@@ -32,25 +32,25 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   const rename=async n=>{await p.locator('[data-a="secmenu"]').click();await p.locator('#secrename').fill(n);await p.locator('.overlay button',{hasText:'Save name'}).click();await p.waitForTimeout(250)};
   await at('Bedroom');await tap('loose');await tap('[tile');
   await p.locator('[data-a="dupsec"]').first().click();await p.waitForTimeout(300);
-  await eq('Bedroom 1',['The outlets in the bedroom 1 appeared functional.','An outlet in the bedroom 1 was loose.','Floor in the bedroom 1 was tile.'],'first bedroom becomes Bedroom 1 and keeps the word picked');
+  await eq('Bedroom 1',['An outlet in the bedroom 1 was loose.','Floor in the bedroom 1 was tile.'],'first bedroom becomes Bedroom 1 and keeps the word picked');
   await eq('Bedroom 2',['The outlets in the bedroom 2 appeared functional.'],'the copy starts with its own name');
   await tap('loose');await tap('light');
   await p.locator('[data-a="secmenu"]').click();await p.locator('[data-dup]').click();await p.waitForTimeout(300);await tap('loose');await tap('light');
-  await eq('Bedroom 2',['The outlets in the bedroom 2 appeared functional.','An outlet in the bedroom 2 was loose.','Bedroom 2 light did not work. Bedroom 2 fan wobbled.'],'Bedroom 2 says bedroom 2, capital at the start of a sentence');
-  await eq('Bedroom 3',['The outlets in the bedroom 3 appeared functional.','An outlet in the bedroom 3 was loose.','Bedroom 3 light did not work. Bedroom 3 fan wobbled.'],'Bedroom 3 says bedroom 3');
+  await eq('Bedroom 2',['An outlet in the bedroom 2 was loose.','Bedroom 2 light did not work. Bedroom 2 fan wobbled.'],'Bedroom 2 says bedroom 2, capital at the start of a sentence');
+  await eq('Bedroom 3',['An outlet in the bedroom 3 was loose.','Bedroom 3 light did not work. Bedroom 3 fan wobbled.'],'Bedroom 3 says bedroom 3');
   await at('Bedroom 2');await rename('Primary Bedroom');
-  await eq('Primary Bedroom',['The outlets in the primary bedroom appeared functional.','An outlet in the primary bedroom was loose.','Primary bedroom light did not work. Primary bedroom fan wobbled.'],'renaming a room changes comments already picked');
+  await eq('Primary Bedroom',['An outlet in the primary bedroom was loose.','Primary bedroom light did not work. Primary bedroom fan wobbled.'],'renaming a room changes comments already picked');
   await T(`document.querySelector('#it_'+S.insp.sections[S.sec].items[0].id)?.scrollIntoView()`);await shot('1-renamed');
-  await at('Bedroom 1');await rename('Guest Bedroom');await eq('Guest Bedroom',['The outlets in the guest bedroom appeared functional.','An outlet in the guest bedroom was loose.','Floor in the guest bedroom was tile.'],'renaming keeps the word picked');
+  await at('Bedroom 1');await rename('Guest Bedroom');await eq('Guest Bedroom',['An outlet in the guest bedroom was loose.','Floor in the guest bedroom was tile.'],'renaming keeps the word picked');
   await T("go('insp')");await p.waitForTimeout(300);await p.locator('[data-a="addsec"]').first().click();await p.locator('.overlay [data-lib]',{hasText:'Bathroom'}).click();await p.waitForTimeout(300);
   await eq('Bathroom 1',['The outlets in the bathroom 1 appeared functional.'],'Add a room or area: first bathroom');await eq('Bathroom 2',['The outlets in the bathroom 2 appeared functional.'],'Add a room or area: second bathroom');
   /* typed over by hand */
-  await at('Kitchen');await tap('loose');await T(`(async()=>{const x=S.insp.sections[S.sec].items[0].picked[1];x.text='An outlet in the kitchen was loose by the sink.';x.ed=true;S.insp.sections[S.sec].items[0].picked.push({id:'typed',text:'Typed: the kitchen was full of boxes.'});await saveInsp();await rerender()})()`);
+  await at('Kitchen');await tap('loose');await T(`(async()=>{const x=S.insp.sections[S.sec].items[0].picked[0];x.text='An outlet in the kitchen was loose by the sink.';x.ed=true;S.insp.sections[S.sec].items[0].picked.push({id:'typed',text:'Typed: the kitchen was full of boxes.'});await saveInsp();await rerender()})()`);
   await p.locator('[data-a="dupsec"]').first().click();await p.waitForTimeout(300);
-  await eq('Kitchen 1',['The outlets in the kitchen 1 appeared functional.','An outlet in the kitchen 1 was loose by the sink.','Typed: the kitchen was full of boxes.'],'a hand edit is kept, a typed comment is left alone');
+  await eq('Kitchen 1',['An outlet in the kitchen 1 was loose by the sink.','Typed: the kitchen was full of boxes.'],'a hand edit is kept, a typed comment is left alone');
   /* default comment chosen on the inspection screen */
   await at('Living Room');await p.evaluate(()=>[...document.querySelectorAll('#app .crow')].find(x=>x.textContent.includes('loose')).querySelector('.cstar').click());await p.waitForTimeout(500);
-  await eq('Living Room',['The outlets in the living room appeared functional.','An outlet in the living room was loose.'],'a default picked during an inspection prints the room name');
+  await eq('Living Room',['An outlet in the living room was loose.'],'a default picked during an inspection prints the room name');
   /* a filled-in room, duplicated all three ways: the new one is blank, the first keeps everything (Jacob 2026-12-22) */
   await T(`(async()=>{const s=S.insp.sections.find(x=>x.name==='Living Room'),it=s.items[0];await DB.put('photos',{id:'ph1',blob:new Blob(['x'],{type:'image/jpeg'}),inspectionId:'RI'});
     Object.assign(it,{rating:'D',notes:'Typed note',photos:['ph1'],mat:['Copper'],msel:{r1:['On']}});it.picked.push({id:'own',text:'Typed only here.'});Object.assign(s,{notes:'Section note',photos:['ph1'],hphoto:'ph1',hpL:'ph1'});s.items.push({...newItem({name:'Extra item',comments:[]}),adhoc:true,notes:'x'});await saveInsp()})()`);

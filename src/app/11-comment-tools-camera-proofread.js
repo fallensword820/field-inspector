@@ -30,10 +30,10 @@ async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSl
   if(on&&hasChoice(c.t)){toast('This comment asks you to choose a word each time, so it can\'t be a default.');return}
   const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
   const was=(it.comments||[]).map(cm).filter(x=>x.def&&cSlot(it,x)===slot).map(x=>({...x})),clear=async L=>{for(const x of L)await libApply(it,x.t,y=>{delete y.def},false,x.mg||'')};
-  let added=null;await clear(was);const setOn=()=>libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
+  let added=null,gone=[];await clear(was);const setOn=()=>libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
   const setOff=async()=>{if(on)await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'');for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'')};
   if(on){await setOn();
-    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))){it.picked=it.picked||[]; /* the old default stays in this report: only he removes comments (2026-12-27) */
+    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
       if(!it.picked.some(p=>(p.text===c.t||p.src===c.t)&&cRow(it,p)===cRow(it,c))){added=autoPk(ds?{...c,...ds}:c,secOfItem(it));it.picked.push(added)}}}
   await saveInsp();
   /* ↶ and ↷ also change the ★ in the template */
@@ -537,7 +537,7 @@ async function plateApply(it,r){if(!r)return;
   it.mat=it.mat||[];const newOpts=[],newRows=[],was=optSnap(it);
   for(const s of r.steps){
     if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
-    else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text)&&!ages.has(p.src));
+    else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text)&&!ages.has(p.src));if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
       const txt=fillRoom(s.cmt.t,secOfItem(it));it.picked.push({id:uid(),text:txt,...(txt!==s.cmt.t?{src:s.cmt.t}:{}),...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
     else if(s.how==='line')plateSetRow(it,s.k,s.row,s.val);
     else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
