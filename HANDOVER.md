@@ -191,9 +191,9 @@ A swipe down no longer refreshes the page (`overscroll-behavior-y:none` in `00-p
 
 The box around an item's comment list scrolls inside itself. Its height uses `--svh` (steady), not `--vh` (follows the browser's address bar, so the box changed size while the page scrolled). `CBOX` in `04c-comment-box.js` draws the bar under a list that does not fit: drag it or tap Bigger / Normal size. One height for all comment boxes per device (localStorage `fi_cmtbox`). Test: `node tests/comment-box.mjs`.
 
-### Common house (areas picked before an inspection starts)
+### Saved houses (areas picked before an inspection starts)
 
-`askSecs` in `11-comment-tools-camera-proofread.js` draws "What does this house have?". "Save as common house" stores the counts, foundation and units on the template (`t.house`), so it syncs and copies with it, and every new inspection from that template starts with them; needs the Templates permission. Without one, the last counts used on this device come back (localStorage `fi_secpick:…`). A foundation or unit count from the booking wins. Area colors come from `edCol` (Section colors). Test: `node tests/common-house.mjs`.
+`askSecs` in `11-comment-tools-camera-proofread.js` draws "What does this house have?". `HOUSES` keeps named houses (Ranch, Two-story, Duplex...) on the template, so they sync and copy with it: `t.houses [{id,name,areas,foundation,units}]`, the starred one that new inspections start with is `t.houseDef`. `t.house` is a copy of the starred one: the first version of this feature had a single common house there, and it is still read when `t.houses` is missing. Saving needs the Templates permission. With nothing saved, the last counts used on this device come back (localStorage `fi_secpick:…`). A foundation or a duplex from the booking wins. Area colors come from `edCol` (Section colors). Test: `node tests/common-house.mjs`.
 
 ### Work appointments
 
