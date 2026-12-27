@@ -21,8 +21,9 @@ export async function start(){
     await ctx.route('**/beta/',async r=>{const res=await r.fetch();let t=await res.text();t=t.replace("(async()=>{\n  await pinGate();","window.__T=s=>eval(s);(async()=>{\n  await pinGate();");r.fulfill({response:res,body:t})});
     const p=await ctx.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>bad.push(size+' page error: '+e.message));
     p.T=s=>p.evaluate(s=>window.__T(s),s);
+    /* PLACE.on: the app has picked its first screen. Before that a background check can draw the home screen for a moment, and the app would then move on to the Schedule over the test's screen. */
     p.ready=async()=>{await p.waitForFunction(()=>!!window.__T,null,{timeout:120000});
-      for(let k=0;k<160;k++){if(await p.T(`(async()=>!!document.querySelector('#app main')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}};
+      for(let k=0;k<160;k++){if(await p.T(`(async()=>PLACE.on&&!!document.querySelector('#app main')&&!!(await DB.get('inspections','demo-insp-2')))()`))break;await p.waitForTimeout(250)}};
     p.show=async v=>{await p.T(`(async()=>{S.stack=[{view:'home',sec:0}];S.view='${v}';await render()})()`);await p.waitForTimeout(150)};
     /* More > Data and safety */
     p.data=async()=>{await p.T(`(async()=>{S.stack=[{view:'home',sec:0}];S.view='menu';await render();mgOpen('data',null,1)})()`);await p.locator('[data-bkcard]').waitFor()};

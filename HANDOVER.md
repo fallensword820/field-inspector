@@ -332,6 +332,7 @@ Owner's rule (2026-12-26): every × that removes something needs a double tap, o
 
 - **Shallow clone = wrong version number.** Run `git fetch --unshallow origin` before building.
 - **`staging` can have fewer commits than `main`,** so a test build shows a lower version than live. Merge `origin/main` into `staging` before `node build-beta.mjs`.
+- **Tests that open a screen too early:** the app picks its first screen at the very end of starting (`PLACE.on` turns true). A test that opens a screen before that is moved to the Schedule now and then. `ready()` in `tests/_app.mjs` waits for it; use that helper in new tests.
 - **Moving `docs/beta/` to `main`:** don't `git stash` / `pop` across branches (conflict markers get committed). Copy the folder through a temp directory, and `grep -r '<<<<<<<' docs` before pushing.
 - **After pushing to `main`, go back to `staging` and merge `origin/staging`** before editing `src/` again, or you'll start from a stale copy.
 - **"The new feature isn't there"** is usually an old cached copy. Ask for the version number at the top right; tapping Update now or reopening the app fixes it.
