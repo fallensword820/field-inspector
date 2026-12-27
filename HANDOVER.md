@@ -103,7 +103,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `05b-line-align.js` | Left / center / right buttons for the overview page's lines and title (`LAL`) |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
-| `07b-booking-day.js` | The day beside an open booking on big screens, and dragging the yellow block (there and in the Schedule's pick mode) |
+| `07b-booking-day.js` | The calendar beside an open booking on big screens, 1 day or 3 days (`ds3`, per device; 3 days keeps its own panel width, `.bookw.d3` in `SPLITS`), and dragging the yellow block (there and in the Schedule's pick mode) |
 | `07c-still-needed.js` | The "Still needed" list on bookings and in the Schedule's lists, and the utilities question on the Access card |
 | `07d-sync-reminder.js` | Night-before reminder when a tablet hasn't synced and there are inspections the next day (`SREM`) |
 | `07e-offline-setup.js` | "Get this device ready for no signal" reminder with Done, per device (`OFFR`) |

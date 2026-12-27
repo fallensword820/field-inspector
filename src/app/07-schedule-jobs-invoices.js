@@ -426,7 +426,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
-  return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.hold?'Hold a time':j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<div class="bookw">${daySide(j,all)}<main>
+  return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.hold?'Hold a time':j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<div class="${dsClass()}">${daySide(j,all)}<main>
   ${slotBar(j)}
   ${j.status!=='cancelled'?`<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message${S.jobNew?' to fill this in':''}</button>`:''}
   ${slotOn(j)&&j.hold?'<div class="banner">Blocks this time on the calendar. A name or address is optional and can be added later.</div>':j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
@@ -529,7 +529,7 @@ async function visitsCard(j,all){all=all||await DB.view('jobs');const h=pkHours(
 /* The radon pickup visit: when, who, and access */
 async function vPick(all){const j=S.job,par=j.parentId&&await DB.get('jobs',j.parentId),c=j.client||{},f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(j[k]??'')}"></label>`;
   const durs=[15,30,45,60,90];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
-  return topbar('Radon pickup',j.address||'')+`<div class="bookw">${daySide(j,all)}<main>
+  return topbar('Radon pickup',j.address||'')+`<div class="${dsClass()}">${daySide(j,all)}<main>
   ${j.status==='cancelled'?`<div class="banner">This pickup is cancelled${par&&par.status==='cancelled'?' because the inspection job is cancelled':''}. It is not on Google Calendar.</div>`:''}
   <div class="card" data-ck="when"><b>When</b><div class="grid2">${dateBox(j)}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>

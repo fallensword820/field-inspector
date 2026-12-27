@@ -4,7 +4,7 @@
    on the open section (SHUT) it minimizes the section list instead, and brings it back at the width it had (Jacob 2026-12-26).
    To give a new side-by-side screen a bar: add its box here, and a --sbw / grid-template-columns rule beside .splitbar in 00-page.html.
    [css selector, saved name, narrowest left panel, narrowest right panel] */
-const SPLITS=[['.wide2.tplw','tpl',120,420],['.wide2','sec',120,420],['.bookw','book',240,420],['.mgwrap','more',270,360],['.dzgrid:not(.tplgrid)','dz',280,320]];
+const SPLITS=[['.wide2.tplw','tpl',120,420],['.wide2','sec',120,420],['.bookw.d3','book3',300,420],['.bookw','book',240,420],['.mgwrap','more',270,360],['.dzgrid:not(.tplgrid)','dz',280,320]];
 const SHUT=['sec'];
 const SPLIT={
   key:k=>'split_'+(k==='dz'?S.view:k),

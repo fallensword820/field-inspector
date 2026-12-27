@@ -2,17 +2,22 @@
    Big screens: the left side of the job screen shows one day with everyone's jobs and time off, and this booking as a yellow block.
    Tap a time or drag the block to move the booking. The arrows only look at another day; nothing moves until a time is tapped there.
    The same block can be dragged in the full calendar behind the Date box's calendar button (S.calPick). Nothing is saved until Save.
-   S.daySide = {id, day (on show), at (the booking's date when day was set), y (scroll)}. */
+   "1 day | 3 days" (Jacob 2026-12-27) is remembered on each device (localStorage ds3); 3 days has its own panel width. The arrows move one day in both.
+   S.daySide = {id, day (first day on show), at (the booking's date when day was set), y (scroll)}. */
+const ds3=()=>localGet('ds3')==='1',dsClass=()=>ds3()?'bookw d3':'bookw';
+const dsDays=day=>Array.from({length:ds3()?3:1},(_,k)=>{const x=parseYmd(day);x.setDate(x.getDate()+k);return ymd(x)});
 function daySideOf(j){let D=S.daySide;const at=j.date||'';if(!D||D.id!==j.id)D=S.daySide={id:j.id,day:at||today(),at,y:null};
   /* the booking moved to another day (typed, pasted, picked): show that day */
-  else if(D.at!==at){D.at=at;D.day=at||D.day;D.y=null}return D}
-function daySide(j,all){const D=daySideOf(j),day=D.day,list=all.filter(x=>x.id!==j.id&&x.status!=='cancelled'&&(isOff(x)?offDays(x).includes(day):x.date===day));
-  list.sort((a,b)=>(a.start||'').localeCompare(b.start||''));const away=j.date&&j.date!==day,live=j.status!=='cancelled';
-  const P=live&&j.date===day&&j.start?{date:day,start:j.start,dur:+j.dur||180}:null;
-  return `<aside class="dayside calpick" aria-label="Schedule for ${esc(longDay(day))}">
-   <div class="calhead"><button class="calarw" type="button" data-a="o-dsnav" data-v="-1" aria-label="Look at the day before" title="Day before">${ARW(-1)}</button><b class="grow" style="text-align:center">${day===today()?'Today, ':''}${esc(shortDay(day))}</b><button class="calarw" type="button" data-a="o-dsnav" data-v="1" aria-label="Look at the day after" title="Day after">${ARW(1)}</button></div>
-   ${away?`<div class="banner" style="margin:0">This booking is on ${esc(shortDay(j.date))}. ${live?'Tap a time to move it here. ':''}<button type="button" class="linkbtn" data-a="o-dsnav" data-v="0">Back to ${esc(shortDay(j.date))}</button></div>`:live?'<div class="muted">Drag the yellow block or tap a time.</div>':''}
-   <div class="daybody">${calGrid(new Map([[day,list]]),[day],[day],{wk:false,one:true,P})}</div></aside>`}
+  else if(D.at!==at){D.at=at;if(at&&!dsDays(D.day).includes(at))D.day=at;D.y=null}return D}
+function daySide(j,all){const D=daySideOf(j),day=D.day,days=dsDays(day),three=days.length>1,open=all.filter(x=>x.id!==j.id&&x.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  const by=new Map(days.map(k=>[k,open.filter(x=>isOff(x)?offDays(x).includes(k):x.date===k)])),md=k=>parseYmd(k).toLocaleDateString([],{month:'short',day:'numeric'});
+  const away=j.date&&!days.includes(j.date),live=j.status!=='cancelled';
+  const P=live&&!away&&j.date&&j.start?{date:j.date,start:j.start,dur:+j.dur||180}:null;
+  return `<aside class="dayside calpick" aria-label="Schedule for ${esc(longDay(day))}${three?' to '+esc(longDay(days[2])):''}">
+   <div class="calhead"><button class="calarw" type="button" data-a="o-dsnav" data-v="-1" aria-label="Look at the day before" title="Day before">${ARW(-1)}</button><b class="grow" style="text-align:center">${three?esc(md(day)+' – '+md(days[2])):(day===today()?'Today, ':'')+esc(shortDay(day))}</b><button class="calarw" type="button" data-a="o-dsnav" data-v="1" aria-label="Look at the day after" title="Day after">${ARW(1)}</button></div>
+   <div class="seg dsseg" role="group" aria-label="Days to show">${[[1,'1 day'],[3,'3 days']].map(([n,l])=>`<button type="button" class="${three===(n>1)?'on':''}" aria-pressed="${three===(n>1)}" data-a="o-dsdays" data-v="${n}">${l}</button>`).join('')}</div>
+   ${away?`<div class="banner" style="margin:0">This booking is on ${esc(shortDay(j.date))}. ${live?'Tap a time to move it here. ':''}<button type="button" class="linkbtn" data-a="o-dsnav" data-v="0">Back to ${esc(shortDay(j.date))}</button></div>`:live?`<div class="muted">Drag the yellow block or tap a time.${three?' Tap a day at the top to keep the same time.':''}</div>`:''}
+   <div class="daybody">${calGrid(by,days,days,{wk:false,one:!three,P})}</div></aside>`}
 /* Keeps the day where it was scrolled; the first time it opens at the booking */
 function daySideScroll(){const el=document.querySelector('.dayside .daybody'),D=S.daySide;if(!el||!D)return;
   if(D.y===null){const g=el.querySelector('.tghost');D.y=g?Math.max(0,g.offsetTop-70):0}el.scrollTop=D.y}
@@ -20,12 +25,17 @@ $app.addEventListener('scroll',e=>{if(S.daySide&&e.target.classList&&e.target.cl
 async function daySideDraw(){const j=S.job,was=document.querySelector('.dayside');if(!j||!was)return;const all=await DB.view('jobs'),el=document.querySelector('.dayside');
   if(!el||S.job!==j||S.view!=='job')return;el.outerHTML=daySide(j,all);daySideScroll()}
 function daySideName(){const n=document.querySelector('.dayside .tghost [data-gn]');if(n)n.textContent=(S.job.address||'This job')}
-function daySideTap(a,b,e){const j=S.job;if(!j||j.status==='cancelled'&&a!=='o-dsnav')return;
+function daySideTap(a,b,e){const j=S.job;if(!j||j.status==='cancelled'&&a!=='o-dsnav'&&a!=='o-dsdays')return;
   if(a==='o-dsnav'){const D=daySideOf(j),n=+b.dataset.v;if(!n)D.day=j.date;else{const d=parseYmd(D.day);d.setDate(d.getDate()+n);D.day=ymd(d)}D.y=n?D.y:null;daySideDraw()}
+  else if(a==='o-dsdays'){const n=b.dataset.v==='3';if(n===ds3())return;const D=daySideOf(j);
+    /* back to one day: the booking's own day if it was on show */
+    if(!n&&j.date&&dsDays(D.day).includes(j.date))D.day=j.date;localSet('ds3',n?'1':'',true);D.y=null;
+    const w=document.querySelector('.bookw');if(w){w.className=dsClass();SPLIT.add()}daySideDraw()}
+  else if(a==='o-day')jobMove(b.dataset.d,j.start||OFF.start||'09:00');
   else if(a==='o-slot')jobMove(b.dataset.d,slotTime(b,e))}
 /* Moves the open booking without redrawing the screen, so typing and scrolling stay where they are */
 async function jobMove(date,start){const j=S.job;if(!j)return;if(j.date===date&&j.start===start){daySideDraw();return}
-  j.date=date;j.start=start;if(isPick(j))j.auto=false;S.jobDirty=true;if(S.daySide&&S.daySide.id===j.id){S.daySide.at=date;S.daySide.day=date}
+  j.date=date;j.start=start;if(isPick(j))j.auto=false;S.jobDirty=true;if(S.daySide&&S.daySide.id===j.id){S.daySide.at=date;if(!dsDays(S.daySide.day).includes(date))S.daySide.day=date}
   const set=(k,v)=>{const i=document.querySelector(`main [data-j="${k}"]`);if(i)i.value=v};set('date',date);set('start',start);
   await daySideDraw();const h=await clashHTML(j);if(S.job!==j||S.view!=='job')return;const el=document.getElementById('jclash');if(el)el.innerHTML=h;
   const c=document.querySelector('.card[data-ck="when"].min'),hd=c&&c.querySelector('[data-ckh]');if(hd)ckSetup(c,hd,true)}
