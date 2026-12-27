@@ -458,7 +458,7 @@ function optSync(it,was){if(S.insp&&S.insp.kind==='reinsp')return;const now=optS
     return W.find(c=>c.def&&was.has(c.mg)&&!now.has(c.mg)&&(!p.mg||p.mg===c.mg))};
   it.picked=(it.picked||[]).flatMap(p=>{if(p.ed)return [p];const o=offDef(p);if(!o&&(!p.auto||slotAll(p.mg)||!rows.has(ro(p.mg))||now.has(p.mg)))return [p];
     const q=o?{...p,mg:o.mg}:p,c=D.find(c=>same(q,c));return c?[{...p,mg:c.mg}]:[]});
-  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it)))}
+  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!naOn(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it)))}
 /* Fill-ins (Jacob 2026-12-14): a comment can hold tap-pick choices like [bricks|stones|tiles] and {room} (the room's name).
    Tapping one asks for each choice (one tap per blank) and fills {room} from the section, so one comment replaces a group of look-alikes. */
 const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;

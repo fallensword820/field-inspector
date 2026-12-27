@@ -64,6 +64,27 @@ await Promise.all([['phone',{width:412,height:860},true],['tablet',{width:1368,h
       const z=await p.evaluate(()=>{document.querySelector('.daybody').scrollTop=0;const c=document.querySelector('.dayside .tcol'),r=c.getBoundingClientRect(),k=r.height/parseFloat(c.style.height)*48;return {x:r.left+r.width/2,y:r.top+(10-c.dataset.h0+.75)*k}});
       await(touch?p.touchscreen.tap(z.x,z.y):p.mouse.click(z.x,z.y));await p.waitForTimeout(500);ok(await T('S.job.start')==='10:30',name+': right time at a bigger text size ('+await T('S.job.start')+')')}
     await p.evaluate(()=>{document.documentElement.style.zoom=1});await p.fill('[data-j="start"]','12:30');await p.waitForTimeout(300)}
+  /* 3 days beside the booking (Jacob 2026-12-27) */
+  if(big){
+    const cols=()=>p.evaluate(()=>[...document.querySelectorAll('.dayside .tcol')].map(c=>c.dataset.d).join(' ')),d1=await T('dDay(1)'),wide=()=>p.evaluate(()=>document.querySelector('.dayside').getBoundingClientRect().width);
+    const w1=await wide();await p.click('.dayside [data-a="o-dsdays"][data-v="3"]');await p.waitForTimeout(400);
+    ok(await cols()===[d2,d3,d4].join(' ')&&await at()===d2+' 12:30',name+': 3 days shows three days from the booking, nothing moves');ok(await wide()>w1+40,name+': the panel gets wider for 3 days');
+    ok(await p.evaluate(()=>{const a=document.querySelector('.dayside').getBoundingClientRect(),m=document.querySelector('main').getBoundingClientRect(),s=document.querySelector('.stickybar').getBoundingClientRect();return a.right<=m.left&&m.right<=innerWidth&&a.bottom<=s.top&&document.documentElement.scrollWidth<=innerWidth}),name+': 3 days fits beside the form');await shot('g-3days');
+    ok(await p.evaluate(()=>{const b=document.querySelector('.daybody');b.scrollTop=9999;const h=document.querySelector('.dayside .tgh').getBoundingClientRect(),r=b.getBoundingClientRect();const y=b.scrollTop>0&&Math.abs(h.top-r.top)<3;b.scrollTop=200;return y}),name+': the day names stay on top while the hours scroll');await p.waitForTimeout(150);
+    let g=await box('.dayside .tghost'),c=await box(`.dayside .tcol[data-d="${d4}"]`);const px=c.h/await p.evaluate(()=>parseFloat(document.querySelector('.dayside .tcol').style.height))*48;
+    await drag(g.x+g.w/2,g.y+30,c.x+c.w/2,g.y+30+px,()=>shot('h-3days-drag'));ok(await at()===d4+' 13:30'&&await fields()===d4+' 13:30'&&await cols()===[d2,d3,d4].join(' '),name+': dragging sideways changes the day and the time, the days on show stay');
+    ok(await saved()===d2+' 12:30',name+': 3 days saves nothing until Save');
+    await p.click(`.dayside .tgh[data-d="${d3}"]`);await p.waitForTimeout(400);ok(await at()===d3+' 13:30',name+': tapping a day name keeps the time');
+    await p.evaluate(()=>{document.querySelector('.daybody').scrollTop=0});await p.waitForTimeout(100);
+    const s=await p.evaluate(d=>{const c=document.querySelector(`.dayside .tcol[data-d="${d}"]`),r=c.getBoundingClientRect(),z=r.height/parseFloat(c.style.height)*48;return {x:r.left+r.width/2,y:r.top+(9-c.dataset.h0+.25)*z}},d2);
+    await(touch?p.touchscreen.tap(s.x,s.y):p.mouse.click(s.x,s.y));await p.waitForTimeout(500);ok(await at()===d2+' 09:00',name+': tapping a time on another of the three days moves it there');
+    await p.click('.dayside [data-a="o-dsnav"][data-v="-1"]');await p.waitForTimeout(300);ok(await cols()===[d1,d2,d3].join(' ')&&await p.locator('.dayside .tghost').count()===1,name+': the arrow moves one day');
+    for(let k=0;k<2;k++)await p.click('.dayside [data-a="o-dsnav"][data-v="1"]');await p.waitForTimeout(300);ok(/This booking is on/.test(await p.textContent('.dayside'))&&await at()===d2+' 09:00',name+': away from the booking it says so');
+    await p.click('.dayside [data-a="o-dsnav"][data-v="0"]');await p.waitForTimeout(300);await T('rerender()');await p.waitForTimeout(400);ok((await cols()).split(' ').length===3,name+': 3 days is remembered');
+    /* the narrowest the drag bar allows */
+    await T(`localSet('split_book3','1');rerender()`);await p.waitForTimeout(500);ok(Math.abs(await wide()-300)<2&&await p.evaluate(()=>[...document.querySelectorAll('.dayside .tcol,.dayside .calhead,.dsseg')].every(x=>x.scrollWidth<=x.clientWidth+1)),name+': still fits at the narrowest width');await shot('i-3days-narrow');
+    await T(`localSet('split_book3','')`);await p.click('.dayside [data-a="o-dsdays"][data-v="1"]');await p.waitForTimeout(400);ok(await cols()===d2&&Math.abs(await wide()-w1)<2,name+': 1 day goes back to how it was');
+    await p.fill('[data-j="date"]',d2);await p.fill('[data-j="start"]','12:30');await p.waitForTimeout(300)}
   /* the full calendar behind the calendar button: drag across days */
   await p.locator('.dpbtn').click();await p.waitForSelector('main.calpick .tghost');await p.waitForTimeout(400);
   const day0=await T('S.cal.day');let g=await box('.tghost'),c=await box(`.tcol[data-d="${d3}"]`);const z=48;

@@ -34,7 +34,7 @@ async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSl
   let added=null,gone=[];await clear(was);const setOn=()=>libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
   const setOff=async()=>{if(on)await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'');for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'')};
   if(on){await setOn();
-    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
+    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))&&!naOn(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
       if(!it.picked.some(p=>(p.text===c.t||p.src===c.t)&&cRow(it,p)===cRow(it,c))){added=autoPk(ds?{...c,...ds}:c,secOfItem(it));it.picked.push(added)}}}
   await saveInsp();
   /* ↶ and ↷ also change the ★ in the template */
@@ -676,7 +676,7 @@ function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of
    so the Word report, the PDF and View report all match what is shown here. ---------- */
 let PROOF=false;
 const pfA=(a,k)=>PROOF?` data-a="${a}" data-k="${esc(k)}"`:'';
-const pidOfURL=u=>{for(const [k,v] of urlCache)if(v===u)return k;return ''};
+const pidOfURL=u=>{if(u===ROOM.BLANK)return '~room';for(const [k,v] of urlCache)if(v===u)return k;return ''};
 /* Photo size in the report, in sixths of the page width (0 = the template's normal size) */
 const PHSZ=[[0,'Normal'],[2,'Small (1/3)'],[3,'Half'],[4,'Large (2/3)'],[6,'Full width']];
 const gridHTML=(urls,D,per,cls='rgrid',st='')=>{const Z=D._phsz||{},L=urls.map(u=>{const pid=pidOfURL(u);return {u,pid,n:(pid&&Z[pid])||0}});

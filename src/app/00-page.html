@@ -62,7 +62,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .inotetx{white-space:pre-wrap;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.inotetx .inoteh{display:inline-block;margin-top:6px}.inotetx .codelink{display:inline-block;margin:2px 0}.inotetb{overflow-x:auto;margin:2px 0 6px}.inotetb table{border-collapse:collapse;font-size:13px;white-space:nowrap;letter-spacing:-.2px}.inotetb th,.inotetb td{border:1px solid var(--line);padding:2px 4px;text-align:center}.inotetb th:first-child{position:sticky;left:0;background:var(--surface);white-space:normal;min-width:64px}.inotetb tr:first-child th{background:var(--surface-2);font-size:12px}.inotetb th:first-child{text-align:left}
 .codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
 .rtebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.rtebar .sw{width:26px;height:26px}.rtebar .hlbtn{min-height:30px;padding:3px 8px}
-.rte{font-weight:400;min-height:90px;outline:none;padding:10px 12px;white-space:normal;font-size:14px;line-height:1.45;cursor:text}.rte:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+.lalbar{display:flex;gap:4px;align-items:center}/* stays in view above a long text */.lalbar[data-lalbar]{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:3;background:var(--surface);padding:4px 0}@media (max-width:640px){.lalbar[data-lalbar]{top:calc(43px + env(safe-area-inset-top,0px))}}.lalbar .muted{font-size:13px;margin-right:4px;min-width:2.4em}.lalb{display:inline-grid;place-items:center;min-width:48px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;cursor:pointer}.lalb.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rte{text-align:left;font-weight:400;min-height:90px;outline:none;padding:10px 12px;white-space:normal;font-size:14px;line-height:1.45;cursor:text}.rte:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
 .palrow{align-items:center}.palrow .sw{position:relative}.palx{display:none;position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:var(--bad);color:#fff;font-size:13px;line-height:18px;text-align:center;font-weight:700}
 .rcrt:not(.aa) [data-rtewrap]{display:none!important}.rcrt .rte{min-height:52px}.rcpart{border-top:1px solid var(--line);padding:4px 0}.rcpart>summary{min-height:40px;display:flex;align-items:center;cursor:pointer}.rcpart>summary::after{content:'\25BE';margin-left:auto;color:var(--muted)}.rcpart[open]>summary::after{content:'\25B4'}
 .palx.arm{box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 45%,transparent);transform:scale(1.25)}.palrow.editing .palx{display:block}.palrow .palreset{display:none}.palrow.editing .palreset{display:inline-block}
@@ -155,11 +156,20 @@ textarea{min-height:70px;resize:vertical}
 .cmts>summary.cmtsum{list-style:none;display:flex;gap:10px;align-items:stretch;padding:0;margin:4px 0 6px;color:inherit;font-size:inherit}.cmtsum::-webkit-details-marker{display:none}
 .cmtbtn{flex:none;display:flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:10px;padding:12px 16px;font-weight:700;font-size:17px}.cmts[open] .car{display:inline-block;transform:rotate(180deg)}
 .cmthead{flex:none;display:flex;gap:10px;align-items:stretch;max-width:100%}.cmthead .cmtbtn{flex:0 1 auto;min-width:0}.cmthead .cgpk{white-space:nowrap;flex:none}
-@media (max-width:640px){.cmts.cg .cmthead .cmtbtn{padding:10px;gap:6px}.cmthead{gap:8px}}
+@media (max-width:640px){.cmts.cg .cmthead .cmtbtn{padding:10px;gap:6px}.cmthead{gap:8px}
+/* phones: + above the row's ⋮, so the X doesn't take width from the row's name */
+.cmthead:has(>.rowmore){display:grid;grid-template-columns:44px minmax(0,auto) 48px;justify-content:start;gap:6px 8px}.cmthead:has(>.rowmore)>:is(.cmtna,.cmtbtn){grid-row:1/3}.cmthead>.rowmore{width:48px}}
 .rowmore{flex:none;width:40px;min-height:44px;padding:0;font:700 24px/1 system-ui,sans-serif;border:1px solid var(--line);color:var(--ink);background:var(--surface);border-radius:10px;cursor:pointer}
 /* two narrow columns (a tablet held upright): + and the row's ⋮ on top of each other, so the name keeps its width */
-@container (min-width:620px) and (max-width:900px){.pkgrid:has(>.picked) .cmthead:has(>.rowmore){display:grid;grid-template-columns:minmax(0,auto) 48px;gap:6px 10px}.pkgrid:has(>.picked) .cmthead:has(>.rowmore)>.cmtbtn{grid-row:1/3}.pkgrid:has(>.picked) .rowmore{width:48px}}
+@container (min-width:620px) and (max-width:900px){.pkgrid:has(>.picked) .cmthead:has(>.rowmore){display:grid;grid-template-columns:44px minmax(0,auto) 48px;gap:6px 8px}.pkgrid:has(>.picked) .cmts.cg .cmthead:has(>.rowmore)>.cmtbtn{padding:10px;gap:6px}.pkgrid:has(>.picked) .cmthead:has(>.rowmore)>:is(.cmtna,.cmtbtn){grid-row:1/3}.pkgrid:has(>.picked) .rowmore{width:48px}}
 .cmtplus{flex:none;width:48px;min-height:44px;padding:0;font:700 26px/1 system-ui,sans-serif;border:2px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:10px;cursor:pointer}
+/* X left of a Comments button = not needed (11e): the button fades but still works */
+.cmtna{flex:none;width:44px;min-height:44px;padding:0;font:700 20px/1 system-ui,sans-serif;border:2px solid var(--line);color:var(--ink-2);background:var(--surface);border-radius:10px;cursor:pointer}
+.cmtna.on{background:var(--ink-2);border-color:var(--ink-2);color:var(--surface)}
+.cmtbtn{overflow-wrap:anywhere}.cmtbtn>span{white-space:nowrap;flex:none}
+/* very large text on a phone: the Comments button gets a line of its own, with X, + and ⋮ under it */
+@container (max-width:250px){.cmts.cg .cmthead.cmthead:has(>.rowmore){display:flex;flex-wrap:wrap}.cmts.cg .cmthead.cmthead:has(>.rowmore)>.cmtbtn{order:-1;flex:1 1 100%}}
+.cmthead.na>.cmtbtn,.cmthead.na>.cmtplus{opacity:.45}.natag{font-weight:600;font-size:14px;white-space:nowrap}
 .isrch{flex:1;min-width:0;font-size:15px;margin:0}
 .cmts.cg:not([open]) .isrch{display:none}.cmts.cg>summary.cmtsum{margin:2px 0 4px}.cmts.cg .cmtbtn{font-size:16px;padding:10px 14px;min-height:44px}.qmk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-right:5px;border-radius:999px;background:#f9c513;color:#3a2a00;font:800 14px/1 system-ui,sans-serif;box-shadow:0 0 0 1.5px #fff;vertical-align:middle}
 .cgpk{background:#1e8e3e;color:#fff;border-radius:999px;padding:2px 9px;font-size:14px;font-weight:700;box-shadow:0 0 0 1.5px #fff}
@@ -343,6 +353,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 12px;min-height:40px;cursor:pointer;line-height:1.15}
 .seg .abed{color:var(--accent);border-style:dashed}
+#jaccmv:empty{display:none}#jaccst{flex:none}.accft{display:grid;grid-template-columns:auto 1fr;gap:4px 10px}.accft span{color:var(--ink-2)}.accft s{color:var(--ink-2)}.accask:focus{outline:none}.accask{max-height:calc(100dvh - 24px);overflow:auto}
 .abox{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line);border-radius:12px;padding:10px}.abrow{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}.abline{display:flex;gap:8px;align-items:center}.abline input{flex:1;min-width:0;font-weight:600}.abline .mini{width:44px;height:44px;font-size:18px}.abline .abx{color:var(--bad)}.abck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px}.abck input{width:22px;height:22px;flex:none}.abck select{flex:1;min-width:0;max-width:380px}
 .seg button small{display:block;font-size:11px;font-weight:500;color:var(--ink-2)}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.seg button.on small{color:inherit}
@@ -386,6 +397,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .xtnote{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xtph{flex:none;display:flex;align-items:center;gap:4px}.xtph img{width:36px;height:36px;object-fit:cover;border-radius:6px}.xtph b{margin-left:4px;font-size:13px}
 .secph .photos{margin:8px 0}
+.secroom{min-height:22px;margin:8px 0}.roommsg{font-weight:600;font-size:14px;border-left:4px solid #b26a00;padding:4px 0 4px 8px}.roommsg.yes{border-color:#1d7a3a}.roompk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px;font-size:14px}.roompk .seg button{min-height:44px;min-width:88px}
 .secph>summary{min-height:44px;flex-wrap:wrap;gap:4px}.secph .spmin{margin-left:auto;white-space:nowrap}.secph .spmin .t::before{content:'Open'}.secph[open] .spmin .t::before{content:'Minimize'}
 /* A photo with its buttons (Jacob 2026-12-27: "make the buttons on photos larger"): the picture on top, only the x on it, and full-size
    buttons under it: the open header spots, then Mark up and Move. Nothing covers the photo or its marks. */
@@ -520,7 +532,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pdfdoc{border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35}
 .pdfdoc .rgrid img{aspect-ratio:auto;object-fit:contain;max-height:3.4in}.pdfdoc .pbreak{break-before:page}.pdfdoc .ritem{break-inside:avoid}.pdfdoc .rband{break-after:avoid}.pdfdoc img{break-inside:avoid}
 .phrow{display:flex;gap:8px;justify-content:center;align-items:flex-end;break-inside:avoid}.phrow+.phrow{margin-top:8px}.phrow figure{margin:0;min-width:0}.phrow img{display:block;margin:0 auto;height:auto;max-width:none;border-radius:0}.phrow figcaption{font-size:8.5pt;line-height:17px;height:17px;color:#5f6b77;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.phpage{margin-top:12px}.pdfdoc .phpage{break-before:page;break-inside:avoid;margin-top:0}.phpage .ph2{margin:0 0 8px;font-size:13pt;line-height:26px;height:26px;overflow:hidden}
+.phpage{margin-top:12px}.pdfdoc section:has(>.phpage:last-child)+section:not(.pbreak)>.rband:first-child{margin-top:14px}.pdfdoc .phpage{break-before:page;break-inside:avoid;margin-top:0}.phpage .ph2{margin:0 0 8px;font-size:13pt;line-height:26px;height:26px;overflow:hidden}
 .pfsheet{position:relative}.pfframe{position:absolute;box-sizing:border-box;pointer-events:none}
 .pbprev{flex:none;width:128px;height:166px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 5px rgba(0,0,0,.2);padding:6px;box-sizing:border-box}.pbprev>div{height:100%;box-sizing:border-box;padding:6px;display:flex;flex-direction:column;gap:5px}.pbprev i{display:block;height:3px;background:#c3cad2;flex:none}
 .pkdemo{display:flex;gap:14px;justify-content:center;padding:6px 0}.pkc{display:grid;gap:3px;flex:1;min-height:0;width:100%;grid-auto-rows:1fr}.pkc u{background:#9cc3e6;color:#16324f;font:700 11px system-ui,sans-serif;text-decoration:none;display:flex;align-items:center;justify-content:center;min-height:0;border-radius:2px}
@@ -669,7 +681,11 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
  .bookw>main{max-width:none;margin:0;padding-left:0;padding-right:0;min-width:0}
  .dayside{display:flex;flex-direction:column;gap:8px;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100*var(--vh) - 180px);padding:14px 4px 0 0;min-width:0}
  .dayside .calhead{margin:0}.dayside .daybody{overflow:auto;min-height:0;overscroll-behavior:contain;border-radius:10px}
- .dayside .tgh,.dayside .tgh0{display:none}.dayside .tgstrip{width:100%;transform:none;will-change:auto}
+ .bookw.d3{grid-template-columns:440px var(--sbw) minmax(0,1fr)}.dsseg{flex-wrap:nowrap}.dsseg button{flex:1}
+ .bookw:not(.d3) .dayside .tgh,.bookw:not(.d3) .dayside .tgh0{display:none}
+ /* 3 days: the day names stay at the top while the hours scroll. clip, not hidden: hidden would stop sticky */
+ .d3 .dayside :is(.tg,.tgvp){overflow:clip}.d3 .dayside :is(.tgh,.tgh0){position:sticky;top:0;z-index:4}
+ .dayside .tgstrip{width:100%;transform:none;will-change:auto}
 }
 /* Edit template: sections in one full-width column on every screen, report preview below them (Jacob 2026-12-22) */
 .dzgrid.tplgrid{display:flex;gap:14px;align-items:stretch}.tplgrid .dzprev{position:static;width:100%;max-width:860px;margin:14px auto 0}

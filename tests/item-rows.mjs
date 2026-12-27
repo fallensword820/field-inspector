@@ -13,7 +13,7 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);aw
   const A=s=>p.T(`(()=>{const it=S.insp.sections[0].items[0],F=S.insp.sections[0].items[1];return ${s}})()`),names=()=>A(`rowsSeen(it).map(r=>r.name).join()`),btns=()=>p.locator('#it_ia .cmtbtn').allInnerTexts();
   const menu=r=>p.locator(`#it_ia [data-a="rowmenu"][data-r="${r}"]`).click(),fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.cmthead,.rowmore,.cmtplus,.qchips')].filter(x=>x.offsetWidth).every(x=>{const a=x.getBoundingClientRect(),c=x.closest('.card').getBoundingClientRect();return a.right<=c.right+1&&a.left>=c.left-1}));
   const inBtn=()=>p.evaluate(()=>[...document.querySelectorAll('.cmtbtn')].every(b=>{const q=b.getBoundingClientRect(),r=b.querySelector('.car').getBoundingClientRect();return r.right<=q.right}));
-  ok(await inBtn(),z+': the ▾ stays inside the Comments button');
+  ok(await inBtn(),z+': the ▾ stays inside the Comments button',await p.evaluate(()=>JSON.stringify([...document.querySelectorAll('.cmtbtn')].map(b=>[b.innerText,b.offsetWidth,b.scrollWidth,b.closest('.cmthead').offsetWidth,b.closest('.cmthead').parentNode.offsetWidth]))));
   ok(await p.locator('#it_ia .rowmore').count()===3&&await p.locator('#it_if .rowmore').count()===2&&await fits(),z+': every row has a ⋮ button, and they fit');
   await p.shot('1-rows','#it_ia');
   for(const q of [150,100]){await p.T(`(localSet('uizoom','${q}'),applyZoom())`);await p.waitForTimeout(200);ok(await fits(),`${z}: fits at ${q}% text`)}
