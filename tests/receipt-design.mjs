@@ -28,7 +28,7 @@ for(const size of ['phone','tablet','pc']){const p=await open(size),T=p.T,say=(c
   say(h3.includes('#aa0055')&&/HI-222 \([^)]+\), HI-111 \([^)]+\)/.test(h3),'two inspectors: the first one\'s design, both licenses with names');
   await p.shot('3-inspector','#rcwho');await p.locator('#rcwho [data-off]').fill('HI-333');await wait();await p.waitForTimeout(300);say((await p.locator('#rcprev').innerText()).includes('HI-333')&&await J(`inspById('demo-ins-2').license`)==='HI-333','the license can be typed here');
   /* styles */
-  await page();await p.locator('[data-det="rc-cName"] summary').click();await p.locator('[data-rc="font"]').selectOption('Georgia');await wait();await p.locator('[data-rc="f_cName"]').selectOption('Arial');await wait();await p.locator('[data-a="o-rcb"][data-k="cName"]').click();await wait();
+  await page();await p.locator('[data-det="rc-cName"] summary').click();await wait();await p.locator('[data-rc="font"]').selectOption('Georgia');await wait();await p.locator('[data-rc="f_cName"]').selectOption('Arial');await wait();await p.locator('[data-a="o-rcb"][data-k="cName"]').click();await wait();
   const cs=await p.evaluate(()=>{const c=document.querySelector('#rcprev .rch>div>div'),t=document.querySelector('#rcprev .rct td'),f=e=>getComputedStyle(e);return [f(c).fontFamily,f(c).fontWeight,f(t).fontFamily]});say(/Arial/.test(cs[0])&&cs[1]==='400'&&/Georgia/.test(cs[2]),'font for everything, font and bold for one part',cs.join('|'));
   /* selected words */
   const ed=p.locator('[data-rteed="rc:notes"]');await ed.click();await ed.pressSequentially('Pay on time please');await p.locator('[data-a="o-rcaa"][data-k="notes"]').click();
