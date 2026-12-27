@@ -17,7 +17,7 @@ await Promise.all(Object.keys(SIZES).map(async size=>{
   await p.show('crm');await same(BY_LAST,'clients open sorted by last name');await p.shot('clients-last');
   const fits=async l=>{const o=await l.evaluate(e=>({h:Math.min(...[...e.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)),w:document.documentElement.scrollWidth<=innerWidth}));ok(o.h>=(touch?44:40)&&o.w,size+': buttons are big enough and fit the screen',JSON.stringify(o))};await fits(seg('clients'));
   await hit(seg('clients').getByText('First name'));await p.waitForTimeout(300);let g=await names();ok(g[0]==='ABC Homes LLC'&&g[1]==='Amy Smith'&&g.at(-1)==='(no name)',size+': First name sorts by first name',g.join(' | '));
-  await p.reload();await p.ready();await p.show('crm');g=await names();ok(g[1]==='Amy Smith',size+': the choice is remembered after closing the app');
+  await p.reload();await p.ready();/* the app picks its first screen at the end of starting up */await p.waitForFunction(()=>window.__T('PLACE.on===true'));await p.waitForTimeout(800);await p.show('crm');g=await names();ok(g[1]==='Amy Smith',size+': the choice is remembered after closing the app');
   await hit(seg('clients').getByText('Last name'));await p.waitForTimeout(300);await same(BY_LAST,'and back to last name');
   await p.locator('[data-crmq]').fill('smith');await p.waitForTimeout(500);await same(['Amy Smith','John Smith'],'search results keep the order');
   await hit(p.locator('[data-a="o-crmtab"][data-v="realtors"]'));await p.waitForTimeout(300);
