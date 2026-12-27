@@ -45,9 +45,9 @@ function quoteText(q){const Qs=qsOf();
   return `Hi ${qFill('{first}',q)},\n\n${qFill(Qs.intro,q)}\n\n${jobLines(q).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(jobTotal(q))}\n\n${q.loan?`Buying with: ${q.loan}${q.loan==='VA'?'. The termite inspection is free with a VA loan.':''}\n\n`:''}${q.note?q.note.trim()+'\n\n':''}This quote is good until ${qFill('{expires}',q)}.\n\n${qFill(Qs.closing,q)}\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`}
 async function quoteHTML(q){const R=rcOf(q),A=R.accent||'#16324f',logo=R.logo&&REP.logo?await photoURL(REP.logo):'',c=q.client||{},r=q.realtor||{};
   const contact=[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ');
-  return `<div class="paper pdfdoc rcpt" style="font-size:11pt"><div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
-    <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&ml(R.addr),R.showContact&&contact,R.extra&&ml(R.extra)].filter(Boolean).join('<br>')}</div></div>
-   <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)}">QUOTE</div><div style="white-space:nowrap">No. ${esc(q.no||'')}</div><div>${esc(new Date(q.sentAt||Date.now()).toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
+  return `<div class="paper pdfdoc rcpt" style="font-size:11pt;${rcFF(R.font)}"><div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
+    <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&rcRich(R,'addr'),R.showContact&&contact,R.extra&&rcRich(R,'extra')].filter(Boolean).join('<br>')}</div></div>
+   <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)};${rcS(R,'cTitle')}">QUOTE</div><div style="white-space:nowrap;${rcS(R,'cNo')}">No. ${esc(q.no||'')}</div><div>${esc(new Date(q.sentAt||Date.now()).toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
    <div style="${rcS(R,'cBody')}"><table class="pkv" style="margin-top:14px"><tr><th>Prepared for</th><td>${jClients(q).map(c=>`${esc(c.name||'')}${c.phone?'<br>'+esc(c.phone):''}${c.email?'<br>'+esc(c.email):''}`).join('<br><br>')}</td></tr>
     <tr><th>Property</th><td>${esc(addrOf(q))}${q.yearBuilt||q.sqft?`<br><span class="pmuted" style="margin:0">${[q.yearBuilt&&'Built '+q.yearBuilt,q.sqft&&Number(q.sqft).toLocaleString()+' sq ft'].filter(Boolean).join(' · ')}</span>`:''}</td></tr>
     ${R.showAgent&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}${q.loan?`<tr><th>Buying with</th><td>${esc(q.loan)}${q.loan==='VA'?' (termite inspection free)':''}</td></tr>`:''}</table>
@@ -55,7 +55,7 @@ async function quoteHTML(q){const R=rcOf(q),A=R.accent||'#16324f',logo=R.logo&&R
     <tfoot><tr class="rtot"><td>Total</td><td style="text-align:right">${money(jobTotal(q))}</td></tr></tfoot></table></div>
    ${q.note?`<div style="margin-top:14px;${rcS(R,'cNotes')}">${ml(q.note)}</div>`:''}
    <div style="margin-top:12px"><b>This quote is good until ${esc(qFill('{expires}',q))}.</b> ${esc(qFill(qsOf().closing,q))}</div>
-   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px;${rcS(R,'cThanks')}">${ml(R.thanks)}</div>`:''}</div>`}
+   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px;${rcS(R,'cThanks')}">${rcRich(R,'thanks')}</div>`:''}</div>`}
 
 /* Quote editor */
 async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReload);S.jobReload='';if(x)S.job=qClone(x)}
@@ -535,6 +535,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-rbill':S.rcptBill=b.dataset.v;await rerender();break;
   case 'o-rword':await exportRcptWord(j,S.rcptBill||'main');break;
   case 'o-rcset':S.rcJob=S.view==='receipt'&&j?j:null;/* from a job: open on its inspector's receipt if they have their own */S.rcWho=S.rcJob&&rcHas(jIns(j)[0])?jIns(j)[0]:'';S.logoURL=REP.logo?await photoURL(REP.logo):'';go('rcptset');break;
+  case 'o-rcaa':S.rcAa=S.rcAa===b.dataset.k?'':b.dataset.k;for(const x of document.querySelectorAll('.rcrt')){const y=x.querySelector('[data-a="o-rcaa"]'),on=y.dataset.k===S.rcAa;x.classList.toggle('aa',on);y.classList.toggle('on',on);y.setAttribute('aria-expanded',on)}break;
+  case 'o-rcb':{const k=b.dataset.k,v=!rcB(rcFor(S.rcWho),k);rcPut('b_'+k,v===RCBOLD.has(k)?'':v);await rerender();break}
   case 'o-rcwho':S.rcWho=b.dataset.v;await rerender();break;
   case 'o-rcv':rcPut(b.dataset.k,b.dataset.v);await rerender();break;
   case 'o-rcreset':if(S.rcWho){const n=(inspById(S.rcWho)||{}).name||'This inspector';if(await ask(`Are you sure? ${n}'s receipt goes back to being the same as everyone's. The license number stays.`,'Reset',false)){const o={...REP.rcptBy};delete o[S.rcWho];REP.rcptBy=o;saveRepSoon();await rerender()}break}
@@ -693,7 +695,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
   if(d.icolor!==undefined){await saveOff();await rerender();return}
   if(d.ocx!==undefined){calInit().cx=t.checked;await rerender();return}
-  if(d.rc!==undefined){rcPut(d.rc,t.type==='checkbox'?t.checked:t.value);if(t.type==='checkbox'&&d.rc==='logo')await rerender();else rcPrevSoon();return}
+  if(d.rc!==undefined){rcPut(d.rc,t.type==='checkbox'?t.checked:t.value);if((t.type==='checkbox'&&d.rc==='logo')||t.tagName==='SELECT')await rerender();else rcPrevSoon();return}
   if(d.rin!==undefined&&S.job){const j=S.job;if(d.rin==='main'){if(t.checked)delete j.rcptOff;else j.rcptOff=true}else{const x=billsOf(j).find(y=>y.id===d.rin);if(x)x.inReport=t.checked}S.jobDirty=true;return}
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}

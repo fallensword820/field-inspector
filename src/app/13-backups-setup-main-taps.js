@@ -915,7 +915,7 @@ $app.addEventListener('click',async e=>{
   case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected. You can bring it back for 30 days from More, Recently deleted.`)&&await delPinCheck('This template will be deleted.')){await DB.del('templates',S.tpl.id);back()}break}
   }
 });
-$app.addEventListener('mousedown',e=>{if(e.target.closest('[data-rte]'))e.preventDefault()});
+$app.addEventListener('mousedown',e=>{if(e.target.closest('[data-rte],[data-a="o-rcaa"]'))e.preventDefault()});
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-rte]');if(!b)return;e.stopPropagation();
   const key=b.closest('[data-rtewrap]').dataset.rtewrap,a=b.dataset.rte;
   if(a==='fore')penSet('fore',b.dataset.v);else if(a==='hili')penSet('hili',b.dataset.v);else if(a==='clear'){penSet('fore');penSet('hili')}
@@ -934,7 +934,9 @@ function penApply(){const s=getSelection();if(!s.rangeCount||!s.isCollapsed||(!R
   if(RTE_PEN.hili&&rgbHex(cs.backgroundColor)!==RTE_PEN.hili.replace('#','').toUpperCase())document.execCommand('hiliteColor',false,RTE_PEN.hili)}
 document.addEventListener('beforeinput',e=>{if(e.inputType==='insertText'||e.inputType==='insertReplacementText')penApply()},true);
 document.addEventListener('compositionstart',()=>penApply(),true);
-function rteSave(ed){const k=ed.dataset.rteed,R=rteParse(ed),txt=runsText(R);const o=S.tpl.overview=S.tpl.overview||{};
+function rteSave(ed){const k=ed.dataset.rteed,R=rteParse(ed),txt=runsText(R);
+  if(k.startsWith('rc:')){const f=k.slice(3);rcPut(f,txt);rcPut(f+'R',R.some(p=>p.some(r=>r.color||r.hl||r.b||r.u||r.font))?R:null);rcPrevSoon();return}
+  const o=S.tpl.overview=S.tpl.overview||{};
   if(k.startsWith('sr:')){const [,si,ri]=k.split(':').map(Number);const r=S.tpl.sections[si].refs[ri];r.caption=txt;r.capR=R}
   else if(k.startsWith('or:')){const r=o.refs[+k.split(':')[1]];r.caption=txt;r.capR=R}
   else{o[k+'R']=R;o[k]=txt}
