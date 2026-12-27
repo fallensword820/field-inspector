@@ -63,7 +63,8 @@ const drive=new Drive(),b=await chromium.launch();
 const [tb,ph]=await Promise.all([open(b,{width:912,height:1368},true,drive,'tablet'),open(b,{width:412,height:860},true,drive,'phone')]);
 for(const p of [ph,tb])await p.T(`OS.qwait=async()=>{};0`);   // no 2-second wait for the office sync before each inspection sync
 await ph.T(`localSet('devname','phone')`);await tb.T(`localSet('devname','Surface');localSet('myinsp','demo-ins-2')`);
-const sy=async p=>{const e=await p.T(`(async()=>{(await IDX.get('_gidx')).t=1;await Sync.run();return Sync.state==='error'?Sync.msg:''})()`);if(e)R.errors.push('sync: '+e)};
+/* the app checks by itself every 30 seconds: wait for that one first, or Sync.run() returns at once and only queues another */
+const sy=async p=>{const e=await p.T(`(async()=>{for(let k=0;k<100&&Sync.running;k++)await new Promise(r=>setTimeout(r,100));(await IDX.get('_gidx')).t=1;await Sync.run();return Sync.state==='error'?Sync.msg:''})()`);if(e)R.errors.push('sync: '+e)};
 const go=p=>p.T(`(async()=>{(await IDX.get('_oidx')).t=1;await OS.run();return OS.err})()`);
 const mk=(p,id,x='')=>p.T(`(async()=>{const t=(await DB.all('templates')).find(x=>x.id==='tpl-standard');await DB.put('inspections',{id:'${id}',owner:OWN.me(),templateName:t.name,library:t.sections,notes:'',info:{address:'9 Elm',date:today(),inspector:'Alex Carter'},sections:t.sections.slice(0,4).map(s=>newSection(s)),createdAt:Date.now(),updatedAt:Date.now()${x}})})()`);
 const ed=(p,id,js)=>p.T(`(async()=>{const sc=S.insp&&S.insp.id==='${id}',i=sc?S.insp:await DB.get('inspections','${id}'),n=(s,k,v)=>{i.sections[s].items[k].notes=v};${js};if(sc)return saveInsp();i.updatedAt=Date.now();await DB.put('inspections',i)})()`);
