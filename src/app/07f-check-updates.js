@@ -18,7 +18,9 @@ const UPD={st:'',
       if(!r||!r.active){this.set('');toast('The app is still being saved on this device. Try again in a minute.');return}
       await limit(r.update(),20000)}
     catch(e){this.set('');toast('Could not check for updates. The signal may be weak. Try again in a minute.');return}
-    const w=r.installing||r.waiting;
+    const w=r.installing||r.waiting,on=r.active;
+    /* a version that arrived a moment ago is still clearing out the old one; behind() can only tell once that is finished */
+    if(!w&&on&&on.state==='activating')await limit(new Promise(yes=>{const f=()=>{if(on.state!=='activating')yes()};on.addEventListener('statechange',f);f()}),20000).catch(()=>{});
     if(!w){if(document.getElementById('fiupd')){this.set('');return}if(await this.behind())return this.ready();
       this.set('');toast(`You have the newest version (${APP_BUILD.v}).`);return}
     this.set('load');
