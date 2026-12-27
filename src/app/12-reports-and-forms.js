@@ -59,7 +59,9 @@ async function exportWord(insp){
       out.push(new Table({alignment:AlignmentType.CENTER,width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:'fixed',borders:NOB,rows:[new TableRow({cantSplit:true,children:cells})]}),new Paragraph({spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
     return out};
   /* Sizes of the photos that stay with the text, and the ones that moved to a photo page, as measured for the PDF */
-  let PFIT={},PMOV={};if(D.phPage!==false)try{{const f=(await pdfHTML(insp)).fit;PFIT=f.map;PMOV=f.moved}}catch(e){}
+  let PFIT={},PMOV={},ONE={};try{const r=await pdfHTML(insp),f=r.fit;ONE=r.one;if(D.phPage!==false){PFIT=f.map;PMOV=f.moved}}catch(e){}
+  /* Smaller text on the overview / property page when it would just run onto another page (onePage) */
+  const KS=(k,base)=>k&&k<1?{size:Z(base*k)}:{};
   const photoGrid=async(ids,captions,per=PH.per,pw=PH.w,phh=PH.h)=>{if(!captions&&PFIT[ids.join()])return photoRows(PFIT[ids.join()],Math.min(1,...PFIT[ids.join()].map(r=>(PHW-r.w.length*PHL.GAP)/r.w.reduce((a,w)=>a+w,0))));const cells=[];const cw=Math.floor(100/per);
     /* Photo sizes picked in Proofread & edit (insp.phsz, in sixths of the page width) */
     const ZS=D._phsz||{};if(per>=1&&per<=3&&ids.some(p=>ZS[p])){const d=6/per,PW={1:95,2:200,3:300,4:400,5:480,6:600},rows=[];let row=[],used=0;
@@ -126,10 +128,10 @@ async function exportWord(insp){
   const OV=await overviewOf(insp);
   /* The final walk-through note prints under the property information when that has its own page, so the overview stays on one page (Jacob 2026-12-27) */
   const PG=D.propAt==='own'?propGroups(inf,addr,inspectorName):[],WALK=!D.ovOn||!D.walk||!OV.walkthrough.trim()?'':PG.length?'prop':'ov';
-  const walkW=()=>new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
+  const walkW=(k=WALK==='prop'?ONE.prop:ONE.ov)=>new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
     border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
-    children:[new TextRun({text:'Final walk-through: ',bold:true}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r)))])]});
-  const body=[];const ovBlock=async()=>{if(D.ovOn){body.push(band(OV.title||D.ovTitle||'Inspection Overview',{pageBreakBefore:body.length>0}));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))})));
+    children:[new TextRun({text:'Final walk-through: ',bold:true,...KS(k,22)}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r,KS(k,22))))])]});
+  const body=[];const ovBlock=async()=>{if(D.ovOn){body.push(band(OV.title||D.ovTitle||'Inspection Overview',{pageBreakBefore:body.length>0}));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r,KS(ONE.ov,22))))})));
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
     if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
   /* Word's table maker stops on a table without rows, so leave out what is not filled in yet */
@@ -138,13 +140,13 @@ async function exportWord(insp){
     if(a.length)body.push(kvTable(a),new Paragraph({spacing:{after:0},children:[]}));if(b.length)body.push(kv4(b))}
   if(D.ovRate)body.push(
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'How items are rated',color:NAVY})]}),
-    kvTable(RATE_DEF,16,19));
+    kvTable(RATE_DEF,16,19*(ONE.ov||1)));
   if(WALK==='ov')body.push(walkW())}
 
   if(RC&&RC.pos==='overview')body.push(...await rcW())};
   /* ---- Property information on its own page ---- */
   const propBlock=async()=>{if(!PG.length)return;body.push(band('Property Information',{pageBreakBefore:body.length>0}));
-    for(const [t,r] of PG)body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:120},children:[new TextRun({text:t,color:NAVY})]}),kvTable(r));if(WALK==='prop')body.push(walkW())};
+    for(const [t,r] of PG)body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:120},children:[new TextRun({text:t,color:NAVY})]}),kvTable(r,38,ONE.prop<1?22*ONE.prop:0));if(WALK==='prop')body.push(walkW())};
   const docsBlock=async()=>{
   {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:body.length>0}));
     for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
@@ -356,6 +358,19 @@ async function coverHTML(inf,coverPid,D,{sample}={}){let h='';const CP=[];
   h=G.map(g=>g.length===1?g[0].h:`<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:.15in;margin-top:${CVGAP[g[0].x.gap]?.in||0}in">${['left','center','right'].map((a,j)=>`<div style="grid-column:${j+1};justify-self:${a==='left'?'start':a==='right'?'end':'center'};text-align:${a}">${g.filter(c=>(c.x.align||'center')===a).map(c=>c.h.replace(/margin-top:[\d.]+in/,'margin-top:0in')).join('')}</div>`).join('')}</div>`).join('');
   return `<section class="pcover">${h}</section>`}
 const RATE_DEF=[['Satisfactory','Functional at the time of inspection with no material issues observed.'],['Maintenance','Needs routine maintenance or minor repair.'],['Defect','Not functioning as intended, a safety concern, or needs repair or further evaluation by a qualified contractor.']];
+/* The overview and the property information page each stay on one page: when the text would run over (a longer overview, or a device without Calibri, whose letters are wider),
+   the letters get smaller, down to 80%. Text that still doesn't fit keeps its size and runs on. Word always has Calibri's widths, so it is measured apart (.word). */
+async function onePage(html,D){const word={};if(!html.includes('pone'))return {html,word};
+  const box=document.createElement('div');box.setAttribute('aria-hidden','true');box.style.cssText=`position:absolute;left:0;top:0;width:${PHL.W}px;visibility:hidden;overflow:hidden;height:0;zoom:${1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1)}`;
+  box.innerHTML=html;document.body.append(box);
+  try{const S1=[...box.querySelectorAll('section.pone')];await Promise.all(S1.flatMap(s=>[...s.querySelectorAll('img')]).map(i=>i.complete&&i.naturalWidth?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,8000)})));
+    const c=document.createElement('canvas').getContext('2d'),T='The quick brown fox jumps over the lazy dog. INSPECTION 0123456789';c.font='100px '+getComputedStyle(box.querySelector('.paper')).fontFamily;const wide=c.measureText(T).width/CALIBRI_W;
+    /* 30 px spare: the bar's space above it, and a little for how each printer rounds lines */
+    const PH=PHL.PH-HFW.px(D)-30,fit=(s,PH_=PH)=>{for(let k=100;k>=80;k-=2){s.style.fontSize=k===100?'':k+'%';if(s.offsetHeight<=PH_)return k/100}s.style.fontSize='';return 1};
+    /* Word's page starts its text lower: 30 px more spare */
+    box.style.width=PHL.W*wide+'px';for(const s of S1)word[s.dataset.one]=fit(s,PH-30);box.style.width=PHL.W+'px';for(const s of S1)fit(s);
+    return {html:box.innerHTML,word}}finally{box.remove()}}
+const CALIBRI_W=2875;/* width of T at 100px in Calibri (Carlito has the same widths) */
 async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
   const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
@@ -374,12 +389,12 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   const PG=D.propAt==='own'?propGroups(inf,addr,insp_):[],WALK=!D.ovOn||!D.walk||!OV.walkthrough.trim()?'':PG.length?'prop':'ov',walkH=`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`;
-  const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak">${bandHTML(OV.title||D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
+  const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak${PG.length?' pone':''}" data-one="ov">${bandHTML(OV.title||D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
     ${D.propAt==='ov'?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
     ${D.ovRate?`${h2('How items are rated')}${kv(RATE_DEF).replace('pkv','pkv prate')}`:''}
     ${WALK==='ov'?walkH:''}</section>`;
   if(RC&&RC.pos==='overview')h+=await rcH();return h};
-  const propH=()=>PG.length?`<section class="pbreak ppropinfo">${bandHTML('Property Information',D)}${PG.map(([t,r])=>h2(t)+kv(r)).join('')}${WALK==='prop'?walkH:''}</section>`:'';
+  const propH=()=>PG.length?`<section class="pbreak pone ppropinfo" data-one="prop">${bandHTML('Property Information',D)}${PG.map(([t,r])=>h2(t)+kv(r)).join('')}${WALK==='prop'?walkH:''}</section>`:'';
   const docsH=async()=>{const dh=await docsHTML(insp);return dh?`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`:''};
   const agreeH=async()=>insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach?`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`:'';
   const runH=async k=>k==='radon'?(RN.is(insp)?await rnPageHTML(insp,D):''):k==='overview'?await ovH():k==='prop'?propH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
@@ -389,7 +404,8 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
   const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}${spCSS(D)}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
-  return {html:FT.html,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
+  const O=await onePage(FT.html,D);
+  return {html:O.html,one:O.word,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);

@@ -39,5 +39,15 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
     ok(at>0&&/pageBreakBefore/.test(x.slice(ps,at)),N+'Word: starts a new page');{const g=n=>execFileSync('pdftotext',['-f',String(n),'-l',String(n),`${OUT}/after.pdf`,'-']).toString();ok(/How items are rated/.test(g(2))&&/qualified\s+contractor\./.test(g(2))&&/Property Information/.test(g(3))&&/Lowest temp/.test(g(3))&&/walk-through/.test(g(3))&&/Summary/.test(g(4)),'PDF: overview on page 2, property information on page 3, summary on page 4')}
     ok(x.split('State of occupancy').length===2,N+'Word: printed once');
     await setD({propAt:'ov'});ok(!(await word('overview')).includes('Property Information'),N+'Word: on the overview page')}
+  /* One page each, also with wider letters (a phone has no Calibri) and with a longer overview; one that is far too long runs on at full size */
+  const one=()=>T(`(async()=>{const r=await pdfHTML(await DB.get('inspections','demo-insp-2')),d=document.createElement('div');d.style.cssText='position:absolute;left:0;top:0;width:682px;zoom:'+1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1);d.innerHTML=r.html;document.body.append(d);const o=[...d.querySelectorAll('.pone')].map(s=>[s.offsetHeight,s.style.fontSize]);d.remove();return {o,w:r.one}})()`);
+  const long=n=>T(`(async()=>{const t=await DB.get('templates',__t);t.overview.introR=null;t.overview.intro=makeMasterTemplate().overview.intro+'\\n'+Array(${n}).fill('Any more wording the inspector adds to the overview takes up another line or two of this page, like this one does here.').join('\\n');await DB.put('templates',t)})()`);
+  const fits=x=>x.o.length===2&&x.o.every(o=>o[0]<=888);
+  await setD({});const f0=await one();ok(fits(f0),N+'overview and property page fit',JSON.stringify(f0));
+  await long(6);const f1=await one();ok(fits(f1)&&parseFloat(f1.o[0][1])<100&&f1.w.ov<1,N+'a longer overview gets slightly smaller letters, in Word too',JSON.stringify(f1));
+  if(size==='pc'){await pdf('longer');await word('longer');const g=execFileSync('pdftotext',['-f','3','-l','3',`${OUT}/longer.pdf`,'-']).toString();ok(/Property Information/.test(g),N+'PDF: a longer overview still takes one page')}
+  await long(60);const f2=await one();ok(f2.o[0][1]===''&&f2.w.ov===1,N+'a far too long one keeps its size',JSON.stringify(f2.o));
+  await long(0);await p.addStyleTag({content:'.paper{font-family:"DejaVu Sans",sans-serif!important}'});const f3=await one();ok(fits(f3)&&parseFloat(f3.o[0][1])<100&&Math.abs(f3.w.ov-f0.w.ov)<.05,N+'wider letters: still one page each, and Word stays as it was',JSON.stringify([f0,f3]));
+  if(size==='pc'){await pdf('wide');const g=n=>execFileSync('pdftotext',['-f',String(n),'-l',String(n),`${OUT}/wide.pdf`,'-']).toString();ok(/Property Information/.test(g(3))&&/walk-through/.test(g(3))&&/Summary/.test(g(4)),'PDF with wider letters: one page each')}
   await p.context().close()}
 await done();
