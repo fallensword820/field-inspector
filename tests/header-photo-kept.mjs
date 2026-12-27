@@ -13,6 +13,6 @@ for(const size of ['phone','tablet','pc']){const p=await open(size),T=p.T,N=size
   const all='hk1,hk2,hk3,hk4,hk5,hk6,hk7';
   for(const [name,a] of [['table section',[1,0,1]],['table section, a section photo moved to Top Right',[1,0,0]],['the template has its own picture there',[0,1,1]]]){
     const r=await T(`__set(${a.join()})`),i=JSON.stringify(r);ok(r.tbl===!!a[0]&&r.pdf===all,N+name+': the PDF has all 7 photos once',i);ok(r.proof===all,N+name+': Proofread & edit has them too',i);ok(r.word===7+a[1],N+name+': Word has them too',r.word);
-    if(name==='table section'){await p.waitForFunction(()=>!document.getElementById('pfwait'));await p.shot('table-header-photo','[data-sid]')}}
+    if(name==='table section'){await p.waitForFunction(()=>!document.getElementById('pfwait'));await p.shot('table-header-photo','#pfsheet [data-sid] .rband')}}
   await p.context().close()}
 await done();
