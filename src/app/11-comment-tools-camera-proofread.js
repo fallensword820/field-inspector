@@ -30,10 +30,10 @@ async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSl
   if(on&&hasChoice(c.t)){toast('This comment asks you to choose a word each time, so it can\'t be a default.');return}
   const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
   const was=(it.comments||[]).map(cm).filter(x=>x.def&&cSlot(it,x)===slot).map(x=>({...x})),clear=async L=>{for(const x of L)await libApply(it,x.t,y=>{delete y.def},false,x.mg||'')};
-  let added=null,gone=[];await clear(was);const setOn=()=>libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
+  let added=null;await clear(was);const setOn=()=>libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
   const setOff=async()=>{if(on)await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'');for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'')};
   if(on){await setOn();
-    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
+    if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))){it.picked=it.picked||[]; /* the old default stays in this report: only he removes comments (2026-12-27) */
       if(!it.picked.some(p=>(p.text===c.t||p.src===c.t)&&cRow(it,p)===cRow(it,c))){added=autoPk(ds?{...c,...ds}:c,secOfItem(it));it.picked.push(added)}}}
   await saveInsp();
   /* ↶ and ↷ also change the ★ in the template */
@@ -537,7 +537,7 @@ async function plateApply(it,r){if(!r)return;
   it.mat=it.mat||[];const newOpts=[],newRows=[],was=optSnap(it);
   for(const s of r.steps){
     if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
-    else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text)&&!ages.has(p.src));if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
+    else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text)&&!ages.has(p.src));
       const txt=fillRoom(s.cmt.t,secOfItem(it));it.picked.push({id:uid(),text:txt,...(txt!==s.cmt.t?{src:s.cmt.t}:{}),...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
     else if(s.how==='line')plateSetRow(it,s.k,s.row,s.val);
     else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
@@ -775,6 +775,20 @@ async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
       d.querySelector('[data-open]').onclick=async()=>{const ch=keep();close();if(ch){i.updatedAt=Date.now();await saveInsp()}S.sec=i.sections.indexOf(s);go('sec')};
       d.querySelector('[data-ok]').onclick=()=>{keep();close();pfRedraw()}});return}}
 /* ---------- Photo markup: arrows, circles, boxes, freehand ---------- */
+/* Draws one mark. m.w = line width in the canvas's own pixels. Also used for the thumbnails (03c-thumbnails.js). */
+function drawMark(ctx,m){const [a,b]=[m.p[0],m.p[m.p.length-1]];ctx.save();ctx.strokeStyle=m.c;ctx.fillStyle=m.c;ctx.lineWidth=m.w;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.shadowColor=m.c==='#000000'?'rgba(255,255,255,.6)':'rgba(0,0,0,.55)';ctx.shadowBlur=m.w*.8;ctx.beginPath();
+  if(m.t==='text'){const fs=m.w*7;ctx.shadowBlur=0;ctx.font=`700 ${fs}px system-ui,Arial,sans-serif`;ctx.textBaseline='middle';
+    const lines=String(m.s).split('\n'),tw=Math.max(...lines.map(l=>ctx.measureText(l).width)),pad=fs*.3,lh=fs*1.2,x=a[0],y=a[1];
+    ctx.fillStyle=m.c==='#ffffff'||m.c==='#ffd400'?'rgba(0,0,0,.72)':'rgba(255,255,255,.88)';ctx.fillRect(x-pad,y-lh/2-pad,tw+pad*2,lh*lines.length+pad*2-lh*.2);
+    ctx.fillStyle=m.c;lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));ctx.restore();return}
+  if(m.t==='pen'){ctx.moveTo(m.p[0][0],m.p[0][1]);for(const q of m.p)ctx.lineTo(q[0],q[1]);ctx.stroke()}
+  else if(m.t==='box'){ctx.strokeRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))}
+  else if(m.t==='circle'){ctx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2||1,Math.abs(b[1]-a[1])/2||1,0,0,Math.PI*2);ctx.stroke()}
+  else if(m.t==='arrow'){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h=m.w*4.5;
+    ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0]-Math.cos(ang)*h*.6,b[1]-Math.sin(ang)*h*.6);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-h*Math.cos(ang-.45),b[1]-h*Math.sin(ang-.45));ctx.lineTo(b[0]-h*Math.cos(ang+.45),b[1]-h*Math.sin(ang+.45));ctx.closePath();ctx.fill()}
+  ctx.restore()}
 async function openMarkup(it,pid){
   const rec=await DB.get('photos',pid);if(!rec)return;
   let base;try{base=await createImageBitmap(rec.orig||rec.blob)}catch(e){toast('Could not open this photo');return}
@@ -792,20 +806,7 @@ async function openMarkup(it,pid){
   const cv=o.querySelector('canvas'),ctx=cv.getContext('2d'),stage=o.querySelector('.mkstage');
   const fit=()=>{const r=stage.getBoundingClientRect();const k=Math.min(r.width/W,r.height/H);cv.style.width=W*k+'px';cv.style.height=H*k+'px'};fit();
   addEventListener('resize',fit);
-  const drawMark=m=>{const [a,b]=[m.p[0],m.p[m.p.length-1]];ctx.save();ctx.strokeStyle=m.c;ctx.fillStyle=m.c;ctx.lineWidth=m.w;ctx.lineCap='round';ctx.lineJoin='round';
-    ctx.shadowColor=m.c==='#000000'?'rgba(255,255,255,.6)':'rgba(0,0,0,.55)';ctx.shadowBlur=m.w*.8;ctx.beginPath();
-    if(m.t==='text'){const fs=m.w*7;ctx.shadowBlur=0;ctx.font=`700 ${fs}px system-ui,Arial,sans-serif`;ctx.textBaseline='middle';
-      const lines=String(m.s).split('\n'),tw=Math.max(...lines.map(l=>ctx.measureText(l).width)),pad=fs*.3,lh=fs*1.2,x=a[0],y=a[1];
-      ctx.fillStyle=m.c==='#ffffff'||m.c==='#ffd400'?'rgba(0,0,0,.72)':'rgba(255,255,255,.88)';ctx.fillRect(x-pad,y-lh/2-pad,tw+pad*2,lh*lines.length+pad*2-lh*.2);
-      ctx.fillStyle=m.c;lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));ctx.restore();return}
-    if(m.t==='pen'){ctx.moveTo(m.p[0][0],m.p[0][1]);for(const q of m.p)ctx.lineTo(q[0],q[1]);ctx.stroke()}
-    else if(m.t==='box'){ctx.strokeRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))}
-    else if(m.t==='circle'){ctx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2||1,Math.abs(b[1]-a[1])/2||1,0,0,Math.PI*2);ctx.stroke()}
-    else if(m.t==='arrow'){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h=m.w*4.5;
-      ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0]-Math.cos(ang)*h*.6,b[1]-Math.sin(ang)*h*.6);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-h*Math.cos(ang-.45),b[1]-h*Math.sin(ang-.45));ctx.lineTo(b[0]-h*Math.cos(ang+.45),b[1]-h*Math.sin(ang+.45));ctx.closePath();ctx.fill()}
-    ctx.restore()};
-  const draw=()=>{ctx.drawImage(base,0,0);for(const m of marks)drawMark(m);if(cur)drawMark(cur)};draw();
+  const draw=()=>{ctx.drawImage(base,0,0);for(const m of marks)drawMark(ctx,m);if(cur)drawMark(ctx,cur)};draw();
   const pt=e=>{const r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)*W/r.width),Math.round((e.clientY-r.top)*H/r.height)]};
   const askText=()=>new Promise(res=>{const d=document.createElement('div');d.className='overlay';d.style.zIndex=1001;
     d.innerHTML=`<form class="dialog"><b>Label text</b><textarea rows="2" placeholder="e.g. Missing flashing" required></textarea><div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add label</button></div></form>`;
@@ -829,6 +830,7 @@ async function openMarkup(it,pid){
       const was={...rec};rec.orig=rec.orig||rec.blob;rec.marks=marks;
       rec.blob=marks.length?await new Promise(r=>cv.toBlob(r,'image/jpeg',0.8)):rec.orig;
       await DB.put('photos',rec);HIST.photo(pid,was,'Photo markup changed');const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}
+      try{if(THUMB.has())await THUMB.make(pid)}catch(e){console.warn('thumbnail',pid,e)}/* the small photo shows the marks right away */
       S.insp.updatedAt=Date.now();await saveInsp();close();await rerender();toast('Photo saved')}
   });
 }
