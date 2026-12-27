@@ -27,7 +27,7 @@ async function exportWord(insp){
   const NB={style:BorderStyle.NONE,size:0,color:'FFFFFF'},NOB={top:NB,bottom:NB,left:NB,right:NB,insideHorizontal:NB,insideVertical:NB};
   const HAIR={style:BorderStyle.SINGLE,size:4,color:'D5DBE2'};
   const P=(text,o={})=>new Paragraph({spacing:{after:100},...o,children:[new TextRun({text:String(text),...(o.run||{})})]});
-  const richParas=(R,al)=>R.map(p=>new Paragraph({...(al?{alignment:al}:{}),spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}));
+  const richParas=(R,al)=>R.map(p=>new Paragraph({...(al?{alignment:al}:LAL.word(LAL.of(p))),spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r)))}));
   const lines=(t,o)=>String(t||'').split('\n').filter(x=>x.trim()).map(x=>P(x,o));
   const fit=async(blob,maxW,maxH)=>{WP.step(`Adding photos… ${WP.n+1} of ${WP.total}`);let w=maxW,h=Math.round(maxW*.75),out=blob;try{const bm=await createImageBitmap(blob);const k=Math.min(maxW/bm.width,maxH/bm.height);w=Math.round(bm.width*k);h=Math.round(bm.height*k);
       /* Keep about twice the printed size: sharp on paper, much smaller file */
@@ -39,7 +39,7 @@ async function exportWord(insp){
       c.getContext('2d').drawImage(bm,0,-Math.round((bm.height-ch)*(HPY[o.y||'']??.5)));src=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9))}}catch(e){}
     return fit(src,PW,HPWMAX*96)};
   const band=(text,o={},h=D.secHead||H0)=>{const bg=barOf(h,D);
-    if(D.headStyle==='bar'&&bg)return new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:bg,color:'auto'},...o,children:[new TextRun(hsRun('  '+text,h,isLight(bg)?INK:'FFFFFF',Z(30)))]});
+    if(D.headStyle==='bar'&&bg)return new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:bg,color:'auto'},...o,children:[new TextRun(hsRun(o.alignment===AlignmentType.CENTER?text:o.alignment===AlignmentType.RIGHT?text+'\u00a0\u00a0':'  '+text,h,isLight(bg)?INK:'FFFFFF',Z(30)))]});
     if(D.headStyle==='bar')return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},...o,children:[new TextRun(hsRun(text,h,NAVY,Z(32)))]});
     return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},border:{bottom:{style:BorderStyle.SINGLE,size:18,color:bg||NAVY,space:2}},...o,children:[new TextRun(hsRun(text,h,NAVY,Z(32)))]})};
   const kvTable=(rows,w=38,sz)=>new Table({width:{size:100,type:WidthType.PERCENTAGE},columnWidths:[w,100-w].map(x=>Math.round(x*100.8)),borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},
@@ -128,10 +128,11 @@ async function exportWord(insp){
   const OV=await overviewOf(insp);
   /* The final walk-through note prints under the property information when that has its own page, so the overview stays on one page (Jacob 2026-12-27) */
   const PG=D.propAt==='own'?propGroups(inf,addr,inspectorName):[],WALK=!D.ovOn||!D.walk||!OV.walkthrough.trim()?'':PG.length?'prop':'ov';
-  const walkW=(k=WALK==='prop'?ONE.prop:ONE.ov)=>new Paragraph({spacing:{before:300,after:100},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
+  /* One paragraph per side; Word draws paragraphs with the same border and shading as one box */
+  const walkW=(k=WALK==='prop'?ONE.prop:ONE.ov)=>LAL.groups(OV.walkR).map((g,gi,G)=>new Paragraph({...LAL.word(g.al),spacing:{before:gi?0:300,after:gi===G.length-1?100:0},shading:{type:ShadingType.CLEAR,fill:'FFF4D6',color:'auto'},
     border:{top:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},bottom:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},left:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6},right:{style:BorderStyle.SINGLE,size:8,color:'A86A00',space:6}},
-    children:[new TextRun({text:'Final walk-through: ',bold:true,...KS(k,22)}),...OV.walkR.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r,KS(k,22))))])]});
-  const body=[];const ovBlock=async()=>{if(D.ovOn){body.push(band(OV.title||D.ovTitle||'Inspection Overview',{pageBreakBefore:body.length>0}));if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r,KS(ONE.ov,22))))})));
+    children:[...(gi?[]:[new TextRun({text:'Final walk-through: ',bold:true,...KS(k,22)})]),...g.L.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r,KS(k,22))))])]}));
+  const body=[];const ovBlock=async()=>{if(D.ovOn){{const al=OV.titleAl||D.ovTitleAl||'';body.push(band(OV.title||D.ovTitle||'Inspection Overview',{pageBreakBefore:body.length>0,...LAL.word(al)}))};if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({...LAL.word(LAL.of(p)),spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r,KS(ONE.ov,22))))})));
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
     if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
   /* Word's table maker stops on a table without rows, so leave out what is not filled in yet */
@@ -141,12 +142,12 @@ async function exportWord(insp){
   if(D.ovRate)body.push(
     new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'How items are rated',color:NAVY})]}),
     kvTable(RATE_DEF,16,19*(ONE.ov||1)));
-  if(WALK==='ov')body.push(walkW())}
+  if(WALK==='ov')body.push(...walkW())}
 
   if(RC&&RC.pos==='overview')body.push(...await rcW())};
   /* ---- Property information on its own page ---- */
   const propBlock=async()=>{if(!PG.length)return;body.push(band('Property Information',{pageBreakBefore:body.length>0}));
-    for(const [t,r] of PG)body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:120},children:[new TextRun({text:t,color:NAVY})]}),kvTable(r,38,ONE.prop<1?22*ONE.prop:0));if(WALK==='prop')body.push(walkW())};
+    for(const [t,r] of PG)body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:120},children:[new TextRun({text:t,color:NAVY})]}),kvTable(r,38,ONE.prop<1?22*ONE.prop:0));if(WALK==='prop')body.push(...walkW())};
   const docsBlock=async()=>{
   {const L=(insp.docs||[]).filter(d=>d.inReport!==false&&((d.note||'').trim()||(d.files||[]).length));if(L.length){body.push(band('Additional Information',{pageBreakBefore:body.length>0}));
     for(const d of L){body.push(P(d.title||'Document',{spacing:{before:160,after:80},run:{bold:true,size:Z(26),color:NAVY}}),...lines(d.note));
@@ -388,8 +389,8 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   return h};
   const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  const PG=D.propAt==='own'?propGroups(inf,addr,insp_):[],WALK=!D.ovOn||!D.walk||!OV.walkthrough.trim()?'':PG.length?'prop':'ov',walkH=`<div class="pwalk"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`;
-  const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak${PG.length?' pone':''}" data-one="ov">${bandHTML(OV.title||D.ovTitle||'Inspection Overview',D)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
+  const PG=D.propAt==='own'?propGroups(inf,addr,insp_):[],WALK=!D.ovOn||!D.walk||!OV.walkthrough.trim()?'':PG.length?'prop':'ov',walkH=`<div class="pwalk">${LAL.of(OV.walkR[0])?`<div style="${LAL.css(LAL.of(OV.walkR[0]))}"><b>Final walk-through:</b></div>`:'<b>Final walk-through:</b> '}${runsHTML(OV.walkR)}</div>`;
+  const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak${PG.length?' pone':''}" data-one="ov">${bandHTML(OV.title||D.ovTitle||'Inspection Overview',D,null,false,OV.titleAl||D.ovTitleAl)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
     ${D.propAt==='ov'?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
     ${D.ovRate?`${h2('How items are rated')}${kv(RATE_DEF).replace('pkv','pkv prate')}`:''}
     ${WALK==='ov'?walkH:''}</section>`;
