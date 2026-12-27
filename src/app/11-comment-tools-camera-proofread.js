@@ -113,25 +113,40 @@ const UNIT_L='ABCD';const SHARED_DEF=['Grounds','Deck, Stoops & Steps','Exterior
 const SECPICK_OFF=['Boiler','Detached Garage','Media Room','Bonus Room','Loft','Office','Sun Room','Front Room'];
 const FOUND_SECS=[['Basement',{Basement:1,'Crawl Space':0}],['Crawlspace',{Basement:0,'Crawl Space':1}],['Basement & crawlspace',{Basement:1,'Crawl Space':1}],['Slab',{Basement:0,'Crawl Space':0}]];
 function foundCounts(f){f=String(f||'').toLowerCase();if(!f)return null;const b=/basement/.test(f),c=/crawl/.test(f);return {Basement:b?1:0,'Crawl Space':c?1:0}}
+/* Common house (Jacob 2026-12-27): "Save as common house" keeps the counts, foundation and units on the template (t.house, so it syncs), and every
+   new inspection starts from it. One unusual house never changes it: the last counts used (secpick:) only count while no common house is saved.
+   Areas are found by id first, so renaming one keeps its count. What the booking says about foundation or units wins. */
 function askSecs(t,info={}){const secs=t.sections||[];if(secs.length<6)return Promise.resolve({sections:secs.map(x=>newSection(x)),foundation:info.foundation||''});
   return new Promise(res=>{let mem={};try{mem=JSON.parse(localGet('secpick:'+t.id)||'{}')}catch(e){}
   const isM=t.id==='tpl-master'||t.masterId==='tpl-master';const cnt={};let shared=null;try{shared=JSON.parse(localGet('secshared:'+t.id)||'null')}catch(e){}
   if(!shared){shared={};for(const x of secs)shared[x.name]=SHARED_DEF.includes(x.name)}
   const ty=String(info.type||'').toLowerCase();let units=/fourplex|4-?plex/.test(ty)?4:/triplex|3-?plex/.test(ty)?3:/duplex/.test(ty)?2:1;
-  for(const x of secs)cnt[x.name]=x.name in mem?mem[x.name]:(isM&&SECPICK_OFF.includes(x.name)?0:1);
-  let found=info.foundation||'';const fc=foundCounts(found);if(fc)for(const k in fc)if(k in cnt)cnt[k]=fc[k];
+  const tyU=units,off=x=>isM&&SECPICK_OFF.includes(x.name)?0:1;let found='';
+  const bookF=()=>{found=info.foundation||found;const fc=info.foundation&&foundCounts(found);if(fc)for(const k in fc)if(k in cnt)cnt[k]=fc[k]};
+  const useHouse=()=>{const h=t.house;for(const x of secs){const a=h.areas.find(y=>y.id&&y.id===x.id)||h.areas.find(y=>y.name===x.name);cnt[x.name]=a?a.n:off(x);if(a)shared[x.name]=!!a.sh}
+    found=h.foundation||'';units=ty?tyU:h.units||1;bookF()};
+  if(t.house)useHouse();else{for(const x of secs)cnt[x.name]=x.name in mem?mem[x.name]:off(x);bookF()}
+  /* the choices on screen, to tell whether they still are the common house */
+  const now=()=>JSON.stringify([secs.map(x=>[cnt[x.name],units>1&&!!shared[x.name]]),found,units]);let house=t.house?now():null;
+  const saveHouse=async()=>{if(t.house&&!(await ask('Replace your common house with what is on the screen now? New inspections will start with these numbers.','Replace',false)))return;
+    const h={areas:secs.map(x=>({id:x.id||x.name,name:x.name,n:cnt[x.name],sh:!!shared[x.name]})),foundation:found,units};
+    try{const tt=await DB.get('templates',t.id);if(!tt)throw new Error('The template was deleted');tt.house=h;tt.updatedAt=Date.now();await DB.put('templates',tt)}catch(e){toast('Not saved: '+(e.message||e));return}
+    t.house=h;house=now();toast(`Common house saved. New "${t.name}" inspections start with it.`)};
   const o=document.createElement('div');o.className='overlay';
   const draw=()=>{const n=secs.reduce((a,x)=>a+(cnt[x.name]||0)*(units>1&&!shared[x.name]?units:1),0);
     o.innerHTML=`<div class="dialog secpick" role="dialog" aria-modal="true"><b style="font-size:18px">What does this house have?</b>
-    <div class="muted">Tap &minus; or + for each area. 0 leaves it out. You can still add any area later.</div>
+    <div class="muted">${t.house?'Starts with your common house. Tap &minus; or + for what is different here.':'Tap &minus; or + for each area. 0 leaves it out. You can still add any area later.'}</div>
+    ${t.house||can('templates')?`<div class="row sphouse">${t.house?`<button type="button" class="btn small grow${now()===house?' on':''}" data-house aria-pressed="${now()===house}">&#9733; Common house</button>`:''}${can('templates')?`<button type="button" class="btn small grow" data-savehouse ${now()===house?'disabled':''}>${t.house?'Save as common':'Save as common house'}</button>`:''}</div>`:''}
     ${secs.some(x=>x.name==='Basement'||x.name==='Crawl Space')?`<div class="muted" style="margin-top:4px">Foundation</div><div class="seg">${FOUND_SECS.map(([l])=>`<button type="button" class="${found===l?'on':''}" data-f="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}
     <div class="muted" style="margin-top:4px">Units (duplex, triplex)</div><div class="seg">${[1,2,3,4].map(u=>`<button type="button" class="${units===u?'on':''}" data-units="${u}">${u===1?'1 (house)':u+' units'}</button>`).join('')}</div>
     ${units>1?`<div class="muted">Tap Shared or Each unit under an area. Each unit areas are named Unit A, Unit B${units>2?', Unit C':''}${units>3?', Unit D':''}.</div>`:''}
-    <div class="splist">${secs.map((x,i)=>`<div class="sprow${cnt[x.name]?'':' off'}"><span class="grow">${esc(x.name)}${units>1?`<br><button type="button" class="spsh${shared[x.name]?'':' each'}" data-sh="${i}">${shared[x.name]?'Shared':'Each unit'}</button>`:''}</span><button type="button" class="mini" data-d="${i}" aria-label="One less ${esc(x.name)}" ${cnt[x.name]?'':'disabled'}>&minus;</button><b class="spn">${cnt[x.name]}</b><button type="button" class="mini" data-u="${i}" aria-label="One more ${esc(x.name)}">+</button></div>`).join('')}</div>
+    <div class="splist">${secs.map((x,i)=>`<div class="sprow${cnt[x.name]?'':' off'}" style="--sc:${edCol(i)}"><span class="grow">${esc(x.name)}${units>1?`<br><button type="button" class="spsh${shared[x.name]?'':' each'}" data-sh="${i}">${shared[x.name]?'Shared':'Each unit'}</button>`:''}</span><button type="button" class="mini" data-d="${i}" aria-label="One less ${esc(x.name)}" ${cnt[x.name]?'':'disabled'}>&minus;</button><b class="spn">${cnt[x.name]}</b><button type="button" class="mini" data-u="${i}" aria-label="One more ${esc(x.name)}">+</button></div>`).join('')}</div>
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-go ${n?'':'disabled'}>Start (${n} area${n===1?'':'s'})</button></div></div>`};
-  draw();o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===o){o.remove();res(null)}return}
+  draw();o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b){if(e.target===o){o.remove();res(null)}return}
     if(b.hasAttribute('data-x')){o.remove();res(null);return}
-    if(b.dataset.units){units=+b.dataset.units}
+    if(b.hasAttribute('data-house')){if(now()===house||!(await askReset('The areas, foundation and units on this screen go back to your common house.','','Yes, go back')))return;useHouse();house=now()}
+    else if(b.hasAttribute('data-savehouse')){b.disabled=true;await saveHouse()}
+    else if(b.dataset.units){units=+b.dataset.units}
     else if(b.dataset.sh){const k=secs[+b.dataset.sh].name;shared[k]=!shared[k]}
     else if(b.dataset.f){found=b.dataset.f;const m=FOUND_SECS.find(([l])=>l===found)[1];for(const k in m)if(k in cnt)cnt[k]=m[k]}
     else if(b.dataset.d){const k=secs[+b.dataset.d].name;cnt[k]=Math.max(0,cnt[k]-1)}
