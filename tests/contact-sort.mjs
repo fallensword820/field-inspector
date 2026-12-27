@@ -10,14 +10,14 @@ const BY_LAST=['ABC Homes LLC','Zoe Adams','Carl Brown Jr.','Bob & Ann Miller','
 await Promise.all(Object.keys(SIZES).map(async size=>{
   const p=await open(size),touch=size!=='pc',hit=l=>touch?l.tap():l.click();
   if(size==='phone'){const got=await p.T(`(${JSON.stringify(Object.keys(LAST))}).map(n=>NSORT.last(n))`);Object.entries(LAST).forEach(([n,w],i)=>ok(got[i]===w,`"${n}" sorts under "${w}"`,got[i]))}
-  /* the demo people come back when the test version is reopened, so this runs again after a reload */
-  const people=()=>p.T(`(async()=>{for(const k of ['clients','realtors']){for(const x of await DB.all(k))await DB.del(k,x.id);let i=0;for(const n of ${JSON.stringify(NAMES)})await DB.put(k,{id:'t-'+k+'-'+i++,name:n,phone:'317-555-01'+String(i).padStart(2,'0'),email:'',createdAt:Date.now()})}S.crmTab='clients';S.crmQ='';S.crmAll=false})()`);await people();
-  const names=()=>p.locator('#crmres .li .t').allTextContents(),seg=k=>p.locator(`[aria-label="Sort ${k}"]`);
+  /* own people only (ids start with t-): the test version's demo people come back whenever it is reopened */
+  await p.T(`(async()=>{for(const k of ['clients','realtors']){let i=0;for(const n of ${JSON.stringify(NAMES)})await DB.put(k,{id:'t-'+k+'-'+i++,name:n,phone:'317-555-01'+String(i).padStart(2,'0'),email:'',createdAt:Date.now()})}S.crmTab='clients';S.crmQ='';S.crmAll=false})()`);
+  const names=()=>p.locator('#crmres .li[data-id^="t-"] .t').allTextContents(),seg=k=>p.locator(`[aria-label="Sort ${k}"]`);
   const same=async(want,t)=>{const g=await names();ok(JSON.stringify(g)===JSON.stringify(want),size+': '+t,g.join(' | '))};
   await p.show('crm');await same(BY_LAST,'clients open sorted by last name');await p.shot('clients-last');
   const fits=async l=>{const o=await l.evaluate(e=>({h:Math.min(...[...e.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)),w:document.documentElement.scrollWidth<=innerWidth}));ok(o.h>=(touch?44:40)&&o.w,size+': buttons are big enough and fit the screen',JSON.stringify(o))};await fits(seg('clients'));
   await hit(seg('clients').getByText('First name'));await p.waitForTimeout(300);let g=await names();ok(g[0]==='ABC Homes LLC'&&g[1]==='Amy Smith'&&g.at(-1)==='(no name)',size+': First name sorts by first name',g.join(' | '));
-  await p.reload();await p.ready();await people();await p.show('crm');g=await names();ok(g[1]==='Amy Smith',size+': the choice is remembered after closing the app');
+  await p.reload();await p.ready();/* the app picks its first screen at the end of starting up */await p.waitForFunction(()=>window.__T('PLACE.on===true'));await p.waitForTimeout(800);await p.show('crm');g=await names();ok(g[1]==='Amy Smith',size+': the choice is remembered after closing the app');
   await hit(seg('clients').getByText('Last name'));await p.waitForTimeout(300);await same(BY_LAST,'and back to last name');
   await p.locator('[data-crmq]').fill('smith');await p.waitForTimeout(500);await same(['Amy Smith','John Smith'],'search results keep the order');
   await hit(p.locator('[data-a="o-crmtab"][data-v="realtors"]'));await p.waitForTimeout(300);
