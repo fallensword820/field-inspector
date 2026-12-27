@@ -48,4 +48,4 @@ const THUMB={PX:300,urls:new Map(),mk:new Map(),ver:0,q:new Set(),busy:0,left:0,
 };
 const thumbURL=id=>THUMB.url(id);
 /* The "Mark up" label on a photo: green with a checkmark once the photo has markup (Jacob 2026-12-27) */
-const penTag=on=>on?'<span class="pen on">&#10003; Mark up</span>':'<span class="pen">Mark up</span>';
+const penTag=(on,item,pid)=>`<button type="button" class="pen${on?' on':''}" data-a="markup" data-item="${item}" data-pid="${pid}">${on?'&#10003; ':''}Mark up</button>`;
