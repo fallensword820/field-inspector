@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 10:58 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 11:01 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2649,7 +2649,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1158 test","t":1798387106329};
+const APP_BUILD={"v":"1.1162 test","t":1798387315859};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4440,10 +4440,9 @@ const TPLKEYS=[
 function showTplKeys(){const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<div class="dialog tplkeysdlg" role="dialog" aria-modal="true" aria-label="Template editor shortcuts"><b>Template editor shortcuts</b><div class="tkbody">${TPLKEYS.map(([h,L,note,kb])=>`<section${kb?' class="kbonly"':''}><h3>${esc(h)}</h3><dl>${L.map(([k,d,ex,out])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(d)}${ex?`<div class="tkex"><span>${esc(ex)}</span><span>&#8594; <b>${esc(out)}</b></span></div>`:''}</dd>`).join('')}</dl>${note?`<div class="muted">${esc(note)}</div>`:''}</section>`).join('')}</div><button type="button" class="btn primary" data-x="ok">Close</button></div>`;
   o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});document.body.appendChild(o);o.querySelector('[data-x]').focus({preventScroll:true})}
-/* How sections open in the report editor (Jacob 2026-12-23). si = one section, undefined = the "every section" card, where a button is only lit when all sections match */
-const foldSeg=(a,on,si,L)=>`<div class="seg">${L.map(([v,l])=>`<button type="button" class="${on===v?'on':''}" aria-pressed="${on===v}" data-a="${a}"${si===undefined?'':` data-si="${si}"`} data-v="${v}">${l}</button>`).join('')}</div>`;
-const foldAll=(L,k)=>{const n=L.filter(s=>s[k]).length;return !n?0:n===L.length?1:-1};
-const foldOpts=(L,si)=>`<div class="foldopt"><span>Items start</span>${foldSeg('tfold',si===undefined&&L.some(s=>s.items.some(i=>i.fold!=null))?-1:foldAll(L,'fold'),si,[[0,'Open'],[1,'Minimized']])}</div><div class="foldopt"><span>&#128205; Location tags start</span>${foldSeg('tlocshow',foldAll(L,'locShow'),si,[[0,'Hidden'],[1,'Showing']])}</div><div class="foldopt"><span>Material types</span>${foldSeg('tmathide',si===undefined&&L.some(s=>s.items.some(i=>i.matHide!=null))?-1:L.every(s=>(s.matHide||0)===(L[0].matHide||0))?(L[0]||{}).matHide||0:-1,si,[[0,'Show'],[1,'Hide empty'],[2,'Hide all']])}</div>`;
+/* How one section opens in the report editor (Jacob 2026-12-23). The card that set every section at once is gone (Jacob 2026-12-27) */
+const foldSeg=(a,on,si,L)=>`<div class="seg">${L.map(([v,l])=>`<button type="button" class="${on===v?'on':''}" aria-pressed="${on===v}" data-a="${a}" data-si="${si}" data-v="${v}">${l}</button>`).join('')}</div>`;
+const foldOpts=(s,si)=>`<div class="foldopt"><span>Items start</span>${foldSeg('tfold',s.fold?1:0,si,[[0,'Open'],[1,'Minimized']])}</div><div class="foldopt"><span>&#128205; Location tags start</span>${foldSeg('tlocshow',s.locShow?1:0,si,[[0,'Hidden'],[1,'Showing']])}</div><div class="foldopt"><span>Material types</span>${foldSeg('tmathide',s.matHide||0,si,[[0,'Show'],[1,'Hide empty'],[2,'Hide all']])}</div>`;
 /* ---------- Edit template opens in two steps (Jacob 2026-12-26) ----------
    The Master template has over 20,000 fields and buttons; drawing them all took 1.7 s on a phone. When a template is opened, the first sections are drawn
    right away and the others get only their bar; TLITE fills them in a moment later, the ones on the screen first. Any tap besides the top bar
@@ -4453,7 +4452,7 @@ function tplSecBody(t,s,si){return `
     <div class="tplitem edhead"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" data-x2="this section" title="Tap twice to remove" aria-label="Delete section">&times;</button></div>
     <label class="muted" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;align-items:center;font-size:13px;margin:-2px 0 4px 4px"><input type="checkbox" data-ttable="${si}" ${s.table?'checked':''}> Print as a table (item on the left, answer on the right)</label>
     <label class="f" style="font-size:13px;margin:0 0 4px 4px">&#128205; Location tags for this section (separate with commas, blank = ${LOC0.join(', ')})<input type="text" id="tsl_${s.id}" data-tsloc="${si}" value="${esc((s.locs||[]).join(', '))}" placeholder="${esc(LOC0.join(', '))}" style="font-size:14px"></label>
-    ${t.id===RE_TPL?'':`<div class="foldbox"><b>In the report editor</b>${foldOpts([s],si)}</div>`}
+    ${t.id===RE_TPL?'':`<div class="foldbox"><b>In the report editor</b>${foldOpts(s,si)}</div>`}
     ${s.items.map((it,ii)=>tiHTML(s,si,it,ii)).join('')}
     <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
     ${s.items.some(it=>(it.comments||[]).length)?`<input type="search" id="tsq_${s.id}" data-tsearch="${si}" placeholder="Search comments in ${esc(s.name)}" style="font-size:14px;padding:8px;margin-top:4px" aria-label="Search comments in this section"><div id="tsr_${si}" style="display:flex;flex-direction:column;gap:4px"></div>`:''}
@@ -4534,7 +4533,6 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
   ${npTplCard(t)}
   ${edColCard()}
   ${npHasTags(t.sections)?`<details class="card" data-det="npsecs"${OPEN.has('npsecs')?' open':''}><summary>The sections behind the NPMA-33 form (advanced)</summary><div class="muted">The NPMA-33 screen reads these. Change the buttons above instead; you rarely need this.</div>`:''}
-  ${t.id===RE_TPL||!t.sections.length?'':`<div class="card"><b>In the report editor, every section</b><div class="muted">Sets all sections at once. Each section and item below can have its own. During an inspection you can still open or minimize anything with a tap.<br><b>Material types:</b> Hide empty takes away the + on items that have no material types. Hide all takes away the material buttons too.</div>${foldOpts(t.sections)}</div>`}
   <div class="row edshutbar"><span class="muted grow">Tap a section's bar to minimize or open it.</span><button class="btn small" data-a="edshutall" data-v="1">&#9652; Minimize all</button><button class="btn small" data-a="edshutall" data-v="0">&#9662; Expand all</button></div>
   ${t.sections.map((s,si)=>tplSecHTML(t,s,si,lite&&si>=TLITE.FIRST)).join('')}
   ${npHasTags(t.sections)?'</details>':''}
@@ -12658,10 +12656,10 @@ $app.addEventListener('click',async e=>{
   case 'ifold':{const it=findItem(b.dataset.item);itFold(it,!itShut(it));if(!itShut(it)&&CBOX.bars)CBOX.bars();break}
   case 'ifoldall':{const sh=foldAnyOpen();for(const it of S.insp.sections[S.sec].items)itFold(it,sh);break}
   case 'loctog':{const it=findItem(b.dataset.item),o=locOpen(it);if(S.locEdit===it.id)S.locEdit=null;OPEN.delete((o?'lo_':'lh_')+it.id);OPEN.add((o?'lh_':'lo_')+it.id);locPaint(it);document.getElementById('lcb_'+it.id)?.focus({preventScroll:true});break}
-  /* Edit template: how sections open in the report editor. data-si = one section, none = every section; data-k = one item */
-  case 'tfold':{const v=b.dataset.v==='1',L=b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections;for(const s of L){if(v)s.fold=1;else delete s.fold;if(b.dataset.si===undefined)for(const it of s.items)delete it.fold}await rerender();break}
-  case 'tlocshow':{const v=b.dataset.v==='1';for(const s of b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections){if(v)s.locShow=1;else delete s.locShow}await rerender();break}
-  case 'tmathide':{const v=+b.dataset.v,L=b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections;for(const s of L){if(v)s.matHide=v;else delete s.matHide;if(b.dataset.si===undefined)for(const it of s.items)delete it.matHide}await rerender();break}
+  /* Edit template: how a section opens in the report editor. data-si = the section; data-k = one item */
+  case 'tfold':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.fold=1;else delete s.fold;await rerender();break}
+  case 'tlocshow':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.locShow=1;else delete s.locShow;await rerender();break}
+  case 'tmathide':{const s=S.tpl.sections[+b.dataset.si],v=+b.dataset.v;if(v)s.matHide=v;else delete s.matHide;await rerender();break}
   case 'timat':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.matHide;else it.matHide=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'tifold':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.fold;else it.fold=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'edshut':edShutToggle(b.closest('.edsec'));break;
@@ -13542,4 +13540,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my619070';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my61dhvy';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
