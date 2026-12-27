@@ -793,19 +793,38 @@ const billIsReceipt=(j,bid)=>billTotal(j,bid)>0&&billDue(j,bid)===0;
 const billFile=(j,bid)=>`${j.date||today()} ${(j.address||'job').replace(/[^\w\- ]+/g,'').trim()} ${billIsReceipt(j,bid)?'receipt':'invoice'}${bid==='main'?'':' '+billToLbl(billsOf(j).find(b=>b.id===bid)).toLowerCase().replace(/[^a-z ]/g,'')}`;
 /* Receipt design (Settings): logo, color, titles and your own text. Same for every receipt and invoice. */
 const RCPT0={logo:true,logoSize:'M',accent:'#16324f',title:'INVOICE',titlePaid:'RECEIPT',addr:'',showContact:true,showLicense:true,extra:'',showProp:true,showInsp:true,showAgent:true,notes:'',payTo:'',thanks:'Thank you for your business.',terms:'',stamp:true};
-const rcOf=()=>({...RCPT0,...(REP.rcpt||{})});
-/* Text colors on invoices/receipts (Jacob 2026-12-09). '' = the normal color. */
-const RCTC=[['cName','Company name'],['cInfo','Address, phone and other lines under your name'],['cBody','Bill to, job details and amounts'],['cPay','How to pay'],['cNotes','Note under the amounts'],['cThanks','Thank-you line'],['cTerms','Small print']];
-const RCTPAL=['#000000','#5f6b77','#16324f','#0000ff','#1f5fa8','#2e7d4f','#b3261e','#c55a11','#6a3fa0','#9c6500'];
-const rcC=(R,k)=>/^#[0-9a-f]{6}$/i.test(R[k]||'')?R[k]:'';const rcS=(R,k)=>rcC(R,k)?`color:${rcC(R,k)};`:'';const rcW=(R,k,d)=>rcC(R,k)?rcC(R,k).slice(1).toUpperCase():d;
+/* Each inspector can have their own receipt (Jacob 2026-12-27). REP.rcpt is shared by everyone; REP.rcptBy={inspector id:{only what differs}} goes on top,
+   so a change for everyone still reaches an inspector who only has, say, their own color. A job (or quote) uses its first inspector, the lead. */
+const rcOwn=id=>(id&&REP.rcptBy&&REP.rcptBy[id])||{},rcHas=id=>Object.keys(rcOwn(id)).length>0;
+const rcFor=id=>({...RCPT0,...(REP.rcpt||{}),...rcOwn(id)});
+const rcOf=j=>rcFor(j?jIns(j)[0]:'');
+/* One setting on the Receipt design page, for everyone or for the inspector picked there. Set to what everyone has = nothing of their own. */
+function rcPut(k,v){const id=S.rcWho;if(!id)REP.rcpt={...RCPT0,...(REP.rcpt||{}),[k]:v};
+  else{const own={...rcOwn(id),[k]:v};if(JSON.stringify(rcFor('')[k]??'')===JSON.stringify(v??''))delete own[k];const o={...REP.rcptBy};if(Object.keys(own).length)o[id]=own;else delete o[id];REP.rcptBy=o}
+  saveRepSoon()}
+/* License line: with two inspectors each number says whose it is */
+const rcLic=j=>{const l=jIns(j).map(inspById).filter(x=>x&&x.license);return l.length>1?l.map(x=>`${x.license} (${x.name||'no name'})`).join(', '):jLic(j)};
+/* Text styles on invoices/receipts (colors Jacob 2026-12-09). '' = the normal color. */
+const RCTC=[['cTitle','INVOICE / RECEIPT title'],['cNo','Number and date'],['cName','Company name'],['cInfo','Address, phone and other lines under your name'],['cBody','Bill to, job details and amounts'],['cPay','How to pay'],['cNotes','Note under the amounts'],['cThanks','Thank-you line'],['cTerms','Small print']];
+const rcC=(R,k)=>/^#[0-9a-f]{6}$/i.test(R[k]||'')?R[k]:'';
+/* Font and bold of each part (Jacob 2026-12-27): R.font is the whole receipt's font, R.f_<part> the part's own; R.b_<part> true or false, '' = as usual */
+const RCBOLD=new Set(['cTitle','cName']),rcB=(R,k)=>typeof R['b_'+k]==='boolean'?R['b_'+k]:RCBOLD.has(k);
+const rcFont=f=>FONTS.includes(f)&&f?f:'',rcFF=f=>rcFont(f)?`font-family:'${f}',sans-serif;`:'';
+const rcS=(R,k)=>(rcC(R,k)?`color:${rcC(R,k)};`:'')+rcFF(R['f_'+k])+(typeof R['b_'+k]==='boolean'?`font-weight:${R['b_'+k]?800:400};`:'');
+/* the same for a Word run; d = the part's normal color */
+const rcR=(R,k,d)=>({...(rcC(R,k)?{color:rcC(R,k).slice(1).toUpperCase()}:d?{color:d}:{}),...(rcFont(R['f_'+k])?{font:R['f_'+k]}:{}),...(typeof R['b_'+k]==='boolean'?{bold:R['b_'+k]}:{})});
+/* Typed text can have styled words: R.payTo is the plain text, R.payToR the runs ({t,color,hl,b,u,font}), used only while they still say the same.
+   What a word doesn't set comes from its part. */
+const rcRuns=(R,k)=>Array.isArray(R[k+'R'])&&runsText(R[k+'R'])===R[k]?R[k+'R']:plainRuns(R[k]);
+const rcRich=(R,k)=>rcRuns(R,k).map(p=>p.map(r=>`<span style="${rcFF(r.font)}${r.color?`color:#${colOf(r.color).hex};`:''}${r.hl?`background:${hlCss(r.hl)};`:''}${r.b?'font-weight:700;':''}${r.u?'text-decoration:underline;':''}">${esc(r.t)}</span>`).join('')).join('<br>');
 const RCLOGO={S:45,M:70,L:100};
 const ml=t=>esc(t||'').replace(/\n/g,'<br>');
-async function receiptHTML(j,bid='main',o={}){const R=rcOf(),b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j),A=R.accent||'#16324f';
+async function receiptHTML(j,bid='main',o={}){const R=o.who===undefined?rcOf(j):rcFor(o.who),b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j),A=R.accent||'#16324f';
   const logo=R.logo&&REP.logo?await photoURL(REP.logo):'',lines=billLines(j,bid),tot=billTotal(j,bid),paid=billPaid(j,bid),due=billDue(j,bid),to=billTo(j,bid);
   const contact=[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ');
   const inner=`<div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
-     <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&ml(R.addr),R.showContact&&contact,R.showLicense&&jLic(j)&&'License '+esc(jLic(j)),R.extra&&ml(R.extra)].filter(Boolean).join('<br>')}</div></div>
-    <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)}">${esc(billIsReceipt(j,bid)?R.titlePaid:R.title)}</div><div style="white-space:nowrap">No. ${esc(billNo(j,bid))}</div><div>${esc(new Date().toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
+     <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&rcRich(R,'addr'),R.showContact&&contact,R.showLicense&&rcLic(j)&&'License '+esc(rcLic(j)),R.extra&&rcRich(R,'extra')].filter(Boolean).join('<br>')}</div></div>
+    <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)};${rcS(R,'cTitle')}">${esc(billIsReceipt(j,bid)?R.titlePaid:R.title)}</div><div style="white-space:nowrap;${rcS(R,'cNo')}">No. ${esc(billNo(j,bid))}</div><div style="${rcS(R,'cNo')}">${esc(new Date().toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
    <div style="${rcS(R,'cBody')}"><table class="pkv" style="margin-top:14px;${rcS(R,'cBody')}"><tr><th>Bill to</th><td>${b?`<span class="pmuted" style="margin:0">${esc(billToLbl(b))}</span><br>`:''}${esc(to.name||'')}${to.addr?'<br>'+ml(to.addr):''}${to.phone?'<br>'+esc(to.phone):''}${to.email?'<br>'+esc(to.email):''}</td></tr>
     ${R.showProp?`<tr><th>Property</th><td>${esc(addrOf(j))}</td></tr>`:''}${R.showInsp?`<tr><th>Inspection</th><td>${esc(longDay(j.date))}, ${esc(t12(j.start))}${ins?' · '+esc(ins.name):''}</td></tr>`:''}
     ${R.showAgent&&!b&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}</table>
@@ -816,11 +835,11 @@ async function receiptHTML(j,bid='main',o={}){const R=rcOf(),b=billsOf(j).find(x
      ${due&&j.date?`<tr><td colspan="2" class="pmuted">Due by ${esc(longDay(jDueDate(j)))}</td></tr>`:''}
      ${payList(j,bid).filter(x=>x.kind==='refund').map(x=>`<tr><td>${esc(payLbl(x))}</td><td style="text-align:right">${money(x.amt)}</td></tr>`).join('')}</tfoot></table></div>
    ${R.stamp&&tot?`<div class="rstamp ${due?'due':'ok'}">${due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL'}</div>`:''}
-   ${due&&R.payTo?`<div style="margin-top:16px;${rcS(R,'cPay')}"><b>How to pay</b><br>${ml(R.payTo)}</div>`:''}
-   ${R.notes?`<div style="margin-top:12px;${rcS(R,'cNotes')}">${ml(R.notes)}</div>`:''}
-   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px;${rcS(R,'cThanks')}">${ml(R.thanks)}</div>`:''}
-   ${R.terms?`<div class="pmuted" style="font-size:.8em;margin-top:12px;${rcS(R,'cTerms')}">${ml(R.terms)}</div>`:''}`;
-  return o.inner?inner:`<div class="paper pdfdoc rcpt" style="font-size:11pt">${inner}</div>`}
+   ${due&&R.payTo?`<div style="margin-top:16px;${rcS(R,'cPay')}"><b>How to pay</b><br>${rcRich(R,'payTo')}</div>`:''}
+   ${R.notes?`<div style="margin-top:12px;${rcS(R,'cNotes')}">${rcRich(R,'notes')}</div>`:''}
+   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px;${rcS(R,'cThanks')}">${rcRich(R,'thanks')}</div>`:''}
+   ${R.terms?`<div class="pmuted" style="font-size:.8em;margin-top:12px;${rcS(R,'cTerms')}">${rcRich(R,'terms')}</div>`:''}`;
+  return o.inner?(rcFont(R.font)?`<div style="${rcFF(R.font)}">${inner}</div>`:inner):`<div class="paper pdfdoc rcpt" style="font-size:11pt;${rcFF(R.font)}">${inner}</div>`}
 const rcptIds=j=>['main',...billsOf(j).map(b=>b.id)];
 async function vReceipt(){const j=S.job,ids=rcptIds(j),bid=ids.includes(S.rcptBill)?S.rcptBill:'main';
   const nm=id=>id==='main'?'Client'+((j.client||{}).name?': '+j.client.name:''):(b=>billToLbl(b)+((b.to||{}).name?': '+b.to.name:''))(billsOf(j).find(x=>x.id===id));
@@ -831,29 +850,31 @@ async function vReceipt(){const j=S.job,ids=rcptIds(j),bid=ids.includes(S.rcptBi
   <div class="row"><button class="btn grow" data-a="o-remail">Email it</button>${navigator.share?'<button class="btn grow" data-a="o-rshare">Share</button>':''}</div>
   <button class="btn" data-a="o-rcset">&#9998; Receipt design: logo, color and your own text</button>
   <div class="muted">Email opens your mail app with the receipt written out. To attach the file instead, save the PDF or Word file first, then attach it.</div></main>`}
-function receiptText(j,bid='main'){const R=rcOf(),p=billPay(j,bid),paid=billPaid(j,bid),rec=billIsReceipt(j,bid),to=billTo(j,bid);
+function receiptText(j,bid='main'){const R=rcOf(j),p=billPay(j,bid),paid=billPaid(j,bid),rec=billIsReceipt(j,bid),to=billTo(j,bid);
   return `${rec?'Receipt':'Invoice'} ${billNo(j,bid)}\n${REP.company||''}\n\nBill to: ${to.name||''}\nProperty: ${addrOf(j)}\nInspection: ${longDay(j.date)}, ${t12(j.start)}\n\n${billLines(j,bid).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(billTotal(j,bid))}\n`+
     payList(j,bid).filter(x=>x.kind!=='refund').map(x=>`  ${payLbl(x)}: ${money(x.amt)}\n`).join('')+`  Balance due: ${money(billDue(j,bid))}\n`+(billDue(j,bid)&&j.date?`  Due by ${longDay(jDueDate(j))}\n`:'')+payList(j,bid).filter(x=>x.kind==='refund').map(x=>`  ${payLbl(x)}: ${money(x.amt)}\n`).join('')+`\n${rec?'PAID IN FULL. ':''}${!rec&&R.payTo?'How to pay: '+R.payTo+'\n\n':''}${R.thanks||''}\n${[REP.inspectorName,REP.phone,REP.email].filter(Boolean).join('\n')}`}
 /* The receipt as Word paragraphs and tables: on its own, or as a page in the Word report */
 async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType}=window.docx;
-  const R=rcOf(),A=String(R.accent||'#16324f').replace('#','').toUpperCase(),MUTED='5F6B77',b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j);
+  const R=rcOf(j),A=String(R.accent||'#16324f').replace('#','').toUpperCase(),MUTED='5F6B77',b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j);
   const tot=billTotal(j,bid),paid=billPaid(j,bid),due=billDue(j,bid),to=billTo(j,bid);
   const NB={style:BorderStyle.NONE,size:0,color:'FFFFFF'},NOB={top:NB,bottom:NB,left:NB,right:NB,insideHorizontal:NB,insideVertical:NB},HAIR={style:BorderStyle.SINGLE,size:4,color:'D5DBE2'};
-  const BC=rcC(R,'cBody')?{color:rcW(R,'cBody')}:{};
-  const T=(t,o={})=>new TextRun({text:String(t),...BC,...o});
+  /* T0: a run in the receipt's font. T: a run in the job details and amounts. rich: typed text, with its styled words. */
+  const BC=rcR(R,'cBody'),WF=rcFont(R.font)?{font:R.font}:{};
+  const T0=(t,o={})=>new TextRun({text:String(t),...WF,...o}),T=(t,o={})=>T0(t,{...BC,...o});
+  const rich=(k,o={},po={})=>rcRuns(R,k).map(l=>P(l.length?l.map(r=>T0(r.t,{...o,...(r.font?{font:r.font}:{}),...(r.color?{color:colOf(r.color).hex}:{}),...hlWord(r.hl),...(r.b?{bold:true}:{}),...(r.u?{underline:{}}:{})})):[T0('')],po));
   const P=(runs,o={})=>new Paragraph({spacing:{after:40},...o,children:Array.isArray(runs)?runs:[T(runs)]});
   const multi=(t,o={},po={})=>String(t||'').split('\n').map(l=>P([T(l,o)],po));
   const cell=(children,w,o={})=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},margins:{top:70,bottom:70,left:110,right:110},children:children.length?children:[P('')],...o});
-  const left=[],IC=rcW(R,'cInfo',MUTED);
+  const left=[],IC=rcR(R,'cInfo',MUTED);
   if(R.logo&&REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let h=Math.round((RCLOGO[R.logoSize]||70)*.95),w=h*2;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>260){h=Math.round(h*260/w);w=260}}catch(e){}
     left.push(new Paragraph({spacing:{after:60},children:[new ImageRun({type:/png/.test(lg.blob.type)?'png':'jpg',data:await lg.blob.arrayBuffer(),transformation:{width:w,height:h}})]}))}}
-  left.push(P([T(REP.company||REP.inspectorName||'',{bold:true,size:28,color:rcW(R,'cName','1B2530')})]));
-  if(R.addr)left.push(...multi(R.addr,{size:18,color:IC}));
-  const ct=[REP.phone,REP.email,REP.website].filter(Boolean).join(' · ');if(R.showContact&&ct)left.push(P([T(ct,{size:18,color:IC})]));
-  if(R.showLicense&&jLic(j))left.push(P([T('License '+jLic(j),{size:18,color:IC})]));
-  if(R.extra)left.push(...multi(R.extra,{size:18,color:IC}));
+  left.push(P([T0(REP.company||REP.inspectorName||'',{bold:true,size:28,...rcR(R,'cName','1B2530')})]));
+  if(R.addr)left.push(...rich('addr',{size:18,...IC}));
+  const ct=[REP.phone,REP.email,REP.website].filter(Boolean).join(' · ');if(R.showContact&&ct)left.push(P([T0(ct,{size:18,...IC})]));
+  if(R.showLicense&&rcLic(j))left.push(P([T0('License '+rcLic(j),{size:18,...IC})]));
+  if(R.extra)left.push(...rich('extra',{size:18,...IC}));
   const RA={alignment:AlignmentType.RIGHT};
-  const right=[P([T(billIsReceipt(j,bid)?R.titlePaid:R.title,{bold:true,size:36,color:A})],RA),P([T('No. '+billNo(j,bid),{color:'1B2530'})],RA),P([T(new Date().toLocaleDateString([],{dateStyle:'long'}),{color:'1B2530'})],RA)];
+  const right=[P([T0(billIsReceipt(j,bid)?R.titlePaid:R.title,{bold:true,size:36,...rcR(R,'cTitle',A)})],RA),P([T0('No. '+billNo(j,bid),rcR(R,'cNo','1B2530'))],RA),P([T0(new Date().toLocaleDateString([],{dateStyle:'long'}),rcR(R,'cNo','1B2530'))],RA)];
   const out=[new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,bottom:{style:BorderStyle.SINGLE,size:14,color:A}},rows:[new TableRow({children:[cell(left,62),cell(right,38)]})]}),P('',{spacing:{after:160}})];
   const th=t=>cell([P([T(t,{bold:true})])],24,{shading:{type:ShadingType.CLEAR,fill:'EEF1F4',color:'auto'}});
   const kv=[[ 'Bill to',[...(b?[P([T(billToLbl(b),{color:MUTED,size:18})])]:[]),P([T(to.name||'',{bold:true})]),...(to.addr?multi(to.addr):[]),...[to.phone,to.email].filter(Boolean).map(x=>P(x))]]];
@@ -868,12 +889,12 @@ async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell
   for(const x of payList(j,bid).filter(x=>x.kind==='refund'))rows.push(row(payLbl(x),money(x.amt)));
   out.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{top:HAIR,bottom:HAIR,left:NB,right:NB,insideHorizontal:HAIR,insideVertical:NB},rows}));
   if(R.stamp&&tot){const col=due?'B3261E':'2E7D4F',bd={style:BorderStyle.SINGLE,size:18,color:col,space:4};
-    out.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:320,after:200},children:[T(' '+(due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL')+' ',{bold:true,size:32,color:col,border:bd})]}))}
-  const PC=rcW(R,'cPay','1B2530'),NC=rcW(R,'cNotes','1B2530');
-  if(due&&R.payTo)out.push(P([T('How to pay',{bold:true,color:PC})],{spacing:{before:200,after:40}}),...multi(R.payTo,{color:PC}));
-  if(R.notes)out.push(P('',{spacing:{after:80}}),...multi(R.notes,{color:NC}));
-  if(R.thanks)out.push(...multi(R.thanks,{color:rcW(R,'cThanks',MUTED)},{alignment:AlignmentType.CENTER,spacing:{before:240,after:40}}));
-  if(R.terms)out.push(P('',{spacing:{after:80}}),...multi(R.terms,{size:16,color:rcW(R,'cTerms',MUTED)}));
+    out.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:320,after:200},children:[T0(' '+(due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL')+' ',{bold:true,size:32,color:col,border:bd})]}))}
+  const PC=rcR(R,'cPay','1B2530');
+  if(due&&R.payTo)out.push(P([T0('How to pay',{...PC,bold:true})],{spacing:{before:200,after:40}}),...rich('payTo',PC));
+  if(R.notes)out.push(P('',{spacing:{after:80}}),...rich('notes',rcR(R,'cNotes','1B2530')));
+  if(R.thanks)out.push(...rich('thanks',rcR(R,'cThanks',MUTED),{alignment:AlignmentType.CENTER,spacing:{before:240,after:40}}));
+  if(R.terms)out.push(P('',{spacing:{after:80}}),...rich('terms',{size:16,...rcR(R,'cTerms',MUTED)}));
   return out}
 async function exportRcptWord(j,bid){try{await loadDocx()}catch(e){toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer}=window.docx;
@@ -1067,32 +1088,50 @@ const RCPOS=t=>[['none','Leave it out'],['overview','After the overview page'],[
 /* Receipt design page: your logo, color, titles and text, with a live preview */
 const RC_SAMPLE=()=>({id:'sample-ab12',date:today(),start:'09:00',dur:180,address:'1450 County Road 12',city:'Millbrook, OH 44000',client:{name:'Sample Client',phone:'(555) 555-0100',email:'client@example.com'},
   realtor:{name:'Pat Agent',company:'Sample Realty'},services:[{id:'a',name:'Home inspection',price:400},{id:'b',name:'Radon test',price:150}],miles:'',travelManual:'',priceManual:'',pay:{status:'unpaid'}});
-async function vRcptSet(){const R=rcOf(),j=S.rcJob||RC_SAMPLE(),bid=S.rcJob&&rcptIds(j).includes(S.rcptBill)?S.rcptBill:'main';
+const RCNAMES={font:'Font',logo:'Logo',logoSize:'Logo size',accent:'Main color',title:'Titles',titlePaid:'Titles',addr:'Mailing address',showContact:'Phone, email and website',showLicense:'License',extra:'Other lines',showProp:'Property',showInsp:'Inspection date',showAgent:'Agent',stamp:'Stamp',payTo:'How to pay',notes:'Note',thanks:'Thank-you line',terms:'Small print'};
+/* The job in the preview: with an inspector picked it is shown as theirs */
+const rcPrevJob=()=>{const j=S.rcJob||RC_SAMPLE(),id=S.rcWho||(S.rcJob?'':(OFF.inspectors[0]||{}).id);return id&&!(S.rcJob&&jIns(j)[0]===id)?{...j,insp:id,insps:[id]}:j};
+const rcPrev=()=>receiptHTML(rcPrevJob(),S.rcJob&&rcptIds(S.rcJob).includes(S.rcptBill)?S.rcptBill:'main',{who:S.rcWho||''});
+function rcWhoCard(){const I=OFF.inspectors;if(S.rcWho&&!inspById(S.rcWho))S.rcWho='';if(!I.length)return '';const w=S.rcWho,nm=x=>x.name||'(no name)',part=k=>(RCTC.find(c=>c[0]===k.replace(/^[fb]_/,''))||[])[1],own=w?[...new Set(Object.keys(rcOwn(w)).map(k=>RCNAMES[k]||(part(k)?part(k)+' style':RCNAMES[k.replace(/R$/,'')])).filter(Boolean))]:[];
+  const lic=x=>`<label class="f">${esc(nm(x))}'s license number<input type="text" data-off="inspectors.${I.indexOf(x)}.license" value="${esc(x.license||'')}" placeholder="License number"></label>`;
+  return `<div class="card" id="rcwho"><b>Whose receipt?</b>
+   ${I.length>1||w?`<div class="seg" role="group" aria-label="Whose receipt" style="flex-wrap:wrap">${[['','Everyone'],...I.map(x=>[x.id,nm(x)])].map(([v,l])=>`<button class="${w===v?'on':''}" data-a="o-rcwho" data-v="${esc(v)}" aria-pressed="${w===v}">${esc(l)}</button>`).join('')}</div>
+   <div class="muted">${w?`What you change here is only for ${esc(nm(inspById(w)))}. Everything else stays the same as everyone's.`:"Changes here are for every inspector. Pick a name to give that inspector their own colors, text and license."} A job uses the receipt of its inspector. With two inspectors, it uses the first one's and prints both licenses.</div>`:''}
+   ${(w?[inspById(w)]:I).map(lic).join('')}
+   ${w?own.length?`<div><b>Only on ${esc(nm(inspById(w)))}'s receipt:</b> ${esc(own.join(', '))}</div><button class="btn small" data-a="o-rcreset">Make it the same as everyone's</button>`:`<div class="muted">Nothing is different yet, apart from the license number.</div>`:''}</div>`}
+/* A color row like the template editor's. A color in use that is not in the list shows first, with a button to save it. */
+const rcPal=(R,k,lead='')=>{const c=(R[k]||'').toLowerCase(),out=c&&!PAL.rc.includes(c)?`<span class="palown" data-v="${esc(c)}" style="display:inline-flex;gap:8px;align-items:center"><button type="button" class="sw on" style="background:${esc(c)}" data-a="o-rcv" data-k="${k}" data-v="${esc(c)}" aria-label="${esc(c)}, in use now"></button><button type="button" class="hlbtn" data-palsave="rc|${esc(c)}">Save this color</button></span>`:'';return palRow('rc','rc:'+k,c,lead+out)};
+async function vRcptSet(){const who=rcWhoCard(),R=rcFor(S.rcWho);
   const tx=(k,l,ph='',rows=0)=>rows?`<label class="f">${l}<textarea data-rc="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(R[k]||'')}</textarea></label>`:`<label class="f">${l}<input type="text" data-rc="${k}" value="${esc(R[k]||'')}" placeholder="${esc(ph)}"></label>`;
+  /* a typed box with font, color and bold for selected words */
+  const rt=(k,l,ph='')=>`<div class="f fld rcrt${S.rcAa===k?' aa':''}"><span class="row" style="gap:8px;align-items:center"><span class="grow">${l}</span><button type="button" class="hlbtn${S.rcAa===k?' on':''}" data-a="o-rcaa" data-k="${k}" aria-expanded="${S.rcAa===k}">Aa Font, color, bold</button></span>${ph?`<span class="muted" style="font-weight:400">${ph}</span>`:''}${rteHTML('rc:'+k,rcRuns(R,k))}</div>`;
+  const fs=(k,l)=>`<select data-rc="${k}" aria-label="${esc(l)}" style="width:auto;max-width:100%">${FONTS.filter(f=>f!=='Calibri').map(f=>`<option value="${f}" ${(R[k]||'')===f?'selected':''}>${f||(k==='font'?'Calibri (normal)':'Same as the receipt')}</option>`).join('')}</select>`;
   const ck=(k,l)=>`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-rc="${k}" ${R[k]?'checked':''}> ${l}</label>`;
-  const cols=['#16324f',...ICOL];
   return topbar('Receipt design','Every invoice and receipt')+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Used for every invoice and receipt: on its own (PDF or Word), and inside the inspection report when the report design puts it there. Changes save as you go.</div>
+  ${who}
   <div class="card"><b>Logo</b>${ck('logo','Show the company logo')}
    <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:48px;max-width:140px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label></div>
    <input type="file" id="logo_in" data-logo accept="image/*" hidden>
    ${R.logo?`<div class="seg">${[['S','Small'],['M','Medium'],['L','Large']].map(([k,l])=>`<button class="${R.logoSize===k?'on':''}" data-a="o-rcv" data-k="logoSize" data-v="${k}">${l}</button>`).join('')}</div>`:''}</div>
   <div class="card"><b>Color</b><div class="muted">Title and the line under the top</div>
-   <div class="swrow">${cols.map(c=>`<button class="sw${R.accent===c?' on':''}" style="background:${c}" data-a="o-rcv" data-k="accent" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-rc="accent" value="${esc(R.accent)}"></label></div></div>
-  <div class="card"><b>Text colors</b><div class="muted">Pick a color for each part of the invoice. The first circle is the normal color.</div>
-   ${RCTC.map(([k,l])=>`<div style="margin-top:8px"><div style="font-size:14px;font-weight:600;${rcS(R,k)}">${l}</div><div class="swrow"><button class="sw${rcC(R,k)?'':' on'}" style="background:var(--surface);border:2px dashed var(--line)" data-a="o-rcv" data-k="${k}" data-v="" aria-label="Normal color" title="Normal color"></button>${RCTPAL.map(c=>`<button class="sw${rcC(R,k).toLowerCase()===c?' on':''}" style="background:${c}" data-a="o-rcv" data-k="${k}" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-rc="${k}" value="${esc(rcC(R,k)||'#000000')}"></label></div></div>`).join('')}</div>
+   ${rcPal(R,'accent')}</div>
+  <div class="card"><b>Text styles</b><div class="muted">Tap a part to set its font, bold and color. The first circle is the normal color.</div>
+   <div class="muted">Tap the rainbow circle to pick any color; it is saved for next time. Edit colors removes the ones you don't use.</div>
+   <label class="f">Font for the whole receipt${fs('font','Font for the whole receipt')}</label>
+   ${RCTC.map(([k,l])=>`<details class="rcpart" data-det="rc-${k}"${OPEN.has('rc-'+k)?' open':''}><summary><span style="font-size:15px;font-weight:600;${rcS(R,k)}">${l}</span></summary><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0">${fs('f_'+k,'Font: '+l)}<button type="button" class="hlbtn${rcB(R,k)?' on':''}" data-a="o-rcb" data-k="${k}" aria-pressed="${rcB(R,k)}" style="font-weight:800;min-width:44px;min-height:44px">B</button></div>${rcPal(R,k,`<button type="button" class="sw${rcC(R,k)?'':' on'}" style="background:var(--surface);border:2px dashed var(--line)" data-a="o-rcv" data-k="${k}" data-v="" aria-label="Normal color" title="Normal color"></button>`)}</details>`).join('')}</div>
   <div class="card"><b>Titles</b><div class="grid2">${tx('title','When money is owed','INVOICE')}${tx('titlePaid','When paid in full','RECEIPT')}</div></div>
-  <div class="card"><b>Your business</b><div class="muted">Company name, phone, email and website come from Report settings. License numbers come from each inspector in Office settings.</div>
-   ${tx('addr','Mailing address','123 Main St\nAnytown, IN 46000',2)}${ck('showContact','Show phone, email and website')}${ck('showLicense','Show license number')}
-   ${tx('extra','Other lines under your name','Tax ID, office hours, anything else',3)}</div>
+  <div class="card"><b>Your business</b><div class="muted">Company name, phone, email and website come from Report settings. License numbers are at the top of this page.</div>
+   ${rt('addr','Mailing address')}${ck('showContact','Show phone, email and website')}${ck('showLicense','Show license number')}
+   ${rt('extra','Other lines under your name','Tax ID, office hours, anything else')}</div>
   <div class="card"><b>What shows about the job</b>${ck('showProp','Property address')}${ck('showInsp','Inspection date and inspector')}${ck('showAgent',"Buyer's agent (client's invoice only)")}${ck('stamp','PAID / UNPAID stamp')}</div>
-  <div class="card"><b>Your text</b>
-   ${tx('payTo','How to pay (only shows while money is owed)','Square or PayPal link, Zelle, checks payable to…',3)}
-   ${tx('notes','Note under the amounts','Warranty, re-inspection policy, anything else',3)}
-   ${tx('thanks','Thank-you line','Thank you for your business.',2)}
-   ${tx('terms','Small print at the bottom','Terms, late fees…',3)}</div>
-  <button class="btn" data-a="o-rcreset">Reset to default</button></div>
-  <div class="dzprev"><h2>Preview${S.rcJob?'':' (sample job)'}</h2><div id="rcprev">${await receiptHTML(j,bid)}</div></div></div></main>
+  <div class="card"><b>Your text</b><div class="muted">To style some of the words, tap "Aa Font, color, bold" on a box and select the words first.</div>
+   ${rt('payTo','How to pay','Only shows while money is owed. Square or PayPal link, Zelle, checks payable to…')}
+   ${rt('notes','Note under the amounts','Warranty, re-inspection policy, anything else')}
+   ${rt('thanks','Thank-you line')}
+   ${rt('terms','Small print at the bottom','Terms, late fees…')}</div>
+  <button class="btn" data-a="o-rcreset">${S.rcWho?"Make it the same as everyone's":'Reset to default'}</button></div>
+  <div class="dzprev"><h2>Preview${S.rcWho?': '+esc((inspById(S.rcWho)||{}).name||''):''}${S.rcJob?'':' (sample job)'}</h2><div id="rcprev">${await rcPrev()}</div></div></div></main>
   <nav class="stickybar"><button class="btn primary" data-a="back">Done</button></nav>`}
-let rcPrevT=null;function rcPrevSoon(){clearTimeout(rcPrevT);rcPrevT=setTimeout(async()=>{const el=document.getElementById('rcprev');if(el&&S.view==='rcptset')el.innerHTML=await receiptHTML(S.rcJob||RC_SAMPLE(),S.rcJob&&rcptIds(S.rcJob).includes(S.rcptBill)?S.rcptBill:'main')},250)}
+let rcPrevT=null;function rcPrevSoon(){clearTimeout(rcPrevT);rcPrevT=setTimeout(async()=>{const el=document.getElementById('rcprev');if(el&&S.view==='rcptset')el.innerHTML=await rcPrev()},250)}
 

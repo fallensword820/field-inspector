@@ -64,7 +64,7 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
   try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}
   try{const of=await DB.get('settings','office');if(of)loadOff(of)}catch(e){}
-  try{const pl=await DB.get('settings','palette');if(pl)for(const k of ['text','hl','bg'])if(Array.isArray(pl[k]))PAL[k]=pl[k]}catch(e){}
+  try{const pl=await DB.get('settings','palette');if(pl)palLoad(pl)}catch(e){}
   let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
   let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
   if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',{...makePreDrywallTemplate(),_u:1},true)}catch(e){}localSet('pd-added','1')}

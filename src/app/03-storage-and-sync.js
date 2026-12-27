@@ -582,7 +582,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   countSoon(){clearTimeout(this._ct);this._ct=setTimeout(()=>this.countWaiting(),1500)},
   /* Show what arrived from the other device without interrupting typing */
   async apply(){
-    if(this.changed.has('settings')){try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs);if(RNS.logDirty){RNS.logDirty=false;saveRepSoon()}}catch(e){}try{const pl=await DB.get('settings','palette');if(pl)for(const k of ['text','hl','bg'])if(Array.isArray(pl[k]))PAL[k]=pl[k]}catch(e){}}
+    if(this.changed.has('settings')){try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs);if(RNS.logDirty){RNS.logDirty=false;saveRepSoon()}}catch(e){}try{const pl=await DB.get('settings','palette');if(pl)palLoad(pl)}catch(e){}}
     if(this.gone){this.gone=false;S.insp=null;S.stack=[];S.view='home';render();toast('This inspection was deleted on your other device');return}
     /* a box is open on top of the inspection: switch to the synced copy once it is closed */
     if(this.pending&&S.insp&&S.insp.id===this.pending.id&&document.querySelector('.overlay')){clearTimeout(this._ap);this._ap=setTimeout(()=>this.apply(),1500);return}

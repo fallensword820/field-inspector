@@ -43,11 +43,11 @@ async function quoteBooked(j){const q=await DB.get('quotes',j.fromQuote);if(!q)r
   q.status='booked';q.jobId=j.id;q.bookedAt=q.bookedAt||Date.now();q.bookedTotal=tot;q.updatedAt=Date.now();await putO('quotes',q)}
 function quoteText(q){const Qs=qsOf();
   return `Hi ${qFill('{first}',q)},\n\n${qFill(Qs.intro,q)}\n\n${jobLines(q).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(jobTotal(q))}\n\n${q.loan?`Buying with: ${q.loan}${q.loan==='VA'?'. The termite inspection is free with a VA loan.':''}\n\n`:''}${q.note?q.note.trim()+'\n\n':''}This quote is good until ${qFill('{expires}',q)}.\n\n${qFill(Qs.closing,q)}\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`}
-async function quoteHTML(q){const R=rcOf(),A=R.accent||'#16324f',logo=R.logo&&REP.logo?await photoURL(REP.logo):'',c=q.client||{},r=q.realtor||{};
+async function quoteHTML(q){const R=rcOf(q),A=R.accent||'#16324f',logo=R.logo&&REP.logo?await photoURL(REP.logo):'',c=q.client||{},r=q.realtor||{};
   const contact=[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ');
-  return `<div class="paper pdfdoc rcpt" style="font-size:11pt"><div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
-    <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&ml(R.addr),R.showContact&&contact,R.extra&&ml(R.extra)].filter(Boolean).join('<br>')}</div></div>
-   <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)}">QUOTE</div><div style="white-space:nowrap">No. ${esc(q.no||'')}</div><div>${esc(new Date(q.sentAt||Date.now()).toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
+  return `<div class="paper pdfdoc rcpt" style="font-size:11pt;${rcFF(R.font)}"><div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
+    <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&rcRich(R,'addr'),R.showContact&&contact,R.extra&&rcRich(R,'extra')].filter(Boolean).join('<br>')}</div></div>
+   <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)};${rcS(R,'cTitle')}">QUOTE</div><div style="white-space:nowrap;${rcS(R,'cNo')}">No. ${esc(q.no||'')}</div><div>${esc(new Date(q.sentAt||Date.now()).toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
    <div style="${rcS(R,'cBody')}"><table class="pkv" style="margin-top:14px"><tr><th>Prepared for</th><td>${jClients(q).map(c=>`${esc(c.name||'')}${c.phone?'<br>'+esc(c.phone):''}${c.email?'<br>'+esc(c.email):''}`).join('<br><br>')}</td></tr>
     <tr><th>Property</th><td>${esc(addrOf(q))}${q.yearBuilt||q.sqft?`<br><span class="pmuted" style="margin:0">${[q.yearBuilt&&'Built '+q.yearBuilt,q.sqft&&Number(q.sqft).toLocaleString()+' sq ft'].filter(Boolean).join(' · ')}</span>`:''}</td></tr>
     ${R.showAgent&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}${q.loan?`<tr><th>Buying with</th><td>${esc(q.loan)}${q.loan==='VA'?' (termite inspection free)':''}</td></tr>`:''}</table>
@@ -55,7 +55,7 @@ async function quoteHTML(q){const R=rcOf(),A=R.accent||'#16324f',logo=R.logo&&RE
     <tfoot><tr class="rtot"><td>Total</td><td style="text-align:right">${money(jobTotal(q))}</td></tr></tfoot></table></div>
    ${q.note?`<div style="margin-top:14px;${rcS(R,'cNotes')}">${ml(q.note)}</div>`:''}
    <div style="margin-top:12px"><b>This quote is good until ${esc(qFill('{expires}',q))}.</b> ${esc(qFill(qsOf().closing,q))}</div>
-   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px;${rcS(R,'cThanks')}">${ml(R.thanks)}</div>`:''}</div>`}
+   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px;${rcS(R,'cThanks')}">${rcRich(R,'thanks')}</div>`:''}</div>`}
 
 /* Quote editor */
 async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReload);S.jobReload='';if(x)S.job=qClone(x)}
@@ -516,8 +516,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-auall':try{await AUTO.sendCfg();await AUTO.all();toast(AUTO.err||'Jobs sent to the script')}catch(err){toast(err.message)}break;
   case 'o-aulog':{if(S.view!=='aulog')go('aulog');AUTO.busy=true;await rerender();try{AUTO.log=(await AUTO.call({action:'log'})).rows||[];AUTO.logAt=Date.now();AUTO.err=''}catch(err){AUTO.err=err.message}AUTO.busy=false;await rerender();break}
   case 'o-aurun':try{await AUTO.flush();await AUTO.call({action:'run'});AUTO.log=(await AUTO.call({action:'log'})).rows||[];AUTO.logAt=Date.now();AUTO.err='';toast('Checked every job')}catch(err){AUTO.err=err.message}await rerender();break;
-  case 'o-esreset':if(!(await ask('Put back the original email text?','Put back',false)))break;delete OFF.esMail;await saveOff();await rerender();break;
-  case 'o-aureset':{const k=b.dataset.k;if(!(await ask('Put back the original email text?','Put back',false)))break;const x=OFF.auto[k]||{};delete x.subj;delete x.body;await saveOff();await rerender();break}
+  case 'o-esreset':if(!(await askReset('The email with the signing link goes back to the original subject and message. Your own wording is removed.')))break;delete OFF.esMail;await saveOff();await rerender();break;
+  case 'o-aureset':{const k=b.dataset.k;if(!(await askReset('This email goes back to the original subject and message. Your own wording is removed.')))break;const x=OFF.auto[k]||{};delete x.subj;delete x.body;await saveOff();await rerender();break}
   case 'o-wreq':go('wreq');WREQ.poll(true).then(()=>{if(S.view==='wreq')rerender()});break;
   case 'o-wrcheck':{const p=WREQ.poll(true);await rerender();await p;await rerender();if(!WREQ.err)toast(WREQ.fresh().length?`${WREQ.fresh().length} new request${WREQ.fresh().length===1?'':'s'}`:'No new requests');break}
   case 'o-wrbook':case 'o-wrquote':{const r=WREQ.rows().find(x=>x.id===b.dataset.id);if(!r)break;
@@ -534,9 +534,13 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-receipt':S.rcptBill=b.dataset.b||'main';go('receipt');break;
   case 'o-rbill':S.rcptBill=b.dataset.v;await rerender();break;
   case 'o-rword':await exportRcptWord(j,S.rcptBill||'main');break;
-  case 'o-rcset':S.rcJob=S.view==='receipt'&&j?j:null;S.logoURL=REP.logo?await photoURL(REP.logo):'';go('rcptset');break;
-  case 'o-rcv':REP.rcpt={...rcOf(),[b.dataset.k]:b.dataset.v};saveRepSoon();await rerender();break;
-  case 'o-rcreset':if(await ask('Put the receipt design back to the default? Your logo and company details stay.','Reset',false)){delete REP.rcpt;saveRepSoon();await rerender()}break;
+  case 'o-rcset':S.rcJob=S.view==='receipt'&&j?j:null;/* from a job: open on its inspector's receipt if they have their own */S.rcWho=S.rcJob&&rcHas(jIns(j)[0])?jIns(j)[0]:'';S.logoURL=REP.logo?await photoURL(REP.logo):'';go('rcptset');break;
+  case 'o-rcaa':S.rcAa=S.rcAa===b.dataset.k?'':b.dataset.k;for(const x of document.querySelectorAll('.rcrt')){const y=x.querySelector('[data-a="o-rcaa"]'),on=y.dataset.k===S.rcAa;x.classList.toggle('aa',on);y.classList.toggle('on',on);y.setAttribute('aria-expanded',on)}break;
+  case 'o-rcb':{const k=b.dataset.k,v=!rcB(rcFor(S.rcWho),k);rcPut('b_'+k,v===RCBOLD.has(k)?'':v);await rerender();break}
+  case 'o-rcwho':S.rcWho=b.dataset.v;await rerender();break;
+  case 'o-rcv':rcPut(b.dataset.k,b.dataset.v);await rerender();break;
+  case 'o-rcreset':if(S.rcWho){const n=(inspById(S.rcWho)||{}).name||'This inspector';if(await askReset(`${n}'s receipt goes back to being the same as everyone's.`,'The license number stays.')){const o={...REP.rcptBy};delete o[S.rcWho];REP.rcptBy=o;saveRepSoon();await rerender()}break}
+    if(await askReset('The receipt design everyone shares goes back to the default.','Your logo and company details stay, and so does what an inspector has of their own.')){REP.rcpt={};saveRepSoon();await rerender()}break;
   case 'o-billadd':{const tm=jobLines(j).filter(l=>/termite|wdi|wood.?destroy/i.test(l.n)&&!billFor(j,l.k)).map(l=>l.k);
     {const no=nextBillNo(j);(j.bills=billsOf(j)).push({id:'b-'+uid(),no,to:{kind:'seller',name:'',phone:'',email:'',addr:''},items:tm,pay:{status:'unpaid',method:'',amount:'',date:'',note:''},inReport:false})}S.jobDirty=true;await rerender();
     if(tm.length)toast('Termite moved to the new invoice');break}
@@ -602,7 +606,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
   case 'o-ppin':await pinChange(b.dataset.id,b.dataset.rm!==undefined);break;
   case 'o-flog':await forceLogout(b.dataset.id);break;
-  case 'o-roledef':{if(!(await ask('Put every role back to the suggested access?','Reset')))break;delete OFF.roles;await saveOff();await rerender();break}
+  case 'o-roledef':{if(!(await askReset('Every role goes back to the suggested access. The boxes you ticked or cleared are undone.')))break;delete OFF.roles;await saveOff();await rerender();break}
   case 'o-stdel':{const x=OFF.staff[+b.dataset.ix];if(!(await ask(`Remove ${x.name||'this person'}? The Change log keeps their name on past changes.`,'Remove')))break;OFF.staff.splice(+b.dataset.ix,1);if(localGet('mestaff')===x.id)localSet('mestaff','');await saveOff();await rerender();break}
   case 'o-iadd':{const used=OFF.inspectors.map(x=>x.color);OFF.inspectors.push({id:'ins-'+uid(),name:'',color:ICOL.find(c=>!used.includes(c))||ICOL[0]});await saveOff();await rerender();
     const els=document.querySelectorAll('[data-insp]');els[els.length-1]?.focus();break}
@@ -663,10 +667,10 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.off!==undefined){let v=t.value;if(d.num!==undefined)v=v===''?'':+v;setPath(OFF,d.off,v);
     if(/^inspectors\.\d+\.name$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];if(x.calId)x.calDirty=true}
     if(/^inspectors\.\d+\.share$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];x.shared=x.shared&&x.shared===v.trim().toLowerCase()?x.shared:''}
-    saveOffSoon();if(/^esMail\./.test(d.off)){const pv=document.getElementById('esprev');if(pv)pv.innerHTML=esPrev()}const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');const me=modEx();for(const k of ['age','sqft']){const el=document.getElementById(k+'ex');if(el)el.textContent=me[k]}return}
+    saveOffSoon();if(S.view==='rcptset')rcPrevSoon();if(/^esMail\./.test(d.off)){const pv=document.getElementById('esprev');if(pv)pv.innerHTML=esPrev()}const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');const me=modEx();for(const k of ['age','sqft']){const el=document.getElementById(k+'ex');if(el)el.textContent=me[k]}return}
   if(d.icolor!==undefined){const x=OFF.inspectors[+d.icolor];x.color=t.value;if(x.calId)x.calDirty=true;saveOffSoon();return}
   if(d.ct!==undefined){S.contact.r[d.ct]=t.type==='checkbox'?(d.inv!==undefined?!t.checked:t.checked):t.value;return}
-  if(d.rc!==undefined&&t.type!=='checkbox'){REP.rcpt={...rcOf(),[d.rc]:t.value};saveRepSoon();rcPrevSoon();return}
+  if(d.rc!==undefined&&t.type!=='checkbox'){rcPut(d.rc,t.value);rcPrevSoon();return}
   if(d.anq!==undefined){(S.an=S.an||{range:'year',q:'',insp:''}).q=t.value;clearTimeout(S.anT);S.anT=setTimeout(()=>swapParts(['ancount','anres']),250);return}
   if(d.libq!==undefined){S.libq=t.value;clearTimeout(S.libT);S.libT=setTimeout(()=>swapParts(['libres']),250);return}
   if(d.lgn!==undefined&&S.lib){S.lib.groups[+d.lgn].name=t.value;libSaveSoon();return}
@@ -691,7 +695,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
   if(d.icolor!==undefined){await saveOff();await rerender();return}
   if(d.ocx!==undefined){calInit().cx=t.checked;await rerender();return}
-  if(d.rc!==undefined){REP.rcpt={...rcOf(),[d.rc]:t.type==='checkbox'?t.checked:t.value};saveRepSoon();if((t.type==='checkbox'&&d.rc==='logo')||(t.type==='color'&&d.rc!=='accent'))await rerender();else rcPrevSoon();return}
+  if(d.rc!==undefined){rcPut(d.rc,t.type==='checkbox'?t.checked:t.value);if((t.type==='checkbox'&&d.rc==='logo')||t.tagName==='SELECT')await rerender();else rcPrevSoon();return}
   if(d.rin!==undefined&&S.job){const j=S.job;if(d.rin==='main'){if(t.checked)delete j.rcptOff;else j.rcptOff=true}else{const x=billsOf(j).find(y=>y.id===d.rin);if(x)x.inReport=t.checked}S.jobDirty=true;return}
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}

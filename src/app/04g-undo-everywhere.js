@@ -71,7 +71,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   title(s,r){try{return s==='jobs'?jTitle(r):s==='quotes'?'Quote '+(r.no||''):this.KIND[s]+' '+BIN.name({s,rec:r})}catch(e){return this.KIND[s]||'Record'}},
   OFFL:{address:'Office address',mapsKey:'Google Maps key',dur:'Usual inspection length',start:'Usual start time',buffer:'Time between jobs',inspectors:'Inspectors',staff:'Office staff',services:'Services and prices',tiers:'Travel fees',stepMiles:'Travel fees',stepFee:'Travel fees',ageTiers:'Age fees',sqftTiers:'Square feet fees',sqftStepSize:'Square feet fees',sqftStepFee:'Square feet fees',
     mileRates:'Mileage rates',mileJobs:'Mileage log',discounts:'Discounts',quote:'Quote settings',esMail:'Agreement email',signPage:'Signing page',webReq:'Website requests',auto:'Automatic emails',bk:'Bookkeeping',roles:'Roles',rolesOn:'Roles',need:'Still needed list',srem:'Sync reminder',setup:'Setup to-do list',rptDrive:'Reports in Google Drive',taxCats:'Bookkeeping'},
-  REPL:{company:'Company name',inspectorName:'Inspector name',license:'License',phone:'Phone',email:'Email',website:'Website',logo:'Logo',intro:'Overview text',walkthrough:'Walk-through text',agreement:'Agreement text',agreements:'Agreements',agStd:'Agreements',labels:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overview pages',rcpt:'Receipt design',radon:'Radon settings',spellWords:'Dictionary',npma:'NPMA-33 settings',fee:'Fee'},
+  REPL:{company:'Company name',inspectorName:'Inspector name',license:'License',phone:'Phone',email:'Email',website:'Website',logo:'Logo',intro:'Overview text',walkthrough:'Walk-through text',agreement:'Agreement text',agreements:'Agreements',agStd:'Agreements',labels:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overview pages',rcpt:'Receipt design',rcptBy:'Receipt design',radon:'Radon settings',spellWords:'Dictionary',npma:'NPMA-33 settings',fee:'Fee'},
   words(s,o,n,ch){const K=[...ch.keys()];
     if(s==='jobs'){let d=[];try{d=jDiff(o,n)}catch(e){}return this.title(s,n)+': '+(d.length?d.slice(0,2).join(', ')+(d.length>2?' and more':''):'changed')}
     if(s!=='settings')return this.title(s,n)+' changed';
@@ -115,7 +115,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   keepEvents(j){if(!j)return;const ids=new Set([j.ev,...Object.values(j.evx||{})].filter(Boolean).map(x=>x.id));if(!ids.size)return;localSet('oevdel',JSON.stringify(JSON.parse(localGet('oevdel')||'[]').filter(x=>!ids.has(x.id))));OS.soon(800)},
   async reload(id){const r=await DB.get('settings',id);if(!r)return;if(id==='office'){loadOff(r);OS.soon();try{AUTO.cfgSoon()}catch(e){}}
     else if(id==='report'){for(const k of Object.keys(REP))if(!(k in r)){if(k in REP0)REP[k]=JSON.parse(JSON.stringify(REP0[k]));else delete REP[k]}Object.assign(REP,r);S.logoURL=REP.logo?await photoURL(REP.logo):''}
-    else if(id==='fieldopts')FOPTS=r.map||{};else if(id==='palette'){for(const k of ['text','hl','bg'])if(Array.isArray(r[k]))PAL[k]=r[k]}else if(id==='cmtlib'&&S.lib)S.lib=r},
+    else if(id==='fieldopts')FOPTS=r.map||{};else if(id==='palette')palLoad(r,true);else if(id==='cmtlib'&&S.lib)S.lib=r},
   /* All records of one step. True when something was put back. */
   async apply(st,back){const m=this.main(st),L=back?[...st.e].reverse():[...st.e];let did=await this.one(m,back),err=null;UNDO.skip=true;
     try{for(const e of L)if(e!==m)try{if(await this.one(e,back))did=true}catch(x){err=x}}finally{UNDO.skip=false}
