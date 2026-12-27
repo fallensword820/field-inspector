@@ -327,6 +327,8 @@ fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,field
 .qchip.add{color:var(--accent);border-style:dashed}
 .fld{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--ink-2);font-weight:600}
 .fld.full{grid-column:1/-1}
+.cszb :is(input,select){height:46px}.cszb{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px 10px;align-items:end}.cszo{grid-column:1/-1;grid-row:2}
+@media (max-width:700px){.cszb{grid-template-columns:3fr 2fr}.cszc{grid-column:1/-1}}
 .refrow{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink);padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
 .refrow img{width:84px;height:56px;object-fit:cover;border-radius:6px;flex:none}
 .refrow input{width:22px;height:22px;flex:none}
@@ -337,12 +339,18 @@ fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,field
 input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .secpick{max-height:calc(100*var(--vh) - 40px);display:flex;flex-direction:column;gap:8px}.splist{overflow:auto;flex:1;min-height:120px;border:1px solid var(--line);border-radius:10px}
 .sprow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line);min-height:48px}.sprow:last-child{border-bottom:0}.sprow.off span{opacity:.45}.spsh{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink-2,var(--ink));border-radius:999px;padding:6px 12px;min-height:36px;margin-top:4px;cursor:pointer}.spsh.each{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* area colors follow Section colors (Rainbow / One color / Plain), like the section list */
+.sprow{border-left:8px solid var(--sc);background:color-mix(in srgb,var(--sc) 14%,var(--surface))}.sprow.off{background:none;border-left-color:color-mix(in srgb,var(--sc) 45%,var(--surface))}.sprow:not(.off) .mini{border:2px solid var(--sc)}
+.sphouse{display:flex;flex-wrap:wrap;gap:8px;flex:none;max-height:152px;overflow-y:auto}.sphouse .btn{min-height:44px;max-width:100%;padding:6px 12px;overflow-wrap:anywhere}.sphouse .btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.sphouse .spsave{border-style:dashed}
+.hsdlg input[type=text]{min-width:0;flex:1 1 0;width:auto;min-height:44px}.hsnew,.hsrow{flex-wrap:nowrap;gap:6px}.hslist{display:flex;flex-direction:column;gap:8px}.hsrow .mini{min-width:44px;min-height:44px;font-size:20px}.hsrow .btn{min-height:44px;padding:6px 10px}.hsstar.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .sprow .mini{min-width:44px;min-height:44px;font-size:20px}.spn{min-width:20px;text-align:center}
 .fillprev{font-size:16px;line-height:1.5;padding:8px 10px;border-radius:8px;background:var(--surface-2,rgba(127,127,127,.08))}.fillgap{color:var(--accent)}.fillseg button{min-height:44px;font-size:15px}
 .dzgrid{display:flex;flex-direction:column;gap:14px}.dzctl{display:flex;flex-direction:column;gap:14px;min-width:0}.dzprev{min-width:0}
 @media (min-width:900px){.dzgrid{--sbw:26px;display:grid;gap:0;grid-template-columns:minmax(0,1fr) var(--sbw) minmax(0,1fr);align-items:start}.dzprev{position:sticky;top:calc(70px + env(safe-area-inset-top,0px))}.dzjump{display:none}}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 12px;min-height:40px;cursor:pointer;line-height:1.15}
+.seg .abed{color:var(--accent);border-style:dashed}
+.abox{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line);border-radius:12px;padding:10px}.abrow{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}.abline{display:flex;gap:8px;align-items:center}.abline input{flex:1;min-width:0;font-weight:600}.abline .mini{width:44px;height:44px;font-size:18px}.abline .abx{color:var(--bad)}.abck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px}.abck input{width:22px;height:22px;flex:none}.abck select{flex:1;min-width:0;max-width:380px}
 .seg button small{display:block;font-size:11px;font-weight:500;color:var(--ink-2)}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.seg button.on small{color:inherit}
 /* Report paper: a printed page, so it keeps light colors in both themes */
@@ -385,6 +393,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .xtnote{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xtph{flex:none;display:flex;align-items:center;gap:4px}.xtph img{width:36px;height:36px;object-fit:cover;border-radius:6px}.xtph b{margin-left:4px;font-size:13px}
 .secph .photos{margin:8px 0}
+.secph>summary{min-height:44px;flex-wrap:wrap;gap:4px}.secph .spmin{margin-left:auto;white-space:nowrap}.secph .spmin .t::before{content:'Open'}.secph[open] .spmin .t::before{content:'Minimize'}
 /* A photo with its buttons (Jacob 2026-12-27: "make the buttons on photos larger"): the picture on top, only the x on it, and full-size
    buttons under it: the open header spots, then Mark up and Move. Nothing covers the photo or its marks. */
 .ph{position:relative;max-width:100%;border-radius:8px;overflow:hidden;background:var(--na-bg);display:grid;grid-template-columns:1fr auto;gap:4px;padding-bottom:4px}
@@ -2542,7 +2551,7 @@ const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
 function go(view,extra={}){S.hdOpen='';if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
   if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} const r=render();scrollTo(0,0);return r}
-function back(fromPop){
+function back(fromPop){CSZ.leave();
   if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
   const pk=S.view==='sched'&&S.calPick;if(pk)calPickEnd();
   S.hdOpen='';delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} const r=p&&p.keep?keepBack(p.keep).then(render):render();if(pk)r.then(()=>scrollTo(0,pk.y));}
@@ -2625,7 +2634,7 @@ addEventListener('beforeunload',e=>{if(FLOG.leaving)return;if(isDirty()||S.saveP
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S.savePending)saveInsp()});
 
 let saveTimer=null;
-function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;HIST.tk=(document.activeElement||{}).id||'typing';saveTimer=setTimeout(saveInsp,400)}
+function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;{const a=document.activeElement||{};HIST.tk=a.id||(a.dataset&&a.dataset.cp)||'typing'};saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
 async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items)if(it.xrows)rowSweep(it);secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
@@ -2732,7 +2741,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1274","t":1798405485443};
+const APP_BUILD={"v":"1.1322","t":1798410424786};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2825,7 +2834,7 @@ async function vNew(){
 const TIMES=['Now','8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'];
 const FIELDS=[
  {k:'address',l:'Property address',ph:'123 County Rd 4',full:1,opts:[]},
- {k:'city',l:'City, state, ZIP',opts:[]},
+ {k:'city',l:'City, state, ZIP',ol:'City',opts:['Columbus','Seymour','North Vernon']},
  {k:'client',l:'Client name',opts:[]},
  {k:'phone',l:'Client phone',t:'tel',opts:[]},
  {k:'email',l:'Client email',t:'email',opts:[]},
@@ -2856,11 +2865,11 @@ const multiList=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
 /* Inspector to start a new inspection with: "This is me" in Office settings, else the last one typed on this device. More can be tapped in. */
 const meName=()=>{const id=localGet('myinsp'),x=id&&typeof inspById==='function'&&inspById(id);return (x&&x.name)||multiList(localGet('inspector'))[0]||''};
 function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
-  const on=o=>f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
+  const on=o=>k==='city'?CSZ.same(o,val):f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
   return optsFor(k).map(o=>`<button type="button" class="qchip${!edit&&on(o)?' on':''}" data-a="${edit?'foptdel':'fopt'}" data-k="${k}" data-v="${esc(o)}"${edit?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${edit?' &times;':''}</button>`).join('')+
-   (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
+   (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.ol||f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
 function infoFields(v){
-  return `<div class="grid2">${FIELDS.map(f=>`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
+  return `<div class="grid2">${FIELDS.map(f=>f.k==='city'?`<div class="f fld full">${CSZ.html(v.city,'data-info="city"',S.view==='info')}</div>`:`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
    <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} class="${S.view==='info'&&!String(v[f.k]||'').trim()?'blank':''}" id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
    ${f.k==='client'?'<div id="clsugg"></div>':''}<div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`).join('')}</div>`}
 /* Saved clients as you type a client name: the client list plus clients from past inspections on this device */
@@ -3082,6 +3091,9 @@ async function matApply(it,fn){HIST.tpl=true;it.mats=fn([...matsOf(it)]);
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
+/* Section photos start open in every section (Jacob 2026-12-27). Ones he minimizes stay minimized on this device, also after leaving the inspection (newest 600 kept). */
+const SPM={list(){try{return JSON.parse(localGet('spmin'))||[]}catch(e){return []}},key:s=>(S.insp||{}).id+':'+s.id,shut:s=>SPM.list().includes(SPM.key(s)),
+  set(k,shut){const L=SPM.list();if(L.includes(k)===shut)return;localSet('spmin',JSON.stringify(shut?[...L,k].slice(-600):L.filter(x=>x!==k)),true)}};
 async function secPhCard(s){const ss=secStats(s),D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),open=hpOpen(s,D),used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[],W=wideOf(s,D),left=hpLeft(s,D),SP=W?HPK.filter(([,f])=>f===W.f).map(([k,f])=>[k,f,HPWIDE]):HPK;
   /* Header spots, one short row (Jacob 2026-12-27): the template's own pictures are not shown here, they still print. An open spot is a small button;
      a photo of this inspection that isn't in a photo grid gets a small picture with ×. One from a grid already says "In header" there. */
@@ -3092,7 +3104,7 @@ async function secPhCard(s){const ss=secStats(s),D=await designOf(S.insp),T=tplH
   const n=open.length,ph=[];
   for(const pid of sp){const mk=await THUMB.marked(pid);ph.push(`<div class="ph${mk?' mkd':''}${used.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${sid}" data-pid="${pid}" aria-label="${mk?'Marked up. Change the markup':'Mark up photo'}"><img alt="" src="${await thumbURL(pid)}"></button>${used.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back with the section photos">&#10003; In header</button>`:hpBtns(pid,open)}${penTag(mk,sid,pid)}<button data-a="delphoto" data-x2="this photo" title="Tap twice to remove" data-item="${sid}" data-pid="${pid}" aria-label="Remove photo (tap twice)">&times;</button><button class="mv" data-a="mvphoto" data-item="${sid}" data-pid="${pid}" aria-label="Move photo to an item">Move</button></div>`)}
   const cnt=sp.filter(p=>!used.has(p)).length;
-  return `<details class="card cmts secph" data-det="sp_${s.id}"${OPEN.has('sp_'+s.id)?' open':''}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}${ss.noph?' <span class="pill warn">No photos</span>':''}</summary>
+  return `<details class="card cmts secph" data-spm="${esc(SPM.key(s))}"${SPM.shut(s)?'':' open'}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}${ss.noph?' <span class="pill warn">No photos</span>':''}<span class="spmin"><span class="t"></span> <span class="car">&#9662;</span></span></summary>
    ${ss.photos||PHN.skip?'':`<div class="nophrow"><span>${ss.noph?'No photos added to this section yet.':'Photos are not needed for this section.'}</span><button type="button" class="btn small" data-a="phneed">${ss.noph?'Photos not needed here':'Remind me about photos again'}</button></div>`}
    <div class="muted" style="margin-top:4px">Add as many photos as you like for ${esc(s.name)}. They print together at the end of this section.${n?' Put one in a header spot to save space.':''}</div>
    ${ph.length?`<div class="photos">${ph.join('')}</div>`:''}
@@ -3858,7 +3870,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   /* ---- words ---- */
   KIND:{jobs:'Job',clients:'Client',realtors:'Agent',quotes:'Quote',expenses:'Expense',receipts:'Receipt',templates:'Template',inspections:'Inspection'},
   title(s,r){try{return s==='jobs'?jTitle(r):s==='quotes'?'Quote '+(r.no||''):this.KIND[s]+' '+BIN.name({s,rec:r})}catch(e){return this.KIND[s]||'Record'}},
-  OFFL:{address:'Office address',mapsKey:'Google Maps key',dur:'Usual inspection length',start:'Usual start time',buffer:'Time between jobs',inspectors:'Inspectors',staff:'Office staff',services:'Services and prices',tiers:'Travel fees',stepMiles:'Travel fees',stepFee:'Travel fees',ageTiers:'Age fees',sqftTiers:'Square feet fees',sqftStepSize:'Square feet fees',sqftStepFee:'Square feet fees',
+  OFFL:{accBtns:'Access buttons',utBtns:'Utilities buttons',address:'Office address',mapsKey:'Google Maps key',dur:'Usual inspection length',start:'Usual start time',buffer:'Time between jobs',inspectors:'Inspectors',staff:'Office staff',services:'Services and prices',tiers:'Travel fees',stepMiles:'Travel fees',stepFee:'Travel fees',ageTiers:'Age fees',sqftTiers:'Square feet fees',sqftStepSize:'Square feet fees',sqftStepFee:'Square feet fees',
     mileRates:'Mileage rates',mileJobs:'Mileage log',discounts:'Discounts',quote:'Quote settings',esMail:'Agreement email',signPage:'Signing page',webReq:'Website requests',auto:'Automatic emails',bk:'Bookkeeping',roles:'Roles',rolesOn:'Roles',need:'Still needed list',srem:'Sync reminder',setup:'Setup to-do list',rptDrive:'Reports in Google Drive',taxCats:'Bookkeeping'},
   REPL:{company:'Company name',inspectorName:'Inspector name',license:'License',phone:'Phone',email:'Email',website:'Website',logo:'Logo',intro:'Overview text',walkthrough:'Walk-through text',agreement:'Agreement text',agreements:'Agreements',agStd:'Agreements',labels:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overview pages',rcpt:'Receipt design',rcptBy:'Receipt design',radon:'Radon settings',spellWords:'Dictionary',npma:'NPMA-33 settings',fee:'Fee'},
   words(s,o,n,ch){const K=[...ch.keys()];
@@ -3927,7 +3939,7 @@ const DHIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,base:null,tk:null,
   pieces(o){const M=new Map();if(!o)return M;if(S.view==='new'){for(const e of this.form())M.set(e.id,JSON.stringify(e.type==='checkbox'?e.checked:e.value));return M}
     if(S.view==='design'){M.set('design',JSON.stringify(o.design||null));return M}
     for(const k of Object.keys(o))if(!this.skips(k)&&o[k]!==undefined)M.set(k,JSON.stringify(o[k]));return M},
-  set(P){const o=this.root();if(S.view==='new'){for(const [k,v] of P){const e=document.getElementById(k);if(!e||v===undefined)continue;const x=JSON.parse(v);if(e.type==='checkbox')e.checked=x;else e.value=x;const r=e.dataset.info&&document.getElementById('fo_'+e.dataset.info);if(r)r.innerHTML=chipRow(e.dataset.info,e.value)}return}
+  set(P){const o=this.root();if(S.view==='new'){for(const [k,v] of P){const e=document.getElementById(k);if(!e||v===undefined)continue;const x=JSON.parse(v);if(e.type==='checkbox')e.checked=x;else e.value=x;const r=e.dataset.info&&document.getElementById('fo_'+e.dataset.info);if(e.id==='i_city')CSZ.paint();else if(r)r.innerHTML=chipRow(e.dataset.info,e.value)}return}
     for(const [k,v] of P){if(v===undefined||(k==='design'&&S.view==='design'&&v==='null'))delete o[k];else o[k]=JSON.parse(v)}},
   look(){if(!this.on()){if(this.obj&&S.view!=='menu'&&S.view!=='mgrp'){this.obj=null;this.past=[];this.next=[]}return}
     const o=this.root(),key=(S.view==='receipt'?'job':S.view)+'/'+o.id;
@@ -3956,7 +3968,7 @@ const DHIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,base:null,tk:null,
   save(){},async showAt(){if(S.view!=='new')await rerender()}};
 document.addEventListener('click',()=>{LHIST.act();if(!DHIST.on())return;if(DHIST.dirty)DHIST.note();DHIST.soon(250)},true);
 document.addEventListener('pointerup',()=>{if(DHIST.on())DHIST.soon(400)},true);
-for(const ev of ['input','change'])document.addEventListener(ev,e=>{const t=e.target||{},k=t.id||(t.dataset&&JSON.stringify({...t.dataset}))||t.tagName||'box',n=Date.now();
+for(const ev of ['input','change'])document.addEventListener(ev,e=>{const t=e.target||{},k=(t.dataset&&t.dataset.cpk)||t.id||(t.dataset&&JSON.stringify({...t.dataset}))||t.tagName||'box',n=Date.now();
   if(k!==LHIST.box||n-(LHIST.boxT||0)>4000)LHIST.act();LHIST.box=k;LHIST.boxT=n;
   if(!DHIST.on()||DHIST.busy)return;if(DHIST.dirty&&DHIST.tk!==k)DHIST.note();if(ev==='input')DHIST.tk=k;DHIST.soon(350)},true);
 /* ---------- Which steps the two buttons use ----------
@@ -3998,6 +4010,74 @@ const NAMEFIT={sizes:[24,22,20,19,18,17],
     left.forEach(plain);
     /* a long name can end up on fewer or tighter lines: the bar stays as tall as it was */
     for(const x of all)if(!left.includes(x))x.r.style.minHeight=x.css+'px'}};
+/* ---------- City, state and ZIP in their own boxes (Jacob 2026-12-27) ----------
+   Bookings, quotes and the inspection's Property & client page show three boxes, but the record still keeps ONE text, `city` ("Columbus, IN 47201").
+   So reports, agreements, invoices, maps, mileage, search and exports need no change, old records need no conversion, and a device
+   that still runs an older version reads and writes the same field.
+   parse() splits that text, join() makes it. Text it does not understand stays whole in the City box; nothing is dropped.
+   The real box is a hidden input (data-j="city" or data-info="city", id i_city). The three visible ones (data-cp) only write to it, so every
+   listener for that field (miles, undo, saving) works as before.
+   City buttons are the quick options of the field 'city' (FOPTS.city): + and Edit sit beside them, one list for every screen and device. */
+const HOME_ST='IN';
+const STATES={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+const CSZ={
+  NAMES:Object.entries(STATES).map(([k,n])=>[k,n.toLowerCase()]).sort((a,b)=>b[1].length-a[1].length),
+  /* "Columbus, IN 47201" to {city,st,zip}. A city that is also a state name (Nevada, Port Washington) stays a city. */
+  parse(v){const all=String(v??'').trim();let s=all,zip='',st='',m;
+    if((m=s.match(/^(|.*?[,\s])(\d{5}(?:-\d{0,4})?)$/))){zip=m[2];s=m[1]}
+    else if((m=s.match(/^((?:.*[,\s])?([A-Z]{2}))\s+(\d{1,4})$/))&&STATES[m[2]]){zip=m[3];s=m[1]}/* a ZIP that is still being typed */
+    s=s.replace(/[,\s]+$/,'');
+    if((m=s.match(/^(?:(.*?)(\s*,\s*|\s+))?([A-Za-z]{2})\.?$/))){const c=m[3].toUpperCase(),comma=/,/.test(m[2]||'');
+      if(STATES[c]&&(m[3]===c||(m[1]&&(comma||zip||c===HOME_ST)))){st=c;s=m[1]||''}}
+    if(!st){const l=s.toLowerCase(),hit=this.NAMES.find(([,n])=>l.endsWith(n)&&(l.length===n.length||/[,\s]/.test(l[l.length-n.length-1])));
+      if(hit){const [c,n]=hit,b=s.slice(0,s.length-n.length),city=b.replace(/[,\s]+$/,''),comma=/,\s*$/.test(b);
+        if(city?(comma||c===HOME_ST||(zip&&c!=='WA')):(c===HOME_ST&&zip)){st=c;s=city}}}
+    return {city:s.trim(),st,zip}},
+  join({city='',st='',zip=''}){city=String(city).trim().replace(/[,\s]+$/,'');zip=String(zip).trim();
+    if(!city&&!zip&&st===HOME_ST)return '';/* only the state that is always there */
+    return [[city,st].filter(Boolean).join(', '),zip].filter(Boolean).join(' ')},
+  /* a plain city name, so the state can only be missing */
+  plain:c=>/^\p{L}[\p{L}.' -]*$/u.test(c),
+  st(p){return p.st||(!p.city||this.plain(p.city)?HOME_ST:'')},
+  /* the same text with Indiana added when only the state is missing */
+  norm(v){const s=String(v??'').trim();if(!s)return s;const p=this.parse(s);return p.st||!this.st(p)?s:this.join({...p,st:this.st(p)})},
+  /* on saving a booking or quote: the screen showed Indiana, so the record says it too. Miles stay. */
+  fix(o){const v=this.norm(o.city);if(v===String(o.city??'').trim())return;const was=addrOf(o);o.city=v;if(o.milesFor&&o.milesFor===was)o.milesFor=addrOf(o)},
+  leave(){if(S.view!=='info'||!S.insp)return;const v=this.norm(S.insp.info.city);if(v!==String(S.insp.info.city||'').trim()){S.insp.info.city=v;saveInspSoon()}},
+  html(v,attr,blank){const p=this.parse(v),st=this.st(p),
+    /* first data- attribute on purpose: a redraw puts half-typed text back by it (typingNow), and that must be the same record, not the next screen */
+    own=k=>`data-cpr="${k}:${esc(S.view+':'+((S.view==='info'?S.insp:S.view==='new'?null:S.job)||{id:''}).id)}"`;
+    return `<div class="cszb"><input type="hidden" id="i_city" ${attr} value="${esc(v||'')}">
+     <label class="f cszc">City<input type="text" ${own('city')} data-cp="city" class="${blank&&!p.city?'blank':''}" value="${esc(p.city)}" placeholder="Columbus" autocomplete="off"></label>
+     <div class="qchips cszo" id="fo_city">${chipRow('city',v)}</div>
+     <label class="f cszs">State<select ${own('st')} data-cp="st">${st?'':'<option value="" selected>Pick a state</option>'}${Object.entries(STATES).map(([k,n])=>`<option value="${k}" ${k===st?'selected':''}>${n}</option>`).join('')}</select></label>
+     <label class="f cszz">ZIP<input type="text" inputmode="numeric" maxlength="10" ${own('zip')} data-cp="zip" value="${esc(p.zip)}" placeholder="47201" autocomplete="off"></label></div>`},
+  box:()=>document.querySelector('.cszb'),
+  part:k=>document.querySelector(`.cszb [data-cp="${k}"]`),
+  /* what the three boxes say. A whole "Columbus, IN 47201" pasted in the City box counts too. */
+  read(){const o={city:this.part('city').value,st:this.part('st').value,zip:this.part('zip').value},p=this.parse(o.city);
+    return p.city&&(p.st||p.zip)?{city:p.city,st:p.st||o.st,zip:p.zip||o.zip}:o},
+  write(ev,k){const h=document.getElementById('i_city');if(!h)return;h.dataset.cpk='cp-'+k;/* each box is its own undo step */h.value=this.join(this.read());h.dispatchEvent(new Event(ev,{bubbles:true}));this.chips()},
+  chips(){const h=document.getElementById('i_city'),r=document.getElementById('fo_city');if(h&&r)r.innerHTML=chipRow('city',h.value)},
+  /* boxes from the kept text (after undo, a button or a paste) */
+  paint(){const h=document.getElementById('i_city');if(!h||!this.box())return;const p=this.parse(h.value),c=this.part('city');c.value=p.city;c.classList.toggle('blank',S.view==='info'&&!p.city);
+    this.part('zip').value=p.zip;this.part('st').value=this.st(p);this.chips()},
+  same:(a,b)=>{const x=CSZ.parse(a).city.toLowerCase();return !!x&&x===CSZ.parse(b).city.toLowerCase()},
+  /* a city button: fills the city, another tap clears it. Changing to another city drops the old city's ZIP and goes back to Indiana. */
+  pick(v){const h=document.getElementById('i_city');if(!h)return;const n=this.read(),p=this.parse(v),was=n.city.trim();
+    if(this.same(h.value,v))n.city='';
+    else{if(was){n.zip='';n.st=HOME_ST}n.city=p.city;n.st=p.st||n.st||HOME_ST;if(p.zip)n.zip=p.zip}
+    h.dataset.cpk='cp-pick'+Date.now();h.value=this.join(n);this.paint();if(!n.city){this.part('st').value=n.st||HOME_ST;this.part('zip').value=n.zip}
+    h.dispatchEvent(new Event('input',{bubbles:true}));h.dispatchEvent(new Event('change',{bubbles:true}))}
+};
+/* Typing in one of the three boxes is passed on as typing in the real one. Caught on window, before the undo steps see it, so it counts once. */
+for(const ev of ['input','change'])addEventListener(ev,e=>{const t=e.target,k=t&&t.dataset&&t.dataset.cp;if(!k||!t.closest('.cszb'))return;e.stopImmediatePropagation();
+  if(k==='zip'){const v=t.value.replace(/[^\d-]/g,'');if(v!==t.value)t.value=v}
+  if(k==='city')t.classList.toggle('blank',S.view==='info'&&!t.value.trim());
+  if(ev==='input'){CSZ.write('input',k);return}
+  CSZ.write('input',k);if(k==='city'){const r=CSZ.read();if(r.city!==t.value){t.value=r.city;CSZ.part('st').value=r.st;CSZ.part('zip').value=r.zip}}
+  /* miles are looked up once, after the last of the three boxes, not after each one */
+  setTimeout(()=>{const a=document.activeElement;if(a&&a.dataset&&a.dataset.cp)return;const h=document.getElementById('i_city');if(h)h.dispatchEvent(new Event('change',{bubbles:true}))},0)},true);
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -4192,13 +4272,25 @@ const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]
 function bandHTML(text,D,h,sec){h=h||D.secHead||H0;if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
   if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
   const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
-/* D.runin (Jacob 2026-12-08): the first comment starts on the heading line, right after the item name, and wraps under it. */
-const runIn=(it,D)=>{const L=pkJoin(it);return D.runin&&!D._re&&L.length&&!pkGrouped(it)&&!(L[0].subs||[]).length?L[0]:null};
-function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D),pc=p=>pfA('pfcm',it.id+':'+p.id);
+/* D.runin (Jacob 2026-12-08, 2026-12-27): "Comment beside the heading" starts on the heading line, right after the item name, and wraps under it,
+   in this order: picked types (Concrete), then the first comment. Several rows follow each other there until the first comment; the rest prints under.
+   A template that prints comments before the types keeps the comment first. Used by the screen/PDF (itemHTML) and Word.
+   on = something sits beside the heading, bits = [{label,val,sep,cm}] there, blocks (blkRow results) and rest = what prints under it. */
+function besideHead(it,D){const M=matBlocks(it,pkJoin(it)),blocks=M.blocks.map(b=>blkRow(b)),rest=[...M.rest],bits=[],o={on:false,bits,blocks,rest};
+  if(!D.runin||D._re)return o;
+  const plain=p=>p&&!(p.subs||[]).length,ord=D.order||[],cmtFirst=ord.indexOf('cmt')<ord.indexOf('mat')&&rest.length;let open=true;
+  if(!cmtFirst)while(open&&blocks.length){const R=blocks[0],own=R.first||R.rest.length;
+    if(R.label||R.val||R.first){bits.push({label:R.label,val:R.val,sep:R.sep,cm:R.first});if(R.rest.length)blocks[0]={label:'',val:'',sep:'',first:null,rest:R.rest};else blocks.shift()}
+    else if(plain(R.rest[0])){bits.push({label:'',val:'',sep:'',cm:R.rest[0]});blocks[0]={...R,rest:R.rest.slice(1)}}
+    if(own)open=false}
+  if(open&&plain(rest[0]))bits.push({label:'',val:'',sep:'',cm:rest.shift()});
+  bits.forEach((x,i)=>{if(i<bits.length-1&&!x.cm&&x.val)x.sep=/[.!?]$/.test(x.val)?' ':'. '});
+  o.on=bits.length>0;return o}
+function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=besideHead(it,D),ri=BH.on,pc=p=>pfA('pfcm',it.id+':'+p.id);
   const grid=(u,n)=>u.length?gridHTML(u,D,n):'';
-  const B={head:`<div class="rhead"${pfA('pfit',it.id)}${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext"${pc(ri)} style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
-    mat:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).blocks.map(b=>{const R=blkRow(b);return (R.label||R.val?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span${pc(R.first)} style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')}).join(''),
-    cmt:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
+  const B={head:`<div class="rhead"${pfA('pfit',it.id)}${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${BH.bits.map(x=>(x.label||x.val?` <span class="ctext">${x.label?`<b>${esc(x.label)}:</b> `:''}${esc(x.val)}${x.sep}</span>`:' ')+(x.cm?`<span class="ctext"${pc(x.cm)} style="font-weight:normal;${styleCSS(effStyle(x.cm,D))}">${esc(x.cm.text)}</span>`:'')).join('')}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
+    mat:BH.blocks.map(R=>{return (R.label||R.val||R.first?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span${pc(R.first)} style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')}).join(''),
+    cmt:BH.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
     notes:it.notes?`<div${pfA('pfit',it.id)} style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
     return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${top}<div class="rbeside"><div>${left}</div><div>${gridHTML(urls,{...D,phPage:false},1)}</div></div></div>`}
@@ -4207,7 +4299,7 @@ const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s0,D){const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(s,rest,D);PHL.reg(s,rest,D);
   const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const head=headRowHTML({l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},D);
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
-      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>{const R=blkRow(b,one);return (R.label||R.val?`<div>${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>{const R=blkRow(b,one);return (R.label||R.val||R.first?`<div>${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     for(const p of s.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""></figure>`;
     if(D.phPage!==false&&ph){const U=[];for(const p of [...s.items.flatMap(it=>it.photos||[]),...(s.photos||[])])U.push(await photoURL(p));return bandHTML(s.name,D,secHS(s,D),1)+head+`<table class="ptbl">${rows}</table>`+gridHTML(U,D,PHOTO[D.photo].per,'rgrid rcap')+more}
@@ -4288,7 +4380,7 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
    ${seg('beside',[['false','Photos below text'],['true','Photos beside text']])}
    <div class="muted" style="margin-top:6px">Where item photos print</div>${seg('secPh',[['false','Under each item'],['true','Together at the end of the section']])}
    ${D.secPh?`<div class="muted">All of a section's photos print in one grid after its text${D.summary?'. Items in the Summary keep their photos under their own comments':''}.</div>`:''}</div>
-  <div class="card"><b>Comments and the item heading</b><div class="muted">Beside saves space: the first comment starts on the heading line and wraps under it.</div>${seg('runin',[['false','Comment under the heading'],['true','Comment beside the heading']])}</div>
+  <div class="card"><b>Comments and the item heading</b><div class="muted">Beside saves space: the picked type (like Concrete) and then the first comment start on the heading line and wrap under it.</div>${seg('runin',[['false','Comment under the heading'],['true','Comment beside the heading']])}</div>
   <div class="card"><b>Layout of each item</b><div class="muted">Order things print in. Use ↑ to move a part up.</div>
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
    <div class="muted">Always-in-report comments &amp; photos (default; each section can change it in Edit templates)</div>${seg('refsPos',[['top','Above the comments'],['bottom','Below the comments']])}
@@ -5055,10 +5147,9 @@ const jIns=j=>{const l=Array.isArray(j.insps)&&j.insps.length?j.insps:(j.insp?[j
 const jDrivers=j=>{const l=jIns(j),d=l.filter(x=>!(j.noDrive||[]).includes(x));return d.length?d:l.slice(0,1)};
 const jLic=j=>{const l=jIns(j).map(inspById).filter(x=>x&&x.license);return l.length?l.map(x=>x.license).join(', '):(REP.license||'')};
 const insOf=j=>{const l=jIns(j).map(inspById).filter(Boolean);return l.length?{...l[0],name:l.map(x=>x.name||'(no name)').join(' & ')}:null};
-/* Access to the house: how it was confirmed with the seller or listing agent, plus a note (lockbox code etc.) */
-const ACC=[['supra','Supra'],['showing','Showing time'],['code','Code']];
+/* Access to the house: how it was confirmed with the seller or listing agent, plus a note (lockbox code etc.). The buttons: AB in 07g-access-buttons.js */
 const accOK=j=>!!(j.access&&j.access.how);
-const accLbl=j=>accOK(j)?(ACC.find(x=>x[0]===j.access.how)||['',''])[1]:'';
+const accLbl=j=>accOK(j)?AB.lbl('acc',j):'';
 const ACC_RED='#c62828';
 const accWarn=j=>!isOff(j)&&!isWork(j)&&!j.hold&&!accOK(j)&&j.status!=='cancelled'&&j.date>=today();
 /* Calendar color: inspectors side by side (lead on the left). Upcoming jobs without confirmed access: inspector colors on the top half, red on the bottom half.
@@ -5370,7 +5461,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   const sv=j=>(j.services||[]).map(x=>(x.name||'Service')+(lnManual(x)?' $'+x.manual+' by hand':t(x.price)?' $'+x.price:'')).join(', ')||'none';if(sv(o)!==sv(n))c.push(`Services ${sv(o)} to ${sv(n)}`);
   for(const [k,l] of [['yearBuilt','Year built'],['sqft','Square feet'],['miles','Miles'],['travelManual','Travel fee'],['priceManual','Price'],['what','What for'],['place','Place'],['rtMiles','Round trip miles']])if(t(o[k])!==t(n[k]))c.push(`${l} ${q(o[k])} to ${q(n[k])}`);
   const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how))c.push(`Access ${ac(n).how?'confirmed: '+accLbl(n):'not confirmed'}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
-  {const ut=j=>{const u=j.utils||{};return u.how==='on'?'all on':u.how==='off'?'some are off'+(t(u.note)?' ('+t(u.note)+')':''):'not confirmed'};if(ut(o)!==ut(n))c.push(`Utilities ${ut(n)}`)}
+  {const ut=j=>{const u=j.utils||{};return u.how?abLow(AB.lbl('ut',j))+(u.how==='off'&&t(u.note)?' ('+t(u.note)+')':''):'not confirmed'};if(ut(o)!==ut(n))c.push(`Utilities ${ut(n)}`)}
   {const sk=j=>NEEDS.filter(x=>(j.needSkip||{})[x.k]).map(x=>x.l.toLowerCase()).join(', ')||'nothing';if(sk(o)!==sk(n))c.push(`Marked as not needed: ${sk(n)}`)}
   {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
   if(t(o.notes)!==t(n.notes))c.push(`Notes changed to ${q(n.notes)}`);if(t(o.note)!==t(n.note))c.push(`Note changed to ${q(n.note)}`);
@@ -6232,7 +6323,7 @@ async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';
     const cHit=isQ?null:find(clients,r.phone,r.email),aHit=isQ?null:(ag.phone||ag.email)&&find(agents,ag.phone,ag.email)||(ag.name&&agents.find(x=>nl(x.name)===nl(ag.name)))||null;
     rows=[['client.name','Client name',r.name||(cHit&&cHit.name)||''],['client.phone','Client phone',r.phone],['client.email','Client email',r.email],
       ...r.xc.flatMap((x,n)=>{const N=(j.clients2||[]).length+2+n,sv=find(clients,x.phone,x.email);return [['+c'+n+'.name',`Client ${N} name${sv?' (saved client)':''}`,x.name||(sv&&sv.name)||'','','',!x.name&&!sv],['+c'+n+'.phone',`Client ${N} phone`,x.phone,'tel','',!x.name&&!sv],['+c'+n+'.email',`Client ${N} email`,x.email,'email','',!x.name&&!sv]]}),
-      ['address','Address',r.address],['city','City, state, ZIP',r.city],
+      ['address','Address',r.address],['city','City, state, ZIP',CSZ.norm(r.city)],
       ...(isQ?[]:[['date','Date',r.date,'date',r.dateText],['start','Start time',r.start,'time',r.startText]]),['yearBuilt','Year built',r.yearBuilt],['sqft','Square feet',r.sqft],
       ['realtor.name','Agent name',ag.name],['realtor.phone','Agent phone',ag.phone],['realtor.email','Agent email',ag.email],...(isQ?[]:[['realtor.company','Agent brokerage',ag.company]]),
       ...r.xa.flatMap((x,n)=>{const N=(j.realtors2||[]).length+2+n,sv=find(agents,x.phone,x.email)||(x.name&&agents.find(a=>nl(a.name)===nl(x.name)));return [['+a'+n+'.name',`Agent ${N} name${sv?' (saved agent)':''}`,x.name||(sv&&sv.name)||''],['+a'+n+'.phone',`Agent ${N} phone`,x.phone,'tel'],['+a'+n+'.email',`Agent ${N} email`,x.email,'email'],...(isQ?[]:[['+a'+n+'.company',`Agent ${N} brokerage`,x.company||(sv&&sv.company)||'']])]})].filter(x=>x[2]);
@@ -6267,7 +6358,7 @@ function insChips(j){return `<div class="f fld"><span>Inspectors <span class="mu
      :'<div class="muted">Add your inspectors under More &gt; Company and people so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-insp">Add inspectors</button></div>'}</div>`}
 function accCard(j){return `<div class="card" id="jaccess" data-ck="access"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
    <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red.</div>
-   <div class="seg" role="group" aria-label="Access confirmed by">${ACC.map(([k,l])=>`<button type="button" class="${j.access&&j.access.how===k?'on':''}" data-a="o-acc" data-v="${k}" aria-pressed="${!!(j.access&&j.access.how===k)}">${l}</button>`).join('')}</div>
+   ${AB.html('acc',j)}
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
      <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}
    ${utilsHTML(j)}</div>`}
@@ -6286,7 +6377,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}
    <div id="jclash">${await clashHTML(j,all)}</div></div>
-  <div class="card" data-ck="prop"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
+  <div class="card" data-ck="prop"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${CSZ.html(j.city,'data-j="city"')}
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${j.mins?`About ${durText(j.mins)} drive from the office. `:''}${OFF.mapsKey?'Miles fill in from Google Maps when you enter the address.':'Type the miles, or add a Google Maps key in More &gt; Booking and prices to fill them in.'}</div>
    ${jIns(j).length>1?`<div class="f fld" id="jdrove" style="margin-top:8px"><span>Who drove <span class="muted" style="font-weight:400">(each one gets the round trip in their own mileage log)</span></span><div class="qchips">${jIns(j).map(id=>{const x=inspById(id)||{},on=jDrivers(j).includes(id),c=inspColor(id);return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jdrove" data-id="${esc(id)}" aria-pressed="${on}" style="${on?`background:${c};border-color:${c};color:${inkOn(c)}`:''}"><span class="dot" style="background:${c}"></span>${esc(x.name||'(no name)')}</button>`}).join('')}</div><div class="muted">Rode together? Untap the one who rode along.</div></div>`:''}
@@ -6445,11 +6536,12 @@ function agStats(js,yr=today().slice(0,4)){const t=today(),done=js.filter(j=>(j.
    Search always looks at everyone. Long lists show CRMAX names until "Show all". */
 const CRMAX=200;
 async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.view('jobs');
-  const every=await DB.view(tab),list=every.filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  const every=await DB.view(tab),list=every.filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q)));
   const key=tab==='clients'?'clientId':'realtorId';
   const byC=new Map(),xk=tab==='clients'?'clients2':'realtors2';for(const j of jobs)if(j.status!=='cancelled')for(const id of new Set([j[key],...(j[xk]||[]).map(x=>x.id)].filter(Boolean))){if(!byC.has(id))byC.set(id,[]);byC.get(id).push(j)}
-  const AG=tab==='realtors',yr=today().slice(0,4),stM=new Map(),st=x=>{let g=stM.get(x.id);if(!g)stM.set(x.id,g=agStats(byC.get(x.id)||[],yr));return g},srt=S.agSort||'jobs';
-  if(AG&&srt!=='name')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
+  const AG=tab==='realtors',yr=today().slice(0,4),stM=new Map(),st=x=>{let g=stM.get(x.id);if(!g)stM.set(x.id,g=agStats(byC.get(x.id)||[],yr));return g},srt=AG?S.agSort||'jobs':NSORT.get();
+  NSORT.by(list,srt==='last'?'last':'name');
+  if(AG&&srt!=='name'&&srt!=='last')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
   const t30=Date.now()-30*864e5,d30=ymd(new Date(t30)),qd=new Set((await DB.view('quotes')).filter(x=>x[key]&&Math.max(x.createdAt||0,x.sentAt||0)>=t30).map(x=>x[key]));
   const isNew=x=>(x.createdAt||0)>=t30||qd.has(x.id)||(byC.get(x.id)||[]).some(j=>(j.date||'')>=d30||(j.createdAt||0)>=t30);
   const part=S.crmAll?list:q?list:list.filter(isNew),shown=S.crmAll?part:part.slice(0,CRMAX),w=tab==='clients'?'clients':'agents',N=n=>n.toLocaleString();
@@ -6461,7 +6553,7 @@ async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase()
    <div class="seg"><button class="${tab==='clients'?'on':''}" data-a="o-crmtab" data-v="clients">Clients</button><button class="${tab==='realtors'?'on':''}" data-a="o-crmtab" data-v="realtors">Real estate agents</button></div>
    <input type="search" data-crmq value="${esc(S.crmQ||'')}" placeholder="Search by name, phone or email">
    ${AG?`<div class="card"><b>Agent referrals in ${yr}</b><div class="agstats">${[[agAll.yr,'jobs from agents'],[agN,'agents sent jobs'],[money(agAll.yrTot),'from agent jobs']].map(([v,l])=>`<div><div class="v">${v}</div><div class="muted">${l}</div></div>`).join('')}</div></div>
-   <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['name','A–Z']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:''}
+   <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['last','Last name'],['name','First name']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:`<div class="seg" role="group" aria-label="Sort clients"><span class="muted" style="align-self:center">Sort by</span>${[['last','Last name'],['name','First name']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-clisort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`}
    <div class="row"><button class="btn grow" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button><label class="btn grow" for="ciFile">Import from a file</label></div>
    <input type="file" id="ciFile" accept=".csv,.vcf,.txt,text/csv,text/vcard,text/x-vcard,text/comma-separated-values" hidden>
    ${list.length?'':`<div class="muted">Have a contact list already? Export it as a CSV file (Google Contacts: Export, Google CSV; Outlook: Export contacts) or a .vcf file from your phone's Contacts app, then tap <b>Import from a file</b>.</div>`}
@@ -7048,14 +7140,14 @@ document.addEventListener('click',e=>{if(Date.now()-gdAt<350&&e.target.closest('
    while the client is on the phone), and as one line under the job in the Schedule's lists. Tap one to open its card.
    NEEDS: k = key, l = label, c = card (data-ck), f = field to put the cursor in, when(j) = does it apply, miss(j) = is it missing (a string = a better label).
    Which ones are checked for every booking: OFF.need {key:true/false} over the defaults here (off:1 = off until turned on).
-   Not needed on one booking: j.needSkip {key:true}. Utilities: j.utils {how:'on'|'off', note, at}. */
+   Not needed on one booking: j.needSkip {key:true}. Utilities: j.utils {how:'on'|'off', b, note, at}, see 07g. */
 const NEEDS=(()=>{const t=x=>String(x??'').trim(),svc=j=>!j.visit||(j.services||[]).length>0;return [
   {k:'time',l:'Start time',c:'when',f:'start',miss:j=>!t(j.start)},
   {k:'insp',l:'Inspector',c:'when',when:()=>OFF.inspectors.length>0,miss:j=>!jIns(j).length},
   {k:'addr',l:'Address',c:'prop',f:'address',miss:j=>!t(j.address)},
   {k:'access',l:'Access confirmed',c:'access',miss:j=>!accOK(j)},
-  {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>(j.access||{}).how==='code',miss:j=>!t(j.access.note)},
-  {k:'utils',l:'Utilities on',c:'access',when:svc,miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: some are off':true},
+  {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>!!(AB.get('acc',(j.access||{}).how)||{}).ask,miss:j=>t(j.access.note)?false:j.access.how==='code'?true:`Code or note for ${accLbl(j)}`},
+  {k:'utils',l:'Utilities on',c:'access',when:j=>svc(j)&&(AB.live('ut').length>0||!!(j.utils||{}).how),miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: '+abLow(AB.lbl('ut',j)):true},
   {k:'client',l:'Client name',c:'client',f:'client.name',miss:j=>!t((j.client||{}).name)},
   {k:'phone',l:'Client phone',c:'client',f:'client.phone',miss:j=>!t((j.client||{}).phone)},
   {k:'email',l:'Client email',c:'client',f:'client.email',miss:j=>!t((j.client||{}).email)},
@@ -7088,8 +7180,8 @@ function needDraw(){const el=document.getElementById('jneed'),j=S.job;if(S.view!
 let needT=null;const needSoon=()=>{if(S.view!=='job')return;clearTimeout(needT);needT=setTimeout(needDraw,150)};
 $app.addEventListener('input',needSoon);$app.addEventListener('change',needSoon);
 /* Utilities, on the Access card: asked at the same time as how to get in */
-function utilsHTML(j){if(!isJob(j)||j.status==='cancelled')return '';const u=j.utils||{};
-  return `<div class="f fld" id="jutils"><span>Utilities (water, gas, electric)</span><div class="seg" role="group" aria-label="Utilities">${[['on','All on'],['off','Some are off']].map(([k,l])=>`<button type="button" class="${u.how===k?'on':''}" data-nd="utils" data-v="${k}" aria-pressed="${u.how===k}">${l}</button>`).join('')}</div>
+function utilsHTML(j){if(!isJob(j)||j.status==='cancelled')return '';const u=j.utils||{};if(!can('office')&&!AB.show('ut',j).length)return '';
+  return `<div class="f fld" id="jutils"><span>Utilities (water, gas, electric)</span>${AB.html('ut',j)}
    ${u.how==='off'?`<label class="f">What is off, and who turns it on<input type="text" data-j="utils.note" value="${esc(u.note||'')}" placeholder="e.g. Gas off, agent is calling"></label>`:''}</div>`}
 /* More > Booking and prices */
 const needSetHTML=()=>`<div class="card" id="st-need"><b>Still needed list on bookings</b><div class="muted">Pick what every upcoming booking is checked for. On one booking you can still mark something as not needed.</div>
@@ -7108,7 +7200,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-nd]');if
   if(a==='go')await needGo(k);
   else if(a==='pick'){S.needPick=S.needPick===j.id?'':j.id;needDraw()}
   else if(a==='skip'){const s={...(j.needSkip||{})};if(s[k])delete s[k];else s[k]=true;if(Object.keys(s).length)j.needSkip=s;else delete j.needSkip;S.jobDirty=true;needDraw()}
-  else if(a==='utils'){const u={...(j.utils||{})};u.how=u.how===b.dataset.v?'':b.dataset.v;u.at=Date.now();j.utils=u;S.jobDirty=true;await rerender()}});
+  else if(a==='utils'){const u={...(j.utils||{})},v=b.dataset.v,x=AB.get('ut',v);if(AB.cur('ut',j)===v){u.how='';delete u.b;delete u.l}else if(x){u.how=x.how==='on'?'on':'off';u.b=v;u.l=x.name}u.at=Date.now();j.utils=u;S.jobDirty=true;await rerender()}});
 /* ---------- Night-before sync reminder (Jacob 2026-12-24): "the Surface hasn't synced and you have inspections tomorrow" ----------
    A tablet that stays off until a rural job without signal has no newer bookings. Each device leaves a marker in Google Drive when it
    syncs (DEV); this looks at the markers of the devices that go along on inspections. From the set hour the evening before, until the
@@ -7265,6 +7357,97 @@ const UPD={st:'',
     try{await limit(new Promise((yes,no)=>{const f=()=>{if(w.state==='activated')yes();else if(w.state==='redundant')no(new Error('stopped'))};w.addEventListener('statechange',f);navigator.serviceWorker.addEventListener('controllerchange',yes,{once:true});f()}),180000);this.ready()}
     catch(e){this.set('');toast(e.message==='slow'?'Still downloading the new version. "Update now" shows when it is ready.':'Could not finish downloading the new version. Try again when the signal is better.')}}};
 document.addEventListener('click',e=>{if(e.target.closest('[data-upd]'))UPD.check()});
+/* ---------- The Access and Utilities buttons on a booking, and changing them (Jacob 2026-12-27) ----------
+   "Under access give me the option to change and remove the buttons present for both access and utilities." Edit at the end of each row of buttons
+   turns it into a list: rename, move up, remove (×, double tap), + Add. Shared by the whole office: OFF.accBtns and OFF.utBtns (missing = the standard ones).
+   Access: {id,name,ask}: any of them confirms access; ask = "Still needed" wants the code or a note too. Job: j.access {how: button id, l: its name then, note, at}.
+   Utilities: {id,name,how}: how 'on' = nothing left to do, 'off' = stays on the Still needed list and asks what is off. Job: j.utils {how, b: button id, l, note, at}.
+   The job keeps its own how, so changing what a button means never changes bookings already made.
+   A removed button stays in the list with off:1, so bookings that use it still show its name (and show the button until another one is picked). */
+const AB={
+  DEF:{acc:[{id:'supra',name:'Supra'},{id:'showing',name:'Showing time'},{id:'code',name:'Code',ask:1}],ut:[{id:'on',name:'All on',how:'on'},{id:'off',name:'Some are off',how:'off'}]},
+  KEY:{acc:'accBtns',ut:'utBtns'},
+  all(g){const L=OFF[this.KEY[g]];return Array.isArray(L)?L.filter(x=>x&&x.id):this.DEF[g]},
+  live(g){return this.all(g).filter(x=>!x.off)},
+  get(g,id){return this.all(g).find(x=>x.id===id)},
+  cur(g,j){const a=(g==='acc'?j.access:j.utils)||{};return a.how?(g==='acc'?a.how:a.b||a.how):''},
+  /* the name of the button picked on this booking */
+  lbl(g,j){const id=this.cur(g,j);if(!id)return '';const x=this.get(g,id);return x?x.name:((g==='acc'?j.access:j.utils).l||'Other')},
+  /* the buttons to show: the current ones, and a removed one while this booking still has it */
+  show(g,j){const L=this.live(g),id=this.cur(g,j);return id&&!L.some(x=>x.id===id)?[...L,{id,name:this.lbl(g,j)}]:L},
+  std(g){return JSON.stringify(this.live(g).map(x=>[x.id,x.name,x.ask?1:0,x.how||'']))===JSON.stringify(this.DEF[g].map(x=>[x.id,x.name,x.ask?1:0,x.how||'']))},
+  /* change the list: f gets a copy to change */
+  async put(g,f){const L=this.all(g).map(x=>({...x}));const r=f(L);if(r===false)return false;OFF[this.KEY[g]]=Array.isArray(r)?r:L;await saveOff();return true},
+  editing(g,j){return S.abEdit===g+j.id&&can('office')},
+  html(g,j){const T=g==='acc'?'Access confirmed by':'Utilities';if(this.editing(g,j))return this.edit(g);const c=this.cur(g,j);
+    return `<div class="seg" role="group" aria-label="${T}">${this.show(g,j).map(x=>`<button type="button" class="${c===x.id?'on':''}" ${g==='acc'?'data-a="o-acc"':'data-nd="utils"'} data-v="${esc(x.id)}" aria-pressed="${c===x.id}">${esc(x.name)}</button>`).join('')}${can('office')?`<button type="button" class="abed" data-ab="edit" data-g="${g}" aria-label="Edit the ${g==='acc'?'access':'utilities'} buttons">Edit</button>`:''}</div>`},
+  edit(g){const L=this.live(g),acc=g==='acc',w=acc?'access':'utilities';
+    return `<div class="abox" data-abox="${g}"><div class="muted">These are the ${w} buttons on every booking. Bookings that already use one you remove keep it.</div>
+     ${L.map((x,i)=>`<div class="abrow"><div class="abline"><input type="text" id="ab_${esc(x.id)}" data-abn="${esc(x.id)}" data-g="${g}" value="${esc(x.name)}" maxlength="40" autocomplete="off" aria-label="Button name"><button type="button" class="mini" data-ab="up" data-g="${g}" data-id="${esc(x.id)}" aria-label="Move ${esc(x.name)} up"${i?'':' disabled'}>&#8593;</button>${acc&&L.length<2?'':`<button type="button" class="mini abx" data-ab="del" data-g="${g}" data-id="${esc(x.id)}" data-x2="${esc(x.name)}" title="Tap twice to remove" aria-label="Remove ${esc(x.name)}">&times;</button>`}</div>
+       ${acc?`<label class="abck"><input type="checkbox" data-abask="${esc(x.id)}"${x.ask?' checked':''}><span>Needs a code or note typed in</span></label>`
+         :`<label class="abck"><span>Means</span><select data-abhow="${esc(x.id)}" aria-label="What ${esc(x.name)} means"><option value="on"${x.how==='on'?' selected':''}>All good, nothing left to do</option><option value="off"${x.how==='on'?'':' selected'}>Not ready, keep it under Still needed</option></select></label>`}</div>`).join('')}
+     ${L.length?'':'<div class="muted">No buttons, so bookings don\'t ask about utilities.</div>'}
+     <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-ab="add" data-g="${g}">+ Add a button</button>${this.std(g)?'':`<button type="button" class="btn small" data-ab="reset" data-g="${g}">Reset to standard</button>`}<button type="button" class="btn small primary" data-ab="done" data-g="${g}" style="margin-left:auto">Done</button></div></div>`},
+  same(L,n,id){return L.find(x=>x.id!==id&&x.name.trim().toLowerCase()===n.toLowerCase())},
+  addBox(g){const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="Add a button"><b>Add ${g==='acc'?'an access':'a utilities'} button</b><label class="f">Button name<input type="text" id="abnew" maxlength="40" autocomplete="off" placeholder="${g==='acc'?'e.g. Seller will be home':'e.g. Gas off'}"></label>
+     ${g==='acc'?'<label class="abck"><input type="checkbox" id="abask"><span>Needs a code or note typed in</span></label>':'<label class="f">What it means<select id="abhow"><option value="off">Not ready, keep it under Still needed</option><option value="on">All good, nothing left to do</option></select></label>'}
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn grow primary">Add</button></div></form>`;
+    o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});
+    o.querySelector('form').onsubmit=async e=>{e.preventDefault();const n=o.querySelector('#abnew').value.trim();if(!n)return;const ex=g==='acc'?{ask:o.querySelector('#abask').checked?1:0}:{how:o.querySelector('#abhow').value};
+      /* a removed button with this name comes back as the same button */
+      const r=await this.put(g,L=>{const h=this.same(L,n);if(h&&!h.off)return false;if(h){L.splice(L.indexOf(h),1);delete h.off;L.push(Object.assign(h,{name:n},ex))}else L.push({id:'b'+uid(),name:n,...ex})});
+      if(!r){toast('There is already a button with that name');return}o.remove();await rerender()};
+    document.body.appendChild(o);o.querySelector('#abnew').focus()}};
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-ab]');if(!b||!S.job||!can('office'))return;const a=b.dataset.ab,g=b.dataset.g,id=b.dataset.id;
+  if(a==='edit'){S.abEdit=g+S.job.id;await rerender()}
+  else if(a==='done'){S.abEdit='';await rerender()}
+  else if(a==='add')AB.addBox(g);
+  else if(a==='del'){const x=AB.get(g,id);if(!x||g==='acc'&&AB.live(g).length<2)return;await AB.put(g,L=>{L.find(y=>y.id===id).off=1});await rerender();toast(`${x.name} removed`)}
+  else if(a==='up'){await AB.put(g,L=>{const V=L.filter(y=>!y.off),k=V.findIndex(y=>y.id===id);if(k<1)return false;const p=L.indexOf(V[k-1]),q=L.indexOf(V[k]);[L[p],L[q]]=[L[q],L[p]]});await rerender()}
+  else if(a==='reset'){const D=AB.DEF[g];if(!(await askReset(`The ${g==='acc'?'access':'utilities'} buttons go back to ${D.map(x=>x.name).join(', ')}, on every booking.`,'Bookings that already use one of your own buttons keep it.')))return;
+    await AB.put(g,L=>[...D.map(x=>({...x})),...L.filter(x=>!D.some(d=>d.id===x.id)).map(x=>({...x,off:1}))]);await rerender()}});
+$app.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};if(!can('office'))return;
+  if(d.abn){const g=d.g,x=AB.get(g,d.abn),n=t.value.trim();if(!x)return;if(!n||AB.same(AB.live(g),n,x.id)){t.value=x.name;toast(n?'There is already a button with that name':'A button needs a name. Tap × twice to remove it.');return}
+    if(n!==x.name)await AB.put(g,L=>{L.find(y=>y.id===d.abn).name=n});t.value=n}
+  else if(d.abask)await AB.put('acc',L=>{L.find(y=>y.id===d.abask).ask=t.checked?1:0});
+  else if(d.abhow)await AB.put('ut',L=>{L.find(y=>y.id===d.abhow).how=t.value})});
+/* for the middle of a sentence: "All on" -> "all on", "HOA has it" stays */
+const abLow=s=>/^[A-Z][a-z ]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
+/* ---------- Clients & agents sorted by last name (Jacob 2026-12-27) ----------
+   Names stay in one box, typed any way: this only works out which word to sort by. Nothing on the record changes.
+   "John & Mary Smith", "Smith, John", "Dr. John Smith Jr." and "John Smith & Mary Jones" all sort under Smith. "Dick Van Dyke" sorts under Van Dyke.
+   Companies, trusts and estates sort by their first word ("The" doesn't count). */
+const NSORT={
+  co:/^(llc|llp|lp|inc|corp|corporation|co|company|ltd|pllc|realty|realtors|realtor|homes|properties|property|group|trust|estate|builders|construction|investments|investors|rentals|management|holdings|partners|associates|enterprises|services|ministries|foundation|association|hoa|sons|team|family)$/,
+  tail:/^(jr|sr|ii|iii|iv|md|phd|dds|esq|cpa|gri|abr|crs)$/,
+  title:/^(mr|mrs|ms|miss|dr|rev|pastor)$/,
+  pre:/^(van|von|de|del|della|der|den|di|da|la|le|du|dos|st|ter|ten)$/,
+  k:w=>w.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),
+  /* the word (or words) to sort by */
+  last(name){
+    const s=String(name||'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim(),all=s.split(' ').filter(w=>this.k(w));if(!all.length)return '';
+    if(/^\d/.test(s)||all.some((w,i)=>i&&this.co.test(this.k(w))&&!(this.k(w)==='realtor'&&/,/.test(all[i-1]))))return all.slice(all.length>1&&this.k(all[0])==='the'?1:0).join(' ');
+    /* one person's words, without Mr/Dr in front and Jr/III behind */
+    const clean=t=>{const w=t.trim().split(' ').filter(x=>this.k(x));while(w.length>1&&this.title.test(this.k(w[0])))w.shift();if(w.length===1&&this.title.test(this.k(w[0])))return [];while(w.length>1&&this.tail.test(this.k(w[w.length-1])))w.pop();return w};
+    const ppl=s.split(/\s*(?:&|\+|\/|;|\sand\s)\s*/i).filter(x=>x.trim());
+    for(const [i,p] of ppl.entries()){
+      const [a,...rest]=p.split(','),w=clean(a),after=clean(rest.join(' '));if(!w.length)continue;
+      /* "Smith, John": the last name is typed first */
+      if(after.length&&!this.tail.test(this.k(after[0]))&&this.k(after[0])!=='realtor'&&(w.length===1||this.pre.test(this.k(w[0]))))return w.join(' ');
+      /* only a first name (or first name and initial): the last name comes with the next person */
+      if((w.length===1||this.k(w[w.length-1]).length===1)&&i<ppl.length-1)continue;
+      let n=w.length-1;while(n>1&&this.pre.test(this.k(w[n-1])))n--;
+      return w.slice(n).join(' ')}
+    return clean(s.replace(/,/g,' ')).pop()||s},
+  cmp:new Intl.Collator('en',{sensitivity:'base',numeric:true,ignorePunctuation:true}).compare,
+  /* sorts a list of clients or agents: by last name, then by the whole name; people with no name go last */
+  by(list,how){const m=new Map(list.map(x=>[x,{l:how==='last'?this.last(x.name):'',n:String(x.name||'').trim()}]));
+    return list.sort((a,b)=>{const A=m.get(a),B=m.get(b);return !A.n-!B.n||this.cmp(A.l,B.l)||this.cmp(A.n,B.n)})},
+  /* Clients: last name unless this device was switched to first name */
+  get(){try{return localStorage.getItem('fi_clisort')==='name'?'name':'last'}catch(e){return 'last'}},
+  set(v){try{localStorage.setItem('fi_clisort',v)}catch(e){}}
+};
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
 function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d),q0=m-m%3;
@@ -8043,7 +8226,7 @@ async function newQuote(){return {id:'q-'+uid(),kind:'quote',no:await qNextNo(),
 const qWorth=q=>!!(((q.client||{}).name||'').trim()||((q.client||{}).email||'').trim()||((q.client||{}).phone||'').trim()||(q.address||'').trim());
 let qTimer=null;
 function qSaveSoon(){const q=S.job;if(!q||q.kind!=='quote')return;clearTimeout(qTimer);qTimer=setTimeout(()=>qSave(q),500)}
-async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;if(q.fromReq&&!q.reqMarked){q.reqMarked=true;WREQ.mark(q.fromReq,'quoted',q.id).catch(()=>{})}clearTimeout(qTimer);q.total=jobTotal(q);q.updatedAt=Date.now();await qPut(q);if(S.job===q)S.jobDirty=false;return true}
+async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;if(q.fromReq&&!q.reqMarked){q.reqMarked=true;WREQ.mark(q.fromReq,'quoted',q.id).catch(()=>{})}clearTimeout(qTimer);CSZ.fix(q);q.total=jobTotal(q);q.updatedAt=Date.now();await qPut(q);if(S.job===q)S.jobDirty=false;return true}
 /* Saves a copy; the open quote then carries on from what was stored, unless more was typed meanwhile (then the next save combines them) */
 async function qPut(q){const c=qClone(q),was=JSON.stringify(q);await putO('quotes',c);if(JSON.stringify(q)===was)OM.into(q,qClone(c))}
 /* Called after a job made from a quote is saved: the quote counts as booked */
@@ -8079,7 +8262,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
   ${fin?'':'<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message</button>'}
   <div class="card" data-ck="client"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>${xPeopleHTML(q,f,'clients2')}</div>
-  <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
+  <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${CSZ.html(q.city,'data-j="city"')}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':'Type the miles. The travel fee comes from your Pricing page.'}</div></div>
@@ -8360,7 +8543,7 @@ async function fillMiles(quiet){const j=S.job,dest=addrOf(j);if(!j.address){if(!
     const el=document.querySelector('[data-j="miles"]');if(el)el.value=r.miles;
     const n=document.getElementById('jmilesnote');if(n)n.textContent=`About ${durText(r.mins)} drive from the office (${r.miles} miles).`;
     const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j)}catch(e){if(!quiet)toast(e.message)}}
-async function saveJob(hold){const j=S.job,pk=isPick(j);
+async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
   if(!j.date){toast('Pick a date');return false}
   if(OFF.inspectors.length&&!jIns(j).length&&j.status!=='cancelled'&&!(await ask(`No inspector is picked, so this ${pk?'pickup':'job'} will not go on Google Calendar. Save anyway?`,'Save',false)))return false;
   const all=await DB.all('jobs');
@@ -8453,7 +8636,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-jagauto':{const cur=agIdsForJob(j);for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;delete j.agreeIds;j.agreeAt=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
   case 'o-jdrove':{const id=b.dataset.id,d=jDrivers(j),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');break}const no=jIns(j).filter(x=>x===id?on:!d.includes(x));if(no.length)j.noDrive=no;else delete j.noDrive;S.jobDirty=true;await rerender();break}
-  case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.at=Date.now();S.jobDirty=true;await rerender();break}
+  case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.l=AB.lbl('acc',j);a.at=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-accnote':S.accNote=true;await rerender();document.getElementById('jaccnote')?.focus();break;
   case 'o-off':{/* Only the name at the top of a time off block opens it (with a little room around it for a finger); the rest of the block is still an open slot (Jacob 2026-12-23). A keyboard press has no position, so it opens the time off. */
     if(b.classList.contains('toff')&&e.detail&&e.clientY>b.querySelector('span').getBoundingClientRect().bottom+12){slotBook(b.closest('.tcol'),e);break}
@@ -8497,7 +8680,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     else for(const x of (await DB.all('jobs')).filter(x=>isPick(x)&&x.parentId===j.id)){await delO('jobs',x.id);dropEvents(x)}
     S.jobDirty=false;back();toast(pk?'Pickup deleted':'Job deleted')}break}
   case 'o-pkadd':{delete j.noPick;if(S.jobDirty){S.pkMsg='';if(await saveJob()){toast(S.pkMsg||'Saved');S.pkMsg=''}}else{await putO('jobs',j);const r=await syncPickup(j);if(r.pk)toast(`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`);OS.soon(800)}await rerender();break}
-  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,note:par.access.note||'',at:Date.now()};S.jobDirty=true;await rerender();break}
+  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,l:accLbl(par),note:par.access.note||'',at:Date.now()};S.jobDirty=true;await rerender();break}
   case 'o-reinsp':{if(S.jobDirty&&!(await saveJob()))break;const p=j,sv=OFF.services.find(x=>/re-?\s?inspect/i.test(x.name||'')),d=parseYmd(p.date>today()?p.date:today());d.setDate(d.getDate()+7);
     const n=newJob(ymd(d));Object.assign(n,{start:p.start||n.start,dur:90,insp:jIns(p)[0]||n.insp,address:p.address||'',city:p.city||'',client:{...(p.client||{})},realtor:{...(p.realtor||{})},
       miles:p.miles??'',mins:p.mins||0,milesFor:p.milesFor||'',yearBuilt:p.yearBuilt||'',sqft:p.sqft||'',reOf:p.id,services:[sv?{id:sv.id,name:sv.name,price:sv.price}:{id:'x-'+uid(),name:'Re-inspection',price:''}],
@@ -8580,7 +8763,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
           <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Start</button></div></form>`;document.body.appendChild(o);
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
       if(!t)break;const pk=await askSecs(t,{});if(!pk)break;const ins=insOf(j),c=j.client||{};
-      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:cNames(j),phone:pPhones(jClients(j)),email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
+      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:CSZ.norm(j.city),client:cNames(j),phone:pPhones(jClients(j)),email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
         notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:agJobFee(j)||undefined}};
       await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
@@ -8595,6 +8778,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-cigo':await ciGo();break;
   case 'o-ciundo':await ciUndo();break;
   case 'o-cidone':S.ci=null;back();break;
+  case 'o-clisort':NSORT.set(b.dataset.v);rerender();break;
   case 'o-agsort':S.agSort=b.dataset.v;render();break;
   case 'o-cadd':S.contact={k:S.crmTab||'clients',r:{id:((S.crmTab||'clients')==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()}};S.contactNew=true;go('contact');break;
   case 'o-copen':S.contact={k:b.dataset.k,r:{...(await DB.get(b.dataset.k,b.dataset.id))}};S.contactNew=false;go('contact');break;
@@ -8891,7 +9075,7 @@ setTimeout(function wrTick(){if(!document.hidden)WREQ.poll().then(ch=>{if(ch&&['
 const wrWhen=r=>{const tl={morning:'morning',afternoon:'afternoon',evening:'evening'}[String(r.time||'').toLowerCase()]||r.time||'';return [r.date&&/^\d{4}-\d\d-\d\d$/.test(r.date)?longDay(r.date):r.date,tl].filter(Boolean).join(', ')||'Any day'};
 const wrAgo=t=>{const m=Math.round((Date.now()-Date.parse(t))/6e4);return isNaN(m)?'':m<60?`${Math.max(1,m)} min ago`:m<1440?`${Math.round(m/60)} hr ago`:`${Math.round(m/1440)} day${Math.round(m/1440)===1?'':'s'} ago`};
 /* Fill a new job or quote from a request */
-function wrFill(x,r){x.client={...(x.client||{}),name:r.name||'',phone:r.phone||'',email:r.email||''};x.address=r.address||'';x.city=[r.city,r.zip].filter(Boolean).join(' ');
+function wrFill(x,r){x.client={...(x.client||{}),name:r.name||'',phone:r.phone||'',email:r.email||''};x.address=r.address||'';{const p=CSZ.parse(r.city);x.city=CSZ.norm(CSZ.join({...p,zip:r.zip||p.zip}))};
   if(r.agent||r.agent_phone)x.realtor={...(x.realtor||{}),name:r.agent||'',phone:r.agent_phone||''};
   const want=String(r.services||'').split(/[,;\n]/).map(s=>s.trim().toLowerCase()).filter(Boolean),svc=OFF.services.filter(s=>want.includes((s.name||'').trim().toLowerCase()));
   if(svc.length)x.services=svc.map(s=>({...s}));
@@ -9383,25 +9567,68 @@ const UNIT_L='ABCD';const SHARED_DEF=['Grounds','Deck, Stoops & Steps','Exterior
 const SECPICK_OFF=['Boiler','Detached Garage','Media Room','Bonus Room','Loft','Office','Sun Room','Front Room'];
 const FOUND_SECS=[['Basement',{Basement:1,'Crawl Space':0}],['Crawlspace',{Basement:0,'Crawl Space':1}],['Basement & crawlspace',{Basement:1,'Crawl Space':1}],['Slab',{Basement:0,'Crawl Space':0}]];
 function foundCounts(f){f=String(f||'').toLowerCase();if(!f)return null;const b=/basement/.test(f),c=/crawl/.test(f);return {Basement:b?1:0,'Crawl Space':c?1:0}}
+/* Saved houses (Jacob 2026-12-27: a common house, then several by name: Ranch, Two-story, Duplex...). Each keeps the counts, foundation and units on
+   the template (t.houses, so they sync). New inspections start with the starred one (t.houseDef). One unusual house never changes them: the last counts
+   used (secpick:) only count while nothing is saved. Areas are found by id first, so renaming one keeps its count. What the booking says about
+   foundation or a duplex wins. t.house is the starred house again, as first saved before houses had names: it is read when t.houses is missing. */
+const HOUSES={
+  of:t=>t.houses||(t.house?[{id:'common',name:'Common house',...t.house}]:[]),
+  def(t){const L=this.of(t);return L.find(h=>h.id===t.houseDef)||L[0]||null},
+  /* change the list (fn gets it and the template) on the newest copy of the template; true when saved */
+  async put(t,fn){try{const tt=await DB.get('templates',t.id);if(!tt)throw new Error('The template was deleted');tt.houses=JSON.parse(JSON.stringify(this.of(tt)));fn(tt.houses,tt);
+      const d=this.def(tt);if(d){tt.houseDef=d.id;tt.house={areas:d.areas,foundation:d.foundation,units:d.units}}else{delete tt.houseDef;delete tt.house}
+      tt.updatedAt=Date.now();await DB.put('templates',tt);for(const k of ['houses','houseDef','house'])if(tt[k]===undefined)delete t[k];else t[k]=tt[k];return true}
+    catch(e){toast('Not saved: '+(e.message||e));return false}},
+  /* Save, star, rename, replace and remove. scr() = the numbers on the screen. Resolves to the id of a house just saved from the screen, or null. */
+  dialog(t,scr){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';let last=null;
+    const taken=(n,id)=>this.of(t).find(h=>h.id!==id&&h.name.trim().toLowerCase()===n.toLowerCase()),close=()=>{o.remove();res(last)};
+    const draw=()=>{const L=this.of(t),d=this.def(t);o.innerHTML=`<form class="dialog hsdlg" role="dialog" aria-modal="true"><b style="font-size:18px">Your houses</b>
+      <label class="f">Save what is on the screen as<span class="row hsnew"><input type="text" id="hs_new" maxlength="40" autocomplete="off" placeholder="Ranch, Two-story, Duplex&hellip;"><button class="btn primary">Save</button></span></label>
+      ${L.length?`<div class="muted">New inspections start with the &#9733; house. Tap a name to change it.</div><div class="hslist">${L.map(h=>`<div class="row hsrow"><button type="button" class="mini hsstar${h===d?' on':''}" data-star="${esc(h.id)}" aria-pressed="${h===d}" aria-label="Start new inspections with ${esc(h.name)}">${h===d?'&#9733;':'&#9734;'}</button><input type="text" maxlength="40" value="${esc(h.name)}" data-hname="${esc(h.id)}" aria-label="House name"><button type="button" class="btn small" data-hupd="${esc(h.id)}" title="Replace its numbers with what is on the screen">Update</button><button type="button" class="mini" data-hrm="${esc(h.id)}" data-x2="${esc(h.name)}" aria-label="Remove ${esc(h.name)}">&times;</button></div>`).join('')}</div><div class="muted">Update puts the numbers on the screen into that house.</div>`:''}
+      <button type="button" class="btn block" data-x>Done</button></form>`};
+    draw();o.addEventListener('submit',async e=>{e.preventDefault();const n=o.querySelector('#hs_new').value.trim();if(!n){toast('Type a name first');o.querySelector('#hs_new').focus();return}
+      const w=taken(n);if(w){if(await ask(`Replace "${w.name}" with what is on the screen now?`,'Replace',false))await upd(w.id);return}
+      const h={id:uid(),name:n,...scr()};if(await this.put(t,L=>L.push(h))){last=h.id;toast(`"${n}" saved`);draw()}});
+    const upd=async id=>{if(await this.put(t,L=>{const h=L.find(x=>x.id===id);if(h)Object.assign(h,scr())})){last=id;toast(`"${(this.of(t).find(h=>h.id===id)||{}).name}" updated`);draw()}};
+    /* no redraw here: it would take the Done button away from under the finger */
+    o.addEventListener('change',async e=>{const id=e.target.dataset.hname;if(!id)return;const n=e.target.value.trim(),h=this.of(t).find(x=>x.id===id);if(!h)return;
+      if(!n||taken(n,id)){if(n)toast(`There already is a "${n}"`);e.target.value=h.name;return}await this.put(t,L=>{const x=L.find(y=>y.id===id);if(x)x.name=n})});
+    o.addEventListener('click',async e=>{if(e.target===o)return close();const b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-x'))return close();
+      if(b.dataset.star){if(await this.put(t,(L,tt)=>{tt.houseDef=b.dataset.star}))draw()}
+      else if(b.dataset.hupd){const h=this.of(t).find(x=>x.id===b.dataset.hupd);if(h&&await ask(`Replace the numbers of "${h.name}" with what is on the screen now?`,'Replace',false))await upd(h.id)}
+      else if(b.dataset.hrm){if(await this.put(t,L=>{const k=L.findIndex(x=>x.id===b.dataset.hrm);if(k>=0)L.splice(k,1)})){if(last===b.dataset.hrm)last=null;draw()}}});
+    document.body.appendChild(o)})}};
 function askSecs(t,info={}){const secs=t.sections||[];if(secs.length<6)return Promise.resolve({sections:secs.map(x=>newSection(x)),foundation:info.foundation||''});
   return new Promise(res=>{let mem={};try{mem=JSON.parse(localGet('secpick:'+t.id)||'{}')}catch(e){}
   const isM=t.id==='tpl-master'||t.masterId==='tpl-master';const cnt={};let shared=null;try{shared=JSON.parse(localGet('secshared:'+t.id)||'null')}catch(e){}
   if(!shared){shared={};for(const x of secs)shared[x.name]=SHARED_DEF.includes(x.name)}
   const ty=String(info.type||'').toLowerCase();let units=/fourplex|4-?plex/.test(ty)?4:/triplex|3-?plex/.test(ty)?3:/duplex/.test(ty)?2:1;
-  for(const x of secs)cnt[x.name]=x.name in mem?mem[x.name]:(isM&&SECPICK_OFF.includes(x.name)?0:1);
-  let found=info.foundation||'';const fc=foundCounts(found);if(fc)for(const k in fc)if(k in cnt)cnt[k]=fc[k];
+  const tyU=units,off=x=>isM&&SECPICK_OFF.includes(x.name)?0:1;let found='';
+  const bookF=()=>{found=info.foundation||found;const fc=info.foundation&&foundCounts(found);if(fc)for(const k in fc)if(k in cnt)cnt[k]=fc[k]};
+  /* tap = picked by hand: then a duplex house counts even when the booking says it is a single house */
+  const useHouse=(h,tap)=>{for(const x of secs){const a=h.areas.find(y=>y.id&&y.id===x.id)||h.areas.find(y=>y.name===x.name);cnt[x.name]=a?a.n:off(x);if(a)shared[x.name]=!!a.sh}
+    found=h.foundation||'';units=tyU>1||(ty&&!tap)?tyU:h.units||1;bookF()};
+  /* the choices on screen, to tell whether they still are the picked house (cur) */
+  const now=()=>JSON.stringify([secs.map(x=>[cnt[x.name],units>1&&!!shared[x.name]]),found,units]),scr=()=>({areas:secs.map(x=>({id:x.id||x.name,name:x.name,n:cnt[x.name],sh:!!shared[x.name]})),foundation:found,units});
+  let cur=null,key=null;const pickHouse=(h,tap)=>{useHouse(h,tap);cur=h.id;key=now()};
+  if(HOUSES.def(t))pickHouse(HOUSES.def(t));else{for(const x of secs)cnt[x.name]=x.name in mem?mem[x.name]:off(x);bookF()}
   const o=document.createElement('div');o.className='overlay';
-  const draw=()=>{const n=secs.reduce((a,x)=>a+(cnt[x.name]||0)*(units>1&&!shared[x.name]?units:1),0);
+  const draw=()=>{const HL=HOUSES.of(t),hd=HOUSES.def(t),same=now()===key,n=secs.reduce((a,x)=>a+(cnt[x.name]||0)*(units>1&&!shared[x.name]?units:1),0);
     o.innerHTML=`<div class="dialog secpick" role="dialog" aria-modal="true"><b style="font-size:18px">What does this house have?</b>
-    <div class="muted">Tap &minus; or + for each area. 0 leaves it out. You can still add any area later.</div>
+    <div class="muted">${HL.length?'Tap a house, then &minus; or + for what is different here.':'Tap &minus; or + for each area. 0 leaves it out. You can still add any area later.'}</div>
+    ${HL.length||can('templates')?`<div class="sphouse">${HL.map(h=>`<button type="button" class="btn small${same&&h.id===cur?' on':''}" data-house="${esc(h.id)}" aria-pressed="${same&&h.id===cur}">${h===hd?'&#9733; ':''}${esc(h.name)}</button>`).join('')}${can('templates')?`<button type="button" class="btn small spsave" data-savehouse>${HL.length?'Save / edit':'Save this house'}</button>`:''}</div>`:''}
     ${secs.some(x=>x.name==='Basement'||x.name==='Crawl Space')?`<div class="muted" style="margin-top:4px">Foundation</div><div class="seg">${FOUND_SECS.map(([l])=>`<button type="button" class="${found===l?'on':''}" data-f="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}
     <div class="muted" style="margin-top:4px">Units (duplex, triplex)</div><div class="seg">${[1,2,3,4].map(u=>`<button type="button" class="${units===u?'on':''}" data-units="${u}">${u===1?'1 (house)':u+' units'}</button>`).join('')}</div>
     ${units>1?`<div class="muted">Tap Shared or Each unit under an area. Each unit areas are named Unit A, Unit B${units>2?', Unit C':''}${units>3?', Unit D':''}.</div>`:''}
-    <div class="splist">${secs.map((x,i)=>`<div class="sprow${cnt[x.name]?'':' off'}"><span class="grow">${esc(x.name)}${units>1?`<br><button type="button" class="spsh${shared[x.name]?'':' each'}" data-sh="${i}">${shared[x.name]?'Shared':'Each unit'}</button>`:''}</span><button type="button" class="mini" data-d="${i}" aria-label="One less ${esc(x.name)}" ${cnt[x.name]?'':'disabled'}>&minus;</button><b class="spn">${cnt[x.name]}</b><button type="button" class="mini" data-u="${i}" aria-label="One more ${esc(x.name)}">+</button></div>`).join('')}</div>
+    <div class="splist">${secs.map((x,i)=>`<div class="sprow${cnt[x.name]?'':' off'}" style="--sc:${edCol(i)}"><span class="grow">${esc(x.name)}${units>1?`<br><button type="button" class="spsh${shared[x.name]?'':' each'}" data-sh="${i}">${shared[x.name]?'Shared':'Each unit'}</button>`:''}</span><button type="button" class="mini" data-d="${i}" aria-label="One less ${esc(x.name)}" ${cnt[x.name]?'':'disabled'}>&minus;</button><b class="spn">${cnt[x.name]}</b><button type="button" class="mini" data-u="${i}" aria-label="One more ${esc(x.name)}">+</button></div>`).join('')}</div>
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-go ${n?'':'disabled'}>Start (${n} area${n===1?'':'s'})</button></div></div>`};
-  draw();o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===o){o.remove();res(null)}return}
+  draw();o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b){if(e.target===o){o.remove();res(null)}return}
     if(b.hasAttribute('data-x')){o.remove();res(null);return}
-    if(b.dataset.units){units=+b.dataset.units}
+    if(b.dataset.house){const h=HOUSES.of(t).find(x=>x.id===b.dataset.house);if(!h||(h.id===cur&&now()===key))return;
+      if(key!==null&&now()!==key&&!(await askReset(`The areas, foundation and units on this screen change to "${h.name}".`,'What you changed here is replaced.','Yes, use it')))return;pickHouse(h,true)}
+    else if(b.hasAttribute('data-savehouse')){const id=await HOUSES.dialog(t,scr);if(id){cur=id;key=now()}}
+    else if(b.dataset.units){units=+b.dataset.units}
     else if(b.dataset.sh){const k=secs[+b.dataset.sh].name;shared[k]=!shared[k]}
     else if(b.dataset.f){found=b.dataset.f;const m=FOUND_SECS.find(([l])=>l===found)[1];for(const k in m)if(k in cnt)cnt[k]=m[k]}
     else if(b.dataset.d){const k=secs[+b.dataset.d].name;cnt[k]=Math.max(0,cnt[k]-1)}
@@ -10813,7 +11040,7 @@ async function exportWord(insp){
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
         if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:RG(40)}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pw=p=>wSubs(p,D,RG(40));
-        for(const b of M.blocks){const R=blkRow(b,one);if(R.label||R.val)right.push(new Paragraph({spacing:{after:RG(40)},children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]}));right.push(...R.rest.flatMap(pw))}
+        for(const b of M.blocks){const R=blkRow(b,one);if(R.label||R.val||R.first)right.push(new Paragraph({spacing:{after:RG(40)},children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]}));right.push(...R.rest.flatMap(pw))}
         right.push(...M.rest.flatMap(pw))}
         if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:RG(40)},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
         rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:IG(40),bottom:IG(40)},children:[P(it.name,{spacing:{after:0}})]}),
@@ -10828,15 +11055,15 @@ async function exportWord(insp){
     for(const it of s.items){const kp=keepPh(it,D),iph=kp?(it.photos||[]):[];if(!kp)secG.push(...(it.photos||[]));
       body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
       if(D.unrated||hasContent(it)){
-      const r=RMAP[it.rating],RI=runIn(it,D);
+      const r=RMAP[it.rating],BH=besideHead(it,D),RI=BH.on;
       const B={
         head:()=>[new Paragraph({spacing:{before:IG(200),after:RG(80)},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,Z(24))),
           ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
-          ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
+          ...BH.bits.flatMap((x,i)=>[new TextRun({text:i?' ':'  '}),...(x.label?[new TextRun({text:x.label+': ',bold:true})]:[]),...(x.val?[new TextRun({text:x.val+x.sep.trimEnd()+(x.cm&&x.sep?' ':'')})]:[]),...(x.cm?[new TextRun(wordRun(x.cm.text,effStyle(x.cm,D)))]:[])])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:RG(60)},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:RG(40)},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
-        mat:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).blocks.flatMap(b=>{const R=blkRow(b);return [...(R.label||R.val?[new Paragraph({spacing:{before:RG(60),after:RG(R.rest.length?40:80)},keepNext:!!R.rest.length,children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,RG(80)))]}),
-        cmt:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).rest.flatMap(p=>wSubs(p,D,RG(80))),
+        mat:()=>BH.blocks.flatMap(R=>{return [...(R.label||R.val||R.first?[new Paragraph({spacing:{before:RG(60),after:RG(R.rest.length?40:80)},keepNext:!!R.rest.length,children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,RG(80)))]}),
+        cmt:()=>BH.rest.flatMap(p=>wSubs(p,D,RG(80))),
         notes:()=>lines(it.notes,{spacing:{after:RG(100)}}),
         photos:async()=>{const g=await photoGrid(iph);if(g.length&&D.spI==='S')g[g.length-1]=spacer({after:120});return g}};
       if(D.beside&&iph.length){
@@ -11689,7 +11916,7 @@ const RNS={
     const bad=L.some(x=>x.s.k>=2);return `<div class="banner" style="${bad?'border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))':''}"><b>&#9762; Radon monitor calibration</b>${L.map(x=>`<div>${esc(RNS.label(x.d))}: ${esc(x.s.txt)}</div>`).join('')}<div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn small" data-rna="devdis">Dismiss</button><button type="button" class="btn small" data-rna="devset">Radon monitors</button></div><div class="muted" style="font-size:13px">Dismiss hides this on this device until a monitor gets closer to due or goes out of calibration.</div></div>`},
   lic:name=>(RN.cfg().lic||{})[String(name||'').trim().toLowerCase()]||'',
   zip:i=>((String(i.info.city||'')+' '+String(i.info.address||'')).match(/\b(\d{5})(?:-\d{4})?\b(?!.*\b\d{5}\b)/)||[])[1]||'',
-  city:i=>String(i.info.city||'').replace(/,?\s*[A-Z]{2}\s*\d{5}(-\d{4})?\s*$/,'').replace(/,?\s*\d{5}\s*$/,'').replace(/,\s*$/,'').trim(),
+  city:i=>CSZ.parse(i.info.city).city,
   locCode(R){const v=String(R.locCode||R.loc||'');if(R.locCode)return R.locCode;return /basement|lower/i.test(v)?RNS.LOC[0]:/first|main|1st|ground/i.test(v)?RNS.LOC[1]:/second|2nd|upper/i.test(v)?RNS.LOC[2]:RNS.LOC[3]},
   durCode(R){const h=parseFloat(R.dur)||48;return h>90*24?RNS.DUR[1]:RNS.DUR[0]},
   mdY:d=>{const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?`${m[2]}/${m[3]}/${m[1]}`:String(d||'')},
@@ -12510,7 +12737,7 @@ $app.addEventListener('click',async e=>{
   case 'new':go('new');break;
   case 'create':{
     const t=await DB.get('templates',document.getElementById('n_tpl').value);
-    const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());
+    const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());info.city=CSZ.norm(info.city);
     if(!info.address){toast('Enter the property address first');document.getElementById('i_address').focus();return}
     if(DB.failed){toast('This device is not saving right now. Close the app fully and open it again.');return}
     {const na=normAddr(info.address),same=(await IH.all()).filter(x=>!x.example&&!x.conflictOf&&normAddr((x.info||{}).address)===na&&((x.info||{}).date===info.date||Date.now()-(x.createdAt||x.updatedAt||0)<60*864e5)).sort((a,b)=>b.updatedAt-a.updatedAt);
@@ -12682,7 +12909,7 @@ $app.addEventListener('click',async e=>{
       dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...r,...(mg?{mg}:{})})}
       if(lib){HIST.tpl=true;const lt=await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);if(lt!==t)it.picked[it.picked.length-1].src=lt}
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
-  case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
+  case 'fopt':if(b.dataset.k==='city'){CSZ.pick(b.dataset.v);break}{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
     if(f.k==='date'&&v==='Today')inp.value=today();
     else if(v==='Now'){const d=new Date();inp.value=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
     else if(f.mode==='multi'){let l=multiList(inp.value);l=l.includes(v)?l.filter(x=>x!==v):[...l,v];inp.value=l.join(', ')}
@@ -12694,7 +12921,7 @@ $app.addEventListener('click',async e=>{
     document.getElementById('fo_'+k).innerHTML=chipRow(k,document.getElementById('i_'+k).value);break}
   case 'foptadd':{const k=b.dataset.k,f=FMAP[k],cur=document.getElementById('i_'+k).value.trim();
     const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><label class="f">New quick option for ${esc(f.l)}<input type="text" id="newopt" value="${esc(f.mode==='multi'?'':cur)}" placeholder="e.g. ${esc(optsFor(k)[0]||'Your option')}"></label>
+    o.innerHTML=`<form class="dialog"><label class="f">New quick option for ${esc(f.ol||f.l)}<input type="text" id="newopt" value="${esc(f.mode==='multi'?'':cur)}" placeholder="e.g. ${esc(optsFor(k)[0]||'Your option')}"></label>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add option</button></div></form>`;
     document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();ip.select();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=ip.value.trim();o.remove();if(!v)return;
@@ -13130,7 +13357,7 @@ $app.addEventListener('keyup',e=>{if(e.target.classList&&e.target.classList.cont
 /* Agreements screen: a new name shows on the buttons above while it is typed */
 $app.addEventListener('input',e=>{const d=e.target.dataset,id=d.rs==='agName'?'std':d.agf==='name'?d.agx:'';if(!id)return;const nm=e.target.value.trim()||(id==='std'?'Standard agreement':'(no name)');
   for(const x of $app.querySelectorAll('[data-agn]'))if(x.dataset.agn===id)x.textContent=nm});
-$app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det)}},true);
+$app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.spm)SPM.set(d.dataset.spm,!d.open);if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det)}},true);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden){await saveInsp();if(Sync.on()&&Sync.waiting)Sync.run()}});
 
 /* Built-in reference diagrams for the Standard Residential template's Grounds section (added once) */
@@ -13419,4 +13646,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fi-my6c6xkz';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fi-my6f4ssy';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
