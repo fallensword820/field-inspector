@@ -63,7 +63,10 @@ const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).spl
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({...o,l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v),...(o.w?{w:hfFill(o.w,v)}:{})});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
 const DESIGN0={hpGap:'S',spI:'M',spR:'M',runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',phPage:true,phSec:'r2',phPack:'6',phTrim:false,bdW:'1',bdC:'1F5FA8',newPage:true,unrated:true,rcptPos:'none'};
-const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
+/* D.propAt: where the property information prints. 'own' = its own page (D.flow slot 'prop'), 'ov' = on the overview page, 'off' = left out.
+   A template saved before this setting (Jacob 2026-12-27) gets its own page when its overview has opening text; short overviews (septic, WDI) and re-inspections keep it on the overview. */
+const propAtOf=(d,t)=>['own','ov','off'].includes(d.propAt)?d.propAt:!d.ovOn||d.ovProp===false?'off':!d.ovIntro||(t&&t.id===RE_TPL)?'ov':'own';
+const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};d.propAt=propAtOf(d,t);if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
 /* ---------- Shared color palette (editable: add any color from the color wheel, remove swatches) ---------- */
@@ -142,7 +145,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
   if(insp.kind==='reinsp'){const t=`This re-inspection was limited to the items listed below from the inspection on ${fmtDate(insp.reOf)||'an earlier date'}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.`;
     return {...o,intro:t,introR:plainRuns(t),refs:[],walkthrough:''}}
   return o}
-async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
+async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true;if(d.propAt==='own')d.propAt='ov'}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
@@ -241,8 +244,8 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Overview page</div>${seg('ovOn',[['true','Include overview'],['false','Leave it out']])}
    ${D.ovOn?`<label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(D.ovTitle||'')}" placeholder="Inspection Overview"></label>
    <div class="muted">Opening text (edit the words in Edit templates, Inspection overview page)</div>${seg('ovIntro',[['true','Show it'],['false','Leave it out']])}
-   <div class="muted">Property information table</div>${seg('ovProp',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">"How items are rated" table</div>${seg('ovRate',[['true','Show it'],['false','Leave it out']])}`:''}
+   <div id="dz-prop"><div class="muted">Property information (address, age, weather, times)</div>${seg('propAt',[['own','Its own page'],...(D.ovOn?[['ov','On the overview page']]:[]),[D.ovOn||D.propAt!=='ov'?'off':'ov','Leave it out']])}</div>
    <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
   </div>
   <details class="card" data-det="dzflow"${OPEN.has('dzflow')?' open':''}><summary><b>Order of the report</b></summary><div class="muted">Move any page or section up, down, or between others with &#8593; &#8595; and &#8645;. Moving a section here also moves it in the template.</div>
@@ -442,7 +445,9 @@ function hpTplHTML(s,si){const W=s.hpW,inp=(k,l,has)=>`<label class="btn small" 
 /* Live report preview for the template being edited: overview page, then each section with the first comment of each item as a sample */
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
   let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.walk&&ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:''}`;
+  const wk=D.walk&&ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:'';
+  let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.propAt==='own'?'':wk}`;
+  if(D.propAt==='own')h+=bandHTML('Property Information',D)+'<div style="color:#5f6b77">Address, client, age, style, weather and times are listed here, on their own page.</div>'+wk;
   if(D.summary)h+=bandHTML('Summary',D)+'<div style="color:#5f6b77">Defects and maintenance items are listed here.</div>';
   for(const x of t.sections){const sample={name:x.name,base:x.name,hphoto:x.hphoto,refs:(x.refs||[]).map(r=>({...r,off:false})),
     items:x.items.filter(i=>i.name.trim()).map(i=>{const c=(i.comments||[]).map(cm).find(c=>c.t.trim());return {name:i.name,rating:'',mat:[],notes:'',photos:[],picked:c?[{text:c.t,...sty(c)}]:[]}})};
