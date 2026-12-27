@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 5:56 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 6:13 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -403,6 +403,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .xtnote{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xtph{flex:none;display:flex;align-items:center;gap:4px}.xtph img{width:36px;height:36px;object-fit:cover;border-radius:6px}.xtph b{margin-left:4px;font-size:13px}
 .secph .photos{margin:8px 0}
+.secroom{min-height:22px;margin:8px 0}.roommsg{font-weight:600;font-size:14px;border-left:4px solid #b26a00;padding:4px 0 4px 8px}.roommsg.yes{border-color:#1d7a3a}.roompk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px;font-size:14px}.roompk .seg button{min-height:44px;min-width:88px}
 .secph>summary{min-height:44px;flex-wrap:wrap;gap:4px}.secph .spmin{margin-left:auto;white-space:nowrap}.secph .spmin .t::before{content:'Open'}.secph[open] .spmin .t::before{content:'Minimize'}
 /* A photo with its buttons (Jacob 2026-12-27: "make the buttons on photos larger"): the picture on top, only the x on it, and full-size
    buttons under it: the open header spots, then Mark up and Move. Nothing covers the photo or its marks. */
@@ -537,7 +538,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pdfdoc{border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35}
 .pdfdoc .rgrid img{aspect-ratio:auto;object-fit:contain;max-height:3.4in}.pdfdoc .pbreak{break-before:page}.pdfdoc .ritem{break-inside:avoid}.pdfdoc .rband{break-after:avoid}.pdfdoc img{break-inside:avoid}
 .phrow{display:flex;gap:8px;justify-content:center;align-items:flex-end;break-inside:avoid}.phrow+.phrow{margin-top:8px}.phrow figure{margin:0;min-width:0}.phrow img{display:block;margin:0 auto;height:auto;max-width:none;border-radius:0}.phrow figcaption{font-size:8.5pt;line-height:17px;height:17px;color:#5f6b77;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.phpage{margin-top:12px}.pdfdoc .phpage{break-before:page;break-inside:avoid;margin-top:0}.phpage .ph2{margin:0 0 8px;font-size:13pt;line-height:26px;height:26px;overflow:hidden}
+.phpage{margin-top:12px}.pdfdoc section:has(>.phpage:last-child)+section:not(.pbreak)>.rband:first-child{margin-top:14px}.pdfdoc .phpage{break-before:page;break-inside:avoid;margin-top:0}.phpage .ph2{margin:0 0 8px;font-size:13pt;line-height:26px;height:26px;overflow:hidden}
 .pfsheet{position:relative}.pfframe{position:absolute;box-sizing:border-box;pointer-events:none}
 .pbprev{flex:none;width:128px;height:166px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 5px rgba(0,0,0,.2);padding:6px;box-sizing:border-box}.pbprev>div{height:100%;box-sizing:border-box;padding:6px;display:flex;flex-direction:column;gap:5px}.pbprev i{display:block;height:3px;background:#c3cad2;flex:none}
 .pkdemo{display:flex;gap:14px;justify-content:center;padding:6px 0}.pkc{display:grid;gap:3px;flex:1;min-height:0;width:100%;grid-auto-rows:1fr}.pkc u{background:#9cc3e6;color:#16324f;font:700 11px system-ui,sans-serif;text-decoration:none;display:flex;align-items:center;justify-content:center;min-height:0;border-radius:2px}
@@ -2532,7 +2533,7 @@ document.addEventListener('drop',async e=>{const f=e.dataTransfer&&e.dataTransfe
 setInterval(()=>{SHR.tick().catch(e=>console.warn('shared check',e))},30e3);
 /* ---------- Photos ---------- */
 const urlCache=new Map();
-async function photoURL(id){
+async function photoURL(id){if(String(id).startsWith('~room'))return ROOM.BLANK;
   if(urlCache.has(id))return urlCache.get(id);
   const p=await DB.get('photos',id); if(!p)return '';
   const u=URL.createObjectURL(p.blob); urlCache.set(id,u); return u;
@@ -2748,14 +2749,14 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);let opt=0;const left=
 const secTodo=q=>q.done<q.total||q.noph,secCount=q=>q.opt&&!q.total?'Optional':`${q.done}/${q.total} done`;
 const secNavTxt=(s,q)=>`${esc(s.name)}<span class="muted" style="display:block">${secCount(q)}${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span>${q.noph?'<span class="secnoph">&#128247; No photos</span>':''}${leftTxt(q)}`;
 /* Some taps (materials, notes) save without redrawing the screen: keep the list and the count in the top bar right */
-function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
+function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
   for(const b of $app.querySelectorAll('.secnavb[data-a="secjump"]')){const s=S.insp.sections[+b.dataset.ix];if(!s)continue;const q=secStats(s),h=secNavTxt(s,q),g=b.querySelector('.grow');
     b.classList.toggle('todo',secTodo(q));if(g._h!==h){g._h=h;g.innerHTML=h}
     if(+b.dataset.ix===S.sec){const t=$app.querySelector('.top .sub');if(t)t.textContent=t.textContent.replace(/\d+\/\d+ done|Optional$/,secCount(q))}}}
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1337 test","t":1798412209983};
+const APP_BUILD={"v":"1.1341 test","t":1798413187166};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3121,6 +3122,7 @@ async function secPhCard(s){const ss=secStats(s),D=await designOf(S.insp),T=tplH
   return `<details class="card cmts secph" data-spm="${esc(SPM.key(s))}"${SPM.shut(s)?'':' open'}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}${ss.noph?' <span class="pill warn">No photos</span>':''}<span class="spmin"><span class="t"></span> <span class="car">&#9662;</span></span></summary>
    ${ss.photos||PHN.skip?'':`<div class="nophrow"><span>${ss.noph?'No photos added to this section yet.':'Photos are not needed for this section.'}</span><button type="button" class="btn small" data-a="phneed">${ss.noph?'Photos not needed here':'Remind me about photos again'}</button></div>`}
    <div class="muted" style="margin-top:4px">Add as many photos as you like for ${esc(s.name)}. They print together at the end of this section.${n?' Put one in a header spot to save space.':''}</div>
+   ${PHN.skip||D.phPage===false?'':ROOM.slot(s)}
    ${ph.length?`<div class="photos">${ph.join('')}</div>`:''}
    <div class="row"><button class="btn small grow" data-a="multicam" data-item="${sid}">Camera (take several)</button><label class="btn small grow" for="gal_${sid}">Gallery (pick several)</label></div>
    <input type="file" id="cam_${sid}" data-photo="${sid}" accept="image/*" capture="environment" hidden><input type="file" id="gal_${sid}" data-photo="${sid}" accept="image/*" multiple hidden>
@@ -10244,7 +10246,7 @@ function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of
    so the Word report, the PDF and View report all match what is shown here. ---------- */
 let PROOF=false;
 const pfA=(a,k)=>PROOF?` data-a="${a}" data-k="${esc(k)}"`:'';
-const pidOfURL=u=>{for(const [k,v] of urlCache)if(v===u)return k;return ''};
+const pidOfURL=u=>{if(u===ROOM.BLANK)return '~room';for(const [k,v] of urlCache)if(v===u)return k;return ''};
 /* Photo size in the report, in sixths of the page width (0 = the template's normal size) */
 const PHSZ=[[0,'Normal'],[2,'Small (1/3)'],[3,'Half'],[4,'Large (2/3)'],[6,'Full width']];
 const gridHTML=(urls,D,per,cls='rgrid',st='')=>{const Z=D._phsz||{},L=urls.map(u=>{const pid=pidOfURL(u);return {u,pid,n:(pid&&Z[pid])||0}});
@@ -11222,7 +11224,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,(820-HFW.px(D))/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
+    for(const b of await PHL.restPages(rest,PHL.forSec(s,D))){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,(820-HFW.px(D))/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
@@ -11358,13 +11360,14 @@ async function onePage(html,D){const word={};if(!html.includes('pone'))return {h
     box.style.width=PHL.W*wide+'px';for(const s of S1)word[s.dataset.one]=fit(s,PH-30);box.style.width=PHL.W+'px';for(const s of S1)fit(s);
     return {html:box.innerHTML,word}}finally{box.remove()}}
 const CALIBRI_W=2875;/* width of T at 100px in Calibri (Carlito has the same widths) */
-async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
+/* only: lay out one section and what stands before it on its page (12f-photo-room.js) */
+async function pdfHTML(insp,{only}={}){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
   const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
   const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;
   const contact=[insp_&&`Inspector: ${insp_}`,licOf(insp_)&&`License #${licOf(insp_)}`,REP.phone,REP.email,REP.website].filter(Boolean);
-  let h=D.coverOn?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
+  let h=D.coverOn&&!only?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
   const sumH=async()=>{let h='';
   if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);if(!list.length)continue;
       sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>${subsHTML(p,D)}`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
@@ -11385,12 +11388,14 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   const docsH=async()=>{const dh=await docsHTML(insp);return dh?`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`:''};
   const agreeH=async()=>insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach?`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`:'';
   const runH=async k=>k==='radon'?(RN.is(insp)?await rnPageHTML(insp,D):''):k==='overview'?await ovH():k==='prop'?propH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
-  const FP=flowPlan(insp,D);for(const k of FP.start)h+=await runH(k);
-  for(const [six,s] of insp.sections.entries()){h+=`<section data-sid="${s.id}" class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH();
+  const FP=flowPlan(insp,D),to=only?insp.sections.findIndex(s=>s.id===only):-1;let from=Math.max(0,to);while(from>0&&!secNP(insp.sections[from],D))from--;if(only)D._room=only;
+  if(!only||(from===0&&!secNP(insp.sections[0],D)))for(const k of FP.start)h+=await runH(k);
+  for(const [six,s] of insp.sections.entries()){if(only&&six<from)continue;h+=`<section data-sid="${s.id}" class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(six===to)break;if(RC&&RC.at(s))h+=await rcH();
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
   const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}${spCSS(D)}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
+  if(only)return {fit:FT};
   const O=await onePage(FT.html,D);
   return {html:O.html,one:O.word,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
@@ -12301,7 +12306,9 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   PACK:{1:1,2:1,3:1,4:2,6:2,8:2},
   sec(D){return this.SEC[D.phSec]||this.SEC.r2},
   max(D){return this.PACK[D.phPack]?+D.phPack:6},
-  packFor(n,D){return Object.keys(this.PACK).map(Number).filter(k=>k<=this.max(D)).find(k=>k>=n)||this.max(D)},
+  packFor(n,D){return D._pick?this.max(D):Object.keys(this.PACK).map(Number).filter(k=>k<=this.max(D)).find(k=>k>=n)||this.max(D)},
+  /* The design with the photo page picked for this section on the inspection (12f): always that layout, also with fewer photos */
+  forSec(s,D){return this.PACK[s.phPack]?{...D,phPack:s.phPack,_pick:1}:D},
   /* Width / height of a photo */
   ratio(u){if(this.ar.has(u))return this.ar.get(u);const p=new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth/i.naturalHeight||4/3);i.onerror=()=>r(4/3);i.src=u});this.ar.set(u,p);if(this.ar.size>600)this.ar.delete(this.ar.keys().next().value);return p},
   /* Which photos of a section stay (s) and which go on photo pages (rest: [{pid,cap}]). Works on a copy; the inspection is not changed. */
@@ -12329,7 +12336,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   rowsHTML(rows){return rows.map(r=>`<div class="phrow">${r.P.map((p,i)=>`<figure style="width:${(r.w[i]/this.W*100).toFixed(2)}%"><img src="${p.u}" alt="${esc(p.cap||'')}" style="width:${(r.pw[i]/r.w[i]*100).toFixed(2)}%;aspect-ratio:${(r.pw[i]/r.ph[i]).toFixed(4)}${r.t[i]?';object-fit:cover':''}">${r.P.some(x=>x.cap)?`<figcaption>${esc(p.cap)}</figcaption>`:''}</figure>`).join('')}</div>`).join('')},
   async restPages(rest,D){if(!rest.length)return [];const Z=D._phsz||{},P=[];for(const x of rest){const u=await photoURL(x.pid);if(u)P.push({...x,u,k:Z[x.pid]||0,ar:await this.ratio(u)})}return this.pages(P,D)},
   title:s=>`${s.name} photos`,
-  async restHTML(s,rest,D){return (await this.restPages(rest,D)).map(b=>`<div class="phpage"><h3 class="ph2" style="color:#${D.accent}">${esc(this.title(s))}</h3>${this.rowsHTML(b.rows)}</div>`).join('')},
+  async restHTML(s,rest,D){return (await this.restPages(rest,this.forSec(s,D))).map(b=>`<div class="phpage"><h3 class="ph2" style="color:#${D.accent}">${esc(this.title(s))}</h3>${this.rowsHTML(b.rows)}</div>`).join('')},
   /* The same section after photos were moved to the photo page because they did not fit (ids: their photo ids) */
   kick(s,rest,ids){if(!ids||!ids.length)return {s,rest};const X=new Set(ids),mv=[],cut=(L,cap)=>(L||[]).filter(p=>{if(!X.has(p))return true;mv.push({pid:p,cap});return false});
     const items=s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:cut(it.photos,it.name+locTxt(it)),_ph:1}:it),photos=cut(s.photos,'');return {s:{...s,items,photos},rest:[...mv,...rest]}},
@@ -12339,11 +12346,15 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   inRows(P,cols,h,flow,D){const box=p=>{if(p.k){const w=this.handW(p);return {w,ph:w/p.ar}}const w=Math.min(this.W,h*(D.phTrim?4/3:p.ar));return {w,ph:D.phTrim?h:w/p.ar,t:!!D.phTrim}},R=[];
     for(const p of P){const b=box(p),l=R[R.length-1];if(l&&(flow||(l.P.length<cols&&!p.k===!l.P[0].k))&&l.w.reduce((a,x)=>a+x+this.GAP,0)+b.w<=this.W+.5){l.P.push(p);l.B.push(b);l.w.push(b.w)}else R.push({P:[p],B:[b],w:[b.w]})}
     return R.map(r=>({P:r.P,w:r.w,pw:r.w,ph:r.B.map(b=>b.ph),t:r.B.map(b=>!!b.t),h:Math.max(...r.B.map(b=>b.ph))}))},
-  /* How many pages the blocks take when each block is kept whole, like the printed page */
-  count(secs,split,D){let n=1,start=null;const PH=this.PH-HFW.px(D)-20,walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
-      const r=c.getBoundingClientRect();if(start==null)start=r.top;if(c.classList.contains('phpage')){n++;start=r.top;continue}if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return n},
+  /* How many pages the blocks take when each block is kept whole, like the printed page. Infinity when the last section's own photos would start a page
+     by themselves (Jacob 2026-12-27: 2 photos alone on a page and the other 2 on the next one). slack: room left free at the bottom of each page */
+  count(secs,split,D,slack){let n=1,start=null,alone=false;const PH=this.PH-HFW.px(D)-slack,last=secs[secs.length-1],walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
+      const r=c.getBoundingClientRect();if(start==null)start=r.top;if(c.classList.contains('phpage')){n++;start=r.top;continue}if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top;if(c.parentElement===last&&c.classList.contains('phgrid'))alone=true}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return alone?Infinity:n},
+  /* Printed lines come out a little taller or shorter than measured, and over several pages that adds up. A layout must work at each of these */
+  SLACK:[20,10,0],
   /* Photos that stay with the text: tried on a hidden page at 2.4, 2.2 and 2 inches high, first in the pack's columns, then closer together.
-     Photos that still need another page move to the section's photo page, last one first. Sections that run together never move photos. */
+     Photos that still need another page move to the section's photo page, last one first. In sections that run together that happens only when the section
+     has a photo page anyway or one was picked for it; otherwise the photos just run on to the next page. */
   async fit(html,D){const box=document.createElement('div');box.setAttribute('aria-hidden','true');box.style.cssText=`position:absolute;left:0;top:0;width:${this.W}px;visibility:hidden;overflow:hidden;height:0;zoom:${1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1)}`;
     box.innerHTML=html;const map={},moved={},Z=D._phsz||{},REG=D._reg||{};if(!box.querySelector('[data-fit]'))return {html,map,moved};document.body.append(box);
     try{await Promise.all([...box.querySelectorAll('section img')].map(i=>i.complete&&i.naturalWidth?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,8000)})));const split=!!box.querySelector('.pfsplit');
@@ -12353,9 +12364,9 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
         const pgs=[...sec.querySelectorAll(':scope > .phpage')];pgs.forEach(x=>x.remove());
         const secs=[sec];if(!own)for(let e=sec.previousElementSibling;e&&!e.classList.contains('pcover');e=e.previousElementSibling){secs.unshift(e);if(e.classList.contains('pbreak'))break}
         const total=PG.flat().length,cols=this.sec(D)[1],put=(n,h,flow)=>{let left=n;const out=PG.map(P=>{const Q=P.slice(0,Math.max(0,left));left-=P.length;return this.inRows(Q,cols,h,flow,D)});G.forEach((g,i)=>{g.innerHTML=this.rowsHTML(out[i]);g.style.display=out[i].length?'':'none'});return out};
-        put(0,0);const base=this.count(secs,split,D);let R=null,n=total;
-        for(;n>0&&!R;n--)for(const flow of [false,true]){for(const h of this.HTS){const o=put(n,h,flow);if(this.count(secs,split,D)<=base){R=o;break}}if(R)break}
-        if(R)n++;else if(!own){n=total;R=put(n,this.HTS[2],false)}else{n=0;put(0,0)}
+        put(0,0);const cnt=()=>this.SLACK.map(x=>this.count(secs,split,D,x)),base=cnt();let R=null,n=total;
+        for(;n>0&&!R;n--)for(const flow of [false,true]){for(const h of this.HTS){const o=put(n,h,flow);if(cnt().every((x,i)=>x<=base[i])){R=o;break}}if(R)break}
+        if(R)n++;else if(!own&&!reg.rest.length&&D._room!==sid&&!(reg.s&&reg.s.phPack)){n=total;R=put(n,this.HTS[2],false)}else{n=0;put(0,0)}
         if(R)PG.forEach((P,i)=>{if(R[i].length)map[R[i].flatMap(r=>r.P.map(p=>p.pid)).join()]=R[i]});
         G.forEach(g=>{if(!g.innerHTML)g.remove()});
         if(n<total){const mv=PG.flat().slice(n).map(p=>({pid:p.pid,cap:reg.cap[p.pid]||''}));moved[sid]=mv.map(x=>x.pid);sec.insertAdjacentHTML('beforeend',await this.restHTML(reg.s,[...mv,...reg.rest],D))}
@@ -12441,6 +12452,34 @@ const HFW={W:682,T:72,B:82,EDGE:40,/* paper edge to the outermost part: inside t
       const png=/png|gif|webp|svg/.test(f.type);blob=await new Promise(r=>c.toBlob(b=>r(b||f),png?'image/png':'image/jpeg',.92))}catch(e){toast('That file is not a picture the app can read');return false}
     const id='ref-hf-'+uid();await DB.put('photos',{id,blob,ref:true});const D=designFrom(S.tpl),H=hfOf(D);H[p].wp=id;D.hf=H;S.tpl.design=D;return true}
 };
+/* ---------- Room for photos on the section's page (Jacob 2026-12-27) ----------
+   The Section photos card says how many photos fit under the section's text. When some or all of them need a photo page, he picks 4 or 6 photos per page there.
+   The pick is section.phPack ('4' / '6') on this inspection's section; without it the template's Report design decides (design.phPack).
+   Header photos never count. The answer comes from the report itself: pdfHTML(insp,{only}) lays out this section and the ones it shares a page with,
+   topped up with blank 4:3 photos (ids starting with ~room) to see what would still fit. */
+const ROOM={last:new Map(),t:0,busy:false,
+  BLANK:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960"><rect width="1280" height="960" fill="#ccc"/></svg>'),
+  /* {n: photos now (without header photos), stay: how many of them, or of the pack when there are fewer, fit on the section's page} */
+  async measure(insp,s){const D=await designOf(insp);if(D.phPage===false)return null;const c=hpStrip(s,D),n=(c.photos||[]).length+s.items.reduce((a,it)=>a+((c.items.find(x=>x.id===it.id)||it).photos||[]).length,0),
+      pad=Math.max(0,PHL.sec(D)[0]-n),s2={...s,photos:[...(s.photos||[]),...Array.from({length:pad},(_,k)=>'~room'+k)]},
+      r=await pdfHTML({...insp,sections:insp.sections.map(x=>x.id===s.id?s2:x)},{only:s.id});
+    return {n,stay:n+pad-PHL.split(hpStrip(s2,D),D).rest.length-(r.fit.moved[s.id]||[]).length,max:PHL.max(D)}},
+  html(s,m){if(!m)return '';const {n,stay}=m,page=Math.max(0,n-stay),ph=k=>k+' photo'+(k===1?'':'s'),
+      msg=!n?(stay?`Room for ${ph(stay)} on the section's page. Any more go on a photo page.`:`No room for photos on the section's page. They go on a photo page.`)
+        :!page?(n===1?`The photo fits on the section's page.`:`${n===2?'Both':'All '+n} photos fit on the section's page.`)+(stay>n?` Room for ${stay-n} more.`:'')
+        :stay?`${ph(stay)} fit${stay===1?'s':''} on the section's page. The other ${page===1?'one goes':page+' go'} on a photo page.`
+        :`No room on the section's page. ${n===1?'The photo goes':`${n===2?'Both':'All '+n} photos go`} on a photo page.`;
+    return `<div class="roommsg${stay?' yes':''}">${stay?'&#10003; ':''}${msg}</div>`+(page||!stay?`<div class="roompk"><b>Photo page:</b><div class="seg" role="group" aria-label="Photos on the photo page">${['4','6'].map(v=>`<button type="button" data-a="phpack" data-v="${v}" class="${s.phPack===v?'on':''}" aria-pressed="${s.phPack===v}">${v} photos</button>`).join('')}</div></div>
+      <div class="muted">${s.phPack?`Up to ${s.phPack} photos on a page, all the same size. Tap ${s.phPack} again to go back to the template's setting.`:`Nothing picked: the template's setting is used, up to ${m.max} on a page.`}</div>`:'')},
+  /* In the card: the last answer right away, a new one shortly after */
+  slot(s){this.later();return `<div class="secroom" data-room="${s.id}" aria-live="polite">${this.last.get(S.insp.id+s.id)?.html||''}</div>`},
+  later(){clearTimeout(this.t);this.t=setTimeout(()=>this.check(),900)},
+  async check(){const i=S.insp,s=S.view==='sec'&&i&&i.sections[S.sec],el=()=>document.querySelector('.secph[open] [data-room="'+(s&&s.id)+'"]');if(!s||!el())return;if(this.busy)return this.later();
+    const key=JSON.stringify([i.id,i.sections.slice(0,i.sections.indexOf(s)+1),i.phsz,i.info,await designOf(i)]),id=i.id+s.id,was=this.last.get(id);if(was&&was.key===key){const e=el();if(e&&!e.innerHTML)e.innerHTML=was.html;return}
+    this.busy=true;try{const html=this.html(s,await this.measure(JSON.parse(JSON.stringify(i)),JSON.parse(JSON.stringify(s))));this.last.set(id,{key,html});if(this.last.size>60)this.last.delete(this.last.keys().next().value);const e=el();if(e&&S.insp===i)e.innerHTML=html}
+    catch(e){console.warn('photo room',e)}finally{this.busy=false}},
+  async pick(s,v){if(s.phPack===v)delete s.phPack;else s.phPack=v;await saveInsp();await rerender()}};
+addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('secph')&&e.target.open)ROOM.later()},true);
 /* ---------- Backups ----------
    Phone: a reminder on the home screen when there are changes not backed up for a day, with one-tap backup.
    PC (Chrome/Edge): pick a folder once and a dated backup is written there automatically each day (keeps the last 14). */
@@ -13266,6 +13305,7 @@ $app.addEventListener('click',async e=>{
   case 'hpto':{const s=S.insp.sections[S.sec],l=(HPK.find(x=>x[1]===b.dataset.k)||[])[2]||'';hpUnlink(b.dataset.pid);s[b.dataset.k]=b.dataset.pid;await saveInsp();await rerender();toast(wideOf(s,await designOf(S.insp))?'Photo is now the full-width header':'Photo is now in the top '+l.toLowerCase()+' spot');break}
   case 'hpitem':await hpFromItem(S.insp.sections[S.sec],b.dataset.pid);break;
   case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back where it was');break}
+  case 'phpack':await ROOM.pick(S.insp.sections[S.sec],b.dataset.v);break;
   case 'phneed':{PHN.toggle(S.insp.sections[S.sec]);await saveInsp();await rerender();break}
   case 'trefal':{const sec=S.tpl.sections[+b.dataset.si],r=sec.refs[+b.dataset.ri],v=b.dataset.v;if(!v||(v==='left'&&!r.pid))delete r.align;else r.align=v;OPEN.add('tref_'+sec.id);await rerender();break}
   /* Full-width header photo: on/off, which photo, height, part kept */
@@ -14215,4 +14255,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my6g72b3';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my6gs0ar';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
