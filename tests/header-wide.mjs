@@ -65,7 +65,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   /* An open full-width spot takes a photo from the inspection; a photo set for another spot still prints */
   await T(`(async()=>{const t=await DB.get('templates',__tid),x=t.sections[__si];delete x.hpL;await DB.put('templates',t);const i=await DB.get('inspections','demo-insp-2');i.sections[0].photos=['own1'];delete i.sections[0].hpL;await DB.put('inspections',i);
     S.tpl=null;S.insp=i;S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.sec=0;OPEN.add('sp_'+i.sections[0].id);S.view='sec';await render()})()`);
-  ok(await p.locator('.secph .hprow.wide .hpimg').count()===1,name+': the inspection shows one full-width spot');
+  ok(await p.locator('.secph [data-a=hpadd]').count()===1,name+': the inspection shows one full-width spot');
   await shot('4-inspection','.secph .hprow');
   await p.locator('.secph .ph [data-a="hpto"]').first().click();await p.waitForTimeout(500);
   r=await rep();ok(r.wide,name+': one tap on "Full width" puts the photo across the header');

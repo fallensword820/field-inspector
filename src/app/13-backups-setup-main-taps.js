@@ -553,13 +553,21 @@ $app.addEventListener('click',async e=>{
       const l=ev.target.closest('[data-lib]');if(!l)return;o.remove();const ix=addCopy(lib[+l.dataset.lib].name,o._unit||'');await saveInsp();render();toast(`Added ${S.insp.sections[ix].name}`)});
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=o.querySelector('input').value.trim();o.remove();if(!n)return;S.insp.sections.push({id:uid(),name:n,base:n,items:[]});await saveInsp();S.sec=S.insp.sections.length-1;go('sec')};break}
   case 'dupsec':{const ix=addCopy(baseName(S.insp.sections[S.sec]),S.insp.sections[S.sec].unit);await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`);break}
-  case 'secmenu':{const s=S.insp.sections[S.sec];const o=document.createElement('div');o.className='overlay';
+  case 'secmenu':{const s=S.insp.sections[S.sec],hOff=hpOff(s),hT=Object.values(tplHP({...s,hpOff:false,hphoto:null},await designOf(S.insp))).some(Boolean);const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><label class="f">Section name<input type="text" id="secrename" value="${esc(s.name)}"></label>
     <button type="button" class="btn" data-dup>+ Add another ${esc(baseName(s))}</button>
+    ${hT?`<button type="button" class="btn" data-hp>${hOff?'Show the template header pictures again':'Hide the template header pictures in this report'}</button>`:''}
     <button type="button" class="btn danger" data-del>Remove this section</button>
     <button type="button" class="btn" data-more>More (settings)</button>
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save name</button></div></form>`;
     document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-more]').onclick=()=>{o.remove();openMore()};
+    /* Leave the template's header pictures out of this report, or bring them back */
+    if(hT)o.querySelector('[data-hp]').onclick=async()=>{o.remove();
+      if(!hOff)s.hpOff=true;
+      else{delete s.hpOff;if(s.hphoto===false)delete s.hphoto;
+        /* a template image comes back: a photo of this inspection in that spot goes back under its item (or is kept out if it was its own photo) */
+        const T=tplHP(s,await designOf(S.insp));for(const [k,f] of HPK)if(T[k]&&k!=='c'&&typeof s[f]==='string'){if(!isItemPid(s,s[f]))await DB.del('photos',s[f]);delete s[f]}}
+      await saveInsp();await rerender();toast(hOff?'The template header pictures will print again':'The template header pictures will not print in this section')};
     o.querySelector('[data-dup]').onclick=async()=>{o.remove();const ix=addCopy(baseName(s),s.unit);await saveInsp();S.sec=ix;render();scrollTo(0,0);toast(`Added ${S.insp.sections[ix].name}`)};
     o.querySelector('[data-del]').onclick=async()=>{o.remove();if(!(await ask(`Remove "${s.name}" and its ratings, notes and photos from this inspection?`,'Remove')))return;UNDO.before('secdel');
       for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos)await DB.del('photos',p);S.insp.sections.splice(S.sec,1);await saveInsp();back()};
@@ -814,11 +822,6 @@ $app.addEventListener('click',async e=>{
   case 'hpitem':await hpFromItem(S.insp.sections[S.sec],b.dataset.pid);break;
   case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back where it was');break}
   case 'phneed':{PHN.toggle(S.insp.sections[S.sec]);await saveInsp();await rerender();break}
-  case 'hpoff':{S.insp.sections[S.sec].hpOff=true;await saveInsp();await rerender();break}
-  case 'hpon':{const s=S.insp.sections[S.sec];delete s.hpOff;if(s.hphoto===false)delete s.hphoto;
-    /* a template image comes back: a photo of this inspection in that spot goes back under its item (or is kept out if it was its own photo) */
-    const T=tplHP(s,await designOf(S.insp));for(const [k,f] of HPK)if(T[k]&&k!=='c'&&typeof s[f]==='string'){if(!isItemPid(s,s[f]))await DB.del('photos',s[f]);delete s[f]}
-    await saveInsp();await rerender();break}
   case 'trefal':{const sec=S.tpl.sections[+b.dataset.si],r=sec.refs[+b.dataset.ri],v=b.dataset.v;if(!v||(v==='left'&&!r.pid))delete r.align;else r.align=v;OPEN.add('tref_'+sec.id);await rerender();break}
   /* Full-width header photo: on/off, which photo, height, part kept */
   case 'thpw':{const sec=S.tpl.sections[+b.dataset.si],k=b.dataset.k,v=b.dataset.v;
