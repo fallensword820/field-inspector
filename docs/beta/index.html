@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 3:41 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 3:49 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -162,6 +162,9 @@ textarea{min-height:70px;resize:vertical}
 .cmtbtn{flex:none;display:flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:10px;padding:12px 16px;font-weight:700;font-size:17px}.cmts[open] .car{display:inline-block;transform:rotate(180deg)}
 .cmthead{flex:none;display:flex;gap:10px;align-items:stretch;max-width:100%}.cmthead .cmtbtn{flex:0 1 auto;min-width:0}.cmthead .cgpk{white-space:nowrap;flex:none}
 @media (max-width:640px){.cmts.cg .cmthead .cmtbtn{padding:10px;gap:6px}.cmthead{gap:8px}}
+.rowmore{flex:none;width:40px;min-height:44px;padding:0;font:700 24px/1 system-ui,sans-serif;border:1px solid var(--line);color:var(--ink);background:var(--surface);border-radius:10px;cursor:pointer}
+/* two narrow columns (a tablet held upright): + and the row's ⋮ on top of each other, so the name keeps its width */
+@container (min-width:620px) and (max-width:900px){.pkgrid:has(>.picked) .cmthead:has(>.rowmore){display:grid;grid-template-columns:minmax(0,auto) 48px;gap:6px 10px}.pkgrid:has(>.picked) .cmthead:has(>.rowmore)>.cmtbtn{grid-row:1/3}.pkgrid:has(>.picked) .rowmore{width:48px}}
 .cmtplus{flex:none;width:48px;min-height:44px;padding:0;font:700 26px/1 system-ui,sans-serif;border:2px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:10px;cursor:pointer}
 .isrch{flex:1;min-width:0;font-size:15px;margin:0}
 .cmts.cg:not([open]) .isrch{display:none}.cmts.cg>summary.cmtsum{margin:2px 0 4px}.cmts.cg .cmtbtn{font-size:16px;padding:10px 14px;min-height:44px}.qmk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-right:5px;border-radius:999px;background:#f9c513;color:#3a2a00;font:800 14px/1 system-ui,sans-serif;box-shadow:0 0 0 1.5px #fff;vertical-align:middle}
@@ -1395,8 +1398,8 @@ const slotAll=k=>!k||mgVal0(k)==='*';
 /* A default with data plate words ({serial}...) waits until the plate is read (11c), so it never prints with the brackets */
 const slotDefs=(it,keep)=>{const seen=new Set();return (it.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t||hasPlate(c.t))return false;const k=cSlot(it,c);if(seen.has(k)||!keep(k))return false;seen.add(k);return true})};
 /* Is template comment c the one behind pick p? Two options can have the same words ("No visible damage"): then "Under:" tells them apart,
-   except for a default that stands for both picked options at once (it prints once). */
-const pkIs=(it,p,c)=>(p.text===c.t||p.src===c.t)&&(!p.mg||(p.mg||'')===(c.mg||'')||(!!p.auto&&!!c.def&&!!c.mg&&mgOn(it,c.mg))||!(it.comments||[]).some(x=>{x=cm(x);return x.t===c.t&&x.mg===p.mg}));
+   except for a default that stands for both picked options of its row at once (it prints once). */
+const pkIs=(it,p,c)=>(p.text===c.t||p.src===c.t)&&(!p.mg||(p.mg||'')===(c.mg||'')||(!!p.auto&&!!c.def&&!!c.mg&&mgOn(it,c.mg)&&cRow(it,p)===cRow(it,c))||!(it.comments||[]).some(x=>{x=cm(x);return x.t===c.t&&x.mg===p.mg}));
 const autoPk=(c,sec)=>{const t=sec?fillRoom(c.t,sec):c.t;return {id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}};
 /* Something other than a default was picked in this row, so its defaults stay out */
 const rowBusy=(it,row)=>{const D=slotDefs(it,()=>true);return (it.picked||[]).some(p=>!p.auto&&!p.plate&&cRow(it,p)===row&&!D.some(c=>pkIs(it,p,c)))};
@@ -1518,7 +1521,11 @@ const matsOf=it=>it.mats||MATS[itemBase(it)]||MATS[it.name]||[];
 /* Extra material/type rows per item (Jacob 2026-12-11, e.g. Main Panel: Amperage, Main wire, Branch wire). Template item: mrows [{id,name,opts}].
    Inspection item: msel {rowId:[values]}. Comments can sit under one material option: c.mg = 'm|Value' (main row) or rowId+'|Value'. */
 const mrowsOf=it=>it.mrows||[];
+<<<<<<< HEAD
+const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),...(x.of?{of:x.of}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
+=======
 const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),...(x.opt?{opt:1}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
+>>>>>>> origin/staging
 /* Jacob 2026-12-15: a blank first-row name stays blank (no "Material / type" label on screen or in the report). matLbl is only for Edit template wording. */
 const matName=it=>(it.matName||'').trim();
 const matLbl=it=>matName(it)||'Type';
@@ -1735,7 +1742,7 @@ const TSIZE={opts:[['1','Normal'],['1.15','Large'],['1.3','Extra large']],get:()
 /* Undo bar (Jacob 2026-12-16): after removing a comment, item, section, photo or file in an inspection, or deleting
    an inspection, template, job, client or quote, an Undo button shows for 8 seconds. */
 const UNDO={t:null,pend:null,
-  ACTS:{pkdel:'Comment removed',delitem:'Item removed',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
+  ACTS:{pkdel:'Comment removed',rowdel:'Row removed',delitem:'Item removed',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
   show(msg,fn){clearTimeout(this.t);document.querySelectorAll('.undobar').forEach(e=>e.remove());document.querySelectorAll('.toast').forEach(e=>e.remove());
     const el=document.createElement('div');el.className='toast undobar';el.setAttribute('role','status');el.innerHTML=`<span>${esc(msg)}</span><button type="button">Undo</button>`;
     /* when this was the last saved change, the button is the same as Undo at the top, so Redo works after it */
@@ -1745,7 +1752,7 @@ const UNDO={t:null,pend:null,
   /* Before an inspection action: remember the inspection; saveInsp offers Undo once the change is saved */
   before(a){if(!this.ACTS[a]||!S.insp)return;this.pend={a,id:S.insp.id,json:JSON.stringify(S.insp),t:Date.now()}},
   async saved(){const p=this.pend;if(!p||!S.insp||S.insp.id!==p.id||Date.now()-p.t>60000)return;this.pend=null;const st=p.a==='agreset'?null:HIST.past[HIST.past.length-1];
-    this.show(this.ACTS[p.a],async()=>{if(st&&HIST.past.includes(st)&&S.insp&&S.insp.id===p.id)return HIST.go(true,st);const x=JSON.parse(p.json);await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);if(S.insp&&S.insp.id===x.id)S.insp=x;await rerender()})},
+    this.show(p.msg||this.ACTS[p.a],async()=>{if(st&&HIST.past.includes(st)&&S.insp&&S.insp.id===p.id)return HIST.go(true,st);const x=JSON.parse(p.json);await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);if(S.insp&&S.insp.id===x.id)S.insp=x;await rerender()})},
   /* A deleted record went to Recently deleted: offer to bring it back */
   binned(k,s){if(this.skip||s==='photos')return;clearTimeout(this.bt);this.bt=setTimeout(()=>this.show(`${BIN.KIND[s]||'Item'} deleted`,async()=>{await BIN.restore(k);await rerender()}),300)}};
 /* ---------- Usability 5-10 (Jacob 2026-12-16) ---------- */
@@ -2201,7 +2208,8 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
       for(let k=ix+1;k<t.length&&at<0;k++){const p=out.findIndex(y=>y.id===t[k].id);if(p>=0)at=p}
       out.splice(at<0?out.length:at,0,v)});
     return out}
-  return {res:obj(base||{},mine,theirs,{top:true}),flags}}
+  const res=obj(base||{},mine,theirs,{top:true});rowsMerged(res,mine,theirs);/* rows of an item deleted or duplicated in one copy: 11d */
+  return {res,flags}}
 /* MERGE END */
 /* ---------- Office records changed in two places (Jacob 2026-12-21) ----------
    Jobs, quotes, clients, agents and expenses used to be replaced whole by the newest save, so a payment typed on the phone
@@ -2623,7 +2631,7 @@ let saveTimer=null;
 function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;HIST.tk=(document.activeElement||{}).id||'typing';saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
-async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
+async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items)if(it.xrows)rowSweep(it);secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
 async function saveInsp0(id){const me=S.insp;if(!me||me.id!==id)return;const cur=await DB.get('inspections',id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
@@ -2725,7 +2733,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1262 test","t":1798404094443};
+const APP_BUILD={"v":"1.1262 test","t":1798404542899};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3043,7 +3051,11 @@ function cgParts(it,pkP){const all=orderComments(it),keys=mgKeys(it),chip=cmtChi
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
   const box=(det,row,label,L,body)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
+<<<<<<< HEAD
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}${row?rowBtn(it,row):''}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
+=======
     return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(!optRow(it,row),label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
+>>>>>>> origin/staging
   const blocks=[],mgOn1=([c])=>+(slotAll(c.mg)||mgOn(it,c.mg));
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const D=L.filter(([c])=>c.def).sort((x,y)=>mgOn1(y)-mgOn1(x)||rk.indexOf(x[0].mg)-rk.indexOf(y[0].mg)),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
@@ -3062,11 +3074,15 @@ function cgParts(it,pkP){const all=orderComments(it),keys=mgKeys(it),chip=cmtChi
 function mrowChips(it){return mrowsOf(it).map((r,ri)=>(r.opts||[]).length?rwBox(it,ri+1,mrowLine(it,r)):'').join('')}
 /* One row of an item (its options and its Comments button) in a box that only shows when Row colors is on. ri 0 = the first row, as in Edit template. */
 function rwBox(it,ri,html,used=true){const L=((S.insp||{}).sections||[]).map(s=>s.items.indexOf(it)),si=L.findIndex(x=>x>=0);return `<div class="rwg${used?' rwon':''}" style="--rc:${rwCol(Math.max(si,0),Math.max(L[si]||0,0),ri)}">${html}</div>`}
+<<<<<<< HEAD
+function mrowLine(it,r){{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${qMark(!sel.length,r.name)}${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button>${rowBtnOpt(it,r.id)}</div>`}}
+=======
 function mrowLine(it,r){{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${qMark(!sel.length&&!optRow(it,r.id),r.name)}${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button></div>`}}
+>>>>>>> origin/staging
 function matChips(it){const list=matsOf(it),sel=it.mat||[],edit=S.matEdit===it.id;
   const q=qMark(!edit&&list.length&&!sel.length&&!optRow(it,'m'),matName(it));
   return (matName(it)?`<span class="muted" style="align-self:center;font-weight:600">${q}${esc(matName(it))}:</span>`:q?`<span style="align-self:center">${q}</span>`:'')+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'matdel':'mat'}" data-item="${it.id}" data-v="${esc(o)}"${edit?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${edit?' &times;':''}</button>`).join('')+
-   `<button type="button" class="qchip add" data-a="matadd" data-item="${it.id}" aria-label="Add a material option">+</button>${list.length?`<button type="button" class="qchip add" data-a="matedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}`}
+   `<button type="button" class="qchip add" data-a="matadd" data-item="${it.id}" aria-label="Add a material option">+</button>${list.length?`<button type="button" class="qchip add" data-a="matedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}${edit?'':rowBtnOpt(it,'m')}`}
 /* Update an item's material options here, in the inspection's template copy, and in the saved template */
 function promptText(label,ph='',note=''){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog"><label class="f">${esc(label)}<input type="text" placeholder="${esc(ph)}"></label>${note?`<div class="muted">${esc(note)}</div>`:''}<div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add</button></div></form>`;
@@ -3159,7 +3175,7 @@ function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.inf
   info.date=today();info.inspector=meName();
   const sections=old.sections.map(s=>({id:uid(),name:s.name,base:s.base||s.name,links:(s.links||[]).map(l=>({...l})),refs:(s.refs||[]).map(r=>({...r,off:false})),
     items:s.items.map(it=>{const prev=(it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
-      return {id:uid(),name:it.name,rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,mrows:cpRows(it.mrows),msel:JSON.parse(JSON.stringify(it.msel||{})),...(it.matName?{matName:it.matName}:{}),comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
+      return {id:uid(),name:it.name,rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,mrows:cpRows(it.mrows),msel:JSON.parse(JSON.stringify(it.msel||{})),...(it.matName?{matName:it.matName}:{}),...(it.xrows?{xrows:[...it.xrows]}:{}),comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
   return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||''}}
 /* Re-inspection (repairs check): the client's original inspection, cut down to the items that had a Defect or Maintenance comment.
    Each item shows the original finding and has status comments to pick (green repaired, orange partly, red not repaired, gray not verified),
@@ -3348,7 +3364,7 @@ function foldStart(i,s,T){if(S.foldFor!==i.id){S.foldFor=i.id;for(const k of [..
   S.matHide=new Map(s.items.map(it=>{const ti=tiOf(it);return [it.id,(ti&&ti.matHide!=null?ti.matHide:ts.matHide)||0]}))}
 /* Material types hidden by the template (Jacob 2026-12-23): matHide 1 = hide the first row when it has no options (only a + would show), 2 = always hide it.
    s.matHide is for the section, it.matHide (0 or 2) when one item differs. A row with something picked always shows, because it prints in the report. */
-const matHidden=it=>{const h=(S.matHide&&S.matHide.get(it.id))||0;return !!h&&!(it.mat||[]).length&&S.matEdit!==it.id&&(h===2||!matsOf(it).length)};
+const matHidden=it=>{if(rowGone(it,'m')&&!matsOf(it).length)return true;const h=(S.matHide&&S.matHide.get(it.id))||0;return !!h&&!(it.mat||[]).length&&S.matEdit!==it.id&&(h===2||!matsOf(it).length)};
 const locOpen=it=>OPEN.has('lo_'+it.id)||(S.locDef&&!OPEN.has('lh_'+it.id));
 const locBtn=it=>{const o=locOpen(it),v=(it.loc||[]).join(', ');return `<button type="button" class="btn small lcbtn${o?' on':''}${v?' has':''}" id="lcb_${it.id}" data-a="loctog" data-item="${it.id}" aria-expanded="${o}" aria-label="${o?'Hide':'Show'} location tags for ${esc(it.name)}${v?' (picked: '+esc(v)+')':''}" title="${o?'Hide':'Show'} location tags"><span aria-hidden="true">&#128205;</span>${v?`<span class="lcv">${esc(v)}</span>`:''}</button>`};
 /* On phones the picked tags show in small print under the item's name, so the buttons still fit beside it */
@@ -3611,13 +3627,14 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
     if(K.includes('o')){const [b,a]=val('o'),nm=(id,x)=>(J((st.ch.get('s:'+id)||[])[x])||{}).name||'Section',n=a.find(x=>!b.includes(x)),g=b.find(x=>!a.includes(x));
       return n?nm(n,1)+' added':g?nm(g,0)+' removed':'Sections moved'}
     const T={notes:'General notes',cover:'Cover photo',docs:'Documents',phsz:'Photo size',split:'Fill pages',npma:'NPMA-33 form',radon:'Radon test',units:'Units'};
-    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
+    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc,x.matName,x.xrows,(x.mrows||[]).map(r=>[r.id,r.name])]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
     const vis=seen.filter(([,b,a])=>!b||!a||txt(b)!==txt(a));
     if(vis.length>1){const same=vis.every(([,b,a])=>b&&a&&(b.photos||[]).length!==(a.photos||[]).length);return same&&vis.length===2?'Photo moved':vis.length+' items changed'}
     if(vis.length){const [,b,a]=vis[0],n=x=>(x||[]).length,I=(a||b).name||'Item',e=(x,y)=>JSON.stringify(x||'')===JSON.stringify(y||'');
-      const w=!b?'item added':!a?'item removed':n(a.photos)>n(b.photos)?'photo added':n(a.photos)<n(b.photos)?'photo removed':!e(a.photos,b.photos)?'photos moved':
+      const rw=(x,y)=>(x.mrows||[]).find(r=>!(y.mrows||[]).some(q=>q.id===r.id)),up=b&&a&&rw(a,b),down=b&&a&&rw(b,a);
+      const w=!b?'item added':!a?'item removed':n(a.xrows)>n(b.xrows)?((down||{name:b.matName}).name||'row')+' removed':up&&up.of?up.name+' added':n(a.photos)>n(b.photos)?'photo added':n(a.photos)<n(b.photos)?'photo removed':!e(a.photos,b.photos)?'photos moved':
         !e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
-        !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':'renamed';return I+': '+w}
+        !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':e(a.name,b.name)?'row renamed':'renamed';return I+': '+w}
     const f=K.filter(k=>k[0]==='f');if(f.length)return f.length>1?'Property & client changed':((FMAP[f[0].slice(2)]||{}).l||'Property & client')+' changed';
     const t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Inspection')+' changed';
     const s=K.find(k=>k[0]==='s');if(s){const [b,a]=val(s),p=x=>JSON.stringify([x.photos,x.hphoto,x.hpL,x.hpR]);return ((a||b||{}).name||'Section')+': '+(b&&a&&b.name!==a.name?'renamed':b&&a&&p(b)!==p(a)?'photos changed':'section changed')}
@@ -9277,12 +9294,12 @@ function orderComments(it){const a=(it.comments||[]).map((c,i)=>[cm(c),i]);if(cm
 /* mg = where the comment is filed: tells apart two comments with the same words under different options (a linked room has other row ids, so the option name counts then) */
 async function libApply(it,text,fn,add=false,mg){
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
-  const touch=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const tw=list.filter(x=>x.t===text);let c=mg!==undefined&&tw.length>1?tw.find(x=>(x.mg||'')===mg)||tw.find(x=>x.mg&&mg&&mgVal0(x.mg)===mgVal0(mg)):tw[0];if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c)fn(c);return !!c};
+  const mg0=mg,touch=(list,ti)=>{const mg=mg0===undefined?mg0:rowMg(it,ti,mg0);for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const tw=list.filter(x=>x.t===text);let c=mg!==undefined&&tw.length>1?tw.find(x=>(x.mg||'')===mg)||tw.find(x=>x.mg&&mg&&mgVal0(x.mg)===mgVal0(mg)):tw[0];if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c){fn(c);if(c.mg)c.mg=rowMg(it,ti,c.mg)}return !!c};
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));return ti?[[secs,ti]]:[]};
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[[S.insp.sections,it],...inSecs(S.insp.library),...inT];
   /* A list shared by several rooms (11b): the change goes to the linked rooms, and this room's name is saved as {room} */
   if(add&&all.some(([,ti])=>shLinked(ti)))text=shToRoom(text,secOfItem(it));
-  shAll(all,ti=>{ti.comments=ti.comments||[];touch(ti.comments)});
+  shAll(all,ti=>{ti.comments=ti.comments||[];touch(ti.comments,ti)});
   if(inT.length)await DB.put('templates',t);
   return text;
 }
@@ -9315,15 +9332,15 @@ const pkShowTpl=(it,p)=>!hasPlate(p.src)&&!!String(p.text||'').trim()&&!(it.comm
    Updates every copy of the item in this inspection (Bedroom 2…), the inspection's template copy and the saved template. Returns the saved template or null. */
 async function tplSaveCmt(it,p,txt,orig,mode){
   const base=baseName(secOfItem(it)),ib=itemBase(it),ot=orig&&orig.t;
-  const fix=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const k=ot?list.findIndex(c=>c.t===ot):-1,dup=list.some(c=>c.t===txt);
+  const fix=(list,ti)=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const mg=rowMg(it,ti,p.mg)||'',at=ot&&mg?list.findIndex(c=>c.t===ot&&c.mg===mg):-1,k=at>=0?at:ot?list.findIndex(c=>c.t===ot):-1,dup=list.some(c=>c.t===txt);
     if(mode==='upd'&&k>=0){if(dup)list.splice(k,1);else list[k].t=txt;return}
     if(dup)return;const n={...(k>=0?list[k]:{}),t:txt,...sty(p),uses:1};delete n.def;
-    if(p.label)n.label=p.label;if(p.mg&&!n.mg)n.mg=p.mg;if(p.lead)n.lead=true;list.splice(k>=0?k+1:list.length,0,n)};
+    if(p.label)n.label=p.label;if(mg&&!n.mg)n.mg=mg;if(p.lead)n.lead=true;list.splice(k>=0?k+1:list.length,0,n)};
   const inSecs=secs=>{const L=[];for(const ts of secs||[])if(ts.name===base||baseName(ts)===base)for(const ti of ts.items||[])if(itemBase(ti)===ib)L.push([secs,ti]);return L};
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[...inSecs(S.insp.sections),...inSecs(S.insp.library),...inT];
   /* A list shared by several rooms (11b) keeps {room} in the template; this report keeps the room's real name */
   if(all.some(([,ti])=>shLinked(ti)))txt=shToRoom(txt,secOfItem(it));
-  shAll(all,ti=>{ti.comments=ti.comments||[];fix(ti.comments)});
+  shAll(all,ti=>{ti.comments=ti.comments||[];fix(ti.comments,ti)});
   if(mode==='upd')for(const s of S.insp.sections)for(const ti of s.items)if(all.some(([,x])=>x===ti)||shRel(S.insp.sections,it).some(x=>x.it===ti))for(const q of ti.picked||[])if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt;
   p.text=fillRoom(txt,secOfItem(it));delete p.src;delete p.ed;if(p.text!==txt)p.src=txt;
   if(inT.length){HIST.tpl=true;await DB.put('templates',t);return t}return null}
@@ -9807,11 +9824,11 @@ async function plateApply(it,r){if(!r)return;
   if(r.addph){const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});it.photos.push(id)}
   it.mat=it.mat||[];const newOpts=[],newRows=[],was=optSnap(it);
   for(const s of r.steps){
-    if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
+    if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn')rowBack(it,'m');if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
     else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text)&&!ages.has(p.src));if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
       const txt=fillRoom(s.cmt.t,secOfItem(it));it.picked.push({id:uid(),text:txt,...(txt!==s.cmt.t?{src:s.cmt.t}:{}),...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
     else if(s.how==='line')plateSetRow(it,s.k,s.row,s.val);
-    else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
+    else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){rowBack(it,s.rid);it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
       it.msel={...(it.msel||{}),[s.rid]:[s.opt]}}
     if(s.k==='fuel'&&s.how==='btn'){const T=new Set(Object.values(PLATE_TYPES).flat().map(pNorm));it.mat=it.mat.filter(x=>x===s.opt||!T.has(pNorm(x)))}}
   optSync(it,was);platePutCmts(it,r.r,done);const nDone=r.steps.length+done.length;
@@ -10549,6 +10566,66 @@ function platePutCmts(it,r,done){const known=k=>plateHas(r,k);it.picked=(it.pick
     it.picked.push({id:uid(),text:txt,src:c.t,plate:1,...(c.lead?{lead:true}:{}),...sty(c),...(mg?{mg}:{}),...(c.label?{label:c.label}:{})})}
   /* plain lines from an earlier reading that a comment now says */
   const said=new Set(done.flatMap(({c})=>plateNeeds(c.t)));for(const k of said){const id='pl_'+k;if(mrowsOf(it).some(x=>x.id===id)){it.mrows=mrowsOf(it).filter(x=>x.id!==id);if(it.msel)delete it.msel[id]}}}
+/* ---------- Delete, duplicate or rename one row of an item during an inspection (Jacob 2026-12-27) ----------
+   "I can delete this appliance section but I can't delete stove, fridge, or exhaust fan." Each row (Stove/Oven, Exhaust Fan...) has a ⋮ button beside its
+   Comments button, or at the end of its choices when it has no comments. Only this inspection changes, never the template.
+   it.xrows = ids of rows deleted here ('m' = the first row). It travels with the inspection, so combining with another device's copy doesn't bring the row back
+   (rowSweep, called by merge3 and before every save). A comment the other person picked in that row meanwhile stays, under the item itself.
+   row.of = the template row a duplicate was made from, so "Save to template", ★ and new choices go to that row in the template (rowMg). row.own keeps
+   a duplicate out of the linked rooms (11b). */
+const rowPl=r=>String(r.id).startsWith('pl_'),rowGone=(it,rid)=>(it.xrows||[]).includes(rid);
+const rowBack=(it,rid)=>{if(!rowGone(it,rid))return;it.xrows=it.xrows.filter(x=>x!==rid);if(!it.xrows.length)delete it.xrows};
+/* The rows as he sees them: the first row only counts when it has something in it; data plate lines have their own × */
+const rowsSeen=it=>[...(!rowGone(it,'m')&&(matsOf(it).length||matName(it))?[{id:'m',name:matName(it),opts:matsOf(it)}]:[]),...mrowsOf(it).filter(r=>!rowPl(r))];
+const rowNm=(it,r)=>(r.name||'').trim()||(r.id==='m'?itemBase(it):'Type');
+const rowCan=(it,rid)=>!it.npma&&!NP.isWdi(S.insp)&&(L=>L.some(r=>r.id===rid)&&(rid!=='m'||L.length>1||!!it.xrows))(rowsSeen(it));
+const rowBtn=(it,rid)=>{if(!rowCan(it,rid))return '';const n=esc(rowNm(it,rowsSeen(it).find(r=>r.id===rid)));
+  return `<button type="button" class="rowmore" data-a="rowmenu" data-item="${it.id}" data-r="${esc(rid)}" aria-haspopup="dialog" title="Duplicate, rename or delete ${n}" aria-label="Duplicate, rename or delete ${n}">&#8942;</button>`};
+/* The same, at the end of a row's choices, for a row that has no Comments button */
+const rowBtnOpt=(it,rid)=>(it.comments||[]).some(c=>cRow(it,cm(c))===rid)?'':rowBtn(it,rid);
+/* A comment's place (row|choice) of item `it`, in another copy of the item (the template's, another room's): a duplicate counts as the row it came from */
+const rowMg=(it,ti,mg)=>{if(!mg||ti===it)return mg;const [rid,...v]=mg.split('|'),r=mrowsOf(it).find(x=>x.id===rid);return r&&r.of&&!mrowsOf(ti).some(x=>x.id===rid)?r.of+'|'+v.join('|'):mg};
+const rowSweep=it=>{const X=it.xrows;if(!X||!X.length)return;const ro=x=>x&&x.mg?String(x.mg).split('|')[0]:'';
+  if((it.mrows||[]).some(r=>X.includes(r.id)))it.mrows=it.mrows.filter(r=>!X.includes(r.id));
+  if(X.includes('m')){if(!it.mats||it.mats.length)it.mats=[];if((it.mat||[]).length)it.mat=[];delete it.matName}
+  for(const r of X)if(it.msel&&r in it.msel)delete it.msel[r];
+  if((it.comments||[]).some(c=>X.includes(ro(c))))it.comments=it.comments.filter(c=>!X.includes(ro(c)));
+  if((it.picked||[]).some(p=>X.includes(ro(p))))it.picked=it.picked.filter(p=>!(p.auto&&X.includes(ro(p)))).map(p=>{if(!X.includes(ro(p)))return p;const {mg,...q}=p;return q})};
+/* After two copies were combined. The comment list of an item is taken whole from one side; a duplicate made on the other side still needs its comments. */
+function rowsMerged(res,mine,theirs){if(!Array.isArray(res.sections))return;let by=null;
+  const src=id=>{by=by||[mine,theirs].map(x=>new Map((x.sections||[]).flatMap(s=>(s.items||[]).map(i=>[i.id,i]))));return by.map(m=>m.get(id)).filter(Boolean)};
+  for(const s of res.sections)for(const it of s.items||[]){rowSweep(it);
+    for(const r of it.mrows||[])if(r.of){const own=c=>c&&String(c.mg||'').startsWith(r.id+'|');if((it.comments||[]).some(own))continue;
+      for(const x of src(it.id)){const L=(x.comments||[]).filter(own);if(L.length){it.comments=[...(it.comments||[]),...L.map(c=>({...c}))];break}}}}}
+/* Its picked comments, the way the screen shows them: a lead-in keeps its bullets with it */
+function rowPicks(it,rid){const out=new Set();let on=false;for(const p of pkOrder(it)){if(!isSub(it,p))on=pkRow(it,p)===rid;if(on)out.add(p.id)}return out}
+function rowDel(it,rid){const gone=rowPicks(it,rid);it.picked=(it.picked||[]).filter(p=>!gone.has(p.id));shDropRow(it,{id:rid},true);it.xrows=[...new Set([...(it.xrows||[]),rid])];rowSweep(it)}
+/* A fresh copy right under the row: same choices and comments, nothing picked but its ★ default (as "+ Another" does for an item) */
+function rowDup(it,rid){const L=rowsSeen(it),r=L.find(x=>x.id===rid);it.comments=(it.comments||[]).map(cm);
+  /* older picks don't say their row, and would look picked in the copy too */
+  for(const p of it.picked||[])if(!p.mg){const c=it.comments.find(c=>c.mg&&(c.t===p.text||c.t===p.src));if(c)p.mg=c.mg}
+  const base=r.of?rowNm(it,r).replace(/\s+\d+$/,''):rowNm(it,r),has=n=>L.some(x=>rowNm(it,x).toLowerCase()===n.toLowerCase());let n=2;while(has(`${base} ${n}`))n++;
+  const q={id:'r'+uid().slice(-7),of:r.of||r.id,own:1,name:`${base} ${n}`,opts:[...(r.opts||[])]};
+  const C=it.comments.filter(c=>cRow(it,c)===rid).map(({sc,osc,...c})=>({...c,mg:q.id+'|'+mgVal0(c.mg),own:1,uses:c.uses||0}));
+  /* lead-ins and their follow-ons are tied by lid / ul: the copy gets its own */
+  const ids=new Map();for(const c of C)if(c.lid){ids.set(c.lid,uid());c.lid=ids.get(c.lid)}for(const c of C)if(ids.has(c.ul))c.ul=ids.get(c.ul);
+  const M=mrowsOf(it).slice();M.splice(M.findIndex(x=>x.id===rid)+1,0,q);it.mrows=M;it.comments.push(...C);
+  it.picked=[...(it.picked||[]),...slotDefs(it,k=>k.split('|')[0]===q.id&&slotAll(k)).map(c=>autoPk(c,secOfItem(it)))];return q}
+function rowRename(it,rid,name){if(rid==='m')it.matName=name;else{const r=mrowsOf(it).find(x=>x.id===rid);if(r)r.name=name}}
+function rowMenu(iid,rid){const it=findItem(iid),L=it?rowsSeen(it):[],r=L.find(x=>x.id===rid);if(!r)return;const nm=rowNm(it,r),n=rowPicks(it,rid).size,o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<form class="dialog rowdlg"><b>${esc(it.name)}: ${esc(nm)}</b><label class="f">Name<input type="text" id="rowname" value="${esc((r.name||'').trim())}" placeholder="${esc(nm)}" autocomplete="off"></label>
+    <button type="button" class="btn" data-dup>+ Duplicate ${esc(nm)}</button>
+    ${L.length>1?`<button type="button" class="btn danger" data-del>Delete ${esc(nm)}${n?` and its ${n} picked comment${n>1?'s':''}`:''}</button>`:''}
+    <div class="muted">Only this inspection changes. The template stays the same.</div>
+    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save name</button></div></form>`;
+  document.body.appendChild(o);
+  /* the inspection may have been combined with another device's copy while the box was open: look the item up again */
+  const now=()=>{o.remove();const x=findItem(iid);if(x&&rowsSeen(x).some(y=>y.id===rid)){if(S.savePending)HIST.note();return x}toast('That row is no longer here');return null};
+  const go=id=>{const b=$app.querySelector(`[data-a="rowmenu"][data-item="${iid}"][data-r="${CSS.escape(id)}"]`),el=b&&(b.closest('.cmts')||b.closest('.qchips'));if(!el)return;const q=el.getBoundingClientRect();if(q.top<110||q.bottom>innerHeight-80)scrollBy(0,q.top-innerHeight/3);el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1300)};
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});
+  o.querySelector('[data-dup]').onclick=async()=>{const x=now();if(!x)return;const q=rowDup(x,rid);await saveInsp();await rerender();go(q.id);toast(q.name+' added')};
+  const d=o.querySelector('[data-del]');if(d)d.onclick=async()=>{const x=now();if(!x)return;UNDO.before('rowdel');UNDO.pend.msg=nm+' removed';rowDel(x,rid);await saveInsp();await rerender()};
+  o.querySelector('form').onsubmit=async e=>{e.preventDefault();const v=o.querySelector('#rowname').value.trim(),x=now();if(!x||!v||v===(r.name||'').trim())return;rowRename(x,rid,v);await saveInsp();await rerender()}}
 /* ---------- Word report ---------- */
 let docxLoading=null;
 function loadDocx(){if(window.docx)return Promise.resolve();
@@ -12514,10 +12591,11 @@ $app.addEventListener('click',async e=>{
   case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it);break}
   case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);await saveInsp();
     if((it.comments||[]).some(c=>c.mg)){await rerender();break}const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
+  case 'rowmenu':rowMenu(b.dataset.item,b.dataset.r);break;
   case 'plrowdel':{const it=findItem(b.dataset.item),rid=b.dataset.r;if(!it)break;it.mrows=mrowsOf(it).filter(x=>x.id!==rid);if(it.msel)delete it.msel[rid];if(it.plate&&String(rid).startsWith('pl_'))delete it.plate[rid.slice(3)];await saveInsp();const y=scrollY;await render();scrollTo(0,y);break}
   case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;const was=optSnap(it);
     if(!(row.opts||[]).includes(v))row.opts=[...(row.opts||[]),v];it.msel=it.msel||{};it.msel[rid]=[...new Set([...(it.msel[rid]||[]),v])];optSync(it,was);
-    const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const tr=ti&&mrowsOf(ti).find(x=>x.id===rid);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
+    const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const to=row.of&&ti&&!mrowsOf(ti).some(x=>x.id===rid)?row.of:rid;if(ti&&to==='m'){if(matsOf(ti).includes(v))return false;ti.mats=[...matsOf(ti),v];return true}const tr=ti&&mrowsOf(ti).find(x=>x.id===to);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
     inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){HIST.tpl=true;await DB.put('templates',t)}
     await saveInsp();await rerender();toast(`"${v}" added`);break}
   case 'matedit':{const prev=S.matEdit;S.matEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('mt_'+id))document.getElementById('mt_'+id).innerHTML=matChips(findItem(id));break}
@@ -12544,7 +12622,7 @@ $app.addEventListener('click',async e=>{
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){same[0].name=base+' 1';same[0].base=base}
     let n=same.length+1;while(s.items.some(x=>x.name===`${base} ${n}`))n++;
-    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base};itFold(ni,false);
+    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.xrows?{xrows:[...it.xrows]}:{})};itFold(ni,false);
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
   case 'delitem':{const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
@@ -13776,4 +13854,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my6bd4bq';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my6bmqca';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
