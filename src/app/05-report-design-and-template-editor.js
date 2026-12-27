@@ -63,7 +63,10 @@ const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).spl
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({...o,l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v),...(o.w?{w:hfFill(o.w,v)}:{})});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
 const DESIGN0={hpGap:'S',spI:'M',spR:'M',runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',phPage:true,phSec:'r2',phPack:'6',phTrim:false,bdW:'1',bdC:'1F5FA8',newPage:true,unrated:true,rcptPos:'none'};
-const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
+/* D.propAt: where the property information prints. 'own' = its own page (D.flow slot 'prop'), 'ov' = on the overview page, 'off' = left out.
+   A template saved before this setting (Jacob 2026-12-27) gets its own page when its overview has opening text; short overviews (septic, WDI) and re-inspections keep it on the overview. */
+const propAtOf=(d,t)=>['own','ov','off'].includes(d.propAt)?d.propAt:!d.ovOn||d.ovProp===false?'off':!d.ovIntro||(t&&t.id===RE_TPL)?'ov':'own';
+const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};d.propAt=propAtOf(d,t);if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
 /* ---------- Shared color palette (editable: add any color from the color wheel, remove swatches) ---------- */
@@ -142,7 +145,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
   if(insp.kind==='reinsp'){const t=`This re-inspection was limited to the items listed below from the inspection on ${fmtDate(insp.reOf)||'an earlier date'}. Each item shows the original finding, then what was found at this visit. Items not listed were not re-inspected. Repairs should be done by qualified contractors, and we recommend getting receipts and any warranties for the work.`;
     return {...o,intro:t,introR:plainRuns(t),refs:[],walkthrough:''}}
   return o}
-async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
+async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true;if(d.propAt==='own')d.propAt='ov'}}if(t)d._tn=(t.sections||[]).map(x=>x.name);if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
@@ -169,8 +172,8 @@ const headPids=(s,D)=>{const T=tplHP(s,D),O=ownHP(s),W=wideOf(s,D);
 /* Item photos placed in a header spot: left out of the item photos so they print once */
 const secAllPh=s=>[...(s.photos||[]),...s.items.flatMap(it=>it.photos||[])];
 const hpItemSet=(s,D)=>{const H=headPids(s,D),all=new Set(secAllPh(s));return new Set([H.l,H.c,H.r,H.w].filter(p=>p&&all.has(p)))};
-/* With a full-width header, this inspection's own photos in the other spots print with the section photos, so none goes missing */
-const hpLeft=(s,D)=>{const W=wideOf(s,D);return W?HPK.map(([,f])=>f).filter(f=>f!==W.f&&typeof s[f]==='string'&&!isItemPid(s,s[f])).map(f=>s[f]):[]};
+/* This inspection's own photos in a spot that doesn't print them (a full-width header, or the template now has its own picture there) print with the section photos, so none goes missing */
+const hpLeft=(s,D)=>{const H=Object.values(headPids(s,D));return [...new Set(HPK.map(([,f])=>s[f]).filter(p=>typeof p==='string'&&!H.includes(p)&&!isItemPid(s,p)))]};
 const hpStrip=(s,D)=>{const X=hpItemSet(s,D),L=hpLeft(s,D);if(L.length)s={...s,photos:[...(s.photos||[]),...L]};return X.size?{...s,photos:(s.photos||[]).filter(p=>!X.has(p)),items:s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:it.photos.filter(p=>!X.has(p))}:it)}:s};
 const isItemPid=(s,pid)=>secAllPh(s).includes(pid);
 /* Spots with no template photo and no photo of this inspection yet */
@@ -202,12 +205,13 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=r
   return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s0,D){const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(s,rest,D);PHL.reg(s,rest,D);
+  const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const head=headRowHTML({l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},D);
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
       rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>{const R=blkRow(b,one);return (R.label||R.val?`<div>${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     for(const p of s.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""></figure>`;
-    if(D.phPage!==false&&ph){const U=[];for(const p of [...s.items.flatMap(it=>it.photos||[]),...(s.photos||[])])U.push(await photoURL(p));return bandHTML(s.name,D,secHS(s,D),1)+`<table class="ptbl">${rows}</table>`+gridHTML(U,D,PHOTO[D.photo].per,'rgrid rcap')+more}
-    return bandHTML(s.name,D,secHS(s,D),1)+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')+more}
+    if(D.phPage!==false&&ph){const U=[];for(const p of [...s.items.flatMap(it=>it.photos||[]),...(s.photos||[])])U.push(await photoURL(p));return bandHTML(s.name,D,secHS(s,D),1)+head+`<table class="ptbl">${rows}</table>`+gridHTML(U,D,PHOTO[D.photo].per,'rgrid rcap')+more}
+    return bandHTML(s.name,D,secHS(s,D),1)+head+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')+more}
   const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}${(await Promise.all(alp.map(async x=>`<div style="text-align:${x.align};margin:6px 0"><figure style="display:inline-block;margin:0;max-width:${Math.round(100/PHOTO[D.photo].per)}%;text-align:center"><img src="${await photoURL(x.pid)}" alt="" style="max-width:100%"><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure></div>`))).join('')}</div>`}
   const take=async k=>{const l=G[k];delete G[k];return mk(l)};
@@ -220,7 +224,6 @@ async function sectionHTML(s0,D){const {s,rest}=PHL.split(hpStrip(s0,D),D),more=
       aft=aft.replace('<div class="ritem">',`<div class="ritem" style="margin-top:2px;${had?LN:''}">`).replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;')}
     items+=ih+aft}
   const rtop=(await take('top')).replace('<div class="ritem">','<div class="ritem" style="margin-top:0">').replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;'),rbot=await take('bottom');
-  const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const head=headRowHTML({l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},D);
   for(const p of s.photos||[])secG.push(await photoURL(p));
   const sg=secG.length?gridHTML(secG,D,PHOTO[D.photo].per,'rgrid rsecph',';margin-top:10px'):'';
   return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot+sg+more}
@@ -241,8 +244,8 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Overview page</div>${seg('ovOn',[['true','Include overview'],['false','Leave it out']])}
    ${D.ovOn?`<label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(D.ovTitle||'')}" placeholder="Inspection Overview"></label>
    <div class="muted">Opening text (edit the words in Edit templates, Inspection overview page)</div>${seg('ovIntro',[['true','Show it'],['false','Leave it out']])}
-   <div class="muted">Property information table</div>${seg('ovProp',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">"How items are rated" table</div>${seg('ovRate',[['true','Show it'],['false','Leave it out']])}`:''}
+   <div id="dz-prop"><div class="muted">Property information (address, age, weather, times)</div>${seg('propAt',[['own','Its own page'],...(D.ovOn?[['ov','On the overview page']]:[]),[D.ovOn||D.propAt!=='ov'?'off':'ov','Leave it out']])}</div>
    <div class="muted">Summary page (defects and maintenance list)</div>${seg('summary',[['true','Include summary'],['false','Leave it out']])}
   </div>
   <details class="card" data-det="dzflow"${OPEN.has('dzflow')?' open':''}><summary><b>Order of the report</b></summary><div class="muted">Move any page or section up, down, or between others with &#8593; &#8595; and &#8645;. Moving a section here also moves it in the template.</div>
@@ -442,7 +445,9 @@ function hpTplHTML(s,si){const W=s.hpW,inp=(k,l,has)=>`<label class="btn small" 
 /* Live report preview for the template being edited: overview page, then each section with the first comment of each item as a sample */
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
   let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
-  let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.walk&&ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:''}`;
+  const wk=D.walk&&ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:'';
+  let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML('Inspection Overview',D)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.propAt==='own'?'':wk}`;
+  if(D.propAt==='own')h+=bandHTML('Property Information',D)+'<div style="color:#5f6b77">Address, client, age, style, weather and times are listed here, on their own page.</div>'+wk;
   if(D.summary)h+=bandHTML('Summary',D)+'<div style="color:#5f6b77">Defects and maintenance items are listed here.</div>';
   for(const x of t.sections){const sample={name:x.name,base:x.name,hphoto:x.hphoto,refs:(x.refs||[]).map(r=>({...r,off:false})),
     items:x.items.filter(i=>i.name.trim()).map(i=>{const c=(i.comments||[]).map(cm).find(c=>c.t.trim());return {name:i.name,rating:'',mat:[],notes:'',photos:[],picked:c?[{text:c.t,...sty(c)}]:[]}})};
@@ -483,7 +488,7 @@ function tcAddFast(si,ii,it){const ci=it.comments.length-1,c=cm(it.comments[ci])
   if(c.mg&&mgKeys(it).includes(c.mg)){const rid=c.mg.split('|')[0],hk=x=>tcHeadKey(it,x[0]);
     const L=tcRowList(it,rid),pos=L.findIndex(x=>x[1]===ci),prev=L[pos-1],next=L[pos+1];
     const add=$app.querySelector(`[data-tiw="${si}:${ii}"] [data-a="tcadd"][data-mg="${CSS.escape(rid)}|*"]`),row=add&&add.closest('.tcrow');if(!row)return false;row.open=true;
-    let at=next?tcBox(it,next[1]):add;if(!at)return false;if(next&&hk(next)!==c.mg&&at.previousElementSibling&&at.previousElementSibling.classList.contains('tcsub'))at=at.previousElementSibling;
+    let at=next?tcBox(it,next[1]):add.closest('.row');/* above the two buttons, not between them */if(!at)return false;if(next&&hk(next)!==c.mg&&at.previousElementSibling&&at.previousElementSibling.classList.contains('tcsub'))at=at.previousElementSibling;
     const n=tcBoxEl(si,ii,it,ci);at.before(n);
     if(!prev||hk(prev)!==c.mg){const h=document.createElement('div');h.className='tcsub';const rn=(row.querySelector(':scope>summary').textContent.match(/Comments for (.*) \(\d+\)\s*$/)||[])[1]||'';h.innerHTML=tcHeadTxt(c.mg,rn);n.before(h)}
     tcCounts(si,ii,1,n);tplPreviewSoon();return true}const ab=$app.querySelector(`[data-tiw="${si}:${ii}"] [data-a="tcadd"]:not([data-mg])`),row=ab&&ab.closest('.row');if(!row)return false;
@@ -536,16 +541,17 @@ async function tplSave(){const t=S.tpl;if(t.locked){toast('This master is locked
   const json=GUARD.tpl.str(t);await DB.put('templates',rec);for(const k of ['updatedAt','_u','_by'])t[k]=rec[k];
   if(S.view==='tpl'&&S.tpl===t){LSNAP.tpl={obj:t,json};const by=$app.querySelector('#tplmain>.byline');if(by)by.outerHTML=byLine(t)}
   toast('Template saved'+(skip?`, but ${skip} item${skip===1?' has':'s have'} no name and ${skip===1?'was':'were'} left out. Name ${skip===1?'it':'them'} and save again.`:''));return true}
-/* Legend of what the template editor understands (Jacob 2026-12-22). Keep it in step with FILL_RE/fillRoom, isLead, citedCodes, tcBoxHTML and the keydown handler. */
+/* Legend of what the template editor understands (Jacob 2026-12-22). Keep it in step with FILL_RE/fillRoom, PW (11c), isLead, citedCodes, tcBoxHTML and the keydown handler. */
 const TPLKEYS=[
   ['Type these in a comment',[
     ['{room}','Fills in the section\'s name. Use lowercase and curly brackets.','The outlet in the {room} was loose','The outlet in the kitchen was loose'],
     ['[loose|damaged|missing]','You tap one word when you pick the comment. The | is Shift + \\ on a PC, or in the symbols on a phone keyboard.','The handrail was [loose|damaged|missing]','The handrail was loose'],
+    ['{serial}','Filled in from the data plate, in this comment\'s own label and color. Also {model}, {brand}, {size}, {type}, {year}, {made} and {age}. With a ★ it still waits until the plate is read.','Serial number: {serial}. Made in {year}, {age}.','Serial number: 2214B07731. Made in 2014, about 12 years old.'],
     [':  at the end','Makes it a lead-in. Comments you pick after it print as bullets under it.','The gutters were:','The gutters were: • full of leaves • loose'],
     ['R311.7','A code number becomes a link to its chapter during the inspection, if the section has code links.']],
     'These work in an item\'s comments only, not in notes or always-in-report text. Don\'t put [ | ] choices in a ★ default comment: it is picked for you, so the app never asks.'],
   ['Buttons on a comment',[
-    ['{ } Insert','Tap to put {room}, word choices or a list colon in the comment without typing it.'],
+    ['{ } Insert','Tap to put {room}, word choices, a list colon or data plate words in the comment without typing them.'],
     ['☆','Default: already picked on new reports, and always first in its row.'],
     ['☰ Lead-in','Same as ending the comment with a colon.'],
     ['↳ Follow-ons','Choose the comments that appear under a lead-in.'],
@@ -565,10 +571,9 @@ const TPLKEYS=[
 function showTplKeys(){const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<div class="dialog tplkeysdlg" role="dialog" aria-modal="true" aria-label="Template editor shortcuts"><b>Template editor shortcuts</b><div class="tkbody">${TPLKEYS.map(([h,L,note,kb])=>`<section${kb?' class="kbonly"':''}><h3>${esc(h)}</h3><dl>${L.map(([k,d,ex,out])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(d)}${ex?`<div class="tkex"><span>${esc(ex)}</span><span>&#8594; <b>${esc(out)}</b></span></div>`:''}</dd>`).join('')}</dl>${note?`<div class="muted">${esc(note)}</div>`:''}</section>`).join('')}</div><button type="button" class="btn primary" data-x="ok">Close</button></div>`;
   o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});document.body.appendChild(o);o.querySelector('[data-x]').focus({preventScroll:true})}
-/* How sections open in the report editor (Jacob 2026-12-23). si = one section, undefined = the "every section" card, where a button is only lit when all sections match */
-const foldSeg=(a,on,si,L)=>`<div class="seg">${L.map(([v,l])=>`<button type="button" class="${on===v?'on':''}" aria-pressed="${on===v}" data-a="${a}"${si===undefined?'':` data-si="${si}"`} data-v="${v}">${l}</button>`).join('')}</div>`;
-const foldAll=(L,k)=>{const n=L.filter(s=>s[k]).length;return !n?0:n===L.length?1:-1};
-const foldOpts=(L,si)=>`<div class="foldopt"><span>Items start</span>${foldSeg('tfold',si===undefined&&L.some(s=>s.items.some(i=>i.fold!=null))?-1:foldAll(L,'fold'),si,[[0,'Open'],[1,'Minimized']])}</div><div class="foldopt"><span>&#128205; Location tags start</span>${foldSeg('tlocshow',foldAll(L,'locShow'),si,[[0,'Hidden'],[1,'Showing']])}</div><div class="foldopt"><span>Material types</span>${foldSeg('tmathide',si===undefined&&L.some(s=>s.items.some(i=>i.matHide!=null))?-1:L.every(s=>(s.matHide||0)===(L[0].matHide||0))?(L[0]||{}).matHide||0:-1,si,[[0,'Show'],[1,'Hide empty'],[2,'Hide all']])}</div>`;
+/* How one section opens in the report editor (Jacob 2026-12-23). The card that set every section at once is gone (Jacob 2026-12-27) */
+const foldSeg=(a,on,si,L)=>`<div class="seg">${L.map(([v,l])=>`<button type="button" class="${on===v?'on':''}" aria-pressed="${on===v}" data-a="${a}" data-si="${si}" data-v="${v}">${l}</button>`).join('')}</div>`;
+const foldOpts=(s,si)=>`<div class="foldopt"><span>Items start</span>${foldSeg('tfold',s.fold?1:0,si,[[0,'Open'],[1,'Minimized']])}</div><div class="foldopt"><span>&#128205; Location tags start</span>${foldSeg('tlocshow',s.locShow?1:0,si,[[0,'Hidden'],[1,'Showing']])}</div><div class="foldopt"><span>Material types</span>${foldSeg('tmathide',s.matHide||0,si,[[0,'Show'],[1,'Hide empty'],[2,'Hide all']])}</div>`;
 /* ---------- Edit template opens in two steps (Jacob 2026-12-26) ----------
    The Master template has over 20,000 fields and buttons; drawing them all took 1.7 s on a phone. When a template is opened, the first sections are drawn
    right away and the others get only their bar; TLITE fills them in a moment later, the ones on the screen first. Any tap besides the top bar
@@ -578,7 +583,7 @@ function tplSecBody(t,s,si){return `
     <div class="tplitem edhead"><input type="text" id="ts_${s.id}" data-tsec="${si}" value="${esc(s.name)}" style="font-weight:700"><button class="mini" data-a="tscopy" data-si="${si}" aria-label="Copy section to a template" title="Copy to template" style="width:auto;padding:0 8px;font-size:12px">Copy</button><button class="mini" data-a="tsup" data-si="${si}" aria-label="Move section up">&#8593;</button><button class="mini" data-a="tsdel" data-si="${si}" data-x2="this section" title="Tap twice to remove" aria-label="Delete section">&times;</button></div>
     <label class="muted" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;align-items:center;font-size:13px;margin:-2px 0 4px 4px"><input type="checkbox" data-ttable="${si}" ${s.table?'checked':''}> Print as a table (item on the left, answer on the right)</label>
     <label class="f" style="font-size:13px;margin:0 0 4px 4px">&#128205; Location tags for this section (separate with commas, blank = ${LOC0.join(', ')})<input type="text" id="tsl_${s.id}" data-tsloc="${si}" value="${esc((s.locs||[]).join(', '))}" placeholder="${esc(LOC0.join(', '))}" style="font-size:14px"></label>
-    ${t.id===RE_TPL?'':`<div class="foldbox"><b>In the report editor</b>${foldOpts([s],si)}</div>`}
+    ${t.id===RE_TPL?'':`<div class="foldbox"><b>In the report editor</b>${foldOpts(s,si)}</div>`}
     ${s.items.map((it,ii)=>tiHTML(s,si,it,ii)).join('')}
     <button class="btn small" data-a="tiadd" data-si="${si}">+ Add item</button>
     ${s.items.some(it=>(it.comments||[]).length)?`<input type="search" id="tsq_${s.id}" data-tsearch="${si}" placeholder="Search comments in ${esc(s.name)}" style="font-size:14px;padding:8px;margin-top:4px" aria-label="Search comments in this section"><div id="tsr_${si}" style="display:flex;flex-direction:column;gap:4px"></div>`:''}
@@ -659,7 +664,6 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
   ${npTplCard(t)}
   ${edColCard()}
   ${npHasTags(t.sections)?`<details class="card" data-det="npsecs"${OPEN.has('npsecs')?' open':''}><summary>The sections behind the NPMA-33 form (advanced)</summary><div class="muted">The NPMA-33 screen reads these. Change the buttons above instead; you rarely need this.</div>`:''}
-  ${t.id===RE_TPL||!t.sections.length?'':`<div class="card"><b>In the report editor, every section</b><div class="muted">Sets all sections at once. Each section and item below can have its own. During an inspection you can still open or minimize anything with a tap.<br><b>Material types:</b> Hide empty takes away the + on items that have no material types. Hide all takes away the material buttons too.</div>${foldOpts(t.sections)}</div>`}
   <div class="row edshutbar"><span class="muted grow">Tap a section's bar to minimize or open it.</span><button class="btn small" data-a="edshutall" data-v="1">&#9652; Minimize all</button><button class="btn small" data-a="edshutall" data-v="0">&#9662; Expand all</button></div>
   ${t.sections.map((s,si)=>tplSecHTML(t,s,si,lite&&si>=TLITE.FIRST)).join('')}
   ${npHasTags(t.sections)?'</details>':''}

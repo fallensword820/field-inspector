@@ -439,13 +439,14 @@ function cRow(it,c){const k=c&&c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?
    A default filed under one option is picked only while that option is; one filed under "any" (or under no row) is picked whatever the option. */
 const cSlot=(it,c)=>c&&c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';
 const slotAll=k=>!k||mgVal0(k)==='*';
-const slotDefs=(it,keep)=>{const seen=new Set();return (it.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t)return false;const k=cSlot(it,c);if(seen.has(k)||!keep(k))return false;seen.add(k);return true})};
+/* A default with data plate words ({serial}...) waits until the plate is read (11c), so it never prints with the brackets */
+const slotDefs=(it,keep)=>{const seen=new Set();return (it.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t||hasPlate(c.t))return false;const k=cSlot(it,c);if(seen.has(k)||!keep(k))return false;seen.add(k);return true})};
 /* Is template comment c the one behind pick p? Two options can have the same words ("No visible damage"): then "Under:" tells them apart,
    except for a default that stands for both picked options at once (it prints once). */
 const pkIs=(it,p,c)=>(p.text===c.t||p.src===c.t)&&(!p.mg||(p.mg||'')===(c.mg||'')||(!!p.auto&&!!c.def&&!!c.mg&&mgOn(it,c.mg))||!(it.comments||[]).some(x=>{x=cm(x);return x.t===c.t&&x.mg===p.mg}));
 const autoPk=(c,sec)=>{const t=sec?fillRoom(c.t,sec):c.t;return {id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}};
 /* Something other than a default was picked in this row, so its defaults stay out */
-const rowBusy=(it,row)=>{const D=slotDefs(it,()=>true);return (it.picked||[]).some(p=>!p.auto&&cRow(it,p)===row&&!D.some(c=>pkIs(it,p,c)))};
+const rowBusy=(it,row)=>{const D=slotDefs(it,()=>true);return (it.picked||[]).some(p=>!p.auto&&!p.plate&&cRow(it,p)===row&&!D.some(c=>pkIs(it,p,c)))};
 /* Options tapped on or off: take optSnap(it) before the change, call optSync(it,was) after it. Only the rows that changed are touched,
    so a default he removed by hand doesn't come back. */
 const optSnap=it=>new Set(mgKeys(it).filter(k=>!slotAll(k)&&mgOn(it,k)));
@@ -466,8 +467,9 @@ function renameSec(s,name){const old={name:s.name,unit:s.unit},w=roomWord(old);s
   const re=new RegExp('(?<!\\w)'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?!\\w|\\s*\\d)','gi');
   for(const it of s.items||[])for(const p of it.picked||[])if(/\{room\}/.test(p.src||''))
     p.text=p.text===fillRoom(p.src,old)?fillRoom(p.src,s):p.text.replace(re,m=>m[0]!==w[0]?nw.charAt(0).toUpperCase()+nw.slice(1):nw)}
-const cmtShow=t=>String(t||'').replace(FILL_RE,(m,g)=>'['+g.split('|').join(' / ')+']').replace(/\{room\}/g,'[room]');
-function fillAsk(t,sec){t=fillRoom(t,sec);if(!hasChoice(t))return Promise.resolve(t);return new Promise(res=>{
+const cmtShow=t=>String(t||'').replace(FILL_RE,(m,g)=>'['+g.split('|').join(' / ')+']').replace(/\{room\}/g,'[room]').replace(PW_RE,(m,w)=>'['+PW.find(x=>x[0]===w.toLowerCase())[2].replace(/ \(.*/,'').toLowerCase()+']');
+async function fillAsk(t,sec,it){t=fillRoom(t,sec);if(hasPlate(t)){t=await plateAsk(t,it);if(t===null)return null}return pickAsk(t)}
+function pickAsk(t){if(!hasChoice(t))return Promise.resolve(t);return new Promise(res=>{
   const groups=[];t.replace(FILL_RE,(m,g)=>{groups.push(g.split('|'));return m});const pick=groups.map(()=>null);
   const o=document.createElement('div');o.className='overlay';
   const show=()=>{let n=0;return esc(t).replace(/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g,()=>{const k=n++;return pick[k]!==null?`<b>${esc(pick[k])}</b>`:'<b class="fillgap">___</b>'})};

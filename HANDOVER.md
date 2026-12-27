@@ -104,10 +104,12 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `07c-still-needed.js` | The "Still needed" list on bookings and in the Schedule's lists, and the utilities question on the Access card |
 | `07d-sync-reminder.js` | Night-before reminder when a tablet hasn't synced and there are inspections the next day (`SREM`) |
 | `07e-offline-setup.js` | "Get this device ready for no signal" reminder with Done, per device (`OFFR`) |
+| `07f-check-updates.js` | "Check for updates" button beside the version and in More > This device (`UPD`); the "Update now" box itself is made at the end of `build.mjs` / `build-beta.mjs` |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
 | `11-comment-tools-camera-proofread.js` | Comment library tools, find, copy sections, cable hand-off, data plate reader, camera, Proofread & edit, photo markup |
+| `11c-plate-words.js` | Data plate words in template comments (`{serial}`, `{model}`, `{brand}`, `{size}`, `{type}`, `{year}`, `{made}`, `{age}`): filled by the data plate reader, or asked for when tapped. Test: `tests/plate-words.mjs` |
 | `12-reports-and-forms.js` | Word report, backup files v2, PDF report, extra documents, NPMA-33, pre-inspection agreement |
 | `12b-radon.js` | Radon test screen, radon monitors, Indiana annual report |
 | `12c-equipment.js` | Mold equipment (calibration, expiration), supplies left and used per job, take-the-equipment reminder |
@@ -244,7 +246,11 @@ Full-width section header photo: template section fields `hpW` (which spot print
 
 Full-width header and footer parts (per template, Report design & layout; `12e-full-width-header.js`): `design.hf.head` / `design.hf.foot` take `w` (text), `wa` (alignment), `ws` (size in points), `wp` (picture, photo id `ref-hf-...`) and `wh` (picture height in inches), beside the `l` / `c` / `r` spots. `HFW.make` measures them once per report (`D._hw`); the page margins grow by `xt` / `xb` when needed, and photo pages shrink by the same amount. The PDF uses the page's corner margin boxes stretched over the whole width. Test: `tests/header-footer-wide.mjs`.
 
+Property information page (per template, Report design & layout > Pages in this report): `design.propAt` = `own` (its own page, slot `prop` in the report order), `ov` (on the overview page) or `off`. Unset = `propAtOf` picks: `own` when the overview has opening text, `ov` for short overviews (septic, WDI) and re-inspections, `off` where the table was off before. `propGroups` lists the rows. With `own`, the final walk-through note prints under the property information so the overview fits on one page. `onePage` (`12-reports-and-forms.js`) keeps each of the two pages on one page: it measures them and makes the letters smaller, down to 80%, when the wording is longer or the device has no Calibri (phones); Word is measured apart, with Calibri's widths. Test: `node tests/property-page.mjs`.
+
 Row spacing (per template, Report design & layout): `design.spI` = between items, `design.spR` = between the rows inside an item; `S` / `M` / `L`, unset = `M`. The sizes are in `SPI` / `SPR` (`05-report-design-and-template-editor.js`). The screen, the PDF and Proofread & edit get them as CSS variables on the report's outer box (`spCSS`); Word multiplies its own spacing (`IG`, `RG`, `spacer` in `12-reports-and-forms.js`). Test: `node tests/row-spacing.mjs`.
+
+Header spot photos: `headPids` decides what prints in each spot and `hpLeft` lists this inspection's own photos whose spot is taken (full-width header, or a template picture); those print with the section photos. Sections laid out as a table print the header photos too. Test: `node tests/header-photo-kept.mjs`.
 
 Page border and photo packs (per template, Report design & layout; `12d-border-and-photo-pages.js`): `design.bdW` (points, `'0'` = none, unset = 1) and `design.bdC` (hex, unset = blue). The PDF uses a real `@page` border (prints without "Background graphics"); header and footer boxes are moved inside it with margins, and the text area keeps its size. Photo packs (`design.phPage`, on by default): `phSec` = pack on the section's own page (`PHL.SEC`), `phPack` = photos per photo page (`PHL.PACK`), `phTrim` = trim all photos to one shape. Up to one photo more than the section pack stays with the text; the rest go on photo pages (`PHL.split`, `PHL.pages`). All photos on a photo page are the same height. `pdfHTML` tries the photos that stay with the text on a hidden page at 2.4, 2.2 and 2 inches high (`PHL.fit`, `PHL.HTS`) and keeps the biggest that adds no page; photos that don't fit at 2 inches move to the photo page (not in sections that run together, which use 2 inches). Header photos keep the header height. Word reuses the sizes and moves (`fit.map`, `fit.moved`). Sizes picked by hand (`insp.phsz`) win. Test: `node tests/photo-pages.mjs`.
 
@@ -267,6 +273,8 @@ For screenshots: `node mock.mjs` then serve `mock/out`, or serve `docs/` and ope
 ### Photo thumbnails
 
 Photo grids use `thumbURL(id)` (`03c-thumbnails.js`): a JPEG of 300 px on the short side, kept in the `thumbs` store on this device only (never synced, never in backup files). Use `photoURL(id)` for anything that prints, is marked up or shows large. A thumbnail carries its photo's stamp; `PHM.put` / `PHM.del` remove it in the same step that changes or deletes the photo, so write photos only through `DB.put` / `DB.del`. Missing ones are made one at a time in quiet moments (`THUMB.fill`, 12 seconds after start; skipped above 90% storage), and until then the grid shows the full photo. Test: `node tests/thumbnails.mjs`.
+
+**Marked-up photos** (Jacob 2026-12-27): the photo's stamp (`PHM.rec`) carries `k: 1` when it has markup; `THUMB.marked(id)` reads it. Photo grids then add the class `mkd` (whole photo, buttons under it) and `penTag(true)` (green "✓ Mark up"). The thumbnail is drawn from the original photo with thicker marks (`drawMark`); reports keep the normal lines. `THUMB.oldMarks` does photos marked up before this, once per device. Test: `node tests/markup-mark.mjs`.
 
 Photo grid buttons: each open header spot is a short TL / TC / TR button on the photo (`hpBtns`), in one row at its own side. Test: `node tests/header-buttons.mjs`.
 
