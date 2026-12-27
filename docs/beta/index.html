@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 3:49 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 3:52 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1521,11 +1521,7 @@ const matsOf=it=>it.mats||MATS[itemBase(it)]||MATS[it.name]||[];
 /* Extra material/type rows per item (Jacob 2026-12-11, e.g. Main Panel: Amperage, Main wire, Branch wire). Template item: mrows [{id,name,opts}].
    Inspection item: msel {rowId:[values]}. Comments can sit under one material option: c.mg = 'm|Value' (main row) or rowId+'|Value'. */
 const mrowsOf=it=>it.mrows||[];
-<<<<<<< HEAD
-const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),...(x.of?{of:x.of}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
-=======
-const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),...(x.opt?{opt:1}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
->>>>>>> origin/staging
+const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),...(x.opt?{opt:1}:{}),...(x.of?{of:x.of}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
 /* Jacob 2026-12-15: a blank first-row name stays blank (no "Material / type" label on screen or in the report). matLbl is only for Edit template wording. */
 const matName=it=>(it.matName||'').trim();
 const matLbl=it=>matName(it)||'Type';
@@ -2702,7 +2698,9 @@ const lacksPhoto=(s,it)=>['D','M'].includes(kindOf(it))&&!(it.photos||[]).length
    a ?; optional items are left out of the 6/7 count, filled in or not. They still print when filled in. ti = the template's copy of the item. */
 const tplItem=(it,ts)=>(ts.items||[]).find(x=>x.name===it.name)||(ts.items||[]).find(x=>x.name===itemBase(it))||{};
 const optAll=(it,ts)=>!!tplItem(it,ts).opt;
-const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt)return true;if(rid==='m')return !!ti.mopt;if(!rid)return !!ti.copt;
+const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt)return true;
+  const own=mrowsOf(it).find(r=>r.id===rid);if(own&&own.of)rid=own.of; /* a duplicate goes by the row it was made from (11d) */
+  if(rid==='m')return !!ti.mopt;if(!rid)return !!ti.copt;
   const L=ti.mrows||[],nm=((mrowsOf(it).find(r=>r.id===rid)||{}).name||'').replace(/\s+\d+$/,''),r=L.find(r=>r.id===rid)||(nm&&L.find(r=>r.name===nm));return !!(r&&r.opt)};
 /* What still has a yellow ? on an item that has something filled in (Jacob 2026-12-27: Kitchen said 8/8 done with no flooring type picked). Same rules as the
    qMark calls in matChips, mrowLine, cmtOneHTML, cgParts and locChips; location tags only where the template shows them from the start. ts = template section.
@@ -2733,7 +2731,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1262 test","t":1798404542899};
+const APP_BUILD={"v":"1.1271 test","t":1798404732856};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3051,11 +3049,7 @@ function cgParts(it,pkP){const all=orderComments(it),keys=mgKeys(it),chip=cmtChi
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
   const box=(det,row,label,L,body)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
-<<<<<<< HEAD
-    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(true,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}${row?rowBtn(it,row):''}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
-=======
-    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(!optRow(it,row),label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
->>>>>>> origin/staging
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead"><span class="cmtbtn">&#128172; ${esc(label)} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+qMark(!optRow(it,row),label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}${row?rowBtn(it,row):''}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
   const blocks=[],mgOn1=([c])=>+(slotAll(c.mg)||mgOn(it,c.mg));
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const D=L.filter(([c])=>c.def).sort((x,y)=>mgOn1(y)-mgOn1(x)||rk.indexOf(x[0].mg)-rk.indexOf(y[0].mg)),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
@@ -3074,11 +3068,7 @@ function cgParts(it,pkP){const all=orderComments(it),keys=mgKeys(it),chip=cmtChi
 function mrowChips(it){return mrowsOf(it).map((r,ri)=>(r.opts||[]).length?rwBox(it,ri+1,mrowLine(it,r)):'').join('')}
 /* One row of an item (its options and its Comments button) in a box that only shows when Row colors is on. ri 0 = the first row, as in Edit template. */
 function rwBox(it,ri,html,used=true){const L=((S.insp||{}).sections||[]).map(s=>s.items.indexOf(it)),si=L.findIndex(x=>x>=0);return `<div class="rwg${used?' rwon':''}" style="--rc:${rwCol(Math.max(si,0),Math.max(L[si]||0,0),ri)}">${html}</div>`}
-<<<<<<< HEAD
-function mrowLine(it,r){{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${qMark(!sel.length,r.name)}${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button>${rowBtnOpt(it,r.id)}</div>`}}
-=======
-function mrowLine(it,r){{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${qMark(!sel.length&&!optRow(it,r.id),r.name)}${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button></div>`}}
->>>>>>> origin/staging
+function mrowLine(it,r){{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${qMark(!sel.length&&!optRow(it,r.id),r.name)}${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button>${rowBtnOpt(it,r.id)}</div>`}}
 function matChips(it){const list=matsOf(it),sel=it.mat||[],edit=S.matEdit===it.id;
   const q=qMark(!edit&&list.length&&!sel.length&&!optRow(it,'m'),matName(it));
   return (matName(it)?`<span class="muted" style="align-self:center;font-weight:600">${q}${esc(matName(it))}:</span>`:q?`<span style="align-self:center">${q}</span>`:'')+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'matdel':'mat'}" data-item="${it.id}" data-v="${esc(o)}"${edit?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${edit?' &times;':''}</button>`).join('')+
@@ -13854,4 +13844,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my6bmqca';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my6bqswu';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
