@@ -1055,7 +1055,7 @@ $app.addEventListener('keyup',e=>{if(e.target.classList&&e.target.classList.cont
 /* Agreements screen: a new name shows on the buttons above while it is typed */
 $app.addEventListener('input',e=>{const d=e.target.dataset,id=d.rs==='agName'?'std':d.agf==='name'?d.agx:'';if(!id)return;const nm=e.target.value.trim()||(id==='std'?'Standard agreement':'(no name)');
   for(const x of $app.querySelectorAll('[data-agn]'))if(x.dataset.agn===id)x.textContent=nm});
-$app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det)}},true);
+$app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.spm)SPM.set(d.dataset.spm,!d.open);if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det)}},true);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden){await saveInsp();if(Sync.on()&&Sync.waiting)Sync.run()}});
 
 /* Built-in reference diagrams for the Standard Residential template's Grounds section (added once) */

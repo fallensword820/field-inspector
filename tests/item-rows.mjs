@@ -19,7 +19,7 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);aw
   for(const q of [150,100]){await p.T(`(localSet('uizoom','${q}'),applyZoom())`);await p.waitForTimeout(200);ok(await fits(),`${z}: fits at ${q}% text`)}
   const hit=await p.evaluate(()=>[...document.querySelectorAll('#it_ia .rowmore')].every(e=>{const r=e.getBoundingClientRect();return r.width>=40&&r.height>=44}));ok(hit,z+': big enough to tap');
   /* duplicate */
-  await menu('rs');ok(await p.locator('.rowdlg').isVisible()&&!await p.locator('.cmts[open]').count(),z+': the ⋮ opens a box, not the comment list');await p.shot('2-box');
+  await menu('rs');ok(await p.locator('.rowdlg').isVisible()&&!await p.locator('.cmts.cg[open]').count(),z+': the ⋮ opens a box, not the comment list');await p.shot('2-box');
   await p.locator('.rowdlg [data-dup]').click();await wait();
   ok(await names()==='Stove/Oven,Stove/Oven 2,Exhaust Fan,Fridge/Freezer',z+': Stove/Oven 2 sits under Stove/Oven',await names());
   ok(await A(`it.picked.length===4&&it.comments.length===8`)&&(await btns())[1].includes('Stove/Oven 2 comments (2)'),z+': with its own comments and default picked');
