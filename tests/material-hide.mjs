@@ -1,4 +1,4 @@
-// Edit template: material types can be hidden in the report editor (empty rows only, or all), for every section, one section or one item.
+// Edit template: material types can be hidden in the report editor (empty rows only, or all), for one section or one item.
 // Run: node build-beta.mjs && node tests/material-hide.mjs   (SHOTS=<folder> also saves phone and PC screenshots)
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';
 import {readApp} from '../appsrc.mjs';
@@ -27,21 +27,21 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
     S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.sec=0;S.view='sec';S.foldFor=null;await render()})()`);
   const shown=()=>p.evaluate(()=>[...document.querySelectorAll('[id^="mt_"]')].filter(x=>x.offsetWidth).map(x=>x.id.slice(3)).join()),sec=n=>T(`(async()=>{S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.sec=${n};S.view='sec';await render()})()`);
   const edit=()=>T(`(async()=>{S.tpl=await DB.get('templates','mhtpl');S.openCmt='0:2';return go('tpl')})()`),save=async()=>{await p.locator('[data-a="tplsave"]').first().click();await p.waitForTimeout(500)},st=()=>T(`JSON.stringify(S.tpl.sections.map(s=>[s.matHide||0,...s.items.map(x=>x.matHide??'-')]))`);
-  const tap=async s=>{await p.locator(s).click();await p.waitForTimeout(200)},all=v=>tap(`[data-a="tmathide"]:not([data-si])[data-v="${v}"]`),one=v=>tap(`[data-a="tmathide"][data-si="0"][data-v="${v}"]`),item=v=>tap(`[data-a="timat"][data-v="${v}"]`);
+  const tap=async s=>{await p.locator(s).click();await p.waitForTimeout(200)},all=async v=>{for(const n of [0,1])await tap(`[data-a="tmathide"][data-si="${n}"][data-v="${v}"]`)},one=v=>tap(`[data-a="tmathide"][data-si="0"][data-v="${v}"]`),item=v=>tap(`[data-a="timat"][data-v="${v}"]`);
   ok(await shown()==='ma,mb,mc',name+': shown unless hidden');await shot('1-before');
-  await edit();await all(1);ok(await st()==='[[1,"-","-","-"],[1,"-","-"]]'&&await p.locator('[data-a="tmathide"].on').count()===3,name+': one tap sets Hide empty for every section');
-  await p.locator('[data-a="tmathide"]').first().evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-420));await shot('2-template-all-sections');
+  await edit();await all(1);ok(await st()==='[[1,"-","-","-"],[1,"-","-"]]'&&await p.locator('[data-a="tmathide"].on').count()===2&&!await p.getByText('In the report editor, every section').count()&&!await p.locator('[data-a="tmathide"]:not([data-si])').count(),name+': each section has its own setting, with no every-section card on top');
+  await p.evaluate(()=>scrollTo(0,0));await shot('2-template-top');
   await p.locator('[data-a="tmathide"][data-si="0"]').first().evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-420));await shot('3-template-section');
   await p.locator('[data-a="timat"]').first().evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-420));await shot('4-template-item');
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+': Edit template fits');
   await save();await sec(0);ok(await shown()==='mc',name+': Hide empty removes the lone +, items with material types keep them');await shot('5-after-hide-empty');
   await p.click('#mt_mc [data-v="Wood"]');await sec(1);ok(await shown()==='md',name+': also in the other section');
-  await edit();await one(2);ok(await st()==='[[2,"-","-","-"],[1,"-","-"]]'&&await p.locator('[data-a="tmathide"]:not([data-si]).on').count()===0,name+': one section set to Hide all');await save();
+  await edit();await one(2);ok(await st()==='[[2,"-","-","-"],[1,"-","-"]]',name+': one section set to Hide all');await save();
   await sec(0);ok(await shown()==='mc',name+': a picked material still shows, since it prints in the report');
   await p.click('#mt_mc [data-v="Wood"]');ok(await shown()==='mc',name+': unpicking does not make the row jump away');await sec(0);ok(await shown()==='',name+': Hide all removes the material buttons');
   await edit();await item(0);await save();await sec(0);ok(await shown()==='mc',name+': one item set to Show in a hidden section');
   await p.click('#mt_mc [data-a="matedit"]');ok(await p.locator('#mt_mc [data-a="matdel"]').count()===3,name+': Edit on the buttons still works');await p.click('#mt_mc [data-a="matedit"]');
   await edit();await T(`(()=>{S.tpl.sections[0].matHide=undefined})()`);await item(2);await save();await sec(0);ok(await shown()==='ma,mb',name+': one item set to Hide in a shown section');
-  await edit();await all(0);ok(await st()==='[[0,"-","-","-"],[0,"-","-"]]',name+': Show for every section clears the rest');await p.locator('[data-a="tundo"],[data-a="hundo"]').first().click();await p.waitForTimeout(300);ok(/2/.test(await st()),name+': Undo brings the setting back');
+  await edit();await one(1);ok(await st()==='[[1,"-","-",2],[1,"-","-"]]',name+': setting a section leaves its items and the other section alone');await p.locator('[data-a="tundo"],[data-a="hundo"]').first().click();await p.waitForTimeout(300);ok(await st()==='[[0,"-","-",2],[1,"-","-"]]',name+': Undo brings the setting back');
   await ctx.close()}
 await b.close();srv.close();console.log(bad.length?'\nFAILED:\n'+bad.join('\n'):'\nall good');process.exit(bad.length?1:0);

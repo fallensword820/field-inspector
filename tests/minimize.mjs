@@ -61,13 +61,13 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   await T(`(async()=>{S.sec=1;await render()})()`);ok(await shut()===0&&!await vis('#lc_mg'),name+': the other section keeps its own setting');
   /* Edit template */
   await T(`(async()=>{const t=await DB.get('templates','mztpl');for(const s of t.sections){delete s.fold;delete s.locShow;for(const x of s.items)delete x.fold}S.tpl=t;S.openCmt='0:1';return go('tpl')})()`);await p.waitForSelector('.foldbox');
-  const B=(si,a,v)=>p.locator(`.foldbox [data-a="${a}"][data-si="${si}"][data-v="${v}"]`),A=(a,v)=>p.locator(`[data-a="${a}"]:not([data-si])[data-v="${v}"]`),st=s=>T(`JSON.stringify(${s})`);
-  await B(0,'tfold',1).click();await p.waitForTimeout(200);ok(await st('S.tpl.sections.map(s=>s.fold||0)')==='[1,0]'&&await p.locator('[data-a="tfold"]:not([data-si]).on').count()===0,name+': one section set to start minimized');
+  const B=(si,a,v)=>p.locator(`.foldbox [data-a="${a}"][data-si="${si}"][data-v="${v}"]`),st=s=>T(`JSON.stringify(${s})`);
+  await B(0,'tfold',1).click();await p.waitForTimeout(200);ok(await st('S.tpl.sections.map(s=>s.fold||0)')==='[1,0]'&&await p.locator('[data-a="tfold"]:not([data-si])').count()===0,name+': one section set to start minimized');
   await p.locator('[data-a="tifold"][data-v="0"]').click();await p.waitForTimeout(200);ok(await st('S.tpl.sections[0].items[1].fold')==='0'&&await p.locator('[data-a="tifold"][data-v="0"].on').count()===1,name+': one item set to start open');
   await p.locator('.foldbox').first().evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-160));await shot('5-template-section');
   await p.locator('[data-a="tifold"]').first().evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-300));await shot('6-template-item');
-  await A('tlocshow',1).click();await p.waitForTimeout(200);await A('tfold',1).click();await p.waitForTimeout(200);ok(await st('S.tpl.sections.map(s=>[s.fold,s.locShow])')==='[[1,1],[1,1]]'&&await st('S.tpl.sections[0].items[1].fold===undefined')==='true',name+': the every-section buttons set all of them');
-  await A('tfold',1).evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-300));await shot('7-template-all-sections');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+': Edit template fits');
+  for(const [n,a] of [[0,'tlocshow'],[1,'tlocshow'],[1,'tfold']]){await B(n,a,1).click();await p.waitForTimeout(200)}ok(await st('S.tpl.sections.map(s=>[s.fold,s.locShow])')==='[[1,1],[1,1]]'&&await st('S.tpl.sections[0].items[1].fold')==='0',name+': each section is set on its own, and an item keeps its own setting');
+  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+': Edit template fits');
   await p.locator('[data-a="tplsave"]').first().click();await p.waitForTimeout(600);ok(await T(`(async()=>(await DB.get('templates','mztpl')).sections.every(s=>s.fold&&s.locShow))()`),name+': saved with the template');
   if(touch){await p.setViewportSize({width:360,height:740});await T(`(async()=>{S.sec=0;S.view='sec';await render()})()`);await p.click('[data-a="ifoldall"]');await p.waitForTimeout(200);ok(await fits(),name+': fits a small phone')}
   await ctx.close()}
