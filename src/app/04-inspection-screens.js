@@ -331,6 +331,11 @@ const infoKV=inf=>[['Address',[inf.address,inf.city].filter(Boolean).join(', ')]
   ...FIELDS.filter(f=>!['address','city','date'].includes(f.k)).map(f=>[f.l.replace('Client name','Client'),inf[f.k]])].filter(x=>x[1]);
 /* Home details shown on the report's overview page (contact details stay on the cover) */
 const homeKV=inf=>FIELDS.filter(f=>!['address','city','client','phone','email','date','inspector'].includes(f.k)).map(f=>[f.l,inf[f.k]]).filter(x=>x[1]);
+/* The same details grouped for the report's own Property information page (Jacob 2026-12-27) */
+const PROP_DAY=['weather','recentRain','ground','temp','lowTemp','time','endTime','present'];
+const propGroups=(inf,addr,inspector)=>{const f=(k)=>[FMAP[k].l,inf[k]],home=FIELDS.filter(x=>!['address','city','client','phone','email','date','inspector',...PROP_DAY].includes(x.k)).map(x=>f(x.k));
+  return [['The property',[['Address',addr],['Client',inf.client],...home]],['Day of the inspection',[['Inspection date',fmtDate(inf.date)],['Inspector',inspector],...['time','endTime','present','weather','recentRain','ground','temp','lowTemp'].map(f)]]]
+    .map(([t,r])=>[t,r.filter(x=>x[1])]).filter(g=>g[1].length)};
 async function saveFopts(){await DB.put('settings',{id:'fieldopts',map:FOPTS})}
 const localGet=k=>{try{return localStorage.getItem('fi_'+k)}catch(e){return null}};
 const localDel=k=>{try{localStorage.removeItem('fi_'+k)}catch(e){}};
