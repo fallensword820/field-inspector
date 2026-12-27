@@ -623,7 +623,7 @@ $app.addEventListener('click',async e=>{
   case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';{const ti=designFrom(S.tpl).cvTitleImg;S.cvTitleURL=ti?await photoURL(ti):''}go('design');break;
   case 'cvtimgdel':{const D=designFrom(S.tpl);delete D.cvTitleImg;S.tpl.design=D;S.cvTitleURL='';await rerender();toast('Title uses the typed text');break}
   case 'hfpicdel':{const D=designFrom(S.tpl),H=hfOf(D);delete H[b.dataset.k].wp;delete H[b.dataset.k].wh;D.hf=H;S.tpl.design=D;await rerender();toast('Picture removed');break}
-  case 'hfreset':{const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
+  case 'hfreset':{if(!(await askReset('The page header and footer go back to the default text and size. Your own text and full-width pictures in them are removed.','Nothing is saved until you tap Save design.')))break;const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
   case 'cvup':{const D=designFrom(S.tpl),a=cvOf(D),ix=+b.dataset.ix;[a[ix-1],a[ix]]=[a[ix],a[ix-1]];D.cv=a;S.tpl.design=D;await rerender();break}
   case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
   case 'dz':{const D=designFrom(S.tpl);let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;D[b.dataset.k]=v;S.tpl.design=D;await rerender();break}
@@ -631,7 +631,7 @@ $app.addEventListener('click',async e=>{
   case 'dzstyle':{const D=designFrom(S.tpl);OPEN.add('tlbl');const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,sz:D.cmtSz},{title:'Default comment style',text:'Comments without their own color print like this.'});
     if(r){Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz});S.tpl.design=D;await rerender()}break}
   case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
-  case 'dzreset':S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
+  case 'dzreset':if(!(await askReset('Every report design choice for this template goes back to the default: cover, header and footer, colors, text size, photos, page border and layout.','Nothing is saved until you tap Save design.')))break;S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
   case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;const ord=S.tpl.sections.map(x=>x.id);if(cur.sections.every(x=>ord.includes(x.id)))cur.sections.sort((p,q)=>ord.indexOf(p.id)-ord.indexOf(q.id));await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
   case 'sync':Sync.loadGIS().catch(()=>{});go('sync');break;
   case 'cmtc':{localSet('cmttrue',b.dataset.v);applyTheme();await rerender();break}
@@ -806,7 +806,7 @@ $app.addEventListener('click',async e=>{
   case 'ticmt':{const was=S.openCmt;S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;await tiPatch(was,was===b.dataset.k?null:b.dataset.k);break}
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
   case 'orefdel':{S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
-  case 'tovreset':{const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
+  case 'tovreset':{if(!(await askReset('The overview text you wrote for this template is replaced with the standard text from Report settings.','Nothing is saved until you tap Save template.')))break;const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
   case 'hpdel':{const s=S.insp.sections[S.sec],f=b.dataset.k||'hphoto',pid=s[f];if(typeof pid!=='string')break;const it=isItemPid(s,pid);
     if(!it)await DB.del('photos',pid);delete s[f];await saveInsp();await rerender();if(it)toast('Photo is back where it was');break}
   case 'hpadd':await hpPick(S.insp.sections[S.sec],b.dataset.k);break;
@@ -907,7 +907,7 @@ $app.addEventListener('click',async e=>{
     const base=m.name.replace(/\s*\(master\)\s*$/i,'');const names=(await DB.all('templates')).map(x=>x.name.toLowerCase());let n=base+' (in use)',k=2;while(names.includes(n.toLowerCase()))n=base+' (in use '+(k++)+')';c.name=n;
     await DB.put('templates',c);S.tpl=c;await rerender();toast(`Working copy "${n}" made. Change it and tap Save template.`);break}
   case 'tplpull':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}const n=tplMerge(S.tpl,m);await rerender();toast(n?`${n} new section${n===1?'':'s'}, item${n===1?'':'s'} or comment${n===1?'':'s'} added from the master. Tap Save template to keep them.`:'Nothing new in the master');break}
-  case 'tplreset':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}if(!(await ask(`Replace everything in this copy with the master "${m.name}"? Changes you made in this copy are lost once you save.`,'Reset',true)))break;
+  case 'tplreset':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}if(!(await askReset(`Everything in this copy is replaced with the master "${m.name}". Changes you made in this copy are lost.`,'Nothing is saved until you tap Save template.')))break;
     const c=JSON.parse(JSON.stringify(m));for(const k of ['sections','design','overview','labels'])if(c[k]!==undefined)S.tpl[k]=c[k];else delete S.tpl[k];await rerender();toast('Reset to the master. Tap Save template to keep it.');break}
   case 'rbset':localSet(b.dataset.k,b.dataset.v);applyTheme();for(const x of b.parentElement.children){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}break;
   case 'edcol':localSet('edcol',b.dataset.v);render();break;

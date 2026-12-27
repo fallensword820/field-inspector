@@ -115,7 +115,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   keepEvents(j){if(!j)return;const ids=new Set([j.ev,...Object.values(j.evx||{})].filter(Boolean).map(x=>x.id));if(!ids.size)return;localSet('oevdel',JSON.stringify(JSON.parse(localGet('oevdel')||'[]').filter(x=>!ids.has(x.id))));OS.soon(800)},
   async reload(id){const r=await DB.get('settings',id);if(!r)return;if(id==='office'){loadOff(r);OS.soon();try{AUTO.cfgSoon()}catch(e){}}
     else if(id==='report'){for(const k of Object.keys(REP))if(!(k in r)){if(k in REP0)REP[k]=JSON.parse(JSON.stringify(REP0[k]));else delete REP[k]}Object.assign(REP,r);S.logoURL=REP.logo?await photoURL(REP.logo):''}
-    else if(id==='fieldopts')FOPTS=r.map||{};else if(id==='palette')palLoad(r,true)else if(id==='cmtlib'&&S.lib)S.lib=r},
+    else if(id==='fieldopts')FOPTS=r.map||{};else if(id==='palette')palLoad(r,true);else if(id==='cmtlib'&&S.lib)S.lib=r},
   /* All records of one step. True when something was put back. */
   async apply(st,back){const m=this.main(st),L=back?[...st.e].reverse():[...st.e];let did=await this.one(m,back),err=null;UNDO.skip=true;
     try{for(const e of L)if(e!==m)try{if(await this.one(e,back))did=true}catch(x){err=x}}finally{UNDO.skip=false}

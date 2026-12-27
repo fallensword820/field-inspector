@@ -516,8 +516,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-auall':try{await AUTO.sendCfg();await AUTO.all();toast(AUTO.err||'Jobs sent to the script')}catch(err){toast(err.message)}break;
   case 'o-aulog':{if(S.view!=='aulog')go('aulog');AUTO.busy=true;await rerender();try{AUTO.log=(await AUTO.call({action:'log'})).rows||[];AUTO.logAt=Date.now();AUTO.err=''}catch(err){AUTO.err=err.message}AUTO.busy=false;await rerender();break}
   case 'o-aurun':try{await AUTO.flush();await AUTO.call({action:'run'});AUTO.log=(await AUTO.call({action:'log'})).rows||[];AUTO.logAt=Date.now();AUTO.err='';toast('Checked every job')}catch(err){AUTO.err=err.message}await rerender();break;
-  case 'o-esreset':if(!(await ask('Put back the original email text?','Put back',false)))break;delete OFF.esMail;await saveOff();await rerender();break;
-  case 'o-aureset':{const k=b.dataset.k;if(!(await ask('Put back the original email text?','Put back',false)))break;const x=OFF.auto[k]||{};delete x.subj;delete x.body;await saveOff();await rerender();break}
+  case 'o-esreset':if(!(await askReset('The email with the signing link goes back to the original subject and message. Your own wording is removed.')))break;delete OFF.esMail;await saveOff();await rerender();break;
+  case 'o-aureset':{const k=b.dataset.k;if(!(await askReset('This email goes back to the original subject and message. Your own wording is removed.')))break;const x=OFF.auto[k]||{};delete x.subj;delete x.body;await saveOff();await rerender();break}
   case 'o-wreq':go('wreq');WREQ.poll(true).then(()=>{if(S.view==='wreq')rerender()});break;
   case 'o-wrcheck':{const p=WREQ.poll(true);await rerender();await p;await rerender();if(!WREQ.err)toast(WREQ.fresh().length?`${WREQ.fresh().length} new request${WREQ.fresh().length===1?'':'s'}`:'No new requests');break}
   case 'o-wrbook':case 'o-wrquote':{const r=WREQ.rows().find(x=>x.id===b.dataset.id);if(!r)break;
@@ -539,8 +539,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-rcb':{const k=b.dataset.k,v=!rcB(rcFor(S.rcWho),k);rcPut('b_'+k,v===RCBOLD.has(k)?'':v);await rerender();break}
   case 'o-rcwho':S.rcWho=b.dataset.v;await rerender();break;
   case 'o-rcv':rcPut(b.dataset.k,b.dataset.v);await rerender();break;
-  case 'o-rcreset':if(S.rcWho){const n=(inspById(S.rcWho)||{}).name||'This inspector';if(await ask(`Are you sure? ${n}'s receipt goes back to being the same as everyone's. The license number stays.`,'Reset',false)){const o={...REP.rcptBy};delete o[S.rcWho];REP.rcptBy=o;saveRepSoon();await rerender()}break}
-    if(await ask('Are you sure? This puts the receipt design everyone shares back to the default. Your logo, company details and what an inspector has of their own stay.','Reset',false)){REP.rcpt={};saveRepSoon();await rerender()}break;
+  case 'o-rcreset':if(S.rcWho){const n=(inspById(S.rcWho)||{}).name||'This inspector';if(await askReset(`${n}'s receipt goes back to being the same as everyone's.`,'The license number stays.')){const o={...REP.rcptBy};delete o[S.rcWho];REP.rcptBy=o;saveRepSoon();await rerender()}break}
+    if(await askReset('The receipt design everyone shares goes back to the default.','Your logo and company details stay, and so does what an inspector has of their own.')){REP.rcpt={};saveRepSoon();await rerender()}break;
   case 'o-billadd':{const tm=jobLines(j).filter(l=>/termite|wdi|wood.?destroy/i.test(l.n)&&!billFor(j,l.k)).map(l=>l.k);
     {const no=nextBillNo(j);(j.bills=billsOf(j)).push({id:'b-'+uid(),no,to:{kind:'seller',name:'',phone:'',email:'',addr:''},items:tm,pay:{status:'unpaid',method:'',amount:'',date:'',note:''},inReport:false})}S.jobDirty=true;await rerender();
     if(tm.length)toast('Termite moved to the new invoice');break}
@@ -606,7 +606,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
   case 'o-ppin':await pinChange(b.dataset.id,b.dataset.rm!==undefined);break;
   case 'o-flog':await forceLogout(b.dataset.id);break;
-  case 'o-roledef':{if(!(await ask('Put every role back to the suggested access?','Reset')))break;delete OFF.roles;await saveOff();await rerender();break}
+  case 'o-roledef':{if(!(await askReset('Every role goes back to the suggested access. The boxes you ticked or cleared are undone.')))break;delete OFF.roles;await saveOff();await rerender();break}
   case 'o-stdel':{const x=OFF.staff[+b.dataset.ix];if(!(await ask(`Remove ${x.name||'this person'}? The Change log keeps their name on past changes.`,'Remove')))break;OFF.staff.splice(+b.dataset.ix,1);if(localGet('mestaff')===x.id)localSet('mestaff','');await saveOff();await rerender();break}
   case 'o-iadd':{const used=OFF.inspectors.map(x=>x.color);OFF.inspectors.push({id:'ins-'+uid(),name:'',color:ICOL.find(c=>!used.includes(c))||ICOL[0]});await saveOff();await rerender();
     const els=document.querySelectorAll('[data-insp]');els[els.length-1]?.focus();break}

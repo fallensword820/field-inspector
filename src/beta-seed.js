@@ -104,7 +104,7 @@ async function betaSeed(force){
 /* forget who this device is, so the "Who uses this device?" screen shows as on a new one */
 document.addEventListener('click',e=>{if(!e.target.closest('[data-demonew]'))return;e.stopPropagation();for(const k of ['myinsp','mestaff','pinwho','pinok2'])localSet(k,'');location.reload()},true);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-demoreset]');if(!b)return;e.stopPropagation();
-  if(!(await ask('Put all the fake test data back as new? Fake inspections, clients, agents and jobs you changed go back to how they started. Anything you made yourself is left alone.','Reset test data',false)))return;
+  if(!(await askReset('Fake inspections, clients, agents and jobs you changed go back to how they started.','Anything you made yourself is left alone.')))return;
   localSet('freshdone','');localSet('freshdonec','');await betaSeed(true);toast('Test data reset');S.view='home';S.stack=[];render()},true);
 
 /* ---------- TEST VERSION ONLY: copy templates from the live app ----------
