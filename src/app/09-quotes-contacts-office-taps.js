@@ -34,7 +34,7 @@ async function newQuote(){return {id:'q-'+uid(),kind:'quote',no:await qNextNo(),
 const qWorth=q=>!!(((q.client||{}).name||'').trim()||((q.client||{}).email||'').trim()||((q.client||{}).phone||'').trim()||(q.address||'').trim());
 let qTimer=null;
 function qSaveSoon(){const q=S.job;if(!q||q.kind!=='quote')return;clearTimeout(qTimer);qTimer=setTimeout(()=>qSave(q),500)}
-async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;if(q.fromReq&&!q.reqMarked){q.reqMarked=true;WREQ.mark(q.fromReq,'quoted',q.id).catch(()=>{})}clearTimeout(qTimer);q.total=jobTotal(q);q.updatedAt=Date.now();await qPut(q);if(S.job===q)S.jobDirty=false;return true}
+async function qSave(q){q=q||S.job;if(!q||q.kind!=='quote'||!qWorth(q))return false;if(q.fromReq&&!q.reqMarked){q.reqMarked=true;WREQ.mark(q.fromReq,'quoted',q.id).catch(()=>{})}clearTimeout(qTimer);CSZ.fix(q);q.total=jobTotal(q);q.updatedAt=Date.now();await qPut(q);if(S.job===q)S.jobDirty=false;return true}
 /* Saves a copy; the open quote then carries on from what was stored, unless more was typed meanwhile (then the next save combines them) */
 async function qPut(q){const c=qClone(q),was=JSON.stringify(q);await putO('quotes',c);if(JSON.stringify(q)===was)OM.into(q,qClone(c))}
 /* Called after a job made from a quote is saved: the quote counts as booked */
@@ -70,7 +70,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
   ${fin?'':'<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message</button>'}
   <div class="card" data-ck="client"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>${xPeopleHTML(q,f,'clients2')}</div>
-  <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
+  <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${CSZ.html(q.city,'data-j="city"')}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':'Type the miles. The travel fee comes from your Pricing page.'}</div></div>
@@ -351,7 +351,7 @@ async function fillMiles(quiet){const j=S.job,dest=addrOf(j);if(!j.address){if(!
     const el=document.querySelector('[data-j="miles"]');if(el)el.value=r.miles;
     const n=document.getElementById('jmilesnote');if(n)n.textContent=`About ${durText(r.mins)} drive from the office (${r.miles} miles).`;
     const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j)}catch(e){if(!quiet)toast(e.message)}}
-async function saveJob(hold){const j=S.job,pk=isPick(j);
+async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
   if(!j.date){toast('Pick a date');return false}
   if(OFF.inspectors.length&&!jIns(j).length&&j.status!=='cancelled'&&!(await ask(`No inspector is picked, so this ${pk?'pickup':'job'} will not go on Google Calendar. Save anyway?`,'Save',false)))return false;
   const all=await DB.all('jobs');
@@ -444,7 +444,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-jagauto':{const cur=agIdsForJob(j);for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;delete j.agreeIds;j.agreeAt=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
   case 'o-jdrove':{const id=b.dataset.id,d=jDrivers(j),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');break}const no=jIns(j).filter(x=>x===id?on:!d.includes(x));if(no.length)j.noDrive=no;else delete j.noDrive;S.jobDirty=true;await rerender();break}
-  case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.at=Date.now();S.jobDirty=true;await rerender();break}
+  case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.l=AB.lbl('acc',j);a.at=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-accnote':S.accNote=true;await rerender();document.getElementById('jaccnote')?.focus();break;
   case 'o-off':{/* Only the name at the top of a time off block opens it (with a little room around it for a finger); the rest of the block is still an open slot (Jacob 2026-12-23). A keyboard press has no position, so it opens the time off. */
     if(b.classList.contains('toff')&&e.detail&&e.clientY>b.querySelector('span').getBoundingClientRect().bottom+12){slotBook(b.closest('.tcol'),e);break}
@@ -488,7 +488,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     else for(const x of (await DB.all('jobs')).filter(x=>isPick(x)&&x.parentId===j.id)){await delO('jobs',x.id);dropEvents(x)}
     S.jobDirty=false;back();toast(pk?'Pickup deleted':'Job deleted')}break}
   case 'o-pkadd':{delete j.noPick;if(S.jobDirty){S.pkMsg='';if(await saveJob()){toast(S.pkMsg||'Saved');S.pkMsg=''}}else{await putO('jobs',j);const r=await syncPickup(j);if(r.pk)toast(`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`);OS.soon(800)}await rerender();break}
-  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,note:par.access.note||'',at:Date.now()};S.jobDirty=true;await rerender();break}
+  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,l:accLbl(par),note:par.access.note||'',at:Date.now()};S.jobDirty=true;await rerender();break}
   case 'o-reinsp':{if(S.jobDirty&&!(await saveJob()))break;const p=j,sv=OFF.services.find(x=>/re-?\s?inspect/i.test(x.name||'')),d=parseYmd(p.date>today()?p.date:today());d.setDate(d.getDate()+7);
     const n=newJob(ymd(d));Object.assign(n,{start:p.start||n.start,dur:90,insp:jIns(p)[0]||n.insp,address:p.address||'',city:p.city||'',client:{...(p.client||{})},realtor:{...(p.realtor||{})},
       miles:p.miles??'',mins:p.mins||0,milesFor:p.milesFor||'',yearBuilt:p.yearBuilt||'',sqft:p.sqft||'',reOf:p.id,services:[sv?{id:sv.id,name:sv.name,price:sv.price}:{id:'x-'+uid(),name:'Re-inspection',price:''}],
@@ -571,7 +571,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
           <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Start</button></div></form>`;document.body.appendChild(o);
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
       if(!t)break;const pk=await askSecs(t,{});if(!pk)break;const ins=insOf(j),c=j.client||{};
-      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:j.city||'',client:cNames(j),phone:pPhones(jClients(j)),email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
+      insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:CSZ.norm(j.city),client:cNames(j),phone:pPhones(jClients(j)),email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
         notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:agJobFee(j)||undefined}};
       await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
@@ -586,6 +586,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-cigo':await ciGo();break;
   case 'o-ciundo':await ciUndo();break;
   case 'o-cidone':S.ci=null;back();break;
+  case 'o-clisort':NSORT.set(b.dataset.v);rerender();break;
   case 'o-agsort':S.agSort=b.dataset.v;render();break;
   case 'o-cadd':S.contact={k:S.crmTab||'clients',r:{id:((S.crmTab||'clients')==='clients'?'cl-':'ag-')+uid(),createdAt:Date.now()}};S.contactNew=true;go('contact');break;
   case 'o-copen':S.contact={k:b.dataset.k,r:{...(await DB.get(b.dataset.k,b.dataset.id))}};S.contactNew=false;go('contact');break;

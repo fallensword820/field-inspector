@@ -98,6 +98,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04g-undo-everywhere.js` | Undo and redo on every other screen: open bookings, quotes, contacts, report design and the new-inspection form (`DHIST`), saved changes (`LHIST`), and which steps the buttons use (`UR`) |
 | `04h-item-name-size.js` | Item names on the inspection screen as big as their bar allows without making it taller (`NAMEFIT`) |
 | `04f-keep-place.js` | Reopens the inspection where it was after a restart (`PLACE`), keeps camera photos until Done (`SHOTS`) and a half-typed comment (`DRAFT`), Back closes an open box |
+| `04i-city-state-zip.js` | City, state and ZIP boxes and the city buttons on bookings, quotes and the inspection (`CSZ`). The record still keeps one text in `city` ("Columbus, IN 47201"), so nothing else had to change: read parts with `CSZ.parse`, never add separate state or ZIP fields. Indiana (`HOME_ST`) is filled in when no state was given. The city buttons are the quick options `FOPTS.city` (synced). Test: `tests/city-boxes.mjs` |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
@@ -106,6 +107,8 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `07d-sync-reminder.js` | Night-before reminder when a tablet hasn't synced and there are inspections the next day (`SREM`) |
 | `07e-offline-setup.js` | "Get this device ready for no signal" reminder with Done, per device (`OFFR`) |
 | `07f-check-updates.js` | "Check for updates" button beside the version and in More > This device (`UPD`); the "Update now" box itself is made at the end of `build.mjs` / `build-beta.mjs` |
+| `07g-access-buttons.js` | The Access and Utilities buttons on a booking and editing them (`AB`): `OFF.accBtns`, `OFF.utBtns`, removed ones stay with `off:1` so older bookings keep their name; a utilities button's `how` ('on'/'off') is copied to the job. Test: `tests/access-buttons.mjs` |
+| `07g-contact-sort.js` | Clients & agents by last name (`NSORT`): works out the last name from the single name box |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
@@ -294,6 +297,7 @@ Owner's request (2026-12-26). Test: `node tests/speed.mjs` (same content and tot
 - **Edit template:** opening one draws the first sections in full and the rest as bars; `TLITE` (`05-...js`) fills those in a moment later. A tap outside the top bar fills in everything first, so taps always find the full page. Every later `render()` draws in full.
 - **Bookkeeping:** `BILLM.during(f)` remembers each bill's total while a screen is drawn, only for records from `DB.view`.
 - **Clients and agents:** lists people from the last 30 days: added since then, or with a job dated or booked since then (upcoming jobs count), or a quote started or sent since then. Search looks through everyone; "Show all" lists everyone (200 at most, then search).
+  Sorting: clients by last name (default) or first name, kept per device in localStorage `fi_clisort`; agents also have Last name and First name beside Most jobs, This year and Recent. Names stay in one box; `NSORT.last` handles couples, "Smith, John", Jr., Van/De names and companies (by first word). Test: `node tests/contact-sort.mjs`.
 
 ### Every reset asks "Are you sure?"
 
