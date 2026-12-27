@@ -124,9 +124,9 @@ async function sha256hex(x){const buf=typeof x==='string'?new TextEncoder().enco
 const FPR={get(){try{return JSON.parse(localGet('fpr')||'{}')}catch(e){return {}}},
   add(ok,name){const f=this.get();f.n=(f.n||0)+1;if(!ok){f.bad=(f.bad||0)+1;f.last={t:Date.now(),name};console.warn('fingerprint mismatch',name)}localSet('fpr',JSON.stringify(f))}};
 /* ---------- Photo stamps (tech fix 1): sync reads these small records instead of every photo.
-   Each photo has a settings record _pm-<id> {s: stamp, b: _base, x: example}, written in the same save as the photo so they never drift apart. */
+   Each photo has a settings record _pm-<id> {s: stamp, b: _base, x: example, k: 1 when it is marked up}, written in the same save as the photo so they never drift apart. */
 const PHM={
-  rec(v){return {id:'_pm-'+v.id,p:v.id,s:v._u||v.updatedAt||1,b:v._base,x:v.example?1:0}},
+  rec(v){return {id:'_pm-'+v.id,p:v.id,s:v._u||v.updatedAt||1,b:v._base,x:v.example?1:0,...((v.marks||[]).length?{k:1}:{})}},
   /* the thumbnail (THUMB) of a changed or deleted photo goes in the same step */
   tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['photos','settings',...(THUMB.has()?['thumbs']:[])],'readwrite');const r=fn(t.objectStore('photos'),t.objectStore('settings'),THUMB.has()?t.objectStore('thumbs'):null);t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   async put(v){const s=this.rec(v);let same=false;const x=await this.tx((p,m,h)=>{m.put(s);if(h){const g=h.get(v.id);g.onsuccess=()=>{if(g.result)g.result.s===s.s?same=true:h.delete(v.id)}}return p.put(v)});if(!same){THUMB.forget(v.id);THUMB.want(v.id)}return x},
