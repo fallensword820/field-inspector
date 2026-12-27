@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 5:39 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 5:43 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -350,6 +350,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 12px;min-height:40px;cursor:pointer;line-height:1.15}
 .seg .abed{color:var(--accent);border-style:dashed}
+#jaccmv:empty{display:none}#jaccst{flex:none}.accft{display:grid;grid-template-columns:auto 1fr;gap:4px 10px}.accft span{color:var(--ink-2)}.accft s{color:var(--ink-2)}.accask:focus{outline:none}.accask{max-height:calc(100dvh - 24px);overflow:auto}
 .abox{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line);border-radius:12px;padding:10px}.abrow{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}.abline{display:flex;gap:8px;align-items:center}.abline input{flex:1;min-width:0;font-weight:600}.abline .mini{width:44px;height:44px;font-size:18px}.abline .abx{color:var(--bad)}.abck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px}.abck input{width:22px;height:22px;flex:none}.abck select{flex:1;min-width:0;max-width:380px}
 .seg button small{display:block;font-size:11px;font-weight:500;color:var(--ink-2)}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.seg button.on small{color:inherit}
@@ -2266,7 +2267,7 @@ const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new M
   /* v was read at v._u, but something newer is stored now: bring that in */
   fresh(s,v,old){if(!old||!v._u||v._u===old._u)return false;const b=this.old.get(s+'/'+v.id+'/'+v._u);if(!b)return false;
     this.into(v,{...this.merge(b,v,old,true),_u:old._u});return true},
-  save(s,v){return this.tx(s,v.id,old=>{const by=v._by;this.fresh(s,v,old);for(const k of ['_b','_h','_s'])delete v[k];v._by=by;v._u=Date.now();
+  save(s,v){return this.tx(s,v.id,old=>{const by=v._by;this.fresh(s,v,old);if(s==='jobs')accStamp(old,v);for(const k of ['_b','_h','_s'])delete v[k];v._by=by;v._u=Date.now();
     if(!old&&v._un)v._u=Math.max(v._u,v._un);delete v._un;if(old){v._u=Math.max(v._u,(old._u||0)+1);this.keepOld(s,old);const unsent=old._b&&old._s!==old._u;
       v._h=unsent?old._h||[]:[...(old._h||[]),old._u||1].slice(-20);if(OG.on())v._b=unsent?old._b:this.strip(old);else if(old._b){v._b=old._b;v._s=old._s}}
     return v})},
@@ -2745,7 +2746,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1327 test","t":1798411173476};
+const APP_BUILD={"v":"1.1333 test","t":1798411402913};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -5194,7 +5195,7 @@ const jDrivers=j=>{const l=jIns(j),d=l.filter(x=>!(j.noDrive||[]).includes(x));r
 const jLic=j=>{const l=jIns(j).map(inspById).filter(x=>x&&x.license);return l.length?l.map(x=>x.license).join(', '):(REP.license||'')};
 const insOf=j=>{const l=jIns(j).map(inspById).filter(Boolean);return l.length?{...l[0],name:l.map(x=>x.name||'(no name)').join(' & ')}:null};
 /* Access to the house: how it was confirmed with the seller or listing agent, plus a note (lockbox code etc.). The buttons: AB in 07g-access-buttons.js */
-const accOK=j=>!!(j.access&&j.access.how);
+const accOK=j=>!!(j.access&&j.access.how)&&!accMoved(j); /* accMoved: confirmed for another day or time, 07h-access-moved.js */
 const accLbl=j=>accOK(j)?AB.lbl('acc',j):'';
 const ACC_RED='#c62828';
 const accWarn=j=>!isOff(j)&&!isWork(j)&&!j.hold&&!accOK(j)&&j.status!=='cancelled'&&j.date>=today();
@@ -5470,7 +5471,7 @@ function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
     </tbody></table></div><div class="muted">Manager always has everything, so nobody gets locked out.</div>${edit?'<button class="btn" data-a="o-roledef">Back to the suggested roles</button>':''}</details></div>`}
 /* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
 /* bg: the app saved this on its own, so it is not an undo step */
-async function putO(s,r,bg){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs')jLog(o,r,WHO())}catch(e){console.warn('combine',e)}await DB.put(s,r,false,bg);OS.soon()}
+async function putO(s,r,bg){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs'){accStamp(o,r);jLog(o,r,WHO())}}catch(e){console.warn('combine',e)}await DB.put(s,r,false,bg);OS.soon()}
 async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
   await OS.tomb(s,id);await DB.del(s,id,true,'me');OS.soon()}
 /* Who is using this device: office staff ("This is me" under Office staff) or an inspector ("This is me" under Inspectors) */
@@ -5506,7 +5507,7 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   for(const [k,l] of [['client','Client'],['realtor','Agent']])for(const f of ['name','phone','email','company'])if(t((o[k]||{})[f])!==t((n[k]||{})[f]))c.push(`${l} ${f} ${q((o[k]||{})[f])} to ${q((n[k]||{})[f])}`);
   const sv=j=>(j.services||[]).map(x=>(x.name||'Service')+(lnManual(x)?' $'+x.manual+' by hand':t(x.price)?' $'+x.price:'')).join(', ')||'none';if(sv(o)!==sv(n))c.push(`Services ${sv(o)} to ${sv(n)}`);
   for(const [k,l] of [['yearBuilt','Year built'],['sqft','Square feet'],['miles','Miles'],['travelManual','Travel fee'],['priceManual','Price'],['what','What for'],['place','Place'],['rtMiles','Round trip miles']])if(t(o[k])!==t(n[k]))c.push(`${l} ${q(o[k])} to ${q(n[k])}`);
-  const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how))c.push(`Access ${ac(n).how?'confirmed: '+accLbl(n):'not confirmed'}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
+  const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how)||accOK(o)!==accOK(n))c.push(`Access ${accOK(n)?'confirmed: '+accLbl(n):accMoved(n)?'needs confirming for the new time (was '+accWas(n)+')':'not confirmed'}`);else if(accOK(n)&&ac(n).on&&(ac(o).on||accKey(o))!==ac(n).on)c.push(`Access confirmed for the new time: ${accLbl(n)}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
   {const ut=j=>{const u=j.utils||{};return u.how?abLow(AB.lbl('ut',j))+(u.how==='off'&&t(u.note)?' ('+t(u.note)+')':''):'not confirmed'};if(ut(o)!==ut(n))c.push(`Utilities ${ut(n)}`)}
   {const sk=j=>NEEDS.filter(x=>(j.needSkip||{})[x.k]).map(x=>x.l.toLowerCase()).join(', ')||'nothing';if(sk(o)!==sk(n))c.push(`Marked as not needed: ${sk(n)}`)}
   {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
@@ -5858,7 +5859,7 @@ const CAL={
     if(isWork(j)){const ins=insOf(j);return {summary:'Work: '+workName(j),description:[has(j.rtMiles)&&`Round trip: ${j.rtMiles} mi`,j.notes&&`Notes: ${j.notes}`,ins&&`Inspector: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean).join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}}
     if(isPick(j)){const ins=insOf(j),c=j.client||{};
-      const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
+      const acc=accHead(j);
       return {summary:`${accWarn(j)?'⚠ Access? · ':''}Radon pickup: ${j.address||'(no address)'}${c.name?' ('+c.name+')':''}`,
         description:[acc,'','Pick up the radon monitor.',c.name&&`Client: ${[c.name,c.phone].filter(Boolean).join(' · ')}`,j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean).join('\n'),location:addrOf(j),
         start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}}
@@ -5867,7 +5868,7 @@ const CAL={
     const desc=[...jClients(j).map(c=>`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`),...jAgents(j).map(r=>`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`),
       EQ.isMold(j)&&'TAKE THE MOLD EQUIPMENT',svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
       j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',...(j.esignX||[]).map(x=>x.agree?`Agreement also signed by ${x.agree.name}`:`Agreement sent to ${x.name||x.to}, not signed yet`),j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
-    const acc=accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}${j.access.note?'\n'+j.access.note:''}`:`ACCESS NOT CONFIRMED YET${j.access&&j.access.note?'\n'+j.access.note:''}`;
+    const acc=accHead(j);
     return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}${j.visit?'Property visit':'Inspection'}: ${j.address||'(no address)'}${cNames(j)?' ('+cNames(j)+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
       start:{dateTime:localISO(jobStart(j)),timeZone:this.tz()},end:{dateTime:localISO(jobEnd(j)),timeZone:this.tz()},extendedProperties:{private:{fiJob:j.id}}}},
   /* Extra inspectors on a job each get a copy of the event on their own calendar */
@@ -5904,7 +5905,7 @@ const CAL={
       const s=new Date(ev.start.dateTime||ev.start.date+'T09:00:00'),e=new Date(ev.end.dateTime||ev.end.date+'T12:00:00');
       const was=jIns(j),when0=j.date+j.start,W=ev.start.dateTime?tzWall(s):{date:ymd(s),time:`${pad2(s.getHours())}:${pad2(s.getMinutes())}`};Object.assign(j,{date:W.date,start:W.time,dur:Math.max(15,Math.round((e-s)/6e4)),insp:ins.id,ev:{cal:ins.calId,id:ev.id},status:'booked'});
       if(was.length>1)j.insps=[ins.id,...was.filter(x=>x!==ins.id)];else delete j.insps;
-      if(isPick(j)&&when0!==j.date+j.start)j.auto=false;jLog(o0,j,'Google Calendar');
+      if(isPick(j)&&when0!==j.date+j.start)j.auto=false;accStamp(o0,j);if(accMoved(j))j.calDirty=true;/* its text still says confirmed */jLog(o0,j,'Google Calendar');
       await DB.put('jobs',j,false,true);OS.changed=true;if(isJob(j)&&when0!==j.date+j.start)await syncPickup(j,true)}}
 };
 
@@ -6402,13 +6403,13 @@ async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';
     if(j.address&&OFF.mapsKey&&!has(j.travelManual)&&(!has(j.miles)||j.milesFor&&j.milesFor!==addrOf(j))&&navigator.onLine)fillMiles(true)})}
 function insChips(j){return `<div class="f fld"><span>Inspectors <span class="muted" style="font-weight:400">(${jIns(j).length>1?'the first is the lead; both can work on the inspection together':'tap another one to add a second inspector'})</span></span>${OFF.inspectors.length?`<div class="qchips">${OFF.inspectors.map(x=>{const on=jIns(j).includes(x.id),lead=on&&jIns(j).length>1&&jIns(j)[0]===x.id;return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jins" data-id="${x.id}" aria-pressed="${on}" style="${on?`background:${x.color};border-color:${x.color};color:${inkOn(x.color)}`:''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name||'(no name)')}${lead?' · lead':on&&jIns(j).length>1?' · second':''}</button>`}).join('')}</div>`
      :'<div class="muted">Add your inspectors under More &gt; Company and people so each one gets a color and a Google Calendar. <button class="linkbtn" data-a="o-offset" data-st="st-insp">Add inspectors</button></div>'}</div>`}
-function accCard(j){return `<div class="card" id="jaccess" data-ck="access"><div class="row" style="gap:8px"><b class="grow">Access</b>${j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'}</div>
-   <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red.</div>
-   ${AB.html('acc',j)}
+function accCard(j){accShown=accState(j);return `<div class="card" id="jaccess" data-ck="access"><div class="row" style="gap:8px"><b class="grow">Access</b><span id="jaccst">${accPill(j)}</span></div>
+   <div class="muted">Once the seller or listing agent confirms how to get in, tap how. It then shows in full color on the calendar instead of half red. If the day or time changes, it has to be confirmed again.</div>
+   <div id="jaccmv">${accMvHTML(j)}</div><div id="jaccbt">${AB.html('acc',j)}</div>
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
      <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}
    ${utilsHTML(j)}</div>`}
-async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.view('jobs');if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
+async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S.jobReload='';if(x)S.job=JSON.parse(JSON.stringify(x))}const all=await DB.view('jobs');if(!S.jobNew)accStamp(S.job,S.job);if(isPick(S.job))return vPick(all);const j=S.job,ins=insOf(j),f=(k,l,t='text',ph='')=>`<label class="f">${l}<input type="${t}" data-j="${k}" value="${esc(k.split('.').reduce((o,x)=>o&&o[x],j)??'')}" placeholder="${esc(ph)}" ${t==='number'?'inputmode="decimal" step="any"':''}></label>`;
   const durs=[60,90,120,150,180,210,240,300,360,480];if(!durs.includes(+j.dur))durs.push(+j.dur);durs.sort((a,b)=>a-b);
   const insp=j.inspectionId&&await DB.get('inspections',j.inspectionId);const p=j.pay||(j.pay={status:'unpaid'});
   const more=[];for(const id of j.moreInsp||[]){const x=await DB.get('inspections',id);more.push(x?{id,name:x.templateName}:{id,name:''})}
@@ -6505,7 +6506,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
 async function visitsCard(j,all){all=all||await DB.view('jobs');const h=pkHours(j),pk=all.find(x=>isPick(x)&&x.parentId===j.id),re=all.filter(x=>isJob(x)&&x.reOf===j.id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),orig=j.reOf&&all.find(x=>x.id===j.reOf);
   const parts=[];
   if(j.reOf)parts.push(`<div class="muted">This is a re-inspection${orig?' of':'. The first inspection was deleted.'}</div>${orig?`<div class="list">${jobLi(orig,true)}</div>`:''}`);
-  if(h||pk)parts.push(`<div class="row" style="gap:8px"><b class="grow">Radon pickup</b>${pk&&pk.status!=='cancelled'?(accOK(pk)?'<span class="pill ok">Access confirmed</span>':'<span class="pill bad">Access not confirmed</span>'):''}</div>`+
+  if(h||pk)parts.push(`<div class="row" style="gap:8px"><b class="grow">Radon pickup</b>${pk?accPill(pk):''}</div>`+
     (pk?`<div class="list">${jobLi(pk,true)}</div><div class="muted">${pk.auto?`Set ${h} hours after the start, and moves with this job until you change it. `:'Moved by hand, so it stays put when this job moves. '}Tap it to change the time, inspector or access.</div>${clashes(pk,all).length||tightGaps(pk,all).length?await clashHTML(pk,all):''}`
      :h&&j.noPick?`<div class="muted">No pickup visit for this job.</div><button class="btn small" data-a="o-pkadd" style="align-self:flex-start">+ Add pickup visit</button>`
      :h?`<div class="muted">A ${durText(30)} pickup visit is added ${h} hours after the start (${(()=>{const d=new Date(jobStart(j).getTime()+h*36e5);return shortDay(ymd(d))+' at '+t12(pad2(d.getHours())+':'+pad2(d.getMinutes()))})()}) when you ${S.jobNew?'book':'save'}, with ${esc((inspById(jIns(j)[0])||{}).name||'the lead inspector')}. You can change it after.</div>`:''));
@@ -7161,7 +7162,7 @@ function daySideTap(a,b,e){const j=S.job;if(!j||j.status==='cancelled'&&a!=='o-d
 /* Moves the open booking without redrawing the screen, so typing and scrolling stay where they are */
 async function jobMove(date,start){const j=S.job;if(!j)return;if(j.date===date&&j.start===start){daySideDraw();return}
   j.date=date;j.start=start;if(isPick(j))j.auto=false;S.jobDirty=true;if(S.daySide&&S.daySide.id===j.id){S.daySide.at=date;if(!dsDays(S.daySide.day).includes(date))S.daySide.day=date}
-  const set=(k,v)=>{const i=document.querySelector(`main [data-j="${k}"]`);if(i)i.value=v};set('date',date);set('start',start);
+  const set=(k,v)=>{const i=document.querySelector(`main [data-j="${k}"]`);if(i)i.value=v};set('date',date);set('start',start);accDraw();
   await daySideDraw();const h=await clashHTML(j);if(S.job!==j||S.view!=='job')return;const el=document.getElementById('jclash');if(el)el.innerHTML=h;
   const c=document.querySelector('.card[data-ck="when"].min'),hd=c&&c.querySelector('[data-ckh]');if(hd)ckSetup(c,hd,true)}
 /* ---- Dragging the block. 15-minute steps; sideways moves it to another day. Near the top or bottom edge the calendar scrolls. ---- */
@@ -7201,8 +7202,8 @@ const NEEDS=(()=>{const t=x=>String(x??'').trim(),svc=j=>!j.visit||(j.services||
   {k:'time',l:'Start time',c:'when',f:'start',miss:j=>!t(j.start)},
   {k:'insp',l:'Inspector',c:'when',when:()=>OFF.inspectors.length>0,miss:j=>!jIns(j).length},
   {k:'addr',l:'Address',c:'prop',f:'address',miss:j=>!t(j.address)},
-  {k:'access',l:'Access confirmed',c:'access',miss:j=>!accOK(j)},
-  {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>!!(AB.get('acc',(j.access||{}).how)||{}).ask,miss:j=>t(j.access.note)?false:j.access.how==='code'?true:`Code or note for ${accLbl(j)}`},
+  {k:'access',l:'Access confirmed',c:'access',miss:j=>accMoved(j)?'Access for the new time':!accOK(j)},
+  {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>accOK(j)&&!!(AB.get('acc',j.access.how)||{}).ask,miss:j=>t(j.access.note)?false:j.access.how==='code'?true:`Code or note for ${accLbl(j)}`},
   {k:'utils',l:'Utilities on',c:'access',when:j=>svc(j)&&(AB.live('ut').length>0||!!(j.utils||{}).how),miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: '+abLow(AB.lbl('ut',j)):true},
   {k:'client',l:'Client name',c:'client',f:'client.name',miss:j=>!t((j.client||{}).name)},
   {k:'phone',l:'Client phone',c:'client',f:'client.phone',miss:j=>!t((j.client||{}).phone)},
@@ -7426,7 +7427,7 @@ const AB={
   all(g){const L=OFF[this.KEY[g]];return Array.isArray(L)?L.filter(x=>x&&x.id):this.DEF[g]},
   live(g){return this.all(g).filter(x=>!x.off)},
   get(g,id){return this.all(g).find(x=>x.id===id)},
-  cur(g,j){const a=(g==='acc'?j.access:j.utils)||{};return a.how?(g==='acc'?a.how:a.b||a.how):''},
+  cur(g,j){const a=(g==='acc'?j.access:j.utils)||{};return a.how?(g==='acc'?(accOK(j)?a.how:''):a.b||a.how):''},
   /* the name of the button picked on this booking */
   lbl(g,j){const id=this.cur(g,j);if(!id)return '';const x=this.get(g,id);return x?x.name:((g==='acc'?j.access:j.utils).l||'Other')},
   /* the buttons to show: the current ones, and a removed one while this booking still has it */
@@ -7504,6 +7505,51 @@ const NSORT={
   get(){try{return localStorage.getItem('fi_clisort')==='name'?'name':'last'}catch(e){return 'last'}},
   set(v){try{localStorage.setItem('fi_clisort',v)}catch(e){}}
 };
+/* ---------- Access has to be confirmed again when a booking moves (Jacob 2026-12-27) ----------
+   "If that appointment changes time and or day, force confirm updated access details." Confirmed access counts for one day and time only:
+   j.access.on = 'YYYY-MM-DD|HH:MM' it was confirmed for. When the booking is at another day or time, accOK (06) is false: half red on the calendar,
+   back on the Still needed list, "Access?" on Google Calendar. It is worked out from the two times, not stored, so every way a booking moves is
+   covered (form, dragging, Schedule, Google Calendar, another device, a pickup that follows its job), and moving it back or Undo confirms it again.
+   Saving a moved booking asks (accAsk). "Not confirmed yet" is kept as j.access.later = the time it was answered for, so it asks once per move.
+   Bookings from before this have no `on`: accStamp fills it in from the copy that was stored, just before a change is saved. */
+const accKey=j=>(j.date||'')+'|'+(j.start||'');
+/* Past bookings are left alone: correcting the time afterwards is not a move */
+function accMoved(j){const a=j.access;if(!a||!a.how||!a.on||!(j.date>=today()))return false;const [d,s]=a.on.split('|');return d!==j.date||!!s&&s!==(j.start||'')}
+/* the way in that was picked, also when it is no longer confirmed */
+const accWas=j=>{const a=j.access||{},x=AB.get('acc',a.how);return x?x.name:a.l||'Other'};
+const accWhen=k=>{const [d,s]=k.split('|');return shortDay(d)+(s?' at '+t12(s):'')};
+/* o = the stored copy (none for a new booking), n = the copy being saved */
+function accStamp(o,n){const a=n&&n.access;if(!a||!a.how||a.on||!n.date)return;const b=(o||{}).access||{};
+  a.on=o&&b.how===a.how&&(b.at||0)===(a.at||0)?b.on||accKey(o):accKey(n)}
+function accConfirm(j,how){const a=j.access=j.access||{};a.how=how;a.l=accWas(j);a.at=Date.now();delete a.later;
+  /* a new booking has no time to move from until it is saved */
+  if(S.jobNew&&S.job===j)delete a.on;else a.on=accKey(j)}
+/* First lines of the Google Calendar event */
+const accHead=j=>(accOK(j)?`ACCESS CONFIRMED: ${accLbl(j)}`:accMoved(j)?`ACCESS NOT CONFIRMED FOR THE NEW TIME\nFor ${accWhen(j.access.on)} it was: ${accWas(j)}`:'ACCESS NOT CONFIRMED YET')+(j.access&&j.access.note?'\n'+j.access.note:'');
+const accPill=j=>j.status==='cancelled'?'':accOK(j)?'<span class="pill ok">Access confirmed</span>':`<span class="pill bad">${accMoved(j)?'Confirm access again':'Access not confirmed'}</span>`;
+const accMvHTML=j=>j.status!=='cancelled'&&accMoved(j)?`<div class="banner"><b>The ${isPick(j)?'pickup':'booking'} moved, so confirm access again.</b><br>${esc(accWas(j))} was confirmed for ${esc(accWhen(j.access.on))}. It is now ${esc(accWhen(accKey(j)))}.
+   <button type="button" class="btn primary" data-am="same" style="margin-top:8px;width:100%">&#10003; ${esc(accWas(j))} still works for the new time</button></div>`:'';
+/* The Access card follows the date and time while they change, without redrawing the form */
+let accShown='';const accState=j=>accMoved(j)?accKey(j):accOK(j)?'ok':'';
+function accDraw(){const j=S.job,c=document.getElementById('jaccess');if(!c||!j||S.view!=='job'||accState(j)===accShown)return;accShown=accState(j);
+  const p=document.getElementById('jaccst'),m=document.getElementById('jaccmv'),b=document.getElementById('jaccbt');if(p)p.innerHTML=accPill(j);if(m)m.innerHTML=accMvHTML(j);if(b&&!AB.editing('acc',j))b.innerHTML=AB.html('acc',j);needSoon()}
+$app.addEventListener('input',accDraw);$app.addEventListener('change',accDraw);
+$app.addEventListener('click',async e=>{if(!e.target.closest('[data-am="same"]')||!S.job)return;accConfirm(S.job,S.job.access.how);S.jobDirty=true;await rerender()});
+/* Asks for the access details of the new time. '' = go back (nothing changed), 'ok' = confirmed, 'later' = saved as not confirmed */
+const accNeedsAsk=j=>!isOff(j)&&!isWork(j)&&!j.hold&&j.status!=='cancelled'&&accMoved(j)&&j.access.later!==accKey(j);
+function accAsk(j,back=true){return new Promise(res=>{const a=j.access,L=AB.live('acc'),o=document.createElement('div');let how=a.how;if(!L.some(x=>x.id===how))L.push({id:how,name:accWas(j)});
+  o.className='overlay';o.innerHTML=`<div class="dialog accask" role="dialog" aria-modal="true" aria-label="Confirm access for the new time" tabindex="-1"><b>Confirm access for the new time</b>
+    <div>The ${isPick(j)?'radon pickup':'booking'}${j.address?' at '+esc(j.address):''} moved.</div>
+    <div class="accft"><span>Was</span><s>${esc(accWhen(a.on))}</s><span>Now</span><b>${esc(accWhen(accKey(j)))}</b></div>
+    <div class="f fld"><span>How to get in</span><div class="seg" role="group" aria-label="How to get in">${L.map(x=>`<button type="button" data-h="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div></div>
+    <label class="f">Access note<textarea id="aanote" rows="2" placeholder="Code, lockbox, showing time, gate…">${esc(a.note||'')}</textarea></label>
+    <button type="button" class="btn primary" data-x="ok">&#10003; Access confirmed for the new time</button>
+    <button type="button" class="btn" data-x="later">Not confirmed yet</button><div class="muted">Not confirmed yet saves the new time and keeps the booking half red until access is confirmed.</div>
+    ${back?'<button type="button" class="linkbtn" data-x="">Go back without saving</button>':''}</div>`;
+  const paint=()=>{for(const b of o.querySelectorAll('[data-h]')){const on=b.dataset.h===how;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}};paint();
+  o.addEventListener('click',e=>{const h=e.target.closest('[data-h]'),b=e.target.closest('[data-x]');if(h){how=h.dataset.h;paint();return}if(!b)return;const r=b.dataset.x;o.remove();
+    if(r){a.note=o.querySelector('#aanote').value.trim();if(r==='ok')accConfirm(j,how);else a.later=accKey(j)}res(r)});
+  document.body.appendChild(o);o.firstElementChild.focus()})}
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
 function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d),q0=m-m%3;
@@ -8608,6 +8654,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
   if(!pk&&j.status!=='cancelled'){const na=normAddr(j.address),old=all.find(x=>x.id===j.id);
     if(na&&(!old||old.date!==j.date||normAddr(old.address)!==na)){const same=all.filter(x=>x.id!==j.id&&x.status!=='cancelled'&&isJob(x)&&x.date===j.date&&normAddr(x.address)===na);
       if(same.length&&!(await ask(`${addrOf(j)} is already booked that day${same[0].start?' at '+same.map(x=>t12(x.start)).join(', '):''}${(same[0].client||{}).name?' for '+same[0].client.name:''}. Book another job there anyway?`,'Book anyway',false)))return false}}
+  accStamp(all.find(x=>x.id===j.id),j);if(accNeedsAsk(j)){const r=await accAsk(j);if(!r)return false}
   if(!pk){
     if(j.address&&!has(j.miles)&&OFF.mapsKey&&navigator.onLine)await fillMiles(true);
     await upsertContact('clients','clientId',j.client);await upsertContact('realtors','realtorId',j.realtor);
@@ -8619,7 +8666,9 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
   {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!j.noAuto&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){
     if(c.practice!==false)toast('Practice mode: the agreement was not emailed');else try{const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Agreement emailed to '+j.client.email.trim())}else toast('No signal. The agreement is saved and emails by itself when signal returns.')}catch(e){toast('Agreement not sent: '+e.message)}}}
   if(j.fromReq&&!j.reqMarked){j.reqMarked=true;await putO('jobs',j);WREQ.mark(j.fromReq,'booked',j.id).catch(()=>{})}
-  if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed'}
+  if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed';
+    /* the pickup moved along: its access was for the old time too */
+    if(r.what==='moved'&&accNeedsAsk(r.pk)&&await accAsk(r.pk,false)){r.pk.calDirty=true;r.pk.updatedAt=Date.now();await putO('jobs',r.pk)}}
   OS.soon(800);return true}
 /* Keep the job's radon pickup in step: add it, move it with the job (until it is moved by hand), cancel or restore it with the job, remove it when no service needs it */
 async function syncPickup(j,bg){const no={what:''};if(!isJob(j)||j.hold)return no;const h=pkHours(j),pk=(await DB.all('jobs')).find(x=>isPick(x)&&x.parentId===j.id);
@@ -8692,7 +8741,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-jagauto':{const cur=agIdsForJob(j);for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;delete j.agreeIds;j.agreeAt=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
   case 'o-jdrove':{const id=b.dataset.id,d=jDrivers(j),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');break}const no=jIns(j).filter(x=>x===id?on:!d.includes(x));if(no.length)j.noDrive=no;else delete j.noDrive;S.jobDirty=true;await rerender();break}
-  case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.l=AB.lbl('acc',j);a.at=Date.now();S.jobDirty=true;await rerender();break}
+  case 'o-acc':{if(AB.cur('acc',j)===b.dataset.v){const a=j.access;a.how='';a.l='';a.at=Date.now();delete a.on;delete a.later}else accConfirm(j,b.dataset.v);S.jobDirty=true;await rerender();break}
   case 'o-accnote':S.accNote=true;await rerender();document.getElementById('jaccnote')?.focus();break;
   case 'o-off':{/* Only the name at the top of a time off block opens it (with a little room around it for a finger); the rest of the block is still an open slot (Jacob 2026-12-23). A keyboard press has no position, so it opens the time off. */
     if(b.classList.contains('toff')&&e.detail&&e.clientY>b.querySelector('span').getBoundingClientRect().bottom+12){slotBook(b.closest('.tcol'),e);break}
@@ -8736,7 +8785,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     else for(const x of (await DB.all('jobs')).filter(x=>isPick(x)&&x.parentId===j.id)){await delO('jobs',x.id);dropEvents(x)}
     S.jobDirty=false;back();toast(pk?'Pickup deleted':'Job deleted')}break}
   case 'o-pkadd':{delete j.noPick;if(S.jobDirty){S.pkMsg='';if(await saveJob()){toast(S.pkMsg||'Saved');S.pkMsg=''}}else{await putO('jobs',j);const r=await syncPickup(j);if(r.pk)toast(`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`);OS.soon(800)}await rerender();break}
-  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,l:accLbl(par),note:par.access.note||'',at:Date.now()};S.jobDirty=true;await rerender();break}
+  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,l:accLbl(par),note:par.access.note||''};accConfirm(j,par.access.how);S.jobDirty=true;await rerender();break}
   case 'o-reinsp':{if(S.jobDirty&&!(await saveJob()))break;const p=j,sv=OFF.services.find(x=>/re-?\s?inspect/i.test(x.name||'')),d=parseYmd(p.date>today()?p.date:today());d.setDate(d.getDate()+7);
     const n=newJob(ymd(d));Object.assign(n,{start:p.start||n.start,dur:90,insp:jIns(p)[0]||n.insp,address:p.address||'',city:p.city||'',client:{...(p.client||{})},realtor:{...(p.realtor||{})},
       miles:p.miles??'',mins:p.mins||0,milesFor:p.milesFor||'',yearBuilt:p.yearBuilt||'',sqft:p.sqft||'',reOf:p.id,services:[sv?{id:sv.id,name:sv.name,price:sv.price}:{id:'x-'+uid(),name:'Re-inspection',price:''}],
@@ -14130,4 +14179,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my6fkuj7';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my6fprk7';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
