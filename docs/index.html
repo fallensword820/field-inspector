@@ -66,7 +66,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .rtebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.rtebar .sw{width:26px;height:26px}.rtebar .hlbtn{min-height:30px;padding:3px 8px}
 .rte{font-weight:400;min-height:90px;outline:none;padding:10px 12px;white-space:normal;font-size:14px;line-height:1.45;cursor:text}.rte:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
 .palrow{align-items:center}.palrow .sw{position:relative}.palx{display:none;position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:var(--bad);color:#fff;font-size:13px;line-height:18px;text-align:center;font-weight:700}
-.palrow.editing .palx{display:block}.palrow .palreset{display:none}.palrow.editing .palreset{display:inline-block}
+.rcrt:not(.aa) [data-rtewrap]{display:none!important}.rcrt .rte{min-height:52px}.rcpart{border-top:1px solid var(--line);padding:4px 0}.rcpart>summary{min-height:40px;display:flex;align-items:center;cursor:pointer}.rcpart>summary::after{content:'\25BE';margin-left:auto;color:var(--muted)}.rcpart[open]>summary::after{content:'\25B4'}
+.palx.arm{box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 45%,transparent);transform:scale(1.25)}.palrow.editing .palx{display:block}.palrow .palreset{display:none}.palrow.editing .palreset{display:inline-block}
 .palplus{display:grid;place-items:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)!important;overflow:hidden}.palplus input{opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .iconbtn{background:transparent;border:0;color:inherit;font-size:22px;width:44px;height:44px;border-radius:10px;cursor:pointer;flex:none}
@@ -345,7 +346,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .rband{color:#fff;font-weight:700;font-size:16px;padding:5px 10px;margin:14px 0 8px}
 .rband:first-child{margin-top:0}
 .rband.text{background:none;border-bottom:3px solid;padding:2px 0}
-.ritem{margin:10px 0;display:flex;flex-direction:column;gap:4px}
+.ritem{margin:var(--sp-i,10px) 0;display:flex;flex-direction:column;gap:var(--sp-r,4px)}.ritem div.ctext{margin-bottom:var(--sp-t,3px)}
 .rhead{border-bottom:1px solid #d5dbe2;padding-bottom:3px;font-size:14px}
 .rbadge{color:#fff;font-size:10px;font-weight:700;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .rmat{font-size:12px;color:#5f6b77}.rmat b{color:#5f6b77}
@@ -504,7 +505,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pcover{text-align:center;padding-top:.2in}.pco{font-weight:700;color:#5f6b77;letter-spacing:.15em;font-size:1em}.ptitle{font-weight:800;font-size:2.3em;letter-spacing:.06em;margin:.1in 0 .25in}
 .pcimg{max-width:100%;max-height:4.6in;object-fit:contain;margin:0 auto .3in;display:block}.paddr{font-weight:700;font-size:1.8em}.pcity{font-size:1.25em;margin-bottom:.25in}
 .pmeta{font-size:1.15em;margin:.04in 0}.pmeta span{color:#5f6b77}.pcontact{border-top:1.5px solid;margin-top:.35in;padding-top:.1in;color:#5f6b77;font-size:.9em}
-.ptbl{width:100%;border-collapse:collapse;margin:4px 0 10px}.ptbl th,.ptbl td{border:1.5px solid #000;padding:3px 7px;text-align:left;vertical-align:middle}.ptbl th{font-weight:400;width:27%}.ptbl td div+div{margin-top:3px}
+.ptbl{width:100%;border-collapse:collapse;margin:4px 0 10px}.ptbl th,.ptbl td{border:1.5px solid #000;padding:var(--sp-c,3px) 7px;text-align:left;vertical-align:middle}.ptbl th{font-weight:400;width:27%}.ptbl td div+div{margin-top:var(--sp-t,3px)}
 .pkv{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:.92em}.pkv th,.pkv td{border-top:1px solid #d5dbe2;border-bottom:1px solid #d5dbe2;padding:4px 7px;text-align:left;vertical-align:top}.pkv th{background:#eef1f4;font-weight:700;width:22%}.pkv4 th{width:16%}
 .ph2{font-size:1.15em;margin:14px 0 6px}.rnscale{width:100%;border-collapse:collapse;margin:6px 0 2px;table-layout:fixed}.rnscale td{border:1px solid #333;text-align:center;font-weight:700;font-size:.85em;padding:3px 0;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rnleg{font-size:.85em;margin:2px 0 8px}.rnkv th{width:24%}.rnmain .rnstats{display:flex;gap:8px;flex-wrap:wrap}.rnmain .rnstats>div{flex:1 1 30%;min-width:96px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2)}.rnmain .rnstats b{font-size:20px}.pwalk{margin:16px 0;padding:8px 10px;border:1.5px solid #A86A00;background:#FFF4D6}.prich>div{margin:0 0 4px}.pmuted{color:#5f6b77;margin:4px 0 8px}
 .psum{margin:4px 0 8px;padding-left:20px}.psum li{margin:3px 0}.pfig{margin:8px auto;text-align:center}.pfig img{max-width:70%;max-height:3.2in}.pfig figcaption{color:#5f6b77;font-style:italic;font-size:.85em}
@@ -789,7 +790,7 @@ const subsOf=(it,p)=>isLead(p)?(it.picked||[]).filter(x=>x.under===p.id):[];
 /* Picked comments in print form: each lead-in carries its bullets in subs, and the bullets leave the list */
 const pkJoin=it=>(it.picked||[]).filter(p=>!isSub(it,p)).map(p=>{const s=subsOf(it,p);return s.length?{...p,subs:s}:p});
 const pkOrder=it=>pkJoin(it).flatMap(p=>[(it.picked||[]).find(x=>x.id===p.id),...(p.subs||[])]);
-const subsHTML=(p,D)=>(p.subs||[]).length?`<ul class="rsub" style="margin:2px 0 6px;padding-left:24px">${p.subs.map(x=>`<li style="${styleCSS(D?effStyle(x,D):x)}">${esc(x.text)}</li>`).join('')}</ul>`:'';
+const subsHTML=(p,D)=>(p.subs||[]).length?`<ul class="rsub" style="margin:2px 0 var(--sp-m,6px);padding-left:24px">${p.subs.map(x=>`<li style="${styleCSS(D?effStyle(x,D):x)}">${esc(x.text)}</li>`).join('')}</ul>`:'';
 const sumPicked=it=>pkJoin(it).filter(p=>sumOn(it,p));
 const sumNotes=it=>it.notes&&!it.nosumN?it.notes:'';
 const inSum=it=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it).length>0||!!sumNotes(it).trim();
@@ -2111,7 +2112,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   countSoon(){clearTimeout(this._ct);this._ct=setTimeout(()=>this.countWaiting(),1500)},
   /* Show what arrived from the other device without interrupting typing */
   async apply(){
-    if(this.changed.has('settings')){try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs);if(RNS.logDirty){RNS.logDirty=false;saveRepSoon()}}catch(e){}try{const pl=await DB.get('settings','palette');if(pl)for(const k of ['text','hl','bg'])if(Array.isArray(pl[k]))PAL[k]=pl[k]}catch(e){}}
+    if(this.changed.has('settings')){try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs);if(RNS.logDirty){RNS.logDirty=false;saveRepSoon()}}catch(e){}try{const pl=await DB.get('settings','palette');if(pl)palLoad(pl)}catch(e){}}
     if(this.gone){this.gone=false;S.insp=null;S.stack=[];S.view='home';render();toast('This inspection was deleted on your other device');return}
     /* a box is open on top of the inspection: switch to the synced copy once it is closed */
     if(this.pending&&S.insp&&S.insp.id===this.pending.id&&document.querySelector('.overlay')){clearTimeout(this._ap);this._ap=setTimeout(()=>this.apply(),1500);return}
@@ -2597,6 +2598,12 @@ function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
   o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><div style="white-space:pre-line">${esc(msg)}</div><div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow ${danger?'danger':'primary'}" data-x="1">${esc(ok)}</button></div></div>`;
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});
   document.body.appendChild(o);o.querySelector('[data-x="1"]').focus();})}
+/* Jacob's rule (2026-12-27): everything that goes back to a default, standard or original version asks this first. what = one plain
+   sentence on what goes back, note = what stays, or whether it is saved yet. Cancel has the focus, so Enter alone never resets. */
+function askReset(what,note='',ok='Yes, reset'){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog" role="alertdialog" aria-modal="true" aria-label="Are you sure?" data-askreset><b>Are you sure?</b><div>${esc(what)}</div>${note?`<div class="muted">${esc(note)}</div>`:''}<div class="row"><button type="button" class="btn grow" data-x="0">Cancel</button><button type="button" class="btn grow danger" data-x="1">${esc(ok)}</button></div></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});
+  document.body.appendChild(o);o.querySelector('[data-x="0"]').focus()})}
 
 /* PIN entry box. Returns the typed PIN, or null on Cancel. */
 function pinAsk(title,msg='',ok='OK'){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
@@ -2638,7 +2645,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1137","t":1798325627708};
+const APP_BUILD={"v":"1.1156","t":1798386375651};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3749,7 +3756,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   title(s,r){try{return s==='jobs'?jTitle(r):s==='quotes'?'Quote '+(r.no||''):this.KIND[s]+' '+BIN.name({s,rec:r})}catch(e){return this.KIND[s]||'Record'}},
   OFFL:{address:'Office address',mapsKey:'Google Maps key',dur:'Usual inspection length',start:'Usual start time',buffer:'Time between jobs',inspectors:'Inspectors',staff:'Office staff',services:'Services and prices',tiers:'Travel fees',stepMiles:'Travel fees',stepFee:'Travel fees',ageTiers:'Age fees',sqftTiers:'Square feet fees',sqftStepSize:'Square feet fees',sqftStepFee:'Square feet fees',
     mileRates:'Mileage rates',mileJobs:'Mileage log',discounts:'Discounts',quote:'Quote settings',esMail:'Agreement email',signPage:'Signing page',webReq:'Website requests',auto:'Automatic emails',bk:'Bookkeeping',roles:'Roles',rolesOn:'Roles',need:'Still needed list',srem:'Sync reminder',setup:'Setup to-do list',rptDrive:'Reports in Google Drive',taxCats:'Bookkeeping'},
-  REPL:{company:'Company name',inspectorName:'Inspector name',license:'License',phone:'Phone',email:'Email',website:'Website',logo:'Logo',intro:'Overview text',walkthrough:'Walk-through text',agreement:'Agreement text',agreements:'Agreements',agStd:'Agreements',labels:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overview pages',rcpt:'Receipt design',radon:'Radon settings',spellWords:'Dictionary',npma:'NPMA-33 settings',fee:'Fee'},
+  REPL:{company:'Company name',inspectorName:'Inspector name',license:'License',phone:'Phone',email:'Email',website:'Website',logo:'Logo',intro:'Overview text',walkthrough:'Walk-through text',agreement:'Agreement text',agreements:'Agreements',agStd:'Agreements',labels:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overview pages',rcpt:'Receipt design',rcptBy:'Receipt design',radon:'Radon settings',spellWords:'Dictionary',npma:'NPMA-33 settings',fee:'Fee'},
   words(s,o,n,ch){const K=[...ch.keys()];
     if(s==='jobs'){let d=[];try{d=jDiff(o,n)}catch(e){}return this.title(s,n)+': '+(d.length?d.slice(0,2).join(', ')+(d.length>2?' and more':''):'changed')}
     if(s!=='settings')return this.title(s,n)+' changed';
@@ -3793,7 +3800,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   keepEvents(j){if(!j)return;const ids=new Set([j.ev,...Object.values(j.evx||{})].filter(Boolean).map(x=>x.id));if(!ids.size)return;localSet('oevdel',JSON.stringify(JSON.parse(localGet('oevdel')||'[]').filter(x=>!ids.has(x.id))));OS.soon(800)},
   async reload(id){const r=await DB.get('settings',id);if(!r)return;if(id==='office'){loadOff(r);OS.soon();try{AUTO.cfgSoon()}catch(e){}}
     else if(id==='report'){for(const k of Object.keys(REP))if(!(k in r)){if(k in REP0)REP[k]=JSON.parse(JSON.stringify(REP0[k]));else delete REP[k]}Object.assign(REP,r);S.logoURL=REP.logo?await photoURL(REP.logo):''}
-    else if(id==='fieldopts')FOPTS=r.map||{};else if(id==='palette'){for(const k of ['text','hl','bg'])if(Array.isArray(r[k]))PAL[k]=r[k]}else if(id==='cmtlib'&&S.lib)S.lib=r},
+    else if(id==='fieldopts')FOPTS=r.map||{};else if(id==='palette')palLoad(r,true);else if(id==='cmtlib'&&S.lib)S.lib=r},
   /* All records of one step. True when something was put back. */
   async apply(st,back){const m=this.main(st),L=back?[...st.e].reverse():[...st.e];let did=await this.one(m,back),err=null;UNDO.skip=true;
     try{for(const e of L)if(e!==m)try{if(await this.one(e,back))did=true}catch(x){err=x}}finally{UNDO.skip=false}
@@ -3880,6 +3887,12 @@ const HPIN=['0.75','1','1.25','1.5','1.75','2','2.5','3'];
 const HPGAP={'0':{l:'None',px:0,tw:0},S:{l:'Small',px:6,tw:60},M:{l:'Medium',px:14,tw:180},L:{l:'Large',px:26,tw:360}};
 const hpPx=D=>D.hpIn?Math.round(parseFloat(D.hpIn)*96):HPH[D.hph||'M'].h;
 const hpGapOf=D=>HPGAP[D.hpGap||'S']||HPGAP.S;
+/* Row spacing (Jacob 2026-12-27), per template: D.spI = between items, D.spR = between the rows inside an item. S / M / L; M is the spacing reports always had.
+   Items: i = space, l = above the line under an item, c = top and bottom of a table row (px); w = Word multiplier. Rows: r = space, m = extra above a material row, t = under a comment, and between lines in a table row (px). */
+const SPI={S:{l:'Tight',i:3,ln:2,c:1,w:.3},M:{l:'Normal',i:10,ln:4,c:3,w:1},L:{l:'Roomy',i:20,ln:8,c:7,w:2}};
+const SPR={S:{l:'Tight',r:1,m:0,t:0,w:.25},M:{l:'Normal',r:4,m:6,t:3,w:1},L:{l:'Roomy',r:6,m:9,t:8,w:2}};
+const spI=D=>SPI[D.spI]||SPI.M,spR=D=>SPR[D.spR]||SPR.M;
+const spCSS=D=>{const i=spI(D),r=spR(D);return `--sp-i:${i.i}px;--sp-l:${i.ln}px;--sp-c:${i.c}px;--sp-r:${r.r}px;--sp-m:${r.m}px;--sp-t:${r.t}px;`};
 /* One header photo across the full page width (Jacob 2026-12-23), set per section in Edit template. s.hpW = which spot's photo is used (hpL / hphoto / hpR);
    s.hpH = its height in inches ('' = the whole photo); a shorter height trims the top and bottom, and s.hpY (top / bottom, '' = middle) picks the part kept. */
 const HPWH=['1','1.5','2','2.5','3','3.5','4','5'],HPWMAX=7.5,PAGEIN=7;
@@ -3920,20 +3933,24 @@ const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({...o,l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v),...(o.w?{w:hfFill(o.w,v)}:{})});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
-const DESIGN0={hpGap:'S',runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',phPage:true,phSec:'r2',phPack:'6',phTrim:false,bdW:'1',bdC:'1F5FA8',newPage:true,unrated:true,rcptPos:'none'};
+const DESIGN0={hpGap:'S',spI:'M',spR:'M',runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',phPage:true,phSec:'r2',phPack:'6',phTrim:false,bdW:'1',bdC:'1F5FA8',newPage:true,unrated:true,rcptPos:'none'};
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
 /* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
 /* ---------- Shared color palette (editable: add any color from the color wheel, remove swatches) ---------- */
-const PALDEF=()=>({text:CCOL.map(c=>c.k).filter(Boolean),hl:HCOL.map(h=>h.k).filter(Boolean),bg:BGCOLS.map(b=>b[0])});
+const PALDEF=()=>({text:CCOL.map(c=>c.k).filter(Boolean),hl:HCOL.map(h=>h.k).filter(Boolean),bg:BGCOLS.map(b=>b[0]),
+  /* invoices and receipts (Jacob 2026-12-27): their own list, so removing a color there never takes it out of the template editor */
+  rc:['#000000','#5f6b77','#16324f','#0000ff','#1f5fa8','#1a2f6b','#2e7d4f','#00796b','#b3261e','#c2185b','#c55a11','#9c6500','#6a3fa0','#546e7a']});
 let PAL=PALDEF();
+/* Takes over a stored palette. A kind it doesn't have (saved before that kind existed) is left as it is, or with def put back to the standard colors. */
+const palLoad=(r,def)=>{const D=PALDEF();for(const k of Object.keys(D))if(Array.isArray(r[k]))PAL[k]=r[k];else if(def)PAL[k]=D[k]};
 const savePal=()=>DB.put('settings',{id:'palette',...PAL});
-const palCss=(kind,v)=>kind==='text'?colOf(v).v:kind==='hl'?hlCss(v):'#'+v;
-const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].label:v.toUpperCase()):((BGCOLS.find(b=>b[0]===v)||[])[1]||'#'+v);
+const palCss=(kind,v)=>kind==='text'?colOf(v).v:kind==='hl'?hlCss(v):kind==='rc'?v:'#'+v;
+const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].label:v.toUpperCase()):kind==='rc'?v.toUpperCase():((BGCOLS.find(b=>b[0]===v)||[])[1]||'#'+v);
 /* How a swatch applies its value in each place it is used */
 const palAttrs=(mk,v)=>mk==='col'?`data-col="${esc(v)}"`:mk==='hl'?`data-hl="${esc(v)}"`:mk==='bg'?`data-bg="${esc(v)}"`:mk==='dzacc'?`data-a="dz" data-k="accent" data-v="${esc(v)}"`
-  :mk==='pbdr'?`data-a="dz" data-k="bdC" data-v="${esc(v)}"`:mk==='rtefore'?`data-rte="fore" data-v="#${colOf(v).hex}"`:mk==='rtehili'?`data-rte="hili" data-v="${isHex(v)?v:'#'+HLHEX[v]}"`:'';
-const palBtn=(kind,mk,v,on)=>`<button type="button" class="sw${on?' on':''}" ${palAttrs(mk,v)} style="background:${palCss(kind,v)}" title="${esc(palLabel(kind,v))}" aria-label="${esc(palLabel(kind,v))}"><span class="palx" data-paldel="${kind}|${esc(v)}" aria-label="Remove this color">&times;</span></button>`;
+  :mk==='pbdr'?`data-a="dz" data-k="bdC" data-v="${esc(v)}"`:mk.startsWith('rc:')?`data-a="o-rcv" data-k="${mk.slice(3)}" data-v="${esc(v)}"`:mk==='rtefore'?`data-rte="fore" data-v="#${colOf(v).hex}"`:mk==='rtehili'?`data-rte="hili" data-v="${isHex(v)?v:'#'+HLHEX[v]}"`:'';
+const palBtn=(kind,mk,v,on)=>`<button type="button" class="sw${on?' on':''}" ${palAttrs(mk,v)} style="background:${palCss(kind,v)}" title="${esc(palLabel(kind,v))}" aria-label="${esc(palLabel(kind,v))}"><span class="palx" data-paldel="${kind}|${esc(v)}" data-x2="this color" title="Tap twice to remove" aria-label="Remove this color">&times;</span></button>`;
 function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal="${kind}" data-mk="${mk}">${lead}${PAL[kind].map(v=>palBtn(kind,mk,v,cur===v)).join('')}
    <label class="sw palplus" title="Pick any color from the color wheel" aria-label="Pick any color"><input type="color" data-palpick value="${kind==='bg'?'#16324f':'#c00000'}"></label>
    <button type="button" class="hlbtn paledit" data-paledit>Edit colors</button><button type="button" class="hlbtn palreset" data-palreset>Reset colors</button></div>`}
@@ -3941,12 +3958,15 @@ function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal=
 document.addEventListener('click',e=>{
   const x=e.target.closest('[data-paldel]');if(x&&x.closest('.palrow.editing')){e.preventDefault();e.stopPropagation();const [kind,v]=x.dataset.paldel.split('|');
     PAL[kind]=PAL[kind].filter(c=>c!==v);savePal();document.querySelectorAll(`.palrow[data-pal="${kind}"] [data-paldel="${kind}|${CSS.escape(v)}"]`).forEach(n=>n.parentElement.remove());return}
-  const ed=e.target.closest('[data-paledit]');if(ed){e.preventDefault();e.stopPropagation();const row=ed.closest('.palrow');row.classList.toggle('editing');ed.textContent=row.classList.contains('editing')?'Done':'Edit colors';return}
-  const rs=e.target.closest('[data-palreset]');if(rs){e.preventDefault();e.stopPropagation();const row=rs.closest('.palrow'),kind=row.dataset.pal;PAL[kind]=PALDEF()[kind];savePal();
+  const ed=e.target.closest('[data-paledit]');if(ed){e.preventDefault();e.stopPropagation();const row=ed.closest('.palrow');row.classList.toggle('editing');ed.textContent=row.classList.contains('editing')?'Done':'Edit colors';
+    if(row.dataset.pal==='rc'&&!row.classList.contains('editing'))rerender();/* a removed color that is still in use shows again, with Save this color */return}
+  const rs=e.target.closest('[data-palreset]');if(rs){e.preventDefault();e.stopPropagation();const row=rs.closest('.palrow'),kind=row.dataset.pal;
+    askReset(`Your ${{text:'text',hl:'highlight',bg:'heading and border',rc:'receipt'}[kind]||''} color buttons go back to the ones the app came with. Colors you added are removed from the buttons.`,'Anything that already uses a color keeps it.').then(y=>{if(!y)return;PAL[kind]=PALDEF()[kind];savePal();
     document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{r.querySelectorAll('.sw:not(.palplus)').forEach(n=>{if(n.querySelector('[data-paldel]'))n.remove()});r.querySelector('.palplus').insertAdjacentHTML('beforebegin',PAL[kind].map(v=>palBtn(kind,r.dataset.mk,v,false)).join(''))});
-    row.classList.remove('editing');row.querySelector('[data-paledit]').textContent='Edit colors';toast('Colors reset');return}
+    row.classList.remove('editing');row.querySelector('[data-paledit]').textContent='Edit colors';toast('Colors reset');if(kind==='rc')rerender()});return}
   const sv=e.target.closest('[data-palsave]');if(sv){e.preventDefault();e.stopPropagation();const [kind,v]=sv.dataset.palsave.split('|');if(!PAL[kind].includes(v)){PAL[kind].push(v);savePal()}
-    sv.remove();toast('Color saved to your colors');return}
+    document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{const own=[...r.querySelectorAll('.palown')].find(n=>n.dataset.v===v);if(own)own.remove();
+      if(!r.querySelector(`[data-paldel="${kind}|${CSS.escape(v)}"]`))r.querySelector('.palplus').insertAdjacentHTML('beforebegin',palBtn(kind,r.dataset.mk,v,!!own))});toast('Color saved to your colors');return}
 },true);
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.palpick===undefined)return;e.stopPropagation();const row=t.closest('.palrow'),kind=row.dataset.pal,mk=row.dataset.mk;
   const v=kind==='bg'?t.value.slice(1).toUpperCase():t.value.toLowerCase();
@@ -4045,12 +4065,12 @@ const runIn=(it,D)=>{const L=pkJoin(it);return D.runin&&!D._re&&L.length&&!pkGro
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,ri=runIn(it,D),pc=p=>pfA('pfcm',it.id+':'+p.id);
   const grid=(u,n)=>u.length?gridHTML(u,D,n):'';
   const B={head:`<div class="rhead"${pfA('pfit',it.id)}${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${ri?` <span class="ctext"${pc(ri)} style="${styleCSS(effStyle(ri,D))};font-weight:normal">${esc(ri.text)}</span>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
-    mat:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).blocks.map(b=>{const R=blkRow(b);return (R.label||R.val?`<div class="ctext" style="margin-top:6px">${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span${pc(R.first)} style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')}).join(''),
+    mat:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).blocks.map(b=>{const R=blkRow(b);return (R.label||R.val?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span${pc(R.first)} style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')}).join(''),
     cmt:matBlocks(it,pkJoin(it).filter(p=>!ri||p.id!==ri.id)).rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
     notes:it.notes?`<div${pfA('pfit',it.id)} style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
-    return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:4px"':''}>${top}<div class="rbeside"><div>${left}</div><div>${gridHTML(urls,{...D,phPage:false},1)}</div></div></div>`}
-  return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:4px"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
+    return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${top}<div class="rbeside"><div>${left}</div><div>${gridHTML(urls,{...D,phPage:false},1)}</div></div></div>`}
+  return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s0,D){const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(s,rest,D);PHL.reg(s,rest,D);
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
@@ -4066,7 +4086,7 @@ async function sectionHTML(s0,D){const {s,rest}=PHL.split(hpStrip(s0,D),D),more=
   const secG=[];let items='';for(const it of s.items){items+=await take('before:'+it.name)+await take('before:'+itemBase(it));const shown=D.unrated||hasContent(it);let ih='';const kp=keepPh(it,D);if(!kp)for(const p of it.photos||[])secG.push(await photoURL(p));if(shown){const urls=[];if(kp)for(const p of it.photos||[])urls.push(await photoURL(p));ih=itemHTML(it,DI,urls)}
     /* Always-in-report comments right after an item sit tight under it; the item's divider moves below them (Jacob 2026-12-09, option A) */
     let aft=await take('after:'+it.name)+await take('after:'+itemBase(it));
-    if(aft&&ih){const LN='border-bottom:1px solid #d5dbe2;padding-bottom:4px',had=ih.startsWith(`<div class="ritem" style="${LN}">`);
+    if(aft&&ih){const LN='border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)',had=ih.startsWith(`<div class="ritem" style="${LN}">`);
       if(had)ih=ih.replace(`<div class="ritem" style="${LN}">`,'<div class="ritem" style="margin-bottom:0">');else ih=ih.replace('<div class="ritem">','<div class="ritem" style="margin-bottom:0">');
       aft=aft.replace('<div class="ritem">',`<div class="ritem" style="margin-top:2px;${had?LN:''}">`).replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;')}
     items+=ih+aft}
@@ -4124,6 +4144,9 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="card"><b>Text size</b><div class="muted">Size of all text in the report: headings, comments, notes and the cover grow or shrink together</div>
    ${seg('text',Object.entries(TEXT).map(([k,v])=>[k,`${v.l}<small>${v.sub}</small>`]))}
    <div class="muted">Each comment can also have its own size: tap Aa on a comment.</div></div>
+  <div class="card" id="dz-spacing"><b>Row spacing</b><div class="muted">How much space the report leaves, in the PDF and in Word. Tight fits more on a page.</div>
+   <div class="muted">Between items (Roof covering, then Gutters)</div>${seg('spI',Object.entries(SPI).map(([k,v])=>[k,v.l]))}
+   <div class="muted">Between the rows inside an item (material, comments, notes)</div>${seg('spR',Object.entries(SPR).map(([k,v])=>[k,v.l]))}</div>
   <div class="card"><b>Colors</b>
    <div class="muted">Section heading color</div>${palRow('bg','dzacc',D.accent)}
    <div class="muted">Heading style</div>${seg('headStyle',[['bar','Color bar'],['text','Colored text']])}
@@ -4145,7 +4168,7 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Receipt (from the scheduled job)</div><select data-dzsel="rcptPos" aria-label="Where the receipt goes in the report">${RCPOS(t).map(([v,l])=>`<option value="${esc(v)}" ${D.rcptPos===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
    <div class="muted">Prints the job's receipt on its own page at that spot. On each job, under Payment, you choose which receipts go in. <button class="linkbtn" data-a="o-rcset">Receipt design</button></div></div>
   <button class="btn" data-a="dzreset">Reset to default</button></div>
-  <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${headRowHTML({l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
+  <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${headRowHTML({l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
   <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
 async function vReport(){
   const i=S.insp,st=stats(i),inf=i.info;
@@ -4169,7 +4192,7 @@ async function vReport(){
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
   ${flagged.length?`<div class="banner" style="margin:0 0 8px">Uncheck a comment to leave it out of the summary. It still prints in its own section of the report. <b>${nOn} of ${nAll}</b> in the summary. &#9733; Standard comments never go in the summary. <button class="linkbtn" data-a="repset">Which labels start checked</button></div><div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
   ${i.notes?`<h4>General notes</h4><div style="white-space:pre-wrap">${esc(i.notes)}</div>`:''}
-  </div><div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${body}</div>
+  </div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${body}</div>
   ${await (async()=>{const RC=await reportRcpts(i,D);if(!RC)return '';let x=`<h4>Receipt in the report (${esc((RCPOS({sections:i.sections}).find(o=>o[0]===RC.pos)||['','At the end'])[1].toLowerCase())})</h4>`;for(const id of RC.ids)x+=await receiptHTML(RC.j,id);return x})()}</main>`;
 }
 
@@ -4295,7 +4318,7 @@ async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(
   for(const x of t.sections){const sample={name:x.name,base:x.name,hphoto:x.hphoto,refs:(x.refs||[]).map(r=>({...r,off:false})),
     items:x.items.filter(i=>i.name.trim()).map(i=>{const c=(i.comments||[]).map(cm).find(c=>c.t.trim());return {name:i.name,rating:'',mat:[],notes:'',photos:[],picked:c?[{text:c.t,...sty(c)}]:[]}})};
     h+=await sectionHTML(sample,D)}
-  return `<div class="paper" style="font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${h}</div>`}
+  return `<div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${h}</div>`}
 let tplPrevTimer=null;
 /* The preview is only rebuilt while it is on screen . It sits below the sections, so it is rebuilt when scrolled to, not after every tap. */
 let tplPrevIO=null,tplPrevDirty=false;
@@ -6470,19 +6493,38 @@ const billIsReceipt=(j,bid)=>billTotal(j,bid)>0&&billDue(j,bid)===0;
 const billFile=(j,bid)=>`${j.date||today()} ${(j.address||'job').replace(/[^\w\- ]+/g,'').trim()} ${billIsReceipt(j,bid)?'receipt':'invoice'}${bid==='main'?'':' '+billToLbl(billsOf(j).find(b=>b.id===bid)).toLowerCase().replace(/[^a-z ]/g,'')}`;
 /* Receipt design (Settings): logo, color, titles and your own text. Same for every receipt and invoice. */
 const RCPT0={logo:true,logoSize:'M',accent:'#16324f',title:'INVOICE',titlePaid:'RECEIPT',addr:'',showContact:true,showLicense:true,extra:'',showProp:true,showInsp:true,showAgent:true,notes:'',payTo:'',thanks:'Thank you for your business.',terms:'',stamp:true};
-const rcOf=()=>({...RCPT0,...(REP.rcpt||{})});
-/* Text colors on invoices/receipts (Jacob 2026-12-09). '' = the normal color. */
-const RCTC=[['cName','Company name'],['cInfo','Address, phone and other lines under your name'],['cBody','Bill to, job details and amounts'],['cPay','How to pay'],['cNotes','Note under the amounts'],['cThanks','Thank-you line'],['cTerms','Small print']];
-const RCTPAL=['#000000','#5f6b77','#16324f','#0000ff','#1f5fa8','#2e7d4f','#b3261e','#c55a11','#6a3fa0','#9c6500'];
-const rcC=(R,k)=>/^#[0-9a-f]{6}$/i.test(R[k]||'')?R[k]:'';const rcS=(R,k)=>rcC(R,k)?`color:${rcC(R,k)};`:'';const rcW=(R,k,d)=>rcC(R,k)?rcC(R,k).slice(1).toUpperCase():d;
+/* Each inspector can have their own receipt (Jacob 2026-12-27). REP.rcpt is shared by everyone; REP.rcptBy={inspector id:{only what differs}} goes on top,
+   so a change for everyone still reaches an inspector who only has, say, their own color. A job (or quote) uses its first inspector, the lead. */
+const rcOwn=id=>(id&&REP.rcptBy&&REP.rcptBy[id])||{},rcHas=id=>Object.keys(rcOwn(id)).length>0;
+const rcFor=id=>({...RCPT0,...(REP.rcpt||{}),...rcOwn(id)});
+const rcOf=j=>rcFor(j?jIns(j)[0]:'');
+/* One setting on the Receipt design page, for everyone or for the inspector picked there. Set to what everyone has = nothing of their own. */
+function rcPut(k,v){const id=S.rcWho;if(!id)REP.rcpt={...RCPT0,...(REP.rcpt||{}),[k]:v};
+  else{const own={...rcOwn(id),[k]:v};if(JSON.stringify(rcFor('')[k]??'')===JSON.stringify(v??''))delete own[k];const o={...REP.rcptBy};if(Object.keys(own).length)o[id]=own;else delete o[id];REP.rcptBy=o}
+  saveRepSoon()}
+/* License line: with two inspectors each number says whose it is */
+const rcLic=j=>{const l=jIns(j).map(inspById).filter(x=>x&&x.license);return l.length>1?l.map(x=>`${x.license} (${x.name||'no name'})`).join(', '):jLic(j)};
+/* Text styles on invoices/receipts (colors Jacob 2026-12-09). '' = the normal color. */
+const RCTC=[['cTitle','INVOICE / RECEIPT title'],['cNo','Number and date'],['cName','Company name'],['cInfo','Address, phone and other lines under your name'],['cBody','Bill to, job details and amounts'],['cPay','How to pay'],['cNotes','Note under the amounts'],['cThanks','Thank-you line'],['cTerms','Small print']];
+const rcC=(R,k)=>/^#[0-9a-f]{6}$/i.test(R[k]||'')?R[k]:'';
+/* Font and bold of each part (Jacob 2026-12-27): R.font is the whole receipt's font, R.f_<part> the part's own; R.b_<part> true or false, '' = as usual */
+const RCBOLD=new Set(['cTitle','cName']),rcB=(R,k)=>typeof R['b_'+k]==='boolean'?R['b_'+k]:RCBOLD.has(k);
+const rcFont=f=>FONTS.includes(f)&&f?f:'',rcFF=f=>rcFont(f)?`font-family:'${f}',sans-serif;`:'';
+const rcS=(R,k)=>(rcC(R,k)?`color:${rcC(R,k)};`:'')+rcFF(R['f_'+k])+(typeof R['b_'+k]==='boolean'?`font-weight:${R['b_'+k]?800:400};`:'');
+/* the same for a Word run; d = the part's normal color */
+const rcR=(R,k,d)=>({...(rcC(R,k)?{color:rcC(R,k).slice(1).toUpperCase()}:d?{color:d}:{}),...(rcFont(R['f_'+k])?{font:R['f_'+k]}:{}),...(typeof R['b_'+k]==='boolean'?{bold:R['b_'+k]}:{})});
+/* Typed text can have styled words: R.payTo is the plain text, R.payToR the runs ({t,color,hl,b,u,font}), used only while they still say the same.
+   What a word doesn't set comes from its part. */
+const rcRuns=(R,k)=>Array.isArray(R[k+'R'])&&runsText(R[k+'R'])===R[k]?R[k+'R']:plainRuns(R[k]);
+const rcRich=(R,k)=>rcRuns(R,k).map(p=>p.map(r=>`<span style="${rcFF(r.font)}${r.color?`color:#${colOf(r.color).hex};`:''}${r.hl?`background:${hlCss(r.hl)};`:''}${r.b?'font-weight:700;':''}${r.u?'text-decoration:underline;':''}">${esc(r.t)}</span>`).join('')).join('<br>');
 const RCLOGO={S:45,M:70,L:100};
 const ml=t=>esc(t||'').replace(/\n/g,'<br>');
-async function receiptHTML(j,bid='main',o={}){const R=rcOf(),b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j),A=R.accent||'#16324f';
+async function receiptHTML(j,bid='main',o={}){const R=o.who===undefined?rcOf(j):rcFor(o.who),b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j),A=R.accent||'#16324f';
   const logo=R.logo&&REP.logo?await photoURL(REP.logo):'',lines=billLines(j,bid),tot=billTotal(j,bid),paid=billPaid(j,bid),due=billDue(j,bid),to=billTo(j,bid);
   const contact=[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ');
   const inner=`<div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
-     <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&ml(R.addr),R.showContact&&contact,R.showLicense&&jLic(j)&&'License '+esc(jLic(j)),R.extra&&ml(R.extra)].filter(Boolean).join('<br>')}</div></div>
-    <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)}">${esc(billIsReceipt(j,bid)?R.titlePaid:R.title)}</div><div style="white-space:nowrap">No. ${esc(billNo(j,bid))}</div><div>${esc(new Date().toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
+     <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&rcRich(R,'addr'),R.showContact&&contact,R.showLicense&&rcLic(j)&&'License '+esc(rcLic(j)),R.extra&&rcRich(R,'extra')].filter(Boolean).join('<br>')}</div></div>
+    <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)};${rcS(R,'cTitle')}">${esc(billIsReceipt(j,bid)?R.titlePaid:R.title)}</div><div style="white-space:nowrap;${rcS(R,'cNo')}">No. ${esc(billNo(j,bid))}</div><div style="${rcS(R,'cNo')}">${esc(new Date().toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
    <div style="${rcS(R,'cBody')}"><table class="pkv" style="margin-top:14px;${rcS(R,'cBody')}"><tr><th>Bill to</th><td>${b?`<span class="pmuted" style="margin:0">${esc(billToLbl(b))}</span><br>`:''}${esc(to.name||'')}${to.addr?'<br>'+ml(to.addr):''}${to.phone?'<br>'+esc(to.phone):''}${to.email?'<br>'+esc(to.email):''}</td></tr>
     ${R.showProp?`<tr><th>Property</th><td>${esc(addrOf(j))}</td></tr>`:''}${R.showInsp?`<tr><th>Inspection</th><td>${esc(longDay(j.date))}, ${esc(t12(j.start))}${ins?' · '+esc(ins.name):''}</td></tr>`:''}
     ${R.showAgent&&!b&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}</table>
@@ -6493,11 +6535,11 @@ async function receiptHTML(j,bid='main',o={}){const R=rcOf(),b=billsOf(j).find(x
      ${due&&j.date?`<tr><td colspan="2" class="pmuted">Due by ${esc(longDay(jDueDate(j)))}</td></tr>`:''}
      ${payList(j,bid).filter(x=>x.kind==='refund').map(x=>`<tr><td>${esc(payLbl(x))}</td><td style="text-align:right">${money(x.amt)}</td></tr>`).join('')}</tfoot></table></div>
    ${R.stamp&&tot?`<div class="rstamp ${due?'due':'ok'}">${due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL'}</div>`:''}
-   ${due&&R.payTo?`<div style="margin-top:16px;${rcS(R,'cPay')}"><b>How to pay</b><br>${ml(R.payTo)}</div>`:''}
-   ${R.notes?`<div style="margin-top:12px;${rcS(R,'cNotes')}">${ml(R.notes)}</div>`:''}
-   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px;${rcS(R,'cThanks')}">${ml(R.thanks)}</div>`:''}
-   ${R.terms?`<div class="pmuted" style="font-size:.8em;margin-top:12px;${rcS(R,'cTerms')}">${ml(R.terms)}</div>`:''}`;
-  return o.inner?inner:`<div class="paper pdfdoc rcpt" style="font-size:11pt">${inner}</div>`}
+   ${due&&R.payTo?`<div style="margin-top:16px;${rcS(R,'cPay')}"><b>How to pay</b><br>${rcRich(R,'payTo')}</div>`:''}
+   ${R.notes?`<div style="margin-top:12px;${rcS(R,'cNotes')}">${rcRich(R,'notes')}</div>`:''}
+   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px;${rcS(R,'cThanks')}">${rcRich(R,'thanks')}</div>`:''}
+   ${R.terms?`<div class="pmuted" style="font-size:.8em;margin-top:12px;${rcS(R,'cTerms')}">${rcRich(R,'terms')}</div>`:''}`;
+  return o.inner?(rcFont(R.font)?`<div style="${rcFF(R.font)}">${inner}</div>`:inner):`<div class="paper pdfdoc rcpt" style="font-size:11pt;${rcFF(R.font)}">${inner}</div>`}
 const rcptIds=j=>['main',...billsOf(j).map(b=>b.id)];
 async function vReceipt(){const j=S.job,ids=rcptIds(j),bid=ids.includes(S.rcptBill)?S.rcptBill:'main';
   const nm=id=>id==='main'?'Client'+((j.client||{}).name?': '+j.client.name:''):(b=>billToLbl(b)+((b.to||{}).name?': '+b.to.name:''))(billsOf(j).find(x=>x.id===id));
@@ -6508,29 +6550,31 @@ async function vReceipt(){const j=S.job,ids=rcptIds(j),bid=ids.includes(S.rcptBi
   <div class="row"><button class="btn grow" data-a="o-remail">Email it</button>${navigator.share?'<button class="btn grow" data-a="o-rshare">Share</button>':''}</div>
   <button class="btn" data-a="o-rcset">&#9998; Receipt design: logo, color and your own text</button>
   <div class="muted">Email opens your mail app with the receipt written out. To attach the file instead, save the PDF or Word file first, then attach it.</div></main>`}
-function receiptText(j,bid='main'){const R=rcOf(),p=billPay(j,bid),paid=billPaid(j,bid),rec=billIsReceipt(j,bid),to=billTo(j,bid);
+function receiptText(j,bid='main'){const R=rcOf(j),p=billPay(j,bid),paid=billPaid(j,bid),rec=billIsReceipt(j,bid),to=billTo(j,bid);
   return `${rec?'Receipt':'Invoice'} ${billNo(j,bid)}\n${REP.company||''}\n\nBill to: ${to.name||''}\nProperty: ${addrOf(j)}\nInspection: ${longDay(j.date)}, ${t12(j.start)}\n\n${billLines(j,bid).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(billTotal(j,bid))}\n`+
     payList(j,bid).filter(x=>x.kind!=='refund').map(x=>`  ${payLbl(x)}: ${money(x.amt)}\n`).join('')+`  Balance due: ${money(billDue(j,bid))}\n`+(billDue(j,bid)&&j.date?`  Due by ${longDay(jDueDate(j))}\n`:'')+payList(j,bid).filter(x=>x.kind==='refund').map(x=>`  ${payLbl(x)}: ${money(x.amt)}\n`).join('')+`\n${rec?'PAID IN FULL. ':''}${!rec&&R.payTo?'How to pay: '+R.payTo+'\n\n':''}${R.thanks||''}\n${[REP.inspectorName,REP.phone,REP.email].filter(Boolean).join('\n')}`}
 /* The receipt as Word paragraphs and tables: on its own, or as a page in the Word report */
 async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType}=window.docx;
-  const R=rcOf(),A=String(R.accent||'#16324f').replace('#','').toUpperCase(),MUTED='5F6B77',b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j);
+  const R=rcOf(j),A=String(R.accent||'#16324f').replace('#','').toUpperCase(),MUTED='5F6B77',b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j);
   const tot=billTotal(j,bid),paid=billPaid(j,bid),due=billDue(j,bid),to=billTo(j,bid);
   const NB={style:BorderStyle.NONE,size:0,color:'FFFFFF'},NOB={top:NB,bottom:NB,left:NB,right:NB,insideHorizontal:NB,insideVertical:NB},HAIR={style:BorderStyle.SINGLE,size:4,color:'D5DBE2'};
-  const BC=rcC(R,'cBody')?{color:rcW(R,'cBody')}:{};
-  const T=(t,o={})=>new TextRun({text:String(t),...BC,...o});
+  /* T0: a run in the receipt's font. T: a run in the job details and amounts. rich: typed text, with its styled words. */
+  const BC=rcR(R,'cBody'),WF=rcFont(R.font)?{font:R.font}:{};
+  const T0=(t,o={})=>new TextRun({text:String(t),...WF,...o}),T=(t,o={})=>T0(t,{...BC,...o});
+  const rich=(k,o={},po={})=>rcRuns(R,k).map(l=>P(l.length?l.map(r=>T0(r.t,{...o,...(r.font?{font:r.font}:{}),...(r.color?{color:colOf(r.color).hex}:{}),...hlWord(r.hl),...(r.b?{bold:true}:{}),...(r.u?{underline:{}}:{})})):[T0('')],po));
   const P=(runs,o={})=>new Paragraph({spacing:{after:40},...o,children:Array.isArray(runs)?runs:[T(runs)]});
   const multi=(t,o={},po={})=>String(t||'').split('\n').map(l=>P([T(l,o)],po));
   const cell=(children,w,o={})=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},margins:{top:70,bottom:70,left:110,right:110},children:children.length?children:[P('')],...o});
-  const left=[],IC=rcW(R,'cInfo',MUTED);
+  const left=[],IC=rcR(R,'cInfo',MUTED);
   if(R.logo&&REP.logo){const lg=await DB.get('photos',REP.logo);if(lg){let h=Math.round((RCLOGO[R.logoSize]||70)*.95),w=h*2;try{const bm=await createImageBitmap(lg.blob);w=Math.round(bm.width*h/bm.height);if(w>260){h=Math.round(h*260/w);w=260}}catch(e){}
     left.push(new Paragraph({spacing:{after:60},children:[new ImageRun({type:/png/.test(lg.blob.type)?'png':'jpg',data:await lg.blob.arrayBuffer(),transformation:{width:w,height:h}})]}))}}
-  left.push(P([T(REP.company||REP.inspectorName||'',{bold:true,size:28,color:rcW(R,'cName','1B2530')})]));
-  if(R.addr)left.push(...multi(R.addr,{size:18,color:IC}));
-  const ct=[REP.phone,REP.email,REP.website].filter(Boolean).join(' · ');if(R.showContact&&ct)left.push(P([T(ct,{size:18,color:IC})]));
-  if(R.showLicense&&jLic(j))left.push(P([T('License '+jLic(j),{size:18,color:IC})]));
-  if(R.extra)left.push(...multi(R.extra,{size:18,color:IC}));
+  left.push(P([T0(REP.company||REP.inspectorName||'',{bold:true,size:28,...rcR(R,'cName','1B2530')})]));
+  if(R.addr)left.push(...rich('addr',{size:18,...IC}));
+  const ct=[REP.phone,REP.email,REP.website].filter(Boolean).join(' · ');if(R.showContact&&ct)left.push(P([T0(ct,{size:18,...IC})]));
+  if(R.showLicense&&rcLic(j))left.push(P([T0('License '+rcLic(j),{size:18,...IC})]));
+  if(R.extra)left.push(...rich('extra',{size:18,...IC}));
   const RA={alignment:AlignmentType.RIGHT};
-  const right=[P([T(billIsReceipt(j,bid)?R.titlePaid:R.title,{bold:true,size:36,color:A})],RA),P([T('No. '+billNo(j,bid),{color:'1B2530'})],RA),P([T(new Date().toLocaleDateString([],{dateStyle:'long'}),{color:'1B2530'})],RA)];
+  const right=[P([T0(billIsReceipt(j,bid)?R.titlePaid:R.title,{bold:true,size:36,...rcR(R,'cTitle',A)})],RA),P([T0('No. '+billNo(j,bid),rcR(R,'cNo','1B2530'))],RA),P([T0(new Date().toLocaleDateString([],{dateStyle:'long'}),rcR(R,'cNo','1B2530'))],RA)];
   const out=[new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,bottom:{style:BorderStyle.SINGLE,size:14,color:A}},rows:[new TableRow({children:[cell(left,62),cell(right,38)]})]}),P('',{spacing:{after:160}})];
   const th=t=>cell([P([T(t,{bold:true})])],24,{shading:{type:ShadingType.CLEAR,fill:'EEF1F4',color:'auto'}});
   const kv=[[ 'Bill to',[...(b?[P([T(billToLbl(b),{color:MUTED,size:18})])]:[]),P([T(to.name||'',{bold:true})]),...(to.addr?multi(to.addr):[]),...[to.phone,to.email].filter(Boolean).map(x=>P(x))]]];
@@ -6545,12 +6589,12 @@ async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell
   for(const x of payList(j,bid).filter(x=>x.kind==='refund'))rows.push(row(payLbl(x),money(x.amt)));
   out.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{top:HAIR,bottom:HAIR,left:NB,right:NB,insideHorizontal:HAIR,insideVertical:NB},rows}));
   if(R.stamp&&tot){const col=due?'B3261E':'2E7D4F',bd={style:BorderStyle.SINGLE,size:18,color:col,space:4};
-    out.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:320,after:200},children:[T(' '+(due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL')+' ',{bold:true,size:32,color:col,border:bd})]}))}
-  const PC=rcW(R,'cPay','1B2530'),NC=rcW(R,'cNotes','1B2530');
-  if(due&&R.payTo)out.push(P([T('How to pay',{bold:true,color:PC})],{spacing:{before:200,after:40}}),...multi(R.payTo,{color:PC}));
-  if(R.notes)out.push(P('',{spacing:{after:80}}),...multi(R.notes,{color:NC}));
-  if(R.thanks)out.push(...multi(R.thanks,{color:rcW(R,'cThanks',MUTED)},{alignment:AlignmentType.CENTER,spacing:{before:240,after:40}}));
-  if(R.terms)out.push(P('',{spacing:{after:80}}),...multi(R.terms,{size:16,color:rcW(R,'cTerms',MUTED)}));
+    out.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:320,after:200},children:[T0(' '+(due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL')+' ',{bold:true,size:32,color:col,border:bd})]}))}
+  const PC=rcR(R,'cPay','1B2530');
+  if(due&&R.payTo)out.push(P([T0('How to pay',{...PC,bold:true})],{spacing:{before:200,after:40}}),...rich('payTo',PC));
+  if(R.notes)out.push(P('',{spacing:{after:80}}),...rich('notes',rcR(R,'cNotes','1B2530')));
+  if(R.thanks)out.push(...rich('thanks',rcR(R,'cThanks',MUTED),{alignment:AlignmentType.CENTER,spacing:{before:240,after:40}}));
+  if(R.terms)out.push(P('',{spacing:{after:80}}),...rich('terms',{size:16,...rcR(R,'cTerms',MUTED)}));
   return out}
 async function exportRcptWord(j,bid){try{await loadDocx()}catch(e){toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer}=window.docx;
@@ -6744,34 +6788,52 @@ const RCPOS=t=>[['none','Leave it out'],['overview','After the overview page'],[
 /* Receipt design page: your logo, color, titles and text, with a live preview */
 const RC_SAMPLE=()=>({id:'sample-ab12',date:today(),start:'09:00',dur:180,address:'1450 County Road 12',city:'Millbrook, OH 44000',client:{name:'Sample Client',phone:'(555) 555-0100',email:'client@example.com'},
   realtor:{name:'Pat Agent',company:'Sample Realty'},services:[{id:'a',name:'Home inspection',price:400},{id:'b',name:'Radon test',price:150}],miles:'',travelManual:'',priceManual:'',pay:{status:'unpaid'}});
-async function vRcptSet(){const R=rcOf(),j=S.rcJob||RC_SAMPLE(),bid=S.rcJob&&rcptIds(j).includes(S.rcptBill)?S.rcptBill:'main';
+const RCNAMES={font:'Font',logo:'Logo',logoSize:'Logo size',accent:'Main color',title:'Titles',titlePaid:'Titles',addr:'Mailing address',showContact:'Phone, email and website',showLicense:'License',extra:'Other lines',showProp:'Property',showInsp:'Inspection date',showAgent:'Agent',stamp:'Stamp',payTo:'How to pay',notes:'Note',thanks:'Thank-you line',terms:'Small print'};
+/* The job in the preview: with an inspector picked it is shown as theirs */
+const rcPrevJob=()=>{const j=S.rcJob||RC_SAMPLE(),id=S.rcWho||(S.rcJob?'':(OFF.inspectors[0]||{}).id);return id&&!(S.rcJob&&jIns(j)[0]===id)?{...j,insp:id,insps:[id]}:j};
+const rcPrev=()=>receiptHTML(rcPrevJob(),S.rcJob&&rcptIds(S.rcJob).includes(S.rcptBill)?S.rcptBill:'main',{who:S.rcWho||''});
+function rcWhoCard(){const I=OFF.inspectors;if(S.rcWho&&!inspById(S.rcWho))S.rcWho='';if(!I.length)return '';const w=S.rcWho,nm=x=>x.name||'(no name)',part=k=>(RCTC.find(c=>c[0]===k.replace(/^[fb]_/,''))||[])[1],own=w?[...new Set(Object.keys(rcOwn(w)).map(k=>RCNAMES[k]||(part(k)?part(k)+' style':RCNAMES[k.replace(/R$/,'')])).filter(Boolean))]:[];
+  const lic=x=>`<label class="f">${esc(nm(x))}'s license number<input type="text" data-off="inspectors.${I.indexOf(x)}.license" value="${esc(x.license||'')}" placeholder="License number"></label>`;
+  return `<div class="card" id="rcwho"><b>Whose receipt?</b>
+   ${I.length>1||w?`<div class="seg" role="group" aria-label="Whose receipt" style="flex-wrap:wrap">${[['','Everyone'],...I.map(x=>[x.id,nm(x)])].map(([v,l])=>`<button class="${w===v?'on':''}" data-a="o-rcwho" data-v="${esc(v)}" aria-pressed="${w===v}">${esc(l)}</button>`).join('')}</div>
+   <div class="muted">${w?`What you change here is only for ${esc(nm(inspById(w)))}. Everything else stays the same as everyone's.`:"Changes here are for every inspector. Pick a name to give that inspector their own colors, text and license."} A job uses the receipt of its inspector. With two inspectors, it uses the first one's and prints both licenses.</div>`:''}
+   ${(w?[inspById(w)]:I).map(lic).join('')}
+   ${w?own.length?`<div><b>Only on ${esc(nm(inspById(w)))}'s receipt:</b> ${esc(own.join(', '))}</div><button class="btn small" data-a="o-rcreset">Make it the same as everyone's</button>`:`<div class="muted">Nothing is different yet, apart from the license number.</div>`:''}</div>`}
+/* A color row like the template editor's. A color in use that is not in the list shows first, with a button to save it. */
+const rcPal=(R,k,lead='')=>{const c=(R[k]||'').toLowerCase(),out=c&&!PAL.rc.includes(c)?`<span class="palown" data-v="${esc(c)}" style="display:inline-flex;gap:8px;align-items:center"><button type="button" class="sw on" style="background:${esc(c)}" data-a="o-rcv" data-k="${k}" data-v="${esc(c)}" aria-label="${esc(c)}, in use now"></button><button type="button" class="hlbtn" data-palsave="rc|${esc(c)}">Save this color</button></span>`:'';return palRow('rc','rc:'+k,c,lead+out)};
+async function vRcptSet(){const who=rcWhoCard(),R=rcFor(S.rcWho);
   const tx=(k,l,ph='',rows=0)=>rows?`<label class="f">${l}<textarea data-rc="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(R[k]||'')}</textarea></label>`:`<label class="f">${l}<input type="text" data-rc="${k}" value="${esc(R[k]||'')}" placeholder="${esc(ph)}"></label>`;
+  /* a typed box with font, color and bold for selected words */
+  const rt=(k,l,ph='')=>`<div class="f fld rcrt${S.rcAa===k?' aa':''}"><span class="row" style="gap:8px;align-items:center"><span class="grow">${l}</span><button type="button" class="hlbtn${S.rcAa===k?' on':''}" data-a="o-rcaa" data-k="${k}" aria-expanded="${S.rcAa===k}">Aa Font, color, bold</button></span>${ph?`<span class="muted" style="font-weight:400">${ph}</span>`:''}${rteHTML('rc:'+k,rcRuns(R,k))}</div>`;
+  const fs=(k,l)=>`<select data-rc="${k}" aria-label="${esc(l)}" style="width:auto;max-width:100%">${FONTS.filter(f=>f!=='Calibri').map(f=>`<option value="${f}" ${(R[k]||'')===f?'selected':''}>${f||(k==='font'?'Calibri (normal)':'Same as the receipt')}</option>`).join('')}</select>`;
   const ck=(k,l)=>`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-rc="${k}" ${R[k]?'checked':''}> ${l}</label>`;
-  const cols=['#16324f',...ICOL];
   return topbar('Receipt design','Every invoice and receipt')+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Used for every invoice and receipt: on its own (PDF or Word), and inside the inspection report when the report design puts it there. Changes save as you go.</div>
+  ${who}
   <div class="card"><b>Logo</b>${ck('logo','Show the company logo')}
    <div class="row" style="align-items:center;gap:8px">${REP.logo?`<img src="${S.logoURL||''}" alt="Logo" style="max-height:48px;max-width:140px;background:#fff;border-radius:4px;padding:2px">`:''}<label class="btn small" for="logo_in">${REP.logo?'Change logo':'+ Add logo'}</label></div>
    <input type="file" id="logo_in" data-logo accept="image/*" hidden>
    ${R.logo?`<div class="seg">${[['S','Small'],['M','Medium'],['L','Large']].map(([k,l])=>`<button class="${R.logoSize===k?'on':''}" data-a="o-rcv" data-k="logoSize" data-v="${k}">${l}</button>`).join('')}</div>`:''}</div>
   <div class="card"><b>Color</b><div class="muted">Title and the line under the top</div>
-   <div class="swrow">${cols.map(c=>`<button class="sw${R.accent===c?' on':''}" style="background:${c}" data-a="o-rcv" data-k="accent" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-rc="accent" value="${esc(R.accent)}"></label></div></div>
-  <div class="card"><b>Text colors</b><div class="muted">Pick a color for each part of the invoice. The first circle is the normal color.</div>
-   ${RCTC.map(([k,l])=>`<div style="margin-top:8px"><div style="font-size:14px;font-weight:600;${rcS(R,k)}">${l}</div><div class="swrow"><button class="sw${rcC(R,k)?'':' on'}" style="background:var(--surface);border:2px dashed var(--line)" data-a="o-rcv" data-k="${k}" data-v="" aria-label="Normal color" title="Normal color"></button>${RCTPAL.map(c=>`<button class="sw${rcC(R,k).toLowerCase()===c?' on':''}" style="background:${c}" data-a="o-rcv" data-k="${k}" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="sw palplus" aria-label="Pick any color"><input type="color" data-rc="${k}" value="${esc(rcC(R,k)||'#000000')}"></label></div></div>`).join('')}</div>
+   ${rcPal(R,'accent')}</div>
+  <div class="card"><b>Text styles</b><div class="muted">Tap a part to set its font, bold and color. The first circle is the normal color.</div>
+   <div class="muted">Tap the rainbow circle to pick any color; it is saved for next time. Edit colors removes the ones you don't use.</div>
+   <label class="f">Font for the whole receipt${fs('font','Font for the whole receipt')}</label>
+   ${RCTC.map(([k,l])=>`<details class="rcpart" data-det="rc-${k}"${OPEN.has('rc-'+k)?' open':''}><summary><span style="font-size:15px;font-weight:600;${rcS(R,k)}">${l}</span></summary><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0">${fs('f_'+k,'Font: '+l)}<button type="button" class="hlbtn${rcB(R,k)?' on':''}" data-a="o-rcb" data-k="${k}" aria-pressed="${rcB(R,k)}" style="font-weight:800;min-width:44px;min-height:44px">B</button></div>${rcPal(R,k,`<button type="button" class="sw${rcC(R,k)?'':' on'}" style="background:var(--surface);border:2px dashed var(--line)" data-a="o-rcv" data-k="${k}" data-v="" aria-label="Normal color" title="Normal color"></button>`)}</details>`).join('')}</div>
   <div class="card"><b>Titles</b><div class="grid2">${tx('title','When money is owed','INVOICE')}${tx('titlePaid','When paid in full','RECEIPT')}</div></div>
-  <div class="card"><b>Your business</b><div class="muted">Company name, phone, email and website come from Report settings. License numbers come from each inspector in Office settings.</div>
-   ${tx('addr','Mailing address','123 Main St\nAnytown, IN 46000',2)}${ck('showContact','Show phone, email and website')}${ck('showLicense','Show license number')}
-   ${tx('extra','Other lines under your name','Tax ID, office hours, anything else',3)}</div>
+  <div class="card"><b>Your business</b><div class="muted">Company name, phone, email and website come from Report settings. License numbers are at the top of this page.</div>
+   ${rt('addr','Mailing address')}${ck('showContact','Show phone, email and website')}${ck('showLicense','Show license number')}
+   ${rt('extra','Other lines under your name','Tax ID, office hours, anything else')}</div>
   <div class="card"><b>What shows about the job</b>${ck('showProp','Property address')}${ck('showInsp','Inspection date and inspector')}${ck('showAgent',"Buyer's agent (client's invoice only)")}${ck('stamp','PAID / UNPAID stamp')}</div>
-  <div class="card"><b>Your text</b>
-   ${tx('payTo','How to pay (only shows while money is owed)','Square or PayPal link, Zelle, checks payable to…',3)}
-   ${tx('notes','Note under the amounts','Warranty, re-inspection policy, anything else',3)}
-   ${tx('thanks','Thank-you line','Thank you for your business.',2)}
-   ${tx('terms','Small print at the bottom','Terms, late fees…',3)}</div>
-  <button class="btn" data-a="o-rcreset">Reset to default</button></div>
-  <div class="dzprev"><h2>Preview${S.rcJob?'':' (sample job)'}</h2><div id="rcprev">${await receiptHTML(j,bid)}</div></div></div></main>
+  <div class="card"><b>Your text</b><div class="muted">To style some of the words, tap "Aa Font, color, bold" on a box and select the words first.</div>
+   ${rt('payTo','How to pay','Only shows while money is owed. Square or PayPal link, Zelle, checks payable to…')}
+   ${rt('notes','Note under the amounts','Warranty, re-inspection policy, anything else')}
+   ${rt('thanks','Thank-you line')}
+   ${rt('terms','Small print at the bottom','Terms, late fees…')}</div>
+  <button class="btn" data-a="o-rcreset">${S.rcWho?"Make it the same as everyone's":'Reset to default'}</button></div>
+  <div class="dzprev"><h2>Preview${S.rcWho?': '+esc((inspById(S.rcWho)||{}).name||''):''}${S.rcJob?'':' (sample job)'}</h2><div id="rcprev">${await rcPrev()}</div></div></div></main>
   <nav class="stickybar"><button class="btn primary" data-a="back">Done</button></nav>`}
-let rcPrevT=null;function rcPrevSoon(){clearTimeout(rcPrevT);rcPrevT=setTimeout(async()=>{const el=document.getElementById('rcprev');if(el&&S.view==='rcptset')el.innerHTML=await receiptHTML(S.rcJob||RC_SAMPLE(),S.rcJob&&rcptIds(S.rcJob).includes(S.rcptBill)?S.rcptBill:'main')},250)}
+let rcPrevT=null;function rcPrevSoon(){clearTimeout(rcPrevT);rcPrevT=setTimeout(async()=>{const el=document.getElementById('rcprev');if(el&&S.view==='rcptset')el.innerHTML=await rcPrev()},250)}
 
 /* ---------- The booking's day beside the open job, and dragging its time (Jacob 2026-12-23) ----------
    Big screens: the left side of the job screen shows one day with everyone's jobs and time off, and this booking as a yellow block.
@@ -7810,11 +7872,11 @@ async function quoteBooked(j){const q=await DB.get('quotes',j.fromQuote);if(!q)r
   q.status='booked';q.jobId=j.id;q.bookedAt=q.bookedAt||Date.now();q.bookedTotal=tot;q.updatedAt=Date.now();await putO('quotes',q)}
 function quoteText(q){const Qs=qsOf();
   return `Hi ${qFill('{first}',q)},\n\n${qFill(Qs.intro,q)}\n\n${jobLines(q).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(jobTotal(q))}\n\n${q.loan?`Buying with: ${q.loan}${q.loan==='VA'?'. The termite inspection is free with a VA loan.':''}\n\n`:''}${q.note?q.note.trim()+'\n\n':''}This quote is good until ${qFill('{expires}',q)}.\n\n${qFill(Qs.closing,q)}\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`}
-async function quoteHTML(q){const R=rcOf(),A=R.accent||'#16324f',logo=R.logo&&REP.logo?await photoURL(REP.logo):'',c=q.client||{},r=q.realtor||{};
+async function quoteHTML(q){const R=rcOf(q),A=R.accent||'#16324f',logo=R.logo&&REP.logo?await photoURL(REP.logo):'',c=q.client||{},r=q.realtor||{};
   const contact=[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ');
-  return `<div class="paper pdfdoc rcpt" style="font-size:11pt"><div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
-    <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&ml(R.addr),R.showContact&&contact,R.extra&&ml(R.extra)].filter(Boolean).join('<br>')}</div></div>
-   <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)}">QUOTE</div><div style="white-space:nowrap">No. ${esc(q.no||'')}</div><div>${esc(new Date(q.sentAt||Date.now()).toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
+  return `<div class="paper pdfdoc rcpt" style="font-size:11pt;${rcFF(R.font)}"><div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
+    <div class="pmuted" style="margin:0;${rcS(R,'cInfo')}">${[R.addr&&rcRich(R,'addr'),R.showContact&&contact,R.extra&&rcRich(R,'extra')].filter(Boolean).join('<br>')}</div></div>
+   <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)};${rcS(R,'cTitle')}">QUOTE</div><div style="white-space:nowrap;${rcS(R,'cNo')}">No. ${esc(q.no||'')}</div><div>${esc(new Date(q.sentAt||Date.now()).toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
    <div style="${rcS(R,'cBody')}"><table class="pkv" style="margin-top:14px"><tr><th>Prepared for</th><td>${jClients(q).map(c=>`${esc(c.name||'')}${c.phone?'<br>'+esc(c.phone):''}${c.email?'<br>'+esc(c.email):''}`).join('<br><br>')}</td></tr>
     <tr><th>Property</th><td>${esc(addrOf(q))}${q.yearBuilt||q.sqft?`<br><span class="pmuted" style="margin:0">${[q.yearBuilt&&'Built '+q.yearBuilt,q.sqft&&Number(q.sqft).toLocaleString()+' sq ft'].filter(Boolean).join(' · ')}</span>`:''}</td></tr>
     ${R.showAgent&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}${q.loan?`<tr><th>Buying with</th><td>${esc(q.loan)}${q.loan==='VA'?' (termite inspection free)':''}</td></tr>`:''}</table>
@@ -7822,7 +7884,7 @@ async function quoteHTML(q){const R=rcOf(),A=R.accent||'#16324f',logo=R.logo&&RE
     <tfoot><tr class="rtot"><td>Total</td><td style="text-align:right">${money(jobTotal(q))}</td></tr></tfoot></table></div>
    ${q.note?`<div style="margin-top:14px;${rcS(R,'cNotes')}">${ml(q.note)}</div>`:''}
    <div style="margin-top:12px"><b>This quote is good until ${esc(qFill('{expires}',q))}.</b> ${esc(qFill(qsOf().closing,q))}</div>
-   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px;${rcS(R,'cThanks')}">${ml(R.thanks)}</div>`:''}</div>`}
+   ${R.thanks?`<div class="pmuted" style="text-align:center;margin-top:18px;${rcS(R,'cThanks')}">${rcRich(R,'thanks')}</div>`:''}</div>`}
 
 /* Quote editor */
 async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReload);S.jobReload='';if(x)S.job=qClone(x)}
@@ -8283,8 +8345,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-auall':try{await AUTO.sendCfg();await AUTO.all();toast(AUTO.err||'Jobs sent to the script')}catch(err){toast(err.message)}break;
   case 'o-aulog':{if(S.view!=='aulog')go('aulog');AUTO.busy=true;await rerender();try{AUTO.log=(await AUTO.call({action:'log'})).rows||[];AUTO.logAt=Date.now();AUTO.err=''}catch(err){AUTO.err=err.message}AUTO.busy=false;await rerender();break}
   case 'o-aurun':try{await AUTO.flush();await AUTO.call({action:'run'});AUTO.log=(await AUTO.call({action:'log'})).rows||[];AUTO.logAt=Date.now();AUTO.err='';toast('Checked every job')}catch(err){AUTO.err=err.message}await rerender();break;
-  case 'o-esreset':if(!(await ask('Put back the original email text?','Put back',false)))break;delete OFF.esMail;await saveOff();await rerender();break;
-  case 'o-aureset':{const k=b.dataset.k;if(!(await ask('Put back the original email text?','Put back',false)))break;const x=OFF.auto[k]||{};delete x.subj;delete x.body;await saveOff();await rerender();break}
+  case 'o-esreset':if(!(await askReset('The email with the signing link goes back to the original subject and message. Your own wording is removed.')))break;delete OFF.esMail;await saveOff();await rerender();break;
+  case 'o-aureset':{const k=b.dataset.k;if(!(await askReset('This email goes back to the original subject and message. Your own wording is removed.')))break;const x=OFF.auto[k]||{};delete x.subj;delete x.body;await saveOff();await rerender();break}
   case 'o-wreq':go('wreq');WREQ.poll(true).then(()=>{if(S.view==='wreq')rerender()});break;
   case 'o-wrcheck':{const p=WREQ.poll(true);await rerender();await p;await rerender();if(!WREQ.err)toast(WREQ.fresh().length?`${WREQ.fresh().length} new request${WREQ.fresh().length===1?'':'s'}`:'No new requests');break}
   case 'o-wrbook':case 'o-wrquote':{const r=WREQ.rows().find(x=>x.id===b.dataset.id);if(!r)break;
@@ -8301,9 +8363,13 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-receipt':S.rcptBill=b.dataset.b||'main';go('receipt');break;
   case 'o-rbill':S.rcptBill=b.dataset.v;await rerender();break;
   case 'o-rword':await exportRcptWord(j,S.rcptBill||'main');break;
-  case 'o-rcset':S.rcJob=S.view==='receipt'&&j?j:null;S.logoURL=REP.logo?await photoURL(REP.logo):'';go('rcptset');break;
-  case 'o-rcv':REP.rcpt={...rcOf(),[b.dataset.k]:b.dataset.v};saveRepSoon();await rerender();break;
-  case 'o-rcreset':if(await ask('Put the receipt design back to the default? Your logo and company details stay.','Reset',false)){delete REP.rcpt;saveRepSoon();await rerender()}break;
+  case 'o-rcset':S.rcJob=S.view==='receipt'&&j?j:null;/* from a job: open on its inspector's receipt if they have their own */S.rcWho=S.rcJob&&rcHas(jIns(j)[0])?jIns(j)[0]:'';S.logoURL=REP.logo?await photoURL(REP.logo):'';go('rcptset');break;
+  case 'o-rcaa':S.rcAa=S.rcAa===b.dataset.k?'':b.dataset.k;for(const x of document.querySelectorAll('.rcrt')){const y=x.querySelector('[data-a="o-rcaa"]'),on=y.dataset.k===S.rcAa;x.classList.toggle('aa',on);y.classList.toggle('on',on);y.setAttribute('aria-expanded',on)}break;
+  case 'o-rcb':{const k=b.dataset.k,v=!rcB(rcFor(S.rcWho),k);rcPut('b_'+k,v===RCBOLD.has(k)?'':v);await rerender();break}
+  case 'o-rcwho':S.rcWho=b.dataset.v;await rerender();break;
+  case 'o-rcv':rcPut(b.dataset.k,b.dataset.v);await rerender();break;
+  case 'o-rcreset':if(S.rcWho){const n=(inspById(S.rcWho)||{}).name||'This inspector';if(await askReset(`${n}'s receipt goes back to being the same as everyone's.`,'The license number stays.')){const o={...REP.rcptBy};delete o[S.rcWho];REP.rcptBy=o;saveRepSoon();await rerender()}break}
+    if(await askReset('The receipt design everyone shares goes back to the default.','Your logo and company details stay, and so does what an inspector has of their own.')){REP.rcpt={};saveRepSoon();await rerender()}break;
   case 'o-billadd':{const tm=jobLines(j).filter(l=>/termite|wdi|wood.?destroy/i.test(l.n)&&!billFor(j,l.k)).map(l=>l.k);
     {const no=nextBillNo(j);(j.bills=billsOf(j)).push({id:'b-'+uid(),no,to:{kind:'seller',name:'',phone:'',email:'',addr:''},items:tm,pay:{status:'unpaid',method:'',amount:'',date:'',note:''},inReport:false})}S.jobDirty=true;await rerender();
     if(tm.length)toast('Termite moved to the new invoice');break}
@@ -8369,7 +8435,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
   case 'o-ppin':await pinChange(b.dataset.id,b.dataset.rm!==undefined);break;
   case 'o-flog':await forceLogout(b.dataset.id);break;
-  case 'o-roledef':{if(!(await ask('Put every role back to the suggested access?','Reset')))break;delete OFF.roles;await saveOff();await rerender();break}
+  case 'o-roledef':{if(!(await askReset('Every role goes back to the suggested access. The boxes you ticked or cleared are undone.')))break;delete OFF.roles;await saveOff();await rerender();break}
   case 'o-stdel':{const x=OFF.staff[+b.dataset.ix];if(!(await ask(`Remove ${x.name||'this person'}? The Change log keeps their name on past changes.`,'Remove')))break;OFF.staff.splice(+b.dataset.ix,1);if(localGet('mestaff')===x.id)localSet('mestaff','');await saveOff();await rerender();break}
   case 'o-iadd':{const used=OFF.inspectors.map(x=>x.color);OFF.inspectors.push({id:'ins-'+uid(),name:'',color:ICOL.find(c=>!used.includes(c))||ICOL[0]});await saveOff();await rerender();
     const els=document.querySelectorAll('[data-insp]');els[els.length-1]?.focus();break}
@@ -8430,10 +8496,10 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.off!==undefined){let v=t.value;if(d.num!==undefined)v=v===''?'':+v;setPath(OFF,d.off,v);
     if(/^inspectors\.\d+\.name$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];if(x.calId)x.calDirty=true}
     if(/^inspectors\.\d+\.share$/.test(d.off)){const x=OFF.inspectors[+d.off.split('.')[1]];x.shared=x.shared&&x.shared===v.trim().toLowerCase()?x.shared:''}
-    saveOffSoon();if(/^esMail\./.test(d.off)){const pv=document.getElementById('esprev');if(pv)pv.innerHTML=esPrev()}const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');const me=modEx();for(const k of ['age','sqft']){const el=document.getElementById(k+'ex');if(el)el.textContent=me[k]}return}
+    saveOffSoon();if(S.view==='rcptset')rcPrevSoon();if(/^esMail\./.test(d.off)){const pv=document.getElementById('esprev');if(pv)pv.innerHTML=esPrev()}const ex=document.getElementById('feeex');if(ex)ex.textContent='Examples: '+[10,30,45,70].map(m=>`${m} mi: ${money(travelFee(m))}`).join(' · ');const me=modEx();for(const k of ['age','sqft']){const el=document.getElementById(k+'ex');if(el)el.textContent=me[k]}return}
   if(d.icolor!==undefined){const x=OFF.inspectors[+d.icolor];x.color=t.value;if(x.calId)x.calDirty=true;saveOffSoon();return}
   if(d.ct!==undefined){S.contact.r[d.ct]=t.type==='checkbox'?(d.inv!==undefined?!t.checked:t.checked):t.value;return}
-  if(d.rc!==undefined&&t.type!=='checkbox'){REP.rcpt={...rcOf(),[d.rc]:t.value};saveRepSoon();rcPrevSoon();return}
+  if(d.rc!==undefined&&t.type!=='checkbox'){rcPut(d.rc,t.value);rcPrevSoon();return}
   if(d.anq!==undefined){(S.an=S.an||{range:'year',q:'',insp:''}).q=t.value;clearTimeout(S.anT);S.anT=setTimeout(()=>swapParts(['ancount','anres']),250);return}
   if(d.libq!==undefined){S.libq=t.value;clearTimeout(S.libT);S.libT=setTimeout(()=>swapParts(['libres']),250);return}
   if(d.lgn!==undefined&&S.lib){S.lib.groups[+d.lgn].name=t.value;libSaveSoon();return}
@@ -8458,7 +8524,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.uicolor!==undefined){localSet('uitheme',t.value);applyTheme();await rerender();return}
   if(d.icolor!==undefined){await saveOff();await rerender();return}
   if(d.ocx!==undefined){calInit().cx=t.checked;await rerender();return}
-  if(d.rc!==undefined){REP.rcpt={...rcOf(),[d.rc]:t.type==='checkbox'?t.checked:t.value};saveRepSoon();if((t.type==='checkbox'&&d.rc==='logo')||(t.type==='color'&&d.rc!=='accent'))await rerender();else rcPrevSoon();return}
+  if(d.rc!==undefined){rcPut(d.rc,t.type==='checkbox'?t.checked:t.value);if((t.type==='checkbox'&&d.rc==='logo')||t.tagName==='SELECT')await rerender();else rcPrevSoon();return}
   if(d.rin!==undefined&&S.job){const j=S.job;if(d.rin==='main'){if(t.checked)delete j.rcptOff;else j.rcptOff=true}else{const x=billsOf(j).find(y=>y.id===d.rin);if(x)x.inReport=t.checked}S.jobDirty=true;return}
   if(d.an!==undefined){(S.an=S.an||{range:'year',q:'',insp:''})[d.an]=t.value;await rerender();return}
   if(d.spick!==undefined){const x=OFF.services[+d.spick];if(x){x.pickup=t.checked?48:0;await saveOff();await rerender()}return}
@@ -10268,6 +10334,8 @@ async function exportWord(insp){
   const wSubs=(p,D,after)=>[new Paragraph({spacing:{after:(p.subs||[]).length?20:after},keepNext:!!(p.subs||[]).length,children:[new TextRun(wordRun(p.text,effStyle(p,D)))]}),...(p.subs||[]).map((x,k)=>new Paragraph({bullet:{level:0},spacing:{after:k===p.subs.length-1?after:20},children:[new TextRun(wordRun(x.text,effStyle(x,D)))]}))];
   const inf=insp.info,st=stats(insp);
   const D=await designOf(insp),PH=PHOTO[D.photo];
+  /* Row spacing (SPI / SPR). An empty spacing paragraph is a whole line high; with Tight it shrinks to almost nothing */
+  const IG=n=>Math.round(n*spI(D).w),RG=n=>Math.round(n*spR(D).w),spacer=s=>new Paragraph(D.spI==='S'?{spacing:{before:IG(s.before||0),after:IG(s.after||0),line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}:{spacing:{before:IG(s.before||0),after:IG(s.after||0)},children:[]});
   const K=TEXT[D.text].pt/11,Z=n=>Math.round(n*K);const NAVY=D.accent,INK='1B2530',MUTED='5F6B77',LIGHT='EEF1F4';
   const COL={S:'2E7D4F',M:'A86A00',D:'B3261E',NI:'5F6B77',NP:'5F6B77'};
   const NB={style:BorderStyle.NONE,size:0,color:'FFFFFF'},NOB={top:NB,bottom:NB,left:NB,right:NB,insideHorizontal:NB,insideVertical:NB};
@@ -10423,7 +10491,7 @@ async function exportWord(insp){
        body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[await cell(HP.l,AlignmentType.LEFT),await cell(HP.c,AlignmentType.CENTER),await cell(HP.r,AlignmentType.RIGHT)]})]}),new Paragraph({spacing:{before:0,after:gt,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
      else{const ph=HP.c&&await DB.get('photos',HP.c);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fit(ph.blob,D.hpIn?624:z.w,zh)]}))}}
     const G=refGroups(s,D);
-    const refBlock=async(list=[])=>{const rph=list.filter(x=>x.pid),rtx=list.filter(x=>!x.pid&&(x.caption||'').trim());if(!rph.length&&!rtx.length)return [];const out=[new Paragraph({spacing:{before:120,after:0},children:[]})];
+    const refBlock=async(list=[])=>{const rph=list.filter(x=>x.pid),rtx=list.filter(x=>!x.pid&&(x.caption||'').trim());if(!rph.length&&!rtx.length)return [];const out=[spacer({before:120})];
       const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT},grid=rph.filter(x=>!x.align);
       for(const x of rtx)out.push(...richParas(x.capR||plainRuns(x.caption),AL[x.align]));out.push(...await photoGrid(grid.map(x=>x.pid),grid.map(x=>x.caption)));
       for(const x of rph.filter(x=>x.align)){const ph=await DB.get('photos',x.pid);if(!ph)continue;out.push(new Paragraph({alignment:AL[x.align],spacing:{before:80,after:40},children:[await fit(ph.blob,PH.w,PH.h)]}));
@@ -10431,12 +10499,12 @@ async function exportWord(insp){
       return out};
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
-        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:40}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pw=p=>wSubs(p,D,40);
-        for(const b of M.blocks){const R=blkRow(b,one);if(R.label||R.val)right.push(new Paragraph({spacing:{after:40},children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]}));right.push(...R.rest.flatMap(pw))}
+        if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:RG(40)}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pw=p=>wSubs(p,D,RG(40));
+        for(const b of M.blocks){const R=blkRow(b,one);if(R.label||R.val)right.push(new Paragraph({spacing:{after:RG(40)},children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]}));right.push(...R.rest.flatMap(pw))}
         right.push(...M.rest.flatMap(pw))}
-        if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:40},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
-        rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:[P(it.name,{spacing:{after:0}})]}),
-          new TableCell({width:{size:73,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:40,bottom:40},children:right.length?right:[new Paragraph('')]})]}));
+        if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:RG(40)},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
+        rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:IG(40),bottom:IG(40)},children:[P(it.name,{spacing:{after:0}})]}),
+          new TableCell({width:{size:73,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:IG(40),bottom:IG(40)},children:right.length?right:[new Paragraph('')]})]}));
         phs.push(...(it.photos||[]))}
       phs.push(...(s.photos||[]));
       if(rows.length)body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}),new Paragraph({spacing:{after:120},children:[]}));
@@ -10449,22 +10517,22 @@ async function exportWord(insp){
       if(D.unrated||hasContent(it)){
       const r=RMAP[it.rating],RI=runIn(it,D);
       const B={
-        head:()=>[new Paragraph({spacing:{before:200,after:80},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,Z(24))),
+        head:()=>[new Paragraph({spacing:{before:IG(200),after:RG(80)},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,Z(24))),
           ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
           ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
-          ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:60},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
-            new Paragraph({spacing:{after:40},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
-        mat:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).blocks.flatMap(b=>{const R=blkRow(b);return [...(R.label||R.val?[new Paragraph({spacing:{before:60,after:R.rest.length?40:80},keepNext:!!R.rest.length,children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,80))]}),
-        cmt:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).rest.flatMap(p=>wSubs(p,D,80)),
-        notes:()=>lines(it.notes),
-        photos:async()=>await photoGrid(iph)};
+          ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:RG(60)},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
+            new Paragraph({spacing:{after:RG(40)},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
+        mat:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).blocks.flatMap(b=>{const R=blkRow(b);return [...(R.label||R.val?[new Paragraph({spacing:{before:RG(60),after:RG(R.rest.length?40:80)},keepNext:!!R.rest.length,children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,RG(80)))]}),
+        cmt:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).rest.flatMap(p=>wSubs(p,D,RG(80))),
+        notes:()=>lines(it.notes,{spacing:{after:RG(100)}}),
+        photos:async()=>{const g=await photoGrid(iph);if(g.length&&D.spI==='S')g[g.length-1]=spacer({after:120});return g}};
       if(D.beside&&iph.length){
         for(const k of D.order)if(k==='head'||k==='mat')body.push(...B[k]());
         const left=[];for(const k of D.order)if(k==='cmt'||k==='notes')left.push(...B[k]());
         const right=[];for(const pid of iph){const ph=await DB.get('photos',pid);if(ph)right.push(new Paragraph({spacing:{after:80},alignment:AlignmentType.CENTER,children:[await fit(ph.blob,250,200)]}))}
         body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[
           new TableCell({width:{size:58,type:WidthType.PERCENTAGE},margins:{right:160},children:left.length?left:[new Paragraph('')]}),
-          new TableCell({width:{size:42,type:WidthType.PERCENTAGE},children:right})]})]}),new Paragraph({spacing:{after:80},children:[]}));
+          new TableCell({width:{size:42,type:WidthType.PERCENTAGE},children:right})]})]}),spacer({after:80}));
       }else for(const k of D.order)body.push(...await B[k]());
       }
       {const sh=D.unrated||hasContent(it);body.push(...await take('after:'+it.name,sh),...await take('after:'+itemBase(it),sh))}
@@ -10626,7 +10694,7 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
-  const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
+  const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}${spCSS(D)}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
   return {html:FT.html,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
@@ -12301,7 +12369,7 @@ $app.addEventListener('click',async e=>{
   case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';{const ti=designFrom(S.tpl).cvTitleImg;S.cvTitleURL=ti?await photoURL(ti):''}go('design');break;
   case 'cvtimgdel':{const D=designFrom(S.tpl);delete D.cvTitleImg;S.tpl.design=D;S.cvTitleURL='';await rerender();toast('Title uses the typed text');break}
   case 'hfpicdel':{const D=designFrom(S.tpl),H=hfOf(D);delete H[b.dataset.k].wp;delete H[b.dataset.k].wh;D.hf=H;S.tpl.design=D;await rerender();toast('Picture removed');break}
-  case 'hfreset':{const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
+  case 'hfreset':{if(!(await askReset('The page header and footer go back to the default text and size. Your own text and full-width pictures in them are removed.','Nothing is saved until you tap Save design.')))break;const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
   case 'cvup':{const D=designFrom(S.tpl),a=cvOf(D),ix=+b.dataset.ix;[a[ix-1],a[ix]]=[a[ix],a[ix-1]];D.cv=a;S.tpl.design=D;await rerender();break}
   case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
   case 'dz':{const D=designFrom(S.tpl);let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;D[b.dataset.k]=v;S.tpl.design=D;await rerender();break}
@@ -12309,7 +12377,7 @@ $app.addEventListener('click',async e=>{
   case 'dzstyle':{const D=designFrom(S.tpl);OPEN.add('tlbl');const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,sz:D.cmtSz},{title:'Default comment style',text:'Comments without their own color print like this.'});
     if(r){Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz});S.tpl.design=D;await rerender()}break}
   case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
-  case 'dzreset':S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
+  case 'dzreset':if(!(await askReset('Every report design choice for this template goes back to the default: cover, header and footer, colors, text size, photos, page border and layout.','Nothing is saved until you tap Save design.')))break;S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
   case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;const ord=S.tpl.sections.map(x=>x.id);if(cur.sections.every(x=>ord.includes(x.id)))cur.sections.sort((p,q)=>ord.indexOf(p.id)-ord.indexOf(q.id));await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
   case 'sync':Sync.loadGIS().catch(()=>{});go('sync');break;
   case 'cmtc':{localSet('cmttrue',b.dataset.v);applyTheme();await rerender();break}
@@ -12484,7 +12552,7 @@ $app.addEventListener('click',async e=>{
   case 'ticmt':{const was=S.openCmt;S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;await tiPatch(was,was===b.dataset.k?null:b.dataset.k);break}
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
   case 'orefdel':{S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
-  case 'tovreset':{const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
+  case 'tovreset':{if(!(await askReset('The overview text you wrote for this template is replaced with the standard text from Report settings.','Nothing is saved until you tap Save template.')))break;const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
   case 'hpdel':{const s=S.insp.sections[S.sec],f=b.dataset.k||'hphoto',pid=s[f];if(typeof pid!=='string')break;const it=isItemPid(s,pid);
     if(!it)await DB.del('photos',pid);delete s[f];await saveInsp();await rerender();if(it)toast('Photo is back where it was');break}
   case 'hpadd':await hpPick(S.insp.sections[S.sec],b.dataset.k);break;
@@ -12585,7 +12653,7 @@ $app.addEventListener('click',async e=>{
     const base=m.name.replace(/\s*\(master\)\s*$/i,'');const names=(await DB.all('templates')).map(x=>x.name.toLowerCase());let n=base+' (in use)',k=2;while(names.includes(n.toLowerCase()))n=base+' (in use '+(k++)+')';c.name=n;
     await DB.put('templates',c);S.tpl=c;await rerender();toast(`Working copy "${n}" made. Change it and tap Save template.`);break}
   case 'tplpull':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}const n=tplMerge(S.tpl,m);await rerender();toast(n?`${n} new section${n===1?'':'s'}, item${n===1?'':'s'} or comment${n===1?'':'s'} added from the master. Tap Save template to keep them.`:'Nothing new in the master');break}
-  case 'tplreset':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}if(!(await ask(`Replace everything in this copy with the master "${m.name}"? Changes you made in this copy are lost once you save.`,'Reset',true)))break;
+  case 'tplreset':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}if(!(await askReset(`Everything in this copy is replaced with the master "${m.name}". Changes you made in this copy are lost.`,'Nothing is saved until you tap Save template.')))break;
     const c=JSON.parse(JSON.stringify(m));for(const k of ['sections','design','overview','labels'])if(c[k]!==undefined)S.tpl[k]=c[k];else delete S.tpl[k];await rerender();toast('Reset to the master. Tap Save template to keep it.');break}
   case 'rbset':localSet(b.dataset.k,b.dataset.v);applyTheme();for(const x of b.parentElement.children){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}break;
   case 'edcol':localSet('edcol',b.dataset.v);render();break;
@@ -12593,7 +12661,7 @@ $app.addEventListener('click',async e=>{
   case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected. You can bring it back for 30 days from More, Recently deleted.`)&&await delPinCheck('This template will be deleted.')){await DB.del('templates',S.tpl.id);back()}break}
   }
 });
-$app.addEventListener('mousedown',e=>{if(e.target.closest('[data-rte]'))e.preventDefault()});
+$app.addEventListener('mousedown',e=>{if(e.target.closest('[data-rte],[data-a="o-rcaa"]'))e.preventDefault()});
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-rte]');if(!b)return;e.stopPropagation();
   const key=b.closest('[data-rtewrap]').dataset.rtewrap,a=b.dataset.rte;
   if(a==='fore')penSet('fore',b.dataset.v);else if(a==='hili')penSet('hili',b.dataset.v);else if(a==='clear'){penSet('fore');penSet('hili')}
@@ -12612,7 +12680,9 @@ function penApply(){const s=getSelection();if(!s.rangeCount||!s.isCollapsed||(!R
   if(RTE_PEN.hili&&rgbHex(cs.backgroundColor)!==RTE_PEN.hili.replace('#','').toUpperCase())document.execCommand('hiliteColor',false,RTE_PEN.hili)}
 document.addEventListener('beforeinput',e=>{if(e.inputType==='insertText'||e.inputType==='insertReplacementText')penApply()},true);
 document.addEventListener('compositionstart',()=>penApply(),true);
-function rteSave(ed){const k=ed.dataset.rteed,R=rteParse(ed),txt=runsText(R);const o=S.tpl.overview=S.tpl.overview||{};
+function rteSave(ed){const k=ed.dataset.rteed,R=rteParse(ed),txt=runsText(R);
+  if(k.startsWith('rc:')){const f=k.slice(3);rcPut(f,txt);rcPut(f+'R',R.some(p=>p.some(r=>r.color||r.hl||r.b||r.u||r.font))?R:null);rcPrevSoon();return}
+  const o=S.tpl.overview=S.tpl.overview||{};
   if(k.startsWith('sr:')){const [,si,ri]=k.split(':').map(Number);const r=S.tpl.sections[si].refs[ri];r.caption=txt;r.capR=R}
   else if(k.startsWith('or:')){const r=o.refs[+k.split(':')[1]];r.caption=txt;r.capR=R}
   else{o[k+'R']=R;o[k]=txt}
@@ -12983,7 +13053,7 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
   try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}
   try{const of=await DB.get('settings','office');if(of)loadOff(of)}catch(e){}
-  try{const pl=await DB.get('settings','palette');if(pl)for(const k of ['text','hl','bg'])if(Array.isArray(pl[k]))PAL[k]=pl[k]}catch(e){}
+  try{const pl=await DB.get('settings','palette');if(pl)palLoad(pl)}catch(e){}
   let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
   let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
   if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',{...makePreDrywallTemplate(),_u:1},true)}catch(e){}localSet('pd-added','1')}
