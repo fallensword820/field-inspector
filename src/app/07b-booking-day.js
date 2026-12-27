@@ -26,7 +26,7 @@ function daySideTap(a,b,e){const j=S.job;if(!j||j.status==='cancelled'&&a!=='o-d
 /* Moves the open booking without redrawing the screen, so typing and scrolling stay where they are */
 async function jobMove(date,start){const j=S.job;if(!j)return;if(j.date===date&&j.start===start){daySideDraw();return}
   j.date=date;j.start=start;if(isPick(j))j.auto=false;S.jobDirty=true;if(S.daySide&&S.daySide.id===j.id){S.daySide.at=date;S.daySide.day=date}
-  const set=(k,v)=>{const i=document.querySelector(`main [data-j="${k}"]`);if(i)i.value=v};set('date',date);set('start',start);
+  const set=(k,v)=>{const i=document.querySelector(`main [data-j="${k}"]`);if(i)i.value=v};set('date',date);set('start',start);accDraw();
   await daySideDraw();const h=await clashHTML(j);if(S.job!==j||S.view!=='job')return;const el=document.getElementById('jclash');if(el)el.innerHTML=h;
   const c=document.querySelector('.card[data-ck="when"].min'),hd=c&&c.querySelector('[data-ckh]');if(hd)ckSetup(c,hd,true)}
 /* ---- Dragging the block. 15-minute steps; sideways moves it to another day. Near the top or bottom edge the calendar scrolls. ---- */

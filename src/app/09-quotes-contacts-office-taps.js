@@ -360,6 +360,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
   if(!pk&&j.status!=='cancelled'){const na=normAddr(j.address),old=all.find(x=>x.id===j.id);
     if(na&&(!old||old.date!==j.date||normAddr(old.address)!==na)){const same=all.filter(x=>x.id!==j.id&&x.status!=='cancelled'&&isJob(x)&&x.date===j.date&&normAddr(x.address)===na);
       if(same.length&&!(await ask(`${addrOf(j)} is already booked that day${same[0].start?' at '+same.map(x=>t12(x.start)).join(', '):''}${(same[0].client||{}).name?' for '+same[0].client.name:''}. Book another job there anyway?`,'Book anyway',false)))return false}}
+  accStamp(all.find(x=>x.id===j.id),j);if(accNeedsAsk(j)){const r=await accAsk(j);if(!r)return false}
   if(!pk){
     if(j.address&&!has(j.miles)&&OFF.mapsKey&&navigator.onLine)await fillMiles(true);
     await upsertContact('clients','clientId',j.client);await upsertContact('realtors','realtorId',j.realtor);
@@ -371,7 +372,9 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
   {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!j.noAuto&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){
     if(c.practice!==false)toast('Practice mode: the agreement was not emailed');else try{const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Agreement emailed to '+j.client.email.trim())}else toast('No signal. The agreement is saved and emails by itself when signal returns.')}catch(e){toast('Agreement not sent: '+e.message)}}}
   if(j.fromReq&&!j.reqMarked){j.reqMarked=true;await putO('jobs',j);WREQ.mark(j.fromReq,'booked',j.id).catch(()=>{})}
-  if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed'}
+  if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed';
+    /* the pickup moved along: its access was for the old time too */
+    if(r.what==='moved'&&accNeedsAsk(r.pk)&&await accAsk(r.pk,false)){r.pk.calDirty=true;r.pk.updatedAt=Date.now();await putO('jobs',r.pk)}}
   OS.soon(800);return true}
 /* Keep the job's radon pickup in step: add it, move it with the job (until it is moved by hand), cancel or restore it with the job, remove it when no service needs it */
 async function syncPickup(j,bg){const no={what:''};if(!isJob(j)||j.hold)return no;const h=pkHours(j),pk=(await DB.all('jobs')).find(x=>isPick(x)&&x.parentId===j.id);
@@ -444,7 +447,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-jagauto':{const cur=agIdsForJob(j);for(const e of [j.esign,...(j.esignX||[])])if(e&&!e.ids)e.ids=cur;delete j.agreeIds;j.agreeAt=Date.now();S.jobDirty=true;await rerender();break}
   case 'o-jins':{const l=jIns(j),id=b.dataset.id,i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);if(l.length>1)j.insps=l;else delete j.insps;j.insp=l[0]||'';S.jobDirty=true;await rerender();break}
   case 'o-jdrove':{const id=b.dataset.id,d=jDrivers(j),on=d.includes(id);if(on&&d.length===1){toast('Someone has to drive. Tap the other person first.');break}const no=jIns(j).filter(x=>x===id?on:!d.includes(x));if(no.length)j.noDrive=no;else delete j.noDrive;S.jobDirty=true;await rerender();break}
-  case 'o-acc':{const a=j.access=j.access||{};a.how=a.how===b.dataset.v?'':b.dataset.v;a.l=AB.lbl('acc',j);a.at=Date.now();S.jobDirty=true;await rerender();break}
+  case 'o-acc':{if(AB.cur('acc',j)===b.dataset.v){const a=j.access;a.how='';a.l='';a.at=Date.now();delete a.on;delete a.later}else accConfirm(j,b.dataset.v);S.jobDirty=true;await rerender();break}
   case 'o-accnote':S.accNote=true;await rerender();document.getElementById('jaccnote')?.focus();break;
   case 'o-off':{/* Only the name at the top of a time off block opens it (with a little room around it for a finger); the rest of the block is still an open slot (Jacob 2026-12-23). A keyboard press has no position, so it opens the time off. */
     if(b.classList.contains('toff')&&e.detail&&e.clientY>b.querySelector('span').getBoundingClientRect().bottom+12){slotBook(b.closest('.tcol'),e);break}
@@ -488,7 +491,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     else for(const x of (await DB.all('jobs')).filter(x=>isPick(x)&&x.parentId===j.id)){await delO('jobs',x.id);dropEvents(x)}
     S.jobDirty=false;back();toast(pk?'Pickup deleted':'Job deleted')}break}
   case 'o-pkadd':{delete j.noPick;if(S.jobDirty){S.pkMsg='';if(await saveJob()){toast(S.pkMsg||'Saved');S.pkMsg=''}}else{await putO('jobs',j);const r=await syncPickup(j);if(r.pk)toast(`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`);OS.soon(800)}await rerender();break}
-  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,l:accLbl(par),note:par.access.note||'',at:Date.now()};S.jobDirty=true;await rerender();break}
+  case 'o-pkacc':{const par=await DB.get('jobs',j.parentId);if(!par||!accOK(par))break;j.access={how:par.access.how,l:accLbl(par),note:par.access.note||''};accConfirm(j,par.access.how);S.jobDirty=true;await rerender();break}
   case 'o-reinsp':{if(S.jobDirty&&!(await saveJob()))break;const p=j,sv=OFF.services.find(x=>/re-?\s?inspect/i.test(x.name||'')),d=parseYmd(p.date>today()?p.date:today());d.setDate(d.getDate()+7);
     const n=newJob(ymd(d));Object.assign(n,{start:p.start||n.start,dur:90,insp:jIns(p)[0]||n.insp,address:p.address||'',city:p.city||'',client:{...(p.client||{})},realtor:{...(p.realtor||{})},
       miles:p.miles??'',mins:p.mins||0,milesFor:p.milesFor||'',yearBuilt:p.yearBuilt||'',sqft:p.sqft||'',reOf:p.id,services:[sv?{id:sv.id,name:sv.name,price:sv.price}:{id:'x-'+uid(),name:'Re-inspection',price:''}],

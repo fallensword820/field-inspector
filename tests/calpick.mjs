@@ -51,6 +51,8 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   await tap('.dpbtn');await p.waitForSelector('.tghost');await hour(d3,9);await tap('.stickybar [data-a="back"]');await p.waitForSelector('#jdate');ok(await p.inputValue('[data-j="start"]')==='14:00',name+': Cancel changes nothing');
   await tap('.dpbtn');await p.waitForSelector('.tghost');await hour(d3,9);await p.goBack();await p.waitForSelector('#jdate');await p.waitForTimeout(300);ok(await p.inputValue('[data-j="start"]')==='14:00'&&await p.inputValue('[data-j="notes"]')==='typed but not saved'&&!await p.locator('.overlay').count(),name+': the back button cancels too');
   await tap('.stickybar [data-a="o-jsave"]');await p.waitForTimeout(900);const sv=p.locator('.overlay button',{hasText:/anyway/i});if(await sv.count()){await sv.first().click();await p.waitForTimeout(900)}
+  /* the demo job has confirmed access, so a new time asks for it again */
+  await p.locator('.accask [data-x="ok"]').click();await p.waitForTimeout(900);
   ok(await saved()===d3+' 14:00',name+': Save keeps the new time');
   /* a new booking, and the normal Schedule afterwards */
   await T(`(()=>{S.stack=[];S.view='home';return go('sched')})()`);await p.waitForSelector('[data-a="o-newjob"]');await tap('.stickybar .primary[data-a="o-newjob"]');await p.waitForSelector('.dpbtn');await tap('.dpbtn');await p.waitForSelector('.tghost');await p.waitForTimeout(300);

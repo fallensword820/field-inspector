@@ -11,7 +11,7 @@ const AB={
   all(g){const L=OFF[this.KEY[g]];return Array.isArray(L)?L.filter(x=>x&&x.id):this.DEF[g]},
   live(g){return this.all(g).filter(x=>!x.off)},
   get(g,id){return this.all(g).find(x=>x.id===id)},
-  cur(g,j){const a=(g==='acc'?j.access:j.utils)||{};return a.how?(g==='acc'?a.how:a.b||a.how):''},
+  cur(g,j){const a=(g==='acc'?j.access:j.utils)||{};return a.how?(g==='acc'?(accOK(j)?a.how:''):a.b||a.how):''},
   /* the name of the button picked on this booking */
   lbl(g,j){const id=this.cur(g,j);if(!id)return '';const x=this.get(g,id);return x?x.name:((g==='acc'?j.access:j.utils).l||'Other')},
   /* the buttons to show: the current ones, and a removed one while this booking still has it */

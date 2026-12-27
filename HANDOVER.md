@@ -110,6 +110,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `07f-check-updates.js` | "Check for updates" button beside the version and in More > This device (`UPD`); the "Update now" box itself is made at the end of `build.mjs` / `build-beta.mjs` |
 | `07g-access-buttons.js` | The Access and Utilities buttons on a booking and editing them (`AB`): `OFF.accBtns`, `OFF.utBtns`, removed ones stay with `off:1` so older bookings keep their name; a utilities button's `how` ('on'/'off') is copied to the job. Test: `tests/access-buttons.mjs` |
 | `07g-contact-sort.js` | Clients & agents by last name (`NSORT`): works out the last name from the single name box |
+| `07h-access-moved.js` | Access is confirmed for one day and time (`j.access.on`). When a booking moves, `accMoved` makes `accOK` false until it is confirmed again; nothing is stored for the "moved" state, so every way of moving is covered and moving back or Undo restores it. Saving a moved booking asks (`accAsk`); "Not confirmed yet" is `access.later`. Set access only through `accConfirm`. Test: `tests/access-moved.mjs` |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
