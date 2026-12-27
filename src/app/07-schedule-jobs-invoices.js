@@ -1117,7 +1117,7 @@ async function vRcptSet(){const who=rcWhoCard(),R=rcFor(S.rcWho);
   <div class="card"><b>Color</b><div class="muted">Title and the line under the top</div>
    ${rcPal(R,'accent')}</div>
   <div class="card"><b>Text styles</b><div class="muted">Tap a part to set its font, bold and color. The first circle is the normal color.</div>
-   <div class="muted">Tap + to pick any color; it is saved for next time. Edit colors removes the ones you don't use.</div>
+   <div class="muted">Tap the rainbow circle to pick any color; it is saved for next time. Edit colors removes the ones you don't use.</div>
    <label class="f">Font for the whole receipt${fs('font','Font for the whole receipt')}</label>
    ${RCTC.map(([k,l])=>`<details class="rcpart" data-det="rc-${k}"${OPEN.has('rc-'+k)?' open':''}><summary><span style="font-size:15px;font-weight:600;${rcS(R,k)}">${l}</span></summary><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0">${fs('f_'+k,'Font: '+l)}<button type="button" class="hlbtn${rcB(R,k)?' on':''}" data-a="o-rcb" data-k="${k}" aria-pressed="${rcB(R,k)}" style="font-weight:800;min-width:44px;min-height:44px">B</button></div>${rcPal(R,k,`<button type="button" class="sw${rcC(R,k)?'':' on'}" style="background:var(--surface);border:2px dashed var(--line)" data-a="o-rcv" data-k="${k}" data-v="" aria-label="Normal color" title="Normal color"></button>`)}</details>`).join('')}</div>
   <div class="card"><b>Titles</b><div class="grid2">${tx('title','When money is owed','INVOICE')}${tx('titlePaid','When paid in full','RECEIPT')}</div></div>
