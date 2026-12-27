@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 2:50 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 2:59 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -378,7 +378,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .bign .ihead{line-height:1.15}.bign .ihead::before{font-size:16px;vertical-align:.1em}
 @media (max-width:480px){.bign .itbtns .btn[data-a="dupitem"]{white-space:normal;width:min-content;padding:2px 6px;font-size:13px;line-height:1.15}}
 .isum{display:none;cursor:pointer;font-size:14px;color:var(--ink-2);padding-left:18px;margin-top:-4px;overflow-wrap:anywhere}
-.secv:not(.srch) .item.fold>:not(.row:first-child,.isum,.row:has(>h3)){display:none!important}.secv:not(.srch) .item.fold>.row:has(>h3)>:not(h3){display:none}.secv:not(.srch) .item.fold>.isum{display:block}
+.secv .item.fold>:not(.row:first-child,.isum,.row:has(>h3)){display:none!important}.secv .item.fold>.row:has(>h3)>:not(h3){display:none}.secv .item.fold>.isum{display:block}
 .foldrow{flex-wrap:nowrap}.foldrow>:is([data-a="ifoldall"],[data-a="pkfoldall"]){white-space:nowrap}
 @media (max-width:640px){.foldrow:has([data-a="pkfoldall"]){flex-wrap:wrap}.foldrow:has([data-a="pkfoldall"])>.btn{flex:1 1 auto;min-width:0;white-space:normal}.foldrow:has([data-a="pkfoldall"])>[data-a="dupsec"]{flex-basis:100%}}
 .foldopt{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.foldopt>span{flex:1 1 170px;font-size:14px}.foldbox{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--surface)}.foldbox>b{font-size:13px}
@@ -2689,7 +2689,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1227 test","t":1798401015869};
+const APP_BUILD={"v":"1.1239 test","t":1798401576581};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3374,7 +3374,7 @@ async function vSection(){
   const ss=secStats(s);
   return topbar(s.name,`Section ${S.sec+1} of ${i.sections.length} · ${secCount(ss)}`,'back',hoOut(i)?'':`<button class="iconbtn" data-a="secmenu" aria-label="Section options and More">&#8942;</button>`)+
   `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}${secTodo(q)?' todo':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${secNavTxt(x,q)}</span></button>`}).join('')}</aside>
-  <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><div class="row foldrow"><button class="btn grow" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.length>1?`<button class="btn" data-a="ifoldall">${foldAllTxt()}</button>`:''}${/* there from the start: showing up at the first pick would push the page down under the finger */s.items.some(it=>(it.comments||[]).length||(it.picked||[]).length)?`<button class="btn" data-a="pkfoldall">${pkAllTxt()}</button>`:''}</div>${s.items.some(it=>(it.comments||[]).length)?`<div class="card" style="gap:4px"><input type="search" id="csearch_${s.id}" data-csearch placeholder="Search comments in ${esc(s.name)}" value="${esc(S.csq&&S.csq.id===s.id?S.csq.q:'')}" aria-label="Search comments in this section"><div class="muted" id="csres"></div></div>`:''}${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
+  <main class="secv" style="--sc:${edCol(S.sec)}">${i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Sample data from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:''}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><div class="row foldrow"><button class="btn grow" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.length>1?`<button class="btn" data-a="ifoldall">${foldAllTxt()}</button>`:''}${/* there from the start: showing up at the first pick would push the page down under the finger */s.items.some(it=>(it.comments||[]).length||(it.picked||[]).length)?`<button class="btn" data-a="pkfoldall">${pkAllTxt()}</button>`:''}</div>${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
   ${await secPhCard(s)}
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main></div>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button>${S.sec>=i.sections.length-1?'<button class="btn primary" data-a="secdone">Done &#10003;</button>':'<button class="btn primary" data-a="next">Next &#8594;</button>'}</nav>`;
@@ -3468,7 +3468,7 @@ const CBOX={
 };
 CBOX.show();
 $app.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.cmts'))CBOX.bars()},true);
-$app.addEventListener('input',e=>{if(e.target.matches('[data-isearch],[data-csearch]'))setTimeout(CBOX.bars)});
+$app.addEventListener('input',e=>{if(e.target.matches('[data-isearch]'))setTimeout(CBOX.bars)});
 addEventListener('resize',()=>CBOX.bars());
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-cbbig]');if(!b)return;e.preventDefault();e.stopPropagation();const g=b.parentElement,c=CBOX.chips(g),big=!CBOX.size();
   CBOX.hold(c,()=>CBOX.save(big?CBOX.full(c,g):0));
@@ -3935,13 +3935,16 @@ const NAMEFIT={sizes:[24,22,20,19,18,17],
   look(){if(!window.ResizeObserver)return;if(this.ro)this.ro.disconnect();else this.ro=new ResizeObserver(es=>this.fit(es.map(e=>e.target)));
     for(const r of $app.querySelectorAll(this.sel))this.ro.observe(r)},
   /* all bars are changed together and then measured together, so a long section takes a few layouts, not a few for each item */
-  fit(rows){const high=r=>r.getBoundingClientRect().height,wide=x=>Math.max(x.b.getBoundingClientRect().right-x.r.getBoundingClientRect().right,0),plain=x=>{x.r.classList.remove('bign');x.r.style.minHeight='';x.b.style.fontSize=''};
+  fit(rows){const high=r=>r.getBoundingClientRect().height,wide=x=>Math.max(x.b.getBoundingClientRect().right-x.r.getBoundingClientRect().right,0),
+      /* the buttons beside the name never drop under it */
+      under=x=>x.r.querySelector('.itbtns').getBoundingClientRect().top>=x.b.parentNode.getBoundingClientRect().bottom-1,
+      plain=x=>{x.r.classList.remove('bign');x.r.style.minHeight='';x.b.style.fontSize=''};
     const all=rows.filter(r=>r.isConnected&&r.offsetHeight).map(r=>({r,b:r.querySelector('.ihead')}));let left=all;
     all.forEach(plain);
-    for(const x of all){x.h=high(x.r);x.w=wide(x);x.css=parseFloat(getComputedStyle(x.r).height)}
+    for(const x of all){x.h=high(x.r);x.w=wide(x);x.u=under(x);x.css=parseFloat(getComputedStyle(x.r).height)}
     for(const n of this.sizes){if(!left.length)break;
       for(const x of left){x.r.classList.add('bign');x.b.style.fontSize=n+'px'}
-      left=left.filter(x=>high(x.r)>x.h+.5||wide(x)>x.w+.5)}
+      left=left.filter(x=>high(x.r)>x.h+.5||wide(x)>x.w+.5||under(x)>x.u)}
     left.forEach(plain);
     /* a long name can end up on fewer or tighter lines: the bar stays as tall as it was */
     for(const x of all)if(!left.includes(x))x.r.style.minHeight=x.css+'px'}};
@@ -9198,14 +9201,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}if(S.view==='sec'&&S.csq&&S.insp&&S.insp.sections[S.sec]&&S.csq.id===S.insp.sections[S.sec].id)filterCmts(S.csq.q);CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
-/* Comment search inside a section: hides items and comments that don't match, opens the ones that do */
-function filterCmts(raw){const q=(raw||'').trim().toLowerCase();let n=0;document.querySelector('main.secv')?.classList.toggle('srch',!!q);
-  for(const c of document.querySelectorAll('main .card.item')){const chips=[...c.querySelectorAll('.chip')];const name=(c.querySelector('h3')||{}).textContent||'';
-    const nameHit=!!q&&hasWords(name,q);let hit=0;
-    for(const ch of chips){const m=hasWords(name+' '+ch.textContent,q);ch.style.display=m?'':'none';if(m&&q)hit++}
-    c.style.display=!q||hit||nameHit?'':'none';if(q&&hit)for(const det of c.querySelectorAll('details.cmts'))if([...det.querySelectorAll('.chip')].some(ch=>ch.style.display!=='none'))det.open=true;n+=q?hit:0}
-  const el=document.getElementById('csres');if(el)el.textContent=q?(n?`${n} matching comment${n===1?'':'s'}. Clear the search to see everything.`:'No matching comments in this section.'):''}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
 
 /* ---------- Actions ---------- */
 async function rerender(){const y=scrollY;await render();scrollTo(0,y)}
@@ -12909,7 +12905,6 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.dzt!==undefined){const D=designFrom(S.tpl);D[d.dzt]=t.value;S.tpl.design=D;return}
   if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(agText(S.agIds||['std']),S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
   if(d.isearch!==undefined){const q=t.value.trim().toLowerCase(),det=t.closest('details');if(q&&det)det.open=true;if(det)for(const ch of det.querySelectorAll('.chips .chip'))ch.style.display=hasWords(ch.textContent,q)?'':'none';return}
-  if(d.csearch!==undefined){S.csq={id:S.insp.sections[S.sec].id,q:t.value};filterCmts(t.value);return}
   if(d.tsearch!==undefined){tplSearch(+d.tsearch,t.value);return}
   if(S.view==='tpl')tplPreviewSoon();
   if(d.info&&S.view==='info')t.classList.toggle('blank',!t.value.trim());
@@ -13717,4 +13712,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my69j4v3';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my69v5ih';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>

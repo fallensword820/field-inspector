@@ -34,7 +34,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   ok(/North/.test(await tag('ma'))&&!/[a-z]/i.test(await tag('mb')),name+': picked tags show on the pin button, or under the name on a phone');
   ok(await fits(),name+': pin and ++ buttons fit, 44px tall');await shot('1-location-hidden');
   /* the pin and ++ sit on the item's top line, left of + Another */
-  for(const w of touch?[360,412]:[768,1280]){await p.setViewportSize({width:w,height:860});ok(await p.evaluate(()=>[...document.querySelectorAll('.card.item')].every(c=>{const R=s=>c.querySelector(s).getBoundingClientRect(),h=R('.ihead'),a=R('.lcbtn'),x=R('.xtbtn'),d=R('[data-a="dupitem"]');return h.right<=a.left+1&&a.right<x.left&&x.right<d.left&&Math.abs(a.top-d.top)<4&&a.top<h.bottom&&h.top<a.bottom})),name+': pin and ++ are beside the name, left of + Another, at '+w)}
+  for(const w of touch?[360,412]:[768,1280]){await p.setViewportSize({width:w,height:860});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));/* item names pick their size a frame after the resize */ok(await p.evaluate(()=>[...document.querySelectorAll('.card.item')].every(c=>{const R=s=>c.querySelector(s).getBoundingClientRect(),h=R('.ihead'),a=R('.lcbtn'),x=R('.xtbtn'),d=R('[data-a="dupitem"]');return h.right<=a.left+1&&a.right<x.left&&x.right<d.left&&Math.abs(a.top-d.top)<4&&a.top<h.bottom&&h.top<a.bottom})),name+': pin and ++ are beside the name, left of + Another, at '+w)}
   await p.setViewportSize(vp);
   await p.click('#lcb_mb');ok(await vis('#lc_mb')&&!await vis('#lc_ma'),name+': the pin opens only that item');
   await p.locator('#lc_mb [data-v="South"]').click();await p.waitForTimeout(200);ok(await vis('#lc_mb')&&await p.locator('#lcb_mb.has').count()===1,name+': picking a tag keeps them open and marks the pin');
@@ -55,7 +55,6 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   /* started by the template */
   await tplSet(`t.sections[0].fold=1;t.sections[0].locShow=1;t.sections[0].items[2].fold=0`);
   ok(await shut()===5&&!await p.locator('#it_mc.fold').count()&&await vis('#lc_mc'),name+': the template starts the section minimized, one item open, tags showing, in an inspection already started');
-  await p.fill('[data-csearch]','trim');ok(await vis('#it_mb .chip')&&!await vis('#it_ma'),name+': section search finds comments in minimized items');await p.fill('[data-csearch]','');ok(await shut()===5&&!await vis('#it_mb .chip'),name+': clearing the search minimizes them again');
   await p.click('#it_mb .ihead');await T(`rerender()`);await p.waitForTimeout(200);ok(await shut()===4,name+': what you open stays open while you work');
   await p.fill('#newitem','Mailbox');await p.locator('[data-a="additem"]').click();await p.waitForTimeout(400);ok(await p.locator('.item:not(.fold) .ihead',{hasText:'Mailbox'}).count()===1,name+': an item you add starts open');
   await T(`(async()=>{S.sec=1;await render()})()`);ok(await shut()===0&&!await vis('#lc_mg'),name+': the other section keeps its own setting');
