@@ -488,7 +488,7 @@ function tcAddFast(si,ii,it){const ci=it.comments.length-1,c=cm(it.comments[ci])
   if(c.mg&&mgKeys(it).includes(c.mg)){const rid=c.mg.split('|')[0],hk=x=>tcHeadKey(it,x[0]);
     const L=tcRowList(it,rid),pos=L.findIndex(x=>x[1]===ci),prev=L[pos-1],next=L[pos+1];
     const add=$app.querySelector(`[data-tiw="${si}:${ii}"] [data-a="tcadd"][data-mg="${CSS.escape(rid)}|*"]`),row=add&&add.closest('.tcrow');if(!row)return false;row.open=true;
-    let at=next?tcBox(it,next[1]):add;if(!at)return false;if(next&&hk(next)!==c.mg&&at.previousElementSibling&&at.previousElementSibling.classList.contains('tcsub'))at=at.previousElementSibling;
+    let at=next?tcBox(it,next[1]):add.closest('.row');/* above the two buttons, not between them */if(!at)return false;if(next&&hk(next)!==c.mg&&at.previousElementSibling&&at.previousElementSibling.classList.contains('tcsub'))at=at.previousElementSibling;
     const n=tcBoxEl(si,ii,it,ci);at.before(n);
     if(!prev||hk(prev)!==c.mg){const h=document.createElement('div');h.className='tcsub';const rn=(row.querySelector(':scope>summary').textContent.match(/Comments for (.*) \(\d+\)\s*$/)||[])[1]||'';h.innerHTML=tcHeadTxt(c.mg,rn);n.before(h)}
     tcCounts(si,ii,1,n);tplPreviewSoon();return true}const ab=$app.querySelector(`[data-tiw="${si}:${ii}"] [data-a="tcadd"]:not([data-mg])`),row=ab&&ab.closest('.row');if(!row)return false;

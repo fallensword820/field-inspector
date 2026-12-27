@@ -245,6 +245,8 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .tcrow textarea{flex:1;min-height:0;font-size:14px;padding:8px}
 /* Comment boxes are exactly as tall as their wording, also while typing (Jacob 2026-12-23: "a lot of blank space for no reason"). Browsers without field-sizing use the rows guess. */
 textarea:is([data-tc],[data-lc],[data-pk],[data-pfc]){field-sizing:content;min-height:44px}
+/* A long list of choices such as [1990|1991|...] has no spaces: let it break instead of running off the page (Jacob 2026-12-27) */
+.tcbox{min-width:0;max-width:100%}.mvck>span{overflow-wrap:anywhere}
 .ph .edit{all:unset;display:block;width:100%;height:100%;cursor:pointer}
 .ph button.mv{top:auto;bottom:4px;right:4px;width:auto;height:24px;border-radius:6px;font-size:11px;font-weight:700;padding:0 7px}
 .mic.on{background:var(--bad);border-color:var(--bad);color:#fff}
