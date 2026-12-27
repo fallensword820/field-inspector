@@ -236,7 +236,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,(820-HFW.px(D))/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
+    for(const b of await PHL.restPages(rest,PHL.forSec(s,D))){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,(820-HFW.px(D))/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
@@ -372,13 +372,14 @@ async function onePage(html,D){const word={};if(!html.includes('pone'))return {h
     box.style.width=PHL.W*wide+'px';for(const s of S1)word[s.dataset.one]=fit(s,PH-30);box.style.width=PHL.W+'px';for(const s of S1)fit(s);
     return {html:box.innerHTML,word}}finally{box.remove()}}
 const CALIBRI_W=2875;/* width of T at 100px in Calibri (Carlito has the same widths) */
-async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
+/* only: lay out one section and what stands before it on its page (12f-photo-room.js) */
+async function pdfHTML(insp,{only}={}){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
   const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
   const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;
   const contact=[insp_&&`Inspector: ${insp_}`,licOf(insp_)&&`License #${licOf(insp_)}`,REP.phone,REP.email,REP.website].filter(Boolean);
-  let h=D.coverOn?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
+  let h=D.coverOn&&!only?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
   const sumH=async()=>{let h='';
   if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);if(!list.length)continue;
       sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>${subsHTML(p,D)}`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
@@ -399,12 +400,14 @@ async function pdfHTML(insp){const D=await designOf(insp),OV=await overviewOf(in
   const docsH=async()=>{const dh=await docsHTML(insp);return dh?`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`:''};
   const agreeH=async()=>insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach?`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`:'';
   const runH=async k=>k==='radon'?(RN.is(insp)?await rnPageHTML(insp,D):''):k==='overview'?await ovH():k==='prop'?propH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
-  const FP=flowPlan(insp,D);for(const k of FP.start)h+=await runH(k);
-  for(const [six,s] of insp.sections.entries()){h+=`<section data-sid="${s.id}" class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(RC&&RC.at(s))h+=await rcH();
+  const FP=flowPlan(insp,D),to=only?insp.sections.findIndex(s=>s.id===only):-1;let from=Math.max(0,to);while(from>0&&!secNP(insp.sections[from],D))from--;if(only)D._room=only;
+  if(!only||(from===0&&!secNP(insp.sections[0],D)))for(const k of FP.start)h+=await runH(k);
+  for(const [six,s] of insp.sections.entries()){if(only&&six<from)continue;h+=`<section data-sid="${s.id}" class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(six===to)break;if(RC&&RC.at(s))h+=await rcH();
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
   const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}${spCSS(D)}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
+  if(only)return {fit:FT};
   const O=await onePage(FT.html,D);
   return {html:O.html,one:O.word,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';

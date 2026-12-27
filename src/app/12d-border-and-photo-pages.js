@@ -26,7 +26,9 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   PACK:{1:1,2:1,3:1,4:2,6:2,8:2},
   sec(D){return this.SEC[D.phSec]||this.SEC.r2},
   max(D){return this.PACK[D.phPack]?+D.phPack:6},
-  packFor(n,D){return Object.keys(this.PACK).map(Number).filter(k=>k<=this.max(D)).find(k=>k>=n)||this.max(D)},
+  packFor(n,D){return D._pick?this.max(D):Object.keys(this.PACK).map(Number).filter(k=>k<=this.max(D)).find(k=>k>=n)||this.max(D)},
+  /* The design with the photo page picked for this section on the inspection (12f): always that layout, also with fewer photos */
+  forSec(s,D){return this.PACK[s.phPack]?{...D,phPack:s.phPack,_pick:1}:D},
   /* Width / height of a photo */
   ratio(u){if(this.ar.has(u))return this.ar.get(u);const p=new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth/i.naturalHeight||4/3);i.onerror=()=>r(4/3);i.src=u});this.ar.set(u,p);if(this.ar.size>600)this.ar.delete(this.ar.keys().next().value);return p},
   /* Which photos of a section stay (s) and which go on photo pages (rest: [{pid,cap}]). Works on a copy; the inspection is not changed. */
@@ -54,7 +56,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   rowsHTML(rows){return rows.map(r=>`<div class="phrow">${r.P.map((p,i)=>`<figure style="width:${(r.w[i]/this.W*100).toFixed(2)}%"><img src="${p.u}" alt="${esc(p.cap||'')}" style="width:${(r.pw[i]/r.w[i]*100).toFixed(2)}%;aspect-ratio:${(r.pw[i]/r.ph[i]).toFixed(4)}${r.t[i]?';object-fit:cover':''}">${r.P.some(x=>x.cap)?`<figcaption>${esc(p.cap)}</figcaption>`:''}</figure>`).join('')}</div>`).join('')},
   async restPages(rest,D){if(!rest.length)return [];const Z=D._phsz||{},P=[];for(const x of rest){const u=await photoURL(x.pid);if(u)P.push({...x,u,k:Z[x.pid]||0,ar:await this.ratio(u)})}return this.pages(P,D)},
   title:s=>`${s.name} photos`,
-  async restHTML(s,rest,D){return (await this.restPages(rest,D)).map(b=>`<div class="phpage"><h3 class="ph2" style="color:#${D.accent}">${esc(this.title(s))}</h3>${this.rowsHTML(b.rows)}</div>`).join('')},
+  async restHTML(s,rest,D){return (await this.restPages(rest,this.forSec(s,D))).map(b=>`<div class="phpage"><h3 class="ph2" style="color:#${D.accent}">${esc(this.title(s))}</h3>${this.rowsHTML(b.rows)}</div>`).join('')},
   /* The same section after photos were moved to the photo page because they did not fit (ids: their photo ids) */
   kick(s,rest,ids){if(!ids||!ids.length)return {s,rest};const X=new Set(ids),mv=[],cut=(L,cap)=>(L||[]).filter(p=>{if(!X.has(p))return true;mv.push({pid:p,cap});return false});
     const items=s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:cut(it.photos,it.name+locTxt(it)),_ph:1}:it),photos=cut(s.photos,'');return {s:{...s,items,photos},rest:[...mv,...rest]}},
@@ -64,11 +66,15 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   inRows(P,cols,h,flow,D){const box=p=>{if(p.k){const w=this.handW(p);return {w,ph:w/p.ar}}const w=Math.min(this.W,h*(D.phTrim?4/3:p.ar));return {w,ph:D.phTrim?h:w/p.ar,t:!!D.phTrim}},R=[];
     for(const p of P){const b=box(p),l=R[R.length-1];if(l&&(flow||(l.P.length<cols&&!p.k===!l.P[0].k))&&l.w.reduce((a,x)=>a+x+this.GAP,0)+b.w<=this.W+.5){l.P.push(p);l.B.push(b);l.w.push(b.w)}else R.push({P:[p],B:[b],w:[b.w]})}
     return R.map(r=>({P:r.P,w:r.w,pw:r.w,ph:r.B.map(b=>b.ph),t:r.B.map(b=>!!b.t),h:Math.max(...r.B.map(b=>b.ph))}))},
-  /* How many pages the blocks take when each block is kept whole, like the printed page */
-  count(secs,split,D){let n=1,start=null;const PH=this.PH-HFW.px(D)-20,walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
-      const r=c.getBoundingClientRect();if(start==null)start=r.top;if(c.classList.contains('phpage')){n++;start=r.top;continue}if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return n},
+  /* How many pages the blocks take when each block is kept whole, like the printed page. Infinity when the last section's own photos would start a page
+     by themselves (Jacob 2026-12-27: 2 photos alone on a page and the other 2 on the next one). slack: room left free at the bottom of each page */
+  count(secs,split,D,slack){let n=1,start=null,alone=false;const PH=this.PH-HFW.px(D)-slack,last=secs[secs.length-1],walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
+      const r=c.getBoundingClientRect();if(start==null)start=r.top;if(c.classList.contains('phpage')){n++;start=r.top;continue}if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top;if(c.parentElement===last&&c.classList.contains('phgrid'))alone=true}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return alone?Infinity:n},
+  /* Printed lines come out a little taller or shorter than measured, and over several pages that adds up. A layout must work at each of these */
+  SLACK:[20,10,0],
   /* Photos that stay with the text: tried on a hidden page at 2.4, 2.2 and 2 inches high, first in the pack's columns, then closer together.
-     Photos that still need another page move to the section's photo page, last one first. Sections that run together never move photos. */
+     Photos that still need another page move to the section's photo page, last one first. In sections that run together that happens only when the section
+     has a photo page anyway or one was picked for it; otherwise the photos just run on to the next page. */
   async fit(html,D){const box=document.createElement('div');box.setAttribute('aria-hidden','true');box.style.cssText=`position:absolute;left:0;top:0;width:${this.W}px;visibility:hidden;overflow:hidden;height:0;zoom:${1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1)}`;
     box.innerHTML=html;const map={},moved={},Z=D._phsz||{},REG=D._reg||{};if(!box.querySelector('[data-fit]'))return {html,map,moved};document.body.append(box);
     try{await Promise.all([...box.querySelectorAll('section img')].map(i=>i.complete&&i.naturalWidth?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,8000)})));const split=!!box.querySelector('.pfsplit');
@@ -78,9 +84,9 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
         const pgs=[...sec.querySelectorAll(':scope > .phpage')];pgs.forEach(x=>x.remove());
         const secs=[sec];if(!own)for(let e=sec.previousElementSibling;e&&!e.classList.contains('pcover');e=e.previousElementSibling){secs.unshift(e);if(e.classList.contains('pbreak'))break}
         const total=PG.flat().length,cols=this.sec(D)[1],put=(n,h,flow)=>{let left=n;const out=PG.map(P=>{const Q=P.slice(0,Math.max(0,left));left-=P.length;return this.inRows(Q,cols,h,flow,D)});G.forEach((g,i)=>{g.innerHTML=this.rowsHTML(out[i]);g.style.display=out[i].length?'':'none'});return out};
-        put(0,0);const base=this.count(secs,split,D);let R=null,n=total;
-        for(;n>0&&!R;n--)for(const flow of [false,true]){for(const h of this.HTS){const o=put(n,h,flow);if(this.count(secs,split,D)<=base){R=o;break}}if(R)break}
-        if(R)n++;else if(!own){n=total;R=put(n,this.HTS[2],false)}else{n=0;put(0,0)}
+        put(0,0);const cnt=()=>this.SLACK.map(x=>this.count(secs,split,D,x)),base=cnt();let R=null,n=total;
+        for(;n>0&&!R;n--)for(const flow of [false,true]){for(const h of this.HTS){const o=put(n,h,flow);if(cnt().every((x,i)=>x<=base[i])){R=o;break}}if(R)break}
+        if(R)n++;else if(!own&&!reg.rest.length&&D._room!==sid&&!(reg.s&&reg.s.phPack)){n=total;R=put(n,this.HTS[2],false)}else{n=0;put(0,0)}
         if(R)PG.forEach((P,i)=>{if(R[i].length)map[R[i].flatMap(r=>r.P.map(p=>p.pid)).join()]=R[i]});
         G.forEach(g=>{if(!g.innerHTML)g.remove()});
         if(n<total){const mv=PG.flat().slice(n).map(p=>({pid:p.pid,cap:reg.cap[p.pid]||''}));moved[sid]=mv.map(x=>x.pid);sec.insertAdjacentHTML('beforeend',await this.restHTML(reg.s,[...mv,...reg.rest],D))}

@@ -1,6 +1,6 @@
 /* ---------- Photos ---------- */
 const urlCache=new Map();
-async function photoURL(id){
+async function photoURL(id){if(String(id).startsWith('~room'))return ROOM.BLANK;
   if(urlCache.has(id))return urlCache.get(id);
   const p=await DB.get('photos',id); if(!p)return '';
   const u=URL.createObjectURL(p.blob); urlCache.set(id,u); return u;
@@ -216,7 +216,7 @@ function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);let opt=0;const left=
 const secTodo=q=>q.done<q.total||q.noph,secCount=q=>q.opt&&!q.total?'Optional':`${q.done}/${q.total} done`;
 const secNavTxt=(s,q)=>`${esc(s.name)}<span class="muted" style="display:block">${secCount(q)}${q.d?` · <b style="color:var(--bad)">${q.d} D</b>`:''}</span>${q.noph?'<span class="secnoph">&#128247; No photos</span>':''}${leftTxt(q)}`;
 /* Some taps (materials, notes) save without redrawing the screen: keep the list and the count in the top bar right */
-function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
+function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
   for(const b of $app.querySelectorAll('.secnavb[data-a="secjump"]')){const s=S.insp.sections[+b.dataset.ix];if(!s)continue;const q=secStats(s),h=secNavTxt(s,q),g=b.querySelector('.grow');
     b.classList.toggle('todo',secTodo(q));if(g._h!==h){g._h=h;g.innerHTML=h}
     if(+b.dataset.ix===S.sec){const t=$app.querySelector('.top .sub');if(t)t.textContent=t.textContent.replace(/\d+\/\d+ done|Optional$/,secCount(q))}}}
@@ -589,6 +589,7 @@ async function secPhCard(s){const ss=secStats(s),D=await designOf(S.insp),T=tplH
   return `<details class="card cmts secph" data-spm="${esc(SPM.key(s))}"${SPM.shut(s)?'':' open'}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}${ss.noph?' <span class="pill warn">No photos</span>':''}<span class="spmin"><span class="t"></span> <span class="car">&#9662;</span></span></summary>
    ${ss.photos||PHN.skip?'':`<div class="nophrow"><span>${ss.noph?'No photos added to this section yet.':'Photos are not needed for this section.'}</span><button type="button" class="btn small" data-a="phneed">${ss.noph?'Photos not needed here':'Remind me about photos again'}</button></div>`}
    <div class="muted" style="margin-top:4px">Add as many photos as you like for ${esc(s.name)}. They print together at the end of this section.${n?' Put one in a header spot to save space.':''}</div>
+   ${PHN.skip||D.phPage===false?'':ROOM.slot(s)}
    ${ph.length?`<div class="photos">${ph.join('')}</div>`:''}
    <div class="row"><button class="btn small grow" data-a="multicam" data-item="${sid}">Camera (take several)</button><label class="btn small grow" for="gal_${sid}">Gallery (pick several)</label></div>
    <input type="file" id="cam_${sid}" data-photo="${sid}" accept="image/*" capture="environment" hidden><input type="file" id="gal_${sid}" data-photo="${sid}" accept="image/*" multiple hidden>

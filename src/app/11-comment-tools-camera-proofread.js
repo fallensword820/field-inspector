@@ -676,7 +676,7 @@ function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of
    so the Word report, the PDF and View report all match what is shown here. ---------- */
 let PROOF=false;
 const pfA=(a,k)=>PROOF?` data-a="${a}" data-k="${esc(k)}"`:'';
-const pidOfURL=u=>{for(const [k,v] of urlCache)if(v===u)return k;return ''};
+const pidOfURL=u=>{if(u===ROOM.BLANK)return '~room';for(const [k,v] of urlCache)if(v===u)return k;return ''};
 /* Photo size in the report, in sixths of the page width (0 = the template's normal size) */
 const PHSZ=[[0,'Normal'],[2,'Small (1/3)'],[3,'Half'],[4,'Large (2/3)'],[6,'Full width']];
 const gridHTML=(urls,D,per,cls='rgrid',st='')=>{const Z=D._phsz||{},L=urls.map(u=>{const pid=pidOfURL(u);return {u,pid,n:(pid&&Z[pid])||0}});
