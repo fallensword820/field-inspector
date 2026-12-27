@@ -238,7 +238,7 @@ const RNS={
     const bad=L.some(x=>x.s.k>=2);return `<div class="banner" style="${bad?'border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))':''}"><b>&#9762; Radon monitor calibration</b>${L.map(x=>`<div>${esc(RNS.label(x.d))}: ${esc(x.s.txt)}</div>`).join('')}<div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn small" data-rna="devdis">Dismiss</button><button type="button" class="btn small" data-rna="devset">Radon monitors</button></div><div class="muted" style="font-size:13px">Dismiss hides this on this device until a monitor gets closer to due or goes out of calibration.</div></div>`},
   lic:name=>(RN.cfg().lic||{})[String(name||'').trim().toLowerCase()]||'',
   zip:i=>((String(i.info.city||'')+' '+String(i.info.address||'')).match(/\b(\d{5})(?:-\d{4})?\b(?!.*\b\d{5}\b)/)||[])[1]||'',
-  city:i=>String(i.info.city||'').replace(/,?\s*[A-Z]{2}\s*\d{5}(-\d{4})?\s*$/,'').replace(/,?\s*\d{5}\s*$/,'').replace(/,\s*$/,'').trim(),
+  city:i=>CSZ.parse(i.info.city).city,
   locCode(R){const v=String(R.locCode||R.loc||'');if(R.locCode)return R.locCode;return /basement|lower/i.test(v)?RNS.LOC[0]:/first|main|1st|ground/i.test(v)?RNS.LOC[1]:/second|2nd|upper/i.test(v)?RNS.LOC[2]:RNS.LOC[3]},
   durCode(R){const h=parseFloat(R.dur)||48;return h>90*24?RNS.DUR[1]:RNS.DUR[0]},
   mdY:d=>{const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?`${m[2]}/${m[3]}/${m[1]}`:String(d||'')},

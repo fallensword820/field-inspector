@@ -435,7 +435,7 @@ $app.addEventListener('click',async e=>{
   case 'new':go('new');break;
   case 'create':{
     const t=await DB.get('templates',document.getElementById('n_tpl').value);
-    const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());
+    const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());info.city=CSZ.norm(info.city);
     if(!info.address){toast('Enter the property address first');document.getElementById('i_address').focus();return}
     if(DB.failed){toast('This device is not saving right now. Close the app fully and open it again.');return}
     {const na=normAddr(info.address),same=(await IH.all()).filter(x=>!x.example&&!x.conflictOf&&normAddr((x.info||{}).address)===na&&((x.info||{}).date===info.date||Date.now()-(x.createdAt||x.updatedAt||0)<60*864e5)).sort((a,b)=>b.updatedAt-a.updatedAt);
@@ -607,7 +607,7 @@ $app.addEventListener('click',async e=>{
       dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...r,...(mg?{mg}:{})})}
       if(lib){HIST.tpl=true;const lt=await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);if(lt!==t)it.picked[it.picked.length-1].src=lt}
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
-  case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
+  case 'fopt':if(b.dataset.k==='city'){CSZ.pick(b.dataset.v);break}{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
     if(f.k==='date'&&v==='Today')inp.value=today();
     else if(v==='Now'){const d=new Date();inp.value=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
     else if(f.mode==='multi'){let l=multiList(inp.value);l=l.includes(v)?l.filter(x=>x!==v):[...l,v];inp.value=l.join(', ')}
@@ -619,7 +619,7 @@ $app.addEventListener('click',async e=>{
     document.getElementById('fo_'+k).innerHTML=chipRow(k,document.getElementById('i_'+k).value);break}
   case 'foptadd':{const k=b.dataset.k,f=FMAP[k],cur=document.getElementById('i_'+k).value.trim();
     const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><label class="f">New quick option for ${esc(f.l)}<input type="text" id="newopt" value="${esc(f.mode==='multi'?'':cur)}" placeholder="e.g. ${esc(optsFor(k)[0]||'Your option')}"></label>
+    o.innerHTML=`<form class="dialog"><label class="f">New quick option for ${esc(f.ol||f.l)}<input type="text" id="newopt" value="${esc(f.mode==='multi'?'':cur)}" placeholder="e.g. ${esc(optsFor(k)[0]||'Your option')}"></label>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add option</button></div></form>`;
     document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();ip.select();o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=ip.value.trim();o.remove();if(!v)return;

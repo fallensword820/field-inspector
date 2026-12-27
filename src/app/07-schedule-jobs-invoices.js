@@ -383,7 +383,7 @@ async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';
     const cHit=isQ?null:find(clients,r.phone,r.email),aHit=isQ?null:(ag.phone||ag.email)&&find(agents,ag.phone,ag.email)||(ag.name&&agents.find(x=>nl(x.name)===nl(ag.name)))||null;
     rows=[['client.name','Client name',r.name||(cHit&&cHit.name)||''],['client.phone','Client phone',r.phone],['client.email','Client email',r.email],
       ...r.xc.flatMap((x,n)=>{const N=(j.clients2||[]).length+2+n,sv=find(clients,x.phone,x.email);return [['+c'+n+'.name',`Client ${N} name${sv?' (saved client)':''}`,x.name||(sv&&sv.name)||'','','',!x.name&&!sv],['+c'+n+'.phone',`Client ${N} phone`,x.phone,'tel','',!x.name&&!sv],['+c'+n+'.email',`Client ${N} email`,x.email,'email','',!x.name&&!sv]]}),
-      ['address','Address',r.address],['city','City, state, ZIP',r.city],
+      ['address','Address',r.address],['city','City, state, ZIP',CSZ.norm(r.city)],
       ...(isQ?[]:[['date','Date',r.date,'date',r.dateText],['start','Start time',r.start,'time',r.startText]]),['yearBuilt','Year built',r.yearBuilt],['sqft','Square feet',r.sqft],
       ['realtor.name','Agent name',ag.name],['realtor.phone','Agent phone',ag.phone],['realtor.email','Agent email',ag.email],...(isQ?[]:[['realtor.company','Agent brokerage',ag.company]]),
       ...r.xa.flatMap((x,n)=>{const N=(j.realtors2||[]).length+2+n,sv=find(agents,x.phone,x.email)||(x.name&&agents.find(a=>nl(a.name)===nl(x.name)));return [['+a'+n+'.name',`Agent ${N} name${sv?' (saved agent)':''}`,x.name||(sv&&sv.name)||''],['+a'+n+'.phone',`Agent ${N} phone`,x.phone,'tel'],['+a'+n+'.email',`Agent ${N} email`,x.email,'email'],...(isQ?[]:[['+a'+n+'.company',`Agent ${N} brokerage`,x.company||(sv&&sv.company)||'']])]})].filter(x=>x[2]);
@@ -437,7 +437,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}
    <div id="jclash">${await clashHTML(j,all)}</div></div>
-  <div class="card" data-ck="prop"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${f('city','City, state, ZIP','text','Millbrook, IN 46000')}
+  <div class="card" data-ck="prop"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${CSZ.html(j.city,'data-j="city"')}
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${j.mins?`About ${durText(j.mins)} drive from the office. `:''}${OFF.mapsKey?'Miles fill in from Google Maps when you enter the address.':'Type the miles, or add a Google Maps key in More &gt; Booking and prices to fill them in.'}</div>
    ${jIns(j).length>1?`<div class="f fld" id="jdrove" style="margin-top:8px"><span>Who drove <span class="muted" style="font-weight:400">(each one gets the round trip in their own mileage log)</span></span><div class="qchips">${jIns(j).map(id=>{const x=inspById(id)||{},on=jDrivers(j).includes(id),c=inspColor(id);return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jdrove" data-id="${esc(id)}" aria-pressed="${on}" style="${on?`background:${c};border-color:${c};color:${inkOn(c)}`:''}"><span class="dot" style="background:${c}"></span>${esc(x.name||'(no name)')}</button>`}).join('')}</div><div class="muted">Rode together? Untap the one who rode along.</div></div>`:''}
@@ -596,11 +596,12 @@ function agStats(js,yr=today().slice(0,4)){const t=today(),done=js.filter(j=>(j.
    Search always looks at everyone. Long lists show CRMAX names until "Show all". */
 const CRMAX=200;
 async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase(),jobs=await DB.view('jobs');
-  const every=await DB.view(tab),list=every.filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  const every=await DB.view(tab),list=every.filter(x=>!q||[x.name,x.email,x.phone,x.company].some(v=>String(v||'').toLowerCase().includes(q)));
   const key=tab==='clients'?'clientId':'realtorId';
   const byC=new Map(),xk=tab==='clients'?'clients2':'realtors2';for(const j of jobs)if(j.status!=='cancelled')for(const id of new Set([j[key],...(j[xk]||[]).map(x=>x.id)].filter(Boolean))){if(!byC.has(id))byC.set(id,[]);byC.get(id).push(j)}
-  const AG=tab==='realtors',yr=today().slice(0,4),stM=new Map(),st=x=>{let g=stM.get(x.id);if(!g)stM.set(x.id,g=agStats(byC.get(x.id)||[],yr));return g},srt=S.agSort||'jobs';
-  if(AG&&srt!=='name')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
+  const AG=tab==='realtors',yr=today().slice(0,4),stM=new Map(),st=x=>{let g=stM.get(x.id);if(!g)stM.set(x.id,g=agStats(byC.get(x.id)||[],yr));return g},srt=AG?S.agSort||'jobs':NSORT.get();
+  NSORT.by(list,srt==='last'?'last':'name');
+  if(AG&&srt!=='name'&&srt!=='last')list.sort((a,b)=>{const A=st(a),B=st(b);return srt==='year'?B.yr-A.yr||B.n-A.n:srt==='recent'?(B.last||'').localeCompare(A.last||''):B.n-A.n||B.yr-A.yr});
   const t30=Date.now()-30*864e5,d30=ymd(new Date(t30)),qd=new Set((await DB.view('quotes')).filter(x=>x[key]&&Math.max(x.createdAt||0,x.sentAt||0)>=t30).map(x=>x[key]));
   const isNew=x=>(x.createdAt||0)>=t30||qd.has(x.id)||(byC.get(x.id)||[]).some(j=>(j.date||'')>=d30||(j.createdAt||0)>=t30);
   const part=S.crmAll?list:q?list:list.filter(isNew),shown=S.crmAll?part:part.slice(0,CRMAX),w=tab==='clients'?'clients':'agents',N=n=>n.toLocaleString();
@@ -612,7 +613,7 @@ async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase()
    <div class="seg"><button class="${tab==='clients'?'on':''}" data-a="o-crmtab" data-v="clients">Clients</button><button class="${tab==='realtors'?'on':''}" data-a="o-crmtab" data-v="realtors">Real estate agents</button></div>
    <input type="search" data-crmq value="${esc(S.crmQ||'')}" placeholder="Search by name, phone or email">
    ${AG?`<div class="card"><b>Agent referrals in ${yr}</b><div class="agstats">${[[agAll.yr,'jobs from agents'],[agN,'agents sent jobs'],[money(agAll.yrTot),'from agent jobs']].map(([v,l])=>`<div><div class="v">${v}</div><div class="muted">${l}</div></div>`).join('')}</div></div>
-   <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['name','A–Z']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:''}
+   <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['last','Last name'],['name','First name']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:`<div class="seg" role="group" aria-label="Sort clients"><span class="muted" style="align-self:center">Sort by</span>${[['last','Last name'],['name','First name']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-clisort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`}
    <div class="row"><button class="btn grow" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button><label class="btn grow" for="ciFile">Import from a file</label></div>
    <input type="file" id="ciFile" accept=".csv,.vcf,.txt,text/csv,text/vcard,text/x-vcard,text/comma-separated-values" hidden>
    ${list.length?'':`<div class="muted">Have a contact list already? Export it as a CSV file (Google Contacts: Export, Google CSV; Outlook: Export contacts) or a .vcf file from your phone's Contacts app, then tap <b>Import from a file</b>.</div>`}
