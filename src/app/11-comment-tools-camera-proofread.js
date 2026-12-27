@@ -113,25 +113,68 @@ const UNIT_L='ABCD';const SHARED_DEF=['Grounds','Deck, Stoops & Steps','Exterior
 const SECPICK_OFF=['Boiler','Detached Garage','Media Room','Bonus Room','Loft','Office','Sun Room','Front Room'];
 const FOUND_SECS=[['Basement',{Basement:1,'Crawl Space':0}],['Crawlspace',{Basement:0,'Crawl Space':1}],['Basement & crawlspace',{Basement:1,'Crawl Space':1}],['Slab',{Basement:0,'Crawl Space':0}]];
 function foundCounts(f){f=String(f||'').toLowerCase();if(!f)return null;const b=/basement/.test(f),c=/crawl/.test(f);return {Basement:b?1:0,'Crawl Space':c?1:0}}
+/* Saved houses (Jacob 2026-12-27: a common house, then several by name: Ranch, Two-story, Duplex...). Each keeps the counts, foundation and units on
+   the template (t.houses, so they sync). New inspections start with the starred one (t.houseDef). One unusual house never changes them: the last counts
+   used (secpick:) only count while nothing is saved. Areas are found by id first, so renaming one keeps its count. What the booking says about
+   foundation or a duplex wins. t.house is the starred house again, as first saved before houses had names: it is read when t.houses is missing. */
+const HOUSES={
+  of:t=>t.houses||(t.house?[{id:'common',name:'Common house',...t.house}]:[]),
+  def(t){const L=this.of(t);return L.find(h=>h.id===t.houseDef)||L[0]||null},
+  /* change the list (fn gets it and the template) on the newest copy of the template; true when saved */
+  async put(t,fn){try{const tt=await DB.get('templates',t.id);if(!tt)throw new Error('The template was deleted');tt.houses=JSON.parse(JSON.stringify(this.of(tt)));fn(tt.houses,tt);
+      const d=this.def(tt);if(d){tt.houseDef=d.id;tt.house={areas:d.areas,foundation:d.foundation,units:d.units}}else{delete tt.houseDef;delete tt.house}
+      tt.updatedAt=Date.now();await DB.put('templates',tt);for(const k of ['houses','houseDef','house'])if(tt[k]===undefined)delete t[k];else t[k]=tt[k];return true}
+    catch(e){toast('Not saved: '+(e.message||e));return false}},
+  /* Save, star, rename, replace and remove. scr() = the numbers on the screen. Resolves to the id of a house just saved from the screen, or null. */
+  dialog(t,scr){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';let last=null;
+    const taken=(n,id)=>this.of(t).find(h=>h.id!==id&&h.name.trim().toLowerCase()===n.toLowerCase()),close=()=>{o.remove();res(last)};
+    const draw=()=>{const L=this.of(t),d=this.def(t);o.innerHTML=`<form class="dialog hsdlg" role="dialog" aria-modal="true"><b style="font-size:18px">Your houses</b>
+      <label class="f">Save what is on the screen as<span class="row hsnew"><input type="text" id="hs_new" maxlength="40" autocomplete="off" placeholder="Ranch, Two-story, Duplex&hellip;"><button class="btn primary">Save</button></span></label>
+      ${L.length?`<div class="muted">New inspections start with the &#9733; house. Tap a name to change it.</div><div class="hslist">${L.map(h=>`<div class="row hsrow"><button type="button" class="mini hsstar${h===d?' on':''}" data-star="${esc(h.id)}" aria-pressed="${h===d}" aria-label="Start new inspections with ${esc(h.name)}">${h===d?'&#9733;':'&#9734;'}</button><input type="text" maxlength="40" value="${esc(h.name)}" data-hname="${esc(h.id)}" aria-label="House name"><button type="button" class="btn small" data-hupd="${esc(h.id)}" title="Replace its numbers with what is on the screen">Update</button><button type="button" class="mini" data-hrm="${esc(h.id)}" data-x2="${esc(h.name)}" aria-label="Remove ${esc(h.name)}">&times;</button></div>`).join('')}</div><div class="muted">Update puts the numbers on the screen into that house.</div>`:''}
+      <button type="button" class="btn block" data-x>Done</button></form>`};
+    draw();o.addEventListener('submit',async e=>{e.preventDefault();const n=o.querySelector('#hs_new').value.trim();if(!n){toast('Type a name first');o.querySelector('#hs_new').focus();return}
+      const w=taken(n);if(w){if(await ask(`Replace "${w.name}" with what is on the screen now?`,'Replace',false))await upd(w.id);return}
+      const h={id:uid(),name:n,...scr()};if(await this.put(t,L=>L.push(h))){last=h.id;toast(`"${n}" saved`);draw()}});
+    const upd=async id=>{if(await this.put(t,L=>{const h=L.find(x=>x.id===id);if(h)Object.assign(h,scr())})){last=id;toast(`"${(this.of(t).find(h=>h.id===id)||{}).name}" updated`);draw()}};
+    /* no redraw here: it would take the Done button away from under the finger */
+    o.addEventListener('change',async e=>{const id=e.target.dataset.hname;if(!id)return;const n=e.target.value.trim(),h=this.of(t).find(x=>x.id===id);if(!h)return;
+      if(!n||taken(n,id)){if(n)toast(`There already is a "${n}"`);e.target.value=h.name;return}await this.put(t,L=>{const x=L.find(y=>y.id===id);if(x)x.name=n})});
+    o.addEventListener('click',async e=>{if(e.target===o)return close();const b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-x'))return close();
+      if(b.dataset.star){if(await this.put(t,(L,tt)=>{tt.houseDef=b.dataset.star}))draw()}
+      else if(b.dataset.hupd){const h=this.of(t).find(x=>x.id===b.dataset.hupd);if(h&&await ask(`Replace the numbers of "${h.name}" with what is on the screen now?`,'Replace',false))await upd(h.id)}
+      else if(b.dataset.hrm){if(await this.put(t,L=>{const k=L.findIndex(x=>x.id===b.dataset.hrm);if(k>=0)L.splice(k,1)})){if(last===b.dataset.hrm)last=null;draw()}}});
+    document.body.appendChild(o)})}};
 function askSecs(t,info={}){const secs=t.sections||[];if(secs.length<6)return Promise.resolve({sections:secs.map(x=>newSection(x)),foundation:info.foundation||''});
   return new Promise(res=>{let mem={};try{mem=JSON.parse(localGet('secpick:'+t.id)||'{}')}catch(e){}
   const isM=t.id==='tpl-master'||t.masterId==='tpl-master';const cnt={};let shared=null;try{shared=JSON.parse(localGet('secshared:'+t.id)||'null')}catch(e){}
   if(!shared){shared={};for(const x of secs)shared[x.name]=SHARED_DEF.includes(x.name)}
   const ty=String(info.type||'').toLowerCase();let units=/fourplex|4-?plex/.test(ty)?4:/triplex|3-?plex/.test(ty)?3:/duplex/.test(ty)?2:1;
-  for(const x of secs)cnt[x.name]=x.name in mem?mem[x.name]:(isM&&SECPICK_OFF.includes(x.name)?0:1);
-  let found=info.foundation||'';const fc=foundCounts(found);if(fc)for(const k in fc)if(k in cnt)cnt[k]=fc[k];
+  const tyU=units,off=x=>isM&&SECPICK_OFF.includes(x.name)?0:1;let found='';
+  const bookF=()=>{found=info.foundation||found;const fc=info.foundation&&foundCounts(found);if(fc)for(const k in fc)if(k in cnt)cnt[k]=fc[k]};
+  /* tap = picked by hand: then a duplex house counts even when the booking says it is a single house */
+  const useHouse=(h,tap)=>{for(const x of secs){const a=h.areas.find(y=>y.id&&y.id===x.id)||h.areas.find(y=>y.name===x.name);cnt[x.name]=a?a.n:off(x);if(a)shared[x.name]=!!a.sh}
+    found=h.foundation||'';units=tyU>1||(ty&&!tap)?tyU:h.units||1;bookF()};
+  /* the choices on screen, to tell whether they still are the picked house (cur) */
+  const now=()=>JSON.stringify([secs.map(x=>[cnt[x.name],units>1&&!!shared[x.name]]),found,units]),scr=()=>({areas:secs.map(x=>({id:x.id||x.name,name:x.name,n:cnt[x.name],sh:!!shared[x.name]})),foundation:found,units});
+  let cur=null,key=null;const pickHouse=(h,tap)=>{useHouse(h,tap);cur=h.id;key=now()};
+  if(HOUSES.def(t))pickHouse(HOUSES.def(t));else{for(const x of secs)cnt[x.name]=x.name in mem?mem[x.name]:off(x);bookF()}
   const o=document.createElement('div');o.className='overlay';
-  const draw=()=>{const n=secs.reduce((a,x)=>a+(cnt[x.name]||0)*(units>1&&!shared[x.name]?units:1),0);
+  const draw=()=>{const HL=HOUSES.of(t),hd=HOUSES.def(t),same=now()===key,n=secs.reduce((a,x)=>a+(cnt[x.name]||0)*(units>1&&!shared[x.name]?units:1),0);
     o.innerHTML=`<div class="dialog secpick" role="dialog" aria-modal="true"><b style="font-size:18px">What does this house have?</b>
-    <div class="muted">Tap &minus; or + for each area. 0 leaves it out. You can still add any area later.</div>
+    <div class="muted">${HL.length?'Tap a house, then &minus; or + for what is different here.':'Tap &minus; or + for each area. 0 leaves it out. You can still add any area later.'}</div>
+    ${HL.length||can('templates')?`<div class="sphouse">${HL.map(h=>`<button type="button" class="btn small${same&&h.id===cur?' on':''}" data-house="${esc(h.id)}" aria-pressed="${same&&h.id===cur}">${h===hd?'&#9733; ':''}${esc(h.name)}</button>`).join('')}${can('templates')?`<button type="button" class="btn small spsave" data-savehouse>${HL.length?'Save / edit':'Save this house'}</button>`:''}</div>`:''}
     ${secs.some(x=>x.name==='Basement'||x.name==='Crawl Space')?`<div class="muted" style="margin-top:4px">Foundation</div><div class="seg">${FOUND_SECS.map(([l])=>`<button type="button" class="${found===l?'on':''}" data-f="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}
     <div class="muted" style="margin-top:4px">Units (duplex, triplex)</div><div class="seg">${[1,2,3,4].map(u=>`<button type="button" class="${units===u?'on':''}" data-units="${u}">${u===1?'1 (house)':u+' units'}</button>`).join('')}</div>
     ${units>1?`<div class="muted">Tap Shared or Each unit under an area. Each unit areas are named Unit A, Unit B${units>2?', Unit C':''}${units>3?', Unit D':''}.</div>`:''}
-    <div class="splist">${secs.map((x,i)=>`<div class="sprow${cnt[x.name]?'':' off'}"><span class="grow">${esc(x.name)}${units>1?`<br><button type="button" class="spsh${shared[x.name]?'':' each'}" data-sh="${i}">${shared[x.name]?'Shared':'Each unit'}</button>`:''}</span><button type="button" class="mini" data-d="${i}" aria-label="One less ${esc(x.name)}" ${cnt[x.name]?'':'disabled'}>&minus;</button><b class="spn">${cnt[x.name]}</b><button type="button" class="mini" data-u="${i}" aria-label="One more ${esc(x.name)}">+</button></div>`).join('')}</div>
+    <div class="splist">${secs.map((x,i)=>`<div class="sprow${cnt[x.name]?'':' off'}" style="--sc:${edCol(i)}"><span class="grow">${esc(x.name)}${units>1?`<br><button type="button" class="spsh${shared[x.name]?'':' each'}" data-sh="${i}">${shared[x.name]?'Shared':'Each unit'}</button>`:''}</span><button type="button" class="mini" data-d="${i}" aria-label="One less ${esc(x.name)}" ${cnt[x.name]?'':'disabled'}>&minus;</button><b class="spn">${cnt[x.name]}</b><button type="button" class="mini" data-u="${i}" aria-label="One more ${esc(x.name)}">+</button></div>`).join('')}</div>
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button type="button" class="btn primary grow" data-go ${n?'':'disabled'}>Start (${n} area${n===1?'':'s'})</button></div></div>`};
-  draw();o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===o){o.remove();res(null)}return}
+  draw();o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b){if(e.target===o){o.remove();res(null)}return}
     if(b.hasAttribute('data-x')){o.remove();res(null);return}
-    if(b.dataset.units){units=+b.dataset.units}
+    if(b.dataset.house){const h=HOUSES.of(t).find(x=>x.id===b.dataset.house);if(!h||(h.id===cur&&now()===key))return;
+      if(key!==null&&now()!==key&&!(await askReset(`The areas, foundation and units on this screen change to "${h.name}".`,'What you changed here is replaced.','Yes, use it')))return;pickHouse(h,true)}
+    else if(b.hasAttribute('data-savehouse')){const id=await HOUSES.dialog(t,scr);if(id){cur=id;key=now()}}
+    else if(b.dataset.units){units=+b.dataset.units}
     else if(b.dataset.sh){const k=secs[+b.dataset.sh].name;shared[k]=!shared[k]}
     else if(b.dataset.f){found=b.dataset.f;const m=FOUND_SECS.find(([l])=>l===found)[1];for(const k in m)if(k in cnt)cnt[k]=m[k]}
     else if(b.dataset.d){const k=secs[+b.dataset.d].name;cnt[k]=Math.max(0,cnt[k]-1)}

@@ -11,7 +11,7 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
   const setD=o=>T(`(async()=>{const t=await DB.get('templates',__t);t.design={...t.design,...${JSON.stringify(o)}};await DB.put('templates',t)})()`);
   /* Space between items, between the rows of an item, and row heights in the table */
   const rep=()=>T(`(async()=>{const r=await pdfHTML(await DB.get('inspections','demo-insp-2')),d=document.createElement('div');d.style.cssText='position:absolute;left:0;top:0;width:682px;zoom:'+1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1);d.innerHTML=r.html;document.body.append(d);
-    const R=e=>e.getBoundingClientRect(),I=[...d.querySelectorAll('[data-sid="sec0"] .ritem')],C=[...I[1].children],o={item:R(I[1]).top-R(I[0]).bottom,row:Math.min(...C.slice(1).map((c,k)=>R(c).top-R(C[k]).bottom)),sec:R(d.querySelector('[data-sid="sec0"]')).height,tbl:R(d.querySelector('.ptbl')).height};d.remove();for(const k in o)o[k]=Math.round(o[k]*10)/10;return o})()`);
+    const R=e=>e.getBoundingClientRect(),I=[...d.querySelectorAll('[data-sid="sec0"] .ritem')],C=[...I[1].children],o={item:R(I[1]).top-R(I[0]).bottom,row:Math.min(...C.slice(2).map((c,k)=>R(c).top-R(C[k+1]).bottom)),sec:R(d.querySelector('[data-sid="sec0"]')).height,tbl:R(d.querySelector('.ptbl')).height};d.remove();for(const k in o)o[k]=Math.round(o[k]*10)/10;return o})()`);
   const n0=await rep();ok(n0.item===10&&n0.row===7,N+'a template without the setting prints as before',JSON.stringify(n0));
   /* The settings card */
   await T(`(async()=>{S.tpl=JSON.parse(JSON.stringify(await DB.get('templates',__t)));S.stack=[{view:'home',sec:0},{view:'tpl',sec:0}];S.view='design';await render()})()`);await p.locator('#dz-spacing').waitFor();

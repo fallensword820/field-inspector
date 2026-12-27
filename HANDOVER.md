@@ -98,6 +98,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04g-undo-everywhere.js` | Undo and redo on every other screen: open bookings, quotes, contacts, report design and the new-inspection form (`DHIST`), saved changes (`LHIST`), and which steps the buttons use (`UR`) |
 | `04h-item-name-size.js` | Item names on the inspection screen as big as their bar allows without making it taller (`NAMEFIT`) |
 | `04f-keep-place.js` | Reopens the inspection where it was after a restart (`PLACE`), keeps camera photos until Done (`SHOTS`) and a half-typed comment (`DRAFT`), Back closes an open box |
+| `04i-city-state-zip.js` | City, state and ZIP boxes and the city buttons on bookings, quotes and the inspection (`CSZ`). The record still keeps one text in `city` ("Columbus, IN 47201"), so nothing else had to change: read parts with `CSZ.parse`, never add separate state or ZIP fields. Indiana (`HOME_ST`) is filled in when no state was given. The city buttons are the quick options `FOPTS.city` (synced). Test: `tests/city-boxes.mjs` |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
@@ -106,6 +107,8 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `07d-sync-reminder.js` | Night-before reminder when a tablet hasn't synced and there are inspections the next day (`SREM`) |
 | `07e-offline-setup.js` | "Get this device ready for no signal" reminder with Done, per device (`OFFR`) |
 | `07f-check-updates.js` | "Check for updates" button beside the version and in More > This device (`UPD`); the "Update now" box itself is made at the end of `build.mjs` / `build-beta.mjs` |
+| `07g-access-buttons.js` | The Access and Utilities buttons on a booking and editing them (`AB`): `OFF.accBtns`, `OFF.utBtns`, removed ones stay with `off:1` so older bookings keep their name; a utilities button's `how` ('on'/'off') is copied to the job. Test: `tests/access-buttons.mjs` |
+| `07g-contact-sort.js` | Clients & agents by last name (`NSORT`): works out the last name from the single name box |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
@@ -188,6 +191,10 @@ A swipe down no longer refreshes the page (`overscroll-behavior-y:none` in `00-p
 
 The box around an item's comment list scrolls inside itself. Its height uses `--svh` (steady), not `--vh` (follows the browser's address bar, so the box changed size while the page scrolled). `CBOX` in `04c-comment-box.js` draws the bar under a list that does not fit: drag it or tap Bigger / Normal size. One height for all comment boxes per device (localStorage `fi_cmtbox`). Test: `node tests/comment-box.mjs`.
 
+### Saved houses (areas picked before an inspection starts)
+
+`askSecs` in `11-comment-tools-camera-proofread.js` draws "What does this house have?". `HOUSES` keeps named houses (Ranch, Two-story, Duplex...) on the template, so they sync and copy with it: `t.houses [{id,name,areas,foundation,units}]`, the starred one that new inspections start with is `t.houseDef`. `t.house` is a copy of the starred one: the first version of this feature had a single common house there, and it is still read when `t.houses` is missing. Saving needs the Templates permission. With nothing saved, the last counts used on this device come back (localStorage `fi_secpick:…`). A foundation or a duplex from the booking wins. Area colors come from `edCol` (Section colors). Test: `node tests/common-house.mjs`.
+
 ### Work appointments
 
 A drive that is not an inspection (supply store, agent meeting) is a record in the `jobs` store with `kind:'work'`: `what`, `place`, `address`, `rtMiles` (**round trip** miles; a job's `miles` are one way). `isJob()` leaves it out, so it never gets an invoice, agreement or income. `workDialog` in `10-apps-script-features.js` edits it; `expRows` in `08-bookkeeping.js` puts its miles in the mileage log from its day on. Each person has their own mileage log (`mileByPerson`); a job's drive goes to every inspector on it, except anyone marked as riding along (`noDrive`, see `jDrivers`). Work appointments can have several people the same way (`insps`). Repeats are separate records sharing `series`, so each date keeps its own miles. "Paste a text or email" is `workParse` (it reuses the booking reader `PB`). Test: `node tests/work.mjs`.
@@ -250,11 +257,15 @@ Full-width header and footer parts (per template, Report design & layout; `12e-f
 
 Property information page (per template, Report design & layout > Pages in this report): `design.propAt` = `own` (its own page, slot `prop` in the report order), `ov` (on the overview page) or `off`. Unset = `propAtOf` picks: `own` when the overview has opening text, `ov` for short overviews (septic, WDI) and re-inspections, `off` where the table was off before. `propGroups` lists the rows. With `own`, the final walk-through note prints under the property information so the overview fits on one page. `onePage` (`12-reports-and-forms.js`) keeps each of the two pages on one page: it measures them and makes the letters smaller, down to 80%, when the wording is longer or the device has no Calibri (phones); Word is measured apart, with Calibri's widths. Test: `node tests/property-page.mjs`.
 
+"Comment beside the heading" (`design.runin`): `besideHead` (`05-report-design-and-template-editor.js`) decides what sits on the heading line, for both the screen/PDF and Word: the picked types (Concrete), then the first comment. Rows without a comment of their own follow each other there; after the first comment everything prints under. Table sections and re-inspections are not affected. Test: `node tests/beside-heading.mjs`.
+
 Row spacing (per template, Report design & layout): `design.spI` = between items, `design.spR` = between the rows inside an item; `S` / `M` / `L`, unset = `M`. The sizes are in `SPI` / `SPR` (`05-report-design-and-template-editor.js`). The screen, the PDF and Proofread & edit get them as CSS variables on the report's outer box (`spCSS`); Word multiplies its own spacing (`IG`, `RG`, `spacer` in `12-reports-and-forms.js`). Test: `node tests/row-spacing.mjs`.
 
 Header spot photos: `headPids` decides what prints in each spot and `hpLeft` lists this inspection's own photos whose spot is taken (full-width header, or a template picture); those print with the section photos. Sections laid out as a table print the header photos too. Test: `node tests/header-photo-kept.mjs`.
 
 Header spots while inspecting (`secPhCard`): the template's header pictures are not shown there, only printed. Open spots are small buttons (+ Left / + Center / + Right), a photo added straight to a spot shows small with ×, and with nothing open or added the row is gone. Leaving the template pictures out of one report (`s.hpOff`) is in the section's ⋮ menu. Test: `node tests/header-spots-small.mjs`.
+
+The Section photos card starts open in every section. A card the inspector minimizes stays minimized on that device (`SPM`, localStorage `spmin`, one entry per inspection and section). Test: `node tests/section-photos-open.mjs`.
 
 Page border and photo packs (per template, Report design & layout; `12d-border-and-photo-pages.js`): `design.bdW` (points, `'0'` = none, unset = 1) and `design.bdC` (hex, unset = blue). The PDF uses a real `@page` border (prints without "Background graphics"); header and footer boxes are moved inside it with margins, and the text area keeps its size. Photo packs (`design.phPage`, on by default): `phSec` = pack on the section's own page (`PHL.SEC`), `phPack` = photos per photo page (`PHL.PACK`), `phTrim` = trim all photos to one shape. Up to one photo more than the section pack stays with the text; the rest go on photo pages (`PHL.split`, `PHL.pages`). All photos on a photo page are the same height. `pdfHTML` tries the photos that stay with the text on a hidden page at 2.4, 2.2 and 2 inches high (`PHL.fit`, `PHL.HTS`) and keeps the biggest that adds no page; photos that don't fit at 2 inches move to the photo page (not in sections that run together, which use 2 inches). Header photos keep the header height. Word reuses the sizes and moves (`fit.map`, `fit.moved`). Sizes picked by hand (`insp.phsz`) win. Test: `node tests/photo-pages.mjs`.
 
@@ -294,6 +305,7 @@ Owner's request (2026-12-26). Test: `node tests/speed.mjs` (same content and tot
 - **Edit template:** opening one draws the first sections in full and the rest as bars; `TLITE` (`05-...js`) fills those in a moment later. A tap outside the top bar fills in everything first, so taps always find the full page. Every later `render()` draws in full.
 - **Bookkeeping:** `BILLM.during(f)` remembers each bill's total while a screen is drawn, only for records from `DB.view`.
 - **Clients and agents:** lists people from the last 30 days: added since then, or with a job dated or booked since then (upcoming jobs count), or a quote started or sent since then. Search looks through everyone; "Show all" lists everyone (200 at most, then search).
+  Sorting: clients by last name (default) or first name, kept per device in localStorage `fi_clisort`; agents also have Last name and First name beside Most jobs, This year and Recent. Names stay in one box; `NSORT.last` handles couples, "Smith, John", Jr., Van/De names and companies (by first word). Test: `node tests/contact-sort.mjs`.
 
 ### Every reset asks "Are you sure?"
 
@@ -324,6 +336,7 @@ Owner's rule (2026-12-26): every × that removes something needs a double tap, o
 
 - **Shallow clone = wrong version number.** Run `git fetch --unshallow origin` before building.
 - **`staging` can have fewer commits than `main`,** so a test build shows a lower version than live. Merge `origin/main` into `staging` before `node build-beta.mjs`.
+- **Tests that open a screen too early:** the app picks its first screen at the very end of starting (`PLACE.on` turns true). A test that opens a screen before that is moved to the Schedule now and then. `ready()` in `tests/_app.mjs` waits for it; use that helper in new tests.
 - **Moving `docs/beta/` to `main`:** don't `git stash` / `pop` across branches (conflict markers get committed). Copy the folder through a temp directory, and `grep -r '<<<<<<<' docs` before pushing.
 - **After pushing to `main`, go back to `staging` and merge `origin/staging`** before editing `src/` again, or you'll start from a stale copy.
 - **"The new feature isn't there"** is usually an old cached copy. Ask for the version number at the top right; tapping Update now or reopening the app fixes it.

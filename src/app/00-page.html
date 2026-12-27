@@ -320,6 +320,8 @@ fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,field
 .qchip.add{color:var(--accent);border-style:dashed}
 .fld{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--ink-2);font-weight:600}
 .fld.full{grid-column:1/-1}
+.cszb :is(input,select){height:46px}.cszb{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px 10px;align-items:end}.cszo{grid-column:1/-1;grid-row:2}
+@media (max-width:700px){.cszb{grid-template-columns:3fr 2fr}.cszc{grid-column:1/-1}}
 .refrow{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink);padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
 .refrow img{width:84px;height:56px;object-fit:cover;border-radius:6px;flex:none}
 .refrow input{width:22px;height:22px;flex:none}
@@ -330,12 +332,18 @@ fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,field
 input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .secpick{max-height:calc(100*var(--vh) - 40px);display:flex;flex-direction:column;gap:8px}.splist{overflow:auto;flex:1;min-height:120px;border:1px solid var(--line);border-radius:10px}
 .sprow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line);min-height:48px}.sprow:last-child{border-bottom:0}.sprow.off span{opacity:.45}.spsh{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink-2,var(--ink));border-radius:999px;padding:6px 12px;min-height:36px;margin-top:4px;cursor:pointer}.spsh.each{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* area colors follow Section colors (Rainbow / One color / Plain), like the section list */
+.sprow{border-left:8px solid var(--sc);background:color-mix(in srgb,var(--sc) 14%,var(--surface))}.sprow.off{background:none;border-left-color:color-mix(in srgb,var(--sc) 45%,var(--surface))}.sprow:not(.off) .mini{border:2px solid var(--sc)}
+.sphouse{display:flex;flex-wrap:wrap;gap:8px;flex:none;max-height:152px;overflow-y:auto}.sphouse .btn{min-height:44px;max-width:100%;padding:6px 12px;overflow-wrap:anywhere}.sphouse .btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.sphouse .spsave{border-style:dashed}
+.hsdlg input[type=text]{min-width:0;flex:1 1 0;width:auto;min-height:44px}.hsnew,.hsrow{flex-wrap:nowrap;gap:6px}.hslist{display:flex;flex-direction:column;gap:8px}.hsrow .mini{min-width:44px;min-height:44px;font-size:20px}.hsrow .btn{min-height:44px;padding:6px 10px}.hsstar.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .sprow .mini{min-width:44px;min-height:44px;font-size:20px}.spn{min-width:20px;text-align:center}
 .fillprev{font-size:16px;line-height:1.5;padding:8px 10px;border-radius:8px;background:var(--surface-2,rgba(127,127,127,.08))}.fillgap{color:var(--accent)}.fillseg button{min-height:44px;font-size:15px}
 .dzgrid{display:flex;flex-direction:column;gap:14px}.dzctl{display:flex;flex-direction:column;gap:14px;min-width:0}.dzprev{min-width:0}
 @media (min-width:900px){.dzgrid{--sbw:26px;display:grid;gap:0;grid-template-columns:minmax(0,1fr) var(--sbw) minmax(0,1fr);align-items:start}.dzprev{position:sticky;top:calc(70px + env(safe-area-inset-top,0px))}.dzjump{display:none}}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 12px;min-height:40px;cursor:pointer;line-height:1.15}
+.seg .abed{color:var(--accent);border-style:dashed}
+.abox{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line);border-radius:12px;padding:10px}.abrow{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}.abline{display:flex;gap:8px;align-items:center}.abline input{flex:1;min-width:0;font-weight:600}.abline .mini{width:44px;height:44px;font-size:18px}.abline .abx{color:var(--bad)}.abck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px}.abck input{width:22px;height:22px;flex:none}.abck select{flex:1;min-width:0;max-width:380px}
 .seg button small{display:block;font-size:11px;font-weight:500;color:var(--ink-2)}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.seg button.on small{color:inherit}
 /* Report paper: a printed page, so it keeps light colors in both themes */
@@ -378,6 +386,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .xtnote{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xtph{flex:none;display:flex;align-items:center;gap:4px}.xtph img{width:36px;height:36px;object-fit:cover;border-radius:6px}.xtph b{margin-left:4px;font-size:13px}
 .secph .photos{margin:8px 0}
+.secph>summary{min-height:44px;flex-wrap:wrap;gap:4px}.secph .spmin{margin-left:auto;white-space:nowrap}.secph .spmin .t::before{content:'Open'}.secph[open] .spmin .t::before{content:'Minimize'}
 /* A photo with its buttons (Jacob 2026-12-27: "make the buttons on photos larger"): the picture on top, only the x on it, and full-size
    buttons under it: the open header spots, then Mark up and Move. Nothing covers the photo or its marks. */
 .ph{position:relative;max-width:100%;border-radius:8px;overflow:hidden;background:var(--na-bg);display:grid;grid-template-columns:1fr auto;gap:4px;padding-bottom:4px}

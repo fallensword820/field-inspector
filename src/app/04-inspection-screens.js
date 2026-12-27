@@ -33,7 +33,7 @@ const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
 function go(view,extra={}){S.hdOpen='';if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
   if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} const r=render();scrollTo(0,0);return r}
-function back(fromPop){
+function back(fromPop){CSZ.leave();
   if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
   const pk=S.view==='sched'&&S.calPick;if(pk)calPickEnd();
   S.hdOpen='';delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} const r=p&&p.keep?keepBack(p.keep).then(render):render();if(pk)r.then(()=>scrollTo(0,pk.y));}
@@ -116,7 +116,7 @@ addEventListener('beforeunload',e=>{if(FLOG.leaving)return;if(isDirty()||S.saveP
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S.savePending)saveInsp()});
 
 let saveTimer=null;
-function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;HIST.tk=(document.activeElement||{}).id||'typing';saveTimer=setTimeout(saveInsp,400)}
+function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;{const a=document.activeElement||{};HIST.tk=a.id||(a.dataset&&a.dataset.cp)||'typing'};saveTimer=setTimeout(saveInsp,400)}
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
 async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items)if(it.xrows)rowSweep(it);secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
@@ -316,7 +316,7 @@ async function vNew(){
 const TIMES=['Now','8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'];
 const FIELDS=[
  {k:'address',l:'Property address',ph:'123 County Rd 4',full:1,opts:[]},
- {k:'city',l:'City, state, ZIP',opts:[]},
+ {k:'city',l:'City, state, ZIP',ol:'City',opts:['Columbus','Seymour','North Vernon']},
  {k:'client',l:'Client name',opts:[]},
  {k:'phone',l:'Client phone',t:'tel',opts:[]},
  {k:'email',l:'Client email',t:'email',opts:[]},
@@ -347,11 +347,11 @@ const multiList=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
 /* Inspector to start a new inspection with: "This is me" in Office settings, else the last one typed on this device. More can be tapped in. */
 const meName=()=>{const id=localGet('myinsp'),x=id&&typeof inspById==='function'&&inspById(id);return (x&&x.name)||multiList(localGet('inspector'))[0]||''};
 function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
-  const on=o=>f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
+  const on=o=>k==='city'?CSZ.same(o,val):f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
   return optsFor(k).map(o=>`<button type="button" class="qchip${!edit&&on(o)?' on':''}" data-a="${edit?'foptdel':'fopt'}" data-k="${k}" data-v="${esc(o)}"${edit?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${edit?' &times;':''}</button>`).join('')+
-   (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
+   (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.ol||f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
 function infoFields(v){
-  return `<div class="grid2">${FIELDS.map(f=>`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
+  return `<div class="grid2">${FIELDS.map(f=>f.k==='city'?`<div class="f fld full">${CSZ.html(v.city,'data-info="city"',S.view==='info')}</div>`:`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
    <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} class="${S.view==='info'&&!String(v[f.k]||'').trim()?'blank':''}" id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
    ${f.k==='client'?'<div id="clsugg"></div>':''}<div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`).join('')}</div>`}
 /* Saved clients as you type a client name: the client list plus clients from past inspections on this device */
@@ -573,6 +573,9 @@ async function matApply(it,fn){HIST.tpl=true;it.mats=fn([...matsOf(it)]);
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
+/* Section photos start open in every section (Jacob 2026-12-27). Ones he minimizes stay minimized on this device, also after leaving the inspection (newest 600 kept). */
+const SPM={list(){try{return JSON.parse(localGet('spmin'))||[]}catch(e){return []}},key:s=>(S.insp||{}).id+':'+s.id,shut:s=>SPM.list().includes(SPM.key(s)),
+  set(k,shut){const L=SPM.list();if(L.includes(k)===shut)return;localSet('spmin',JSON.stringify(shut?[...L,k].slice(-600):L.filter(x=>x!==k)),true)}};
 async function secPhCard(s){const ss=secStats(s),D=await designOf(S.insp),T=tplHP(s,D),O=ownHP(s),open=hpOpen(s,D),used=hpItemSet(s,D),sid='sp-'+s.id,sp=s.photos||[],W=wideOf(s,D),left=hpLeft(s,D),SP=W?HPK.filter(([,f])=>f===W.f).map(([k,f])=>[k,f,HPWIDE]):HPK;
   /* Header spots, one short row (Jacob 2026-12-27): the template's own pictures are not shown here, they still print. An open spot is a small button;
      a photo of this inspection that isn't in a photo grid gets a small picture with ×. One from a grid already says "In header" there. */
@@ -583,7 +586,7 @@ async function secPhCard(s){const ss=secStats(s),D=await designOf(S.insp),T=tplH
   const n=open.length,ph=[];
   for(const pid of sp){const mk=await THUMB.marked(pid);ph.push(`<div class="ph${mk?' mkd':''}${used.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${sid}" data-pid="${pid}" aria-label="${mk?'Marked up. Change the markup':'Mark up photo'}"><img alt="" src="${await thumbURL(pid)}"></button>${used.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back with the section photos">&#10003; In header</button>`:hpBtns(pid,open)}${penTag(mk,sid,pid)}<button data-a="delphoto" data-x2="this photo" title="Tap twice to remove" data-item="${sid}" data-pid="${pid}" aria-label="Remove photo (tap twice)">&times;</button><button class="mv" data-a="mvphoto" data-item="${sid}" data-pid="${pid}" aria-label="Move photo to an item">Move</button></div>`)}
   const cnt=sp.filter(p=>!used.has(p)).length;
-  return `<details class="card cmts secph" data-det="sp_${s.id}"${OPEN.has('sp_'+s.id)?' open':''}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}${ss.noph?' <span class="pill warn">No photos</span>':''}</summary>
+  return `<details class="card cmts secph" data-spm="${esc(SPM.key(s))}"${SPM.shut(s)?'':' open'}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}${ss.noph?' <span class="pill warn">No photos</span>':''}<span class="spmin"><span class="t"></span> <span class="car">&#9662;</span></span></summary>
    ${ss.photos||PHN.skip?'':`<div class="nophrow"><span>${ss.noph?'No photos added to this section yet.':'Photos are not needed for this section.'}</span><button type="button" class="btn small" data-a="phneed">${ss.noph?'Photos not needed here':'Remind me about photos again'}</button></div>`}
    <div class="muted" style="margin-top:4px">Add as many photos as you like for ${esc(s.name)}. They print together at the end of this section.${n?' Put one in a header spot to save space.':''}</div>
    ${ph.length?`<div class="photos">${ph.join('')}</div>`:''}
