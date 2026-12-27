@@ -28,6 +28,7 @@ async function libApply(it,text,fn,add=false,mg){
    Saved in this inspection and in its template (unless that is a locked master). Undo puts the old default, its look and the picks back. */
 async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSlot(it,c),on=!c.def;
   if(on&&hasChoice(c.t)){toast('This comment asks you to choose a word each time, so it can\'t be a default.');return}
+  if(on&&hasPlate(c.t)){toast('This comment is filled in when you read the data plate, so it can\'t be a default.');return}
   const tp=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),ds=tp&&tp.defStyle?defSty(tp.defStyle):null;
   const was=(it.comments||[]).map(cm).filter(x=>x.def&&cSlot(it,x)===slot).map(x=>({...x})),clear=async L=>{for(const x of L)await libApply(it,x.t,y=>{delete y.def},false,x.mg||'')};
   let added=null,gone=[];await clear(was);const setOn=()=>libApply(it,c.t,x=>{x.def=true;if(ds)Object.assign(x,ds)},false,c.mg||'');
@@ -46,7 +47,8 @@ async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSl
 /* Save an inspection comment back to the template (Jacob 2026-12-19). pkOrig = the template comment a pick came from.
    The button shows when the text is not in the template: typed comments, and picks edited by hand (p.ed; fill-in picks only once edited). */
 const pkOrig=(it,p)=>{const L=(it.comments||[]).map(cm);return (p.src&&L.find(c=>c.t===p.src))||L.find(c=>c.t===p.text)||null};
-const pkShowTpl=(it,p)=>!!String(p.text||'').trim()&&!(it.comments||[]).some(c=>cm(c).t===p.text)&&(!p.src||!!p.ed);
+/* A filled-in data plate comment is never saved back, or this house's serial number would land in the template */
+const pkShowTpl=(it,p)=>!hasPlate(p.src)&&!!String(p.text||'').trim()&&!(it.comments||[]).some(c=>cm(c).t===p.text)&&(!p.src||!!p.ed);
 /* mode 'upd' replaces the original's text (keeps its style, label, row, star, use count); 'add' puts a new comment right after the original (or at the end).
    Updates every copy of the item in this inspection (Bedroom 2…), the inspection's template copy and the saved template. Returns the saved template or null. */
 async function tplSaveCmt(it,p,txt,orig,mode){
@@ -419,7 +421,7 @@ const PLATE_F=[['brand','Manufacturer (brand)'],['age','Age'],['serial','Serial 
 const plateDef=it=>{const k=plateKind(it);return k?{on:true,f:{brand:true,serial:true,age:true,...(k==='cool'?{}:{fuel:true})}}:{on:false,f:{}}};
 const PLATE_TYPES={wh:['Gas','Electric'],heat:['Gas','Electric','Heat pump with electric backup','Heat pump with gas backup'],cool:['Gas','Electric']};
 function plateTplItem(T,sec,it){if(!T||!sec)return null;const ts=(T.sections||[]).find(x=>x.name===baseName(sec))||(T.sections||[]).find(x=>x.name===sec.name);return ts&&(ts.items.find(x=>x.name===itemBase(it))||ts.items.find(x=>x.name===it.name))||null}
-function plateCfgT(T,sec,it){const ti=plateTplItem(T,sec,it);return (ti&&ti.pcfg)||plateDef(it)}
+function plateCfgT(T,sec,it){const ti=plateTplItem(T,sec,it);return {...((ti&&ti.pcfg)||plateDef(it)),cmts:plateCmts(ti,it)}}
 /* S.plT: the template the open section screen already loaded, so the reader opens without reading every template again */
 async function plateCfg(it){const sec=S.insp.sections.find(s=>s.items.includes(it));const T=S.insp._tpl||(S.plT&&S.plT.name===S.insp.templateName?S.plT:null)||(await DB.all('templates')).find(x=>x.name===S.insp.templateName);return plateCfgT(T,sec,it)}
 /* The item's own age buttons: "Less than 1 year old", "At least 5 or more years old", "10+ Years"... -> [comment, years] */
@@ -441,7 +443,7 @@ function platePlan(it,cfg,r,ref){const f=cfg.f||{},opts=matsOf(it),find=v=>v&&op
 /* Data plate lines live in the item's material rows (id pl_*), so they print in Word and PDF like Material / type */
 function plateSetRow(it,k,name,val){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id==='pl_'+k);if(!row){row={id:'pl_'+k,name,opts:[]};it.mrows.push(row)}it.msel={...(it.msel||{}),['pl_'+k]:[val]}}
 /* The check-and-fix screen */
-async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&&S.insp.info&&/^\d{4}-\d\d-\d\d$/.test(S.insp.info.date||''))?new Date(S.insp.info.date+'T12:00'):new Date(),f=cfg.f||{};
+async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=plateRef(),f=plateFields(cfg),tick=new Map();
   /* Open at once with the photo as taken; the smaller copy for the report is made while it reads */
   let src=file,url=URL.createObjectURL(file),blobP=shrinkImage(file),blob=null,rot=0,raw='',z=1,tx=0,ty=0,crops=[];
   const brands=[...new Set([...matsOf(it).filter(x=>!/^\d|unknown|uknown|electric|gas|oil|heat pump|on demand|propane|tankless/i.test(x)),...PLATE_BRANDS.map(b=>b[0])])].sort((a,b)=>a.localeCompare(b));
@@ -466,9 +468,12 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&
     document.body.appendChild(o);const F=o.querySelector('form'),E=F.elements,st=o.querySelector('[data-st]'),pg=o.querySelector('[data-pg]');
     const cur=()=>({brand:E.brand.value.trim(),model:E.model.value.trim().toUpperCase(),serial:E.serial.value.trim().toUpperCase(),y:+E.y.value,m:+E.m.value,size:E.size.value.trim(),fuel:E.fuel.value.trim()});
     let how='',alts=[];const mlab=x=>`${x.m?PLATE_MON[x.m-1]+' ':''}${x.y}`;const ICON={btn:'&#9673;',newbtn:'&#10133;',cmt:'&#9673;',line:'&#9998;',rowbtn:'&#9673;',newrow:'&#10133;'};
+    let fillsNow=[],planHtml='';const planNow=r=>{const steps=platePlan(it,cfg,r,ref);fillsNow=plateFills(it,cfg,r,ref,steps,tick);return {steps,fills:fillsNow}};
     const upd=()=>{const r=cur(),cov=plateCovered().includes(r.brand);o.querySelector('[data-age]').innerHTML=r.y?`${esc(mlab(r))}: ${esc(plateAge(r.y,r.m,ref))} on the inspection date.${how?' '+esc(how)+'.':''}${alts.length?`<div class="plalt"><b>&#9888; This serial code can also mean:</b> ${alts.map((x,i)=>`<button type="button" class="btn small" data-x="alt" data-i="${i}">${esc(mlab(x))} (${esc(plateAge(x.y,x.m,ref))})</button>`).join(' ')}<div>Check the unit's condition, refrigerant or a date sticker, and tap the right one.</div></div>`:''}`:esc(r.serial&&r.brand?(cov?'This serial did not match '+r.brand+"'s date code. Check the serial against the photo, or pick the year from the plate.":'No serial date code for '+r.brand+'. Look for a manufacture date on the plate and pick the year.'):r.serial&&!r.brand?'Pick the manufacturer, and the age is worked out from the serial number.':'');
-      const P=platePlan(it,cfg,r,ref);o.querySelector('[data-plan]').innerHTML=P.length?P.map(s=>`<div class="plstep"><span>${ICON[s.how]}</span><span><b>${esc(s.label)}:</b> ${esc(s.val)}${s.note?` <span class="muted">(${esc(s.note)})</span>`:''}${s.how==='newbtn'||s.how==='newrow'?' <span class="muted">(not on this item yet: it is added as a button here and in the template)</span>':''}${s.how==='line'&&s.k==='age'?' <span class="muted">(this item has no age buttons)</span>':''}</span></div>`).join(''):'Nothing found to tap yet. Fix the fields above, or Cancel.'};
-    F.addEventListener('input',e=>{if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,kind,ref);alts=d?d.alts||[]:[];if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how+(d.note?'. '+d.note:'')}}if(['y','m'].includes(e.target.name)){how='';alts=[]}upd()});
+      const {steps,fills}=planNow(r),P=plateLinesLeft(steps,plateSaid(fills.filter(x=>x.on)));const html=P.length||fills.length?fills.map((x,i)=>x.miss.length?`<div class="plstep"><span>&#9998;</span><span class="muted"><b>Comment not filled in:</b> ${esc(x.val)}<br>Still needs the ${esc(x.miss.map(k=>PLATE_LBL[k]).join(' and '))}. Type it in above to use this comment.</span></div>`:`<label class="plstep plcm"><input type="checkbox" data-pc="${i}"${x.on?' checked':''}><span><b>Comment:</b> <span class="ctext" style="${styleCSS(x.c)}">${esc(x.val)}</span></span></label>`).join('')+P.map(s=>`<div class="plstep"><span>${ICON[s.how]}</span><span><b>${esc(s.label)}:</b> ${esc(s.val)}${s.note?` <span class="muted">(${esc(s.note)})</span>`:''}${s.how==='newbtn'||s.how==='newrow'?' <span class="muted">(not on this item yet: it is added as a button here and in the template)</span>':''}${s.how==='line'&&s.k==='age'?' <span class="muted">(this item has no age buttons)</span>':''}</span></div>`).join(''):'Nothing found to tap yet. Fix the fields above, or Cancel.';
+      /* Leaving a text box runs this again: redrawing the same list would swallow the tap on a tick box */
+      if(html!==planHtml){planHtml=html;o.querySelector('[data-plan]').innerHTML=html}};
+    F.addEventListener('input',e=>{if(e.target.dataset.pc!==undefined)tick.set(fillsNow[+e.target.dataset.pc].c.t,e.target.checked);if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,kind,ref);alts=d?d.alts||[]:[];if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how+(d.note?'. '+d.note:'')}}if(['y','m'].includes(e.target.name)){how='';alts=[]}upd()});
     F.addEventListener('change',upd);
     const score=r=>(r.brand?1:0)+(r.model?1:0)+(r.serial?2:0)+(r.y?1:0);
     const run=async auto=>{st.textContent='Reading the plate…';pg.style.width='10%';
@@ -529,10 +534,14 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=(S.insp&
       pickEnd();readArea(k,x0,y0,x1,y1,g)});
     o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||b.dataset.x==='1')return;e.preventDefault();if(b.dataset.x==='pick'){pickStart(b.dataset.k);return}if(b.dataset.x==='crop'){pickStart('crop');return}if(b.dataset.x==='zin'){zoomTo(z*1.5);return}if(b.dataset.x==='zout'){zoomTo(z/1.5);return}
       if(b.dataset.x==='uncrop'){const c=crops.pop();if(c){URL.revokeObjectURL(url);setSrc(c.src,c.url);run(true)}return}if(b.dataset.x==='pickx'){pickEnd();return}if(b.dataset.x==='alt'){const x=alts[+b.dataset.i],c={y:+E.y.value,m:+E.m.value};E.y.value=x.y;E.m.value=x.m||0;alts[+b.dataset.i]=c;upd();return}if(b.dataset.x==='rot'){rot=(rot+90)%360;applyT();run();return}if(b.dataset.x==='0')close(null)});
-    F.addEventListener('submit',async e=>{e.preventDefault();const v={steps:platePlan(it,cfg,cur(),ref),addph:E.addph.checked};v.blob=blob||await blobP;close(v)});
+    F.addEventListener('submit',async e=>{e.preventDefault();const r=cur(),P=planNow(r),v={r,steps:P.steps,fills:P.fills.filter(x=>x.on),addph:E.addph.checked};v.blob=blob||await blobP;close(v)});
     upd();run(true)})}
 /* Tap the buttons: manufacturer/size/fuel material buttons, the age comment, and data plate lines for serial and model */
 async function plateApply(it,r){if(!r)return;
+  /* Comments with data plate words: finished first (one may still ask for a [a|b] word). A cancelled one leaves its plain line instead. */
+  const ref=plateRef(),done=[];for(const {c} of r.fills||[]){const txt=await pickAsk(fillPlate(fillRoom(c.t,secOfItem(it)),r.r,ref));if(txt!==null)done.push({c,txt})}
+  r.steps=plateLinesLeft(r.steps,new Set(done.flatMap(({c})=>plateNeeds(c.t))));
+  if(['brand','model','serial','size','fuel','y'].some(k=>r.r[k]))it.plate={...r.r};
   if(r.addph){const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});it.photos.push(id)}
   it.mat=it.mat||[];const newOpts=[],newRows=[],was=optSnap(it);
   for(const s of r.steps){
@@ -543,14 +552,14 @@ async function plateApply(it,r){if(!r)return;
     else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
       it.msel={...(it.msel||{}),[s.rid]:[s.opt]}}
     if(s.k==='fuel'&&s.how==='btn'){const T=new Set(Object.values(PLATE_TYPES).flat().map(pNorm));it.mat=it.mat.filter(x=>x===s.opt||!T.has(pNorm(x)))}}
-  optSync(it,was);
+  optSync(it,was);platePutCmts(it,r.r,done);const nDone=r.steps.length+done.length;
   /* A new Type row goes into the template too */
   if(newRows.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(!ti)return false;for(const s of newRows){ti.mrows=mrowsOf(ti).slice();let row=ti.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};ti.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])]}return true};
     add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections)){HIST.tpl=true;await DB.put('templates',t)}}
   /* A new manufacturer button goes into the template too, so it is there next time */
   if(newOpts.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(ti){ti.mats=[...new Set([...(ti.mats||MATS[ti.name]||[]),...newOpts])];return true}};
     add(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&add(t.sections)){HIST.tpl=true;await DB.put('templates',t)}}
-  await saveInsp();toast(`${r.steps.length} thing${r.steps.length===1?'':'s'} filled in on ${it.name}`)}
+  await saveInsp();toast(`${nDone} thing${nDone===1?'':'s'} filled in on ${it.name}`)}
 /* Data plate lines on screen: editable, with a remove button */
 function plateLinesHTML(it){const R=mrowsOf(it).filter(x=>String(x.id).startsWith('pl_'));if(!R.length)return '';
   return `<div class="pllines">${R.map(x=>`<label class="pll"><span>${esc(x.name)}</span><input type="text" data-plrow="${it.id}:${x.id}" value="${esc(((it.msel||{})[x.id]||[])[0]||'')}" spellcheck="false"><button type="button" class="mini" data-a="plrowdel" data-item="${it.id}" data-r="${x.id}" data-x2="this row" title="Tap twice to remove" aria-label="Remove ${esc(x.name)}">&times;</button></label>`).join('')}</div>`}
@@ -559,7 +568,8 @@ function plateTplHTML(it,si,ii){const c=it.pcfg||plateDef(it),f=c.f||{};
   return `<div class="tmrow"><b style="font-size:13px">&#128269; Data plate reader</b>
    <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-tpcfg="${si}:${ii}:on" ${c.on?'checked':''} style="width:auto;flex:none"> Show "Read data plate" on this item</label>
    ${c.on?`<div class="muted" style="font-size:13px">Pull these from the plate:</div><div class="qchips">${PLATE_F.map(([k,l])=>`<label class="qchip${f[k]?' on':''}" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-tpcfg="${si}:${ii}:${k}" ${f[k]?'checked':''} style="width:auto;flex:none">${esc(l)}</label>`).join('')}</div>
-   <div class="muted" style="font-size:13px">Manufacturer, type and size tap this item's buttons (a missing one is added as a new button, here and in the template). Age taps the matching age comment (for example "At least 5 or more years old"). Serial and model have no buttons, so they go on their own line under the item, like Material / type, and print in the report.</div>`:''}</div>`}
+   <div class="muted" style="font-size:13px">Manufacturer, type and size tap this item's buttons (a missing one is added as a new button, here and in the template). Age taps the matching age comment (for example "At least 5 or more years old"). Serial and model have no buttons, so they go on their own line under the item, like Material / type, and print in the report.</div>
+   <div class="muted" style="font-size:13px"><b>In your own wording and color:</b> add a comment below, tap { } Insert and pick from "From the data plate", for example "Serial number: {serial}. Made in {year}, {age}." Reading the plate then picks that comment in place of the plain line.</div>`:''}</div>`}
 
 
 /* ---------- In-app camera: take several photos in a row ---------- */

@@ -679,7 +679,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');i
   if(a==='cmt'){const it=i.sections.flatMap(s=>s.items).find(x=>x.id===b.dataset.item),sec=i.sections.find(s=>s.items.includes(it));if(!it)return;const c=cm((it.comments||[])[+b.dataset.ci]);if(!c)return;
     const k=b.dataset.k,had=(it.picked||[]).findIndex(p=>p.text===c.t||p.src===c.t);
     if(had>=0){it.picked.splice(had,1);await saveInsp();rerender();return}
-    const t=await fillAsk(c.t,sec);if(t===null)return;
+    const t=await fillAsk(c.t,sec,it);if(t===null)return;
     if(i.npma&&i.npma[k]!==undefined){i.npma[k]=[i.npma[k],t].filter(x=>String(x).trim()).join(' ')}
     else{dropAuto(it);it.picked=it.picked||[];it.picked.push({id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c)})}
     await saveInsp();rerender();return}

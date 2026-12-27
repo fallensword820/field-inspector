@@ -417,10 +417,13 @@ for(const ev of ['pointerdown','mousedown','touchstart','focusin','keydown'])doc
 /* "{ } Insert" on a template comment (Jacob 2026-12-22): a small list of shortcuts; tapping one puts it where the cursor was (at the end if the comment was never tapped).
    The list finds its comment from its own .tcbox, so renumbering comments (tcReindex) can't point it at another one. */
 const TCINS=[['room','{room}','Section name'],['pick','[ | ]','Words to choose from'],['list',':','Start a list']];
+/* Items with the data plate reader on also get its words */
+const tcPlateOn=it=>(it.pcfg||plateDef(it)).on;
 function tcInsToggle(b){const box=b.closest('.tcbox'),was=box.querySelector('.tcins');
   for(const x of $app.querySelectorAll('.tcins')){x.parentElement.querySelector('.tcinsb').setAttribute('aria-expanded','false');x.remove()}if(was)return;
+  const [si,ii]=box.querySelector('textarea').dataset.tc.split(':').map(Number),it=S.tpl.sections[si].items[ii];
   const d=document.createElement('div');d.className='tcins';d.setAttribute('role','group');d.setAttribute('aria-label','Insert a shortcut');
-  d.innerHTML=TCINS.map(([v,k,l])=>`<button type="button" class="tcinso" data-a="tcinsgo" data-v="${v}"><kbd>${esc(k)}</kbd>${esc(l)}</button>`).join('');
+  d.innerHTML=TCINS.map(([v,k,l])=>`<button type="button" class="tcinso" data-a="tcinsgo" data-v="${v}"><kbd>${esc(k)}</kbd>${esc(l)}</button>`).join('')+(tcPlateOn(it)?`<div class="tcinsh">From the data plate</div><div class="tcinsp">${PW.map(([k,,l])=>`<button type="button" class="tcinso" data-a="tcinsgo" data-v="${k}"><kbd>{${k}}</kbd>${esc(l)}</button>`).join('')}</div>`:'');
   box.querySelector('textarea').before(d);b.setAttribute('aria-expanded','true')}
 /* Typed through execCommand so Ctrl+Z takes it back and the normal input handler saves it */
 function tcInsText(ta,txt,end){const seen=ta.dataset.seen,n=ta.value.length;let a=end||!seen?n:ta.selectionStart,z=end||!seen?n:ta.selectionEnd;
@@ -433,6 +436,8 @@ async function tcInsGo(b){const box=b.closest('.tcbox'),ta=box.querySelector('te
     tcInsToggle(box.querySelector('.tcinsb'));tcInsText(ta,`[${L.join('|')}]`);if(cm(it.comments[ci]).def)toast('This is a ★ default comment, so the app picks it without asking for the word. Turn off the ★ to be asked.');return}
   if(v==='list'){if(/:\s*$/.test(ta.value)){toast('This comment already ends with a colon');return}
     tcInsText(ta,':',true);ta.blur();if(!tcRedraw(si,ii,it,ci))await tiPatch(si+':'+ii);toast('Comments you pick after this one print as a list under it');return}
+  /* The data plate list stays open: a comment often takes several words (serial, year, age) */
+  if(v!=='room'){tcInsText(ta,`{${v}}`);return}
   tcInsToggle(box.querySelector('.tcinsb'));tcInsText(ta,'{room}')}
 document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.tc)e.target.dataset.seen='1'});
 /* Keep the comment focused (and the phone keyboard up) while tapping the list */
