@@ -194,7 +194,7 @@ async function exportWord(insp){
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
         if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:RG(40)}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pw=p=>wSubs(p,D,RG(40));
-        for(const b of M.blocks){const R=blkRow(b,one);if(R.label||R.val)right.push(new Paragraph({spacing:{after:RG(40)},children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]}));right.push(...R.rest.flatMap(pw))}
+        for(const b of M.blocks){const R=blkRow(b,one);if(R.label||R.val||R.first)right.push(new Paragraph({spacing:{after:RG(40)},children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]}));right.push(...R.rest.flatMap(pw))}
         right.push(...M.rest.flatMap(pw))}
         if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:RG(40)},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
         rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:IG(40),bottom:IG(40)},children:[P(it.name,{spacing:{after:0}})]}),
@@ -209,15 +209,15 @@ async function exportWord(insp){
     for(const it of s.items){const kp=keepPh(it,D),iph=kp?(it.photos||[]):[];if(!kp)secG.push(...(it.photos||[]));
       body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
       if(D.unrated||hasContent(it)){
-      const r=RMAP[it.rating],RI=runIn(it,D);
+      const r=RMAP[it.rating],BH=besideHead(it,D),RI=BH.on;
       const B={
         head:()=>[new Paragraph({spacing:{before:IG(200),after:RG(80)},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,Z(24))),
           ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
-          ...(RI?[new TextRun({text:'  '}),new TextRun(wordRun(RI.text,effStyle(RI,D)))]:[])]}),
+          ...BH.bits.flatMap((x,i)=>[new TextRun({text:i?' ':'  '}),...(x.label?[new TextRun({text:x.label+': ',bold:true})]:[]),...(x.val?[new TextRun({text:x.val+x.sep.trimEnd()+(x.cm&&x.sep?' ':'')})]:[]),...(x.cm?[new TextRun(wordRun(x.cm.text,effStyle(x.cm,D)))]:[])])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:RG(60)},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:RG(40)},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
-        mat:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).blocks.flatMap(b=>{const R=blkRow(b);return [...(R.label||R.val?[new Paragraph({spacing:{before:RG(60),after:RG(R.rest.length?40:80)},keepNext:!!R.rest.length,children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,RG(80)))]}),
-        cmt:()=>matBlocks(it,pkJoin(it).filter(p=>!RI||p.id!==RI.id)).rest.flatMap(p=>wSubs(p,D,RG(80))),
+        mat:()=>BH.blocks.flatMap(R=>{return [...(R.label||R.val||R.first?[new Paragraph({spacing:{before:RG(60),after:RG(R.rest.length?40:80)},keepNext:!!R.rest.length,children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,RG(80)))]}),
+        cmt:()=>BH.rest.flatMap(p=>wSubs(p,D,RG(80))),
         notes:()=>lines(it.notes,{spacing:{after:RG(100)}}),
         photos:async()=>{const g=await photoGrid(iph);if(g.length&&D.spI==='S')g[g.length-1]=spacer({after:120});return g}};
       if(D.beside&&iph.length){
