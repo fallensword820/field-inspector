@@ -70,6 +70,19 @@ await Promise.all([['phone',{width:412,height:860},true],['tablet',{width:912,he
   await tap('mat','Overhead service');await tap('mat','Overhead service');ok((await pk()).includes(O),name+': picked again after the problem is taken off');
   /* removed by hand stays removed */
   await p.locator('#app .chip.on[data-a="cmt"]',{hasText:nd}).click();await p.waitForTimeout(300);await tap('msel','200 amp');ok(!(await pk()).includes(O),name+': a default taken off by hand stays off');
+  /* switching buttons takes the old button's default away, however it got ticked (Jacob 2026-12-27) */
+  const x0=await T('JSON.stringify(S.insp.sections[0].items[0])');
+  await T(`(async()=>{const x=S.insp.sections[0].items[0],C=(t,o,m)=>({t,color:'blue',hl:'',uses:0,mg:'m|'+o,...m});x.comments=[C('Underground service appeared serviceable.','Underground',{def:true}),C('Overhead service appeared serviceable.','Overhead service',{def:true}),C('Conduit was loose.','Underground')];x.picked=[];x.mat=[];await rerender()})()`);await p.waitForTimeout(300);
+  const Ud='Underground service appeared serviceable.',Od='Overhead service appeared serviceable.',W=()=>T('S.insp.sections[0].items[0].picked.map(p=>p.text)'),un='Underground',ov='Overhead service';
+  const hit=async t=>{const c=p.locator('#app .chip[data-a="cmt"]',{hasText:t});if(!await c.isVisible())await p.getByText(/Show the other/).first().click();await c.click();await p.waitForTimeout(300)};
+  await tap('mat',un);same(await W(),[Ud],'switch: Underground on');await shot('8-switch-underground');await tap('mat',ov);await tap('mat',un);same(await W(),[Od],'switch: Overhead on, then Underground off');await shot('9-switch-overhead');
+  await tap('mat',ov);await tap('mat',un);same(await W(),[Ud],'switch back, the other order');
+  await hit(Ud);await hit(Ud);await tap('mat',ov);await tap('mat',un);same(await W(),[Od],'switch: a default ticked again by hand goes too');
+  await p.locator('[data-a="undo"],[data-a="hundo"],[data-undo]').first().click().catch(()=>{});await p.waitForTimeout(400);same(await W(),[Ud,Od],'Undo brings it back');await tap('mat',un);same(await W(),[Od],'and off again');
+  await hit(Ud);same(await W(),[Od,Ud],'a comment of a button that is off can still be ticked by hand');await tap('msel','200 amp');await tap('msel','200 amp');same(await W(),[Od,Ud],'and it stays');
+  await T(`(async()=>{const x=S.insp.sections[0].items[0];x.mat=['Underground'];x.picked=[{id:'o1',text:'${Ud}'}];await rerender()})()`);await tap('mat',ov);await tap('mat',un);same(await W(),[Od],'an older pick that does not say its button goes too');
+  await T(`(async()=>{const x=S.insp.sections[0].items[0];x.mat=['Underground'];x.picked=[{id:'o1',text:'${Ud} Typed.',src:'${Ud}',mg:'m|Underground',ed:1},{id:'o2',text:'Conduit was loose.',mg:'m|Underground'}];await rerender()})()`);await tap('mat',un);same(await W(),[Ud+' Typed.','Conduit was loose.'],'words he edited and comments that are not a default stay');
+  await T(`(async()=>{S.insp.sections[0].items[0]=JSON.parse(${JSON.stringify(x0)});await saveInsp();await rerender()})()`);await p.waitForTimeout(300);
   /* the ★ beside each comment (Jacob 2026-12-22); the "Default for..." boxes are gone */
   ok(await p.locator('#app .cg select').count()===0,name+': no default boxes under the comments');
   const defs=()=>T('S.insp.sections[0].items[0].comments.map(c=>!!cm(c).def)'),star=async ci=>{await p.evaluate(()=>document.querySelectorAll('#app .cgoff').forEach(x=>{x.open=true}));const q=p.locator(`#app .cstar[data-c="${ci}"]`);await q.scrollIntoViewIfNeeded();if(touch)await q.tap();else await q.click();await p.waitForTimeout(400)};
