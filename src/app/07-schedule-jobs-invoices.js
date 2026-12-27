@@ -1064,18 +1064,19 @@ function mvList(k,ds){const T=S.tpl;
 function addMoveBtns(root){for(const b of (root||$app).querySelectorAll('[data-a="secup"],[data-a="tsup"],[data-a="tiup"],[data-a="tcup"],[data-a="tmrup"],[data-a="tlup"],[data-a="cvup"],[data-a="dzup"],[data-a="flup"]')){if(b.dataset.mvd)continue;b.dataset.mvd=1;
   const mk=(lbl,dir,aria)=>{const n=document.createElement('button');n.type='button';n.className=b.className||'mini';n.innerHTML=lbl;n.setAttribute('aria-label',aria);for(const [k,v] of Object.entries(b.dataset))if(k!=='a'&&k!=='mvd')n.dataset[k]=v;n.dataset.a='mv';n.dataset.mvk=b.dataset.a;n.dataset.dir=dir;return n};
   if(b.dataset.a==='tiup')b.after(mk('&#8595;','1','Move down'));else b.after(mk('&#8595;','1','Move down'),mk('&#8645;','to','Move to…'))}}
-/* Order of the report (per template): D.flow lists 'overview','summary','docs','agree' and 'sec:<name>' slots.
+/* Order of the report (per template): D.flow lists 'overview','prop','summary','docs','agree' and 'sec:<name>' slots.
    The slots are filled with the template's sections in the template's order, so moving a section here also moves it in the template.
    Without a saved order it starts from the older summary position setting (sumPos). The cover always comes first. */
 /* Each section can start a new page or run on after the one before (D.np[name]); otherwise the template's default (D.newPage) */
 const secNP=(s,D)=>{if(s&&s.np!=null)return !!s.np;const m=D.np||{},k=[s.name,baseName(s)].find(x=>m[x]!=null);return k!=null?!!m[k]:!!D.newPage};
-const FLOWB={radon:'Radon results page',overview:'Overview page',summary:'Summary',docs:'Additional information & documents',agree:'Signed agreement'};
-function flowOf(D,names){names=[...new Set(names||[])];const has=k=>k!=='radon'||!!D.radon;let f=Array.isArray(D.flow)?D.flow.filter(k=>(FLOWB[k]&&has(k))||k.startsWith('sec:')):null;
+const FLOWB={radon:'Radon results page',overview:'Overview page',prop:'Property information page',summary:'Summary',docs:'Additional information & documents',agree:'Signed agreement'};
+function flowOf(D,names){names=[...new Set(names||[])];const has=k=>k==='radon'?!!D.radon:k==='prop'?D.propAt==='own':true;let f=Array.isArray(D.flow)?D.flow.filter(k=>(FLOWB[k]&&has(k))||k.startsWith('sec:')):null;
   if(!f){f=['overview',...names.map(n=>'sec:'+n),'docs','agree'];const sp=D.sumPos||'overview';const at=sp==='top'?0:sp==='end'?1+names.length:sp.startsWith('sec:')&&names.includes(sp.slice(4))?f.indexOf(sp)+1:1;f.splice(at,0,'summary')}
   if(D.radon&&!f.includes('radon'))f.unshift('radon');
+  if(has('prop')&&!f.includes('prop'))f.splice(f.indexOf('overview')+1,0,'prop');
   for(const k of Object.keys(FLOWB))if(!f.includes(k)&&has(k))f.push(k);
   const out=[];let i=0,lastSlot=-1;for(const k of f){if(k.startsWith('sec:')){if(i<names.length){out.push('sec:'+names[i++]);lastSlot=out.length-1}}else out.push(k)}
-  if(i<names.length)out.splice(lastSlot<0?out.indexOf('overview')+1:lastSlot+1,0,...names.slice(i).map(n=>'sec:'+n));return out}
+  if(i<names.length)out.splice(lastSlot<0?Math.max(out.indexOf('overview'),out.indexOf('prop'))+1:lastSlot+1,0,...names.slice(i).map(n=>'sec:'+n));return out}
 function flowPlan(insp,D){const f=flowOf(D,D._tn||insp.sections.map(baseName)),last=new Map();insp.sections.forEach((s,i)=>{last.set(baseName(s),i);last.set(s.name,i)});
   const start=[],after=new Map();let anchor=-1;
   for(const k of f){if(k.startsWith('sec:')){const n=k.slice(4);if(last.has(n))anchor=last.get(n);continue}

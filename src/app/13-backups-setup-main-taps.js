@@ -568,7 +568,7 @@ $app.addEventListener('click',async e=>{
     const ix=it.picked.findIndex(p=>pkIs(it,p,c));
     const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
     let txt=c.t;if(ix<0&&(hasChoice(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it));if(txt===null)break}
-    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1,false,c.mg||'')}
+    if(ix>=0)it.picked.splice(ix,1);else{const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1,false,c.mg||'')}
     await saveInsp();await rerender();break}
   case 'cdef':{const it=findItem(b.dataset.item);if(it&&it.comments[+b.dataset.c])await starDef(it,+b.dataset.c);break}
   case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -595,7 +595,7 @@ $app.addEventListener('click',async e=>{
     let lb=null;for(const x of o.querySelectorAll('[data-nl]')){x.onmousedown=e=>e.preventDefault();x.onclick=()=>{const l=LB[+x.dataset.nl];lb=lb===l?null:l;for(const y of o.querySelectorAll('[data-nl]')){const on=LB[+y.dataset.nl]===lb;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)}ta.setAttribute('style',lb?styleCSS(lb):'')}}
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=ta.value.trim();const lib=o.querySelector('#savelib').checked;if(!t){ta.focus();return}shut();
       const r={...sty(lb||{}),...(lb?{label:lb.k}:{})};
-      dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...r,...(mg?{mg}:{})})}
+      {const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...r,...(mg?{mg}:{})})}
       if(lib){HIST.tpl=true;const lt=await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);if(lt!==t)it.picked[it.picked.length-1].src=lt}
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
   case 'fopt':{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
@@ -879,10 +879,10 @@ $app.addEventListener('click',async e=>{
   case 'ifold':{const it=findItem(b.dataset.item);itFold(it,!itShut(it));if(!itShut(it)&&CBOX.bars)CBOX.bars();break}
   case 'ifoldall':{const sh=foldAnyOpen();for(const it of S.insp.sections[S.sec].items)itFold(it,sh);break}
   case 'loctog':{const it=findItem(b.dataset.item),o=locOpen(it);if(S.locEdit===it.id)S.locEdit=null;OPEN.delete((o?'lo_':'lh_')+it.id);OPEN.add((o?'lh_':'lo_')+it.id);locPaint(it);document.getElementById('lcb_'+it.id)?.focus({preventScroll:true});break}
-  /* Edit template: how sections open in the report editor. data-si = one section, none = every section; data-k = one item */
-  case 'tfold':{const v=b.dataset.v==='1',L=b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections;for(const s of L){if(v)s.fold=1;else delete s.fold;if(b.dataset.si===undefined)for(const it of s.items)delete it.fold}await rerender();break}
-  case 'tlocshow':{const v=b.dataset.v==='1';for(const s of b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections){if(v)s.locShow=1;else delete s.locShow}await rerender();break}
-  case 'tmathide':{const v=+b.dataset.v,L=b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections;for(const s of L){if(v)s.matHide=v;else delete s.matHide;if(b.dataset.si===undefined)for(const it of s.items)delete it.matHide}await rerender();break}
+  /* Edit template: how a section opens in the report editor. data-si = the section; data-k = one item */
+  case 'tfold':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.fold=1;else delete s.fold;await rerender();break}
+  case 'tlocshow':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.locShow=1;else delete s.locShow;await rerender();break}
+  case 'tmathide':{const s=S.tpl.sections[+b.dataset.si],v=+b.dataset.v;if(v)s.matHide=v;else delete s.matHide;await rerender();break}
   case 'timat':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.matHide;else it.matHide=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'tifold':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.fold;else it.fold=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'edshut':edShutToggle(b.closest('.edsec'));break;

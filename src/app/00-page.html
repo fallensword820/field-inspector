@@ -44,15 +44,20 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .top h1{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
 .top .ver{flex:none;text-align:right;font-size:11.5px;line-height:1.35;opacity:.85;margin-right:2px}.top .ver b{display:block;font-weight:650}.top .ver span{display:block;white-space:nowrap}
 .top .sub{display:block;font-size:12px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+.vw{display:flex;align-items:center;gap:8px;flex:none}
+/* Check for updates: words where there is room, only the round arrow on narrower screens; on phones it is beside the version in the opened bar */
+.updtop{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 10px;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:10px;background:none;color:inherit;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.updtop i,.updb i{font-style:normal;font-size:20px;line-height:1}.updb i{margin-right:6px}.updtop.busy i,.updb.busy i{animation:updspin 1s linear infinite}@keyframes updspin{to{transform:rotate(360deg)}}.updb i{display:inline-block}
+@media (min-width:641px) and (max-width:1199px){.updtop{border:0;padding:0}.updtop span{display:none}}
 .topst,.topbtns{display:flex;align-items:center;gap:8px;flex:none}.hdtog{display:none}
 /* Phones: one line, the same height at every text size (its zoom undoes the app's). .open shows the rest, in the chosen text size. */
 @media (max-width:640px){body::before,.top{zoom:calc(1/var(--uz,1))}.top{flex-wrap:wrap;min-height:44px;padding-block:0;gap:0 4px;cursor:pointer}.topst{gap:0;order:1}
   .top h1{flex:0 1 auto;max-width:calc(100% - 170px)}.top:has(.histb) h1{max-width:calc(100% - 214px)}.top:has(.histb[data-a="hredo"]:not([hidden])) h1{max-width:calc(100% - 258px)}.top:not(:has([data-a="back"])) h1{max-width:calc(100% - 130px)}
   .hdtog{display:flex;align-items:center;justify-content:center;flex:1 0 26px;justify-content:flex-start;padding:0 0 0 6px;height:44px;border:0;background:none;color:inherit;cursor:pointer}.hdtog i{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);opacity:.8}.top.open .hdtog i{transform:translateY(2px) rotate(225deg)}
-  .top .sub,.top .ver,.topbtns{display:none}
+  .top .sub,.vw,.topbtns{display:none}
   /* closed bar on other screens: Undo and Redo show only when there is something to undo or redo */
   .top:not(.open) .hq:disabled{display:none}.top:not(.open):has(.hq):not(:has(.hq:not(:disabled))) h1{max-width:calc(100% - 170px)}.top.open h1{white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:10px 0;font-size:calc(17px*var(--uz,1))}.top.open .sub{display:block;font-size:calc(12px*var(--uz,1))}
-  .top.open .ver{display:block;order:2;flex:1 0 100%;text-align:left;padding:0 8px 10px;font-size:calc(11.5px*var(--uz,1))}
+  .top.open .vw{display:flex;order:2;flex:1 0 100%;padding:0 4px 8px}.top.open .updtop{order:1;font-size:calc(13px*var(--uz,1))}.top.open .ver{flex:1;text-align:left;padding:0 4px;font-size:calc(11.5px*var(--uz,1))}
   .top.open .topbtns{display:flex;order:3;flex:1 0 100%;flex-wrap:wrap;padding-bottom:4px}}
 .inotetx{white-space:pre-wrap;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.inotetx .inoteh{display:inline-block;margin-top:6px}.inotetx .codelink{display:inline-block;margin:2px 0}.inotetb{overflow-x:auto;margin:2px 0 6px}.inotetb table{border-collapse:collapse;font-size:13px;white-space:nowrap;letter-spacing:-.2px}.inotetb th,.inotetb td{border:1px solid var(--line);padding:2px 4px;text-align:center}.inotetb th:first-child{position:sticky;left:0;background:var(--surface);white-space:normal;min-width:64px}.inotetb tr:first-child th{background:var(--surface-2);font-size:12px}.inotetb th:first-child{text-align:left}
 .codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
@@ -371,8 +376,13 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .secph .photos{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));margin:8px 0}@media (min-width:700px){.secph .photos{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
 .ph{position:relative;aspect-ratio:1;max-width:100%;border-radius:8px;overflow:hidden;background:var(--na-bg)}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
+/* Marked-up photos (Jacob 2026-12-27): green checkmark, the whole photo instead of a square cut-out, and the buttons under it, so no mark is hidden */
+.ph .pen.on{background:#1d7a3a}.ph.mkd{aspect-ratio:auto;outline:2px solid #1d7a3a;outline-offset:-2px}.ph.mkd .edit{height:auto;aspect-ratio:1;margin-bottom:32px}.ph.mkd:has(.hpbs) .edit{margin-bottom:62px}.ph.mkd img{object-fit:contain}
+.photos{align-items:start}.xtph img.mkd{object-fit:contain;background:var(--na-bg);outline:2px solid #1d7a3a}
 /* small photos: Mark up and Move shrink a little so they sit side by side */
 .ph{container-type:inline-size}@container (max-width:109px){.ph .pen{font-size:10px;padding:2px 3px;letter-spacing:-.1px}.ph button.mv{font-size:10px;padding:0 4px}}
+/* and a small marked-up photo gives the green Mark up a line of its own */
+@container (max-width:125px){.ph.mkd .edit{margin-bottom:58px}.ph.mkd:has(.hpbs) .edit{margin-bottom:88px}.ph.mkd .pen{bottom:32px;right:4px;text-align:center;font-size:12px;padding:3px 0}.ph.mkd .hpbs{bottom:59px}.ph.mkd button.mv{left:4px}}
 .ph button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer}
 .stickybar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
   padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
@@ -499,7 +509,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pcimg{max-width:100%;max-height:4.6in;object-fit:contain;margin:0 auto .3in;display:block}.paddr{font-weight:700;font-size:1.8em}.pcity{font-size:1.25em;margin-bottom:.25in}
 .pmeta{font-size:1.15em;margin:.04in 0}.pmeta span{color:#5f6b77}.pcontact{border-top:1.5px solid;margin-top:.35in;padding-top:.1in;color:#5f6b77;font-size:.9em}
 .ptbl{width:100%;border-collapse:collapse;margin:4px 0 10px}.ptbl th,.ptbl td{border:1.5px solid #000;padding:var(--sp-c,3px) 7px;text-align:left;vertical-align:middle}.ptbl th{font-weight:400;width:27%}.ptbl td div+div{margin-top:var(--sp-t,3px)}
-.pkv{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:.92em}.pkv th,.pkv td{border-top:1px solid #d5dbe2;border-bottom:1px solid #d5dbe2;padding:4px 7px;text-align:left;vertical-align:top}.pkv th{background:#eef1f4;font-weight:700;width:22%}.pkv4 th{width:16%}
+.pkv{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:.92em}.pkv th,.pkv td{border-top:1px solid #d5dbe2;border-bottom:1px solid #d5dbe2;padding:4px 7px;text-align:left;vertical-align:top}.pkv th{background:#eef1f4;font-weight:700;width:22%}.pkv4 th{width:16%}.prate th{width:16%}.ppropinfo .pkv{font-size:1em}.ppropinfo .pkv th{width:38%}.ppropinfo .pkv th,.ppropinfo .pkv td{padding:4.5px 9px}.ppropinfo>:last-child{margin-bottom:0}
 .ph2{font-size:1.15em;margin:14px 0 6px}.rnscale{width:100%;border-collapse:collapse;margin:6px 0 2px;table-layout:fixed}.rnscale td{border:1px solid #333;text-align:center;font-weight:700;font-size:.85em;padding:3px 0;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rnleg{font-size:.85em;margin:2px 0 8px}.rnkv th{width:24%}.rnmain .rnstats{display:flex;gap:8px;flex-wrap:wrap}.rnmain .rnstats>div{flex:1 1 30%;min-width:96px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2)}.rnmain .rnstats b{font-size:20px}.pwalk{margin:16px 0;padding:8px 10px;border:1.5px solid #A86A00;background:#FFF4D6}.prich>div{margin:0 0 4px}.pmuted{color:#5f6b77;margin:4px 0 8px}
 .psum{margin:4px 0 8px;padding-left:20px}.psum li{margin:3px 0}.pfig{margin:8px auto;text-align:center}.pfig img{max-width:70%;max-height:3.2in}.pfig figcaption{color:#5f6b77;font-style:italic;font-size:.85em}
 @media print{
