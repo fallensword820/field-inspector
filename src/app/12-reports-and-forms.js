@@ -673,7 +673,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');i
     if(had>=0){it.picked.splice(had,1);await saveInsp();rerender();return}
     const t=await fillAsk(c.t,sec);if(t===null)return;
     if(i.npma&&i.npma[k]!==undefined){i.npma[k]=[i.npma[k],t].filter(x=>String(x).trim()).join(' ')}
-    else{dropAuto(it);it.picked=it.picked||[];it.picked.push({id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c)})}
+    else{it.picked=it.picked||[];it.picked.push({id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c)})}
     await saveInsp();rerender();return}
   if(a==='reset2'){if(i.npma){delete i.npma['O:'+b.dataset.k];delete i.npma['Oc:'+b.dataset.k]}await saveInsp();rerender();return}
   if(a==='obs'){const ar=b.dataset.k,n=+b.dataset.n,it=NP.items(i,'O:'+ar)[0];if(!it)return;const opt=obsOpt(WDI_OBS[n-1],n-1);it.mat=it.mat||[];
