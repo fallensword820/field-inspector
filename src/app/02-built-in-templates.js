@@ -442,8 +442,8 @@ const slotAll=k=>!k||mgVal0(k)==='*';
 /* A default with data plate words ({serial}...) waits until the plate is read (11c), so it never prints with the brackets */
 const slotDefs=(it,keep)=>{const seen=new Set();return (it.comments||[]).map(cm).filter(c=>{if(!c.def||!c.t||hasPlate(c.t))return false;const k=cSlot(it,c);if(seen.has(k)||!keep(k))return false;seen.add(k);return true})};
 /* Is template comment c the one behind pick p? Two options can have the same words ("No visible damage"): then "Under:" tells them apart,
-   except for a default that stands for both picked options at once (it prints once). */
-const pkIs=(it,p,c)=>(p.text===c.t||p.src===c.t)&&(!p.mg||(p.mg||'')===(c.mg||'')||(!!p.auto&&!!c.def&&!!c.mg&&mgOn(it,c.mg))||!(it.comments||[]).some(x=>{x=cm(x);return x.t===c.t&&x.mg===p.mg}));
+   except for a default that stands for both picked options of its row at once (it prints once). */
+const pkIs=(it,p,c)=>(p.text===c.t||p.src===c.t)&&(!p.mg||(p.mg||'')===(c.mg||'')||(!!p.auto&&!!c.def&&!!c.mg&&mgOn(it,c.mg)&&cRow(it,p)===cRow(it,c))||!(it.comments||[]).some(x=>{x=cm(x);return x.t===c.t&&x.mg===p.mg}));
 const autoPk=(c,sec)=>{const t=sec?fillRoom(c.t,sec):c.t;return {id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}};
 /* Something other than a default was picked in this row, so its defaults stay out */
 const rowBusy=(it,row)=>{const D=slotDefs(it,()=>true);return (it.picked||[]).some(p=>!p.auto&&!p.plate&&cRow(it,p)===row&&!D.some(c=>pkIs(it,p,c)))};
@@ -565,7 +565,7 @@ const matsOf=it=>it.mats||MATS[itemBase(it)]||MATS[it.name]||[];
 /* Extra material/type rows per item (Jacob 2026-12-11, e.g. Main Panel: Amperage, Main wire, Branch wire). Template item: mrows [{id,name,opts}].
    Inspection item: msel {rowId:[values]}. Comments can sit under one material option: c.mg = 'm|Value' (main row) or rowId+'|Value'. */
 const mrowsOf=it=>it.mrows||[];
-const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
+const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),...(x.of?{of:x.of}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
 /* Jacob 2026-12-15: a blank first-row name stays blank (no "Material / type" label on screen or in the report). matLbl is only for Edit template wording. */
 const matName=it=>(it.matName||'').trim();
 const matLbl=it=>matName(it)||'Type';

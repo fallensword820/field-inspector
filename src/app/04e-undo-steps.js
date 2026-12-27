@@ -35,13 +35,14 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
     if(K.includes('o')){const [b,a]=val('o'),nm=(id,x)=>(J((st.ch.get('s:'+id)||[])[x])||{}).name||'Section',n=a.find(x=>!b.includes(x)),g=b.find(x=>!a.includes(x));
       return n?nm(n,1)+' added':g?nm(g,0)+' removed':'Sections moved'}
     const T={notes:'General notes',cover:'Cover photo',docs:'Documents',phsz:'Photo size',split:'Fill pages',npma:'NPMA-33 form',radon:'Radon test',units:'Units'};
-    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
+    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc,x.matName,x.xrows,(x.mrows||[]).map(r=>[r.id,r.name])]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
     const vis=seen.filter(([,b,a])=>!b||!a||txt(b)!==txt(a));
     if(vis.length>1){const same=vis.every(([,b,a])=>b&&a&&(b.photos||[]).length!==(a.photos||[]).length);return same&&vis.length===2?'Photo moved':vis.length+' items changed'}
     if(vis.length){const [,b,a]=vis[0],n=x=>(x||[]).length,I=(a||b).name||'Item',e=(x,y)=>JSON.stringify(x||'')===JSON.stringify(y||'');
-      const w=!b?'item added':!a?'item removed':n(a.photos)>n(b.photos)?'photo added':n(a.photos)<n(b.photos)?'photo removed':!e(a.photos,b.photos)?'photos moved':
+      const rw=(x,y)=>(x.mrows||[]).find(r=>!(y.mrows||[]).some(q=>q.id===r.id)),up=b&&a&&rw(a,b),down=b&&a&&rw(b,a);
+      const w=!b?'item added':!a?'item removed':n(a.xrows)>n(b.xrows)?((down||{name:b.matName}).name||'row')+' removed':up&&up.of?up.name+' added':n(a.photos)>n(b.photos)?'photo added':n(a.photos)<n(b.photos)?'photo removed':!e(a.photos,b.photos)?'photos moved':
         !e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
-        !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':'renamed';return I+': '+w}
+        !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':e(a.name,b.name)?'row renamed':'renamed';return I+': '+w}
     const f=K.filter(k=>k[0]==='f');if(f.length)return f.length>1?'Property & client changed':((FMAP[f[0].slice(2)]||{}).l||'Property & client')+' changed';
     const t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Inspection')+' changed';
     const s=K.find(k=>k[0]==='s');if(s){const [b,a]=val(s),p=x=>JSON.stringify([x.photos,x.hphoto,x.hpL,x.hpR]);return ((a||b||{}).name||'Section')+': '+(b&&a&&b.name!==a.name?'renamed':b&&a&&p(b)!==p(a)?'photos changed':'section changed')}

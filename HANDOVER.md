@@ -110,6 +110,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
 | `11-comment-tools-camera-proofread.js` | Comment library tools, find, copy sections, cable hand-off, data plate reader, camera, Proofread & edit, photo markup |
+| `11d-item-rows.js` | ⋮ on each row of an item in an inspection: duplicate, rename or delete that row, in this inspection only. `it.xrows` = deleted row ids, so combining two devices' copies (`merge3`) doesn't bring a row back; `row.of` = the template row a duplicate came from. Test: `tests/item-rows.mjs` |
 | `11c-plate-words.js` | Data plate words in template comments (`{serial}`, `{model}`, `{brand}`, `{size}`, `{type}`, `{year}`, `{made}`, `{age}`): filled by the data plate reader, or asked for when tapped. Test: `tests/plate-words.mjs` |
 | `12-reports-and-forms.js` | Word report, backup files v2, PDF report, extra documents, NPMA-33, pre-inspection agreement |
 | `12b-radon.js` | Radon test screen, radon monitors, Indiana annual report |

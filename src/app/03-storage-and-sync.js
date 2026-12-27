@@ -180,7 +180,7 @@ const TSIZE={opts:[['1','Normal'],['1.15','Large'],['1.3','Extra large']],get:()
 /* Undo bar (Jacob 2026-12-16): after removing a comment, item, section, photo or file in an inspection, or deleting
    an inspection, template, job, client or quote, an Undo button shows for 8 seconds. */
 const UNDO={t:null,pend:null,
-  ACTS:{pkdel:'Comment removed',delitem:'Item removed',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
+  ACTS:{pkdel:'Comment removed',rowdel:'Row removed',delitem:'Item removed',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
   show(msg,fn){clearTimeout(this.t);document.querySelectorAll('.undobar').forEach(e=>e.remove());document.querySelectorAll('.toast').forEach(e=>e.remove());
     const el=document.createElement('div');el.className='toast undobar';el.setAttribute('role','status');el.innerHTML=`<span>${esc(msg)}</span><button type="button">Undo</button>`;
     /* when this was the last saved change, the button is the same as Undo at the top, so Redo works after it */
@@ -190,7 +190,7 @@ const UNDO={t:null,pend:null,
   /* Before an inspection action: remember the inspection; saveInsp offers Undo once the change is saved */
   before(a){if(!this.ACTS[a]||!S.insp)return;this.pend={a,id:S.insp.id,json:JSON.stringify(S.insp),t:Date.now()}},
   async saved(){const p=this.pend;if(!p||!S.insp||S.insp.id!==p.id||Date.now()-p.t>60000)return;this.pend=null;const st=p.a==='agreset'?null:HIST.past[HIST.past.length-1];
-    this.show(this.ACTS[p.a],async()=>{if(st&&HIST.past.includes(st)&&S.insp&&S.insp.id===p.id)return HIST.go(true,st);const x=JSON.parse(p.json);await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);if(S.insp&&S.insp.id===x.id)S.insp=x;await rerender()})},
+    this.show(p.msg||this.ACTS[p.a],async()=>{if(st&&HIST.past.includes(st)&&S.insp&&S.insp.id===p.id)return HIST.go(true,st);const x=JSON.parse(p.json);await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);if(S.insp&&S.insp.id===x.id)S.insp=x;await rerender()})},
   /* A deleted record went to Recently deleted: offer to bring it back */
   binned(k,s){if(this.skip||s==='photos')return;clearTimeout(this.bt);this.bt=setTimeout(()=>this.show(`${BIN.KIND[s]||'Item'} deleted`,async()=>{await BIN.restore(k);await rerender()}),300)}};
 /* ---------- Usability 5-10 (Jacob 2026-12-16) ---------- */
@@ -646,7 +646,8 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
       for(let k=ix+1;k<t.length&&at<0;k++){const p=out.findIndex(y=>y.id===t[k].id);if(p>=0)at=p}
       out.splice(at<0?out.length:at,0,v)});
     return out}
-  return {res:obj(base||{},mine,theirs,{top:true}),flags}}
+  const res=obj(base||{},mine,theirs,{top:true});rowsMerged(res,mine,theirs);/* rows of an item deleted or duplicated in one copy: 11d */
+  return {res,flags}}
 /* MERGE END */
 /* ---------- Office records changed in two places (Jacob 2026-12-21) ----------
    Jobs, quotes, clients, agents and expenses used to be replaced whole by the newest save, so a payment typed on the phone

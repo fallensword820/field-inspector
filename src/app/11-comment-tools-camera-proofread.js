@@ -15,12 +15,12 @@ function orderComments(it){const a=(it.comments||[]).map((c,i)=>[cm(c),i]);if(cm
 /* mg = where the comment is filed: tells apart two comments with the same words under different options (a linked room has other row ids, so the option name counts then) */
 async function libApply(it,text,fn,add=false,mg){
   const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
-  const touch=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const tw=list.filter(x=>x.t===text);let c=mg!==undefined&&tw.length>1?tw.find(x=>(x.mg||'')===mg)||tw.find(x=>x.mg&&mg&&mgVal0(x.mg)===mgVal0(mg)):tw[0];if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c)fn(c);return !!c};
+  const mg0=mg,touch=(list,ti)=>{const mg=mg0===undefined?mg0:rowMg(it,ti,mg0);for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const tw=list.filter(x=>x.t===text);let c=mg!==undefined&&tw.length>1?tw.find(x=>(x.mg||'')===mg)||tw.find(x=>x.mg&&mg&&mgVal0(x.mg)===mgVal0(mg)):tw[0];if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c){fn(c);if(c.mg)c.mg=rowMg(it,ti,c.mg)}return !!c};
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));return ti?[[secs,ti]]:[]};
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[[S.insp.sections,it],...inSecs(S.insp.library),...inT];
   /* A list shared by several rooms (11b): the change goes to the linked rooms, and this room's name is saved as {room} */
   if(add&&all.some(([,ti])=>shLinked(ti)))text=shToRoom(text,secOfItem(it));
-  shAll(all,ti=>{ti.comments=ti.comments||[];touch(ti.comments)});
+  shAll(all,ti=>{ti.comments=ti.comments||[];touch(ti.comments,ti)});
   if(inT.length)await DB.put('templates',t);
   return text;
 }
@@ -53,15 +53,15 @@ const pkShowTpl=(it,p)=>!hasPlate(p.src)&&!!String(p.text||'').trim()&&!(it.comm
    Updates every copy of the item in this inspection (Bedroom 2…), the inspection's template copy and the saved template. Returns the saved template or null. */
 async function tplSaveCmt(it,p,txt,orig,mode){
   const base=baseName(secOfItem(it)),ib=itemBase(it),ot=orig&&orig.t;
-  const fix=list=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const k=ot?list.findIndex(c=>c.t===ot):-1,dup=list.some(c=>c.t===txt);
+  const fix=(list,ti)=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const mg=rowMg(it,ti,p.mg)||'',at=ot&&mg?list.findIndex(c=>c.t===ot&&c.mg===mg):-1,k=at>=0?at:ot?list.findIndex(c=>c.t===ot):-1,dup=list.some(c=>c.t===txt);
     if(mode==='upd'&&k>=0){if(dup)list.splice(k,1);else list[k].t=txt;return}
     if(dup)return;const n={...(k>=0?list[k]:{}),t:txt,...sty(p),uses:1};delete n.def;
-    if(p.label)n.label=p.label;if(p.mg&&!n.mg)n.mg=p.mg;if(p.lead)n.lead=true;list.splice(k>=0?k+1:list.length,0,n)};
+    if(p.label)n.label=p.label;if(mg&&!n.mg)n.mg=mg;if(p.lead)n.lead=true;list.splice(k>=0?k+1:list.length,0,n)};
   const inSecs=secs=>{const L=[];for(const ts of secs||[])if(ts.name===base||baseName(ts)===base)for(const ti of ts.items||[])if(itemBase(ti)===ib)L.push([secs,ti]);return L};
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[...inSecs(S.insp.sections),...inSecs(S.insp.library),...inT];
   /* A list shared by several rooms (11b) keeps {room} in the template; this report keeps the room's real name */
   if(all.some(([,ti])=>shLinked(ti)))txt=shToRoom(txt,secOfItem(it));
-  shAll(all,ti=>{ti.comments=ti.comments||[];fix(ti.comments)});
+  shAll(all,ti=>{ti.comments=ti.comments||[];fix(ti.comments,ti)});
   if(mode==='upd')for(const s of S.insp.sections)for(const ti of s.items)if(all.some(([,x])=>x===ti)||shRel(S.insp.sections,it).some(x=>x.it===ti))for(const q of ti.picked||[])if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt;
   p.text=fillRoom(txt,secOfItem(it));delete p.src;delete p.ed;if(p.text!==txt)p.src=txt;
   if(inT.length){HIST.tpl=true;await DB.put('templates',t);return t}return null}
@@ -545,11 +545,11 @@ async function plateApply(it,r){if(!r)return;
   if(r.addph){const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});it.photos.push(id)}
   it.mat=it.mat||[];const newOpts=[],newRows=[],was=optSnap(it);
   for(const s of r.steps){
-    if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
+    if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn')rowBack(it,'m');if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
     else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text)&&!ages.has(p.src));if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
       const txt=fillRoom(s.cmt.t,secOfItem(it));it.picked.push({id:uid(),text:txt,...(txt!==s.cmt.t?{src:s.cmt.t}:{}),...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
     else if(s.how==='line')plateSetRow(it,s.k,s.row,s.val);
-    else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
+    else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){rowBack(it,s.rid);it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
       it.msel={...(it.msel||{}),[s.rid]:[s.opt]}}
     if(s.k==='fuel'&&s.how==='btn'){const T=new Set(Object.values(PLATE_TYPES).flat().map(pNorm));it.mat=it.mat.filter(x=>x===s.opt||!T.has(pNorm(x)))}}
   optSync(it,was);platePutCmts(it,r.r,done);const nDone=r.steps.length+done.length;
