@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 10:30 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 27, 2026, 10:35 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2596,6 +2596,12 @@ function ask(msg,ok='Delete',danger=true){return new Promise(res=>{
   o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><div style="white-space:pre-line">${esc(msg)}</div><div class="row"><button class="btn grow" data-x="0">Cancel</button><button class="btn grow ${danger?'danger':'primary'}" data-x="1">${esc(ok)}</button></div></div>`;
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});
   document.body.appendChild(o);o.querySelector('[data-x="1"]').focus();})}
+/* Jacob's rule (2026-12-27): everything that goes back to a default, standard or original version asks this first. what = one plain
+   sentence on what goes back, note = what stays, or whether it is saved yet. Cancel has the focus, so Enter alone never resets. */
+function askReset(what,note='',ok='Yes, reset'){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="dialog" role="alertdialog" aria-modal="true" aria-label="Are you sure?" data-askreset><b>Are you sure?</b><div>${esc(what)}</div>${note?`<div class="muted">${esc(note)}</div>`:''}<div class="row"><button type="button" class="btn grow" data-x="0">Cancel</button><button type="button" class="btn grow danger" data-x="1">${esc(ok)}</button></div></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});
+  document.body.appendChild(o);o.querySelector('[data-x="0"]').focus()})}
 
 /* PIN entry box. Returns the typed PIN, or null on Cancel. */
 function pinAsk(title,msg='',ok='OK'){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
@@ -2637,7 +2643,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1138 test","t":1798385438666};
+const APP_BUILD={"v":"1.1144 test","t":1798385744084};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3947,9 +3953,10 @@ document.addEventListener('click',e=>{
   const x=e.target.closest('[data-paldel]');if(x&&x.closest('.palrow.editing')){e.preventDefault();e.stopPropagation();const [kind,v]=x.dataset.paldel.split('|');
     PAL[kind]=PAL[kind].filter(c=>c!==v);savePal();document.querySelectorAll(`.palrow[data-pal="${kind}"] [data-paldel="${kind}|${CSS.escape(v)}"]`).forEach(n=>n.parentElement.remove());return}
   const ed=e.target.closest('[data-paledit]');if(ed){e.preventDefault();e.stopPropagation();const row=ed.closest('.palrow');row.classList.toggle('editing');ed.textContent=row.classList.contains('editing')?'Done':'Edit colors';return}
-  const rs=e.target.closest('[data-palreset]');if(rs){e.preventDefault();e.stopPropagation();const row=rs.closest('.palrow'),kind=row.dataset.pal;PAL[kind]=PALDEF()[kind];savePal();
+  const rs=e.target.closest('[data-palreset]');if(rs){e.preventDefault();e.stopPropagation();const row=rs.closest('.palrow'),kind=row.dataset.pal;
+    askReset(`Your ${{text:'text',hl:'highlight',bg:'heading and border',rc:'receipt'}[kind]||''} color buttons go back to the ones the app came with. Colors you added are removed from the buttons.`,'Anything that already uses a color keeps it.').then(y=>{if(!y)return;PAL[kind]=PALDEF()[kind];savePal();
     document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{r.querySelectorAll('.sw:not(.palplus)').forEach(n=>{if(n.querySelector('[data-paldel]'))n.remove()});r.querySelector('.palplus').insertAdjacentHTML('beforebegin',PAL[kind].map(v=>palBtn(kind,r.dataset.mk,v,false)).join(''))});
-    row.classList.remove('editing');row.querySelector('[data-paledit]').textContent='Edit colors';toast('Colors reset');return}
+    row.classList.remove('editing');row.querySelector('[data-paledit]').textContent='Edit colors';toast('Colors reset')});return}
   const sv=e.target.closest('[data-palsave]');if(sv){e.preventDefault();e.stopPropagation();const [kind,v]=sv.dataset.palsave.split('|');if(!PAL[kind].includes(v)){PAL[kind].push(v);savePal()}
     sv.remove();toast('Color saved to your colors');return}
 },true);
@@ -8291,8 +8298,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-auall':try{await AUTO.sendCfg();await AUTO.all();toast(AUTO.err||'Jobs sent to the script')}catch(err){toast(err.message)}break;
   case 'o-aulog':{if(S.view!=='aulog')go('aulog');AUTO.busy=true;await rerender();try{AUTO.log=(await AUTO.call({action:'log'})).rows||[];AUTO.logAt=Date.now();AUTO.err=''}catch(err){AUTO.err=err.message}AUTO.busy=false;await rerender();break}
   case 'o-aurun':try{await AUTO.flush();await AUTO.call({action:'run'});AUTO.log=(await AUTO.call({action:'log'})).rows||[];AUTO.logAt=Date.now();AUTO.err='';toast('Checked every job')}catch(err){AUTO.err=err.message}await rerender();break;
-  case 'o-esreset':if(!(await ask('Put back the original email text?','Put back',false)))break;delete OFF.esMail;await saveOff();await rerender();break;
-  case 'o-aureset':{const k=b.dataset.k;if(!(await ask('Put back the original email text?','Put back',false)))break;const x=OFF.auto[k]||{};delete x.subj;delete x.body;await saveOff();await rerender();break}
+  case 'o-esreset':if(!(await askReset('The email with the signing link goes back to the original subject and message. Your own wording is removed.')))break;delete OFF.esMail;await saveOff();await rerender();break;
+  case 'o-aureset':{const k=b.dataset.k;if(!(await askReset('This email goes back to the original subject and message. Your own wording is removed.')))break;const x=OFF.auto[k]||{};delete x.subj;delete x.body;await saveOff();await rerender();break}
   case 'o-wreq':go('wreq');WREQ.poll(true).then(()=>{if(S.view==='wreq')rerender()});break;
   case 'o-wrcheck':{const p=WREQ.poll(true);await rerender();await p;await rerender();if(!WREQ.err)toast(WREQ.fresh().length?`${WREQ.fresh().length} new request${WREQ.fresh().length===1?'':'s'}`:'No new requests');break}
   case 'o-wrbook':case 'o-wrquote':{const r=WREQ.rows().find(x=>x.id===b.dataset.id);if(!r)break;
@@ -8311,7 +8318,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-rword':await exportRcptWord(j,S.rcptBill||'main');break;
   case 'o-rcset':S.rcJob=S.view==='receipt'&&j?j:null;S.logoURL=REP.logo?await photoURL(REP.logo):'';go('rcptset');break;
   case 'o-rcv':REP.rcpt={...rcOf(),[b.dataset.k]:b.dataset.v};saveRepSoon();await rerender();break;
-  case 'o-rcreset':if(await ask('Put the receipt design back to the default? Your logo and company details stay.','Reset',false)){delete REP.rcpt;saveRepSoon();await rerender()}break;
+  case 'o-rcreset':if(await askReset('The receipt design goes back to the default.','Your logo and company details stay.')){delete REP.rcpt;saveRepSoon();await rerender()}break;
   case 'o-billadd':{const tm=jobLines(j).filter(l=>/termite|wdi|wood.?destroy/i.test(l.n)&&!billFor(j,l.k)).map(l=>l.k);
     {const no=nextBillNo(j);(j.bills=billsOf(j)).push({id:'b-'+uid(),no,to:{kind:'seller',name:'',phone:'',email:'',addr:''},items:tm,pay:{status:'unpaid',method:'',amount:'',date:'',note:''},inReport:false})}S.jobDirty=true;await rerender();
     if(tm.length)toast('Termite moved to the new invoice');break}
@@ -8377,7 +8384,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
   case 'o-ppin':await pinChange(b.dataset.id,b.dataset.rm!==undefined);break;
   case 'o-flog':await forceLogout(b.dataset.id);break;
-  case 'o-roledef':{if(!(await ask('Put every role back to the suggested access?','Reset')))break;delete OFF.roles;await saveOff();await rerender();break}
+  case 'o-roledef':{if(!(await askReset('Every role goes back to the suggested access. The boxes you ticked or cleared are undone.')))break;delete OFF.roles;await saveOff();await rerender();break}
   case 'o-stdel':{const x=OFF.staff[+b.dataset.ix];if(!(await ask(`Remove ${x.name||'this person'}? The Change log keeps their name on past changes.`,'Remove')))break;OFF.staff.splice(+b.dataset.ix,1);if(localGet('mestaff')===x.id)localSet('mestaff','');await saveOff();await rerender();break}
   case 'o-iadd':{const used=OFF.inspectors.map(x=>x.color);OFF.inspectors.push({id:'ins-'+uid(),name:'',color:ICOL.find(c=>!used.includes(c))||ICOL[0]});await saveOff();await rerender();
     const els=document.querySelectorAll('[data-insp]');els[els.length-1]?.focus();break}
@@ -12311,7 +12318,7 @@ $app.addEventListener('click',async e=>{
   case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';{const ti=designFrom(S.tpl).cvTitleImg;S.cvTitleURL=ti?await photoURL(ti):''}go('design');break;
   case 'cvtimgdel':{const D=designFrom(S.tpl);delete D.cvTitleImg;S.tpl.design=D;S.cvTitleURL='';await rerender();toast('Title uses the typed text');break}
   case 'hfpicdel':{const D=designFrom(S.tpl),H=hfOf(D);delete H[b.dataset.k].wp;delete H[b.dataset.k].wh;D.hf=H;S.tpl.design=D;await rerender();toast('Picture removed');break}
-  case 'hfreset':{const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
+  case 'hfreset':{if(!(await askReset('The page header and footer go back to the default text and size. Your own text and full-width pictures in them are removed.','Nothing is saved until you tap Save design.')))break;const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
   case 'cvup':{const D=designFrom(S.tpl),a=cvOf(D),ix=+b.dataset.ix;[a[ix-1],a[ix]]=[a[ix],a[ix-1]];D.cv=a;S.tpl.design=D;await rerender();break}
   case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
   case 'dz':{const D=designFrom(S.tpl);let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;D[b.dataset.k]=v;S.tpl.design=D;await rerender();break}
@@ -12319,7 +12326,7 @@ $app.addEventListener('click',async e=>{
   case 'dzstyle':{const D=designFrom(S.tpl);OPEN.add('tlbl');const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,sz:D.cmtSz},{title:'Default comment style',text:'Comments without their own color print like this.'});
     if(r){Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz});S.tpl.design=D;await rerender()}break}
   case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
-  case 'dzreset':S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
+  case 'dzreset':if(!(await askReset('Every report design choice for this template goes back to the default: cover, header and footer, colors, text size, photos, page border and layout.','Nothing is saved until you tap Save design.')))break;S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
   case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;const ord=S.tpl.sections.map(x=>x.id);if(cur.sections.every(x=>ord.includes(x.id)))cur.sections.sort((p,q)=>ord.indexOf(p.id)-ord.indexOf(q.id));await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
   case 'sync':Sync.loadGIS().catch(()=>{});go('sync');break;
   case 'cmtc':{localSet('cmttrue',b.dataset.v);applyTheme();await rerender();break}
@@ -12494,7 +12501,7 @@ $app.addEventListener('click',async e=>{
   case 'ticmt':{const was=S.openCmt;S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;await tiPatch(was,was===b.dataset.k?null:b.dataset.k);break}
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
   case 'orefdel':{S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
-  case 'tovreset':{const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
+  case 'tovreset':{if(!(await askReset('The overview text you wrote for this template is replaced with the standard text from Report settings.','Nothing is saved until you tap Save template.')))break;const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
   case 'hpdel':{const s=S.insp.sections[S.sec],f=b.dataset.k||'hphoto',pid=s[f];if(typeof pid!=='string')break;const it=isItemPid(s,pid);
     if(!it)await DB.del('photos',pid);delete s[f];await saveInsp();await rerender();if(it)toast('Photo is back where it was');break}
   case 'hpadd':await hpPick(S.insp.sections[S.sec],b.dataset.k);break;
@@ -12595,7 +12602,7 @@ $app.addEventListener('click',async e=>{
     const base=m.name.replace(/\s*\(master\)\s*$/i,'');const names=(await DB.all('templates')).map(x=>x.name.toLowerCase());let n=base+' (in use)',k=2;while(names.includes(n.toLowerCase()))n=base+' (in use '+(k++)+')';c.name=n;
     await DB.put('templates',c);S.tpl=c;await rerender();toast(`Working copy "${n}" made. Change it and tap Save template.`);break}
   case 'tplpull':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}const n=tplMerge(S.tpl,m);await rerender();toast(n?`${n} new section${n===1?'':'s'}, item${n===1?'':'s'} or comment${n===1?'':'s'} added from the master. Tap Save template to keep them.`:'Nothing new in the master');break}
-  case 'tplreset':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}if(!(await ask(`Replace everything in this copy with the master "${m.name}"? Changes you made in this copy are lost once you save.`,'Reset',true)))break;
+  case 'tplreset':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}if(!(await askReset(`Everything in this copy is replaced with the master "${m.name}". Changes you made in this copy are lost.`,'Nothing is saved until you tap Save template.')))break;
     const c=JSON.parse(JSON.stringify(m));for(const k of ['sections','design','overview','labels'])if(c[k]!==undefined)S.tpl[k]=c[k];else delete S.tpl[k];await rerender();toast('Reset to the master. Tap Save template to keep it.');break}
   case 'rbset':localSet(b.dataset.k,b.dataset.v);applyTheme();for(const x of b.parentElement.children){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}break;
   case 'edcol':localSet('edcol',b.dataset.v);render();break;
@@ -13033,7 +13040,7 @@ async function betaSeed(force){
 /* forget who this device is, so the "Who uses this device?" screen shows as on a new one */
 document.addEventListener('click',e=>{if(!e.target.closest('[data-demonew]'))return;e.stopPropagation();for(const k of ['myinsp','mestaff','pinwho','pinok2'])localSet(k,'');location.reload()},true);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-demoreset]');if(!b)return;e.stopPropagation();
-  if(!(await ask('Put all the fake test data back as new? Fake inspections, clients, agents and jobs you changed go back to how they started. Anything you made yourself is left alone.','Reset test data',false)))return;
+  if(!(await askReset('Fake inspections, clients, agents and jobs you changed go back to how they started.','Anything you made yourself is left alone.')))return;
   localSet('freshdone','');localSet('freshdonec','');await betaSeed(true);toast('Test data reset');S.view='home';S.stack=[];render()},true);
 
 /* ---------- TEST VERSION ONLY: copy templates from the live app ----------
