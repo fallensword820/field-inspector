@@ -879,10 +879,10 @@ $app.addEventListener('click',async e=>{
   case 'ifold':{const it=findItem(b.dataset.item);itFold(it,!itShut(it));if(!itShut(it)&&CBOX.bars)CBOX.bars();break}
   case 'ifoldall':{const sh=foldAnyOpen();for(const it of S.insp.sections[S.sec].items)itFold(it,sh);break}
   case 'loctog':{const it=findItem(b.dataset.item),o=locOpen(it);if(S.locEdit===it.id)S.locEdit=null;OPEN.delete((o?'lo_':'lh_')+it.id);OPEN.add((o?'lh_':'lo_')+it.id);locPaint(it);document.getElementById('lcb_'+it.id)?.focus({preventScroll:true});break}
-  /* Edit template: how sections open in the report editor. data-si = one section, none = every section; data-k = one item */
-  case 'tfold':{const v=b.dataset.v==='1',L=b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections;for(const s of L){if(v)s.fold=1;else delete s.fold;if(b.dataset.si===undefined)for(const it of s.items)delete it.fold}await rerender();break}
-  case 'tlocshow':{const v=b.dataset.v==='1';for(const s of b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections){if(v)s.locShow=1;else delete s.locShow}await rerender();break}
-  case 'tmathide':{const v=+b.dataset.v,L=b.dataset.si!==undefined?[S.tpl.sections[+b.dataset.si]]:S.tpl.sections;for(const s of L){if(v)s.matHide=v;else delete s.matHide;if(b.dataset.si===undefined)for(const it of s.items)delete it.matHide}await rerender();break}
+  /* Edit template: how a section opens in the report editor. data-si = the section; data-k = one item */
+  case 'tfold':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.fold=1;else delete s.fold;await rerender();break}
+  case 'tlocshow':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.locShow=1;else delete s.locShow;await rerender();break}
+  case 'tmathide':{const s=S.tpl.sections[+b.dataset.si],v=+b.dataset.v;if(v)s.matHide=v;else delete s.matHide;await rerender();break}
   case 'timat':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.matHide;else it.matHide=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'tifold':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.fold;else it.fold=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'edshut':edShutToggle(b.closest('.edsec'));break;
