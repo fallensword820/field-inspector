@@ -803,9 +803,9 @@ function signedPdfHTML(d){const when=t=>new Date(t).toLocaleString([],{dateStyle
    <h1 style="font-size:15pt;margin:0 0 2px">Pre-Inspection Agreement</h1><div class="pmuted" style="border-bottom:1px solid #c9d1d9;padding-bottom:8px;margin-bottom:12px">Property: <b>${esc(d.address||'')}</b>${d.date?`<br>Inspection: ${esc(d.date)}`:''}<br>Client: ${esc(d.name)}</div>
    ${String(d.text||'').split('\n').map(l=>l.trim()?`<p>${esc(l)}</p>`:'').join('')}
    <div class="psig" style="margin-top:18px;page-break-inside:avoid"><img src="${d.sig}" alt="Client signature" style="height:70px;display:block;border-bottom:1px solid #1b2530"><div><b>${esc(d.name)}</b>, Client</div><div class="pmuted">Signed electronically ${esc(when(d.at))}</div></div>
-   <div style="margin-top:16px;border:1px solid #c9d1d9;border-radius:6px;padding:8px 10px;font-size:8.5pt;page-break-inside:avoid"><b>Electronic signature record</b><br>${d.remote?`Signing link emailed to ${esc(d.to||'the client')}${d.sentAt?' on '+esc(when(d.sentAt)):''}.`:'Signed in person on the inspector\'s device.'}<br>Signed by ${esc(d.name)} on ${esc(when(d.at))}${d.remote?', who ticked: "I have read this agreement and agree to sign it electronically."':'.'}${d.token?`<br>Record ID: ${esc(d.token)}`:''}</div></div>`}
-async function agreeDocOf(j){if(j.agreeDoc&&j.agreeDoc.sig)return {text:j.agreeDoc.text,sig:j.agreeDoc.sig,name:j.agree.name,at:j.agree.at,remote:true,to:(j.esign||{}).to,sentAt:(j.esign||{}).sentAt,token:(j.esign||{}).token,address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`};
-  for(const id of [j.inspectionId,...(j.moreInsp||[])].filter(Boolean)){const i=await DB.get('inspections',id),g=i&&i.agreement;if(g&&g.signedAt)return {text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,remote:!!g.remote,to:(j.esign||{}).to,sentAt:(j.esign||{}).sentAt,address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`}}
+   <div style="margin-top:16px;border:1px solid #c9d1d9;border-radius:6px;padding:8px 10px;font-size:8.5pt;page-break-inside:avoid"><b>Electronic signature record</b>${d.proof&&SIGP.rows(d)||`<br>${d.remote?`Signing link emailed to ${esc(d.to||'the client')}${d.sentAt?' on '+esc(when(d.sentAt)):''}.`:'Signed in person on the inspector\'s device.'}<br>Signed by ${esc(d.name)} on ${esc(when(d.at))}${d.remote?', who ticked: "I have read this agreement and agree to sign it electronically."':'.'}${d.token?`<br>Record ID: ${esc(d.token)}`:''}`}</div></div>`}
+async function agreeDocOf(j){if(j.agreeDoc&&j.agreeDoc.sig)return {text:j.agreeDoc.text,sig:j.agreeDoc.sig,name:j.agree.name,at:j.agree.at,remote:true,to:(j.esign||{}).to,sentAt:(j.esign||{}).sentAt,token:(j.esign||{}).token,proof:j.agreeDoc.proof,address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`};
+  for(const id of [j.inspectionId,...(j.moreInsp||[])].filter(Boolean)){const i=await DB.get('inspections',id),g=i&&i.agreement;if(g&&g.signedAt)return {text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,proof:g.proof,remote:!!g.remote,to:(j.esign||{}).to,sentAt:(j.esign||{}).sentAt,address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`}}
   return null}
 async function agreeHTML(i){const g=i.agreement;if(!g||!g.signedAt)return '';
   return `<div class="pagree">${g.text.split('\n').map(l=>l.trim()?`<p>${esc(l)}</p>`:'').join('')}
@@ -827,9 +827,11 @@ function vAgrSet(){const L=AGS(),sv=OFF.services;
    <div class="row" style="flex-wrap:wrap"><button type="button" class="btn small" data-a="agp-open" data-ag="${esc(a.id)}">&#128065; Preview</button><label class="btn small" for="agimp_${esc(a.id)}">Replace with a Word file (.docx)…</label>${std?'':`<button type="button" class="btn small danger" data-a="agxdel" data-id="${esc(a.id)}">Delete this agreement</button>`}</div><input type="file" id="agimp_${esc(a.id)}" data-agimp="${esc(a.id)}" ${docx}></div></details>`}).join('')}
   <div class="row"><button type="button" class="btn grow" data-a="agxadd">+ Add an agreement</button><label class="btn grow" for="agimp_new">+ Add from a Word file…</label></div><input type="file" id="agimp_new" data-agimp="new" ${docx}></div>
   <div class="card"><label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label><div class="muted">Fills in {fee} when an inspection has no job. With a job, the agreement shows the job's invoice total.</div></div>
+  ${SIGP.settings()}
   <button class="btn primary block" data-a="back">Done</button></main>`}
 async function vAgree(){const i=S.insp,g=i.agreement||{};
   if(g.signedAt)return topbar('Agreement',i.info.address||'')+`<main><div class="card"><span class="pill ok" style="align-self:flex-start">Signed</span>${await agreeHTML(i)}</div>
+    ${await SIGP.card(i)}
     <label class="row card" style="gap:8px;flex-direction:row;align-items:center"><input type="checkbox" data-agattach ${g.attach?'checked':''}> Add the signed agreement to the end of the Word and PDF reports</label>
     <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="agpdf">Save agreement as PDF</button>'}<button class="btn grow danger" data-a="agreset">Remove signature</button></div></main>`;
   const jf=agJobFee(await agJobOfInsp(i)),fee=agFeeFor(g,jf),aids=await agIdsForInsp(i);S.agIds=aids;
@@ -839,6 +841,8 @@ async function vAgree(){const i=S.insp,g=i.agreement||{};
    <div class="card agtext" id="agtext">${agreeFill(agText(aids),i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
    <div class="card"><label class="f">Client name (printed)<input type="text" id="ag_name" value="${esc(g.name||i.info.client||'')}" autocomplete="off"></label>
     <div class="muted">Client signs with a finger in the box below</div><canvas id="agsig" class="sigpad" aria-label="Signature pad"></canvas>
+    <label class="agok"><input type="checkbox" id="ag_ok"><span>I have read this agreement and agree to sign it electronically.</span></label>
+    <div class="muted">${SIGP.note(i)}</div>
     <div class="row"><button class="btn grow" data-a="agclear">Clear</button><button class="btn primary grow" data-a="agsign">Sign agreement</button></div></div>
    <div class="muted">Change the wording in More &gt; Reports, Templates, &amp; Agreements &gt; Agreements.</div></main>`}
 function sigPad(){const cv=document.getElementById('agsig');if(!cv||cv._on)return;cv._on=1;const dpr=devicePixelRatio||1,r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;

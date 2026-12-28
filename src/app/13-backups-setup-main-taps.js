@@ -750,12 +750,13 @@ $app.addEventListener('click',async e=>{
   case 'agclear':{const cv=document.getElementById('agsig');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false;break}
   case 'agsign':{const cv=document.getElementById('agsig'),name=document.getElementById('ag_name').value.trim(),fee=document.getElementById('ag_fee').value.trim();
     if(!name){toast('Type the client\'s name first');return}if(!cv._ink){toast('Have the client sign in the box first');return}
+    if(!document.getElementById('ag_ok').checked){toast('Have the client tick the box to agree first');return}if(b.disabled)return;b.disabled=true;b.textContent='Saving\u2026';const at=Date.now(),aids=await agIdsForInsp(S.insp),insp=S.insp;
     const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const ox=out.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0);
-    const blob=await new Promise(r=>out.toBlob(r,'image/png'));const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
-    S.insp.agreement={text:agreeFill(agText(await agIdsForInsp(S.insp)),S.insp,fee),aids:(S.insp.agreement||{}).aids,name,...await agFeeSave(S.insp,fee),sig:id,signedAt:Date.now(),attach:true};if(!S.insp.info.client){S.insp.info.client=name}
+    const blob=await new Promise(r=>out.toBlob(r,'image/png'));const id=uid(),text=agreeFill(agText(aids),insp,fee),proof=await SIGP.make({text,name,blob,at,insp});if(!S.insp||S.insp.id!==insp.id){toast('The signature was not saved because another inspection was opened. Please sign again.');break}await DB.put('photos',{id,blob,inspectionId:S.insp.id});
+    S.insp.agreement={text,proof,aids:(S.insp.agreement||{}).aids,name,...await agFeeSave(S.insp,fee),sig:id,signedAt:at,attach:true};if(!S.insp.info.client){S.insp.info.client=name}
     await saveInsp();jobAgreeSync(S.insp);render();toast('Agreement signed and saved with this inspection');break}
   case 'agreset':if(await ask('Remove the signature? The client will need to sign again.','Remove')){const g=S.insp.agreement;if(g&&g.sig)await DB.del('photos',g.sig);S.insp.agreement={fee:g&&g.fee,feeHand:!!(g&&g.feeHand)};await saveInsp();jobAgreeSync(S.insp);render()}break;
-  case 'agpdf':{const i=S.insp,g=i.agreement;await printDoc({html:signedPdfHTML({text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,remote:!!g.remote,address:[i.info.address,i.info.city].filter(Boolean).join(', '),date:i.info.date?fmtDate(i.info.date):''}),
+  case 'agpdf':{const i=S.insp,g=i.agreement;await printDoc({html:signedPdfHTML({text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,proof:g.proof,remote:!!g.remote,address:[i.info.address,i.info.city].filter(Boolean).join(', '),date:i.info.date?fmtDate(i.info.date):''}),
     addr:[i.info.address,i.info.city].filter(Boolean).join(', '),company:REP.company||'',title:`${i.info.date||today()} ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} agreement`,firstHeader:true});break}
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
   case 'delpinnew':await delPinNew();render();break;

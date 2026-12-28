@@ -119,6 +119,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
+| `10b-signature-proof.js` | What is saved as proof with a signed agreement (`SIGP`), its card on the signed agreement, and the "Proof of signing" settings |
 | `11-comment-tools-camera-proofread.js` | Comment library tools, find, copy sections, cable hand-off, data plate reader, camera, Proofread & edit, photo markup |
 | `11d-item-rows.js` | ⋮ on each row of an item in an inspection: duplicate, rename or delete that row, in this inspection only. `it.xrows` = deleted row ids, so combining two devices' copies (`merge3`) doesn't bring a row back; `row.of` = the template row a duplicate came from. Test: `tests/item-rows.mjs` |
 | `11e-comment-not-needed.js` | X left of each Comments button: that row's comments are not needed on this inspection (`it.cna` = row ids). The button fades but works; the X takes a double tap (`data-x2say`), on and off; picking a comment takes the X off. No ?, counts as done (`isDone`, `itMiss`), never prints. Ask `naOn(it,row)`, not `it.cna`. Test: `tests/comment-na.mjs` |
@@ -229,6 +230,18 @@ The calendar button in a job's Date box (`dateBox`) opens the Schedule in pick m
 "Still needed" on a booking (`NEEDS` in `07c-still-needed.js`): one line per thing that can be missing, with the card and field it opens. To check something new, add a line there. Shown on upcoming bookings only (not holds, cancelled or past). More > Booking and prices picks what is checked (`OFF.need`), and one booking can skip things (`j.needSkip`). Utilities are `j.utils`. Test: `node tests/still-needed.mjs`.
 
 The fee on an unsigned agreement is the client's current invoice total (`agJobFee` in `12-reports-and-forms.js`), for signing in the app and by email. A fee typed on the agreement itself wins (`agreement.feeHand`). A signed agreement keeps its text. Test: `node tests/agreement-price.mjs`.
+
+### Proof of signing
+
+By email (`src/signing.gs`): the agreement's record keeps `log` (sent, opened, code, signed), device, IP address (asked from api.ipify.org by the client's browser when they start to sign; signing goes on without it), time zone and `seal`, the fingerprint. It reaches the app as `j.agreeDoc.proof`. "Opened" is noted only once the page is on a screen, and even then an email scanner could cause it. In person (`SIGP`): the tick, who was there, device, location (`OFF.agLoc`, on unless `false`), kept in `insp.agreement.proof`.
+
+- The fingerprint is a SHA-256 of record ID, name, time, wording and signature. `seal_()` in the script and `SIGP.seal` in the app must stay the same, or every signed agreement shows "does not match". For a new formula, change the `FI1` in it and keep checking old ones the old way.
+- `rec_()` in the script writes the record's lines for both the script's PDF and the app's. The record goes on the agreement PDF, never in the inspection report.
+- One-time code by email before signing: `OFF.signCode`, off by default, checked by the script (15 minutes, 5 tries, 5 codes an hour).
+- `pageHelp_()` in `signing.gs` and `sign.html` must be the same text.
+- When `signing.gs` changes, raise its `VERSION` and `SGVER`: the owner has to copy the script again and deploy a new version. The app then says so.
+
+Tests: `node tests/signing-gs.test.cjs` and `node tests/signature-proof.mjs` (runs the real script with a stand-in for Google, `tests/_signing-env.cjs`).
 
 ### Automations (emails that go out on their own)
 

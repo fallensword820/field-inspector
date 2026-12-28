@@ -196,6 +196,8 @@ $app.addEventListener('change',async e=>{const t=e.target;if(t.dataset.qr!==unde
     await saveOff();await rerender();if(p[0]==='on'&&t.checked&&AUTO.ready())AUTO.all(true).catch(()=>{});return}
   if(t.dataset.jnoauto!==undefined){if(S.job){S.job.noAuto=t.checked;S.jobDirty=true}return}
   if(t.dataset.jnorev!==undefined){if(S.job){S.job.noReview=t.checked;S.jobDirty=true}return}
+  if(t.dataset.signcode!==undefined){OFF.signCode=t.checked;await saveOff();await rerender();return}
+  if(t.dataset.agloc!==undefined){OFF.agLoc=t.checked;await saveOff();await rerender();return}
   if(t.dataset.signpage!==undefined){OFF.signPage=t.checked;await saveOff();await rerender();return}
   if(t.dataset.wron!==undefined){OFF.webReq={...(OFF.webReq||{}),on:t.checked};if(t.checked&&!OFF.webReq.key)OFF.webReq.key=wrKey();await saveOff();await rerender();if(t.checked)WREQ.poll(true).then(ch=>{if(ch)rerender()});return}
   if(t.dataset.mjobs!==undefined){OFF.mileJobs=t.checked;await saveOff();await rerender()}
@@ -631,7 +633,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     const gs=SIGN_GS.replace('__SECRET__',OFF.signSecret);
     if(a==='o-gscopy'){try{await navigator.clipboard.writeText(gs);toast('Script copied. Paste it at script.google.com')}catch(err){await saveBlob('field-inspector-signing.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain');toast('Saved as a file instead. Open it and copy everything.')}}
     else await saveBlob('field-inspector-signing.gs.txt',new Blob([gs],{type:'text/plain'}),'text/plain');break}
-  case 'o-gstest':try{await saveOff();const r=await ESIGN.call({action:'ping'});toast('Email signing works. Emails go out from '+(r.account||'the company account'))}catch(err){toast(err.message)}break;
+  case 'o-gstest':try{await saveOff();const r=await ESIGN.call({action:'ping'});toast(ESIGN.old()?'Email signing works, but the script is an older copy. Tap Copy setup script and deploy it again.':'Email signing works. Emails go out from '+(r.account||'the company account'));await rerender()}catch(err){toast(err.message)}break;
   case 'o-esend':{if(S.jobDirty&&!(await saveJob()))break;const to=((j.client||{}).email||'').trim();if(!/^\S+@\S+\.\S+$/.test(to)){toast('Add the client\'s email first');break}
     if(!(await ask(`Email the agreement to ${to} to sign? The fee shown is ${agJobFee(j)||money(0)}.`,'Send',false)))break;
     try{toast('Sending…');const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Sent. The job updates when the client signs.')}else toast('No signal. Saved: it emails by itself when signal returns.');await rerender()}catch(err){toast(err.message)}break}
