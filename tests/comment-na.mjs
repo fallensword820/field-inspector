@@ -2,7 +2,9 @@
 // Run: node build-beta.mjs && node tests/comment-na.mjs   (SHOTS=<folder> also saves phone, tablet and PC screenshots)
 import {start} from './_app.mjs';
 const {open,ok,done}=await start();
-await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);await p.waitForSelector('#calbody');const wait=()=>p.waitForTimeout(450);
+await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);await p.waitForSelector('#calbody');
+  /* until the screen has not been redrawn for 400 ms: on a busy computer a redraw can come late */
+  const wait=()=>p.evaluate(()=>new Promise(res=>{const el=document.querySelector('#app');let t=setTimeout(end,700);const o=new MutationObserver(()=>{clearTimeout(t);t=setTimeout(end,400)});o.observe(el,{childList:true,subtree:true});function end(){o.disconnect();res()}}));
   await p.T(`(async()=>{localSet('rbr','1');applyTheme();const i=S.insp=await DB.get('inspections','demo-insp-2'),C=(t,mg,x)=>({t,color:'blue',hl:'',uses:0,...(mg?{mg}:{}),...x});
     const T={id:'natpl',name:'N/A test',sections:[{id:'td',name:'Deck',items:[
       {id:'tl',name:'Ledger Board',mats:['Present','N/A'],comments:[C('Not bolted to the house.'),C('Rot was seen.'),C('Could not be seen.')]},
@@ -10,17 +12,22 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);aw
       {id:'ts',name:'Stairs',matName:'Material',mats:['Wood','Concrete'],mrows:[{id:'rh',name:'Handrail',opts:['Wood','None']}],comments:[C('Loose tread.','m|*'),C('Wood rail looked good.','rh|Wood',{def:true}),C('Rail was loose.','rh|*'),C('No light at the stairs.')]}]}]};
     await DB.put('templates',T);i.templateName=T.name;i.library=JSON.parse(JSON.stringify(T.sections));const s=newSection(T.sections[0]);s.id='ds';s.photos=['x1'];['il','if','is'].forEach((x,k)=>s.items[k].id=x);
     i.sections=[s];await DB.put('inspections',i);S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.sec=0;S.view='sec';S.foldFor=null;await render()})()`);
-  const A=s=>p.T(`(()=>{const [L,F,St]=S.insp.sections[0].items;return ${s}})()`),X=(i,r='')=>p.locator(`[data-a="cmtna"][data-item="${i}"][data-row="${r}"]`),tap=async(i,r)=>{await X(i,r).click();await wait()};
+  const A=s=>p.T(`(()=>{const [L,F,St]=S.insp.sections[0].items;return ${s}})()`),X=(i,r='')=>p.locator(`[data-a="cmtna"][data-item="${i}"][data-row="${r}"]`),tap=async(i,r)=>{await X(i,r).click();await X(i,r).click();await wait()};
   const left=()=>A(`leftTxt(secStats(S.insp.sections[0])).replace(/<[^>]+>/g,'')`),n=()=>A(`secCount(secStats(S.insp.sections[0]))`),pdf=()=>p.T(`(async()=>{const h=await pdfHTML(S.insp);return (typeof h==='string'?h:JSON.stringify(h)).replace(/<style[\\s\\S]*?<\\/style>/g,'').replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ')})()`);
   const fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.cmthead>*')].filter(x=>x.offsetWidth).every(x=>{const a=x.getBoundingClientRect(),c=x.closest('.card').getBoundingClientRect(),k=x.querySelector&&x.querySelector('.car');return a.right<=c.right+1&&a.left>=c.left-1&&(!k||k.getBoundingClientRect().right<=a.right)}));
   ok(await p.locator('.cmtna').count()===5&&await p.evaluate(()=>[...document.querySelectorAll('.cmtna')].every(e=>{const r=e.getBoundingClientRect(),b=e.parentNode.querySelector('.cmtbtn').getBoundingClientRect();return r.width>=44&&r.height>=44&&r.right<=b.left})),z+': an X left of every Comments button, big enough to tap');
   /* his case: N/A picked, then X */
   await p.locator('#it_il [data-v="N/A"]').click();await wait();ok(/Ledger Board \(comments\)/.test(await left()),z+': N/A alone still asks for a comment',await left());await p.shot('1-before','#it_il');
   const rep=await pdf();ok(/Ledger Board/.test(rep)&&/N\/A/.test(rep),z+': Ledger Board: N/A is in the report');
+  /* one tap only warns (Jacob 2026-12-28: double tap) */
+  await X('il').click();await p.waitForTimeout(200);ok(await A(`!naOn(L,'')`)&&/Tap the X again: comments not needed/.test(await p.locator('.toast').innerText())&&await X('il').evaluate(e=>e.classList.contains('arm')&&getComputedStyle(e).color==='rgb(255, 255, 255)')&&await p.locator('.cmts.cg[open]').count()===0,z+': one tap turns the X red and changes nothing');
+  if(process.env.SHOTS){await p.locator('#it_il').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-90));await p.waitForTimeout(150);await p.screenshot({path:`${process.env.SHOTS}/first-tap-${z}.png`})}
+  await p.waitForTimeout(3200);ok(!await X('il').evaluate(e=>e.classList.contains('arm')),z+': after 3 seconds the X is normal again');
   await tap('il');ok(await A(`naOn(L,'')`)&&!/Ledger/.test(await left())&&await p.locator('#it_il .qmk:visible').count()===0&&/N\/A/.test(await p.locator('#it_il .cmtbtn').innerText())&&await p.locator('.cmts.cg[open]').count()===0,z+': X clears the ? and the item is done',await left());
   ok(await p.evaluate(()=>+getComputedStyle(document.querySelector('#it_il .cmtbtn')).opacity)<.6&&await X('il').getAttribute('aria-pressed')==='true',z+': the Comments button is faded');
   ok(await pdf()===rep,z+': the report is exactly the same as before the X');
   ok(await p.T(`(async()=>JSON.stringify((await DB.get('inspections','demo-insp-2')).sections[0].items[0].cna)==='[""]'&&!JSON.stringify(await DB.get('templates','natpl')).includes('cna'))()`),z+': saved in the inspection, not in the template');
+  await X('il').click();await wait();ok(await A(`naOn(L,'')`),z+': one tap does not take the X off either');await p.waitForTimeout(3000);
   /* a ★ default goes without asking and comes back */
   await tap('if');ok(await p.locator('.overlay').count()===0&&await A(`F.picked.length===0&&naOn(F,'')`),z+': the ★ default goes without a question');
   await p.locator('#it_if [data-v="N/A"]').click();await wait();ok(await A(`F.picked.length===0&&naOn(F,'')`)&&await n()==='2/3 done',z+': picking an option leaves the X on',await n());await p.shot('2-not-needed','#it_il');

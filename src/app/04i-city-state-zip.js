@@ -39,14 +39,15 @@ const CSZ={
      <label class="f cszc">City<input type="text" ${own('city')} data-cp="city" class="${blank&&!p.city?'blank':''}" value="${esc(p.city)}" placeholder="Columbus" autocomplete="off"></label>
      <div class="qchips cszo" id="fo_city">${chipRow('city',v)}</div>
      <label class="f cszs">State<select ${own('st')} data-cp="st">${st?'':'<option value="" selected>Pick a state</option>'}${Object.entries(STATES).map(([k,n])=>`<option value="${k}" ${k===st?'selected':''}>${n}</option>`).join('')}</select></label>
-     <label class="f cszz">ZIP<input type="text" inputmode="numeric" maxlength="10" ${own('zip')} data-cp="zip" value="${esc(p.zip)}" placeholder="47201" autocomplete="off"></label></div>`},
+     <label class="f cszz">ZIP<input type="text" inputmode="numeric" maxlength="10" ${own('zip')} data-cp="zip" value="${esc(p.zip)}" placeholder="47201" autocomplete="off"></label>
+     ${(z=>`<div class="qchips cszl" id="fo_zip"${z?'':' hidden'}>${z}</div>`)(ZIPB.html({...p,st}))}</div>`},
   box:()=>document.querySelector('.cszb'),
   part:k=>document.querySelector(`.cszb [data-cp="${k}"]`),
   /* what the three boxes say. A whole "Columbus, IN 47201" pasted in the City box counts too. */
   read(){const o={city:this.part('city').value,st:this.part('st').value,zip:this.part('zip').value},p=this.parse(o.city);
     return p.city&&(p.st||p.zip)?{city:p.city,st:p.st||o.st,zip:p.zip||o.zip}:o},
   write(ev,k){const h=document.getElementById('i_city');if(!h)return;h.dataset.cpk='cp-'+k;/* each box is its own undo step */h.value=this.join(this.read());h.dispatchEvent(new Event(ev,{bubbles:true}));this.chips()},
-  chips(){const h=document.getElementById('i_city'),r=document.getElementById('fo_city');if(h&&r)r.innerHTML=chipRow('city',h.value)},
+  chips(){const h=document.getElementById('i_city'),r=document.getElementById('fo_city');if(h&&r)r.innerHTML=chipRow('city',h.value);if(this.box())ZIPB.draw(this.read())},
   /* boxes from the kept text (after undo, a button or a paste) */
   paint(){const h=document.getElementById('i_city');if(!h||!this.box())return;const p=this.parse(h.value),c=this.part('city');c.value=p.city;c.classList.toggle('blank',S.view==='info'&&!p.city);
     this.part('zip').value=p.zip;this.part('st').value=this.st(p);this.chips()},

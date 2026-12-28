@@ -49,8 +49,8 @@ function plateFills(it,cfg,r,ref,steps,pick){const sec=secOfItem(it),keys=mgKeys
   const full=L.filter(x=>!x.miss.length);for(const x of full)if(pick.get(x.c.t)===true)take(x);
   for(const x of full.filter(x=>!pick.has(x.c.t)).sort((a,b)=>(b.c.def?1:0)-(a.c.def?1:0)||b.need.length-a.need.length))if(x.need.some(k=>!got.has(k)))take(x);
   return L}
-/* A plain line is left out when a comment already says it */
-const plateLinesLeft=(steps,said)=>steps.filter(s=>s.how!=='line'||!said.has(s.k));
+/* A plain line, or an age button, is left out when a comment already says it: "2019" and an age button would say it twice (Jacob 2026-12-28) */
+const plateLinesLeft=(steps,said)=>steps.filter(s=>!(s.how==='line'||s.k==='age')||!said.has(s.k));
 const plateSaid=fills=>new Set(fills.flatMap(x=>x.need));
 /* Put the filled comments on the item. A second reading replaces what the first one put there. */
 function platePutCmts(it,r,done){const known=k=>plateHas(r,k);it.picked=(it.picked||[]).filter(p=>!(p.plate&&plateNeeds(p.src).some(known))&&!done.some(({c})=>p.src===c.t));

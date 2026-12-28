@@ -193,7 +193,7 @@ const RPT={ROOT:'Field Inspector Reports',busy:false,
   /* Picked file -> Drive now, or queued for later. pid = the PDF entry being replaced, or none for a new one. Returns 'sent' or 'queued'. */
   async add(i,file,label,pid){if(!file)return;if(!/\.pdf$/i.test(file.name||'')&&file.type!=='application/pdf')throw new Error('Pick a PDF (a file ending in .pdf).');
     if(!this.ready())throw new Error('Connect Google first (Office settings > Google).');
-    const L=this.list(i),ex=pid&&L.find(x=>x.id===pid);label=(label||(ex&&ex.label)||'Inspection report').trim();pid=ex?ex.id:'p'+uid();
+    const L=this.list(i),ex=pid&&L.find(x=>x.id===pid);label=(label||(ex&&ex.label)||'Inspection report').trim();pid=this.lastPid=ex?ex.id:'p'+uid();
     await DB.put('settings',{id:`_rpq-${i.id}-${pid}`,iid:i.id,pid,label,blob:file,size:file.size,name:this.name(i,label),props:this.props(i,label),year:inf_date(i).slice(0,4),fid:ex?ex.fid:'',at:Date.now()},true);
     if(!navigator.onLine||!this.token())return 'queued';
     try{await this.send(i.id,pid);return 'sent'}catch(e){if(e.auth||!navigator.onLine)return 'queued';throw e}},
@@ -235,13 +235,14 @@ const RPT={ROOT:'Field Inspector Reports',busy:false,
     inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;toast('Sending the PDF to Google Drive…');
       try{const r=await this.add(i,f,label,pid);toast(r==='sent'?'Saved in Google Drive, in Field Inspector Reports.':'No signal or Google sign-in needed. It will go to Drive later.')}catch(e){toast(e.message)}
       if(S.view==='insp')rerender()};inp.click()},
-  askLabel(i){return new Promise(res=>{const used=new Set(this.list(i).map(x=>x.label));const first=!this.list(i).length;
+  /* kept: the file is already picked and stays in View reports */
+  askLabel(i,{kept}={}){return new Promise(res=>{const used=new Set(this.list(i).map(x=>x.label));const first=!this.list(i).length;
     const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><b>What is this PDF?</b>
+    o.innerHTML=`<form class="dialog"><b>What is this ${kept?'file':'PDF'}?</b>
      <div class="qchips">${RPT_LABELS.map(l=>`<button type="button" class="qchip${(first?l==='Inspection report':false)?' on':''}" data-l="${esc(l)}">${esc(l)}${used.has(l)?' ✓':''}</button>`).join('')}</div>
      <label class="f">Name<input type="text" id="rpl_t" value="${first?'Inspection report':''}" placeholder="Radon, sewer scope, re-inspection…"></label>
-     <div class="muted">The name goes on the file in Drive, after the date and address.</div>
-     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Pick the PDF</button></div></form>`;
+     <div class="muted">${kept?'This is how it shows in View reports.':'The name goes on the file in Drive, after the date and address.'}</div>
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">${kept?'Save':'Pick the PDF'}</button></div></form>`;
     document.body.appendChild(o);const t=o.querySelector('#rpl_t');
     o.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{o.querySelectorAll('[data-l]').forEach(x=>x.classList.toggle('on',x===b));t.value=b.dataset.l});
     o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};
@@ -278,21 +279,6 @@ async function rptCard(i){if(!RPT.on()||i.example||i.test||EMBEDDED)return '';
   return `<div class="card rptcard"><b>&#128196; Report PDFs in Google Drive${L.length?` (${L.length})`:''}</b>
    ${L.length?`<div class="list">${L.map(row).join('')}</div>`:`<div class="muted">After proofreading, add the final PDF here, plus any others (radon, sewer scope, re-inspection). They are kept in Drive for good, even after the photos are removed from this device.</div>`}
    <button class="btn ${L.length?'':'primary '}block" data-a="rptadd">${L.length?'+ Add another PDF':'&#11014; Add the final PDF'}</button></div>`}
-/* Past reports screen: search every report PDF in Drive (needs signal), one entry per inspection */
-async function vReports(){return topbar('Past reports','In Google Drive')+`<main>
-  <input type="search" id="rptq" data-rptq value="${esc(S.rptQ||'')}" placeholder="Address, client, or any word in the report" aria-label="Search past reports">
-  <div class="muted">Searches every PDF the app put in Google Drive, including inspections no longer on this device. Needs signal.</div>
-  <div id="rptres"><div class="empty">Loading…</div></div></main>`}
-let rptT=null,rptN=0;
-async function rptSearch(){const el=document.getElementById('rptres');if(!el)return;const n=++rptN;
-  if(!navigator.onLine){el.innerHTML='<div class="empty">No signal. Past reports are in Google Drive, so this needs signal.</div>';return}
-  if(!RPT.ready()){el.innerHTML='<div class="empty">Connect Google first (Office settings, Google).</div>';return}
-  if(!RPT.token()){el.innerHTML='<div class="empty">Google sign-in needed. Tap the sync light, then come back.</div>';return}
-  let L;try{L=await RPT.find(S.rptQ)}catch(e){if(n===rptN)el.innerHTML=`<div class="empty">${esc(e.message)}</div>`;return}if(n!==rptN)return;
-  const btns=f=>`<button class="btn small" data-a="rptopen" data-fid="${esc(f.id)}" data-link="${esc(f.webViewLink||'')}">Open</button><button class="btn small" data-a="rptlink" data-fid="${esc(f.id)}" data-link="${esc(f.webViewLink||'')}" aria-label="Copy link">Link</button>`;
-  el.innerHTML=L.length?`<div class="list">${RPT.group(L).map(({p,files})=>`<div class="card" style="gap:6px"><div><div class="t" style="font-weight:650">${esc(p.a||files[0].name.replace(/\.pdf$/i,''))}</div><div class="muted">${esc(fmtDate(p.d||(files[0].createdTime||'').slice(0,10)))}${p.c?' · '+esc(p.c):''}</div></div>
-    ${files.map(f=>`<div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap;border-top:1px solid var(--line);padding-top:6px"><span class="grow">&#128196; ${esc((f.appProperties||{}).l||'Inspection report')} <span class="muted">· ${(+f.size/1048576||0).toFixed(1)} MB</span></span>${btns(f)}</div>`).join('')}</div>`).join('')}</div>`
-    :`<div class="empty">${S.rptQ?'No report matches. Try a street name, last name or city.':'No reports in Google Drive yet.'}</div>`}
 /* Backup indicator: last local and last cloud backup, shown on the home and inspection screens and refreshed every minute */
 async function bkStatus(){if(EMBEDDED)return '';const chg=await BK.lastChange(),int=BK.mins()*60e3;
   const lvl=t=>!t?'bad':chg<=t?'ok':Date.now()-t<Math.max(2*int,15*60e3)?'ok':Date.now()-t<86400e3?'warn':'bad';
@@ -467,7 +453,7 @@ $app.addEventListener('click',async e=>{
   case 'rptretry':{if(!navigator.onLine){toast('Still no signal');break}if(!RPT.token()){toast('Sign in to Google first (tap the sync light)');break}toast('Sending…');const n=await RPT.flush();toast(n?'Saved in Google Drive':'Not sent yet. Try again in a moment.');await rerender();break}
   case 'rptopen':RPT.open(b.dataset.fid,b.dataset.link);break;
   case 'rptlink':await RPT.copyLink(b.dataset.fid,b.dataset.link);break;
-  case 'reports':S.rptQ='';go('reports');break;
+  case 'reports':openReports();break;
   case 'archmore':OPEN.add(b.dataset.k+'all');await rerender();break;
   case 'freeup':{if(!Sync.on()){toast('Turn on inspection sync first');break}toast('Checking…');if(Sync.waiting)await Sync.run();const d=ARCH.days()||30;const cut=Date.now()-d*864e5;let n=0,skip=0;
     for(const i of await DB.all('inspections')){if(i.example||(i.updatedAt||0)>cut)continue;if(await ARCH.why(i)){skip++;continue}await ARCH.put(i);n++}
@@ -608,6 +594,8 @@ $app.addEventListener('click',async e=>{
       dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...r,...(mg?{mg}:{})})}
       if(lib){HIST.tpl=true;const lt=await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);if(lt!==t)it.picked[it.picked.length-1].src=lt}
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
+  case 'zippick':ZIPB.pick(b.dataset.v);break;
+  case 'zipall':ZIPB.toggle();break;
   case 'fopt':if(b.dataset.k==='city'){CSZ.pick(b.dataset.v);break}{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
     if(f.k==='date'&&v==='Today')inp.value=today();
     else if(v==='Now'){const d=new Date();inp.value=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
@@ -823,7 +811,6 @@ $app.addEventListener('click',async e=>{
   case 'hpto':{const s=S.insp.sections[S.sec],l=(HPK.find(x=>x[1]===b.dataset.k)||[])[2]||'';hpUnlink(b.dataset.pid);s[b.dataset.k]=b.dataset.pid;await saveInsp();await rerender();toast(wideOf(s,await designOf(S.insp))?'Photo is now the full-width header':'Photo is now in the top '+l.toLowerCase()+' spot');break}
   case 'hpitem':await hpFromItem(S.insp.sections[S.sec],b.dataset.pid);break;
   case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back where it was');break}
-  case 'phpack':await ROOM.pick(S.insp.sections[S.sec],b.dataset.v);break;
   case 'phneed':{PHN.toggle(S.insp.sections[S.sec]);await saveInsp();await rerender();break}
   case 'trefal':{const sec=S.tpl.sections[+b.dataset.si],r=sec.refs[+b.dataset.ri],v=b.dataset.v;if(!v||(v==='left'&&!r.pid))delete r.align;else r.align=v;OPEN.add('tref_'+sec.id);await rerender();break}
   /* Full-width header photo: on/off, which photo, height, part kept */

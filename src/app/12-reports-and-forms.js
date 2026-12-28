@@ -62,7 +62,9 @@ async function exportWord(insp){
   let PFIT={},PMOV={},ONE={};try{const r=await pdfHTML(insp),f=r.fit;ONE=r.one;if(D.phPage!==false){PFIT=f.map;PMOV=f.moved}}catch(e){}
   /* Smaller text on the overview / property page when it would just run onto another page (onePage) */
   const KS=(k,base)=>k&&k<1?{size:Z(base*k)}:{};
-  const photoGrid=async(ids,captions,per=PH.per,pw=PH.w,phh=PH.h)=>{if(!captions&&PFIT[ids.join()])return photoRows(PFIT[ids.join()],Math.min(1,...PFIT[ids.join()].map(r=>(PHW-r.w.length*PHL.GAP)/r.w.reduce((a,w)=>a+w,0))));const cells=[];const cw=Math.floor(100/per);
+  /* Smaller only when a row is wider than Word's page */
+  const wideK=rows=>Math.min(1,...rows.map(r=>(PHW-r.w.length*PHL.GAP)/r.w.reduce((a,w)=>a+w,0)));
+  const photoGrid=async(ids,captions,per=PH.per,pw=PH.w,phh=PH.h)=>{if(!captions&&PFIT[ids.join()])return photoRows(PFIT[ids.join()],wideK(PFIT[ids.join()]));const cells=[];const cw=Math.floor(100/per);
     /* Photo sizes picked in Proofread & edit (insp.phsz, in sixths of the page width) */
     const ZS=D._phsz||{};if(per>=1&&per<=3&&ids.some(p=>ZS[p])){const d=6/per,PW={1:95,2:200,3:300,4:400,5:480,6:600},rows=[];let row=[],used=0;
       const pad=()=>{if(!row.length)return;if(used<6)row.push(new TableCell({columnSpan:6-used,width:{size:Math.round((6-used)*100/6),type:WidthType.PERCENTAGE},children:[new Paragraph('')]}));rows.push(new TableRow({cantSplit:true,children:row}));row=[];used=0};
@@ -236,7 +238,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,PHL.forSec(s,D))){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,(820-HFW.px(D))/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
+    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,wideK(b.rows)))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
@@ -261,6 +263,7 @@ async function exportWord(insp){
   WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
   const blob=await Packer.toBlob(doc);WP.set(100,'Done');WP.close();
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
+  await RFILES.keep(insp,{k:'word',label:RN.is(insp)?'Radon':'Inspection report',name,blob});
   await saveBlob(name,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 }
 /* ---------- Backup files, version 2 (Jacob 2026-12-16) ----------
@@ -414,7 +417,7 @@ const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
   await printDoc({html,addr,company,hf,title:`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report`});
-  if(RPT.on()&&RPT.ready()){const f=()=>{removeEventListener('afterprint',f);setTimeout(()=>RPT.offer(insp),400)};addEventListener('afterprint',f)}}
+  const f=()=>{removeEventListener('afterprint',f);setTimeout(()=>RPT.on()&&RPT.ready()?RPT.offer(insp):RFILES.offer(insp),400)};addEventListener('afterprint',f)}
 const cssContent=t=>{const p=String(t).replace(/["\\]/g,'').split(/(\{pages?\}|\n)/).filter(Boolean).map(x=>x==='{page}'?'counter(page)':x==='{pages}'?'counter(pages)':x==='\n'?'"\\A "':'"'+x+'"');return p.length?p.join(' '):'""'};
 const hfCSS=h=>{const box=(pos,t,line,pre,k)=>`@${pos}{${PBDR.box(h.bd,pre,k)}content:${cssContent(t)};font:${h.sz||8}pt Calibri,Carlito,sans-serif;color:#5f6b77;white-space:pre-wrap;${line?'border-bottom:.75pt solid #d5dbe2;vertical-align:bottom;padding-bottom:3pt;':'vertical-align:top;padding-top:3pt;'}}`;
   const W=h.wide||{},any=o=>['l','c','r'].some(k=>o[k].trim()),hl=h.line&&any(h.head);
@@ -477,8 +480,8 @@ async function vDocs(){const i=S.insp,L=i.docs||[];
    The WDI template's answers go into the company's own Word copy of the NPMA-33 (NPMA owns the form, so the app does not carry it).
    Jacob 2026-12-21: each inspector loads his own .docx (REP.npma.forms[name lower case] {name,at,b64}; syncs with Report settings to every device),
    and the inspection uses the form of its inspector. Section I of that file stays exactly as it is (name, license line, ink signature, company,
-   business license); only the date, property address and structures inspected are filled in there. "Make the NPMA-33" also fills the check boxes
-   (w14:checkbox), findings, recommendations, obstruction numbers, comments and attachments, and saves a Word file to proofread and save as PDF.
+   business license); only the date, property address and structures inspected are filled in there. "Save as PDF" (12g-npma-pdf.js) and "Make Word file" also fill the check boxes
+   (w14:checkbox), findings, recommendations, obstruction numbers, comments and attachments.
    Per inspection, insp.npma {key:value} keeps hand edits; the rest comes from the WDI items (it.npma). */
 const NP={
   KEYS:[
@@ -548,13 +551,13 @@ const NP={
     const ix=P.findIndex(p=>/Inspector.s Name/i.test(NP.ptext(p)));const line=ix>=0&&P[ix+1]?NP.ptext(P[ix+1]).replace(/\s+$/,''):'';
     const lic=P.findIndex(p=>/Business Lic/i.test(NP.ptext(p)));
     return NP._di[F.who+F.at]={line,bizLic:lic>=0&&P[lic+1]?NP.ptext(P[lic+1]).trim():'',hasSig:ix>=0&&!!P[ix+1]&&P[ix+1].getElementsByTagNameNS(NP.W,'drawing').length>0}},
-  async make(insp){const F=NP.formOf(insp);if(!F){toast(`Load ${NP.insName(insp)||'the inspector'}'s NPMA-33 Word file first`);return}
-    const {v}=NP.vals(insp),W=NP.W,parts=await NP.unzip(NP.b64.from(F.b64)),dp=parts.find(x=>x.name==='word/document.xml');
+  /* The inspector's Word file with this inspection's answers in it. made = the answers typed on the blank lines (the PDF makes those smaller when they don't fit) */
+  fill:async insp=>{const F=NP.formOf(insp),made=new Set(),{v}=NP.vals(insp),W=NP.W,parts=await NP.unzip(NP.b64.from(F.b64)),dp=parts.find(x=>x.name==='word/document.xml');
     const doc=NP.parse(dp.data),P=[...doc.getElementsByTagNameNS(W,'p')],el=n=>doc.createElementNS(W,'w:'+n);
     const runs=p=>[...p.childNodes].filter(n=>n.localName==='r'),hasT=r=>r.getElementsByTagNameNS(W,'t').length>0,isDraw=r=>[...r.getElementsByTagNameNS('*','*')].some(x=>x.localName==='drawing'||x.localName==='AlternateContent'||x.localName==='pict');
     const mkRun=(text,rPrFrom,style)=>{const r=el('r');if(style){const rp=el('rPr'),rs=el('rStyle');rs.setAttributeNS(W,'w:val',style);rp.appendChild(rs);r.appendChild(rp)}
       else if(rPrFrom){const rp=[...rPrFrom.childNodes].find(n=>n.localName==='rPr');if(rp)r.appendChild(rp.cloneNode(true))}
-      const t=el('t');t.setAttribute('xml:space','preserve');t.textContent=text;r.appendChild(t);return r};
+      const t=el('t');t.setAttribute('xml:space','preserve');t.textContent=text;r.appendChild(t);if(style)made.add(r);return r};
     /* Replace a paragraph's text (fields and old text go; drawings stay unless dropDraw) */
     const setPara=(p,text,{dropDraw,style}={})=>{const R=runs(p),first=R.find(hasT);for(const r of R)if(dropDraw||!isDraw(r))r.remove();
       for(const n of [...p.childNodes])if(n.localName==='fldSimple')n.remove();if(text)p.appendChild(mkRun(text,first,style))};
@@ -581,9 +584,16 @@ const NP={
     const sv=at(/^Section V\./i),ak=at(/^Attachments/i);
     if(sv>=0&&ak>sv){const blanks=P.slice(sv+1,ak);for(const b of blanks)setLine(b,'');if(blanks[0])setLine(blanks[0],v.V||'')}
     if(ak>=0&&v.att){const p=P[ak],tab=runs(p).find(r=>r.getElementsByTagNameNS(W,'tab').length),r=mkRun(' '+v.att,null,'insideuChar');if(tab)p.insertBefore(r,tab);else p.appendChild(r)}
-    dp.data=new TextEncoder().encode(new XMLSerializer().serializeToString(doc));
-    const blob=makeZip(parts.map(x=>({name:x.name,data:x.data})));
-    await saveBlob(`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} NPMA-33.docx`,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')},
+    return {parts,doc,dp,made}},
+  /* kind 'word' or 'pdf'. A copy is kept for View reports (RFILES), and the PDF also goes to Google Drive when that is on */
+  async make(insp,kind='word'){if(!NP.formOf(insp)){toast(`Load ${NP.insName(insp)||'the inspector'}'s NPMA-33 Word file first`);return}
+    const {parts,doc,dp,made}=await NP.fill(insp),name=`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} NPMA-33`;let blob,over=false;
+    if(kind==='pdf')({blob,over}=await DXP.make(parts,doc,{title:name,filled:made}));
+    else{dp.data=new TextEncoder().encode(new XMLSerializer().serializeToString(doc));blob=makeZip(parts.map(x=>({name:x.name,data:x.data})))}
+    await RFILES.keep(insp,{k:'npma-'+kind,label:RFILES.WDI,name:name+(kind==='pdf'?'.pdf':'.docx'),blob});
+    if(kind==='pdf')RFILES.toDrive(insp,'npma-pdf');
+    await saveBlob(name+(kind==='pdf'?'.pdf':'.docx'),blob,RFILES.type(kind));
+    if(over)toast('The PDF was made, but the answers are too long for page 1, so it runs on to an extra page.')},
 };
 /* Jacob 2026-12-21: tap buttons for Structure(s) inspected (House, Garage, Detached Garage, Shed…); the list is the company's (REP.npma.structs), add/delete */
 const NP_ST0=['House','Garage','Detached Garage','Shed'];
@@ -658,6 +668,7 @@ $app.addEventListener('change',async e=>{const t=e.target;if(t.dataset.npfile2==
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npform]');if(!b)return;const nm=b.dataset.who;
   if(!(await ask(`Remove ${nm}'s NPMA-33 form? Their WDI inspections can't make the form until one is loaded again.`,'Remove')))return;
   delete NP.cfg().forms[nm.toLowerCase()];await saveRepNow();toast('Form removed');rerender()});
+const npMakeBtns=i=>`<div class="row" style="gap:8px"><button type="button" class="btn primary grow" data-npa="makepdf">Save as PDF</button><button type="button" class="btn primary grow" data-npa="make">Make Word file</button></div>${RFILES.skip(i)?'':'<button type="button" class="btn block" data-rf="open">&#128196; View reports</button>'}`;
 async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=NP.insName(i),F=NP.formOf(i),di=await NP.docInfo(F);
   const field=K=>{const ch=o[K.k]!==undefined,val=v[K.k];
     if(K.chk)return `<label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="${K.k}" ${val?'checked':''}> <span class="grow">${esc(K.l)}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}</label>`;
@@ -670,19 +681,19 @@ async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||
    ${!nm?`<div class="banner">Pick the inspector for this inspection. Each inspector's own NPMA-33 is used. <button type="button" class="btn small primary" data-npa="switch">Pick inspector</button></div>`
     :F?`<div class="card"><b>&#128196; ${esc(F.who)}'s NPMA-33 form</b><div class="row" style="gap:8px;align-items:center"><span class="grow">${esc(F.name)}<br><span class="muted">${di&&di.line?esc(di.line)+' · ':''}loaded ${esc(new Date(F.at).toLocaleDateString())}</span></span>
       </div><div class="row" style="gap:8px"><button type="button" class="btn grow" data-npa="switch">Switch inspector</button><label class="btn grow" for="npfile" style="text-align:center">Replace Word file</label></div>${pick}
-      <button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button><div class="muted">Opens in Word like your report: proofread it, then File &gt; Save As &gt; PDF.</div></div>`
+      ${npMakeBtns(i)}<div class="muted">The PDF is ready to send. The Word file is for changes by hand: those are not in the app's PDF, so save that one as PDF from Word.</div></div>`
     :`<div class="card"><b>Load ${esc(nm)}'s NPMA-33 Word file</b><div class="muted">Each inspector loads their own copy, with their own name, license and signature. Section I stays exactly as it is in the file; the app fills in only the date, property address and structures there, plus Sections II to V. Load it once; it goes to the other devices.</div>
       <label class="btn primary" for="npfile" style="text-align:center">Choose ${esc(nm)}'s NPMA-33 Word file</label>${pick}<button type="button" class="btn" data-npa="switch">Switch inspector</button></div>`}
    ${others.length?`<div class="muted">Forms also loaded for: ${esc(others.join(', '))}.</div>`:''}
    ${asInsp?`<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div><div class="muted">${esc([i.info.client,i.info.inspector&&'Inspector: '+i.info.inspector].filter(Boolean).join(' · ')||'Client, inspector, date')}</div></div></button>`:''}
    <div class="row npedbar" style="gap:8px;align-items:center"><span class="muted grow">${S.npCmEdit?'Changing the ready-made comment buttons. Changes go to your WDI template too.':'Type in any box, or tap a ready-made comment under it to add it. Check boxes tick themselves from what you fill in; tap one to change it.'}</span><button type="button" class="btn small${S.npCmEdit?' primary':''}" data-npa="cmedit">${S.npCmEdit?'Done changing':'&#9998; Change buttons'}</button></div>
    ${secs}
-   ${F?'<button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button>':''}
+   ${F?npMakeBtns(i):''}
    ${asInsp?`<button class="btn block" data-a="agree">Pre-inspection agreement${i.agreement&&i.agreement.signedAt?' (signed)':''}</button>
      <button class="btn block" data-npa="full">Show the full inspection screen (sections, photos, reports)</button>
      <button class="btn danger" data-a="delinsp">Delete inspection</button>`:''}</main>`}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');if(!b)return;const a=b.dataset.npa,i=S.insp;if(!i)return;
-  if(a==='make'){await saveInsp();try{await NP.make(i)}catch(err){console.error(err);toast('Could not make the form: '+err.message)}return}
+  if(a==='make'||a==='makepdf'){await saveInsp();try{await NP.make(i,a==='make'?'word':'pdf')}catch(err){console.error(err);toast('Could not make the form: '+err.message)}return}
   if(a==='reset'){if(i.npma)delete i.npma[b.dataset.k];await saveInsp();rerender();return}
   if(a==='switch'){const C=NP.cfg(),cur=NP.insName(i).toLowerCase(),names=[...new Set([...(OFF.inspectors||[]).map(x=>(x.name||'').trim()).filter(Boolean),...Object.values(C.forms).map(f=>f.who)])];
     if(!names.length){toast('Add inspectors first (More, Company and people)');return}
