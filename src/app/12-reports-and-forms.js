@@ -50,13 +50,14 @@ async function exportWord(insp){
     const V=(v,w)=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},margins:{top:40,bottom:40,left:100,right:80},children:[new Paragraph({children:[new TextRun({text:String(v),size:Z(19)})]})]});
     const rows=[];for(let k=0;k<list.length;k+=2){const a=list[k],b=list[k+1]||['',''];rows.push(new TableRow({cantSplit:true,children:[L(a[0],22),V(a[1],28),L(b[0],22),V(b[1],28)]}))}
     return new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},rows})};
-  /* Rows of photos sized to the page (PHL), scaled for Word: each row is its own table, with a very thin line between so Word doesn't join them */
+  /* Rows of photos sized to the page (PHL), scaled for Word: each row is its own table, with a very thin line between so Word doesn't join them.
+     whole: the rows stay together on one page (a photo page) */
   const trimTo=async(blob,ar)=>{try{const bm=await createImageBitmap(blob),w=Math.min(bm.width,bm.height*ar),h=w/ar,c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);c.getContext('2d').drawImage(bm,-(bm.width-w)/2,-(bm.height-h)/2);return await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9))}catch(e){return blob}};
-  const PHW=672,photoRows=async(rows,k)=>{const out=[];for(const r of rows){const cells=[],cw=r.w.map(w=>Math.round((w*k+PHL.GAP)*15));
-      for(const [i,p] of r.P.entries()){const ph=await DB.get('photos',p.pid);const kids=[new Paragraph({alignment:AlignmentType.CENTER,children:ph?[await fit(r.t[i]?await trimTo(ph.blob,r.pw[i]/r.ph[i]):ph.blob,Math.round(r.pw[i]*k),Math.round(r.ph[i]*k)+1)]:[]})];
-        if(r.P.some(x=>x.cap))kids.push(new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:p.cap||'',size:Z(17),color:MUTED})]}));
+  const PHW=672,photoRows=async(rows,k,whole)=>{const out=[];for(const [ri,r] of rows.entries()){const keepNext=!!whole&&ri<rows.length-1,cells=[],cw=r.w.map(w=>Math.round((w*k+PHL.GAP)*15));
+      for(const [i,p] of r.P.entries()){const ph=await DB.get('photos',p.pid);const kids=[new Paragraph({keepNext,alignment:AlignmentType.CENTER,children:ph?[await fit(r.t[i]?await trimTo(ph.blob,r.pw[i]/r.ph[i]):ph.blob,Math.round(r.pw[i]*k),Math.round(r.ph[i]*k)+1)]:[]})];
+        if(r.P.some(x=>x.cap))kids.push(new Paragraph({keepNext,alignment:AlignmentType.CENTER,children:[new TextRun({text:p.cap||'',size:Z(17),color:MUTED})]}));
         cells.push(new TableCell({width:{size:cw[i],type:WidthType.DXA},verticalAlign:VerticalAlign.BOTTOM,margins:{top:40,bottom:20,left:0,right:0},children:kids}))}
-      out.push(new Table({alignment:AlignmentType.CENTER,width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:'fixed',borders:NOB,rows:[new TableRow({cantSplit:true,children:cells})]}),new Paragraph({spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
+      out.push(new Table({alignment:AlignmentType.CENTER,width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:'fixed',borders:NOB,rows:[new TableRow({cantSplit:true,children:cells})]}),new Paragraph({keepNext,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
     return out};
   /* Sizes of the photos that stay with the text, and the ones that moved to a photo page, as measured for the PDF */
   let PFIT={},PMOV={},ONE={};try{const r=await pdfHTML(insp),f=r.fit;ONE=r.one;if(D.phPage!==false){PFIT=f.map;PMOV=f.moved}}catch(e){}
@@ -238,7 +239,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,wideK(b.rows)))}
+    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({keepNext:true,spacing:{before:0,after:0,line:120,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}),...await photoRows(b.rows,wideK(b.rows),true))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);

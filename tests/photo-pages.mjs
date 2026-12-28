@@ -55,6 +55,7 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
   await setD({phPack:'4'});let q=await rep();ok(same(q[1].ins)&&Math.abs(q[1].ins[0].w-307)<=1&&Math.abs(q[1].ins[0].h-230)<=1,N+'2 side by side',JSON.stringify(q[1].ins));
   ok(q[5].rest.map(p=>p.im.length).join()==='6,2'&&q[5].rest.every(p=>same(p.im)),N+'6 per page, also with an old 4 per page in the template, trimmed: upright and wide photos come out alike',JSON.stringify(q[5].rest));
   await setD({phSec:'g4',hpIn:'1.5'});q=await rep();ok(q[0].head===144,N+'a header photo keeps the height set in the template',q[0].head);ok(q[4].ins.length>=4&&q.every(s=>s.h<=902),N+'a template saved with the old 4-photo pack fills the page too',JSON.stringify(q[4]));
+  await setD({beside:true});q=await rep();ok(q.every((s,k)=>s.all===cnt[k])&&q[5].rest.map(x=>x.im.length).join()==='6',N+'photos beside the comments: 2 stay, 6 on a photo page',JSON.stringify(q[5]));await setD({beside:false});
   await setD({bdW:'0'});ok(!(await T(`(async()=>PBDR.page((await pdfHTML(await DB.get('inspections','demo-insp-2'))).hf.bd))()`)).includes('border'),N+'None prints no border');
   await setD({bdW:'1',bdC:'1F5FA8',phSec:'r2',phTrim:false,hpIn:''});
   /* Proofread & edit */

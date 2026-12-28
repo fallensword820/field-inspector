@@ -719,7 +719,8 @@ async function vProof(){const i=S.insp;let r;PROOF=true;try{r=await pdfHTML(i)}f
 const PFPX={W:816,MT:72,MS:67,MB:82,GAP:22};
 let pfSeq=0;
 async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsheet');if(!sheet)return;const doc=sheet.querySelector('.pdfdoc');if(!doc)return;
-  const zoom=sheet.parentElement;zoom.style.zoom=1;
+  /* Pages are measured in real size, whatever the app's text size (uiZoom), like PHL.fit does. Otherwise larger text on the screen fills the pages too early */
+  const zoom=sheet.parentElement;zoom.style.zoom=1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1);
   await Promise.all([...sheet.querySelectorAll('img')].map(x=>x.decode().catch(()=>{})));if(n!==pfSeq||!sheet.isConnected)return;
   const hf=S.pfHF||{head:{l:'',c:'',r:''},foot:{l:'',c:'',r:''}},split=doc.classList.contains('pfsplit'),GAP=PFPX.GAP,W=hf.wide||{},MT=PFPX.MT+(W.xt||0),MB=PFPX.MB+(W.xb||0),PH=1056-MT-MB,
     /* Page 1 is the cover: without a header it keeps the normal margins */plain=!hf.cover,MT1=plain?PFPX.MT:MT,MB1=plain?PFPX.MB:MB,PH1=1056-MT1-MB1;
@@ -738,14 +739,14 @@ async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsh
   const A=[];const walk=(el,forced)=>{let f=forced;for(const c of el.children){if(c.classList.contains('pfgap'))continue;
     const isSec=c.tagName==='SECTION',fb=isSec&&(c.classList.contains('pbreak')||c.classList.contains('pcover'));
     if(isSec||(c.classList.contains('ritem')&&(split||c.offsetHeight>PH))){walk(c,f||(c.classList.contains('pbreak')?c:null));f=null;continue}
-    A.push({el:c,forced:f||(c.classList.contains('phpage')?c:null)});f=null}};walk(doc,null);
+    A.push({el:c,forced:f});f=null}};walk(doc,null);
   const top0=()=>sheet.getBoundingClientRect().top,pos=el=>{const r=el.getBoundingClientRect(),t=top0();return [r.top-t,r.bottom-t]};
   let pageTop=MT1,page=1,last=MT1;const room=()=>page===1?PH1:PH;const gaps=[];
   for(const a of A){if(!a.el.offsetHeight&&!a.el.offsetWidth)continue;let [t,b]=pos(a.el);
     const brk=a.forced&&t>pageTop+4,over=b>pageTop+room()&&t>pageTop+4;
     if(brk||over){const rem=Math.max(0,pageTop+room()-t),g=document.createElement('div');g.className='pfgap';
       const sid=brk&&a.forced.dataset&&a.forced.dataset.sid;
-      g.innerHTML=blank(rem,brk?(a.el.classList.contains('phpage')?' (the photos start a new page)':' (this section starts a new page)'):' (the next part is kept whole on the next page)')+footOf(page)+
+      g.innerHTML=blank(rem,brk?' (this section starts a new page)':a.el.classList.contains('phpage')?' (the photos start a new page)':' (the next part is kept whole on the next page)')+footOf(page)+
         `<div class="pfbrk" style="height:${GAP}px">${sid?`<button type="button" class="pfnp" data-a="pfnp" data-k="${sid}">&#10005; Remove this page break</button>`:''}</div>`+head;
       g.style.height=(rem+(page===1?MB1:MB)+GAP+MT)+'px';a.el.before(g);gaps.push(g);page++;[t,b]=pos(a.el);pageTop=t}
     last=Math.max(last,b)}
