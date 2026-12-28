@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 9:30 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 9:31 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -210,7 +210,7 @@ textarea{min-height:70px;resize:vertical}
  .pkgrid:has(>.picked,>.pkleft>details[open])>.pkleft>.qchips{grid-column:1/-1;margin-bottom:10px}.pkgrid:has(>.picked,>.pkleft>details[open])>.pkleft>.cmts{grid-column:1;grid-row:2;min-width:0}
  .pkgrid>.pkleft:has(>.cmts)+.picked.pkin{grid-column:2;grid-row:2;margin:2px 0 4px}}
 .pkend{display:flex;gap:6px;flex:none;margin-left:auto}@media (max-width:640px){.pk .pkbar,.pkend{gap:4px}.pkbar>.grow{display:none}.pk .pkbar :is(.stylebtn,.btn){padding-left:7px;padding-right:7px}}
-.mini.arm,.btn.arm,.qchip.arm,.ph button.arm,.mk button.arm{background:var(--bad)!important;border-color:var(--bad);color:#fff!important;font-weight:700;box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent)}
+.mini.arm,.cmtna.arm,.btn.arm,.qchip.arm,.ph button.arm,.mk button.arm{background:var(--bad)!important;border-color:var(--bad);color:#fff!important;font-weight:700;box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent)}
 /* A minimized picked comment: one line, tap it to open */
 .pkline{display:none;flex:1;min-width:0;align-items:center;gap:8px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
 .pkline>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pkline>i{flex:none;font-style:normal;color:var(--ink-2)}
@@ -966,10 +966,10 @@ const TAP2={MS:300,PX:14,l:null,on:!navigator.webdriver,
     this.l=n;return false}};
 /* ---------- × buttons that need a double tap (Jacob 2026-12-24 for comments, 2026-12-26 for every × in the app) ----------
    Put data-x2="this photo" on the button (what it removes, for the message) and nothing else: the first tap turns it red for 3 seconds and goes
-   no further, the second one, quick or slow, reaches the button's own code. Leave out the "are you sure?" box where Undo is offered; keep it where nothing can bring it back or there is a choice to make. Pressing Enter twice works too. */
+   no further, the second one, quick or slow, reaches the button's own code. data-x2say = a message of its own, for a button that removes nothing. Leave out the "are you sure?" box where Undo is offered; keep it where nothing can bring it back or there is a choice to make. Pressing Enter twice works too. */
 const X2={MS:3000,
   arm(b){if(b.classList.contains('arm')){clearTimeout(b._arm);b.classList.remove('arm');return true}
-    UNDO.pend=null;b.classList.add('arm');toast(`Tap the × again to remove ${b.dataset.x2||'this'}`);b._arm=setTimeout(()=>b.classList.remove('arm'),this.MS);return false}};
+    UNDO.pend=null;b.classList.add('arm');toast(b.dataset.x2say||`Tap the × again to remove ${b.dataset.x2||'this'}`);b._arm=setTimeout(()=>b.classList.remove('arm'),this.MS);return false}};
 addEventListener('click',e=>{const x=!TAP2.again(e)&&(!e.target.closest||!e.target.closest('[data-x2]')||X2.arm(e.target.closest('[data-x2]')));if(!x){e.preventDefault();e.stopImmediatePropagation()}},true);
 /* A double tap on a button that takes a moment opened its box twice, one on top of the other. The second copy is closed again (a tap beside the box = Cancel). */
 if(!EMBEDDED)new MutationObserver(L=>{for(const m of L)for(const o of m.addedNodes){if(o.nodeType!==1||!o.classList.contains('overlay')||o.dataset.lock||!o.isConnected)continue;o._at=Date.now();
@@ -2761,7 +2761,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1367 test","t":1798468226347};
+const APP_BUILD={"v":"1.1370 test","t":1798468271551};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -10996,14 +10996,15 @@ function rowMenu(iid,rid){const it=findItem(iid),L=it?rowsSeen(it):[],r=L.find(x
 /* ---------- X left of a Comments button: comments not needed (Jacob 2026-12-27) ----------
    "On ledger board I hit a N/A button so I don't need the comment under them." The X fades that row's Comments button and takes its yellow ? away, so the
    item counts as done. Nothing is deleted from the lists: the faded button still opens, and picking or typing a comment there takes the X off again.
+   It takes a double tap, on and off (Jacob 2026-12-28).
    it.cna = ids of rows marked so in this inspection ('' = comments under no row, 'm' = first row). Never in the template and never in the report: the picked
    option prints as usual. A row that has a picked comment never counts as marked, whatever cna says (a comment can come in from another device), and naSweep
    clears it at the next save. An emptied list stays [], so merge3 can combine two devices' lists. */
 const naHas=(it,row)=>(it.picked||[]).some(p=>pkRow(it,p)===row)||rowPicks(it,row).size>0;
 const naOn=(it,row)=>(it.cna||[]).includes(row)&&!naHas(it,row);
 const naSweep=it=>{if(it.cna.some(r=>naHas(it,r)))it.cna=it.cna.filter(r=>!naHas(it,r))};
-const naBtn=(it,row,label)=>{const on=naOn(it,row),t=on?'Not needed. Tap to use these comments again':'Not needed on this inspection';
-  return `<button type="button" class="cmtna${on?' on':''}" data-a="cmtna" data-item="${it.id}" data-row="${esc(row)}" aria-pressed="${on}" title="${t}" aria-label="${esc(label)}: ${t}"><span aria-hidden="true">&#10005;</span></button>`};
+const naBtn=(it,row,label)=>{const on=naOn(it,row),t=on?'Not needed. Tap twice to use these comments again':'Not needed on this inspection (tap twice)';
+  return `<button type="button" class="cmtna${on?' on':''}" data-a="cmtna" data-x2 data-x2say="${on?'Tap the X again to use these comments again':'Tap the X again: comments not needed'}" data-item="${it.id}" data-row="${esc(row)}" aria-pressed="${on}" title="${t}" aria-label="${esc(label)}: ${t}"><span aria-hidden="true">&#10005;</span></button>`};
 /* What stands on the button in place of the ? */
 const naTag=(it,row,label)=>naOn(it,row)?'<span class="natag">N/A</span>':qMark(!optRow(it,row),label);
 async function naTap(iid,row){let it=findItem(iid);if(!it)return;
@@ -14285,4 +14286,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my7djota';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my7dknor';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
