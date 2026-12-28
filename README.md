@@ -15,7 +15,7 @@ Offline home inspection app (installable web app) for an Android phone and a Win
 - **Clients & agents**: saved automatically from bookings. Search, call, text and email, and see each one's job history.
 - **Office settings** (More): inspectors and colors, services and prices, travel-fee distances, office address, Google Maps key.
 - Sign in with the **company** Google account on every device. Clients, agents, jobs and office settings sync through that account's hidden Drive app folder (`o/...` files). Each inspector gets a Google Calendar in their color. Moves and deletes made in Google Calendar come back to the app.
-- One-time Google Cloud setup, in the same project as the Drive backup: enable the **Google Calendar API** and the **Routes API**. Add the Calendar scope to the consent screen. Create an **API key** restricted to the app's web address and to the Routes API, and paste it in Office settings.
+- One-time Google Cloud setup, in the same project as the Drive backup: enable the **Google Calendar API** and the **Routes API**. Add the Calendar scope to the consent screen. Create an **API key** restricted to the app's web address and to the Routes API and Places API (New, for address suggestions; enable it too), and paste it in Office settings.
 
 ## Inspection sync and email signing
 

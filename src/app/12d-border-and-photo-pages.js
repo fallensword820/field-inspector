@@ -20,7 +20,7 @@ const PBDR={IN:.35,W:[['0','None'],['1','Thin'],['2.25','Medium'],['4.5','Thick'
    Every photo is 2.4, 2.2 or 2 inches high, on the section's page and on photo pages (see HTS), and all photos of a page are the same height.
    D.phTrim: trim photos to fill their box, so upright and wide photos come out exactly alike (off: the whole photo shows).
    A size picked by hand in Proofread & edit (insp.phsz) always wins. */
-const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
+const PHL={W:682,PH:902,GAP:8,CAP:17,ar:new Map(),
   /* key: [columns, name]. The section's own page is filled with rows of photos (Jacob 2026-12-28). Before that a pack said how many photos stayed there: old a1 = s2, g4 = r2 */
   SEC:{r2:[2,'2 side by side'],s2:[1,'1 per row']},
   /* Photos on a photo page, and how many per row */
@@ -49,8 +49,9 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
      Rows as HTML: widths are shares of the page width, so a phone screen shows the same layout */
   rowsHTML(rows){return rows.map(r=>`<div class="phrow">${r.P.map((p,i)=>`<figure style="width:${(r.w[i]/this.W*100).toFixed(2)}%"><img src="${p.u}" alt="${esc(p.cap||'')}" style="width:${(r.pw[i]/r.w[i]*100).toFixed(2)}%;aspect-ratio:${(r.pw[i]/r.ph[i]).toFixed(4)}${r.t[i]?';object-fit:cover':''}">${r.P.some(x=>x.cap)?`<figcaption>${esc(p.cap)}</figcaption>`:''}</figure>`).join('')}</div>`).join('')},
   async restPages(rest,D){if(!rest.length)return [];const Z=D._phsz||{},P=[];for(const x of rest){const u=await photoURL(x.pid);if(u)P.push({...x,u,k:Z[x.pid]||0,ar:await this.ratio(u)})}return this.pages(P,D)},
-  title:s=>`${s.name} photos`,
-  async restHTML(s,rest,D){return (await this.restPages(rest,D)).map(b=>`<div class="phpage"><h3 class="ph2" style="color:#${D.accent}">${esc(this.title(s))}</h3>${this.rowsHTML(b.rows)}</div>`).join('')},
+  /* The photos of one photo page are kept whole, without a title and without a fixed page break (Jacob 2026-12-28). There is no room for them under the text,
+     so they start a new page; when the last lines of the section run on to that page, they print right under those lines. Word does the same (photoRows) */
+  async restHTML(rest,D){return (await this.restPages(rest,D)).map(b=>`<div class="phpage">${this.rowsHTML(b.rows)}</div>`).join('')},
   /* The same section after photos were moved to the photo page because they did not fit (ids: their photo ids) */
   kick(s,rest,ids){if(!ids||!ids.length)return {s,rest};const X=new Set(ids),mv=[],cut=(L,cap)=>(L||[]).filter(p=>{if(!X.has(p))return true;mv.push({pid:p,cap});return false});
     const items=s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:cut(it.photos,it.name+locTxt(it)),_ph:1}:it),photos=cut(s.photos,'');return {s:{...s,items,photos},rest:[...mv,...rest]}},
@@ -63,7 +64,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   /* How many pages the blocks take when each block is kept whole, like the printed page. Infinity when the last section's own photos would start a page
      by themselves (Jacob 2026-12-27: 2 photos alone on a page and the other 2 on the next one). slack: room left free at the bottom of each page */
   count(secs,split,D,slack){let n=1,start=null,alone=false;const PH=this.PH-HFW.px(D)-slack,last=secs[secs.length-1],walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
-      const r=c.getBoundingClientRect();if(start==null)start=r.top;if(c.classList.contains('phpage')){n++;start=r.top;continue}if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top;if(c.parentElement===last&&c.classList.contains('phgrid'))alone=true}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return alone?Infinity:n},
+      const r=c.getBoundingClientRect();if(start==null)start=r.top;if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top;if(c.parentElement===last&&c.classList.contains('phgrid'))alone=true}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return alone?Infinity:n},
   /* Printed lines come out a little taller or shorter than measured, and over several pages that adds up. A layout must work at each of these */
   SLACK:[20,10,0],
   /* Photos that stay with the text: tried on a hidden page at 2.4, 2.2 and 2 inches high, first in the template's columns, then closer together.
@@ -85,14 +86,14 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
         if(R);else if(!own&&total<=3&&!reg.rest.length&&D._room!==sid){n=total;R=put(n,low,false)}else{n=0;put(0,0)}
         if(R)PG.forEach((P,i)=>{if(R[i].length)map[R[i].flatMap(r=>r.P.map(p=>p.pid)).join()]=R[i]});
         G.forEach(g=>{if(!g.innerHTML)g.remove()});
-        if(n<total){const mv=PG.flat().slice(n).map(p=>({pid:p.pid,cap:reg.cap[p.pid]||''}));moved[sid]=mv.map(x=>x.pid);sec.insertAdjacentHTML('beforeend',await this.restHTML(reg.s,[...mv,...reg.rest],D))}
+        if(n<total){const mv=PG.flat().slice(n).map(p=>({pid:p.pid,cap:reg.cap[p.pid]||''}));moved[sid]=mv.map(x=>x.pid);sec.insertAdjacentHTML('beforeend',await this.restHTML([...mv,...reg.rest],D))}
         else pgs.forEach(x=>sec.append(x))}
       return {html:box.innerHTML,map,moved}}finally{box.remove()}},
   /* ---- The settings card (Report design & layout) ---- */
   cells(n,cols){return `<span class="pkc" style="grid-template-columns:repeat(${cols},1fr)">${Array.from({length:n},(_,i)=>`<u>${i+1}</u>`).join('')}</span>`},
   mini(D,body){const b=PBDR.of(D);return `<div class="pbprev"><div style="border:${b.w}pt solid #${b.c}">${body}</div></div>`},
   demo(D){const c=this.cols(D),ln=w=>`<i style="width:${w}%"></i>`,bar=`<i style="height:8px;background:#${D.accent}"></i>`;
-    return `<div class="pkdemo" role="img" aria-label="Preview: a section page and a photo page">${this.mini(D,bar+ln(92)+ln(70)+(D.phPage?this.cells(c*2,c):this.cells(2,2))+ln(85)+ln(60))}${D.phPage?this.mini(D,`<i style="width:45%;height:5px;background:#${D.accent}"></i>`+this.cells(this.PER,this.ROW)):''}</div>`},
+    return `<div class="pkdemo" role="img" aria-label="Preview: a section page and a photo page">${this.mini(D,bar+ln(92)+ln(70)+(D.phPage?this.cells(c*2,c):this.cells(2,2))+ln(85)+ln(60))}${D.phPage?this.mini(D,this.cells(this.PER,this.ROW)):''}</div>`},
   card(D,seg){D={...D,phSec:this.secKey(D)};const b=PBDR.of(D),pk=(k,v,n,c,l)=>`<button type="button" class="pkb${String(D[k])===v?' on':''}" data-a="dz" data-k="${k}" data-v="${v}" aria-pressed="${String(D[k])===v}">${this.cells(n,c)}<b>${l}</b></button>`;
     return `<div class="card" id="dz-border"><b>Page border</b><div class="muted">Prints on every page of reports made from this template, in the PDF and in Word.</div>
      <div class="muted">Width</div>${seg('bdW',PBDR.W)}${b.w?`<div class="muted">Color</div>${palRow('bg','pbdr',b.c.toUpperCase())}`:''}</div>

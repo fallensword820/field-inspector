@@ -27,6 +27,21 @@ const CBOX={
     CBOX.hold(d.g,()=>{d.c.style.maxHeight='';if(keep&&d.h)CBOX.save(d.h)})}
 };
 CBOX.show();
+/* The search inside a Comments button. It always looks through every type, also the ones not tapped (Jacob 2026-12-28): the folded list of the other
+   types opens without its "Show the other ... choices" button, every comment stays under its own type's heading, and headings with no match are hidden.
+   With the search empty, the list is as it was before.
+   The item's comments that sit under no row have their own "Other" button. While a row is searched, the ones that match are listed at the end too,
+   under "General" (Jacob 2026-12-28). These are copies of the buttons there, so tapping one picks the same comment. */
+function cmtSearch(t){const q=t.value.trim(),det=t.closest('details'),box=det&&det.querySelector('.cbody>.chips');if(!box)return;if(q)det.open=true;
+  const gen=[...box.children].filter(x=>x.dataset.gen),[iid,row]=det.dataset.det.split('~');
+  if(!q)gen.forEach(x=>x.remove());
+  else if(row&&!gen.length){const o=[...$app.querySelectorAll('details.cg')].find(x=>x.dataset.det===iid),src=o?[...o.querySelector('.cbody>.chips').children].filter(x=>!x.dataset.gen):[];
+    if(src.length){const h=document.createElement('div');h.className='cgh gen';h.textContent='General';for(const x of [h,...src.map(x=>x.cloneNode(true))]){x.dataset.gen=1;box.append(x)}}}
+  for(const ch of box.querySelectorAll('.chip'))ch.style.display=hasWords(ch.textContent,q)?'':'none';
+  const hits=el=>[...(el.matches('.chip')?[el]:el.querySelectorAll('.chip'))].some(c=>c.style.display!=='none');
+  const heads=list=>{let h=null;for(const el of list.children){if(el.matches('.cgh')){h=el;h.hidden=!!q}else if(el.matches('.cgoff')){h=null;el.hidden=!!q&&!hits(el);heads(el)}else if(h&&hits(el))h.hidden=false}};heads(box);
+  for(const g of box.querySelectorAll('.cgoff')){if(q){if(g.dataset.was===undefined)g.dataset.was=g.open?1:'';g.open=true}else if(g.dataset.was!==undefined){g.open=!!g.dataset.was;delete g.dataset.was}}
+  box.classList.toggle('srch',!!q);box.classList.toggle('nohit',!!q&&!hits(box))}
 $app.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.cmts'))CBOX.bars()},true);
 $app.addEventListener('input',e=>{if(e.target.matches('[data-isearch]'))setTimeout(CBOX.bars)});
 addEventListener('resize',()=>CBOX.bars());

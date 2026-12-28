@@ -29,7 +29,9 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
     await p.pdf({path:dir+'/report.pdf',preferCSSPageSize:true,printBackground:true});await p.evaluate(()=>dispatchEvent(new Event('afterprint')));
     const L=execFileSync('pdfimages',['-list',dir+'/report.pdf']).toString().split('\n').slice(2).map(x=>x.trim().split(/\s+/)).filter(x=>x[3]==='1280'&&x[4]==='960').map(x=>x[0]);ok(L.length===4&&new Set(L).size===1,N+'the PDF has the 4 photos on one page',L.join());
     const w=await T(`(async()=>{const i=await DB.get('inspections','demo-insp-2');let bl;const was=saveBlob;saveBlob=async(n,b)=>{bl=b};try{await exportWord(i)}finally{saveBlob=was}const a=new Uint8Array(await bl.arrayBuffer());let s='';for(let k=0;k<a.length;k+=8192)s+=String.fromCharCode(...a.subarray(k,k+8192));return btoa(s)})()`);
-    fs.writeFileSync(dir+'/report.docx',Buffer.from(w,'base64'));const xml=execFileSync('unzip',['-p',dir+'/report.docx','word/document.xml'],{maxBuffer:1e9}).toString(),at=xml.indexOf('Electrical Service photos'),end=xml.lastIndexOf('Attic'),pics=x=>(x.match(/<pic:pic /g)||[]).length;
-    ok(at>0&&end>at&&pics(xml.slice(at,end))===4,N+'Word has the 4 photos together on the photo page',[at,end,at>0?pics(xml.slice(at,end)):''].join())}
+    fs.writeFileSync(dir+'/report.docx',Buffer.from(w,'base64'));const xml=execFileSync('unzip',['-p',dir+'/report.docx','word/document.xml'],{maxBuffer:1e9}).toString(),at=xml.indexOf('Electrical Service'),end=xml.lastIndexOf('Attic'),pics=x=>(x.match(/<pic:pic /g)||[]).length,block=xml.slice(at,end);
+    ok(at>0&&end>at&&pics(block)===4&&!xml.includes('Electrical Service photos'),N+'Word has the 4 photos together, without a title above them',[at,end,pics(block)].join());
+    /* Kept whole: the paragraphs of the first row say "keep with next" */
+    ok((block.slice(block.indexOf('<w:tbl>')).split('</w:tbl>')[0].match(/<w:keepNext/g)||[]).length>=2,N+'Word keeps the photos of a photo page together')}
   await p.context().close()}
 await done();

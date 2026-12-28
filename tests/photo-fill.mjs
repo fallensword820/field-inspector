@@ -25,6 +25,13 @@ await Promise.all((process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']).
   const bad=[],seen=new Set();for(const [own,ids] of size==='pc'?[[true,ph(6)],[true,ph(12)],[true,ph(7)],[true,ph(1)],[false,ph(6)],[true,[...ph(5),'fl13','fl14','fl6']]]:[[false,ph(6)]])for(let r=2;r<30;r+=size==='pc'?2:5){const x=await look(own,r,ids);seen.add(x.text);
     if(x.ids!==ids.join()||x.alone||x.text+x.rest.reduce((a,b)=>a+b,0)!==ids.length||(x.rest.length&&x.blank>192+8+8+20)||x.hs.some(h=>h<191||h>232))bad.push([own,ids.length,r,JSON.stringify(x)].join(' '))}
   ok(!bad.length,N+'the page is filled before a photo page starts and every photo is 2 to 2.4 inches high, whatever the length of the text',bad.length+' '+bad.slice(0,4).join(' | '));ok(seen.size>2,N+'several layouts came up',[...seen].join());
+  /* Jacob 2026-12-28 (Fence alone on the 2nd page of Grounds, the photos on a 3rd one): with a larger text size on the screen, Proofread & edit filled its pages too early.
+     The pages must be the same at every text size, and photos never start a page when they fit under the end of the section */
+  {const key=x=>JSON.stringify([x.text,x.rest,x.alone]),pages=()=>p.evaluate(()=>[...document.querySelectorAll('#pfsheet .ritem')].map(e=>{let n=1;for(const g of document.querySelectorAll('#pfsheet .pfgap'))if(g.compareDocumentPosition(e)&4)n++;return n}).join('')),
+      size0=z=>T(`(()=>{localSet('uizoom','${z}');applyZoom()})()`),bad2=[];
+    for(const r of size==='pc'?[14,15,16,17,18,19]:[16,17]){await size0(100);const a=key(await look(true,r,ph(5)))+await pages();for(const z of size==='pc'?[80,115,135]:[120,135]){await size0(z);const b=key(await look(true,r,ph(5)))+await pages();if(a!==b)bad2.push([r,z,a,b].join(' '))}}
+    ok(!bad2.length,N+'the same pages at every text size',bad2.slice(0,3).join(' | '));await size0(100)}
+  ok(!await p.evaluate(()=>[...document.querySelectorAll('#pfsheet h3')].some(e=>/ photos$/.test(e.textContent))),N+'no title above the photos');
   /* 1 or 2 photos left over */
   for(const r of [9,13])for(const n of [5,6]){const x=await look(true,r,ph(n));if(x.rest.length&&x.rest[0]<3)ok(x.hs.every(h=>h>=191&&h<=232),N+x.rest[0]+' left over: not larger than the others',JSON.stringify(x));if(r===9&&n===6)await p.shot('size-2-left','[data-sid="flB"] .phpage')}
   await p.context().close()}));

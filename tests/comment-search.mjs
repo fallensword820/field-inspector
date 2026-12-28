@@ -12,7 +12,7 @@ await new Promise(r=>srv.listen(PORT,r));
 const PIN=(readApp().match(/const PIN_HASH='([0-9a-f]+)'/)||[])[1]||'';
 const ok=(c,t)=>{console.log((c?'ok   ':'FAIL ')+t);if(!c)bad.push(t)};
 const b=await chromium.launch();
-for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width:1280,height:860},false]]){
+for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['tablet',{width:912,height:1200},true],['pc',{width:1280,height:860},false]]){
   const ctx=await b.newContext({viewport:vp,deviceScaleFactor:SHOTS?2:1,...(touch?{hasTouch:true,isMobile:true}:{})});
   await ctx.addInitScript(h=>{localStorage.setItem('fib_pinok',h);localStorage.getItem('fib_myinsp')??localStorage.setItem('fib_myinsp','demo-ins-1')},PIN);
   await ctx.route(u=>!/^http:\/\/localhost/.test(u.href),r=>r.abort());
@@ -40,6 +40,28 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   await T(`(async()=>{const it=S.insp.sections[0].items[0];it.mrows=[{id:'rc',name:'Condition',opts:[]}];it.comments[0].mg=it.comments[1].mg='rc|*';OPEN.clear();await render()})()`);
   v=await p.evaluate(()=>[...document.querySelectorAll('main.secv details.cmts.cg')].map(d=>d.querySelectorAll('[data-isearch]').length));ok(v.length>2&&v.every(n=>n===1),name+': every Comments button has its own search '+JSON.stringify(v));
   await p.locator('[data-det="qa~rc"] .cmtbtn').click();await p.fill('[data-isearch="qa~rc"]','trim side');v=await vis('[data-det="qa~rc"] .cbody .chip');ok(only(v,1),name+': row search '+JSON.stringify(v));
+  /* every type is searched, tapped or not, and matches stay under their type (Jacob 2026-12-28) */
+  await T(`(async()=>{const it=S.insp.sections[0].items[0];it.name='Supply Piping';it.matName='Type';it.mats=['Copper','Galvanized','PEX'];it.mat=['Copper'];it.mrows=[];it.comments=[
+    {t:'The piping appeared serviceable.',mg:'m|*',def:true},{t:'The piping was not strapped.',mg:'m|*'},{t:'The copper piping was corroded at a fitting.',mg:'m|Copper'},
+    {t:'The galvanized piping was corroded.',mg:'m|Galvanized',def:true},{t:'The galvanized piping restricted the water flow.',mg:'m|Galvanized'},{t:'The PEX piping was exposed to sunlight.',mg:'m|PEX'},{t:'The PEX fitting was leaking.',mg:'m|PEX'}];OPEN.clear();await render()})()`);
+  const D='[data-det="qa~m"]',ts=`[data-isearch="qa~m"]`,sum=p.locator(D+' .cgoff>summary'),lay=()=>vis(`${D} .chips :is(.cgh,.chip)`),same=(a,e,t)=>ok(JSON.stringify(a)===JSON.stringify(e),name+': '+t+' '+JSON.stringify(a));
+  await p.locator(D+' .cmtbtn').click();const before=await lay();ok(await sum.isVisible(),name+': the other types are folded while nothing is typed');
+  await p.fill(ts,'gal');ok(!await sum.isVisible(),name+': no button to show the other types while searching');
+  same(await lay(),['★ Default for Galvanized','The galvanized piping was corroded.','Galvanized','The galvanized piping restricted the water flow.'],'a type that is not tapped is found, no empty headings');
+  await p.evaluate(()=>scrollTo(0,document.querySelector('#it_qa').getBoundingClientRect().top+scrollY-150));await shot('6-other-type');
+  await p.fill(ts,'fitting');same(await lay(),['Copper','The copper piping was corroded at a fitting.','PEX','The PEX fitting was leaking.'],'matches sit under their own type');
+  await p.fill(ts,'piping');await shot('7-every-type');await p.fill(ts,'zzz');same(await lay(),[],'no match, no headings');await shot('8-no-match');
+  await p.fill(ts,'');same(await lay(),before,'clearing puts the list back');ok(await sum.isVisible(),name+': and folds the other types again');
+  await p.fill(ts,'restricted');await p.locator(D+' .cgoff .chip[data-c="4"]').click();await p.waitForTimeout(300);ok(await T(`S.insp.sections[0].items[0].picked.some(x=>/restricted/.test(x.text))`),name+': a found comment of another type can be picked');
+  /* the item's Any type and General comments are found too (Jacob 2026-12-28) */
+  await T(`(async()=>{const it=S.insp.sections[0].items[0];it.picked=[];it.comments[1]={t:'The piping was corroded at several joints.',mg:'m|*'};it.comments.push({t:'Corroded piping should be replaced by a plumber.'},{t:'Water pressure was low.'});OPEN.clear();await render()})()`);
+  await p.locator(D+' .cmtbtn').click();const b2=await lay();await p.fill(ts,'cor');
+  const want=['★ Default for Galvanized','The galvanized piping was corroded.','Copper','The copper piping was corroded at a fitting.','Any type','The piping was corroded at several joints.','General','Corroded piping should be replaced by a plumber.'];
+  const L3=await lay();same([...L3].sort(),[...want].sort(),'Any type and General comments that match are listed');ok(L3.at(-1)===want.at(-1)&&L3.at(-2)==='General',name+': General comes last');
+  await p.evaluate(()=>scrollTo(0,document.querySelector('#it_qa').getBoundingClientRect().top+scrollY-150));await shot('9-any-and-general');
+  await p.fill(ts,'corr');same(await lay(),L3,'typing on does not list General twice');await p.fill(ts,'');same(await lay(),b2,'clearing takes General out again');
+  await p.fill(ts,'plumber');await p.locator(D+' .chip[data-c="7"]').click();await p.waitForTimeout(300);
+  ok(await T(`(()=>{const k=S.insp.sections[0].items[0].picked;return k.length===1&&/plumber/.test(k[0].text)&&!k[0].mg})()`),name+': a General comment found there is picked as a General one');
   // Edit template search, library and pick lists
   await T(`(async()=>{const t=S.tpl={id:'cs-t',name:'Search test',sections:[{id:'cs-s',name:'Exterior',items:[{id:'cs-i',name:'Walls',mrows:[{id:'rc',name:'Condition',opts:[]}],comments:${CM}}]}]};
     await DB.put('templates',t);await libPut({id:'cmtlib',locked:false,groups:[{id:'g1',name:'Exterior',comments:${CM}}]});S.stack=[{view:'home',sec:0}];S.view='tpl';await render();tplSearch(0,'trim side')})()`);
