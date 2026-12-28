@@ -1,4 +1,4 @@
-// Photos of a section stay together: when the photos meant for the section's page don't fit under its text, all of them go on the photo page.
+// Photos of a section stay together: when the photos meant for the section's page don't fit under its text, they go on the photo page, never alone at the top of a page.
 // Tries many lengths of text, with sections on their own page and sections that run together, and looks at the pages Proofread & edit shows.
 // Run: node build-beta.mjs && node tests/photo-together.mjs   (SHOTS=<folder> also saves screenshots, SIZE=phone|tablet|pc for one size)
 import fs from 'node:fs';import {execFileSync} from 'node:child_process';import {start} from './_app.mjs';
@@ -17,8 +17,8 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
       return {text:g?g.querySelectorAll('img').length:0,h:g?Math.round(g.querySelector('img').getBoundingClientRect().height*z):0,alone:!!g&&g.previousElementSibling.classList.contains('pfgap'),rest:pg.map(x=>x.querySelectorAll('img').length),hs:pg.flatMap(x=>[...x.querySelectorAll('img')].map(i=>Math.round(i.getBoundingClientRect().height*z)))}}})()`);
   const look=async(...a)=>{await T(`__set(${a.join()})`);await p.waitForFunction(()=>!document.getElementById('pfwait')&&document.querySelector('.pfframe'));return T('__look()')};
   const runs=size==='pc'?[[true,4],[false,10],[false,38]]:[[false,38]];
-  for(const [own,before] of runs){const bad=[],seen=new Set();for(let l=2;l<=(own?80:44);l+=size==='pc'?1:3){const r=await look(own,before,l);const good=!r.alone&&(r.text===2&&r.rest.join()==='2'||r.text===0&&r.rest.join()==='4');seen.add(r.text);if(!good)bad.push([l,JSON.stringify(r)])}
-    ok(!bad.length,`${N}${own?'section on its own page':'sections run together ('+before+' lines above)'}: the 4 photos are split 2 + 2 or all on one page, never 2 alone on a page`,bad.length+' '+bad.slice(0,4).join(' | '));ok(seen.has(0)&&seen.has(2),N+'both layouts came up')}
+  for(const [own,before] of runs){const bad=[],seen=new Set();for(let l=2;l<=(own?80:44);l+=size==='pc'?1:3){const r=await look(own,before,l);const good=!r.alone&&(r.text===4&&!r.rest.length||r.text===2&&r.rest.join()==='2'||r.text===0&&r.rest.join()==='4');seen.add(r.text);if(!good)bad.push([l,JSON.stringify(r)])}
+    ok(!bad.length,`${N}${own?'section on its own page':'sections run together ('+before+' lines above)'}: the 4 photos stand in whole rows, never alone at the top of a page`,bad.length+' '+bad.slice(0,4).join(' | '));ok([0,2,4].filter(k=>seen.has(k)).length>1,N+'more than one layout came up',[...seen].join())}
   /* The case from Jacob's report: sections run together and there is no room under the electrical text */
   const r=await look(false,10,11);ok(r.text===0&&r.rest.join()==='4'&&Math.max(...r.hs)-Math.min(...r.hs)<=1,N+'all 4 photos share one page at the same height',JSON.stringify(r));
   await p.shot('4-photos-one-page','[data-sid="tgB"] .phpage');
