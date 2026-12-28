@@ -18,7 +18,8 @@ for(const size of ['phone','tablet','pc']){
   for(const z of [100,175]){if(z!==100)await more();await p.locator(`[data-chz="${z}"]`).click();await p.locator(`[data-chz="${z}"].on`).waitFor();
     await section();L=await look();ok(is(L,z/100),size+`: ${z}% changes the buttons`,JSON.stringify(L.slice(0,2)));await p.shot(z===100?'before':'biggest','.item')}
   /* undo puts the size back */
-  await p.T(`(async()=>{const e={k:'pref',key:'chipsz',b:'125',a:'175'};localSet(e.key,e.b);CHZ.apply()})()`);ok(is(await look(),1.25),size+': going back to 125%');
+  await more();await p.locator('[data-chz="110"]').click();await p.locator('[data-chz="110"].on').waitFor();await p.waitForTimeout(400);await p.T('UR.go(true)');await p.waitForTimeout(400);
+  ok(await p.locator('[data-chz].on').getAttribute('data-chz')==='175',size+': Undo puts the size back');await section();ok(is(await look(),1.75),size+': and the buttons follow');
   /* nothing runs off the item, at any size, width and text size */
   const wrong=[];for(const w of size==='phone'?[320,412]:[vp.width,700])for(const u of [80,100,150])for(const z of [100,125,175]){await p.setViewportSize({width:w,height:vp.height});
     await p.T(`(async()=>{localSet('uizoom','${u}');applyZoom();localSet('chipsz','${z}');CHZ.apply();await render()})()`);const B=(await look()).filter(x=>!x.in);if(B.length)wrong.push([w,u,z,JSON.stringify(B[0])].join('/'))}
