@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 4:38 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 4:42 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -564,7 +564,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .pdfdoc{border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35}
 .pdfdoc .rgrid img{aspect-ratio:auto;object-fit:contain;max-height:3.4in}.pdfdoc .rbeside .rgrid img{max-height:2.4in}.pdfdoc .pbreak{break-before:page}.pdfdoc .ritem{break-inside:avoid}.pdfdoc .rband{break-after:avoid}.pdfdoc img{break-inside:avoid}
 .phrow{display:flex;gap:8px;justify-content:center;align-items:flex-end;break-inside:avoid}.phrow+.phrow{margin-top:8px}.phrow figure{margin:0;min-width:0}.phrow img{display:block;margin:0 auto;height:auto;max-width:none;border-radius:0}.phrow figcaption{font-size:8.5pt;line-height:17px;height:17px;color:#5f6b77;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.phpage{margin-top:12px}.pdfdoc section:has(>.phpage:last-child)+section:not(.pbreak)>.rband:first-child{margin-top:14px}.pdfdoc .phpage{break-before:page;break-inside:avoid;margin-top:0}.phpage .ph2{margin:0 0 8px;font-size:13pt;line-height:26px;height:26px;overflow:hidden}
+.phpage{margin-top:12px}.pdfdoc section:has(>.phpage:last-child)+section:not(.pbreak)>.rband:first-child{margin-top:14px}.pdfdoc .phpage{break-inside:avoid;margin-top:8px}
 .pfsheet{position:relative}.pfframe{position:absolute;box-sizing:border-box;pointer-events:none}
 .pbprev{flex:none;width:128px;height:166px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 5px rgba(0,0,0,.2);padding:6px;box-sizing:border-box}.pbprev>div{height:100%;box-sizing:border-box;padding:6px;display:flex;flex-direction:column;gap:5px}.pbprev i{display:block;height:3px;background:#c3cad2;flex:none}
 .pkdemo{display:flex;gap:14px;justify-content:center;padding:6px 0}.pkc{display:grid;gap:3px;flex:1;min-height:0;width:100%;grid-auto-rows:1fr}.pkc u{background:#9cc3e6;color:#16324f;font:700 11px system-ui,sans-serif;text-decoration:none;display:flex;align-items:center;justify-content:center;min-height:0;border-radius:2px}
@@ -2798,7 +2798,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1433 test","t":1798493907616};
+const APP_BUILD={"v":"1.1441 test","t":1798494119989};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4412,7 +4412,7 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=b
     return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${top}<div class="rbeside"><div>${left}</div><div>${gridHTML(urls,{...D,phPage:false},1)}</div></div></div>`}
   return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
-async function sectionHTML(s0,D){const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(s,rest,D);PHL.reg(s,rest,D);
+async function sectionHTML(s0,D){const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(rest,D);PHL.reg(s,rest,D);
   const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const HU={l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},HM=await HPM.plan(s,D),head=HM?HPM.html(HM,HU,D):headRowHTML(HU,D);
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
       rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>{const R=blkRow(b,one);return (R.label||R.val||R.first?`<div>${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
@@ -10476,7 +10476,8 @@ async function vProof(){const i=S.insp;let r;PROOF=true;try{r=await pdfHTML(i)}f
 const PFPX={W:816,MT:72,MS:67,MB:82,GAP:22};
 let pfSeq=0;
 async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsheet');if(!sheet)return;const doc=sheet.querySelector('.pdfdoc');if(!doc)return;
-  const zoom=sheet.parentElement;zoom.style.zoom=1;
+  /* Pages are measured in real size, whatever the app's text size (uiZoom), like PHL.fit does. Otherwise larger text on the screen fills the pages too early */
+  const zoom=sheet.parentElement;zoom.style.zoom=1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1);
   await Promise.all([...sheet.querySelectorAll('img')].map(x=>x.decode().catch(()=>{})));if(n!==pfSeq||!sheet.isConnected)return;
   const hf=S.pfHF||{head:{l:'',c:'',r:''},foot:{l:'',c:'',r:''}},split=doc.classList.contains('pfsplit'),GAP=PFPX.GAP,W=hf.wide||{},MT=PFPX.MT+(W.xt||0),MB=PFPX.MB+(W.xb||0),PH=1056-MT-MB,
     /* Page 1 is the cover: without a header it keeps the normal margins */plain=!hf.cover,MT1=plain?PFPX.MT:MT,MB1=plain?PFPX.MB:MB,PH1=1056-MT1-MB1;
@@ -10495,14 +10496,14 @@ async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsh
   const A=[];const walk=(el,forced)=>{let f=forced;for(const c of el.children){if(c.classList.contains('pfgap'))continue;
     const isSec=c.tagName==='SECTION',fb=isSec&&(c.classList.contains('pbreak')||c.classList.contains('pcover'));
     if(isSec||(c.classList.contains('ritem')&&(split||c.offsetHeight>PH))){walk(c,f||(c.classList.contains('pbreak')?c:null));f=null;continue}
-    A.push({el:c,forced:f||(c.classList.contains('phpage')?c:null)});f=null}};walk(doc,null);
+    A.push({el:c,forced:f});f=null}};walk(doc,null);
   const top0=()=>sheet.getBoundingClientRect().top,pos=el=>{const r=el.getBoundingClientRect(),t=top0();return [r.top-t,r.bottom-t]};
   let pageTop=MT1,page=1,last=MT1;const room=()=>page===1?PH1:PH;const gaps=[];
   for(const a of A){if(!a.el.offsetHeight&&!a.el.offsetWidth)continue;let [t,b]=pos(a.el);
     const brk=a.forced&&t>pageTop+4,over=b>pageTop+room()&&t>pageTop+4;
     if(brk||over){const rem=Math.max(0,pageTop+room()-t),g=document.createElement('div');g.className='pfgap';
       const sid=brk&&a.forced.dataset&&a.forced.dataset.sid;
-      g.innerHTML=blank(rem,brk?(a.el.classList.contains('phpage')?' (the photos start a new page)':' (this section starts a new page)'):' (the next part is kept whole on the next page)')+footOf(page)+
+      g.innerHTML=blank(rem,brk?' (this section starts a new page)':a.el.classList.contains('phpage')?' (the photos start a new page)':' (the next part is kept whole on the next page)')+footOf(page)+
         `<div class="pfbrk" style="height:${GAP}px">${sid?`<button type="button" class="pfnp" data-a="pfnp" data-k="${sid}">&#10005; Remove this page break</button>`:''}</div>`+head;
       g.style.height=(rem+(page===1?MB1:MB)+GAP+MT)+'px';a.el.before(g);gaps.push(g);page++;[t,b]=pos(a.el);pageTop=t}
     last=Math.max(last,b)}
@@ -11257,13 +11258,14 @@ async function exportWord(insp){
     const V=(v,w)=>new TableCell({width:{size:w,type:WidthType.PERCENTAGE},margins:{top:40,bottom:40,left:100,right:80},children:[new Paragraph({children:[new TextRun({text:String(v),size:Z(19)})]})]});
     const rows=[];for(let k=0;k<list.length;k+=2){const a=list[k],b=list[k+1]||['',''];rows.push(new TableRow({cantSplit:true,children:[L(a[0],22),V(a[1],28),L(b[0],22),V(b[1],28)]}))}
     return new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},rows})};
-  /* Rows of photos sized to the page (PHL), scaled for Word: each row is its own table, with a very thin line between so Word doesn't join them */
+  /* Rows of photos sized to the page (PHL), scaled for Word: each row is its own table, with a very thin line between so Word doesn't join them.
+     whole: the rows stay together on one page (a photo page) */
   const trimTo=async(blob,ar)=>{try{const bm=await createImageBitmap(blob),w=Math.min(bm.width,bm.height*ar),h=w/ar,c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);c.getContext('2d').drawImage(bm,-(bm.width-w)/2,-(bm.height-h)/2);return await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9))}catch(e){return blob}};
-  const PHW=672,photoRows=async(rows,k)=>{const out=[];for(const r of rows){const cells=[],cw=r.w.map(w=>Math.round((w*k+PHL.GAP)*15));
-      for(const [i,p] of r.P.entries()){const ph=await DB.get('photos',p.pid);const kids=[new Paragraph({alignment:AlignmentType.CENTER,children:ph?[await fit(r.t[i]?await trimTo(ph.blob,r.pw[i]/r.ph[i]):ph.blob,Math.round(r.pw[i]*k),Math.round(r.ph[i]*k)+1)]:[]})];
-        if(r.P.some(x=>x.cap))kids.push(new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:p.cap||'',size:Z(17),color:MUTED})]}));
+  const PHW=672,photoRows=async(rows,k,whole)=>{const out=[];for(const [ri,r] of rows.entries()){const keepNext=!!whole&&ri<rows.length-1,cells=[],cw=r.w.map(w=>Math.round((w*k+PHL.GAP)*15));
+      for(const [i,p] of r.P.entries()){const ph=await DB.get('photos',p.pid);const kids=[new Paragraph({keepNext,alignment:AlignmentType.CENTER,children:ph?[await fit(r.t[i]?await trimTo(ph.blob,r.pw[i]/r.ph[i]):ph.blob,Math.round(r.pw[i]*k),Math.round(r.ph[i]*k)+1)]:[]})];
+        if(r.P.some(x=>x.cap))kids.push(new Paragraph({keepNext,alignment:AlignmentType.CENTER,children:[new TextRun({text:p.cap||'',size:Z(17),color:MUTED})]}));
         cells.push(new TableCell({width:{size:cw[i],type:WidthType.DXA},verticalAlign:VerticalAlign.BOTTOM,margins:{top:40,bottom:20,left:0,right:0},children:kids}))}
-      out.push(new Table({alignment:AlignmentType.CENTER,width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:'fixed',borders:NOB,rows:[new TableRow({cantSplit:true,children:cells})]}),new Paragraph({spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
+      out.push(new Table({alignment:AlignmentType.CENTER,width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:'fixed',borders:NOB,rows:[new TableRow({cantSplit:true,children:cells})]}),new Paragraph({keepNext,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
     return out};
   /* Sizes of the photos that stay with the text, and the ones that moved to a photo page, as measured for the PDF */
   let PFIT={},PMOV={},ONE={};try{const r=await pdfHTML(insp),f=r.fit;ONE=r.one;if(D.phPage!==false){PFIT=f.map;PMOV=f.moved}}catch(e){}
@@ -11446,7 +11448,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,wideK(b.rows)))}
+    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({keepNext:true,spacing:{before:0,after:0,line:120,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}),...await photoRows(b.rows,wideK(b.rows),true))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
@@ -12531,7 +12533,7 @@ const PBDR={IN:.35,W:[['0','None'],['1','Thin'],['2.25','Medium'],['4.5','Thick'
    Every photo is 2.4, 2.2 or 2 inches high, on the section's page and on photo pages (see HTS), and all photos of a page are the same height.
    D.phTrim: trim photos to fill their box, so upright and wide photos come out exactly alike (off: the whole photo shows).
    A size picked by hand in Proofread & edit (insp.phsz) always wins. */
-const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
+const PHL={W:682,PH:902,GAP:8,CAP:17,ar:new Map(),
   /* key: [columns, name]. The section's own page is filled with rows of photos (Jacob 2026-12-28). Before that a pack said how many photos stayed there: old a1 = s2, g4 = r2 */
   SEC:{r2:[2,'2 side by side'],s2:[1,'1 per row']},
   /* Photos on a photo page, and how many per row */
@@ -12560,8 +12562,9 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
      Rows as HTML: widths are shares of the page width, so a phone screen shows the same layout */
   rowsHTML(rows){return rows.map(r=>`<div class="phrow">${r.P.map((p,i)=>`<figure style="width:${(r.w[i]/this.W*100).toFixed(2)}%"><img src="${p.u}" alt="${esc(p.cap||'')}" style="width:${(r.pw[i]/r.w[i]*100).toFixed(2)}%;aspect-ratio:${(r.pw[i]/r.ph[i]).toFixed(4)}${r.t[i]?';object-fit:cover':''}">${r.P.some(x=>x.cap)?`<figcaption>${esc(p.cap)}</figcaption>`:''}</figure>`).join('')}</div>`).join('')},
   async restPages(rest,D){if(!rest.length)return [];const Z=D._phsz||{},P=[];for(const x of rest){const u=await photoURL(x.pid);if(u)P.push({...x,u,k:Z[x.pid]||0,ar:await this.ratio(u)})}return this.pages(P,D)},
-  title:s=>`${s.name} photos`,
-  async restHTML(s,rest,D){return (await this.restPages(rest,D)).map(b=>`<div class="phpage"><h3 class="ph2" style="color:#${D.accent}">${esc(this.title(s))}</h3>${this.rowsHTML(b.rows)}</div>`).join('')},
+  /* The photos of one photo page are kept whole, without a title and without a fixed page break (Jacob 2026-12-28). There is no room for them under the text,
+     so they start a new page; when the last lines of the section run on to that page, they print right under those lines. Word does the same (photoRows) */
+  async restHTML(rest,D){return (await this.restPages(rest,D)).map(b=>`<div class="phpage">${this.rowsHTML(b.rows)}</div>`).join('')},
   /* The same section after photos were moved to the photo page because they did not fit (ids: their photo ids) */
   kick(s,rest,ids){if(!ids||!ids.length)return {s,rest};const X=new Set(ids),mv=[],cut=(L,cap)=>(L||[]).filter(p=>{if(!X.has(p))return true;mv.push({pid:p,cap});return false});
     const items=s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:cut(it.photos,it.name+locTxt(it)),_ph:1}:it),photos=cut(s.photos,'');return {s:{...s,items,photos},rest:[...mv,...rest]}},
@@ -12574,7 +12577,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   /* How many pages the blocks take when each block is kept whole, like the printed page. Infinity when the last section's own photos would start a page
      by themselves (Jacob 2026-12-27: 2 photos alone on a page and the other 2 on the next one). slack: room left free at the bottom of each page */
   count(secs,split,D,slack){let n=1,start=null,alone=false;const PH=this.PH-HFW.px(D)-slack,last=secs[secs.length-1],walk=el=>{for(const c of el.children){if(c.classList.contains('ritem')&&(split||c.offsetHeight>PH)){walk(c);continue}if(!c.offsetHeight)continue;
-      const r=c.getBoundingClientRect();if(start==null)start=r.top;if(c.classList.contains('phpage')){n++;start=r.top;continue}if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top;if(c.parentElement===last&&c.classList.contains('phgrid'))alone=true}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return alone?Infinity:n},
+      const r=c.getBoundingClientRect();if(start==null)start=r.top;if(r.bottom-start>PH&&r.top>start+4){n++;start=r.top;if(c.parentElement===last&&c.classList.contains('phgrid'))alone=true}while(r.bottom-start>PH){n++;start+=PH}}};for(const s of secs)walk(s);return alone?Infinity:n},
   /* Printed lines come out a little taller or shorter than measured, and over several pages that adds up. A layout must work at each of these */
   SLACK:[20,10,0],
   /* Photos that stay with the text: tried on a hidden page at 2.4, 2.2 and 2 inches high, first in the template's columns, then closer together.
@@ -12596,14 +12599,14 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
         if(R);else if(!own&&total<=3&&!reg.rest.length&&D._room!==sid){n=total;R=put(n,low,false)}else{n=0;put(0,0)}
         if(R)PG.forEach((P,i)=>{if(R[i].length)map[R[i].flatMap(r=>r.P.map(p=>p.pid)).join()]=R[i]});
         G.forEach(g=>{if(!g.innerHTML)g.remove()});
-        if(n<total){const mv=PG.flat().slice(n).map(p=>({pid:p.pid,cap:reg.cap[p.pid]||''}));moved[sid]=mv.map(x=>x.pid);sec.insertAdjacentHTML('beforeend',await this.restHTML(reg.s,[...mv,...reg.rest],D))}
+        if(n<total){const mv=PG.flat().slice(n).map(p=>({pid:p.pid,cap:reg.cap[p.pid]||''}));moved[sid]=mv.map(x=>x.pid);sec.insertAdjacentHTML('beforeend',await this.restHTML([...mv,...reg.rest],D))}
         else pgs.forEach(x=>sec.append(x))}
       return {html:box.innerHTML,map,moved}}finally{box.remove()}},
   /* ---- The settings card (Report design & layout) ---- */
   cells(n,cols){return `<span class="pkc" style="grid-template-columns:repeat(${cols},1fr)">${Array.from({length:n},(_,i)=>`<u>${i+1}</u>`).join('')}</span>`},
   mini(D,body){const b=PBDR.of(D);return `<div class="pbprev"><div style="border:${b.w}pt solid #${b.c}">${body}</div></div>`},
   demo(D){const c=this.cols(D),ln=w=>`<i style="width:${w}%"></i>`,bar=`<i style="height:8px;background:#${D.accent}"></i>`;
-    return `<div class="pkdemo" role="img" aria-label="Preview: a section page and a photo page">${this.mini(D,bar+ln(92)+ln(70)+(D.phPage?this.cells(c*2,c):this.cells(2,2))+ln(85)+ln(60))}${D.phPage?this.mini(D,`<i style="width:45%;height:5px;background:#${D.accent}"></i>`+this.cells(this.PER,this.ROW)):''}</div>`},
+    return `<div class="pkdemo" role="img" aria-label="Preview: a section page and a photo page">${this.mini(D,bar+ln(92)+ln(70)+(D.phPage?this.cells(c*2,c):this.cells(2,2))+ln(85)+ln(60))}${D.phPage?this.mini(D,this.cells(this.PER,this.ROW)):''}</div>`},
   card(D,seg){D={...D,phSec:this.secKey(D)};const b=PBDR.of(D),pk=(k,v,n,c,l)=>`<button type="button" class="pkb${String(D[k])===v?' on':''}" data-a="dz" data-k="${k}" data-v="${v}" aria-pressed="${String(D[k])===v}">${this.cells(n,c)}<b>${l}</b></button>`;
     return `<div class="card" id="dz-border"><b>Page border</b><div class="muted">Prints on every page of reports made from this template, in the PDF and in Word.</div>
      <div class="muted">Width</div>${seg('bdW',PBDR.W)}${b.w?`<div class="muted">Color</div>${palRow('bg','pbdr',b.c.toUpperCase())}`:''}</div>
@@ -14770,4 +14773,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my7su4lp';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my7syogv';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
