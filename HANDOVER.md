@@ -286,6 +286,8 @@ Row spacing (per template, Report design & layout): `design.spI` = between items
 
 Header spot photos: `headPids` decides what prints in each spot and `hpLeft` lists this inspection's own photos whose spot is taken (full-width header, or a template picture); those print with the section photos. Sections laid out as a table print the header photos too. Test: `node tests/header-photo-kept.mjs`.
 
+Report design & layout, Cover page: the shared company logo's picture, Change and Remove sit in the Company logo part's own row (`logoBtns` in `vDesign`), beside its position, size and space for that template. They stay when the part is unticked, because invoices use the logo too. Test: `node tests/logo-row.mjs`.
+
 Photos of this inspection in a header spot print as tall as the header logo (`HPM`, `12h-header-photo-match.js`): the tallest template picture in that header sets the height (1" at least); without one it is `design.hpIn`, or 1.75" when unset. `plan` gives the sizes to the PDF, Proofread & edit and Word. Sides are trimmed only when a photo is wider than the space left. Headers with template pictures only still use `headRowHTML`. Test: `node tests/header-photo-match.mjs`.
 
 Header spots while inspecting (`secPhCard`): the template's header pictures are not shown there, only printed. Open spots are small buttons (+ Left / + Center / + Right), a photo added straight to a spot shows small with ×, and with nothing open or added the row is gone. Leaving the template pictures out of one report (`s.hpOff`) is in the section's ⋮ menu. Test: `node tests/header-spots-small.mjs`.
