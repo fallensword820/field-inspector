@@ -62,7 +62,9 @@ async function exportWord(insp){
   let PFIT={},PMOV={},ONE={};try{const r=await pdfHTML(insp),f=r.fit;ONE=r.one;if(D.phPage!==false){PFIT=f.map;PMOV=f.moved}}catch(e){}
   /* Smaller text on the overview / property page when it would just run onto another page (onePage) */
   const KS=(k,base)=>k&&k<1?{size:Z(base*k)}:{};
-  const photoGrid=async(ids,captions,per=PH.per,pw=PH.w,phh=PH.h)=>{if(!captions&&PFIT[ids.join()])return photoRows(PFIT[ids.join()],Math.min(1,...PFIT[ids.join()].map(r=>(PHW-r.w.length*PHL.GAP)/r.w.reduce((a,w)=>a+w,0))));const cells=[];const cw=Math.floor(100/per);
+  /* Smaller only when a row is wider than Word's page */
+  const wideK=rows=>Math.min(1,...rows.map(r=>(PHW-r.w.length*PHL.GAP)/r.w.reduce((a,w)=>a+w,0)));
+  const photoGrid=async(ids,captions,per=PH.per,pw=PH.w,phh=PH.h)=>{if(!captions&&PFIT[ids.join()])return photoRows(PFIT[ids.join()],wideK(PFIT[ids.join()]));const cells=[];const cw=Math.floor(100/per);
     /* Photo sizes picked in Proofread & edit (insp.phsz, in sixths of the page width) */
     const ZS=D._phsz||{};if(per>=1&&per<=3&&ids.some(p=>ZS[p])){const d=6/per,PW={1:95,2:200,3:300,4:400,5:480,6:600},rows=[];let row=[],used=0;
       const pad=()=>{if(!row.length)return;if(used<6)row.push(new TableCell({columnSpan:6-used,width:{size:Math.round((6-used)*100/6),type:WidthType.PERCENTAGE},children:[new Paragraph('')]}));rows.push(new TableRow({cantSplit:true,children:row}));row=[];used=0};
@@ -236,7 +238,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,PHL.forSec(s,D))){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,Math.min(PHW/PHL.W,(820-HFW.px(D))/b.rows.reduce((a,r)=>a+r.h+PHL.GAP+(r.P.some(p=>p.cap)?PHL.CAP+4:0),0))))}
+    for(const b of await PHL.restPages(rest,PHL.forSec(s,D))){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,wideK(b.rows)))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);

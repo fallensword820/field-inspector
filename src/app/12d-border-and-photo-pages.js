@@ -15,9 +15,9 @@ const PBDR={IN:.35,W:[['0','None'],['1','Thin'],['2.25','Medium'],['4.5','Thick'
   proof(b,sheet,tops){if(!b||!b.w)return;const i=this.IN*96;for(const [t,h] of tops){const d=document.createElement('div');d.className='pfframe';
     d.style.cssText=`top:${t+i}px;height:${h-2*i}px;left:${i}px;right:${i}px;border:${b.w}pt solid #${b.c}`;sheet.append(d)}}};
 /* ---------- Photo packs (Jacob 2026-12-26; template settings in Report design & layout) ----------
-   D.phPage: photo packs on (default) or the old grid. D.phSec: the pack on the section's own page (how many photos stay with the text, and how).
-   One photo more than that still stays, so no photo ends up alone on a page. The rest go on photo pages after the section, D.phPack photos per page.
-   Every photo on a photo page is the same height. On the section's page photos are 2.4, 2.2 or 2 inches high (see fit). A last page with fewer photos uses the next smaller pack that holds them, so they print bigger.
+   D.phPage: photo packs on (default) or the old grid. D.phSec: photos per row on the section's own page, which is filled first.
+   Photos without room there go on photo pages after the section, up to D.phPack photos per page.
+   Every photo is 2.4, 2.2 or 2 inches high, on the section's page and on photo pages (see HTS), and all photos of a page are the same height.
    D.phTrim: trim photos to fill their box, so upright and wide photos come out exactly alike (off: the whole photo shows).
    A size picked by hand in Proofread & edit (insp.phsz) always wins. */
 const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
@@ -29,9 +29,8 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   /* The most photos that fit under a line or two of text, at 2 inches */
   most(D){return this.cols(D)*4},
   max(D){return this.PACK[D.phPack]?+D.phPack:6},
-  packFor(n,D){return D._pick?this.max(D):Object.keys(this.PACK).map(Number).filter(k=>k<=this.max(D)).find(k=>k>=n)||this.max(D)},
-  /* The design with the photo page picked for this section on the inspection (12f): always that layout, also with fewer photos */
-  forSec(s,D){return this.PACK[s.phPack]?{...D,phPack:s.phPack,_pick:1}:D},
+  /* The design with the photo page picked for this section on the inspection (12f) */
+  forSec(s,D){return this.PACK[s.phPack]?{...D,phPack:s.phPack}:D},
   /* Width / height of a photo */
   ratio(u){if(this.ar.has(u))return this.ar.get(u);const p=new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth/i.naturalHeight||4/3);i.onerror=()=>r(4/3);i.src=u});this.ar.set(u,p);if(this.ar.size>600)this.ar.delete(this.ar.keys().next().value);return p},
   /* Photos beside the comments (D.beside) are not measured by fit: there the first 2 stay (s) and the rest go on photo pages (rest: [{pid,cap}]).
@@ -41,19 +40,12 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
     const items=s.items.map(it=>(it.photos||[]).length?{...it,photos:cut(it.photos,it.name+locTxt(it)),_ph:1}:it);return {s:{...s,items,photos:cut(own,'')},rest}},
   /* Kept for the measuring step (fit): the photos already on photo pages and the item each photo belongs to */
   reg(s,rest,D){const cap={};for(const it of s.items)for(const p of it.photos||[])cap[p]=it.name+locTxt(it);(D._reg=D._reg||{})[s.id]={s,rest,cap}},
-  /* Photos in order, left to right, then down. Photos sized by hand (k, in sixths of the width) share a row only with each other. */
-  lines(P,cols){const R=[];for(const p of P){const l=R[R.length-1];if(l&&(p.k?l[0].k&&l.reduce((a,x)=>a+x.k,0)+p.k<=6:!l[0].k&&l.length<cols))l.push(p);else R.push([p])}return R},
   handW(p){return Math.min((this.W-(6/p.k-1)*this.GAP)*p.k/6,595*p.ar)},
-  boxW(cols){return (this.W-(cols-1)*this.GAP)/cols},
-  /* Rows to print: w = box widths, pw / ph = the photo itself, h = row height */
-  row(P,w,h,D){const o=P.map(p=>{if(p.k){const x=this.handW(p);return {w:x,pw:x,ph:x/p.ar}}if(D.phTrim){const x=Math.min(w,h*4/3);return {w,pw:x,ph:x*.75,t:1}}const x=Math.min(w,h*p.ar);return {w,pw:x,ph:x/p.ar}});
-    return {P,w:o.map(x=>x.w),pw:o.map(x=>x.pw),ph:o.map(x=>x.ph),t:o.map(x=>!!x.t),h:Math.max(...o.map(x=>x.ph))}},
-  /* Tallest useful height. All photos on the page get this same height, so the widest one decides (very wide panoramas don't count) */
-  need(P,w,D){const A=P.filter(p=>!p.k);return !A.length?0:D.phTrim?w*.75:Math.min(...A.map(p=>w/Math.min(p.ar,1.8)))},
-  /* One photo page, or null when the photos sized by hand leave too little room */
-  page(P,D){const cols=this.PACK[this.packFor(P.length,D)],w=this.boxW(cols),R=this.lines(P,cols),H=this.PH-HFW.px(D)-this.HEAD-(R.length-1)*this.GAP-R.filter(r=>r.some(p=>p.cap)).length*this.CAP,
-      hand=R.filter(r=>r[0].k).reduce((a,r)=>a+Math.max(...r.map(p=>this.handW(p)/p.ar)),0),n=R.filter(r=>!r[0].k).length,h=n?Math.min((H-hand)/n,this.need(P,w,D)):0;
-    if(P.length>1&&(hand>H||(n&&h<150)))return null;return {rows:R.map(r=>this.row(r,w,Math.max(h,60),D))}},
+  /* One photo page: every photo 2.4, 2.2 or 2 inches high, the biggest that fits (Jacob 2026-12-28: "photo size should be between 2 and 2.4", no large photos for the last ones).
+     null = too many photos for one page. PROOM is what fits on a page in Word, a little less than in the PDF, so both keep the same sizes */
+  PROOM:820,
+  page(P,D){const cols=this.PACK[this.max(D)],room=this.PROOM-HFW.px(D),tall=R=>R.reduce((a,r)=>a+r.h+this.GAP+(r.P.some(p=>p.cap)?this.CAP+4:0),0);let R;
+    for(const h of this.HTS){R=this.inRows(P,cols,h,false,D);if(tall(R)<=room)return {rows:R}}return P.length>1?null:{rows:R}},
   pages(P,D){const out=[],m=this.max(D);for(let i=0;i<P.length;){const left=P.length-i;let k=left===m+1&&m>2?m-1:Math.min(m,left),b=null;/* 5 + 2 rather than 6 + 1: no photo alone on the last page */while(!(b=this.page(P.slice(i,i+k),D)))k--;out.push(b);i+=k}return out},
   /* When one photo of a row has a label, the others get an empty line, so the photos line up.
      Rows as HTML: widths are shares of the page width, so a phone screen shows the same layout */
@@ -64,7 +56,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   /* The same section after photos were moved to the photo page because they did not fit (ids: their photo ids) */
   kick(s,rest,ids){if(!ids||!ids.length)return {s,rest};const X=new Set(ids),mv=[],cut=(L,cap)=>(L||[]).filter(p=>{if(!X.has(p))return true;mv.push({pid:p,cap});return false});
     const items=s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:cut(it.photos,it.name+locTxt(it)),_ph:1}:it),photos=cut(s.photos,'');return {s:{...s,items,photos},rest:[...mv,...rest]}},
-  /* Heights of photos on the section's own page (Jacob 2026-12-26): 2.4, 2.2 or 2 inches, the biggest that fits */
+  /* Heights of all section photos (Jacob 2026-12-26 and 2026-12-28): 2.4, 2.2 or 2 inches, the biggest that fits */
   HTS:[2.4*96,2.2*96,2*96],
   /* Rows of one photo group at height h. flow: as many per row as the page is wide, instead of the pack's columns */
   inRows(P,cols,h,flow,D){const box=p=>{if(p.k){const w=this.handW(p);return {w,ph:w/p.ar}}const w=Math.min(this.W,h*(D.phTrim?4/3:p.ar));return {w,ph:D.phTrim?h:w/p.ar,t:!!D.phTrim}},R=[];
@@ -112,6 +104,6 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
      ${D.phPage?`<div style="font-weight:600">1. On the section's page</div><div class="pks">${Object.entries(this.SEC).map(([k,[c,l]])=>pk('phSec',k,c*2,c,l)).join('')}</div>
      <div class="muted">Photos fill the space under the section's text, row by row. They print 2.4, 2.2 or 2 inches high: smaller when that fits another row. Photos that don't fit go on a photo page.</div>
      <div style="font-weight:600">2. The rest, on photo pages after the section</div><div class="pks">${Object.entries(this.PACK).map(([n,c])=>pk('phPack',n,+n,c,n==='1'?'1 per page':n+' per page')).join('')}</div>
-     <div class="muted">Photos on a photo page are all the same height. A page with fewer photos uses a smaller pack, so they print bigger.</div>
+     <div class="muted">Photos on a photo page are all the same height, also 2 to 2.4 inches. When fewer fit at 2 inches, the rest go on the next page.</div>
      <div style="font-weight:600">Upright and wide photos together</div>${seg('phTrim',[['false','Show the whole photo'],['true','Trim to the same shape']])}
      <div class="muted">${D.phTrim?'Every photo is trimmed to the same shape. An upright photo loses its top and bottom, so check that nothing important is cut off.':'Every photo is the same height and nothing is cut off, so an upright photo is narrower than a wide one.'} A size you pick in Proofread &amp; edit stays as you set it.</div>`:''}</div>`}};
