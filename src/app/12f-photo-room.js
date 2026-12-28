@@ -9,8 +9,8 @@ const ROOM={last:new Map(),t:0,busy:false,
   async measure(insp,s){const D=await designOf(insp);if(D.phPage===false)return null;const c=hpStrip(s,D),n=(c.photos||[]).length+s.items.reduce((a,it)=>a+((c.items.find(x=>x.id===it.id)||it).photos||[]).length,0),
       pad=Math.max(0,PHL.most(D)-n),s2={...s,photos:[...(s.photos||[]),...Array.from({length:pad},(_,k)=>'~room'+k)]},
       r=await pdfHTML({...insp,sections:insp.sections.map(x=>x.id===s.id?s2:x)},{only:s.id});
-    const stay=n+pad-PHL.split(hpStrip(s2,D),D).rest.length-(r.fit.moved[s.id]||[]).length,box=document.createElement('template');box.innerHTML=r.html;const sec=box.content.querySelector(`section[data-sid="${s.id}"]`);
-    return {n,stay,over:!stay&&n>0&&n<=3&&!!sec&&!sec.classList.contains('pbreak')}},
+    const stay=n+pad-PHL.split(hpStrip(s2,D),D).rest.length-(r.fit.moved[s.id]||[]).length;
+    return {n,stay,over:!stay&&n>0&&n<=3&&!secNP(s,D)}},
   html(s,m){if(!m)return '';const {n,stay,over}=m,page=Math.max(0,n-stay),ph=k=>k+' photo'+(k===1?'':'s'),
       msg=!n?(stay?`Room for ${ph(stay)} on the section's page. Any more go on a photo page.`:`No room for photos on the section's page. They go on a photo page.`)
         :!page?(n===1?`The photo fits on the section's page.`:`${n===2?'Both':'All '+n} photos fit on the section's page.`)+(stay>n?` Room for ${stay-n} more.`:'')
