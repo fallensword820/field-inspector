@@ -45,7 +45,7 @@ const plateFields=cfg=>{const f={...(cfg.f||{})};for(const c of cfg.cmts||[])for
 function plateFills(it,cfg,r,ref,steps,pick){const sec=secOfItem(it),keys=mgKeys(it),
     on=k=>{if(!keys.includes(k))return true;const [rid,...v]=k.split('|'),val=v.join('|'),S0=steps.filter(s=>rid==='m'?s.how==='btn'||s.how==='newbtn':s.rid===rid);if(val==='*')return S0.length>0||mgOn(it,k);
       return S0.some(s=>s.opt===val)||(mgOn(it,k)&&(rid==='m'||!S0.length))};
-  const L=(cfg.cmts||[]).filter(c=>!c.mg||on(c.mg)).map(c=>{const need=plateNeeds(c.t),miss=need.filter(k=>!plateHas(r,k));return {c,need,miss,on:false,val:cmtShow(fillPlate(fillRoom(c.t,sec),r,ref,w=>`{${w}}`))}}),got=new Set(),take=x=>{x.on=true;x.need.forEach(k=>got.add(k))};
+  const L=(cfg.cmts||[]).filter(c=>!c.mg||on(c.mg)).map(c=>{const need=plateNeeds(c.t),miss=need.filter(k=>!plateHas(r,k));return {c,need,miss,on:false,val:cmtShow(fillPlate(fillRoom(c.t,sec,it,c.mg),r,ref,w=>`{${w}}`))}}),got=new Set(),take=x=>{x.on=true;x.need.forEach(k=>got.add(k))};
   const full=L.filter(x=>!x.miss.length);for(const x of full)if(pick.get(x.c.t)===true)take(x);
   for(const x of full.filter(x=>!pick.has(x.c.t)).sort((a,b)=>(b.c.def?1:0)-(a.c.def?1:0)||b.need.length-a.need.length))if(x.need.some(k=>!got.has(k)))take(x);
   return L}

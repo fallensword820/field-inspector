@@ -181,6 +181,10 @@ The version number is `1.` + the commit count of the branch you build on (`git r
 
 The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and-template-editor.js`): what can be typed in a comment (`{room}`, `[a|b]`, a colon at the end, code numbers), the comment buttons and the PC keys. When you add or change one of those, change `TPLKEYS` too. The "{ } Insert" button beside each comment (`TCINS`, `tcInsGo` in `04-inspection-screens.js`) puts them in by tapping. Test: `node tests/tpl-shortcuts.mjs`.
 
+### Names in comments: {room}, {item}, {row}
+
+`fillRoom(text, section, item, mg)` (`02-built-in-templates.js`) fills in the section's, item's and row's name when a comment is picked; the pick keeps the template's words in `p.src`. Pass the item and the comment's `mg`, or `{item}` / `{row}` stay unfilled. `{row}` is the item's name when the comment is under no named row. Anything that renames a section, item or row in an inspection must go through `reName` (`renameSec`, `rowRename`), so picked comments follow. Two items of the same section (Front Porch, Back Porch) can be linked with the Share button (`11b-shared-comments.js`): they share rows and comments but each keeps its own name. Test: `node tests/item-names.mjs`.
+
 ### Drag bar between side-by-side panels
 
 `04b-side-by-side.js` puts a bar between the two panels of the open section, Edit template, More, Report design and Receipt design. `SPLITS` lists those boxes with the narrowest width of each side; `render()` calls `SPLIT.add()`. A double tap goes back to the normal width; on the screens in `SHUT` (the open section) it minimizes the section list instead, and another one brings it back (`fi_split_sec_shut`). Each screen's width is kept per device (localStorage `fi_split_…`, percent). A new side-by-side screen needs a line in `SPLITS` and a column rule with `var(--sbw)` in `00-page.html`. Test: `node tests/side-by-side.mjs`.

@@ -522,9 +522,9 @@ $app.addEventListener('click',async e=>{
     for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();break}/* no toast: it would cover the Undo button */
   case 'dupitem':{const s=S.insp.sections[S.sec];const it=s.items.find(x=>x.id===b.dataset.item);const base=itemBase(it);
     const same=s.items.filter(x=>itemBase(x)===base);
-    if(same.length===1&&same[0].name===base){same[0].name=base+' 1';same[0].base=base}
+    if(same.length===1&&same[0].name===base){reName(s,[same[0]],()=>{same[0].name=base+' 1'});same[0].base=base}
     let n=same.length+1;while(s.items.some(x=>x.name===`${base} ${n}`))n++;
-    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.xrows?{xrows:[...it.xrows]}:{})};itFold(ni,false);
+    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
   case 'delitem':{const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
@@ -562,7 +562,7 @@ $app.addEventListener('click',async e=>{
   case 'cmt':{const it=findItem(b.dataset.item),c=cm(it.comments[+b.dataset.c]);it.picked=it.picked||[];
     const ix=it.picked.findIndex(p=>pkIs(it,p,c));
     const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
-    let txt=c.t;if(ix<0&&(hasChoice(c.t)||hasPlate(c.t)||/\{room\}/.test(c.t))){txt=await fillAsk(c.t,secOfItem(it),it);if(txt===null)break}
+    let txt=c.t;if(ix<0&&(hasChoice(c.t)||hasPlate(c.t)||hasNames(c.t))){txt=await fillAsk(c.t,secOfItem(it),it,c.mg);if(txt===null)break}
     if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1,false,c.mg||'')}
     await saveInsp();await rerender();break}
   case 'cmtna':await naTap(b.dataset.item,b.dataset.row||'');break;
@@ -1073,7 +1073,7 @@ async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(cons
   let blob=null;try{const im=new Image();im.src=SAMPLE_PH;await im.decode();const c=document.createElement('canvas');c.width=1200;c.height=900;c.getContext('2d').drawImage(im,0,0,1200,900);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){}
   const pid=blob?'tmpex-'+uid():null;if(pid)await DB.put('photos',{id:pid,blob,ref:true},true);
   const R=['S','M','D'];let n=0;
-  const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments.find(k=>k.def)||it.comments.find(k=>k.label)||it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating='';const own=c&&(c.label||c.color||c.hl);if(!((it.picked||[]).length>1))it.picked=c?[{id:uid(),text:fillPlate(fillRoom(c.t,x),{serial:'2214B07731',model:'XG40T06',brand:'Rheem',size:'40 gallons',fuel:'Gas',y:new Date().getFullYear()-12,m:6}).replace(FILL_RE,(m,g)=>g.split('|')[0]),...sty(c),...(c.label?{label:c.label}:{}),...(own?{}:{color:{S:'green',M:'orange',D:'red'}[r]}),...(c.mg?{mg:c.mg}:{}),...(c.def?{auto:true}:{})}]:[];
+  const sections=t.sections.map(ts=>{const x=newSection(ts);let ph=false;x.items.forEach(it=>{const c=it.comments.find(k=>k.def)||it.comments.find(k=>k.label)||it.comments[0];const ok=c&&/appeared (adequate|properly|functional|to be)|functional at|no (visible |apparent )?(defects|deficienc|issues)|satisfactory|installed (as|per)/i.test(c.t);const r=!c||ok?'S':R[1+(n++%2)];it.rating='';const own=c&&(c.label||c.color||c.hl);if(!((it.picked||[]).length>1))it.picked=c?[{id:uid(),text:fillPlate(fillRoom(c.t,x,it,c.mg),{serial:'2214B07731',model:'XG40T06',brand:'Rheem',size:'40 gallons',fuel:'Gas',y:new Date().getFullYear()-12,m:6}).replace(FILL_RE,(m,g)=>g.split('|')[0]),...sty(c),...(c.label?{label:c.label}:{}),...(own?{}:{color:{S:'green',M:'orange',D:'red'}[r]}),...(c.mg?{mg:c.mg}:{}),...(c.def?{auto:true}:{})}]:[];
     if((it.mats||MATS[it.name]||[]).length){const was=optSnap(it);it.mat=[(it.mats||MATS[it.name])[0]];optSync(it,was)}if(r==='D'&&pid&&!ph){it.photos=[pid];ph=true}});return x});
   const insp={id:'exr-'+uid(),example:true,_tpl:t,templateName:t.name,library:t.sections,cover:pid,
     info:{address:'1450 County Road 12 (example)',city:'Millbrook, IN 46000',client:'Sample Client',date:today(),time:'9:00 AM',inspector:REP.inspectorName||'',weather:'Overcast',temp:'32–50°F',type:'Single family',foundation:'Basement',utilities:'All on',yearBuilt:'1978',sqft:'1850',occupancy:'Occupied',present:'Buyer'},

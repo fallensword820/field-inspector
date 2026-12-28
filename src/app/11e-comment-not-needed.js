@@ -16,7 +16,7 @@ async function naTap(iid,row){let it=findItem(iid);if(!it)return;
   if(naOn(it,row)){it.cna=it.cna.filter(r=>r!==row);
     /* the row's ★ default comes back for the options picked now */
     if(S.insp.kind!=='reinsp'){const L=slotDefs(it,k=>(k?k.split('|')[0]:'')===row&&(slotAll(k)||mgOn(it,k)));
-      it.picked=[...(it.picked||[]),...L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t)).map(c=>autoPk(c,secOfItem(it)))]}
+      it.picked=[...(it.picked||[]),...L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t)).map(c=>autoPk(c,secOfItem(it),it))]}
   }else{const gone=()=>{const G=rowPicks(it,row);for(const p of it.picked||[])if(pkRow(it,p)===row)G.add(p.id);return G};
     /* a ★ default goes without asking; anything he picked, typed or edited himself is asked about first */
     const own=it.picked?it.picked.filter(p=>gone().has(p.id)&&(!p.auto||p.ed)).length:0;
