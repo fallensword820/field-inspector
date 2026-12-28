@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 12:54 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 2:53 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -233,7 +233,7 @@ details.tcrow{display:block!important;margin-top:2px}details.tcrow>summary{width
 .tmrow{border:1px dashed var(--line);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .tcmg{width:auto;max-width:190px;font-size:12px;padding:3px 4px}
 .cgh{font-size:12.5px;font-weight:700;color:#fff;background:var(--accent);border-radius:7px;padding:4px 10px;margin:6px 0 2px}.cgh.gen{background:#57606a}
-.cgoff{margin-top:8px}.cgoff>summary{font-size:13px;font-weight:600;color:var(--accent);border:1px dashed var(--accent);border-radius:8px;padding:7px;text-align:center;cursor:pointer;list-style:none}.cgoff[open]>summary{margin-bottom:4px}.cgoff .chips,.cgoff{display:block}.cgoff>.crow{margin-top:6px}
+.cgoff{margin-top:8px}.cgoff>summary{font-size:13px;font-weight:600;color:var(--accent);border:1px dashed var(--accent);border-radius:8px;padding:7px;text-align:center;cursor:pointer;list-style:none}.cgoff[open]>summary{margin-bottom:4px}.cgoff .chips,.cgoff{display:block}.cgoff>.crow{margin-top:6px}.chips.srch>.cgoff{margin-top:0}.chips.srch>.cgoff>summary,:is(.cgh,.cgoff)[hidden]{display:none}.chips.nohit::after{content:'No comment matches.';color:var(--ink-2);padding:6px}
 .pk{display:flex;flex-direction:column;gap:6px;border:4px solid #000;border-radius:12px;padding:12px 8px 8px;background:var(--surface);position:relative;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pk{border-color:var(--ink)}}
 :root[data-theme="dark"] .pk{border-color:var(--ink)}
@@ -2797,7 +2797,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1415 test","t":1798480493604};
+const APP_BUILD={"v":"1.1419 test","t":1798487582007};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3589,6 +3589,15 @@ const CBOX={
     CBOX.hold(d.g,()=>{d.c.style.maxHeight='';if(keep&&d.h)CBOX.save(d.h)})}
 };
 CBOX.show();
+/* The search inside a Comments button. It always looks through every type, also the ones not tapped (Jacob 2026-12-28): the folded list of the other
+   types opens without its "Show the other ... choices" button, every comment stays under its own type's heading, and headings with no match are hidden.
+   With the search empty, the list is as it was before. */
+function cmtSearch(t){const q=t.value.trim(),det=t.closest('details'),box=det&&det.querySelector('.cbody>.chips');if(!box)return;if(q)det.open=true;
+  for(const ch of box.querySelectorAll('.chip'))ch.style.display=hasWords(ch.textContent,q)?'':'none';
+  const hits=el=>[...(el.matches('.chip')?[el]:el.querySelectorAll('.chip'))].some(c=>c.style.display!=='none');
+  const heads=list=>{let h=null;for(const el of list.children){if(el.matches('.cgh')){h=el;h.hidden=!!q}else if(el.matches('.cgoff')){h=null;el.hidden=!!q&&!hits(el);heads(el)}else if(h&&hits(el))h.hidden=false}};heads(box);
+  for(const g of box.querySelectorAll('.cgoff')){if(q){if(g.dataset.was===undefined)g.dataset.was=g.open?1:'';g.open=true}else if(g.dataset.was!==undefined){g.open=!!g.dataset.was;delete g.dataset.was}}
+  box.classList.toggle('srch',!!q);box.classList.toggle('nohit',!!q&&!hits(box))}
 $app.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.cmts'))CBOX.bars()},true);
 $app.addEventListener('input',e=>{if(e.target.matches('[data-isearch]'))setTimeout(CBOX.bars)});
 addEventListener('resize',()=>CBOX.bars());
@@ -13747,7 +13756,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.docf!==undefined){const x=(S.insp.docs||[])[+d.ix];if(x){x[d.docf]=t.value;saveInspSoon()}return}
   if(d.dzt!==undefined){const D=designFrom(S.tpl);D[d.dzt]=t.value;S.tpl.design=D;return}
   if(d.agfee!==undefined){const el=document.getElementById('agtext');if(el)el.innerHTML=agreeFill(agText(S.agIds||['std']),S.insp,t.value.trim()).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('');return}
-  if(d.isearch!==undefined){const q=t.value.trim().toLowerCase(),det=t.closest('details');if(q&&det)det.open=true;if(det)for(const ch of det.querySelectorAll('.chips .chip'))ch.style.display=hasWords(ch.textContent,q)?'':'none';return}
+  if(d.isearch!==undefined){cmtSearch(t);return}
   if(d.tsearch!==undefined){tplSearch(+d.tsearch,t.value);return}
   if(S.view==='tpl')tplPreviewSoon();
   if(d.info&&S.view==='info')t.classList.toggle('blank',!t.value.trim());
@@ -14645,4 +14654,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my7kuma1';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my7p2jqf';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
