@@ -53,6 +53,15 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['tablet',{w
   await p.fill(ts,'piping');await shot('7-every-type');await p.fill(ts,'zzz');same(await lay(),[],'no match, no headings');await shot('8-no-match');
   await p.fill(ts,'');same(await lay(),before,'clearing puts the list back');ok(await sum.isVisible(),name+': and folds the other types again');
   await p.fill(ts,'restricted');await p.locator(D+' .cgoff .chip[data-c="4"]').click();await p.waitForTimeout(300);ok(await T(`S.insp.sections[0].items[0].picked.some(x=>/restricted/.test(x.text))`),name+': a found comment of another type can be picked');
+  /* the item's Any type and General comments are found too (Jacob 2026-12-28) */
+  await T(`(async()=>{const it=S.insp.sections[0].items[0];it.picked=[];it.comments[1]={t:'The piping was corroded at several joints.',mg:'m|*'};it.comments.push({t:'Corroded piping should be replaced by a plumber.'},{t:'Water pressure was low.'});OPEN.clear();await render()})()`);
+  await p.locator(D+' .cmtbtn').click();const b2=await lay();await p.fill(ts,'cor');
+  const want=['★ Default for Galvanized','The galvanized piping was corroded.','Copper','The copper piping was corroded at a fitting.','Any type','The piping was corroded at several joints.','General','Corroded piping should be replaced by a plumber.'];
+  const L3=await lay();same([...L3].sort(),[...want].sort(),'Any type and General comments that match are listed');ok(L3.at(-1)===want.at(-1)&&L3.at(-2)==='General',name+': General comes last');
+  await p.evaluate(()=>scrollTo(0,document.querySelector('#it_qa').getBoundingClientRect().top+scrollY-150));await shot('9-any-and-general');
+  await p.fill(ts,'corr');same(await lay(),L3,'typing on does not list General twice');await p.fill(ts,'');same(await lay(),b2,'clearing takes General out again');
+  await p.fill(ts,'plumber');await p.locator(D+' .chip[data-c="7"]').click();await p.waitForTimeout(300);
+  ok(await T(`(()=>{const k=S.insp.sections[0].items[0].picked;return k.length===1&&/plumber/.test(k[0].text)&&!k[0].mg})()`),name+': a General comment found there is picked as a General one');
   // Edit template search, library and pick lists
   await T(`(async()=>{const t=S.tpl={id:'cs-t',name:'Search test',sections:[{id:'cs-s',name:'Exterior',items:[{id:'cs-i',name:'Walls',mrows:[{id:'rc',name:'Condition',opts:[]}],comments:${CM}}]}]};
     await DB.put('templates',t);await libPut({id:'cmtlib',locked:false,groups:[{id:'g1',name:'Exterior',comments:${CM}}]});S.stack=[{view:'home',sec:0}];S.view='tpl';await render();tplSearch(0,'trim side')})()`);
