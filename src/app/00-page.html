@@ -343,6 +343,9 @@ fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,field
 .lgi{padding:8px 0;border-top:1px solid var(--line)}.lglist>.lgi:first-child{border-top:0}.lgi ul{margin:4px 0 0;padding-left:20px}.lgi li{margin:2px 0}
 .sugglist{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px;max-height:300px;overflow:auto}.sugglist .li{padding:8px 10px}
 .qchip{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;min-height:32px;cursor:pointer}
+/* Choice buttons in an inspection: their own size setting (04k-choice-size.js) */
+:is(.secv .item .qchips,.chz) .qchip{--cf:13px;--ch:32px;--cy:5px;--cx:11px;font-size:calc(var(--cf)*var(--chz,1.25));min-height:calc(var(--ch)*var(--chz,1.25));padding:calc(var(--cy)*var(--chz,1.25)) calc(var(--cx)*var(--chz,1.25));max-width:100%;overflow-wrap:anywhere}
+span.qchip{display:inline-flex;align-items:center}
 .qchip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .qchip.add{color:var(--accent);border-style:dashed}
 .fld{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--ink-2);font-weight:600}
@@ -736,6 +739,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
    look but get a bigger invisible tap area. Mouse-only PCs keep the compact sizes. */
 @media (any-pointer:coarse){
  .qchip{min-height:44px;padding:8px 14px;font-size:14px}
+ :is(.secv .item .qchips,.chz) .qchip{--cf:14px;--ch:44px;--cy:8px;--cx:14px}
  .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
  .stylebtn{min-height:44px;padding:8px 12px}
  .pkplus{min-height:44px;min-width:44px}
