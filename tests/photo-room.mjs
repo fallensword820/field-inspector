@@ -13,11 +13,11 @@ await Promise.all((process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']).
   const msg=async()=>{await p.waitForFunction(()=>document.querySelector('.secroom .roommsg'));return (await p.locator('.roommsg').innerText()).replace('✓ ','')},packs=()=>p.locator('[data-a="phpack"]').count(),
     /* a check of the screen before may still be running: wait it out */
     go=async(...a)=>{await T(`(async()=>{clearTimeout(ROOM.t);while(ROOM.busy)await new Promise(r=>setTimeout(r,20));await __go(${a.join()})})()`);return msg()},rep=()=>T('__rep()');
-  let m=await go(true,8,0);ok(/^Room for 2 photos on the section's page/.test(m)&&!await packs(),N+'no photos yet, short text: room for 2',m);await p.shot('room-1-yes','.secph');
-  m=await go(true,8,1);ok(m==="The photo fits on the section's page. Room for 1 more.",N+'one photo added',m);
-  m=await go(true,8,2);let r=await rep();ok(m==="Both photos fit on the section's page."&&r.text===2&&!r.rest.length,N+'2 photos fit',m);
-  m=await go(true,8,2,true);r=await rep();ok(m==="Both photos fit on the section's page.",N+'a photo in a header spot is not counted',m);
-  m=await go(true,8,8);r=await rep();ok(m==="2 photos fit on the section's page. The other 6 go on a photo page."&&r.rest.join()==='6'&&await packs()===2,N+'8 photos: 2 with the text, 6 on a photo page',m+JSON.stringify(r));
+  let m=await go(true,8,0);ok(/^Room for 6 photos on the section's page/.test(m)&&!await packs(),N+'no photos yet, short text: room for 6',m);await p.shot('room-1-yes','.secph');
+  m=await go(true,8,1);ok(m==="The photo fits on the section's page. Room for 5 more.",N+'one photo added',m);
+  m=await go(true,8,2);let r=await rep();ok(m==="Both photos fit on the section's page. Room for 4 more."&&r.text===2&&!r.rest.length,N+'2 photos fit',m);
+  m=await go(true,8,2,true);r=await rep();ok(/^Both photos fit on the section's page/.test(m)&&r.text===2,N+'a photo in a header spot is not counted',m);
+  m=await go(true,20,8);r=await rep();ok(m==="2 photos fit on the section's page. The other 6 go on a photo page."&&r.rest.join()==='6'&&await packs()===2,N+'8 photos and little room: 2 with the text, 6 on a photo page',m+JSON.stringify(r));
   await p.locator('[data-a="phpack"][data-v="4"]').click();await p.locator('[data-a="phpack"][data-v="4"].on').waitFor();await p.waitForTimeout(300);r=await rep();ok(r.rest.join()==='4,2'&&r.w.every(w=>w===r.w[0]),N+'4 picked: 4 on a page, all the same size',JSON.stringify(r));
   m=await go(true,24,0);ok(/^No room for photos/.test(m)&&await packs()===2,N+'no photos yet, full page: no room, and the choice of 4 or 6',m);
   m=await go(true,24,4);r=await rep();ok(m==="No room on the section's page. All 4 photos go on a photo page."&&!r.text&&r.rest.join()==='4',N+'4 photos and no room: all on one photo page',m+JSON.stringify(r));await p.shot('room-2-no','.secph');
@@ -27,8 +27,8 @@ await Promise.all((process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']).
   /* Sections that run together: 2 photos without room get a photo page once one is picked, at the size of that page */
   m=await go(false,13,2);ok(/^No room/.test(m),N+'runs together, no room',m);await p.locator('[data-a="phpack"][data-v="4"]').click();await p.locator('[data-a="phpack"][data-v="4"].on').waitFor();r=await rep();ok(!r.text&&r.rest.join()==='2'&&r.w.every(w=>parseFloat(w)<50),N+'2 photos on a picked page of 4 stay small, side by side',JSON.stringify(r));
   /* The message follows the text without leaving the section */
-  await T(`__go(true,24,4)`);await msg();await T(`(async()=>{S.insp.sections[1].items=S.insp.sections[1].items.slice(0,2);await saveInsp()})()`);await p.waitForFunction(()=>/^✓ 2 photos fit/.test(document.querySelector('.roommsg').innerText));ok(true,N+'the message updates when text is taken out');
+  await T(`__go(true,24,4)`);await msg();await T(`(async()=>{S.insp.sections[1].items=S.insp.sections[1].items.slice(0,2);await saveInsp()})()`);await p.waitForFunction(()=>/^✓ All 4 photos fit/.test(document.querySelector('.roommsg').innerText));ok(true,N+'the message updates when text is taken out');
   /* The card and the report agree at every length of text */
-  if(size==='pc'){const bad=[];for(const own of [true,false])for(let l=1;l<=61;l+=4){m=await go(own,l,4);r=await rep();const say=/^All 4/.test(m)?4:/^2 photos fit/.test(m)?2:/^No room/.test(m)?0:-1;if(say!==r.text)bad.push([own,l,m,JSON.stringify(r)].join());m=await go(own,l,0);if(/^Room for 2/.test(m)!==(r.text===2))bad.push([own,l,'no photos',m].join())}ok(!bad.length,N+'the card and the report agree at every length of text',bad.join(' | '))}
+  if(size==='pc'){const bad=[];for(const own of [true,false])for(let l=1;l<=61;l+=4){m=await go(own,l,4);r=await rep();const say=/^All 4/.test(m)?4:/^3 photos fit/.test(m)?3:/^1 photo fits/.test(m)?1:/^2 photos fit/.test(m)?2:/^No room/.test(m)?0:-1;if(say!==r.text)bad.push([own,l,m,JSON.stringify(r)].join());m=await go(own,l,0);const cap=+(/^Room for (\d)/.exec(m)||[0,0])[1];if(Math.min(4,cap)!==r.text)bad.push([own,l,'no photos',m].join())}ok(!bad.length,N+'the card and the report agree at every length of text',bad.join(' | '))}
   await p.context().close()}));
 await done();
