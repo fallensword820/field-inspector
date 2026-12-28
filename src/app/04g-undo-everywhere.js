@@ -63,7 +63,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
     let n=0;for(let i=this.past.length-1;i>=0;i--){for(const x of this.past[i].e)if(x.ch&&x.ch.size)for(const [b,a] of x.ch.values())n+=(b||'').length+(a||'').length;if(n>this.CHARS&&i<this.past.length-1){this.past.splice(0,i+1);break}}
     UR.paint()},
   /* ---- app settings kept on this device (localSet) ---- */
-  PREF:{uitheme:'App colors',uimode:'Screen brightness mode',uizoom:'Display size',cmttrue:'Comment colors',selsty:'Selected comment style',showuses:'Times-used count',cmtorder:'Comment order',photoq:'Photo size',opensched:'Opening screen',calview:'Schedule start view',
+  PREF:{uitheme:'App colors',uimode:'Screen brightness mode',uizoom:'Display size',chipsz:'Choice button size',cmttrue:'Comment colors',selsty:'Selected comment style',showuses:'Times-used count',cmtorder:'Comment order',photoq:'Photo size',opensched:'Opening screen',calview:'Schedule start view',
     keepdays:'Days kept on this device',wake:'Keep screen on',pkplace:'Place of picked comments',edcol:'Edit template colors',edcolc:'Edit template color',devname:'Device name',pinchsize:'Pinch to change size',rbi:'Item colors',rbr:'Row colors',rbc:'Comment colors',tightx:'Schedule warning',sremno:'Reminder',offdone:'Reminder'},
   pref(k,b,a){if(!this.live||this.busy||this.no===this.G||(b||'')===(a||''))return;const l=k.startsWith('net_')?'Sync on Wi-Fi or mobile data':this.PREF[k];if(l)this.push({s:'device',id:k,key:k,k:'pref',b,a:String(a),label:l+(['tightx','sremno','offdone'].includes(k)?' dismissed':' changed')},this.G)},
   /* ---- words ---- */
@@ -87,7 +87,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   /* ---- putting back ---- */
   async flush(){if(offTimer)await saveOff(LHIST.offG);if(repTimer)await saveRepNow(LHIST.repG);if(libTimer&&S.lib)await libPut(S.lib);if(S.view==='quote')await qSave()},
   async one(e,back){
-    if(e.k==='pref'){const v=back?e.b:e.a;if(v===null||v===undefined)localDel(e.key);else localSet(e.key,v);applyTheme();applyZoom();WAKE.sync();PINCH.sync();if(e.key==='calview'&&S.cal){S.cal.mode=v||S.cal.mode;weekSnap(S.cal)}return true}
+    if(e.k==='pref'){const v=back?e.b:e.a;if(v===null||v===undefined)localDel(e.key);else localSet(e.key,v);applyTheme();applyZoom();CHZ.apply();WAKE.sync();PINCH.sync();if(e.key==='calview'&&S.cal){S.cal.mode=v||S.cal.mode;weekSnap(S.cal)}return true}
     const cur=await DB.get(e.s,e.id),add=back?e.k==='del':e.k==='new';
     if(e.k!=='mod'){
       if(add){if(cur)return false;await BIN.putBack(e.s,e.id,e.rec&&typeof e.rec==='object'?e.rec:null);if(e.s==='jobs'){const j=await DB.get('jobs',e.id);this.keepEvents(j)}return true}
