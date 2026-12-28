@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 9:18 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 9:30 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -85,6 +85,18 @@ main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16p
 .hbang{display:none;flex:none;background:#ffd60a;color:#b00020;font-weight:900;font-size:18px;line-height:1;letter-spacing:2px;padding:5px 8px 5px 10px;border-radius:8px}.hgrp.min{padding-bottom:0}.hgrp.min>h2{margin-bottom:0}.hgrp.min>:not(h2){display:none}.hgrp.min .hbang{display:inline-block}
 .card.cbar{padding-top:0;overflow:hidden}.cbar>.cbarh{margin:0 -14px;padding:10px 14px;background:var(--cc);color:#fff;font-size:16px;font-weight:700}.cbar>.row.cbarh b{color:#fff}.cbar>.row.cbarh .pill{border:1px solid #fff8}
 .cbar.ck>.cbarh{cursor:pointer;user-select:none;display:flex;align-items:center;gap:10px;min-height:46px;box-sizing:border-box}.cbar.ck>.cbarh .cbchev{margin-left:auto;font-size:18px;flex:none}
+/* View reports (Jacob 2026-12-28) */
+.rfcard{gap:6px}
+.rfrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.rfrow .grow{min-width:150px;flex:1 1 150px;overflow-wrap:anywhere}
+.rfrow .rfb{gap:6px;flex-wrap:nowrap;margin-left:auto}
+.rfk{flex:none;min-width:48px;text-align:center;font-size:12px;font-weight:700;border-radius:6px;padding:4px 6px;color:#fff;background:#1f5fa8}
+.rfk.pdf{background:#a8281f}
+.rfview .dialog{width:min(900px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);display:flex;flex-direction:column;padding:10px;overflow:hidden}
+.rfview .rfbar{flex:none;gap:8px;align-items:center;flex-wrap:nowrap}
+.rfview .rfbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rfview .rfpages{overflow:auto;flex:1 1 auto;min-height:0;background:#8a939c;padding:8px;border-radius:8px}
+.rfview canvas{display:block;width:100%;background:#fff;margin:0 0 10px}
 /* NPMA-33 screen (Jacob 2026-12-21): each section card in its own color (follows Section colors: rainbow / one color / plain) */
 .npmain .cbar{background:color-mix(in srgb,var(--cc) 7%,var(--surface));border:2px solid var(--cc)}
 .npmain .cbar .npk{color:color-mix(in srgb,var(--cc) 75%,var(--ink));font-weight:700}
@@ -2307,7 +2319,7 @@ const ARCH={
   async put(i){const why=await this.why(i);if(why)throw new Error(why);
     const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);
     for(const pid of inspPhotoIds(i))if(!used.has(pid)){await DB.del('photos',pid,true);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}}
-    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector,i.id,SHR.tm(i));m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(RPT.list(i)[0]&&RPT.list(i)[0].fid?{pdf:RPT.list(i)[0].fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
+    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);await RFILES.archived(i.id);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector,i.id,SHR.tm(i));m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(RPT.list(i)[0]&&RPT.list(i)[0].fid?{pdf:RPT.list(i)[0].fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
   async auto(full){const d=this.days()||(full?14:0);if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;await SHR.refresh();
     for(const h of await IH.all()){if(h.example||(S.insp&&S.insp.id===h.id))continue;
       if((OWN.all()||OWN.mine(h.owner,h.who,h.id,h.t))&&(!d||Math.max(h.updatedAt||0,pm[h.id]||0)>cut))continue;
@@ -2756,7 +2768,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1358 test","t":1798467493745};
+const APP_BUILD={"v":"1.1360 test","t":1798468244161};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -2818,12 +2830,11 @@ async function vHome(){
   ${await safeBanner()}${browserBanner()}
   ${whoCard()}
   ${can('schedule')||can('clients')||can('quotes')?await todayCard():''}
-  ${can('inspect')?'<button class="btn primary block" data-a="new">+ New inspection</button>':''}
+  ${can('inspect')?'<button class="btn primary block" data-a="new">+ New inspection</button><button class="btn block" data-a="reports">&#128196; View reports (Word and PDF)</button>':''}
   ${Sync.on()&&Sync.waiting&&(!navigator.onLine||Sync.state!=='idle')?`<div class="banner"><b>${Sync.waiting} change${Sync.waiting===1?'':'s'}${Sync.waitingPh?` (${Sync.waitingPh} photo${Sync.waitingPh===1?'':'s'})`:''} only on this device.</b> Keep the app open with signal until the top says Synced, so the office can see them.</div>`:''}
   ${can('inspect')?`<section class="hgrp"><h2>Inspections</h2>
   <div class="list">${items||'<div class="empty">No inspections yet. Tap <b>New inspection</b> to start one.</div>'}</div>
   ${list.length>50&&!allI?`<button class="btn block" data-a="archmore" data-k="insp">Show all ${list.length} inspections</button>`:''}
-  ${RPT.on()?'<button class="btn block" data-a="reports">&#128196; Find a past report (PDF in Google Drive)</button>':''}
   ${arch.length?(()=>{const row=([id,a])=>`<div class="li archli" data-a="unarch" data-id="${esc(id)}" role="button" tabindex="0"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}${a.o&&a.who?' · '+esc(a.who):''}${a.n?' · '+a.n+' photos':''}</div></div>${a.pdf?`<button class="btn small" data-a="rptarch" data-id="${esc(id)}" title="Open the report PDF without downloading the inspection">&#128196; PDF</button>`:''}<span class="pill na">&#8681; Download</span></div>`;
     const mine=arch.filter(([,a])=>!a.o),oth=arch.filter(([,a])=>a.o);
     const grp=(k,t,l,note)=>l.length?`<details class="card cmts" data-det="${k}"${OPEN.has(k)?' open':''}><summary>${t} (${l.length})</summary><div class="muted">${note} Tap one to download it (needs signal). Use the search at the top to find one by address, client or date.</div>
@@ -2956,7 +2967,8 @@ async function vInspection(){
   <h2>General notes</h2>
   <div class="card"><textarea id="gnotes" data-gnotes placeholder="Overall comments, limitations, areas not accessible…">${esc(i.notes||'')}</textarea>${micBtn('gnotes','Talk notes')}</div>
   <div class="row"><button class="btn primary grow" data-a="word">Word report</button>${EMBEDDED?'':'<button class="btn primary grow" data-a="pdf">PDF report</button>'}<button class="btn primary grow" data-a="export">Save file for PC</button></div>
-  ${NP.isWdi(i)?'<button class="btn primary block" data-a="npma">&#128196; NPMA-33 form (fill in your Word copy)</button>':''}
+  ${RFILES.skip(i)?'':'<button class="btn block" data-rf="open">&#128196; View reports</button>'}
+  ${NP.isWdi(i)?'<button class="btn primary block" data-a="npma">&#128196; NPMA-33 form (PDF or Word)</button>':''}
   <button class="btn block" data-a="repmail">&#9993; Email the report to the client and agent</button>
   ${await rptCard(i)}
   ${i.repSent?`<div class="muted">Report emailed ${esc(new Date(i.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([i.repSent.to,i.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}
@@ -5811,7 +5823,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
     if(!DB.db){for(const s of stores)for(const [id,r] of DB.mem[s]){if(s==='photos'&&(r.ref||!r.inspectionId))continue;if(s==='jobs'&&isOff(r))continue;if(old(s,r)){DB.mem[s].delete(id);n++}}return n}
     for(const s of stores){
       if(s==='inspections'){for(const h of await IH.all()){if(h.example||!old(s,h))continue;await IH.del(h.id);await DB.run('settings','readwrite',o=>{o.delete('_ib-'+h.id);return o.delete('_cx-'+h.id)});n++}
-        await ARCH.save({});await DB.run('settings','readwrite',o=>o.delete('_pinned'));continue}
+        await ARCH.save({});await RFILES.fresh(f);await DB.run('settings','readwrite',o=>o.delete('_pinned'));continue}
       if(s==='photos'){const ids=[];await new Promise((res,rej)=>{const t=DB.db.transaction('photos','readonly'),c=t.objectStore('photos').openCursor();
           c.onsuccess=()=>{const k=c.result;if(!k)return;const v=k.value;if(v&&v.inspectionId&&!v.ref&&!v.example&&old(s,v))ids.push(v.id);k.continue()};t.oncomplete=res;t.onerror=()=>rej(t.error)});
         for(const id of ids){await PHM.del(id);const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}n++}continue}
@@ -11279,6 +11291,7 @@ async function exportWord(insp){
   WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
   const blob=await Packer.toBlob(doc);WP.set(100,'Done');WP.close();
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
+  await RFILES.keep(insp,{k:'word',label:RN.is(insp)?'Radon':'Inspection report',name,blob});
   await saveBlob(name,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 }
 /* ---------- Backup files, version 2 (Jacob 2026-12-16) ----------
@@ -11432,7 +11445,7 @@ const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
   await printDoc({html,addr,company,hf,title:`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report`});
-  if(RPT.on()&&RPT.ready()){const f=()=>{removeEventListener('afterprint',f);setTimeout(()=>RPT.offer(insp),400)};addEventListener('afterprint',f)}}
+  const f=()=>{removeEventListener('afterprint',f);setTimeout(()=>RPT.on()&&RPT.ready()?RPT.offer(insp):RFILES.offer(insp),400)};addEventListener('afterprint',f)}
 const cssContent=t=>{const p=String(t).replace(/["\\]/g,'').split(/(\{pages?\}|\n)/).filter(Boolean).map(x=>x==='{page}'?'counter(page)':x==='{pages}'?'counter(pages)':x==='\n'?'"\\A "':'"'+x+'"');return p.length?p.join(' '):'""'};
 const hfCSS=h=>{const box=(pos,t,line,pre,k)=>`@${pos}{${PBDR.box(h.bd,pre,k)}content:${cssContent(t)};font:${h.sz||8}pt Calibri,Carlito,sans-serif;color:#5f6b77;white-space:pre-wrap;${line?'border-bottom:.75pt solid #d5dbe2;vertical-align:bottom;padding-bottom:3pt;':'vertical-align:top;padding-top:3pt;'}}`;
   const W=h.wide||{},any=o=>['l','c','r'].some(k=>o[k].trim()),hl=h.line&&any(h.head);
@@ -11495,8 +11508,8 @@ async function vDocs(){const i=S.insp,L=i.docs||[];
    The WDI template's answers go into the company's own Word copy of the NPMA-33 (NPMA owns the form, so the app does not carry it).
    Jacob 2026-12-21: each inspector loads his own .docx (REP.npma.forms[name lower case] {name,at,b64}; syncs with Report settings to every device),
    and the inspection uses the form of its inspector. Section I of that file stays exactly as it is (name, license line, ink signature, company,
-   business license); only the date, property address and structures inspected are filled in there. "Make the NPMA-33" also fills the check boxes
-   (w14:checkbox), findings, recommendations, obstruction numbers, comments and attachments, and saves a Word file to proofread and save as PDF.
+   business license); only the date, property address and structures inspected are filled in there. "Save as PDF" (12g-npma-pdf.js) and "Make Word file" also fill the check boxes
+   (w14:checkbox), findings, recommendations, obstruction numbers, comments and attachments.
    Per inspection, insp.npma {key:value} keeps hand edits; the rest comes from the WDI items (it.npma). */
 const NP={
   KEYS:[
@@ -11566,13 +11579,13 @@ const NP={
     const ix=P.findIndex(p=>/Inspector.s Name/i.test(NP.ptext(p)));const line=ix>=0&&P[ix+1]?NP.ptext(P[ix+1]).replace(/\s+$/,''):'';
     const lic=P.findIndex(p=>/Business Lic/i.test(NP.ptext(p)));
     return NP._di[F.who+F.at]={line,bizLic:lic>=0&&P[lic+1]?NP.ptext(P[lic+1]).trim():'',hasSig:ix>=0&&!!P[ix+1]&&P[ix+1].getElementsByTagNameNS(NP.W,'drawing').length>0}},
-  async make(insp){const F=NP.formOf(insp);if(!F){toast(`Load ${NP.insName(insp)||'the inspector'}'s NPMA-33 Word file first`);return}
-    const {v}=NP.vals(insp),W=NP.W,parts=await NP.unzip(NP.b64.from(F.b64)),dp=parts.find(x=>x.name==='word/document.xml');
+  /* The inspector's Word file with this inspection's answers in it. made = the answers typed on the blank lines (the PDF makes those smaller when they don't fit) */
+  fill:async insp=>{const F=NP.formOf(insp),made=new Set(),{v}=NP.vals(insp),W=NP.W,parts=await NP.unzip(NP.b64.from(F.b64)),dp=parts.find(x=>x.name==='word/document.xml');
     const doc=NP.parse(dp.data),P=[...doc.getElementsByTagNameNS(W,'p')],el=n=>doc.createElementNS(W,'w:'+n);
     const runs=p=>[...p.childNodes].filter(n=>n.localName==='r'),hasT=r=>r.getElementsByTagNameNS(W,'t').length>0,isDraw=r=>[...r.getElementsByTagNameNS('*','*')].some(x=>x.localName==='drawing'||x.localName==='AlternateContent'||x.localName==='pict');
     const mkRun=(text,rPrFrom,style)=>{const r=el('r');if(style){const rp=el('rPr'),rs=el('rStyle');rs.setAttributeNS(W,'w:val',style);rp.appendChild(rs);r.appendChild(rp)}
       else if(rPrFrom){const rp=[...rPrFrom.childNodes].find(n=>n.localName==='rPr');if(rp)r.appendChild(rp.cloneNode(true))}
-      const t=el('t');t.setAttribute('xml:space','preserve');t.textContent=text;r.appendChild(t);return r};
+      const t=el('t');t.setAttribute('xml:space','preserve');t.textContent=text;r.appendChild(t);if(style)made.add(r);return r};
     /* Replace a paragraph's text (fields and old text go; drawings stay unless dropDraw) */
     const setPara=(p,text,{dropDraw,style}={})=>{const R=runs(p),first=R.find(hasT);for(const r of R)if(dropDraw||!isDraw(r))r.remove();
       for(const n of [...p.childNodes])if(n.localName==='fldSimple')n.remove();if(text)p.appendChild(mkRun(text,first,style))};
@@ -11599,9 +11612,16 @@ const NP={
     const sv=at(/^Section V\./i),ak=at(/^Attachments/i);
     if(sv>=0&&ak>sv){const blanks=P.slice(sv+1,ak);for(const b of blanks)setLine(b,'');if(blanks[0])setLine(blanks[0],v.V||'')}
     if(ak>=0&&v.att){const p=P[ak],tab=runs(p).find(r=>r.getElementsByTagNameNS(W,'tab').length),r=mkRun(' '+v.att,null,'insideuChar');if(tab)p.insertBefore(r,tab);else p.appendChild(r)}
-    dp.data=new TextEncoder().encode(new XMLSerializer().serializeToString(doc));
-    const blob=makeZip(parts.map(x=>({name:x.name,data:x.data})));
-    await saveBlob(`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} NPMA-33.docx`,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')},
+    return {parts,doc,dp,made}},
+  /* kind 'word' or 'pdf'. A copy is kept for View reports (RFILES), and the PDF also goes to Google Drive when that is on */
+  async make(insp,kind='word'){if(!NP.formOf(insp)){toast(`Load ${NP.insName(insp)||'the inspector'}'s NPMA-33 Word file first`);return}
+    const {parts,doc,dp,made}=await NP.fill(insp),name=`${inf_date(insp)} ${(insp.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} NPMA-33`;let blob,over=false;
+    if(kind==='pdf')({blob,over}=await DXP.make(parts,doc,{title:name,filled:made}));
+    else{dp.data=new TextEncoder().encode(new XMLSerializer().serializeToString(doc));blob=makeZip(parts.map(x=>({name:x.name,data:x.data})))}
+    await RFILES.keep(insp,{k:'npma-'+kind,label:RFILES.WDI,name:name+(kind==='pdf'?'.pdf':'.docx'),blob});
+    if(kind==='pdf')RFILES.toDrive(insp,'npma-pdf');
+    await saveBlob(name+(kind==='pdf'?'.pdf':'.docx'),blob,RFILES.type(kind));
+    if(over)toast('The PDF was made, but the answers are too long for page 1, so it runs on to an extra page.')},
 };
 /* Jacob 2026-12-21: tap buttons for Structure(s) inspected (House, Garage, Detached Garage, Shed…); the list is the company's (REP.npma.structs), add/delete */
 const NP_ST0=['House','Garage','Detached Garage','Shed'];
@@ -11676,6 +11696,7 @@ $app.addEventListener('change',async e=>{const t=e.target;if(t.dataset.npfile2==
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npform]');if(!b)return;const nm=b.dataset.who;
   if(!(await ask(`Remove ${nm}'s NPMA-33 form? Their WDI inspections can't make the form until one is loaded again.`,'Remove')))return;
   delete NP.cfg().forms[nm.toLowerCase()];await saveRepNow();toast('Form removed');rerender()});
+const npMakeBtns=i=>`<div class="row" style="gap:8px"><button type="button" class="btn primary grow" data-npa="makepdf">Save as PDF</button><button type="button" class="btn primary grow" data-npa="make">Make Word file</button></div>${RFILES.skip(i)?'':'<button type="button" class="btn block" data-rf="open">&#128196; View reports</button>'}`;
 async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||{},nm=NP.insName(i),F=NP.formOf(i),di=await NP.docInfo(F);
   const field=K=>{const ch=o[K.k]!==undefined,val=v[K.k];
     if(K.chk)return `<label class="row npk" style="gap:8px;align-items:center"><input type="checkbox" data-npv="${K.k}" ${val?'checked':''}> <span class="grow">${esc(K.l)}</span>${ch?`<button type="button" class="linkbtn" data-npa="reset" data-k="${K.k}">Undo my change</button>`:''}</label>`;
@@ -11688,19 +11709,19 @@ async function vNpma(asInsp){const i=S.insp,C=NP.cfg(),{v}=NP.vals(i),o=i.npma||
    ${!nm?`<div class="banner">Pick the inspector for this inspection. Each inspector's own NPMA-33 is used. <button type="button" class="btn small primary" data-npa="switch">Pick inspector</button></div>`
     :F?`<div class="card"><b>&#128196; ${esc(F.who)}'s NPMA-33 form</b><div class="row" style="gap:8px;align-items:center"><span class="grow">${esc(F.name)}<br><span class="muted">${di&&di.line?esc(di.line)+' · ':''}loaded ${esc(new Date(F.at).toLocaleDateString())}</span></span>
       </div><div class="row" style="gap:8px"><button type="button" class="btn grow" data-npa="switch">Switch inspector</button><label class="btn grow" for="npfile" style="text-align:center">Replace Word file</label></div>${pick}
-      <button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button><div class="muted">Opens in Word like your report: proofread it, then File &gt; Save As &gt; PDF.</div></div>`
+      ${npMakeBtns(i)}<div class="muted">The PDF is ready to send. The Word file is for changes by hand: those are not in the app's PDF, so save that one as PDF from Word.</div></div>`
     :`<div class="card"><b>Load ${esc(nm)}'s NPMA-33 Word file</b><div class="muted">Each inspector loads their own copy, with their own name, license and signature. Section I stays exactly as it is in the file; the app fills in only the date, property address and structures there, plus Sections II to V. Load it once; it goes to the other devices.</div>
       <label class="btn primary" for="npfile" style="text-align:center">Choose ${esc(nm)}'s NPMA-33 Word file</label>${pick}<button type="button" class="btn" data-npa="switch">Switch inspector</button></div>`}
    ${others.length?`<div class="muted">Forms also loaded for: ${esc(others.join(', '))}.</div>`:''}
    ${asInsp?`<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div><div class="muted">${esc([i.info.client,i.info.inspector&&'Inspector: '+i.info.inspector].filter(Boolean).join(' · ')||'Client, inspector, date')}</div></div></button>`:''}
    <div class="row npedbar" style="gap:8px;align-items:center"><span class="muted grow">${S.npCmEdit?'Changing the ready-made comment buttons. Changes go to your WDI template too.':'Type in any box, or tap a ready-made comment under it to add it. Check boxes tick themselves from what you fill in; tap one to change it.'}</span><button type="button" class="btn small${S.npCmEdit?' primary':''}" data-npa="cmedit">${S.npCmEdit?'Done changing':'&#9998; Change buttons'}</button></div>
    ${secs}
-   ${F?'<button class="btn primary block" data-npa="make">Make the NPMA-33 (Word)</button>':''}
+   ${F?npMakeBtns(i):''}
    ${asInsp?`<button class="btn block" data-a="agree">Pre-inspection agreement${i.agreement&&i.agreement.signedAt?' (signed)':''}</button>
      <button class="btn block" data-npa="full">Show the full inspection screen (sections, photos, reports)</button>
      <button class="btn danger" data-a="delinsp">Delete inspection</button>`:''}</main>`}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-npa]');if(!b)return;const a=b.dataset.npa,i=S.insp;if(!i)return;
-  if(a==='make'){await saveInsp();try{await NP.make(i)}catch(err){console.error(err);toast('Could not make the form: '+err.message)}return}
+  if(a==='make'||a==='makepdf'){await saveInsp();try{await NP.make(i,a==='make'?'word':'pdf')}catch(err){console.error(err);toast('Could not make the form: '+err.message)}return}
   if(a==='reset'){if(i.npma)delete i.npma[b.dataset.k];await saveInsp();rerender();return}
   if(a==='switch'){const C=NP.cfg(),cur=NP.insName(i).toLowerCase(),names=[...new Set([...(OFF.inspectors||[]).map(x=>(x.name||'').trim()).filter(Boolean),...Object.values(C.forms).map(f=>f.who)])];
     if(!names.length){toast('Add inspectors first (More, Company and people)');return}
@@ -12509,6 +12530,194 @@ const ROOM={last:new Map(),t:0,busy:false,
     catch(e){console.warn('photo room',e)}finally{this.busy=false}},
   async pick(s,v){if(s.phPack===v)delete s.phPack;else s.phPack=v;await saveInsp();await rerender()}};
 addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('secph')&&e.target.open)ROOM.later()},true);
+/* ---------- The filled-in NPMA-33 as a PDF, made on the device (Jacob 2026-12-28) ----------
+   DXP turns a Word form into a real PDF file with no signal and no print screen. It is not a general Word converter: it knows what the
+   NPMA-33 uses (tables with merged cells, borders, tabs with underlined blanks, check boxes, numbered text, page breaks, a footer with page
+   numbers, pictures and ink signatures) in Arial / Helvetica. Sizes are points. The ink signature is drawn from the ink strokes in the Word
+   file, the same ones Word draws. DXP.make(parts,doc,{title,filled}) gives the file; filled = the runs the app typed in, made a
+   little smaller when long answers would push page 1 onto another page. Test: tests/view-reports.mjs */
+const DXP={
+  R:'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+  /* Letter widths of Helvetica (same as Arial), regular and bold: characters 32-126, then 128-255 of Windows-1252 */
+  WD:['278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,552,400,549,333,333,333,576,537,333,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,549,611,556,556,556,556,500,556,500','278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,552,400,549,333,333,333,576,556,333,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,549,611,611,611,611,611,556,611,556'].map(s=>s.split(',').map(Number)),
+  HI:'€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ',
+  /* text -> Windows-1252 codes; a letter the PDF font lacks loses its accent, or becomes ? */
+  enc(t){const o=[];for(let ch of String(t).normalize('NFC')){let c=ch.codePointAt(0);const h=this.HI.indexOf(ch);
+      if(h>=0)c=128+h;else if(c===0x2011||c===0x2010||c===0x2212)c=45;else if(c===0x200b||c===0xfeff||c===0xad)continue;else if(c<32)c=32;
+      else if(c>255||c===127||(c>127&&c<160)){const b=ch.normalize('NFD').charCodeAt(0);c=b>31&&b<127?b:/\s/.test(ch)?32:63}
+      o.push(c)}return o},
+  cw(c,b){const W=this.WD[b?1:0];return W[c<127?c-32:c-33]||0},
+  tw(t,f){let w=0;for(const c of this.enc(t))w+=this.cw(c,f.b)*f.sz/1000*f.hs+f.sp;return w},
+  kids:(e,n)=>e?[...e.childNodes].filter(x=>x.nodeType===1&&(!n||x.localName===n)):[],
+  kid:(e,n)=>e?[...e.childNodes].find(x=>x.nodeType===1&&x.localName===n)||null:null,
+  at:(e,n)=>e?e.getAttributeNS(NP.W,n)||e.getAttribute('w:'+n)||'':'',
+  num(e,n){const v=parseFloat(this.at(e,n));return isNaN(v)?null:v/20},
+  on(e){return !!e&&!/^(0|false|none|off)$/.test(this.at(e,'val'))},
+  all:(e,n)=>e?[...e.getElementsByTagNameNS('*',n)]:[],
+  /* ----- styles ----- */
+  rp(e,o={}){if(!e)return o;for(const x of this.kids(e))switch(x.localName){
+      case 'sz':o.sz=parseFloat(this.at(x,'val'))/2;break;case 'b':o.b=this.on(x);break;case 'i':o.i=this.on(x);break;case 'caps':o.caps=this.on(x);break;case 'vanish':o.hide=this.on(x);break;
+      case 'u':o.u=this.on(x);break;case 'strike':o.st=this.on(x);break;case 'spacing':o.sp=this.num(x,'val')||0;break;case 'w':o.hs=(parseFloat(this.at(x,'val'))||100)/100;break;
+      case 'color':{const v=this.at(x,'val');o.col=/^[0-9a-f]{6}$/i.test(v)?v:'000000';break}
+      case 'rFonts':{const f=this.at(x,'ascii')||this.at(x,'hAnsi');if(f)o.fn=f;break}}return o},
+  pp(e,o={}){if(!e)return o;for(const x of this.kids(e))switch(x.localName){
+      case 'spacing':{for(const k of ['before','after']){const v=this.num(x,k);if(v!==null)o[k]=v}if(this.at(x,'line')){o.line=parseFloat(this.at(x,'line'));o.rule=this.at(x,'lineRule')||'auto'}break}
+      case 'ind':{const l=this.num(x,'left')??this.num(x,'start'),r=this.num(x,'right')??this.num(x,'end'),f=this.num(x,'firstLine'),h=this.num(x,'hanging');
+        if(l!==null)o.left=l;if(r!==null)o.right=r;if(h!==null)o.first=-h;else if(f!==null)o.first=f;break}
+      case 'jc':o.jc=this.at(x,'val');break;case 'pageBreakBefore':o.pb=this.on(x);break;
+      case 'numPr':o.nid=this.at(this.kid(x,'numId'),'val');o.lvl=+this.at(this.kid(x,'ilvl'),'val')||0;break;
+      case 'tabs':{o.tabs=[...(o.tabs||[])];for(const t of this.kids(x,'tab')){const p=this.num(t,'pos'),v=this.at(t,'val');o.tabs=o.tabs.filter(y=>Math.abs(y.p-p)>.01);if(v!=='clear')o.tabs.push({p,v:v==='num'?'left':v})}o.tabs.sort((a,b)=>a.p-b.p);break}}return o},
+  sty(id){const S=this.C.st;if(S.done[id])return S.done[id];const e=S.by[id];if(!e)return {r:{},p:{}};S.done[id]={r:{},p:{}};
+    const b=this.at(this.kid(e,'basedOn'),'val'),B=b?this.sty(b):{r:{},p:{}};return S.done[id]={r:this.rp(this.kid(e,'rPr'),{...B.r}),p:this.pp(this.kid(e,'pPr'),{...B.p})}},
+  font(o){return {sz:o.sz||10,b:!!o.b,i:!!o.i,u:!!o.u,st:!!o.st,sp:o.sp||0,hs:(o.hs||1)*(/narrow/i.test(o.fn||'')?.82:1),col:o.col||'000000',caps:!!o.caps}},
+  /* ----- a paragraph -> its pieces (words, spaces, tabs, breaks, boxes, pictures) ----- */
+  async pieces(p,pr,base){const out=[],C=this.C;let fld=0,skip=false,instr='';
+    const txt=(t,f)=>{if(f.caps)t=t.toUpperCase();for(const m of t.match(/[☐☒☑]|[^\S\u00a0]+|[^\s☐☒☑]+|\u00a0+/g)||[]){
+        if(/[☐☒☑]/.test(m)){out.push({k:'box',on:m!=='☐',w:f.sz,f});continue}
+        if(/^[^\S\u00a0]/.test(m)){out.push({k:'sp',t:m.replace(/[^ ]/g,' '),w:this.tw(m,f),f});continue}
+        /* a word may also break after a hyphen */
+        for(const s of m.match(/[^-]*-+(?=[A-Za-z(])|[^]+?$/g)||[m])out.push({k:'t',t:s,w:this.tw(s,f),f})}};
+    const run=async r=>{const rp=this.kid(r,'rPr'),rs=this.at(this.kid(rp,'rStyle'),'val'),o=this.rp(rp,{...base,...(rs?this.sty(rs).r:{})});if(o.hide)return;const f=this.font(o);if(C.filled&&C.filled.has(r))f.sz*=C.k;
+      for(const x of this.kids(r))switch(x.localName){
+        case 'fldChar':{const t=this.at(x,'fldCharType');if(t==='begin'){fld++;instr=''}else if(t==='separate'){const m=/\b(PAGE|NUMPAGES)\b/.exec(instr);if(m){out.push({k:'pg',v:m[1],w:this.tw('0',f),f});skip=true}}else{fld=Math.max(0,fld-1);skip=false}break}
+        case 'instrText':instr+=x.textContent;break;
+        case 't':if(!skip)txt(x.textContent,f);break;case 'noBreakHyphen':txt('-',f);break;
+        case 'sym':{const c=this.at(x,'char').toUpperCase().slice(-2);out.push({k:'box',on:/^(FE|FD|78|53|54)$/.test(c),w:f.sz,f});break}
+        case 'tab':out.push({k:'tab',w:0,f});break;case 'br':out.push({k:this.at(x,'type')==='page'?'page':'br',w:0,f});break;case 'cr':out.push({k:'br',w:0,f});break;
+        case 'drawing':case 'pict':case 'AlternateContent':case 'object':{const d=await this.pic(x);if(d)out.push(d.inline?{k:'img',w:d.w,h:d.h,d,f}:{k:'float',w:0,d,f});break}}};
+    const walk=async e=>{for(const x of this.kids(e))if(x.localName==='r')await run(x);else if(x.localName==='fldSimple'){const m=/\b(PAGE|NUMPAGES)\b/.exec(this.at(x,'instr'));if(m)out.push({k:'pg',v:m[1],w:this.tw('0',this.font(base)),f:this.font(base)});else await walk(x)}
+      else if(/^(smartTag|sdt|sdtContent|hyperlink|ins)$/.test(x.localName))await walk(x)};
+    await walk(p);
+    if(pr.nid&&pr.nid!=='0'){const N=C.nums[pr.nid],L=N&&N[pr.lvl||0];if(L){const key=N.id+'/'+(pr.lvl||0),n=C.cnt[key]=(C.cnt[key]??L.start-1)+1;
+        const t=L.fmt==='bullet'?'•':L.text.replace(/%\d/,L.fmt==='lowerLetter'?String.fromCharCode(96+n):n),f=this.font(this.rp(this.kid(this.kid(p,'pPr'),'rPr'),{...base}));out.unshift({k:'t',t,w:this.tw(t,f),f},{k:'tab',w:0,f,num:1})}}
+    return out},
+  /* ----- pictures and ink ----- */
+  async pic(x){const C=this.C,E=12700,anchor=this.all(x,'anchor')[0],inl=this.all(x,'inline')[0],box=anchor||inl;if(!box)return null;const ex=this.kid(box,'extent');if(!ex)return null;
+    const d={inline:!anchor,w:+ex.getAttribute('cx')/E,h:+ex.getAttribute('cy')/E,x:0,y:0};if(!(d.w>0&&d.h>0))return null;
+    if(anchor){for(const [n,k] of [['positionH','x'],['positionV','y']]){const q=this.kid(anchor,n);d[k]=+((this.kid(q,'posOffset')||{}).textContent||0)/E;d[k+'r']=q?q.getAttribute('relativeFrom'):''}}
+    const rel=(e,a)=>{const id=e&&(e.getAttributeNS(this.R,a)||e.getAttribute('r:'+a));return id&&C.rels[id]||''};
+    const ink=this.all(box,'contentPart')[0];if(ink){const s=C.part(rel(ink,'id'));if(s)try{d.ink=this.ink(s);if(d.ink.length)return d}catch(e){console.warn('ink',e)}}
+    const im=this.all(box,'blip')[0]||(x.localName==='AlternateContent'?this.all(x,'imagedata')[0]:null),name=im?rel(im,'embed')||rel(im,'id'):'';if(!name)return null;
+    const u=C.raw(name);if(!u)return null;
+    if(!C.imgs[name])try{const b=await createImageBitmap(new Blob([u],{type:/png$/i.test(name)?'image/png':/gif$/i.test(name)?'image/gif':'image/jpeg'})),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));
+        const g=c.getContext('2d');g.drawImage(b,0,0,c.width,c.height);C.imgs[name]={n:Object.keys(C.imgs).length+1,w:c.width,h:c.height,d:g.getImageData(0,0,c.width,c.height).data}}catch(e){console.warn('picture in the form',name,e);return null}
+    d.img=C.imgs[name];return d},
+  /* Ink strokes: each number is a position, a step (') or a change of step (") from the one before */
+  ink(s){const doc=new DOMParser().parseFromString(s,'application/xml'),br={};
+    for(const b of this.all(doc,'brush')){const g=n=>{const q=this.all(b,'brushProperty').find(y=>y.getAttribute('name')===n);return q&&q.getAttribute('value')};br[b.getAttribute('xml:id')]={w:(parseFloat(g('width'))||.035)*72/2.54,c:(g('color')||'#000000').replace('#','')}}
+    const L=this.all(doc,'trace').map(t=>{const m=['','',''],v=[0,0,0],p=[0,0,0],pts=[];
+      for(const g of t.textContent.split(',')){[...g.matchAll(/(['"!]?)\s*(-?\d+(?:\.\d+)?)/g)].slice(0,3).forEach((q,k)=>{const n=+q[2];if(q[1])m[k]=q[1];if(m[k]==="'"){v[k]=n;p[k]+=n}else if(m[k]==='"'){v[k]+=n;p[k]+=v[k]}else p[k]=n});pts.push([p[0],p[1]])}
+      return {pts,...(br[(t.getAttribute('brushRef')||'').replace('#','')]||{w:1,c:'000000'})}}).filter(t=>t.pts.length);
+    const A=L.flatMap(t=>t.pts);if(!A.length)return L;let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;for(const [a,b] of A){x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b)}
+    L.box=[x0,y0,x1-x0||1,y1-y0||1];return L},
+  /* ----- lines of a paragraph. ops are drawn later: {x,y,...} from the paragraph's top left ----- */
+  async para(p,W){const C=this.C,ppr=this.kid(p,'pPr'),sid=this.at(this.kid(ppr,'pStyle'),'val')||C.st.def,S=this.sty(sid);let nl={};
+    {const q=this.pp(ppr,{}),n=q.nid||S.p.nid,L=n&&C.nums[n]&&C.nums[n][q.lvl||0];if(L)nl=L.p}
+    const pr=this.pp(ppr,{...S.p,...nl}),base={...C.st.dr,...S.r},mk=this.kid(ppr,'rPr'),ms=this.at(this.kid(mk,'rStyle'),'val'),mf=this.font(this.rp(mk,{...base,...(ms?this.sty(ms).r:{})}));
+    const P=await this.pieces(p,pr,base),left=pr.left||0,first=pr.first||0,maxX=W-(pr.right||0),lines=[];
+    let ln,x;const start=f=>{ln={it:[],sz:0,ih:0};x=left+(f?first:0);ln.x0=x},end=k=>{ln.end=k||'';while(ln.it.length&&ln.it[ln.it.length-1].k==='sp'&&!ln.it[ln.it.length-1].f.u)ln.it.pop();if(!ln.sz)ln.sz=ln.last||mf.sz;lines.push(ln)};
+    const put=q=>{ln.it.push({...q,x});x+=q.w;if(q.k!=='float')ln.sz=Math.max(ln.sz,q.f.sz);if(q.h)ln.ih=Math.max(ln.ih,q.h)};start(true);
+    const stop=()=>{const T=[...(pr.tabs||[]),...(first<0?[{p:left,v:'left'}]:[])].sort((a,b)=>a.p-b.p);return T.find(t=>t.p>x+.05)||{p:(Math.floor((x+.05)/C.dt)+1)*C.dt,v:'left'}};
+    for(let i=0;i<P.length;i++){const q=P[i];
+      if(q.k==='br'||q.k==='page'){ln.last=q.f.sz;end(q.k);start(false);continue}
+      if(q.k==='tab'){let t=stop();if(t.p>maxX+.5&&ln.it.some(y=>y.k!=='sp')&&x>=maxX-.5){end();start(false);t=stop()}
+        let w=Math.min(t.p,Math.max(maxX,x+1))-x;if(t.v==='right'||t.v==='center'){let n=0;for(let j=i+1;j<P.length&&!/^(tab|br|page)$/.test(P[j].k);j++)n+=P[j].w;w=Math.max(0,t.p-x-(t.v==='right'?n:n/2))}
+        put({...q,w});continue}
+      if(q.k==='sp'||q.k==='float'){put(q);continue}
+      /* the whole word, also when it is made of several runs */
+      let w=q.w;for(let j=i+1;j<P.length&&/^(t|box|pg)$/.test(P[j].k)&&P[j-1].k==='t'&&!/-$/.test(P[j-1].t||'');j++)w+=P[j].w;
+      const mid=i>0&&P[i-1].k==='t'&&!/-$/.test(P[i-1].t);
+      if(!mid&&x+w>maxX+.05&&ln.it.some(y=>y.k!=='sp'&&y.k!=='float')){end();start(false)}
+      /* one word longer than the line is cut */
+      if(q.k==='t'&&x+q.w>maxX+.05&&!ln.it.some(y=>y.k!=='sp')&&q.w>maxX-left){let n=q.t.length;while(n>1&&x+this.tw(q.t.slice(0,n),q.f)>maxX)n--;if(n<q.t.length){const a=q.t.slice(0,n),b=q.t.slice(n);put({...q,t:a,w:this.tw(a,q.f)});P.splice(i+1,0,{...q,t:b,w:this.tw(b,q.f)});end();start(false);continue}}
+      put(q)}
+    if(ln.it.length||!lines.length||lines[lines.length-1].end!=='page')end();else lines[lines.length-1].tail=1;
+    for(const l of lines){const n=Math.max(l.sz*1.149,l.ih+l.sz*.212),r=pr.rule,v=pr.line;l.h=!v?n:r==='exact'?v/20:r==='atLeast'?Math.max(n,v/20):n*v/240;l.base=r==='exact'&&v?l.h*.8:l.h-l.sz*(1.149-.921);
+      const used=l.it.length?Math.max(...l.it.map(y=>y.x+y.w)):left;l.dx=pr.jc==='center'?Math.max(0,(maxX-used)/2):pr.jc==='right'||pr.jc==='end'?Math.max(0,maxX-used):0}
+    return {lines,before:pr.before||0,after:pr.after||0,pb:pr.pb}},
+  /* ----- tables ----- */
+  async table(t,W){const grid=this.kids(this.kid(t,'tblGrid'),'gridCol').map(g=>this.num(g,'w')||0),sum=grid.reduce((a,b)=>a+b,0)||W,tp=this.kid(t,'tblPr'),tw=this.kid(tp,'tblW'),ty=this.at(tw,'type'),tv=parseFloat(this.at(tw,'w'))||0;
+    const total=ty==='pct'&&tv?W*tv/5000:ty==='dxa'&&tv?tv/20:sum,G=grid.map(g=>g*total/sum),C=this.C,ind=this.num(this.kid(tp,'tblInd'),'w')||0,mar=(e,n,d)=>{const q=this.kid(e,n)||(n==='left'?this.kid(e,'start'):n==='right'?this.kid(e,'end'):null);return q&&this.at(q,'type')!=='nil'?(this.num(q,'w')??d):d};
+    const TM=this.kid(tp,'tblCellMar'),DM={left:mar(TM,'left',5.4),right:mar(TM,'right',5.4),top:mar(TM,'top',0),bottom:mar(TM,'bottom',0)},TB=this.kid(tp,'tblBorders'),rows=[],R=this.kids(t,'tr');
+    for(const [ri,r] of R.entries()){const trp=this.kid(r,'trPr'),hh=this.kid(trp,'trHeight'),row={min:this.num(hh,'val')||0,exact:this.at(hh,'hRule')==='exact',cells:[]};let col=+this.at(this.kid(trp,'gridBefore'),'val')||0;
+      const tcs=this.kids(r).flatMap(x=>x.localName==='tc'?[x]:x.localName==='sdt'?this.kids(this.kid(x,'sdtContent'),'tc'):[]);
+      for(const c of tcs){const cp=this.kid(c,'tcPr'),span=+this.at(this.kid(cp,'gridSpan'),'val')||1,vm=this.kid(cp,'vMerge'),x=G.slice(0,col).reduce((a,b)=>a+b,0),w=G.slice(col,col+span).reduce((a,b)=>a+b,0),cm_=this.kid(cp,'tcMar'),m={};for(const k in DM)m[k]=mar(cm_,k,DM[k]);
+        const bd={},CB=this.kid(cp,'tcBorders');for(const k of ['top','left','bottom','right']){const own=this.kid(CB,k)||(k==='left'?this.kid(CB,'start'):k==='right'?this.kid(CB,'end'):null),edge=k==='top'?ri===0:k==='bottom'?ri===R.length-1:k==='left'?col===0:col+span>=G.length,q=own||this.kid(TB,edge?k:k==='top'||k==='bottom'?'insideH':'insideV');
+          if(q&&!/^(nil|none)$/.test(this.at(q,'val')))bd[k]={w:Math.max(.25,(parseFloat(this.at(q,'sz'))||4)/8),c:/^[0-9a-f]{6}$/i.test(this.at(q,'color'))?this.at(q,'color'):'000000'}}
+        /* the text starts below the line, not on it */
+        if(bd.top)m.top+=bd.top.w;
+        const cont=!!vm&&this.at(vm,'val')!=='restart',cell={x,w,col,span,m,bd,cont,start:!!vm&&!cont,va:this.at(this.kid(cp,'vAlign'),'val')};
+        if(!cont){cell.body=await this.blocks(this.kids(c),Math.max(10,w-m.left-m.right));cell.h=this.bh(cell.body)+m.top+m.bottom}else cell.h=0;row.cells.push(cell);col+=span}
+      row.h=Math.max(row.min,row.exact?0:Math.max(0,...row.cells.filter(c=>!c.start).map(c=>c.h)));rows.push(row)}
+    /* merged cells: the last row grows when the text needs more than the rows together */
+    rows.forEach((r,i)=>r.cells.forEach(c=>{if(!c.start)return;let j=i,h=r.h;while(rows[j+1]&&rows[j+1].cells.some(y=>y.cont&&y.col===c.col)){j++;h+=rows[j].h}if(c.h>h){rows[j].h+=c.h-h;h=c.h}c.full=h}));
+    /* older Word files (before 2013) start the table a cell margin to the left */
+    return {rows,x:ind-(C.compat<15?DM.left:0),w:total}},
+  async blocks(L,W){const out=[];for(const e of L){if(e.localName==='p')out.push({k:'p',...(await this.para(e,W))});else if(e.localName==='tbl')out.push({k:'tbl',...(await this.table(e,W))});else if(e.localName==='sdt')out.push(...await this.blocks(this.kids(this.kid(e,'sdtContent')),W))}return out},
+  /* between two paragraphs Word uses the larger of the space after and the space before, not both */
+  gap:(B,i)=>B[i].k!=='p'?0:Math.max(0,B[i].before-(i&&B[i-1].k==='p'?B[i-1].after:0)),
+  bh(B){return B.reduce((h,b,i)=>h+(b.k==='p'?this.gap(B,i)+b.after+b.lines.reduce((a,l)=>a+l.h,0):b.rows.reduce((a,r)=>a+r.h,0)),0)},
+  /* ----- drawing (y from the top of the page) ----- */
+  n:v=>(Math.round(v*100)/100).toString(),
+  rgb(c){return [0,2,4].map(k=>this.n(parseInt(c.slice(k,k+2),16)/255)).join(' ')},
+  pstr(t){return '('+this.enc(t).map(c=>c===40||c===41||c===92?'\\'+String.fromCharCode(c):c<127?String.fromCharCode(c):'\\'+c.toString(8).padStart(3,'0')).join('')+')'},
+  line(pg,x1,y1,x2,y2,w,c){const n=this.n,H=this.C.H;pg.o.push(`${this.rgb(c)} RG ${n(w)} w ${n(x1)} ${n(H-y1)} m ${n(x2)} ${n(H-y2)} l S`)},
+  dline(pg,l,x0,y,pt){const n=this.n,H=this.C.H,by=y+l.base;x0+=l.dx;let und=null;const flush=()=>{if(und){this.line(pg,und.a,by+und.f.sz*.13,und.b,by+und.f.sz*.13,Math.max(.4,und.f.sz*.065),und.f.col);und=null}};
+    for(let i=0;i<l.it.length;i++){const q=l.it[i],f=q.f,x=x0+q.x;
+      if(q.k==='float'||q.k==='img'){this.dpic(pg,q.d,q.k==='img'?{x,y:by-q.h}:{x:q.d.xr==='page'?q.d.x:q.d.xr==='margin'?this.C.mg.left+q.d.x:x0+q.d.x,y:q.d.yr==='page'?q.d.y:q.d.yr==='margin'?this.C.mg.top+q.d.y:pt+q.d.y});continue}
+      if(q.k==='box'){const s=f.sz*.74,bx=x+(f.sz-s)/2,bt=by-s+f.sz*.06;pg.o.push(`0 0 0 RG ${n(f.sz*.06)} w ${n(bx)} ${n(H-bt-s)} ${n(s)} ${n(s)} re S`);
+        if(q.on){const d=s*.2;pg.o.push(`${n(f.sz*.1)} w ${n(bx+d)} ${n(H-bt-d)} m ${n(bx+s-d)} ${n(H-bt-s+d)} l S ${n(bx+s-d)} ${n(H-bt-d)} m ${n(bx+d)} ${n(H-bt-s+d)} l S`)}flush();continue}
+      const t=q.k==='pg'?null:q.t||'';
+      if(q.k==='pg')pg.o.push({pg:q.v,x,by,f});
+      else if(q.k==='t'||q.k==='sp'){if(q.k==='t')this.text(pg,t,x,by,f);else if(l.it.some((y,j)=>j>i&&y.k==='t'))pg.sp=1}
+      if(f.u&&q.w>0){if(und&&und.f.sz===f.sz&&Math.abs(und.b-x)<.6)und.b=x+q.w;else{flush();und={a:x,b:x+q.w,f}}}else flush();
+      if(f.st&&q.w>0)this.line(pg,x,by-f.sz*.28,x+q.w,by-f.sz*.28,f.sz*.06,f.col)}flush()},
+  /* words of a line are written with their spaces, so the text can be searched and copied */
+  text(pg,t,x,by,f){const n=this.n,sp=pg.sp?' ':'';pg.sp=0;pg.o.push(`BT ${this.rgb(f.col)} rg /F${1+(f.b?1:0)+(f.i?2:0)} ${n(f.sz)} Tf ${n(f.sp)} Tc ${n(f.hs*100)} Tz ${n(x-(sp?this.tw(' ',f):0))} ${n(this.C.H-by)} Td ${this.pstr(sp+t)} Tj ET`)},
+  dpic(pg,d,o){const n=this.n,H=this.C.H;if(d.img){pg.im.add(d.img);pg.o.push(`q ${n(d.w)} 0 0 ${n(d.h)} ${n(o.x)} ${n(H-o.y-d.h)} cm /I${d.img.n} Do Q`);return}
+    const [bx,by,bw,bh]=d.ink.box,sx=d.w/bw,sy=d.h/bh,X=p=>n(o.x+(p[0]-bx)*sx),Y=p=>n(H-o.y-(p[1]-by)*sy);
+    for(const t of d.ink)pg.o.push(`q 1 J 1 j ${this.rgb(/^[0-9a-f]{6}$/i.test(t.c)?t.c:'000000')} RG ${n(t.w)} w ${X(t.pts[0])} ${Y(t.pts[0])} m ${(t.pts.length>1?t.pts.slice(1):t.pts).map(p=>`${X(p)} ${Y(p)} l`).join(' ')} S Q`)},
+  dbody(pg,B,x,y){for(const [i,b] of B.entries())if(b.k==='p'){y+=this.gap(B,i);const pt=y;for(const l of b.lines){this.dline(pg,l,x,y,pt);y+=l.h}y+=b.after}else{for(const r of b.rows){this.drow(pg,r,x+b.x,y);y+=r.h}}return y},
+  drow(pg,r,x,y){for(const c of r.cells){const h=c.full||r.h;
+      if(c.body){const free=h-c.h;this.dbody(pg,c.body,x+c.x+c.m.left,y+c.m.top+(c.va==='center'?Math.max(0,free/2):c.va==='bottom'?Math.max(0,free):0))}
+      const L=x+c.x,R=L+c.w,T=y,B=y+r.h,b=c.bd,e=(k)=>b[k]?b[k].w/2:0;
+      if(b.top&&!c.cont)this.line(pg,L-e('left'),T,R+e('right'),T,b.top.w,b.top.c);if(b.bottom&&!c.start)this.line(pg,L-e('left'),B,R+e('right'),B,b.bottom.w,b.bottom.c);
+      if(b.left)this.line(pg,L,T,L,B,b.left.w,b.left.c);if(b.right)this.line(pg,R,T,R,B,b.right.w,b.right.c)}},
+  async layout(doc){const C=this.C,body=this.all(doc,'body')[0],sp=this.kid(body,'sectPr'),sz=this.kid(sp,'pgSz'),mg=this.kid(sp,'pgMar'),m=(k,d)=>this.num(mg,k)??d;C.cnt={};
+    C.PW=this.num(sz,'w')||612;C.H=this.num(sz,'h')||792;C.mg={left:m('left',72),right:m('right',72),top:Math.abs(m('top',72)),bottom:Math.abs(m('bottom',72)),footer:m('footer',36),header:m('header',36)};
+    const W=C.PW-C.mg.left-C.mg.right,X=C.mg.left,max=C.H-C.mg.bottom,pages=[],add=()=>{const p={o:[],im:new Set()};pages.push(p);y=C.mg.top;return p};let y,pg=add();
+    const BL=await this.blocks(this.kids(body),W);
+    for(const [bi,b] of BL.entries()){
+      if(b.k==='tbl'){for(const r of b.rows){if(y+r.h>max+.5&&y>C.mg.top)pg=add();this.drow(pg,r,X+b.x,y);y+=r.h}continue}
+      if(b.pb&&y>C.mg.top)pg=add();y+=this.gap(BL,bi);let pt=y;
+      for(const l of b.lines){if(y+l.h>max+.5&&y>C.mg.top&&!(l.end==='page'&&!l.it.length)){pg=add();pt=y}this.dline(pg,l,X,y,pt);y+=l.h;if(l.end==='page'){pg=add();pt=y}}y+=b.after}
+    for(const [k,ref,top] of [['ftr','footerReference',0],['hdr','headerReference',1]]){const R=this.kids(sp,ref),e=R.find(r=>this.at(r,'type')==='default')||R[0],id=e&&(e.getAttributeNS(this.R,'id')||e.getAttribute('r:id')),s=id&&C.part(C.rels[id]);if(!s)continue;
+      const d=new DOMParser().parseFromString(s,'application/xml'),B=await this.blocks(this.kids(d.documentElement),W);for(const p of pages)this.dbody(p,B,X,top?C.mg.header:C.H-C.mg.footer-this.bh(B))}
+    pages.forEach((p,i)=>{p.o=p.o.map(q=>{if(typeof q==='string')return q;const x={o:[]};this.text(x,String(q.pg==='PAGE'?i+1:pages.length),q.x,q.by,q.f);return x.o[0]})});return pages},
+  setup(parts){const D=new TextDecoder(),by=new Map(parts.map(p=>[p.name,p.data])),part=n=>{const u=by.get(n);return u?D.decode(u):''},xml=n=>{const s=part(n);return s?new DOMParser().parseFromString(s,'application/xml'):null};
+    const C=this.C={part,raw:n=>by.get(n),rels:{},imgs:{},nums:{},cnt:{},k:1,dt:36,compat:15,st:{by:{},done:{},dr:{},def:''}};
+    const rl=xml('word/_rels/document.xml.rels');for(const r of this.all(rl,'Relationship'))if(r.getAttribute('TargetMode')!=='External'){const t=r.getAttribute('Target')||'';C.rels[r.getAttribute('Id')]=t.startsWith('/')?t.slice(1):('word/'+t).replace(/[^/]+\/\.\.\//g,'')}
+    const st=xml('word/styles.xml');if(st){C.st.dr=this.rp(this.kid(this.all(st,'rPrDefault')[0],'rPr'),{});for(const s of this.all(st,'style')){const id=this.at(s,'styleId');C.st.by[id]=s;if(this.at(s,'type')==='paragraph'&&/^(1|true)$/.test(this.at(s,'default')))C.st.def=id}}
+    const nm=xml('word/numbering.xml');if(nm){const A={};for(const a of this.all(nm,'abstractNum')){const id=this.at(a,'abstractNumId');A[id]={id};for(const l of this.kids(a,'lvl'))A[id][+this.at(l,'ilvl')]={start:+this.at(this.kid(l,'start'),'val')||1,fmt:this.at(this.kid(l,'numFmt'),'val'),text:this.at(this.kid(l,'lvlText'),'val'),p:this.pp(this.kid(l,'pPr'),{})}}
+      for(const x of this.all(nm,'num')){const a=A[this.at(this.kid(x,'abstractNumId'),'val')];if(a)C.nums[this.at(x,'numId')]=a}}
+    const se=xml('word/settings.xml');if(se){C.dt=this.num(this.all(se,'defaultTabStop')[0],'val')||36;const c=this.all(se,'compatSetting').find(x=>this.at(x,'name')==='compatibilityMode');C.compat=c?+this.at(c,'val')||15:12}
+    return C},
+  async deflate(u){return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer())},
+  /* parts = the .docx files, doc = word/document.xml with the answers in it. Gives {blob,pages,k,over}; over = page 1 still runs on */
+  async make(parts,doc,{title='',filled}={}){const C=this.setup(parts);C.filled=filled;
+    const base=(await this.layout(NP.parse(parts.find(x=>x.name==='word/document.xml').data))).length;let P;
+    for(const k of [1,.94,.88,.82,.76]){C.k=k;P=await this.layout(doc);if(P.length<=base)break}
+    const over=P.length>base,E=new TextEncoder(),out=[],off=[];let len=0;const w=u=>{if(typeof u==='string')u=E.encode(u);out.push(u);len+=u.length},obj=(id,f)=>{off[id]=len;w(id+' 0 obj\n');f();w('\nendobj\n')},stream=(d,u)=>{w(`<<${d}/Length ${u.length}>>\nstream\n`);w(u);w('\nendstream')};
+    const IM=Object.values(C.imgs),i0=8+P.length*2,F=['Helvetica','Helvetica-Bold','Helvetica-Oblique','Helvetica-BoldOblique'],hex=s=>'<FEFF'+[...Array(s.length).keys()].map(i=>s.charCodeAt(i).toString(16).padStart(4,'0')).join('')+'>';
+    w('%PDF-1.4\n');w(new Uint8Array([37,226,227,207,211,10]));
+    obj(1,()=>w('<</Type/Catalog/Pages 2 0 R/Lang(en-US)/ViewerPreferences<</DisplayDocTitle true>>>>'));obj(2,()=>w(`<</Type/Pages/Count ${P.length}/Kids[${P.map((p,i)=>8+i*2+' 0 R').join(' ')}]>>`));
+    obj(3,()=>w(`<</Title${hex(title)}/Producer(Field Inspector)>>`));F.forEach((f,i)=>obj(4+i,()=>w(`<</Type/Font/Subtype/Type1/BaseFont/${f}/Encoding/WinAnsiEncoding>>`)));
+    for(const [i,p] of P.entries()){const z=await this.deflate(E.encode(p.o.join('\n')));obj(8+i*2,()=>w(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${this.n(C.PW)} ${this.n(C.H)}]/Contents ${9+i*2} 0 R/Resources<</Font<<${F.map((f,k)=>`/F${k+1} ${4+k} 0 R`).join('')}>>${p.im.size?`/XObject<<${[...p.im].map(g=>`/I${g.n} ${i0+(g.n-1)*2} 0 R`).join('')}>>`:''}>>>>`));obj(9+i*2,()=>stream('/Filter/FlateDecode',z))}
+    for(const g of IM){const n=g.w*g.h,c=new Uint8Array(n*3),a=new Uint8Array(n);for(let i=0;i<n;i++){c[i*3]=g.d[i*4];c[i*3+1]=g.d[i*4+1];c[i*3+2]=g.d[i*4+2];a[i]=g.d[i*4+3]}const id=i0+(g.n-1)*2,d=`/Type/XObject/Subtype/Image/Width ${g.w}/Height ${g.h}/BitsPerComponent 8/Filter/FlateDecode`,zc=await this.deflate(c),za=await this.deflate(a);
+      obj(id,()=>stream(`${d}/ColorSpace/DeviceRGB/SMask ${id+1} 0 R`,zc));obj(id+1,()=>stream(d+'/ColorSpace/DeviceGray',za))}
+    const x0=len,N=off.length;w(`xref\n0 ${N}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${N}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${x0}\n%%EOF\n`);
+    this.C=null;return {blob:new Blob(out,{type:'application/pdf'}),pages:P.length,k:C.k,over}}
+};
 /* ---------- Backups ----------
    Phone: a reminder on the home screen when there are changes not backed up for a day, with one-tap backup.
    PC (Chrome/Edge): pick a folder once and a dated backup is written there automatically each day (keeps the last 14). */
@@ -12704,7 +12913,7 @@ const RPT={ROOT:'Field Inspector Reports',busy:false,
   /* Picked file -> Drive now, or queued for later. pid = the PDF entry being replaced, or none for a new one. Returns 'sent' or 'queued'. */
   async add(i,file,label,pid){if(!file)return;if(!/\.pdf$/i.test(file.name||'')&&file.type!=='application/pdf')throw new Error('Pick a PDF (a file ending in .pdf).');
     if(!this.ready())throw new Error('Connect Google first (Office settings > Google).');
-    const L=this.list(i),ex=pid&&L.find(x=>x.id===pid);label=(label||(ex&&ex.label)||'Inspection report').trim();pid=ex?ex.id:'p'+uid();
+    const L=this.list(i),ex=pid&&L.find(x=>x.id===pid);label=(label||(ex&&ex.label)||'Inspection report').trim();pid=this.lastPid=ex?ex.id:'p'+uid();
     await DB.put('settings',{id:`_rpq-${i.id}-${pid}`,iid:i.id,pid,label,blob:file,size:file.size,name:this.name(i,label),props:this.props(i,label),year:inf_date(i).slice(0,4),fid:ex?ex.fid:'',at:Date.now()},true);
     if(!navigator.onLine||!this.token())return 'queued';
     try{await this.send(i.id,pid);return 'sent'}catch(e){if(e.auth||!navigator.onLine)return 'queued';throw e}},
@@ -12746,13 +12955,14 @@ const RPT={ROOT:'Field Inspector Reports',busy:false,
     inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;toast('Sending the PDF to Google Drive…');
       try{const r=await this.add(i,f,label,pid);toast(r==='sent'?'Saved in Google Drive, in Field Inspector Reports.':'No signal or Google sign-in needed. It will go to Drive later.')}catch(e){toast(e.message)}
       if(S.view==='insp')rerender()};inp.click()},
-  askLabel(i){return new Promise(res=>{const used=new Set(this.list(i).map(x=>x.label));const first=!this.list(i).length;
+  /* kept: the file is already picked and stays in View reports */
+  askLabel(i,{kept}={}){return new Promise(res=>{const used=new Set(this.list(i).map(x=>x.label));const first=!this.list(i).length;
     const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><b>What is this PDF?</b>
+    o.innerHTML=`<form class="dialog"><b>What is this ${kept?'file':'PDF'}?</b>
      <div class="qchips">${RPT_LABELS.map(l=>`<button type="button" class="qchip${(first?l==='Inspection report':false)?' on':''}" data-l="${esc(l)}">${esc(l)}${used.has(l)?' ✓':''}</button>`).join('')}</div>
      <label class="f">Name<input type="text" id="rpl_t" value="${first?'Inspection report':''}" placeholder="Radon, sewer scope, re-inspection…"></label>
-     <div class="muted">The name goes on the file in Drive, after the date and address.</div>
-     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Pick the PDF</button></div></form>`;
+     <div class="muted">${kept?'This is how it shows in View reports.':'The name goes on the file in Drive, after the date and address.'}</div>
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">${kept?'Save':'Pick the PDF'}</button></div></form>`;
     document.body.appendChild(o);const t=o.querySelector('#rpl_t');
     o.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{o.querySelectorAll('[data-l]').forEach(x=>x.classList.toggle('on',x===b));t.value=b.dataset.l});
     o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};
@@ -12789,21 +12999,6 @@ async function rptCard(i){if(!RPT.on()||i.example||i.test||EMBEDDED)return '';
   return `<div class="card rptcard"><b>&#128196; Report PDFs in Google Drive${L.length?` (${L.length})`:''}</b>
    ${L.length?`<div class="list">${L.map(row).join('')}</div>`:`<div class="muted">After proofreading, add the final PDF here, plus any others (radon, sewer scope, re-inspection). They are kept in Drive for good, even after the photos are removed from this device.</div>`}
    <button class="btn ${L.length?'':'primary '}block" data-a="rptadd">${L.length?'+ Add another PDF':'&#11014; Add the final PDF'}</button></div>`}
-/* Past reports screen: search every report PDF in Drive (needs signal), one entry per inspection */
-async function vReports(){return topbar('Past reports','In Google Drive')+`<main>
-  <input type="search" id="rptq" data-rptq value="${esc(S.rptQ||'')}" placeholder="Address, client, or any word in the report" aria-label="Search past reports">
-  <div class="muted">Searches every PDF the app put in Google Drive, including inspections no longer on this device. Needs signal.</div>
-  <div id="rptres"><div class="empty">Loading…</div></div></main>`}
-let rptT=null,rptN=0;
-async function rptSearch(){const el=document.getElementById('rptres');if(!el)return;const n=++rptN;
-  if(!navigator.onLine){el.innerHTML='<div class="empty">No signal. Past reports are in Google Drive, so this needs signal.</div>';return}
-  if(!RPT.ready()){el.innerHTML='<div class="empty">Connect Google first (Office settings, Google).</div>';return}
-  if(!RPT.token()){el.innerHTML='<div class="empty">Google sign-in needed. Tap the sync light, then come back.</div>';return}
-  let L;try{L=await RPT.find(S.rptQ)}catch(e){if(n===rptN)el.innerHTML=`<div class="empty">${esc(e.message)}</div>`;return}if(n!==rptN)return;
-  const btns=f=>`<button class="btn small" data-a="rptopen" data-fid="${esc(f.id)}" data-link="${esc(f.webViewLink||'')}">Open</button><button class="btn small" data-a="rptlink" data-fid="${esc(f.id)}" data-link="${esc(f.webViewLink||'')}" aria-label="Copy link">Link</button>`;
-  el.innerHTML=L.length?`<div class="list">${RPT.group(L).map(({p,files})=>`<div class="card" style="gap:6px"><div><div class="t" style="font-weight:650">${esc(p.a||files[0].name.replace(/\.pdf$/i,''))}</div><div class="muted">${esc(fmtDate(p.d||(files[0].createdTime||'').slice(0,10)))}${p.c?' · '+esc(p.c):''}</div></div>
-    ${files.map(f=>`<div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap;border-top:1px solid var(--line);padding-top:6px"><span class="grow">&#128196; ${esc((f.appProperties||{}).l||'Inspection report')} <span class="muted">· ${(+f.size/1048576||0).toFixed(1)} MB</span></span>${btns(f)}</div>`).join('')}</div>`).join('')}</div>`
-    :`<div class="empty">${S.rptQ?'No report matches. Try a street name, last name or city.':'No reports in Google Drive yet.'}</div>`}
 /* Backup indicator: last local and last cloud backup, shown on the home and inspection screens and refreshed every minute */
 async function bkStatus(){if(EMBEDDED)return '';const chg=await BK.lastChange(),int=BK.mins()*60e3;
   const lvl=t=>!t?'bad':chg<=t?'ok':Date.now()-t<Math.max(2*int,15*60e3)?'ok':Date.now()-t<86400e3?'warn':'bad';
@@ -12978,7 +13173,7 @@ $app.addEventListener('click',async e=>{
   case 'rptretry':{if(!navigator.onLine){toast('Still no signal');break}if(!RPT.token()){toast('Sign in to Google first (tap the sync light)');break}toast('Sending…');const n=await RPT.flush();toast(n?'Saved in Google Drive':'Not sent yet. Try again in a moment.');await rerender();break}
   case 'rptopen':RPT.open(b.dataset.fid,b.dataset.link);break;
   case 'rptlink':await RPT.copyLink(b.dataset.fid,b.dataset.link);break;
-  case 'reports':S.rptQ='';go('reports');break;
+  case 'reports':openReports();break;
   case 'archmore':OPEN.add(b.dataset.k+'all');await rerender();break;
   case 'freeup':{if(!Sync.on()){toast('Turn on inspection sync first');break}toast('Checking…');if(Sync.waiting)await Sync.run();const d=ARCH.days()||30;const cut=Date.now()-d*864e5;let n=0,skip=0;
     for(const i of await DB.all('inspections')){if(i.example||(i.updatedAt||0)>cut)continue;if(await ARCH.why(i)){skip++;continue}await ARCH.put(i);n++}
@@ -13764,6 +13959,96 @@ const BKPW={FORMAT:'field-inspector/backup-locked',ITER:600000,SIZE:4194304,MIN:
    <div class="row">${on?'<button class="btn grow" data-a="bkpwset">Change password</button><button class="btn" data-a="bkpwoff">Turn off</button>':'<button class="btn grow" data-a="bkpwset">Add a password</button>'}</div>`},
   async off(){if(!(await ask('Turn off the password? New backup files will not be locked. Files you already saved still need their password.','Turn off')))return false;await DB.del('settings','_bkpw',true);return true}
 };
+/* ---------- View reports: every saved Word and PDF report in one place (Jacob 2026-12-28) ----------
+   RFILES keeps a copy of each report file the app makes: settings/_rf-<inspection id>-<key> {iid,k,label,name,blob,size,at,by,info,own}, on this
+   device only (never synced, not in backup files). One copy per kind and inspection: making it again replaces it. Files the person adds
+   (a proofread Word file, the PDF saved from the print screen) have own:1 and a key of their own, so they are never replaced.
+   PDFs in Google Drive (RPT) are listed with them when there is signal. Test: tests/view-reports.mjs */
+const RFILES={WDI:'Termite / WDI',
+  type:k=>k==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  kind:r=>/\.pdf$/i.test(r.name||'')?'pdf':'word',
+  id:(iid,k)=>`_rf-${iid}-${k}`,
+  skip:i=>!i||i.example||i.test||/^(tmpex|exr-|tst-)/.test(String(i.id)),
+  /* Never stops the report itself: without room the file is still saved or sent, only the copy here is missing */
+  async keep(i,{k,label,name,blob,own}){if(this.skip(i))return null;const I=i.info||{},old=await DB.get('settings',this.id(i.id,k)),t=x=>Array.isArray(x)?x.join(', '):String(x||'');
+    const r={id:this.id(i.id,k),iid:i.id,k,label,name,blob,size:blob.size,at:Date.now(),by:WHO(),info:{address:t(I.address),city:t(I.city),client:t(I.client),date:inf_date(i)},...(own?{own:1}:{}),...(old&&old.pid?{pid:old.pid,psz:old.psz}:{})};
+    try{await this.room();await DB.put('settings',r,true);return r}catch(e){console.warn('report copy',e);toast('The report was made, but this device has no room to keep a copy in View reports.');return null}},
+  /* Nearly full device: copies of big Word reports go first (oldest first, the newest 10 stay); the app can make those again */
+  async room(){let e={};try{e=await navigator.storage.estimate()}catch(x){}if(!e.quota||e.usage/e.quota<.85)return;
+    for(const r of (await DB.pre('_rf-')).filter(r=>r.k==='word').sort((a,b)=>b.at-a.at).slice(10))await DB.del('settings',r.id,true)},
+  /* The WDI PDF goes to Google Drive by itself when "Keep final report PDFs in Google Drive" is on. It replaces only the file the app put there itself. */
+  async toDrive(i,k){if(!RPT.on()||!RPT.ready()||this.skip(i))return;const r=await DB.get('settings',this.id(i.id,k));if(!r)return;
+    try{const q=r.pid&&(await RPT.pending(i.id)).find(x=>x.pid===r.pid);if(q)await DB.del('settings',q.id,true);const ex=r.pid&&RPT.list(i).find(x=>x.id===r.pid&&x.size===r.psz);
+      const s=await RPT.add(i,new File([r.blob],r.name,{type:'application/pdf'}),r.label,ex?ex.id:undefined);await DB.put('settings',{...r,pid:RPT.lastPid,psz:r.size},true);
+      toast(s==='sent'?'PDF saved in Google Drive too.':'The PDF goes to Google Drive when there is signal.')}catch(e){console.warn('WDI PDF to Drive',e);toast('The PDF is saved on this device, but not in Google Drive: '+e.message)}},
+  /* Files of an inspection in Recently deleted are hidden, and removed for good with it */
+  async list(){const L=await DB.pre('_rf-');if(!L.length)return L;const bin=new Set((await BIN.all()).filter(b=>b.s==='inspections').map(b=>b.rid)),have=new Set((await IH.all()).map(x=>String(x.id))),arch=await ARCH.map(),out=[];
+    for(const r of L){const id=String(r.iid);if(have.has(id)||arch[id]){if(r.gone){delete r.gone;await DB.put('settings',r,true)}out.push(r)}
+      else if(bin.has(id)){if(!r.gone){r.gone=1;await DB.put('settings',r,true)}}else if(r.gone)await DB.del('settings',r.id,true);else out.push(r)}
+    return out.sort((a,b)=>b.at-a.at)},
+  /* After an inspection is removed from this device to save space: the big Word report can be made again, the rest stays */
+  async archived(iid){await DB.del('settings',this.id(iid,'word'),true)},
+  async fresh(f){for(const r of await DB.pre('_rf-'))if(r.at<=f)await DB.del('settings',r.id,true)},
+  /* ----- adding a finished file by hand ----- */
+  choose:()=>new Promise(res=>{const n=document.createElement('input');n.type='file';n.accept='.pdf,.docx,application/pdf,'+RFILES.type('word');n.style.display='none';document.body.appendChild(n);n.onchange=()=>{const f=n.files[0];n.remove();res(f||null)};n.oncancel=()=>{n.remove();res(null)};n.click()}),
+  async add(i,label){const f=await this.choose();if(!f)return;const pdf=/\.pdf$/i.test(f.name),word=/\.docx$/i.test(f.name);if(!pdf&&!word){toast('Pick a Word file (.docx) or a PDF.');return}
+    if(!label){label=await RPT.askLabel(i,{kept:1});if(!label)return}
+    /* read now: the file on the phone may be gone later */
+    const blob=new Blob([await f.arrayBuffer()],{type:this.type(pdf?'pdf':'word')}),k='own-'+uid(),r=await this.keep(i,{k,label,name:f.name,blob,own:1});if(!r)return;toast('Added to View reports');if(pdf)await this.toDrive(i,k);if(['reports','insp','npma'].includes(S.view))rerender()},
+  /* The print screen never gives the app the PDF, so after a PDF report it asks for the saved file (when Google Drive is on, RPT.offer asks instead) */
+  offer(i){if(this.skip(i)||localGet('rfnoask')==='1')return;const o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Keep this PDF in View reports?</b><div>Pick the PDF you just saved, and it will be listed with your other reports.</div>
+      <label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="rf_no"> Don't ask again</label><div class="row"><button class="btn grow" data-x>Not now</button><button class="btn primary grow" data-ok>Pick the PDF</button></div></div>`;
+    const shut=()=>{if(o.querySelector('#rf_no').checked)localSet('rfnoask','1');o.remove()};
+    document.body.appendChild(o);o.querySelector('[data-x]').onclick=shut;o.querySelector('[data-ok]').onclick=()=>{shut();this.add(i,RN.is(i)?'Radon':'Inspection report')}},
+  /* ----- opening ----- */
+  async save(id){const r=await DB.get('settings',id);if(r)await saveBlob(r.name,r.blob,this.type(this.kind(r)))},
+  async view(id){const r=await DB.get('settings',id);if(!r)return;const o=document.createElement('div');o.className='overlay rfview';
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(r.name)}"><div class="row rfbar"><b class="grow">${esc(r.info.address||r.name)}</b><button type="button" class="btn small primary" data-s>${RFILES.verb()}</button><button type="button" class="btn small" data-x>Close</button></div><div class="rfpages"><div class="empty">Opening…</div></div></div>`;
+    document.body.appendChild(o);o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove();else if(e.target.closest('[data-s]'))this.save(id)});
+    const box=o.querySelector('.rfpages');
+    try{const L=await loadPdfJs(),pdf=await L.getDocument({data:await r.blob.arrayBuffer()}).promise;box.innerHTML='';
+      for(let k=1;k<=Math.min(pdf.numPages,150)&&o.isConnected;k++){const pg=await pdf.getPage(k),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(3,Math.max(1.6,box.clientWidth*Math.min(2.5,devicePixelRatio||1)/v0.width))}),c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);c.setAttribute('role','img');c.setAttribute('aria-label','Page '+k);box.appendChild(c);
+        await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise}}
+    catch(e){console.warn('view report',e);box.innerHTML=`<div class="empty">This PDF can't be shown here. Tap ${RFILES.verb()} to open it.</div>`}},
+  phone:()=>/Android|iPhone|iPad/i.test(navigator.userAgent)&&!!navigator.canShare,
+  verb:()=>RFILES.phone()?'Share':'Download'};
+const rfSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+/* S.rptI = {id,address}: only that inspection (opened from its own screen). S.rptK = '' | 'word' | 'pdf' */
+async function vReports(){const one=S.rptI,here=one&&S.insp&&S.insp.id===one.id&&!RFILES.skip(S.insp);
+  return topbar('View reports',one?one.address:'Saved Word and PDF reports')+`<main>
+  ${one?`<div class="banner row" style="gap:8px;align-items:center"><span class="grow">Only <b>${esc(one.address||'this inspection')}</b></span><button type="button" class="btn small" data-rf="all">Show all reports</button></div>`:`<input type="search" id="rptq" data-rptq value="${esc(S.rptQ||'')}" placeholder="Address, client, date or kind of report" aria-label="Search reports">`}
+  <div class="qchips" role="group" aria-label="Which files">${[['','All'],['word','Word'],['pdf','PDF']].map(([k,l])=>`<button type="button" class="qchip${(S.rptK||'')===k?' on':''}" data-rf="kind" data-k="${k}" aria-pressed="${(S.rptK||'')===k}">${l}</button>`).join('')}</div>
+  <div id="rptres"><div class="empty">Loading…</div></div>
+  ${here?'<button type="button" class="btn block" data-rf="add">+ Add a finished Word or PDF file</button>':''}
+  <div class="muted">Each report made in the app is kept here on the device that made it. Changes you make in Word are not in the copy here: open the inspection's reports and add the finished file. ${RPT.on()?'PDFs in Google Drive show on every device with signal.':'To see PDFs on every device, turn on "Keep final report PDFs in Google Drive" in More.'}</div></main>`}
+let rptT=null,rptN=0;
+async function rptSearch(){const el=document.getElementById('rptres');if(!el)return;const n=++rptN,q=(S.rptQ||'').trim(),one=S.rptI,kd=S.rptK||'';let drive=[],note='';
+  const mine=(await RFILES.list()).filter(r=>(!one||r.iid===one.id)&&(!kd||RFILES.kind(r)===kd)&&(!q||hasWords([r.info.address,r.info.city,r.info.client,r.info.date,fmtDate(r.info.date),r.label,r.name,RFILES.kind(r)].join(' '),q)));
+  if(n!==rptN)return;
+  const draw=()=>{const G=new Map(),grp=(id,p)=>{if(!G.has(id))G.set(id,{p,at:0,rows:[]});return G.get(id)};
+    for(const r of mine){const g=grp(r.iid,{a:r.info.address,c:r.info.client,d:r.info.date});g.at=Math.max(g.at,r.at);g.rows.push({r})}
+    for(const f of drive){const p=f.appProperties||{},g=grp(p.iid||f.id,{a:p.a||f.name.replace(/\.pdf$/i,''),c:p.c,d:p.d||(f.createdTime||'').slice(0,10)}),x=g.rows.find(y=>y.r&&y.r.pid&&!y.f&&y.r.label===p.l&&y.r.size===+f.size);if(x)x.f=f;else g.rows.push({f})}
+    const L=[...G.entries()].sort((a,b)=>String(b[1].p.d||'').localeCompare(String(a[1].p.d||''))||b[1].at-a[1].at);
+    const row=({r,f})=>{const pdf=!r||RFILES.kind(r)==='pdf',D=f?`data-fid="${esc(f.id)}" data-link="${esc(f.webViewLink||'')}"`:'';
+      return `<div class="rfrow"><span class="rfk ${pdf?'pdf':'word'}">${pdf?'PDF':'Word'}</span><span class="grow"><b>${esc(r?r.label:(f.appProperties||{}).l||'Inspection report')}</b><br><span class="muted">${r?`${r.own?'Added':'Made'} ${esc(new Date(r.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} · ${rfSize(r.size)}${f?' · also in Google Drive':''}`:`${rfSize(+f.size||0)} · in Google Drive`}</span></span>
+       <span class="row rfb">${r?`${pdf?`<button type="button" class="btn small primary" data-rf="view" data-id="${esc(r.id)}">View</button>`:''}<button type="button" class="btn small${pdf?'':' primary'}" data-rf="save" data-id="${esc(r.id)}">${RFILES.verb()}</button>`:`<button type="button" class="btn small primary" data-a="rptopen" ${D}>Open</button>`}${f?`<button type="button" class="btn small" data-a="rptlink" ${D} aria-label="Copy the Google Drive link">Link</button>`:''}${r?`<button type="button" class="btn small" data-rf="del" data-id="${esc(r.id)}" data-x2="this file" title="Tap twice to remove" aria-label="Remove ${esc(r.name)}">&times;</button>`:''}</span></div>`};
+    el.innerHTML=(L.length?`<div class="list">${L.map(([,g])=>`<div class="card rfcard"><div><div class="t" style="font-weight:650">${esc(g.p.a||'(no address)')}</div><div class="muted">${esc(fmtDate(g.p.d||''))}${g.p.c?' · '+esc(g.p.c):''}</div></div>${g.rows.map(row).join('')}</div>`).join('')}</div>`
+      :`<div class="empty">${q?'No report matches. Try a street name, last name or date.':kd||one?'No saved '+(kd==='pdf'?'PDF':kd==='word'?'Word':'')+' reports here yet.':'No saved reports yet. Make a Word or PDF report and it shows up here.'}</div>`)+(note?`<div class="muted">${note}</div>`:'')};
+  if(!RPT.on()||kd==='word'){draw();return}
+  if(!navigator.onLine)note='No signal: PDFs that are only in Google Drive are not shown.';else if(!RPT.ready())note='Connect Google (More, Google and automations) to see the PDFs in Google Drive.';else if(!RPT.token())note='Google sign-in needed to see the PDFs in Google Drive. Tap the sync light, then come back.';
+  if(note){draw();return}note='Looking in Google Drive…';draw();
+  try{drive=await RPT.find(q,one&&one.id);note=''}catch(e){note='Google Drive: '+esc(e.message)}if(n===rptN)draw()}
+/* Opens the list: every report, or only the open inspection's */
+function openReports(i){S.rptQ='';S.rptK='';S.rptI=i&&!RFILES.skip(i)?{id:i.id,address:(i.info||{}).address||''}:null;go('reports')}
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-rf]');if(!b)return;const a=b.dataset.rf;
+  if(a==='open'){await saveInsp();openReports(S.insp)}
+  else if(a==='all'){S.rptI=null;rerender()}
+  else if(a==='kind'){S.rptK=b.dataset.k;rerender()}
+  else if(a==='add')await RFILES.add(S.insp);
+  else if(a==='view')await RFILES.view(b.dataset.id);
+  else if(a==='save')await RFILES.save(b.dataset.id);
+  else if(a==='del'){const r=await DB.get('settings',b.dataset.id);if(r&&await ask(`Remove "${r.name}" from View reports?${r.own?' This copy can\'t be brought back.':' You can make it again from the inspection.'} Files in your Downloads or Google Drive stay.`,'Remove')){await DB.del('settings',r.id,true);await rerender()}}});
 /* ---------- TEST VERSION ONLY: fake data (added by build-beta.mjs, never in the live app) ----------
    Every fake record has an id starting with "demo-". On each start, any that are missing are added back, so the
    test version always has data to try things on. More > "Reset test data" puts every fake record back as new. */
@@ -14286,4 +14571,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my7d3zjj';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my7dk2kn';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
