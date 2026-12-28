@@ -444,7 +444,7 @@ const slotDefs=(it,keep)=>{const seen=new Set();return (it.comments||[]).map(cm)
 /* Is template comment c the one behind pick p? Two options can have the same words ("No visible damage"): then "Under:" tells them apart,
    except for a default that stands for both picked options of its row at once (it prints once). */
 const pkIs=(it,p,c)=>(p.text===c.t||p.src===c.t)&&(!p.mg||(p.mg||'')===(c.mg||'')||(!!p.auto&&!!c.def&&!!c.mg&&mgOn(it,c.mg)&&cRow(it,p)===cRow(it,c))||!(it.comments||[]).some(x=>{x=cm(x);return x.t===c.t&&x.mg===p.mg}));
-const autoPk=(c,sec)=>{const t=sec?fillRoom(c.t,sec):c.t;return {id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}};
+const autoPk=(c,sec,it)=>{const t=sec?fillRoom(c.t,sec,it,c.mg):c.t;return {id:uid(),text:t,...(t!==c.t?{src:c.t}:{}),...sty(c),...(c.label?{label:c.label}:{}),...(c.mg?{mg:c.mg}:{}),auto:true}};
 /* Something other than a default was picked in this row, so its defaults stay out */
 const rowBusy=(it,row)=>{const D=slotDefs(it,()=>true);return (it.picked||[]).some(p=>!p.auto&&!p.plate&&cRow(it,p)===row&&!D.some(c=>pkIs(it,p,c)))};
 /* Options tapped on or off: take optSnap(it) before the change, call optSync(it,was) after it. Only the rows that changed are touched,
@@ -458,22 +458,37 @@ function optSync(it,was){if(S.insp&&S.insp.kind==='reinsp')return;const now=optS
     return W.find(c=>c.def&&was.has(c.mg)&&!now.has(c.mg)&&(!p.mg||p.mg===c.mg))};
   it.picked=(it.picked||[]).flatMap(p=>{if(p.ed)return [p];const o=offDef(p);if(!o&&(!p.auto||slotAll(p.mg)||!rows.has(ro(p.mg))||now.has(p.mg)))return [p];
     const q=o?{...p,mg:o.mg}:p,c=D.find(c=>same(q,c));return c?[{...p,mg:c.mg}]:[]});
-  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!naOn(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it)))}
+  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!naOn(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it),it))}
 /* Fill-ins (Jacob 2026-12-14): a comment can hold tap-pick choices like [bricks|stones|tiles] and {room} (the room's name).
    Tapping one asks for each choice (one tap per blank) and fills {room} from the section, so one comment replaces a group of look-alikes. */
 const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
 const hasChoice=t=>/\[[^\[\]|]+(?:\|[^\[\]|]+)+\]/.test(t||'');
 const roomWord=s=>{const r=String((s&&s.name)||'room').replace(/^Unit \w+ - /,'').toLowerCase();return s&&s.unit?`Unit ${s.unit} ${r}`:r};
-/* The room's name, with a capital at the start of a sentence */
-const fillRoom=(t,s)=>String(t||'').replace(/\{room\}/g,(m,at,all)=>{const r=roomWord(s);return /(^|[.!?]\s)\s*$/.test(all.slice(0,at))?r.charAt(0).toUpperCase()+r.slice(1):r});
-/* A section got a new name (Bedroom -> Bedroom 1 when a second one is added, or renamed by hand): picked {room} comments follow it.
-   Only the room's name changes, so words picked from [a|b] and hand edits stay (Jacob 2026-12-22). Typed comments are left alone. */
-function renameSec(s,name){const old={name:s.name,unit:s.unit},w=roomWord(old);s.name=name;const nw=roomWord(s);if(nw===w)return;
-  const re=new RegExp('(?<!\\w)'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?!\\w|\\s*\\d)','gi');
-  for(const it of s.items||[])for(const p of it.picked||[])if(/\{room\}/.test(p.src||''))
-    p.text=p.text===fillRoom(p.src,old)?fillRoom(p.src,s):p.text.replace(re,m=>m[0]!==w[0]?nw.charAt(0).toUpperCase()+nw.slice(1):nw)}
-const cmtShow=t=>String(t||'').replace(FILL_RE,(m,g)=>'['+g.split('|').join(' / ')+']').replace(/\{room\}/g,'[room]').replace(PW_RE,(m,w)=>'['+PW.find(x=>x[0]===w.toLowerCase())[2].replace(/ \(.*/,'').toLowerCase()+']');
-async function fillAsk(t,sec,it){t=fillRoom(t,sec);if(hasPlate(t)){t=await plateAsk(t,it);if(t===null)return null}return pickAsk(t)}
+/* {item} and {row} (Jacob 2026-12-28: "front porch and back porch, the same comments except print front or back porch"): the item's name and the name of the row the
+   comment sits under (the item's, when it is under no row or the row has no name). Small letters inside a sentence, but short all-capital words (GFCI, HVAC) stay. */
+const lowName=n=>{n=String(n||'').trim();const caps=!/[a-z]/.test(n)&&/\s/.test(n);return n.split(/(\s+)/).map(w=>!caps&&w.length<6&&(w.match(/[A-Z]/g)||[]).length>1&&!/[a-z]/.test(w)?w:w.toLowerCase()).join('')};
+const itemWord=it=>lowName(it&&it.name)||'item';
+const rowWord=(it,mg)=>{const id=cRow(it,{mg}),r=id==='m'?matName(it):id?(mrowsOf(it).find(x=>x.id===id)||{}).name:'';return lowName(r)||itemWord(it)};
+const NAME_RE=/\{(room|item|row)\}/g,hasNames=t=>/\{(room|item|row)\}/.test(t||'');
+/* Fills in the names, with a capital at the start of a sentence. it, mg = the item and the row; without an item {item} and {row} stay, and so does {room} when s is null */
+const fillRoom=(t,s,it,mg)=>String(t||'').replace(NAME_RE,(m,k,at,all)=>{const r=k==='room'?s===null?m:roomWord(s):!it?m:k==='item'?itemWord(it):rowWord(it,mg);return /(^|[.!?]\s)\s*$/.test(all.slice(0,at))?r.charAt(0).toUpperCase()+r.slice(1):r});
+/* Default comments of new items: fill in the names and remember the template's words */
+const fillPicks=(it,s)=>{for(const p of it.picked||[])if(hasNames(p.text)){p.src=p.src||p.text;p.text=fillRoom(p.src,s,it,p.mg)}return it};
+/* A section, item or row got a new name (Bedroom -> Bedroom 1 when a second one is added, or renamed by hand): picked comments with its name follow it.
+   change() does the renaming. Only the name changes, so words picked from [a|b] and hand edits stay (Jacob 2026-12-22). Typed comments are left alone.
+   Another name that holds the same word ("front porch" in the section Porch) is not touched. */
+function reName(s,items,change){const W=(it,p)=>({room:roomWord(s),item:itemWord(it),row:rowWord(it,p.mg)}),L=[];
+  for(const it of items)for(const p of it.picked||[])if(hasNames(p.src))L.push([it,p,fillRoom(p.src,s,it,p.mg),W(it,p)]);
+  change();
+  const E=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  for(const [it,p,was,o] of L){if(p.text===was){p.text=fillRoom(p.src,s,it,p.mg);continue}
+    const n=W(it,p),used=[...new Set([...p.src.matchAll(NAME_RE)].map(m=>m[1]))],to=new Map();for(const k of used)if(!to.has(o[k].toLowerCase()))to.set(o[k].toLowerCase(),n[k]);
+    if(![...to].some(([a,b])=>a!==b.toLowerCase()))continue;
+    const re=new RegExp('(?<!\\w)(?:'+[...to.keys()].sort((a,b)=>b.length-a.length).map(E).join('|')+')(?!\\w|\\s*\\d)','gi');
+    p.text=p.text.replace(re,m=>{const w=to.get(m.toLowerCase());if(w.toLowerCase()===m.toLowerCase())return m;return /^[A-Z]/.test(m)?w.charAt(0).toUpperCase()+w.slice(1):w})}}
+const renameSec=(s,name)=>reName(s,s.items||[],()=>{s.name=name});
+const cmtShow=t=>String(t||'').replace(FILL_RE,(m,g)=>'['+g.split('|').join(' / ')+']').replace(NAME_RE,'[$1]').replace(PW_RE,(m,w)=>'['+PW.find(x=>x[0]===w.toLowerCase())[2].replace(/ \(.*/,'').toLowerCase()+']');
+async function fillAsk(t,sec,it,mg){t=fillRoom(t,sec,it,mg);if(hasPlate(t)){t=await plateAsk(t,it);if(t===null)return null}return pickAsk(t)}
 function pickAsk(t){if(!hasChoice(t))return Promise.resolve(t);return new Promise(res=>{
   const groups=[];t.replace(FILL_RE,(m,g)=>{groups.push(g.split('|'));return m});const pick=groups.map(()=>null);
   const o=document.createElement('div');o.className='overlay';
@@ -489,7 +504,7 @@ const defPick=ti=>{const x={...ti,mat:ti.defMat||[],msel:{}},L=slotDefs(x,k=>slo
 const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||(row!==undefined&&cRow(it,p)!==row))};
 const newItem=ti=>({id:uid(),name:ti.name,rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),...(ti.share?{share:ti.share}:{}),...(ti.scx?{scx:[...ti.scx]}:{}),...(ti.mrk?{mrk:ti.mrk}:{}),...(ti.mown?{mown:1}:{}),...(ti.hid?{hid:ti.hid}:{}),...(ti.mhid?{mhid:ti.mhid}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
-  for(const it of ns.items)for(const p of it.picked||[])if(/\{room\}/.test(p.text)){p.src=p.text;p.text=fillRoom(p.text,ns)}return ns};
+  for(const it of ns.items)fillPicks(it,ns);return ns};
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
 const MATS={
  'Driveway':['Concrete','Asphalt','Gravel','Pavers','Dirt'],

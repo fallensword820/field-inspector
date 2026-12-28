@@ -42,8 +42,8 @@ function rowDup(it,rid){const L=rowsSeen(it),r=L.find(x=>x.id===rid);it.comments
   /* lead-ins and their follow-ons are tied by lid / ul: the copy gets its own */
   const ids=new Map();for(const c of C)if(c.lid){ids.set(c.lid,uid());c.lid=ids.get(c.lid)}for(const c of C)if(ids.has(c.ul))c.ul=ids.get(c.ul);
   const M=mrowsOf(it).slice();M.splice(M.findIndex(x=>x.id===rid)+1,0,q);it.mrows=M;it.comments.push(...C);
-  it.picked=[...(it.picked||[]),...slotDefs(it,k=>k.split('|')[0]===q.id&&slotAll(k)).map(c=>autoPk(c,secOfItem(it)))];return q}
-function rowRename(it,rid,name){if(rid==='m')it.matName=name;else{const r=mrowsOf(it).find(x=>x.id===rid);if(r)r.name=name}}
+  it.picked=[...(it.picked||[]),...slotDefs(it,k=>k.split('|')[0]===q.id&&slotAll(k)).map(c=>autoPk(c,secOfItem(it),it))];return q}
+function rowRename(it,rid,name){reName(secOfItem(it),[it],()=>{if(rid==='m')it.matName=name;else{const r=mrowsOf(it).find(x=>x.id===rid);if(r)r.name=name}})}
 function rowMenu(iid,rid){const it=findItem(iid),L=it?rowsSeen(it):[],r=L.find(x=>x.id===rid);if(!r)return;const nm=rowNm(it,r),n=rowPicks(it,rid).size,o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog rowdlg"><b>${esc(it.name)}: ${esc(nm)}</b><label class="f">Name<input type="text" id="rowname" value="${esc((r.name||'').trim())}" placeholder="${esc(nm)}" autocomplete="off"></label>
     <button type="button" class="btn" data-dup>+ Duplicate ${esc(nm)}</button>

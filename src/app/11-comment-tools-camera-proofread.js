@@ -20,6 +20,7 @@ async function libApply(it,text,fn,add=false,mg){
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[[S.insp.sections,it],...inSecs(S.insp.library),...inT];
   /* A list shared by several rooms (11b): the change goes to the linked rooms, and this room's name is saved as {room} */
   if(add&&all.some(([,ti])=>shLinked(ti)))text=shToRoom(text,secOfItem(it));
+  if(add&&shSib(all))text=shToItem(text,it);
   shAll(all,ti=>{ti.comments=ti.comments||[];touch(ti.comments,ti)});
   if(inT.length)await DB.put('templates',t);
   return text;
@@ -35,7 +36,7 @@ async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSl
   const setOff=async()=>{if(on)await libApply(it,c.t,x=>{delete x.def;if(ds){for(const k of Object.keys(ds))delete x[k];Object.assign(x,defSty(c))}},false,c.mg||'');for(const x of was)await libApply(it,x.t,y=>{y.def=true},false,x.mg||'')};
   if(on){await setOn();
     if((slotAll(slot)||mgOn(it,slot))&&!rowBusy(it,cRow(it,c))&&!naOn(it,cRow(it,c))){gone=(it.picked||[]).filter(p=>p.auto&&cSlot(it,p)===slot);it.picked=(it.picked||[]).filter(p=>!gone.includes(p));
-      if(!it.picked.some(p=>(p.text===c.t||p.src===c.t)&&cRow(it,p)===cRow(it,c))){added=autoPk(ds?{...c,...ds}:c,secOfItem(it));it.picked.push(added)}}}
+      if(!it.picked.some(p=>(p.text===c.t||p.src===c.t)&&cRow(it,p)===cRow(it,c))){added=autoPk(ds?{...c,...ds}:c,secOfItem(it),it);it.picked.push(added)}}}
   await saveInsp();
   /* ↶ and ↷ also change the ★ in the template */
   const st=HIST.past[HIST.past.length-1];if(st){st.star=async back=>{it=findItem(id);if(!it)return;if(back)await setOff();else{await clear(was);if(on)await setOn()}};st.what=`${it.name}: ★ default ${on?'set':'off'}`;HIST.paint()}
@@ -60,10 +61,12 @@ async function tplSaveCmt(it,p,txt,orig,mode){
   const inSecs=secs=>{const L=[];for(const ts of secs||[])if(ts.name===base||baseName(ts)===base)for(const ti of ts.items||[])if(itemBase(ti)===ib)L.push([secs,ti]);return L};
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[...inSecs(S.insp.sections),...inSecs(S.insp.library),...inT];
   /* A list shared by several rooms (11b) keeps {room} in the template; this report keeps the room's real name */
+  /* The same for {item} and {row} when the template's comment has them, or the list is shared with another item of the section (Front Porch, Back Porch) */
+  if(/\{item\}/.test(ot)||shSib(all))txt=shToItem(txt,it);if(/\{row\}/.test(ot))txt=shToWord(txt,rowWord(it,p.mg),'{row}');
   if(all.some(([,ti])=>shLinked(ti)))txt=shToRoom(txt,secOfItem(it));
   shAll(all,ti=>{ti.comments=ti.comments||[];fix(ti.comments,ti)});
-  if(mode==='upd')for(const s of S.insp.sections)for(const ti of s.items)if(all.some(([,x])=>x===ti)||shRel(S.insp.sections,it).some(x=>x.it===ti))for(const q of ti.picked||[])if(q!==p&&(q.src===ot||(!q.src&&q.text===ot)))q.src=txt;
-  p.text=fillRoom(txt,secOfItem(it));delete p.src;delete p.ed;if(p.text!==txt)p.src=txt;
+  if(mode==='upd')for(const s of S.insp.sections)for(const ti of s.items)if(all.some(([,x])=>x===ti)||shRel(S.insp.sections,it).some(x=>x.it===ti))for(const q of ti.picked||[])if(q!==p&&(q.src===ot||(!q.src&&q.text===ot))&&!(ti.comments||[]).some(c=>cm(c).t===ot&&(cm(c).mg||'')===(q.mg||'')))q.src=txt;
+  p.text=fillRoom(txt,secOfItem(it),it,p.mg);delete p.src;delete p.ed;if(p.text!==txt)p.src=txt;
   if(inT.length){HIST.tpl=true;await DB.put('templates',t);return t}return null}
 function tplSaveDlg(it,p){const orig=pkOrig(it,p);return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog"><b>Save to template: ${esc(itemBase(it))}</b>
@@ -180,7 +183,7 @@ function askSecs(t,info={}){const secs=t.sections||[];if(secs.length<6)return Pr
     else if(b.dataset.d){const k=secs[+b.dataset.d].name;cnt[k]=Math.max(0,cnt[k]-1)}
     else if(b.dataset.u){const k=secs[+b.dataset.u].name;cnt[k]=Math.min(9,cnt[k]+1)}
     else if(b.hasAttribute('data-go')){localSet('secpick:'+t.id,JSON.stringify(cnt));if(units>1)localSet('secshared:'+t.id,JSON.stringify(shared));o.remove();const out=[];
-      const add=(x,u)=>{const n=cnt[x.name]||0,pre=u?`Unit ${u} - `:'';for(let k=1;k<=n;k++){const ns=newSection(x,pre+x.name+(n>1?' '+k:''));if(u){ns.unit=u;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns)}out.push(ns)}};
+      const add=(x,u)=>{const n=cnt[x.name]||0,pre=u?`Unit ${u} - `:'';for(let k=1;k<=n;k++){const ns=newSection(x,pre+x.name+(n>1?' '+k:''));if(u){ns.unit=u;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns,it,p.mg)}out.push(ns)}};
       if(units<2)for(const x of secs)add(x,'');
       else{for(const x of secs)if(shared[x.name])add(x,'');for(const u of UNIT_L.slice(0,units))for(const x of secs)if(!shared[x.name])add(x,u)}
       res({sections:out,foundation:found,units:units>1?[...UNIT_L.slice(0,units)]:null});return}
@@ -193,7 +196,7 @@ function addCopy(base,unit=''){
   const src=lib||(same.length?{name:base,items:same[0][0].items.map(i=>({name:i.name,comments:i.comments,mats:i.mats,mrows:i.mrows,matName:i.matName,locs:i.locs})),locs:same[0][0].locs}:{name:base,items:[]});
   if(same.length===1&&same[0][0].name===pre+base)renameSec(same[0][0],pre+base+' 1');
   let n=same.length+1;while(secs.some(s=>s.name===`${pre}${base} ${n}`))n++;
-  const ns=newSection(src,same.length?`${pre}${base} ${n}`:pre+base);ns.base=base;if(unit){ns.unit=unit;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns)}
+  const ns=newSection(src,same.length?`${pre}${base} ${n}`:pre+base);ns.base=base;if(unit){ns.unit=unit;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns,it,p.mg)}
   const lastU=unit?secs.map((s,i)=>[s,i]).filter(([s])=>s.unit===unit).pop():null;
   /* A room type not in the inspection yet (Detached Garage, Bonus Room…) goes where it sits in the template,
      right after the nearest section that comes before it in the template (Jacob 2026-12-17). Moving it with Edit sections still works. */
@@ -475,7 +478,7 @@ const plateAgeBtns=it=>(it.comments||[]).map(cm).flatMap(c=>{const t=c.t||'',g=[
 /* The button for an age: the highest one the unit has reached. "Less than 1 year" is only for units under a year, never a stand-in for a missing button (Jacob 2026-12-28) */
 const plateAgeBest=(it,yrs)=>plateAgeBtns(it).filter(([,n])=>yrs<1?n===0:n>0&&n<=yrs).reduce((a,b)=>!a||b[1]>a[1]?b:a,null);
 /* A new date replaces the age buttons that were picked before; the one that fits (keep) may stay */
-const plateAgeDrop=(it,keep)=>{const B=plateAgeBtns(it),room=x=>fillRoom(x,secOfItem(it)),W=new Set(B.flatMap(([c,,x])=>[c.t,x,room(x)])),k=keep&&room(keep[2]);it.picked=(it.picked||[]).filter(p=>p.text===k||!(W.has(p.text)||W.has(p.src)))};
+const plateAgeDrop=(it,keep)=>{const B=plateAgeBtns(it),room=(x,c)=>fillRoom(x,secOfItem(it),it,c.mg),W=new Set(B.flatMap(([c,,x])=>[c.t,x,room(x,c)])),k=keep&&room(keep[2],keep[0]);it.picked=(it.picked||[]).filter(p=>p.text===k||!(W.has(p.text)||W.has(p.src)))};
 const plateYears=(y,m,ref)=>Math.floor(((ref.getFullYear()-y)*12+(ref.getMonth()+1-(m||6)))/12);
 const pNorm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 /* Turn what was read into button taps and data plate lines. Returns steps [{k, how, label, val, opt?, cmt?, add?}] */
@@ -589,7 +592,7 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=plateRef
 /* Tap the buttons: manufacturer/size/fuel material buttons, the age comment, and data plate lines for serial and model */
 async function plateApply(it,r){if(!r)return;
   /* Comments with data plate words: finished first (one may still ask for a [a|b] word). A cancelled one leaves its plain line instead. */
-  const ref=plateRef(),done=[];for(const {c} of r.fills||[]){const txt=await pickAsk(fillPlate(fillRoom(c.t,secOfItem(it)),r.r,ref));if(txt!==null)done.push({c,txt})}
+  const ref=plateRef(),done=[];for(const {c} of r.fills||[]){const txt=await pickAsk(fillPlate(fillRoom(c.t,secOfItem(it),it,c.mg),r.r,ref));if(txt!==null)done.push({c,txt})}
   r.steps=plateLinesLeft(r.steps,new Set(done.flatMap(({c})=>plateNeeds(c.t))));
   if(['brand','model','serial','size','fuel','y'].some(k=>r.r[k]))it.plate={...r.r};
   if(r.addph){const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});it.photos.push(id)}
@@ -597,7 +600,7 @@ async function plateApply(it,r){if(!r)return;
   for(const s of r.steps){
     if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn')rowBack(it,'m');if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
     else if(s.how==='cmt'){plateAgeDrop(it);if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
-      const txt=fillRoom(s.val,secOfItem(it));it.picked.push({id:uid(),text:txt,...(txt!==s.cmt.t?{src:s.cmt.t}:{}),...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
+      const txt=fillRoom(s.val,secOfItem(it),it,s.cmt.mg);it.picked.push({id:uid(),text:txt,...(txt!==s.cmt.t?{src:s.cmt.t}:{}),...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
     else if(s.how==='line')plateSetRow(it,s.k,s.row,s.val);
     else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){rowBack(it,s.rid);it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
       it.msel={...(it.msel||{}),[s.rid]:[s.opt]}}

@@ -568,17 +568,19 @@ async function tplSave(){const t=S.tpl;if(t.locked){toast('This master is locked
   const json=GUARD.tpl.str(t);await DB.put('templates',rec);for(const k of ['updatedAt','_u','_by'])t[k]=rec[k];
   if(S.view==='tpl'&&S.tpl===t){LSNAP.tpl={obj:t,json};const by=$app.querySelector('#tplmain>.byline');if(by)by.outerHTML=byLine(t)}
   toast('Template saved'+(skip?`, but ${skip} item${skip===1?' has':'s have'} no name and ${skip===1?'was':'were'} left out. Name ${skip===1?'it':'them'} and save again.`:''));return true}
-/* Legend of what the template editor understands (Jacob 2026-12-22). Keep it in step with FILL_RE/fillRoom, PW (11c), isLead, citedCodes, tcBoxHTML and the keydown handler. */
+/* Legend of what the template editor understands (Jacob 2026-12-22). Keep it in step with FILL_RE/NAME_RE/fillRoom, PW (11c), isLead, citedCodes, tcBoxHTML and the keydown handler. */
 const TPLKEYS=[
   ['Type these in a comment',[
     ['{room}','Fills in the section\'s name. Use lowercase and curly brackets.','The outlet in the {room} was loose','The outlet in the kitchen was loose'],
+    ['{item}','Fills in the item\'s name, so two items can use the same comments.','The {item} had cracks','The front porch had cracks'],
+    ['{row}','Fills in the name of the row the comment is under (the item\'s name if it is under no row).','The {row} did not work','The exhaust fan did not work'],
     ['[loose|damaged|missing]','You tap one word when you pick the comment. The | is Shift + \\ on a PC, or in the symbols on a phone keyboard.','The handrail was [loose|damaged|missing]','The handrail was loose'],
     ['{serial}','Filled in from the data plate, in this comment\'s own label and color. Also {model}, {brand}, {size}, {type}, {year}, {made} and {age}. With a ★ it still waits until the plate is read.','Serial number: {serial}. Made in {year}, {age}.','Serial number: 2214B07731. Made in 2014, about 12 years old.'],
     [':  at the end','Makes it a lead-in. Comments you pick after it print as bullets under it.','The gutters were:','The gutters were: • full of leaves • loose'],
     ['R311.7','A code number becomes a link to its chapter during the inspection, if the section has code links.']],
     'These work in an item\'s comments only, not in notes or always-in-report text. Don\'t put [ | ] choices in a ★ default comment: it is picked for you, so the app never asks.'],
   ['Buttons on a comment',[
-    ['{ } Insert','Tap to put {room}, word choices, a list colon or data plate words in the comment without typing them.'],
+    ['{ } Insert','Tap to put {room}, {item}, {row}, word choices, a list colon or data plate words in the comment without typing them.'],
     ['☆','Default: already picked on new reports, and always first in its row.'],
     ['☰ Lead-in','Same as ending the comment with a colon.'],
     ['↳ Follow-ons','Choose the comments that appear under a lead-in.'],
@@ -586,7 +588,7 @@ const TPLKEYS=[
     ['Aa','Color, highlight, bold and underline.'],
     ['Label buttons','Give the comment that label and its look.'],
     ['🔗 All sections','The comment is shared with other sections. A change here changes them all; tap it to keep a change in this section only.'],
-    ['🔗 Share','Puts the whole item in other sections and keeps them the same. On a phone it is under Copy/Move.'],
+    ['🔗 Share','Puts the whole item in other sections, or links it with another item of its section (Front Porch, Back Porch), and keeps them the same. On a phone it is under Copy/Move.'],
     ['🔗 Share only …','The same for one group in an item, such as Lights.']]],
   ['PC keyboard',[
     ['Ctrl + S','Save the template and keep editing.'],
