@@ -4501,7 +4501,7 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
    <div class="muted">Always-in-report comments &amp; photos (default; each section can change it in Edit templates)</div>${seg('refsPos',[['top','Above the comments'],['bottom','Below the comments']])}
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
-   <div class="muted">Section header photo height${D.hpIn?'':` (now ${HPH[D.hph||'M'].l.toLowerCase()}, about ${(HPH[D.hph||'M'].h/96).toFixed(1)}")`}. All header photos print this tall, side by side. A full-width header photo has its own height, in Edit template.</div>${seg('hpIn',HPIN.map(v=>[v,v+'"']))}
+   <div class="muted">Section header photo height${D.hpIn?'':` (now ${HPH[D.hph||'M'].l.toLowerCase()}, about ${(HPH[D.hph||'M'].h/96).toFixed(1)}")`}. This is the height of your template's own header pictures. A photo added during an inspection prints as tall as the picture already in that header; with no picture there it uses this height${D.hpIn?'':', or 1.75" until you pick one'}. A full-width header photo has its own height, in Edit template.</div>${seg('hpIn',HPIN.map(v=>[v,v+'"']))}
    <div class="muted">Space under the header photos</div>${seg('hpGap',Object.entries(HPGAP).map(([k,v])=>[k,v.l]))}
    <div class="muted">Final walk-through note on page 2</div>${seg('walk',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}
@@ -11391,8 +11391,9 @@ async function exportWord(insp){
   /* ---- Sections ---- */
   for(const [six,s0] of insp.sections.entries()){const S1=PHL.split(hpStrip(s0,D),D),{s,rest}=PHL.kick(S1.s,S1.rest,PMOV[s0.id]);
     {const o={pageBreakBefore:secNP(s,D)&&body.length>0};body.push(isBlankH(secHS(s,D))?new Paragraph({...o,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}):band(s.name,o,secHS(s,D)))}const IH=itemHS(s,D);
-    {const HP=headPids(s,D),z=HPH[D.hph||'M'],zh=hpPx(D),gt=hpGapOf(D).tw;
-     if(HP.w){const ph=await DB.get('photos',HP.w);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fitWide(ph.blob,wideOf(s,D))]}))}
+    {const HP=headPids(s,D),z=HPH[D.hph||'M'],zh=hpPx(D),gt=hpGapOf(D).tw,HM=await HPM.plan(s,D);
+     if(HM)body.push(...await HPM.word(docx,HM,D,NOB,async(b,o)=>fit(o.trim?await trimTo(b,o.w/o.h):b,o.w,o.h)));
+     else if(HP.w){const ph=await DB.get('photos',HP.w);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fitWide(ph.blob,wideOf(s,D))]}))}
      else if(HP.l||HP.r){const cell=async(pid,al)=>{const ph=pid&&await DB.get('photos',pid);return new TableCell({width:{size:33,type:WidthType.PERCENTAGE},verticalAlign:VerticalAlign.CENTER,children:[new Paragraph({alignment:al,children:ph?[await fit(ph.blob,Math.min(z.w,200),zh)]:[]})]})};
        body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[await cell(HP.l,AlignmentType.LEFT),await cell(HP.c,AlignmentType.CENTER),await cell(HP.r,AlignmentType.RIGHT)]})]}),new Paragraph({spacing:{before:0,after:gt,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
      else{const ph=HP.c&&await DB.get('photos',HP.c);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fit(ph.blob,D.hpIn?624:z.w,zh)]}))}}
@@ -12894,6 +12895,31 @@ const DXP={
       obj(id,()=>stream(`${d}/ColorSpace/DeviceRGB/SMask ${id+1} 0 R`,zc));obj(id+1,()=>stream(d+'/ColorSpace/DeviceGray',za))}
     const x0=len,N=off.length;w(`xref\n0 ${N}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${N}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${x0}\n%%EOF\n`);
     this.C=null;return {blob:new Blob(out,{type:'application/pdf'}),pages:P.length,k:C.k,over}}
+};
+/* ---------- Report photos in a header spot print as tall as the header logo (Jacob 2026-12-28) ----------
+   Only for section headers with a photo of this inspection in the left / center / right spots; template pictures alone print as before.
+   Height: the tallest template picture in that header at its own printed size. Without one: the height set in Report design & layout, or 1.75" when none was picked.
+   Each photo keeps its shape. Its sides are trimmed only when it is too wide for the space beside the logo.
+   plan() works the sizes out once, in px (96 per inch) on a 7" wide page, for the PDF, Proofread & edit (html) and Word (word). */
+const HPM={W:672,GAP:8,DEF:168,MIN:96,/* a very flat logo doesn't shrink the photos below 1" */
+  dims(url){return new Promise(r=>{if(!url)return r(null);const m=new Image();m.onload=()=>r(m.naturalWidth&&m.naturalHeight?{w:m.naturalWidth,h:m.naturalHeight}:null);m.onerror=()=>r(null);m.src=url})},
+  async plan(s,D){const HP=headPids(s,D);if(HP.w)return null;const T=tplHP(s,D),own=k=>!!HP[k]&&HP[k]!==T[k],K=['l','c','r'].filter(k=>HP[k]);if(!K.some(own))return null;
+    const W=this.W,G=this.GAP,third=(W-2*G)/3,d={},o={};for(const k of K)d[k]=await this.dims(await photoURL(HP[k]))||{w:4,h:3};
+    for(const k of K)if(!own(k)){const f=Math.min(third/d[k].w,hpPx(D)/d[k].h);o[k]={w:d[k].w*f,h:d[k].h*f}}
+    const logo=Math.max(0,...Object.values(o).map(x=>x.h)),H=logo?Math.max(logo,this.MIN):D.hpIn?hpPx(D):this.DEF,
+      need=k=>!HP[k]?0:own(k)?d[k].w/d[k].h*H:o[k].w,cap={};
+    if(HP.c){/* the center stays in the middle, so both sides get the same room */const side=Math.max(third,(W-2*G-need('c'))/2),used=Math.max(...['l','r'].map(k=>Math.min(need(k),side)));cap.l=cap.r=side;cap.c=used?W-2*G-2*used:W}
+    else for(const [k,q] of [['l','r'],['r','l']])cap[k]=HP[q]?Math.max((W-G)/2,W-G-need(q)):W;
+    for(const k of K)if(own(k)){const n=need(k),w=Math.min(n,cap[k]);o[k]={w,h:H,trim:n-w>1}}
+    for(const k of K){o[k].pid=HP[k];o[k].w=Math.round(o[k].w);o[k].h=Math.round(o[k].h)}return o},
+  /* On a narrower page (phone preview) everything shrinks together */
+  html(o,u,D){const q=x=>`min(${x}px,${(x/this.W*100).toFixed(3)}cqw)`,im=(k,st)=>`<div style="${st}">${o[k]?`<img alt="" src="${u[k]}" style="display:inline-block;vertical-align:middle;width:${q(o[k].w)};height:${q(o[k].h)};max-width:none;max-height:none;object-fit:cover;border-radius:4px">`:''}</div>`,side=o.c?'flex:1 1 0;min-width:0;':'flex:none;';
+    return `<div class="hpmatch" style="container-type:inline-size;margin:0 0 ${hpGapOf(D).px}px"><div style="display:flex;align-items:center;justify-content:space-between">${im('l',side+'text-align:left')}${o.c?im('c','flex:none'):''}${im('r',side+'text-align:right')}</div></div>`},
+  /* img(blob, part) makes the Word picture; the columns are as wide as their photos, so nothing is squeezed */
+  async word(X,o,D,NOB,img){const {Paragraph,TextRun,Table,TableRow,TableCell,WidthType,AlignmentType,VerticalAlign}=X,A={l:AlignmentType.LEFT,c:AlignmentType.CENTER,r:AlignmentType.RIGHT},W=this.W,
+      c=o.c?o.c.w:0,cols=o.c?(o.l||o.r?[['l',(W-c)/2],['c',c],['r',(W-c)/2]]:[['c',W]]):o.l&&o.r?[['l',W-o.r.w],['r',o.r.w]]:[[o.l?'l':'r',W]],cw=cols.map(x=>Math.round(x[1]*15)),cells=[];
+    for(const [i,[k]] of cols.entries()){const ph=o[k]&&await DB.get('photos',o[k].pid);cells.push(new TableCell({width:{size:cw[i],type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,margins:{top:0,bottom:0,left:0,right:0},children:[new Paragraph({alignment:A[k],spacing:{before:0,after:0},children:ph?[await img(ph.blob,o[k])]:[]})]}))}
+    return [new Table({width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:'fixed',borders:NOB,rows:[new TableRow({cantSplit:true,children:cells})]}),new Paragraph({spacing:{before:0,after:hpGapOf(D).tw,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]})]}
 };
 /* ---------- Backups ----------
    Phone: a reminder on the home screen when there are changes not backed up for a day, with one-tap backup.
