@@ -238,7 +238,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,PHL.forSec(s,D))){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,wideK(b.rows)))}
+    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({pageBreakBefore:true,spacing:{after:80},children:[new TextRun({text:PHL.title(s),bold:true,size:Z(26),color:NAVY})]}),...await photoRows(b.rows,wideK(b.rows)))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
