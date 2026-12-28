@@ -608,6 +608,8 @@ $app.addEventListener('click',async e=>{
       dropAuto(it,row);{const LL=!/:\s*$/.test(t)&&lastLead(it);(it.picked=it.picked||[]).push({id:uid(),text:t,...(LL?{under:LL.id}:{}),...r,...(mg?{mg}:{})})}
       if(lib){HIST.tpl=true;const lt=await libApply(it,t,x=>{Object.assign(x,r);if(mg&&!x.mg)x.mg=mg;x.uses=(x.uses||0)+1},true);if(lt!==t)it.picked[it.picked.length-1].src=lt}
       await saveInsp();await rerender();toast(lib?'Comment added and saved to your list':'Comment added')};break}
+  case 'zippick':ZIPB.pick(b.dataset.v);break;
+  case 'zipall':ZIPB.toggle();break;
   case 'fopt':if(b.dataset.k==='city'){CSZ.pick(b.dataset.v);break}{const f=FMAP[b.dataset.k],inp=document.getElementById('i_'+f.k),v=b.dataset.v;
     if(f.k==='date'&&v==='Today')inp.value=today();
     else if(v==='Now'){const d=new Date();inp.value=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
