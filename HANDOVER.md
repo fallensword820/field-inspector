@@ -251,6 +251,8 @@ Bug check with big fake data on several simulated devices: `tests/chaos/` (see i
 
 Change stamps (`_u`) never go by the device's clock alone: `DB.nextU` stamps a change later than the copy it replaces, `DB.delU` a delete at least as late as the record, and `driveIdx` asks Drive for changes since Google's own time (`st.m`). Keep it that way: with a plain `Date.now()`, a device with a slow clock loses edits.
 
+A row's Comments button shows the bubble, the row name and the ✓ count of picked comments, not the word "comments" or the total (Jacob 2026-12-28); a button with no row name says "Comments". Test: `node tests/item-rows.mjs`.
+
 The inspection screen has one comment search per Comments button and none for the whole section (Jacob had it removed 2026-12-27). Every comment search uses `hasWords` (`01-helpers.js`): a comment matches when all typed words are in it, in any order. Use it for new searches too. Test: `node tests/comment-search.mjs`.
 
 Undo and redo: `HIST` in `04e-undo-steps.js`. Every save of the open inspection (`saveInsp`) calls `HIST.note()`, which keeps only the pieces that changed (one item, one section's settings, one property field) as a step. New inspection features are covered by themselves when they change `S.insp` and call `saveInsp`; a new top-level field must be added to `HIST.TOP`. A changed photo file is kept with `HIST.photo`. Steps are in memory only, 60 per inspection. Test: `node tests/undo-steps.mjs`.
