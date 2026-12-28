@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 2:53 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 3:04 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -380,6 +380,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .seg button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 12px;min-height:40px;cursor:pointer;line-height:1.15}
 .seg .abed{color:var(--accent);border-style:dashed}
 #jaccmv:empty{display:none}#jaccst{flex:none}.accft{display:grid;grid-template-columns:auto 1fr;gap:4px 10px}.accft span{color:var(--ink-2)}.accft s{color:var(--ink-2)}.accask:focus{outline:none}.accask{max-height:calc(100dvh - 24px);overflow:auto}
+.bkup{max-height:calc(100dvh - 24px);overflow:auto}.bkup:focus{outline:none}.bkrow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:2px 10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}.bkrow s{color:var(--ink-2);grid-column:2}.bkrow b{grid-column:2}.bkrow .muted{grid-column:1;grid-row:1}.bkup .seg button{min-height:44px;flex:1 1 140px}
 .abox{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line);border-radius:12px;padding:10px}.abrow{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}.abline{display:flex;gap:8px;align-items:center}.abline input{flex:1;min-width:0;font-weight:600}.abline .mini{width:44px;height:44px;font-size:18px}.abline .abx{color:var(--bad)}.abck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px}.abck input{width:22px;height:22px;flex:none}.abck select{flex:1;min-width:0;max-width:380px}
 .seg button small{display:block;font-size:11px;font-weight:500;color:var(--ink-2)}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.seg button.on small{color:inherit}
@@ -2797,7 +2798,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1419 test","t":1798487582007};
+const APP_BUILD={"v":"1.1422 test","t":1798488256727};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -7658,6 +7659,89 @@ function accAsk(j,back=true){return new Promise(res=>{const a=j.access,L=AB.live
   o.addEventListener('click',e=>{const h=e.target.closest('[data-h]'),b=e.target.closest('[data-x]');if(h){how=h.dataset.h;paint();return}if(!b)return;const r=b.dataset.x;o.remove();
     if(r){a.note=o.querySelector('#aanote').value.trim();if(r==='ok')accConfirm(j,how);else a.later=accKey(j)}res(r)});
   document.body.appendChild(o);o.firstElementChild.focus()})}
+/* ---------- Address or client changed in the inspection: update the booking and the client too? (Jacob 2026-12-28) ----------
+   "In an inspection if I update the address or client name, ask me if I want to update the calendar and client data info."
+   BKUP keeps what Property & client said when it was opened (localStorage 'bkup', so it survives a restart). After that page is left, whichever way,
+   note() runs with the next redraw: every field he changed that the booking or the client's card still has differently is shown, and he is asked once.
+   An emptied field never empties the booking. Yes changes the booking (and its radon pickup, Google Calendar), the client's card with that client's other
+   bookings, and the booking's other reports that still had the old text. With no signal it all waits for the next sync, like any saved booking. */
+const BKUP={K:['address','city','client','phone','email'],L:{address:'Address',city:'City',client:'Client',phone:'Phone',email:'Email'},
+  tx(k,v){const s=String(v??'').trim();return k==='city'?CSZ.norm(s):s},
+  pick(info){return Object.fromEntries(this.K.map(k=>[k,this.tx(k,(info||{})[k])]))},
+  get(){try{return JSON.parse(localGet('bkup')||'null')}catch(e){return null}},
+  done(){localSet('bkup','')},
+  /* after every redraw */
+  note(){const i=S.insp;if(!i||i.test||i.archived||i.conflictOf||hoOut(i))return;const w=this.get(),mine=w&&w.i===i.id;
+    if(S.view==='info'){if(!mine)localSet('bkup',JSON.stringify({i:i.id,v:this.pick(i.info)}));return}
+    if(mine&&['insp','sec','report','docs','proof','agree','home','sched','job','reports'].includes(S.view)&&!document.querySelector('.overlay')&&!this.busy){this.busy=true;this.run(i,w.v).catch(e=>console.warn('update booking',e)).finally(()=>{this.busy=false})}},
+  /* "Pat and Sue Example", "Pat, Lee & Sue" */
+  names:v=>String(v||'').split(/\s*(?:,|&|\+|\band\b)\s*/i).filter(Boolean),phones:v=>String(v||'').split(/\s*[,;/]\s*/).filter(Boolean),
+  /* What to change on each client of the booking: [{n: which client, name?, phone?, email?}]. odd = names that can't be matched to the booking's clients */
+  people(j,was,now,ch){const L=jClients(j).length?jClients(j):[{}],out=L.map((_,n)=>({n}));let odd=false;
+    for(const [k,f,cut] of [['client','name',this.names],['phone','phone',this.phones]]){if(!ch.includes(k))continue;
+      if(L.length===1){out[0][f]=now[k];continue}
+      const a=cut(was[k]),b=cut(now[k]),own=f==='phone'?L.filter(c=>String(c.phone||'').trim()).length:L.length;if(b.length!==L.length||own!==L.length){odd=true;continue}
+      b.forEach((v,n)=>{if(v!==a[n])out[n][f]=v})}
+    if(ch.includes('email'))out[0].email=now.email;
+    return {odd,list:out.filter(x=>['name','phone','email'].some(f=>x[f]&&x[f]!==String(L[x.n][f]||'').trim()))}},
+  /* A fixed typo or a new last name, not somebody else */
+  alike(a,b){a=a.toLowerCase();b=b.toLowerCase();const W=s=>s.split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>1);if(W(a).some(x=>W(b).includes(x)))return true;
+    let r=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const n=[i];for(let k=1;k<=b.length;k++)n[k]=Math.min(r[k]+1,n[k-1]+1,r[k-1]+(a[i-1]===b[k-1]?0:1));r=n}
+    return r[b.length]<=Math.max(2,Math.floor(Math.max(a.length,b.length)/3))},
+  async run(i,was){const now=this.pick(i.info),ch=this.K.filter(k=>now[k]&&now[k]!==was[k]);if(!ch.length){this.done();return}
+    const j0=await jobOfInsp(i),j=j0&&can('schedule')&&j0.status!=='cancelled'?j0:null;let P={odd:false,list:[]},where=[],card=null,rows=[];
+    if(j){P=this.people(j,was,now,ch);where=['address','city'].filter(k=>ch.includes(k)&&this.tx(k,j[k])!==now[k]);const L=jClients(j).length?jClients(j):[{}];
+      rows=[...where.map(k=>[this.L[k],this.tx(k,j[k]),now[k]]),...P.list.flatMap(x=>['name','phone','email'].filter(f=>x[f]&&x[f]!==String(L[x.n][f]||'').trim()).map(f=>[f==='name'?'Client':this.L[f],String(L[x.n][f]||'').trim(),x[f]]))]}
+    else if(!j0&&can('clients')&&was.client){/* no booking: only the client's card, when it is clear which one */
+      const all=(await DB.all('clients')).filter(c=>(c.name||'').trim().toLowerCase()===was.client.toLowerCase()),hit=all.length>1?all.filter(c=>(was.phone&&c.phone===was.phone)||(was.email&&c.email===was.email)):all;
+      if(hit.length===1){card=hit[0];rows=[['client','name'],['phone','phone'],['email','email']].filter(([k,f])=>ch.includes(k)&&String(card[f]||'').trim()!==now[k]).map(([k,f])=>[this.L[k],String(card[f]||'').trim(),now[k]])}}
+    if(!rows.length&&!P.odd){this.done();return}
+    const others=[];if(j&&rows.length)for(const id of [j.inspectionId,...(j.moreInsp||[])])if(id&&id!==i.id){const x=await DB.get('inspections',id);if(x&&!x.archived&&!x.conflictOf&&!hoOut(x)&&ch.some(k=>this.tx(k,(x.info||{})[k])===was[k]))others.push(x)}
+    const cl=j?jClients(j):[],nm=P.list.find(x=>x.name&&String((cl[x.n]||{}).name||'').trim());
+    /* he may have gone on in the meantime */
+    if(S.insp!==i&&(!S.insp||S.insp.id!==i.id)||S.view==='info'||document.querySelector('.overlay'))return;
+    const a=await this.ask({rows,j,card,others,odd:P.odd,nm:nm&&{old:cl[nm.n].name.trim(),now:nm.name}});this.done();
+    if(!a)return;if(a==='open'){const x=await DB.get('jobs',j.id);if(x){S.job=JSON.parse(JSON.stringify(x));S.jobNew=false;S.jobDirty=false;await go('job')}return}
+    if(j)await this.job(j.id,where,P.list,now,a==='new');else{Object.assign(card,{...(ch.includes('client')?{name:now.client}:{}),...(ch.includes('phone')?{phone:now.phone}:{}),...(ch.includes('email')?{email:now.email}:{})});await putO('clients',card);await ciJobs([['clients',card]])}
+    for(const o of others){const x=await DB.get('inspections',o.id);if(!x)continue;for(const k of ch)if(this.tx(k,(x.info||{})[k])===was[k])x.info[k]=now[k];x.updatedAt=Date.now();await DB.put('inspections',x)}
+    if(S.view==='job'&&S.jobDirty)return;if(['sched','job','home','reports'].includes(S.view))await rerender();
+    toast(j?'Updated the calendar'+(P.list.length?' and the client':''):'Updated the client')},
+  /* other = another person than the one booked: the booking gets that person, the old client's card stays as it is */
+  async job(id,where,list,now,other){const j=await DB.get('jobs',id);if(!j)return;const cards=[];
+    const put=async(x,edit)=>{for(const k of where)x[k]=now[k];
+      const L=jClients(x).length?jClients(x):[x.client=x.client||{}];
+      for(const p of list){const c=L[p.n];if(!c)continue;const first=c===x.client,key=first?'clientId':'id',h=first?x:c;
+        if(other&&p.name)delete h[key];for(const f of ['name','phone','email'])if(p[f])c[f]=p[f];
+        if(!edit)continue;const {id:_,...snap}=c;await upsertContact('clients',key,snap,h);const r=h[key]&&await DB.get('clients',h[key]);if(r&&!(other&&p.name))cards.push(['clients',r])}};
+    const before=addrOf(j);await put(j,true);
+    j.calDirty=true;j.updatedAt=Date.now();await putO('jobs',j);await syncPickup(j);if(cards.length)await ciJobs(cards);
+    /* the booking may still be open under the inspection */
+    const s=S.job;if(s&&s.id===id&&s.kind!=='quote'){if(S.jobDirty){await put(s,false);for(const p of list){const a=jClients(j)[p.n],b=jClients(s)[p.n];if(a&&b){if(b===s.client)s.clientId=j.clientId;else b.id=a.id}}}else S.job=JSON.parse(JSON.stringify(await DB.get('jobs',id)))}
+    if(where.length&&addrOf(j)!==before)this.miles(id)},
+  /* The drive to the corrected address, looked up afterwards so saving never waits for it. The price he agreed on with the client never changes by itself. */
+  async miles(id){try{const j=await DB.get('jobs',id);if(!j||!j.address||!has(j.miles)||has(j.travelManual)||!OFF.mapsKey||!navigator.onLine)return;const to=addrOf(j),r=await driveMiles(to),x=await DB.get('jobs',id);
+      if(!x||addrOf(x)!==to||x.miles===r.miles)return;
+      if(travelFee(r.miles)!==travelFee(x.miles)){toast(`The drive is now ${r.miles} miles. The travel fee on the booking was left as it was.`);return}
+      const m={miles:r.miles,mins:r.mins,milesFor:to};await putO('jobs',Object.assign(x,m));if(S.job&&S.job.id===id&&S.job.kind!=='quote')Object.assign(S.job,m)}catch(e){}},
+  /* '' = only this report, 'same' = yes, 'new' = yes, and it is another person, 'open' = open the booking */
+  ask({rows,j,card,others,odd,nm}){return new Promise(res=>{const o=document.createElement('div');let who=nm&&!this.alike(nm.old,nm.now)?'new':'same';o.className='overlay';o.dataset.lock='1';
+    const T=j?(rows.length?'Update the calendar and client too?':'Change the clients on the booking too?'):'Update the client\'s card too?';
+    const sent=j&&(j.esign||(j.agree&&j.agree.at));
+    o.innerHTML=`<div class="dialog bkup" role="dialog" aria-modal="true" aria-label="${esc(T)}" tabindex="-1"><b>${esc(T)}</b>
+     <div>${j?`You changed this report. The booking${j.date?' on '+esc(shortDay(j.date))+(j.start?' at '+esc(t12(j.start)):''):''} still has the old details.`:'You changed this report. The saved client still has the old details.'}</div>
+     ${rows.map(([l,a,b])=>`<div class="bkrow"><span class="muted">${esc(l)}</span>${a?`<s>${esc(a)}</s>`:''}<b>${esc(b)}</b></div>`).join('')}
+     ${nm?`<div class="f fld"><span>${esc(nm.now)} is</span><div class="seg" role="group" aria-label="Same client or someone else"><button type="button" data-w="same">The same client, name fixed</button><button type="button" data-w="new">A different client</button></div><div class="muted" data-wn></div></div>`:''}
+     ${odd?`<div class="muted">This booking has more than one client, and the ${rows.length?'names or phones':'new names or phones'} don't line up with them. Change those on the booking.</div>`:''}
+     ${others.length?`<div class="muted">Also fixes ${others.length===1?'the other report':`the ${others.length} other reports`} for this booking: ${esc(others.map(x=>x.templateName).join(', '))}.</div>`:''}
+     ${sent&&rows.length?`<div class="muted">The agreement that was already ${j.agree&&j.agree.at?'signed':'sent'} keeps the old details.</div>`:''}
+     ${rows.length?`<button type="button" class="btn primary" data-x="yes">${j?'Yes, update them':'Yes, update it'}</button>`:''}
+     ${odd?'<button type="button" class="btn" data-x="open">Open the booking</button>':''}
+     <button type="button" class="btn" data-x="">No, only this report</button></div>`;
+    const paint=()=>{for(const b of o.querySelectorAll('[data-w]')){const on=b.dataset.w===who;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+      const n=o.querySelector('[data-wn]');if(n)n.textContent=who==='same'?`Renames the saved client ${nm.old}, on all of their bookings.`:`${nm.old} stays in your clients. This booking changes to ${nm.now}.`};paint();
+    o.addEventListener('click',e=>{const w=e.target.closest('[data-w]'),b=e.target.closest('[data-x]');if(w){who=w.dataset.w;paint();return}if(!b)return;o.remove();res(b.dataset.x==='yes'?who:b.dataset.x)});
+    document.body.appendChild(o);o.firstElementChild.focus()})}
+};
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
 function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d),q0=m-m%3;
@@ -9663,7 +9747,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();BKUP.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
 
 /* ---------- Actions ---------- */
 async function rerender(){const y=scrollY;await render();scrollTo(0,y)}
@@ -14654,4 +14738,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my7p2jqf';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my7ph0d2';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
