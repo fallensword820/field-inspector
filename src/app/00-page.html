@@ -473,6 +473,11 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .edsec>.tplitem:nth-child(2) input{font-size:17px;border-color:var(--sc);border-width:2px}
 .tplitem{display:flex;gap:6px;align-items:center}
 .tplitem input{flex:1}
+/* Faded part names in Edit template (ptag): a zero-size box in front of the field, the name drawn over the field's top left corner. .up = the field is below it, not beside it */
+.ptag{position:relative;z-index:1;width:0;align-self:stretch;margin-right:-6px;flex:none;pointer-events:none}.ptag>i,.ptagl{font:600 10.5px/1 system-ui,sans-serif;letter-spacing:.04em;color:var(--ink-2);opacity:.62;white-space:nowrap}
+.ptag>i{position:absolute;left:11px;top:5px}.ptag.up{height:0;width:auto;margin:0 0 -4px}.tmrow>.ptag.up{margin-bottom:-6px}:root[data-rbr] .tmrow.rwon>.ptag.up{margin-bottom:-8px}
+.ptag+:is(input,textarea){padding-top:18px!important;padding-bottom:5px!important}.ptagl{align-self:center;margin-right:3px}
+@media (max-width:640px){.ptagl{flex:1 0 100%;margin:2px 0 0}}
 /* position:relative keeps the touch-screen tap halo (.mini::before, inset -8px) around the button itself; without it the halo covered the whole page and the last section's Delete caught taps (Jacob 2026-12-17) */
 .mini{position:relative;appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;width:36px;height:36px;font-size:15px;cursor:pointer;flex:none}
 .mvdlg{max-height:calc(88*var(--vh));gap:10px}

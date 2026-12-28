@@ -181,6 +181,10 @@ The version number is `1.` + the commit count of the branch you build on (`git r
 
 The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and-template-editor.js`): what can be typed in a comment (`{room}`, `[a|b]`, a colon at the end, code numbers), the comment buttons and the PC keys. When you add or change one of those, change `TPLKEYS` too. The "{ } Insert" button beside each comment (`TCINS`, `tcInsGo` in `04-inspection-screens.js`) puts them in by tapping. Test: `node tests/tpl-shortcuts.mjs`.
 
+### Faded part names in Edit template
+
+`ptag('Item')` (`05-report-design-and-template-editor.js`) draws the small faded name inside a box of Edit template: Section, Item, Row, Row options, Comment, Labels. These are the words the owner uses when he asks for a change, so keep them the same everywhere. Screen only, never saved or printed. Test: `node tests/part-names.mjs`.
+
 ### Names in comments: {room}, {item}, {row}
 
 `fillRoom(text, section, item, mg)` (`02-built-in-templates.js`) fills in the section's, item's and row's name when a comment is picked; the pick keeps the template's words in `p.src`. Pass the item and the comment's `mg`, or `{item}` / `{row}` stay unfilled. `{row}` is the item's name when the comment is under no named row. Anything that renames a section, item or row in an inspection must go through `reName` (`renameSec`, `rowRename`), so picked comments follow. Two items of the same section (Front Porch, Back Porch) can be linked with the Share button (`11b-shared-comments.js`): they share rows and comments but each keeps its own name. Test: `node tests/item-names.mjs`.
