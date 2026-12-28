@@ -10,6 +10,8 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
   const line=async(key,n)=>{const ed=p.locator(`[data-rteed="${key}"]`);await ed.scrollIntoViewIfNeeded();const l=ed.locator(':scope > div').nth(n),b=await l.boundingBox();await l.click({position:{x:Math.min(20,b.width/2),y:b.height/2}})};
   const tap=(key,k)=>p.locator(`[data-lalbar="${key}"] [data-lal="${k}"]`).click();
   const lit=key=>p.locator(`[data-lalbar="${key}"] .on`).evaluateAll(a=>a.map(x=>x.dataset.lal).join());
+  /* the browser reports a moved cursor a moment after the tap: wait up to 2 seconds for the button */
+  const litIs=async(key,k)=>{for(let n=0;n<40;n++){if(await lit(key)===k)return true;await p.waitForTimeout(50)}return false};
   const html=()=>T(`(async()=>{const r=await pdfHTML(await DB.get('inspections','demo-insp-2')),d=document.createElement('div');d.innerHTML=r.html;document.body.append(d);const g=(s)=>[...d.querySelectorAll(s)].map(x=>x.textContent.trim()+':'+getComputedStyle(x).textAlign.replace('start','left'));
     const o={title:g('[data-one="ov"] .rband'),intro:g('[data-one="ov"] .prich > div'),walk:g('.pwalk > div')};d.remove();return o})()`);
   const word=async n=>{const w=await T(`(async()=>{const i=await DB.get('inspections','demo-insp-2');let bl;const was=saveBlob;saveBlob=async(n,b)=>{bl=b};try{await exportWord(i)}finally{saveBlob=was}const a=new Uint8Array(await bl.arrayBuffer());let s='';for(let k=0;k<a.length;k+=8192)s+=String.fromCharCode(...a.subarray(k,k+8192));return btoa(s)})()`);
@@ -20,8 +22,8 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
   const h0=await html();ok([...h0.title,...h0.intro,...h0.walk].every(x=>x.endsWith(':left')),N+'nothing picked: all left',JSON.stringify(h0));
   /* This template: one tap in a line, no words selected */
   await editTpl();
-  await line('intro',1);ok(await lit('intro')==='l',N+'the button of the tapped line is lit',await lit('intro'));
-  await tap('intro','c');ok(await lit('intro')==='c',N+'center is lit after the tap');
+  await line('intro',1);ok(await litIs('intro','l'),N+'the button of the tapped line is lit',await lit('intro'));
+  await tap('intro','c');ok(await litIs('intro','c'),N+'center is lit after the tap');
   await line('intro',2);await tap('intro','r');await line('walkthrough',1);await tap('walkthrough','c');
   await p.locator('[data-laltitle="c"][data-ix="t"]').click();await p.waitForTimeout(300);
   ok(await p.locator('[data-laltitle="c"][data-ix="t"].on').count()===1,N+'title: center is lit');
