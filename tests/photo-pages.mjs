@@ -46,17 +46,17 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
   const setD=o=>T(`(async()=>{const i=await DB.get('inspections','demo-insp-2'),t=(await DB.all('templates')).find(x=>x.name===i.templateName);t.locked=false;t.design={...designFrom(t),...${JSON.stringify(o)}};await DB.put('templates',t);window.__t=t.id})()`);
   await setD({});await T(`(async()=>{S.tpl=JSON.parse(JSON.stringify(await DB.get('templates',__t)));S.stack=[{view:'home',sec:0},{view:'tpl',sec:0}];S.view='design';await render()})()`);await p.locator('#dz-packs').waitFor();
   const on=k=>p.locator(`[data-a="dz"][data-k="${k}"].on`),pick=async(k,v)=>{await p.locator(`[data-a="dz"][data-k="${k}"][data-v="${v}"]`).first().click();await p.waitForTimeout(250)};
-  ok(await on('bdW').innerText()==='Thin'&&await on('phPack').getAttribute('data-v')==='6',N+'starts with a thin border and 6 per page');await p.shot('1-border','#dz-border');await p.shot('1-packs','#dz-packs');
+  ok(await on('bdW').innerText()==='Thin'&&!await p.locator('[data-k="phPack"]').count(),N+'starts with a thin border; photos per photo page is not a setting');await p.shot('1-border','#dz-border');await p.shot('1-packs','#dz-packs');
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),N+'nothing runs off the side');
-  await pick('bdW','4.5');await pick('bdC','2E7D4F');await pick('phSec','s2');await pick('phSec','r2');await pick('phPack','4');await pick('phTrim','true');
+  await pick('bdW','4.5');await pick('bdC','2E7D4F');await pick('phSec','s2');await pick('phSec','r2');await pick('phTrim','true');
   await p.locator('[data-a="dzsave"]').first().click();await p.waitForTimeout(700);
-  ok(await T(`(async()=>{const d=(await DB.get('templates',__t)).design;return [d.bdW,d.bdC,d.phSec,d.phPack,d.phTrim].join()})()`)==='4.5,2E7D4F,r2,4,true',N+'Save design keeps the border and the packs');
+  ok(await T(`(async()=>{const d=(await DB.get('templates',__t)).design;return [d.bdW,d.bdC,d.phSec,d.phTrim].join()})()`)==='4.5,2E7D4F,r2,true',N+'Save design keeps the border and the packs');
   ok(await T(`(async()=>{const r=await pdfHTML(await DB.get('inspections','demo-insp-2'));return PBDR.page(r.hf.bd)})()`).then(x=>x.includes('4.5pt solid #2E7D4F')),N+'the report uses the template\'s border');
-  let q=await rep();ok(same(q[1].ins)&&Math.abs(q[1].ins[0].w-307)<=1&&Math.abs(q[1].ins[0].h-230)<=1,N+'2 side by side',JSON.stringify(q[1].ins));
-  ok(q[5].rest.map(p=>p.im.length).join()==='4,4'&&q[5].rest.every(p=>same(p.im)),N+'4 per page, trimmed: upright and wide photos come out alike',JSON.stringify(q[5].rest));
+  await setD({phPack:'4'});let q=await rep();ok(same(q[1].ins)&&Math.abs(q[1].ins[0].w-307)<=1&&Math.abs(q[1].ins[0].h-230)<=1,N+'2 side by side',JSON.stringify(q[1].ins));
+  ok(q[5].rest.map(p=>p.im.length).join()==='6,2'&&q[5].rest.every(p=>same(p.im)),N+'6 per page, also with an old 4 per page in the template, trimmed: upright and wide photos come out alike',JSON.stringify(q[5].rest));
   await setD({phSec:'g4',hpIn:'1.5'});q=await rep();ok(q[0].head===144,N+'a header photo keeps the height set in the template',q[0].head);ok(q[4].ins.length>=4&&q.every(s=>s.h<=902),N+'a template saved with the old 4-photo pack fills the page too',JSON.stringify(q[4]));
   await setD({bdW:'0'});ok(!(await T(`(async()=>PBDR.page((await pdfHTML(await DB.get('inspections','demo-insp-2'))).hf.bd))()`)).includes('border'),N+'None prints no border');
-  await setD({bdW:'1',bdC:'1F5FA8',phSec:'r2',phPack:'6',phTrim:false,hpIn:''});
+  await setD({bdW:'1',bdC:'1F5FA8',phSec:'r2',phTrim:false,hpIn:''});
   /* Proofread & edit */
   await T(`(async()=>{const i=await DB.get('inspections','demo-insp-2');S.insp=i;S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.view='proof';await render()})()`);await p.waitForFunction(()=>!document.getElementById('pfwait')&&document.querySelector('.pfframe'));
   const pf=await p.evaluate(()=>{const z=+document.querySelector('.pfzoom').style.zoom||1,y0=document.getElementById('pfsheet').getBoundingClientRect().top;return {n:document.querySelectorAll('.pffoot').length,f:[...document.querySelectorAll('.pfframe')].map(e=>{const r=e.getBoundingClientRect();return Math.round(r.height/z)})}});
