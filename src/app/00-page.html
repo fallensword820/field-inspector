@@ -79,6 +79,18 @@ main{max-width:760px;margin:0 auto;padding-block:14px 120px;padding-left:max(16p
 .hbang{display:none;flex:none;background:#ffd60a;color:#b00020;font-weight:900;font-size:18px;line-height:1;letter-spacing:2px;padding:5px 8px 5px 10px;border-radius:8px}.hgrp.min{padding-bottom:0}.hgrp.min>h2{margin-bottom:0}.hgrp.min>:not(h2){display:none}.hgrp.min .hbang{display:inline-block}
 .card.cbar{padding-top:0;overflow:hidden}.cbar>.cbarh{margin:0 -14px;padding:10px 14px;background:var(--cc);color:#fff;font-size:16px;font-weight:700}.cbar>.row.cbarh b{color:#fff}.cbar>.row.cbarh .pill{border:1px solid #fff8}
 .cbar.ck>.cbarh{cursor:pointer;user-select:none;display:flex;align-items:center;gap:10px;min-height:46px;box-sizing:border-box}.cbar.ck>.cbarh .cbchev{margin-left:auto;font-size:18px;flex:none}
+/* View reports (Jacob 2026-12-28) */
+.rfcard{gap:6px}
+.rfrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.rfrow .grow{min-width:150px;flex:1 1 150px;overflow-wrap:anywhere}
+.rfrow .rfb{gap:6px;flex-wrap:nowrap;margin-left:auto}
+.rfk{flex:none;min-width:48px;text-align:center;font-size:12px;font-weight:700;border-radius:6px;padding:4px 6px;color:#fff;background:#1f5fa8}
+.rfk.pdf{background:#a8281f}
+.rfview .dialog{width:min(900px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);display:flex;flex-direction:column;padding:10px;overflow:hidden}
+.rfview .rfbar{flex:none;gap:8px;align-items:center;flex-wrap:nowrap}
+.rfview .rfbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rfview .rfpages{overflow:auto;flex:1 1 auto;min-height:0;background:#8a939c;padding:8px;border-radius:8px}
+.rfview canvas{display:block;width:100%;background:#fff;margin:0 0 10px}
 /* NPMA-33 screen (Jacob 2026-12-21): each section card in its own color (follows Section colors: rainbow / one color / plain) */
 .npmain .cbar{background:color-mix(in srgb,var(--cc) 7%,var(--surface));border:2px solid var(--cc)}
 .npmain .cbar .npk{color:color-mix(in srgb,var(--cc) 75%,var(--ink));font-weight:700}
@@ -197,9 +209,14 @@ textarea{min-height:70px;resize:vertical}
 .picked.pkin{margin:10px 0 12px;gap:16px;padding-left:9px;border-left:4px solid var(--accent)}:root[data-rbr] .rwon .picked.pkin{border-left-color:var(--rc)}
 .pkside{container-type:inline-size;min-width:0}.pkgrid,.pkleft{display:flex;flex-direction:column;gap:8px;min-width:0}
 @container (min-width:620px){.pkgrid:has(>.picked,>.pkleft>details[open]){display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);gap:14px;align-items:start}
- .pkgrid>.picked.pkin{margin:12px 0 0;padding-left:0;border-left:0}.pkgrid .cmts>summary.cmtsum{flex-wrap:wrap}.pkgrid .cmts.cg .isrch{flex:1 1 100%}}
+ .pkgrid>.picked.pkin{margin:12px 0 0;padding-left:0;border-left:0}.pkgrid .cmts>summary.cmtsum{flex-wrap:wrap}.pkgrid .cmts.cg .isrch{flex:1 1 100%}
+ /* The first comment starts level with the top of its row's Comments button (Jacob 2026-12-28): the row's choices get a line of their own across both columns,
+    then the button and the comment share the next line. 2px = the space above the button (.cmts.cg>summary). */
+ .pkgrid:has(>.picked,>.pkleft>details[open]):has(>.pkleft>.cmts){row-gap:0}.pkgrid:has(>.picked,>.pkleft>details[open])>.pkleft:has(>.cmts){display:contents}
+ .pkgrid:has(>.picked,>.pkleft>details[open])>.pkleft>.qchips{grid-column:1/-1;margin-bottom:10px}.pkgrid:has(>.picked,>.pkleft>details[open])>.pkleft>.cmts{grid-column:1;grid-row:2;min-width:0}
+ .pkgrid>.pkleft:has(>.cmts)+.picked.pkin{grid-column:2;grid-row:2;margin:2px 0 4px}}
 .pkend{display:flex;gap:6px;flex:none;margin-left:auto}@media (max-width:640px){.pk .pkbar,.pkend{gap:4px}.pkbar>.grow{display:none}.pk .pkbar :is(.stylebtn,.btn){padding-left:7px;padding-right:7px}}
-.mini.arm,.btn.arm,.qchip.arm,.ph button.arm,.mk button.arm{background:var(--bad)!important;border-color:var(--bad);color:#fff!important;font-weight:700;box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent)}
+.mini.arm,.cmtna.arm,.btn.arm,.qchip.arm,.ph button.arm,.mk button.arm{background:var(--bad)!important;border-color:var(--bad);color:#fff!important;font-weight:700;box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent)}
 /* A minimized picked comment: one line, tap it to open */
 .pkline{display:none;flex:1;min-width:0;align-items:center;gap:8px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
 .pkline>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pkline>i{flex:none;font-style:normal;color:var(--ink-2)}
@@ -326,11 +343,14 @@ fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,field
 .lgi{padding:8px 0;border-top:1px solid var(--line)}.lglist>.lgi:first-child{border-top:0}.lgi ul{margin:4px 0 0;padding-left:20px}.lgi li{margin:2px 0}
 .sugglist{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px;max-height:300px;overflow:auto}.sugglist .li{padding:8px 10px}
 .qchip{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;min-height:32px;cursor:pointer}
+/* Choice buttons in an inspection: their own size setting (04k-choice-size.js) */
+:is(.secv .item .qchips,.chz) .qchip{--cf:13px;--ch:32px;--cy:5px;--cx:11px;font-size:calc(var(--cf)*var(--chz,1.25));min-height:calc(var(--ch)*var(--chz,1.25));padding:calc(var(--cy)*var(--chz,1.25)) calc(var(--cx)*var(--chz,1.25));max-width:100%;overflow-wrap:anywhere}
+span.qchip{display:inline-flex;align-items:center}
 .qchip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .qchip.add{color:var(--accent);border-style:dashed}
 .fld{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--ink-2);font-weight:600}
 .fld.full{grid-column:1/-1}
-.cszb :is(input,select){height:46px}.cszb{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px 10px;align-items:end}.cszo{grid-column:1/-1;grid-row:2}
+.cszb :is(input,select){height:46px}.cszb{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px 10px;align-items:end}.cszo{grid-column:1/-1;grid-row:2}.cszl{grid-column:1/-1;align-items:center}.cszl>.muted{font-size:14px}
 @media (max-width:700px){.cszb{grid-template-columns:3fr 2fr}.cszc{grid-column:1/-1}}
 .refrow{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink);padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
 .refrow img{width:84px;height:56px;object-fit:cover;border-radius:6px;flex:none}
@@ -397,7 +417,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .xtnote{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xtph{flex:none;display:flex;align-items:center;gap:4px}.xtph img{width:36px;height:36px;object-fit:cover;border-radius:6px}.xtph b{margin-left:4px;font-size:13px}
 .secph .photos{margin:8px 0}
-.secroom{min-height:22px;margin:8px 0}.roommsg{font-weight:600;font-size:14px;border-left:4px solid #b26a00;padding:4px 0 4px 8px}.roommsg.yes{border-color:#1d7a3a}.roompk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px;font-size:14px}.roompk .seg button{min-height:44px;min-width:88px}
+.secroom{min-height:22px;margin:8px 0}.roommsg{font-weight:600;font-size:14px;border-left:4px solid #b26a00;padding:4px 0 4px 8px}.roommsg.yes{border-color:#1d7a3a}
 .secph>summary{min-height:44px;flex-wrap:wrap;gap:4px}.secph .spmin{margin-left:auto;white-space:nowrap}.secph .spmin .t::before{content:'Open'}.secph[open] .spmin .t::before{content:'Minimize'}
 /* A photo with its buttons (Jacob 2026-12-27: "make the buttons on photos larger"): the picture on top, only the x on it, and full-size
    buttons under it: the open header spots, then Mark up and Move. Nothing covers the photo or its marks. */
@@ -530,7 +550,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .sigpad{width:100%;height:170px;border:2px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block}
 .agtext{font-size:14px;line-height:1.5;max-height:calc(50*var(--vh));overflow:auto}.pagree p{margin:0 0 8px}.psig{margin-top:18px;border-top:1px solid #d5dbe2;padding-top:8px;break-inside:avoid}.psig img{height:80px;width:auto;display:block;background:#fff}
 .pdfdoc{border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35}
-.pdfdoc .rgrid img{aspect-ratio:auto;object-fit:contain;max-height:3.4in}.pdfdoc .pbreak{break-before:page}.pdfdoc .ritem{break-inside:avoid}.pdfdoc .rband{break-after:avoid}.pdfdoc img{break-inside:avoid}
+.pdfdoc .rgrid img{aspect-ratio:auto;object-fit:contain;max-height:3.4in}.pdfdoc .rbeside .rgrid img{max-height:2.4in}.pdfdoc .pbreak{break-before:page}.pdfdoc .ritem{break-inside:avoid}.pdfdoc .rband{break-after:avoid}.pdfdoc img{break-inside:avoid}
 .phrow{display:flex;gap:8px;justify-content:center;align-items:flex-end;break-inside:avoid}.phrow+.phrow{margin-top:8px}.phrow figure{margin:0;min-width:0}.phrow img{display:block;margin:0 auto;height:auto;max-width:none;border-radius:0}.phrow figcaption{font-size:8.5pt;line-height:17px;height:17px;color:#5f6b77;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .phpage{margin-top:12px}.pdfdoc section:has(>.phpage:last-child)+section:not(.pbreak)>.rband:first-child{margin-top:14px}.pdfdoc .phpage{break-before:page;break-inside:avoid;margin-top:0}.phpage .ph2{margin:0 0 8px;font-size:13pt;line-height:26px;height:26px;overflow:hidden}
 .pfsheet{position:relative}.pfframe{position:absolute;box-sizing:border-box;pointer-events:none}
@@ -719,6 +739,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
    look but get a bigger invisible tap area. Mouse-only PCs keep the compact sizes. */
 @media (any-pointer:coarse){
  .qchip{min-height:44px;padding:8px 14px;font-size:14px}
+ :is(.secv .item .qchips,.chz) .qchip{--cf:14px;--ch:44px;--cy:8px;--cx:14px}
  .btn.small{min-height:44px;padding:8px 14px;font-size:14px}
  .stylebtn{min-height:44px;padding:8px 12px}
  .pkplus{min-height:44px;min-width:44px}

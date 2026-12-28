@@ -467,15 +467,22 @@ function plateTplItem(T,sec,it){if(!T||!sec)return null;const ts=(T.sections||[]
 function plateCfgT(T,sec,it){const ti=plateTplItem(T,sec,it);return {...((ti&&ti.pcfg)||plateDef(it)),cmts:plateCmts(ti,it)}}
 /* S.plT: the template the open section screen already loaded, so the reader opens without reading every template again */
 async function plateCfg(it){const sec=S.insp.sections.find(s=>s.items.includes(it));const T=S.insp._tpl||(S.plT&&S.plT.name===S.insp.templateName?S.plT:null)||(await DB.all('templates')).find(x=>x.name===S.insp.templateName);return plateCfgT(T,sec,it)}
-/* The item's own age buttons: "Less than 1 year old", "At least 5 or more years old", "10+ Years"... -> [comment, years] */
-const plateAgeBtns=it=>(it.comments||[]).map(cm).map(c=>{const t=c.t||'';if(/less\s+th[ae]n\s+(1|one)\s+year/i.test(t))return [c,0];const m=t.match(/at\s+least\s+(\d+)(?:\s*\+|\s+or\s+more)?\s+years?/i)||t.match(/^\s*(\d+)\s*\+\s*years?\b/i);return m?[c,+m[1]]:null}).filter(Boolean);
+/* The item's own age buttons: "Less than 1 year old", "At least 5 or more years old", "10+ Years"... -> [comment, years, words].
+   One button with a choice, "at least [1|5|10] or more years old", counts as one button per number, with that number filled in. */
+const plateAgeNum=t=>{if(/less\s+th[ae]n\s+(1|one)\s+year/i.test(t))return 0;const m=t.match(/at\s+least\s+(\d+)(?:\s*\+|\s+or\s+more)?\s+years?/i)||t.match(/^\s*(\d+)\s*\+\s*years?\b/i);return m?+m[1]:null};
+const plateAgeBtns=it=>(it.comments||[]).map(cm).flatMap(c=>{const t=c.t||'',g=[...t.matchAll(FILL_RE)];
+  return (g.length===1?g[0][1].split('|').map(w=>t.replace(g[0][0],()=>w)):g.length?[]:[t]).map(x=>[c,plateAgeNum(x),x]).filter(x=>x[1]!==null)});
+/* The button for an age: the highest one the unit has reached. "Less than 1 year" is only for units under a year, never a stand-in for a missing button (Jacob 2026-12-28) */
+const plateAgeBest=(it,yrs)=>plateAgeBtns(it).filter(([,n])=>yrs<1?n===0:n>0&&n<=yrs).reduce((a,b)=>!a||b[1]>a[1]?b:a,null);
+/* A new date replaces the age buttons that were picked before; the one that fits (keep) may stay */
+const plateAgeDrop=(it,keep)=>{const B=plateAgeBtns(it),room=x=>fillRoom(x,secOfItem(it)),W=new Set(B.flatMap(([c,,x])=>[c.t,x,room(x)])),k=keep&&room(keep[2]);it.picked=(it.picked||[]).filter(p=>p.text===k||!(W.has(p.text)||W.has(p.src)))};
 const plateYears=(y,m,ref)=>Math.floor(((ref.getFullYear()-y)*12+(ref.getMonth()+1-(m||6)))/12);
 const pNorm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 /* Turn what was read into button taps and data plate lines. Returns steps [{k, how, label, val, opt?, cmt?, add?}] */
 function platePlan(it,cfg,r,ref){const f=cfg.f||{},opts=matsOf(it),find=v=>v&&opts.find(x=>pNorm(x)===pNorm(v)),steps=[];
   if(f.brand&&r.brand){const o=find(r.brand);steps.push(o?{k:'brand',how:'btn',label:'Manufacturer button',val:o,opt:o}:{k:'brand',how:'newbtn',label:'New manufacturer button',val:r.brand,opt:r.brand})}
-  if(f.age&&r.y){const yrs=plateYears(r.y,r.m,ref),B=plateAgeBtns(it),made=`${r.m?PLATE_MON[r.m-1]+' ':''}${r.y}`;let best=null;for(const [c,n] of B)if(n<=Math.max(0,yrs)&&(!best||n>best[1]))best=[c,n];
-    steps.push(best?{k:'age',how:'cmt',label:'Age button',val:best[0].t,cmt:best[0],note:`made ${made}, ${plateAge(r.y,r.m,ref)}`}:{k:'age',how:'line',label:'Age line',val:`${plateAge(r.y,r.m,ref).replace(/^about /,'About ')} (made ${made})`,row:'Age'})}
+  if(f.age&&r.y){const yrs=plateYears(r.y,r.m,ref),best=plateAgeBest(it,yrs),made=`${r.m?PLATE_MON[r.m-1]+' ':''}${r.y}`;
+    steps.push(best?{k:'age',how:'cmt',label:'Age button',val:best[2],cmt:best[0],note:`made ${made}, ${plateAge(r.y,r.m,ref)}`}:{k:'age',how:'line',label:'Age line',val:`${plateAge(r.y,r.m,ref).replace(/^about /,'About ')} (made ${made})`,row:'Age'})}
   if(f.serial&&r.serial)steps.push({k:'serial',how:'line',label:'Serial line',val:r.serial,row:'Serial number'});
   if(f.model&&r.model)steps.push({k:'model',how:'line',label:'Model line',val:r.model,row:'Model number'});
   if(f.size&&r.size){const g=(r.size.match(/^(\d+)\s*gallons/)||[])[1],o=find(r.size)||(g&&find(g));steps.push(o?{k:'size',how:'btn',label:'Size button',val:o,opt:o}:{k:'size',how:'line',label:'Size line',val:r.size,row:'Size'})}
@@ -589,12 +596,13 @@ async function plateApply(it,r){if(!r)return;
   it.mat=it.mat||[];const newOpts=[],newRows=[],was=optSnap(it);
   for(const s of r.steps){
     if(s.how==='btn'||s.how==='newbtn'){if(s.how==='newbtn')rowBack(it,'m');if(s.how==='newbtn'&&!matsOf(it).some(x=>pNorm(x)===pNorm(s.opt))){it.mats=[...matsOf(it),s.opt];newOpts.push(s.opt)}if(!it.mat.includes(s.opt))it.mat.push(s.opt)}
-    else if(s.how==='cmt'){const ages=new Set(plateAgeBtns(it).map(([c])=>c.t));it.picked=(it.picked||[]).filter(p=>!ages.has(p.text)&&!ages.has(p.src));if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
-      const txt=fillRoom(s.cmt.t,secOfItem(it));it.picked.push({id:uid(),text:txt,...(txt!==s.cmt.t?{src:s.cmt.t}:{}),...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
+    else if(s.how==='cmt'){plateAgeDrop(it);if(!s.cmt.def)dropAuto(it,cRow(it,s.cmt));
+      const txt=fillRoom(s.val,secOfItem(it));it.picked.push({id:uid(),text:txt,...(txt!==s.cmt.t?{src:s.cmt.t}:{}),...sty(s.cmt),...(s.cmt.mg?{mg:s.cmt.mg}:{}),...(s.cmt.label?{label:s.cmt.label}:{})})}
     else if(s.how==='line')plateSetRow(it,s.k,s.row,s.val);
     else if(s.how==='rowbtn'||s.how==='newrow'){if(s.how==='newrow'){rowBack(it,s.rid);it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};it.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])];newRows.push(s)}
       it.msel={...(it.msel||{}),[s.rid]:[s.opt]}}
     if(s.k==='fuel'&&s.how==='btn'){const T=new Set(Object.values(PLATE_TYPES).flat().map(pNorm));it.mat=it.mat.filter(x=>x===s.opt||!T.has(pNorm(x)))}}
+  if(r.r.y&&done.some(({c})=>plateNeeds(c.t).includes('age')))plateAgeDrop(it,plateAgeBest(it,plateYears(r.r.y,r.r.m,ref)));
   optSync(it,was);platePutCmts(it,r.r,done);const nDone=r.steps.length+done.length;
   /* A new Type row goes into the template too */
   if(newRows.length){const sec=S.insp.sections.find(x=>x.items.includes(it)),add=T=>{const ti=plateTplItem({sections:T},sec,it);if(!ti)return false;for(const s of newRows){ti.mrows=mrowsOf(ti).slice();let row=ti.mrows.find(x=>x.id===s.rid);if(!row){row={id:s.rid,name:s.rowName,opts:[]};ti.mrows.push(row)}row.opts=[...new Set([...(row.opts||[]),...s.opts,s.opt])]}return true};
@@ -611,7 +619,7 @@ function plateTplHTML(it,si,ii){const c=it.pcfg||plateDef(it),f=c.f||{};
   return `<div class="tmrow"><b style="font-size:13px">&#128269; Data plate reader</b>
    <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-tpcfg="${si}:${ii}:on" ${c.on?'checked':''} style="width:auto;flex:none"> Show "Read data plate" on this item</label>
    ${c.on?`<div class="muted" style="font-size:13px">Pull these from the plate:</div><div class="qchips">${PLATE_F.map(([k,l])=>`<label class="qchip${f[k]?' on':''}" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-tpcfg="${si}:${ii}:${k}" ${f[k]?'checked':''} style="width:auto;flex:none">${esc(l)}</label>`).join('')}</div>
-   <div class="muted" style="font-size:13px">Manufacturer, type and size tap this item's buttons (a missing one is added as a new button, here and in the template). Age taps the matching age comment (for example "At least 5 or more years old"). Serial and model have no buttons, so they go on their own line under the item, like Material / type, and print in the report.</div>
+   <div class="muted" style="font-size:13px">Manufacturer, type and size tap this item's buttons (a missing one is added as a new button, here and in the template). Age taps the matching age comment (for example "At least 5 or more years old"), unless a comment with {year}, {made} or {age} already says it. Serial and model have no buttons, so they go on their own line under the item, like Material / type, and print in the report.</div>
    <div class="muted" style="font-size:13px"><b>In your own wording and color:</b> add a comment below, tap { } Insert and pick from "From the data plate", for example "Serial number: {serial}. Made in {year}, {age}." Reading the plate then picks that comment in place of the plain line.</div>`:''}</div>`}
 
 

@@ -1,14 +1,15 @@
 /* ---------- X left of a Comments button: comments not needed (Jacob 2026-12-27) ----------
    "On ledger board I hit a N/A button so I don't need the comment under them." The X fades that row's Comments button and takes its yellow ? away, so the
    item counts as done. Nothing is deleted from the lists: the faded button still opens, and picking or typing a comment there takes the X off again.
+   It takes a double tap, on and off (Jacob 2026-12-28).
    it.cna = ids of rows marked so in this inspection ('' = comments under no row, 'm' = first row). Never in the template and never in the report: the picked
    option prints as usual. A row that has a picked comment never counts as marked, whatever cna says (a comment can come in from another device), and naSweep
    clears it at the next save. An emptied list stays [], so merge3 can combine two devices' lists. */
 const naHas=(it,row)=>(it.picked||[]).some(p=>pkRow(it,p)===row)||rowPicks(it,row).size>0;
 const naOn=(it,row)=>(it.cna||[]).includes(row)&&!naHas(it,row);
 const naSweep=it=>{if(it.cna.some(r=>naHas(it,r)))it.cna=it.cna.filter(r=>!naHas(it,r))};
-const naBtn=(it,row,label)=>{const on=naOn(it,row),t=on?'Not needed. Tap to use these comments again':'Not needed on this inspection';
-  return `<button type="button" class="cmtna${on?' on':''}" data-a="cmtna" data-item="${it.id}" data-row="${esc(row)}" aria-pressed="${on}" title="${t}" aria-label="${esc(label)}: ${t}"><span aria-hidden="true">&#10005;</span></button>`};
+const naBtn=(it,row,label)=>{const on=naOn(it,row),t=on?'Not needed. Tap twice to use these comments again':'Not needed on this inspection (tap twice)';
+  return `<button type="button" class="cmtna${on?' on':''}" data-a="cmtna" data-x2 data-x2say="${on?'Tap the X again to use these comments again':'Tap the X again: comments not needed'}" data-item="${it.id}" data-row="${esc(row)}" aria-pressed="${on}" title="${t}" aria-label="${esc(label)}: ${t}"><span aria-hidden="true">&#10005;</span></button>`};
 /* What stands on the button in place of the ? */
 const naTag=(it,row,label)=>naOn(it,row)?'<span class="natag">N/A</span>':qMark(!optRow(it,row),label);
 async function naTap(iid,row){let it=findItem(iid);if(!it)return;

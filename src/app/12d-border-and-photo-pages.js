@@ -15,23 +15,20 @@ const PBDR={IN:.35,W:[['0','None'],['1','Thin'],['2.25','Medium'],['4.5','Thick'
   proof(b,sheet,tops){if(!b||!b.w)return;const i=this.IN*96;for(const [t,h] of tops){const d=document.createElement('div');d.className='pfframe';
     d.style.cssText=`top:${t+i}px;height:${h-2*i}px;left:${i}px;right:${i}px;border:${b.w}pt solid #${b.c}`;sheet.append(d)}}};
 /* ---------- Photo packs (Jacob 2026-12-26; template settings in Report design & layout) ----------
-   D.phPage: photo packs on (default) or the old grid. D.phSec: the pack on the section's own page (how many photos stay with the text, and how).
-   One photo more than that still stays, so no photo ends up alone on a page. The rest go on photo pages after the section, D.phPack photos per page.
-   Every photo on a photo page is the same height. On the section's page photos are 2.4, 2.2 or 2 inches high (see fit). A last page with fewer photos uses the next smaller pack that holds them, so they print bigger.
+   D.phPage: photo packs on (default) or the old grid. D.phSec: photos per row on the section's own page, which is filled first.
+   Photos without room there go on photo pages after the section, always up to 6 per page (Jacob 2026-12-28; the old D.phPack and section.phPack are ignored).
+   Every photo is 2.4, 2.2 or 2 inches high, on the section's page and on photo pages (see HTS), and all photos of a page are the same height.
    D.phTrim: trim photos to fill their box, so upright and wide photos come out exactly alike (off: the whole photo shows).
    A size picked by hand in Proofread & edit (insp.phsz) always wins. */
 const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   /* key: [columns, name]. The section's own page is filled with rows of photos (Jacob 2026-12-28). Before that a pack said how many photos stayed there: old a1 = s2, g4 = r2 */
   SEC:{r2:[2,'2 side by side'],s2:[1,'1 per row']},
-  PACK:{1:1,2:1,3:1,4:2,6:2,8:2},
+  /* Photos on a photo page, and how many per row */
+  PER:6,ROW:2,
   secKey:D=>D.phSec==='s2'||D.phSec==='a1'?'s2':'r2',
   cols(D){return this.SEC[this.secKey(D)][0]},
   /* The most photos that fit under a line or two of text, at 2 inches */
   most(D){return this.cols(D)*4},
-  max(D){return this.PACK[D.phPack]?+D.phPack:6},
-  packFor(n,D){return D._pick?this.max(D):Object.keys(this.PACK).map(Number).filter(k=>k<=this.max(D)).find(k=>k>=n)||this.max(D)},
-  /* The design with the photo page picked for this section on the inspection (12f): always that layout, also with fewer photos */
-  forSec(s,D){return this.PACK[s.phPack]?{...D,phPack:s.phPack,_pick:1}:D},
   /* Width / height of a photo */
   ratio(u){if(this.ar.has(u))return this.ar.get(u);const p=new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth/i.naturalHeight||4/3);i.onerror=()=>r(4/3);i.src=u});this.ar.set(u,p);if(this.ar.size>600)this.ar.delete(this.ar.keys().next().value);return p},
   /* Photos beside the comments (D.beside) are not measured by fit: there the first 2 stay (s) and the rest go on photo pages (rest: [{pid,cap}]).
@@ -41,30 +38,23 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
     const items=s.items.map(it=>(it.photos||[]).length?{...it,photos:cut(it.photos,it.name+locTxt(it)),_ph:1}:it);return {s:{...s,items,photos:cut(own,'')},rest}},
   /* Kept for the measuring step (fit): the photos already on photo pages and the item each photo belongs to */
   reg(s,rest,D){const cap={};for(const it of s.items)for(const p of it.photos||[])cap[p]=it.name+locTxt(it);(D._reg=D._reg||{})[s.id]={s,rest,cap}},
-  /* Photos in order, left to right, then down. Photos sized by hand (k, in sixths of the width) share a row only with each other. */
-  lines(P,cols){const R=[];for(const p of P){const l=R[R.length-1];if(l&&(p.k?l[0].k&&l.reduce((a,x)=>a+x.k,0)+p.k<=6:!l[0].k&&l.length<cols))l.push(p);else R.push([p])}return R},
   handW(p){return Math.min((this.W-(6/p.k-1)*this.GAP)*p.k/6,595*p.ar)},
-  boxW(cols){return (this.W-(cols-1)*this.GAP)/cols},
-  /* Rows to print: w = box widths, pw / ph = the photo itself, h = row height */
-  row(P,w,h,D){const o=P.map(p=>{if(p.k){const x=this.handW(p);return {w:x,pw:x,ph:x/p.ar}}if(D.phTrim){const x=Math.min(w,h*4/3);return {w,pw:x,ph:x*.75,t:1}}const x=Math.min(w,h*p.ar);return {w,pw:x,ph:x/p.ar}});
-    return {P,w:o.map(x=>x.w),pw:o.map(x=>x.pw),ph:o.map(x=>x.ph),t:o.map(x=>!!x.t),h:Math.max(...o.map(x=>x.ph))}},
-  /* Tallest useful height. All photos on the page get this same height, so the widest one decides (very wide panoramas don't count) */
-  need(P,w,D){const A=P.filter(p=>!p.k);return !A.length?0:D.phTrim?w*.75:Math.min(...A.map(p=>w/Math.min(p.ar,1.8)))},
-  /* One photo page, or null when the photos sized by hand leave too little room */
-  page(P,D){const cols=this.PACK[this.packFor(P.length,D)],w=this.boxW(cols),R=this.lines(P,cols),H=this.PH-HFW.px(D)-this.HEAD-(R.length-1)*this.GAP-R.filter(r=>r.some(p=>p.cap)).length*this.CAP,
-      hand=R.filter(r=>r[0].k).reduce((a,r)=>a+Math.max(...r.map(p=>this.handW(p)/p.ar)),0),n=R.filter(r=>!r[0].k).length,h=n?Math.min((H-hand)/n,this.need(P,w,D)):0;
-    if(P.length>1&&(hand>H||(n&&h<150)))return null;return {rows:R.map(r=>this.row(r,w,Math.max(h,60),D))}},
-  pages(P,D){const out=[],m=this.max(D);for(let i=0;i<P.length;){const left=P.length-i;let k=left===m+1&&m>2?m-1:Math.min(m,left),b=null;/* 5 + 2 rather than 6 + 1: no photo alone on the last page */while(!(b=this.page(P.slice(i,i+k),D)))k--;out.push(b);i+=k}return out},
+  /* One photo page: every photo 2.4, 2.2 or 2 inches high, the biggest that fits (Jacob 2026-12-28: "photo size should be between 2 and 2.4", no large photos for the last ones).
+     null = too many photos for one page. PROOM is what fits on a page in Word, a little less than in the PDF, so both keep the same sizes */
+  PROOM:820,
+  page(P,D){const room=this.PROOM-HFW.px(D),tall=R=>R.reduce((a,r)=>a+r.h+this.GAP+(r.P.some(p=>p.cap)?this.CAP+4:0),0);let R;
+    for(const h of this.HTS){R=this.inRows(P,this.ROW,h,false,D);if(tall(R)<=room)return {rows:R}}return P.length>1?null:{rows:R}},
+  pages(P,D){const out=[],m=this.PER;for(let i=0;i<P.length;){const left=P.length-i;let k=left===m+1?m-1:Math.min(m,left),b=null;/* 5 + 2 rather than 6 + 1: no photo alone on the last page */while(!(b=this.page(P.slice(i,i+k),D)))k--;out.push(b);i+=k}return out},
   /* When one photo of a row has a label, the others get an empty line, so the photos line up.
      Rows as HTML: widths are shares of the page width, so a phone screen shows the same layout */
   rowsHTML(rows){return rows.map(r=>`<div class="phrow">${r.P.map((p,i)=>`<figure style="width:${(r.w[i]/this.W*100).toFixed(2)}%"><img src="${p.u}" alt="${esc(p.cap||'')}" style="width:${(r.pw[i]/r.w[i]*100).toFixed(2)}%;aspect-ratio:${(r.pw[i]/r.ph[i]).toFixed(4)}${r.t[i]?';object-fit:cover':''}">${r.P.some(x=>x.cap)?`<figcaption>${esc(p.cap)}</figcaption>`:''}</figure>`).join('')}</div>`).join('')},
   async restPages(rest,D){if(!rest.length)return [];const Z=D._phsz||{},P=[];for(const x of rest){const u=await photoURL(x.pid);if(u)P.push({...x,u,k:Z[x.pid]||0,ar:await this.ratio(u)})}return this.pages(P,D)},
   title:s=>`${s.name} photos`,
-  async restHTML(s,rest,D){return (await this.restPages(rest,this.forSec(s,D))).map(b=>`<div class="phpage"><h3 class="ph2" style="color:#${D.accent}">${esc(this.title(s))}</h3>${this.rowsHTML(b.rows)}</div>`).join('')},
+  async restHTML(s,rest,D){return (await this.restPages(rest,D)).map(b=>`<div class="phpage"><h3 class="ph2" style="color:#${D.accent}">${esc(this.title(s))}</h3>${this.rowsHTML(b.rows)}</div>`).join('')},
   /* The same section after photos were moved to the photo page because they did not fit (ids: their photo ids) */
   kick(s,rest,ids){if(!ids||!ids.length)return {s,rest};const X=new Set(ids),mv=[],cut=(L,cap)=>(L||[]).filter(p=>{if(!X.has(p))return true;mv.push({pid:p,cap});return false});
     const items=s.items.map(it=>(it.photos||[]).some(p=>X.has(p))?{...it,photos:cut(it.photos,it.name+locTxt(it)),_ph:1}:it),photos=cut(s.photos,'');return {s:{...s,items,photos},rest:[...mv,...rest]}},
-  /* Heights of photos on the section's own page (Jacob 2026-12-26): 2.4, 2.2 or 2 inches, the biggest that fits */
+  /* Heights of all section photos (Jacob 2026-12-26 and 2026-12-28): 2.4, 2.2 or 2 inches, the biggest that fits */
   HTS:[2.4*96,2.2*96,2*96],
   /* Rows of one photo group at height h. flow: as many per row as the page is wide, instead of the pack's columns */
   inRows(P,cols,h,flow,D){const box=p=>{if(p.k){const w=this.handW(p);return {w,ph:w/p.ar}}const w=Math.min(this.W,h*(D.phTrim?4/3:p.ar));return {w,ph:D.phTrim?h:w/p.ar,t:!!D.phTrim}},R=[];
@@ -78,8 +68,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   SLACK:[20,10,0],
   /* Photos that stay with the text: tried on a hidden page at 2.4, 2.2 and 2 inches high, first in the template's columns, then closer together.
      As many photos as possible stay, then the biggest height that keeps that many (Jacob 2026-12-28: no dead space under 2 photos while the rest is on another page).
-     The others move to the section's photo page, last one first. In sections that run together, up to 3 photos without any room run on to the next page
-     instead, unless a photo page was picked for the section. */
+     The others move to the section's photo page, last one first. In sections that run together, up to 3 photos without any room run on to the next page instead. */
   async fit(html,D){const box=document.createElement('div');box.setAttribute('aria-hidden','true');box.style.cssText=`position:absolute;left:0;top:0;width:${this.W}px;visibility:hidden;overflow:hidden;height:0;zoom:${1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1)}`;
     box.innerHTML=html;const map={},moved={},Z=D._phsz||{},REG=D._reg||{};if(!box.querySelector('[data-fit]'))return {html,map,moved};document.body.append(box);
     try{await Promise.all([...box.querySelectorAll('section img')].map(i=>i.complete&&i.naturalWidth?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,8000)})));const split=!!box.querySelector('.pfsplit');
@@ -93,7 +82,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
         /* The most photos that fit at 2 inches, found by halving */
         let R=null,n=0;if(fits(total))n=total;else for(let hi=total;hi-n>1;){const m=(n+hi)>>1;if(fits(m))n=m;else hi=m}
         if(n)for(const flow of [false,true]){for(const h of this.HTS)if(R=tryIt(n,h,flow))break;if(R)break}
-        if(R);else if(!own&&total<=3&&!reg.rest.length&&D._room!==sid&&!(reg.s&&reg.s.phPack)){n=total;R=put(n,low,false)}else{n=0;put(0,0)}
+        if(R);else if(!own&&total<=3&&!reg.rest.length&&D._room!==sid){n=total;R=put(n,low,false)}else{n=0;put(0,0)}
         if(R)PG.forEach((P,i)=>{if(R[i].length)map[R[i].flatMap(r=>r.P.map(p=>p.pid)).join()]=R[i]});
         G.forEach(g=>{if(!g.innerHTML)g.remove()});
         if(n<total){const mv=PG.flat().slice(n).map(p=>({pid:p.pid,cap:reg.cap[p.pid]||''}));moved[sid]=mv.map(x=>x.pid);sec.insertAdjacentHTML('beforeend',await this.restHTML(reg.s,[...mv,...reg.rest],D))}
@@ -102,8 +91,8 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
   /* ---- The settings card (Report design & layout) ---- */
   cells(n,cols){return `<span class="pkc" style="grid-template-columns:repeat(${cols},1fr)">${Array.from({length:n},(_,i)=>`<u>${i+1}</u>`).join('')}</span>`},
   mini(D,body){const b=PBDR.of(D);return `<div class="pbprev"><div style="border:${b.w}pt solid #${b.c}">${body}</div></div>`},
-  demo(D){const c=this.cols(D),m=this.max(D),ln=w=>`<i style="width:${w}%"></i>`,bar=`<i style="height:8px;background:#${D.accent}"></i>`;
-    return `<div class="pkdemo" role="img" aria-label="Preview: a section page and a photo page">${this.mini(D,bar+ln(92)+ln(70)+(D.phPage?this.cells(c*2,c):this.cells(2,2))+ln(85)+ln(60))}${D.phPage?this.mini(D,`<i style="width:45%;height:5px;background:#${D.accent}"></i>`+this.cells(m,this.PACK[m])):''}</div>`},
+  demo(D){const c=this.cols(D),ln=w=>`<i style="width:${w}%"></i>`,bar=`<i style="height:8px;background:#${D.accent}"></i>`;
+    return `<div class="pkdemo" role="img" aria-label="Preview: a section page and a photo page">${this.mini(D,bar+ln(92)+ln(70)+(D.phPage?this.cells(c*2,c):this.cells(2,2))+ln(85)+ln(60))}${D.phPage?this.mini(D,`<i style="width:45%;height:5px;background:#${D.accent}"></i>`+this.cells(this.PER,this.ROW)):''}</div>`},
   card(D,seg){D={...D,phSec:this.secKey(D)};const b=PBDR.of(D),pk=(k,v,n,c,l)=>`<button type="button" class="pkb${String(D[k])===v?' on':''}" data-a="dz" data-k="${k}" data-v="${v}" aria-pressed="${String(D[k])===v}">${this.cells(n,c)}<b>${l}</b></button>`;
     return `<div class="card" id="dz-border"><b>Page border</b><div class="muted">Prints on every page of reports made from this template, in the PDF and in Word.</div>
      <div class="muted">Width</div>${seg('bdW',PBDR.W)}${b.w?`<div class="muted">Color</div>${palRow('bg','pbdr',b.c.toUpperCase())}`:''}</div>
@@ -111,7 +100,6 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,HEAD:34,ar:new Map(),
      ${this.demo(D)}
      ${D.phPage?`<div style="font-weight:600">1. On the section's page</div><div class="pks">${Object.entries(this.SEC).map(([k,[c,l]])=>pk('phSec',k,c*2,c,l)).join('')}</div>
      <div class="muted">Photos fill the space under the section's text, row by row. They print 2.4, 2.2 or 2 inches high: smaller when that fits another row. Photos that don't fit go on a photo page.</div>
-     <div style="font-weight:600">2. The rest, on photo pages after the section</div><div class="pks">${Object.entries(this.PACK).map(([n,c])=>pk('phPack',n,+n,c,n==='1'?'1 per page':n+' per page')).join('')}</div>
-     <div class="muted">Photos on a photo page are all the same height. A page with fewer photos uses a smaller pack, so they print bigger.</div>
+     <div style="font-weight:600">2. The rest, on photo pages after the section</div><div class="muted">Photos without room go on a photo page, up to ${this.PER} on a page, all the same height, also 2 to 2.4 inches.</div>
      <div style="font-weight:600">Upright and wide photos together</div>${seg('phTrim',[['false','Show the whole photo'],['true','Trim to the same shape']])}
      <div class="muted">${D.phTrim?'Every photo is trimmed to the same shape. An upright photo loses its top and bottom, so check that nothing important is cut off.':'Every photo is the same height and nothing is cut off, so an upright photo is narrower than a wide one.'} A size you pick in Proofread &amp; edit stays as you set it.</div>`:''}</div>`}};

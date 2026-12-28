@@ -15,10 +15,10 @@ const TAP2={MS:300,PX:14,l:null,on:!navigator.webdriver,
     this.l=n;return false}};
 /* ---------- × buttons that need a double tap (Jacob 2026-12-24 for comments, 2026-12-26 for every × in the app) ----------
    Put data-x2="this photo" on the button (what it removes, for the message) and nothing else: the first tap turns it red for 3 seconds and goes
-   no further, the second one, quick or slow, reaches the button's own code. Leave out the "are you sure?" box where Undo is offered; keep it where nothing can bring it back or there is a choice to make. Pressing Enter twice works too. */
+   no further, the second one, quick or slow, reaches the button's own code. data-x2say = a message of its own, for a button that removes nothing. Leave out the "are you sure?" box where Undo is offered; keep it where nothing can bring it back or there is a choice to make. Pressing Enter twice works too. */
 const X2={MS:3000,
   arm(b){if(b.classList.contains('arm')){clearTimeout(b._arm);b.classList.remove('arm');return true}
-    UNDO.pend=null;b.classList.add('arm');toast(`Tap the × again to remove ${b.dataset.x2||'this'}`);b._arm=setTimeout(()=>b.classList.remove('arm'),this.MS);return false}};
+    UNDO.pend=null;b.classList.add('arm');toast(b.dataset.x2say||`Tap the × again to remove ${b.dataset.x2||'this'}`);b._arm=setTimeout(()=>b.classList.remove('arm'),this.MS);return false}};
 addEventListener('click',e=>{const x=!TAP2.again(e)&&(!e.target.closest||!e.target.closest('[data-x2]')||X2.arm(e.target.closest('[data-x2]')));if(!x){e.preventDefault();e.stopImmediatePropagation()}},true);
 /* A double tap on a button that takes a moment opened its box twice, one on top of the other. The second copy is closed again (a tap beside the box = Cancel). */
 if(!EMBEDDED)new MutationObserver(L=>{for(const m of L)for(const o of m.addedNodes){if(o.nodeType!==1||!o.classList.contains('overlay')||o.dataset.lock||!o.isConnected)continue;o._at=Date.now();

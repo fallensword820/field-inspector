@@ -108,7 +108,7 @@ async function menuRaw(want){const W=k=>!want||want.has(k);return `
   <!--§zoom--><div class="card"><b>Size of text and buttons</b><div class="muted">Makes all text, buttons, icons and menus bigger or smaller on this device. Each phone and computer has its own size. Reports are not affected.</div>
    <div class="row" style="align-items:center;gap:8px"><button class="btn" data-a="uiz" data-v="-1" aria-label="Smaller" style="font-size:20px;min-width:52px">A&minus;</button><div class="grow" style="text-align:center;font-weight:700" data-uizpct>${uiZoom()}%</div><button class="btn" data-a="uiz" data-v="1" aria-label="Bigger" style="font-size:20px;min-width:52px">A+</button></div>
    <div class="seg">${UIZ.map(z=>`<button type="button" class="${uiZoom()===z?'on':''}" data-a="uiz" data-z="${z}">${z}%</button>`).join('')}</div>
-   <label style="display:flex;gap:10px;align-items:flex-start;margin-top:4px"><input type="checkbox" data-pinch ${PINCH.on()?'checked':''} style="margin-top:3px"><span><b>Pinch to change the size</b><span class="muted" style="display:block">On any screen, spread two fingers apart for bigger or pinch them together for smaller. On photos and report pages a pinch still zooms in. Turn this off to have a pinch zoom the screen everywhere.</span></span></label></div>
+   <label style="display:flex;gap:10px;align-items:flex-start;margin-top:4px"><input type="checkbox" data-pinch ${PINCH.on()?'checked':''} style="margin-top:3px"><span><b>Pinch to change the size</b><span class="muted" style="display:block">On any screen, spread two fingers apart for bigger or pinch them together for smaller. On photos and report pages a pinch still zooms in. Turn this off to have a pinch zoom the screen everywhere.</span></span></label>${CHZ.html()}</div>
   <!--§photo--><div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
   <!--§rptpdf-->${W('rptpdf')?await rptSetCard():''}
@@ -743,7 +743,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
     if(!DB.db){for(const s of stores)for(const [id,r] of DB.mem[s]){if(s==='photos'&&(r.ref||!r.inspectionId))continue;if(s==='jobs'&&isOff(r))continue;if(old(s,r)){DB.mem[s].delete(id);n++}}return n}
     for(const s of stores){
       if(s==='inspections'){for(const h of await IH.all()){if(h.example||!old(s,h))continue;await IH.del(h.id);await DB.run('settings','readwrite',o=>{o.delete('_ib-'+h.id);return o.delete('_cx-'+h.id)});n++}
-        await ARCH.save({});await DB.run('settings','readwrite',o=>o.delete('_pinned'));continue}
+        await ARCH.save({});await RFILES.fresh(f);await DB.run('settings','readwrite',o=>o.delete('_pinned'));continue}
       if(s==='photos'){const ids=[];await new Promise((res,rej)=>{const t=DB.db.transaction('photos','readonly'),c=t.objectStore('photos').openCursor();
           c.onsuccess=()=>{const k=c.result;if(!k)return;const v=k.value;if(v&&v.inspectionId&&!v.ref&&!v.example&&old(s,v))ids.push(v.id);k.continue()};t.oncomplete=res;t.onerror=()=>rej(t.error)});
         for(const id of ids){await PHM.del(id);const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}n++}continue}

@@ -285,12 +285,11 @@ async function vHome(){
   ${await safeBanner()}${browserBanner()}
   ${whoCard()}
   ${can('schedule')||can('clients')||can('quotes')?await todayCard():''}
-  ${can('inspect')?'<button class="btn primary block" data-a="new">+ New inspection</button>':''}
+  ${can('inspect')?'<button class="btn primary block" data-a="new">+ New inspection</button><button class="btn block" data-a="reports">&#128196; View reports (Word and PDF)</button>':''}
   ${Sync.on()&&Sync.waiting&&(!navigator.onLine||Sync.state!=='idle')?`<div class="banner"><b>${Sync.waiting} change${Sync.waiting===1?'':'s'}${Sync.waitingPh?` (${Sync.waitingPh} photo${Sync.waitingPh===1?'':'s'})`:''} only on this device.</b> Keep the app open with signal until the top says Synced, so the office can see them.</div>`:''}
   ${can('inspect')?`<section class="hgrp"><h2>Inspections</h2>
   <div class="list">${items||'<div class="empty">No inspections yet. Tap <b>New inspection</b> to start one.</div>'}</div>
   ${list.length>50&&!allI?`<button class="btn block" data-a="archmore" data-k="insp">Show all ${list.length} inspections</button>`:''}
-  ${RPT.on()?'<button class="btn block" data-a="reports">&#128196; Find a past report (PDF in Google Drive)</button>':''}
   ${arch.length?(()=>{const row=([id,a])=>`<div class="li archli" data-a="unarch" data-id="${esc(id)}" role="button" tabindex="0"><div class="grow"><div class="t">${esc(a.address||'(no address)')}</div><div class="muted">${esc(fmtDate(a.date))}${a.client?' · '+esc(a.client):''}${a.o&&a.who?' · '+esc(a.who):''}${a.n?' · '+a.n+' photos':''}</div></div>${a.pdf?`<button class="btn small" data-a="rptarch" data-id="${esc(id)}" title="Open the report PDF without downloading the inspection">&#128196; PDF</button>`:''}<span class="pill na">&#8681; Download</span></div>`;
     const mine=arch.filter(([,a])=>!a.o),oth=arch.filter(([,a])=>a.o);
     const grp=(k,t,l,note)=>l.length?`<details class="card cmts" data-det="${k}"${OPEN.has(k)?' open':''}><summary>${t} (${l.length})</summary><div class="muted">${note} Tap one to download it (needs signal). Use the search at the top to find one by address, client or date.</div>
@@ -423,7 +422,8 @@ async function vInspection(){
   <h2>General notes</h2>
   <div class="card"><textarea id="gnotes" data-gnotes placeholder="Overall comments, limitations, areas not accessible…">${esc(i.notes||'')}</textarea>${micBtn('gnotes','Talk notes')}</div>
   <div class="row"><button class="btn primary grow" data-a="word">Word report</button>${EMBEDDED?'':'<button class="btn primary grow" data-a="pdf">PDF report</button>'}<button class="btn primary grow" data-a="export">Save file for PC</button></div>
-  ${NP.isWdi(i)?'<button class="btn primary block" data-a="npma">&#128196; NPMA-33 form (fill in your Word copy)</button>':''}
+  ${RFILES.skip(i)?'':'<button class="btn block" data-rf="open">&#128196; View reports</button>'}
+  ${NP.isWdi(i)?'<button class="btn primary block" data-a="npma">&#128196; NPMA-33 form (PDF or Word)</button>':''}
   <button class="btn block" data-a="repmail">&#9993; Email the report to the client and agent</button>
   ${await rptCard(i)}
   ${i.repSent?`<div class="muted">Report emailed ${esc(new Date(i.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([i.repSent.to,i.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}
@@ -534,14 +534,16 @@ const cmtPlus=(it,row,label)=>`<button type="button" class="cmtplus" data-a="add
 const typedN=(it,row)=>{const L=(it.comments||[]).map(cm);return (it.picked||[]).filter(p=>!L.some(c=>c.t===p.text||c.t===p.src)&&(row===undefined||cRow(it,p)===row)).length};
 function cmtOneHTML(it){if(!(it.comments||[]).length)return '';
   const pk=it.comments.map(cm).filter(c=>pkOn(it,c)).length+typedN(it);
-  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead${naOn(it,'')?' na':''}">${naBtn(it,'',it.name+' comments')}<span class="cmtbtn">&#128172; Comments (${it.comments.length})${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+naTag(it,'','')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}</details>`}
+  return `<details class="cmts cg" data-det="${it.id}"${OPEN.has(it.id)?' open':''}><summary class="cmtsum"><span class="cmthead${naOn(it,'')?' na':''}">${naBtn(it,'',it.name+' comments')}<span class="cmtbtn">&#128172; Comments${pk?` <span class="cgpk" title="Comments picked">&#10003; ${pk}</span>`:' '+naTag(it,'','')} <span class="car">&#9662;</span></span>${cmtPlus(it,'',it.name)}</span><input type="search" class="isrch" data-isearch="${it.id}" placeholder="&#128269; Search ${esc(it.name)} comments" aria-label="Search ${esc(it.name)} comments"></summary><div class="cbody"><div class="chips">${cmtChipsHTML(it,cmtChip(it))}</div></div>${CBGRIP}</details>`}
 const cgRowOf=(it,c)=>{const k=c.mg&&mgKeys(it).includes(c.mg)?c.mg:'';return k?k.split('|')[0]:''};
 const cgOn=it=>(it.comments||[]).some(c=>cgRowOf(it,cm(c)));
 function cgParts(it,pkP){const all=orderComments(it),keys=mgKeys(it),chip=cmtChip(it),out={m:'',rows:'',gen:''};
   const rows=[{id:'m',n:matName(it)},...mrowsOf(it).map(r=>({id:r.id,n:r.name||'Type',r}))];
   const isOn=c=>pkOn(it,c);
-  const box=(det,row,label,L,body)=>{const n=L.length,pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
-    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead${naOn(it,row)?' na':''}">${naBtn(it,row,label)}<span class="cmtbtn">&#128172; ${esc(label).replace(/\/(?=\w)/g,'/<wbr>')} (${n})${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+naTag(it,row,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}${row?rowBtn(it,row):''}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
+  /* The button shows only the row's name and the number picked, not the word "comments" or how many there are (Jacob 2026-12-28).
+     A button with no row name still says Comments. */
+  const box=(det,row,label,L,body)=>{const pk=L.filter(([c])=>isOn(c)).length+typedN(it,row);
+    return `<details class="cmts cg" data-det="${det}"${OPEN.has(det)?' open':''}><summary class="cmtsum"><span class="cmthead${naOn(it,row)?' na':''}">${naBtn(it,row,label)}<span class="cmtbtn">&#128172; ${esc(label.replace(/ comments$/,'')).replace(/\/(?=\w)/g,'/<wbr>')}${pk?` <span class="cgpk">&#10003; ${pk}</span>`:' '+naTag(it,row,label)} <span class="car">&#9662;</span></span>${cmtPlus(it,row,label)}${row?rowBtn(it,row):''}</span><input type="search" class="isrch" data-isearch="${det}" placeholder="&#128269; Search ${esc(label.toLowerCase())}" aria-label="Search ${esc(label)}"></summary><div class="cbody"><div class="chips">${body}</div></div>${CBGRIP}</details>`};
   const blocks=[],mgOn1=([c])=>+(slotAll(c.mg)||mgOn(it,c.mg));
   for(const R of rows){const rk=keys.filter(k=>k.split('|')[0]===R.id),L=all.filter(([c])=>c.mg&&rk.includes(c.mg));if(!L.length){blocks.push({id:R.id,R,h:''});continue}
     const D=L.filter(([c])=>c.def).sort((x,y)=>mgOn1(y)-mgOn1(x)||rk.indexOf(x[0].mg)-rk.indexOf(y[0].mg)),byOpt=L.some(([c])=>!c.mg.endsWith('|*')),by=new Map();for(const x of L){if(x[0].def)continue;if(!by.has(x[0].mg))by.set(x[0].mg,[]);by.get(x[0].mg).push(x)}
