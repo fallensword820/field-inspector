@@ -724,7 +724,7 @@ const ARCH={
   async put(i){const why=await this.why(i);if(why)throw new Error(why);
     const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);
     for(const pid of inspPhotoIds(i))if(!used.has(pid)){await DB.del('photos',pid,true);const u=urlCache.get(pid);if(u){URL.revokeObjectURL(u);urlCache.delete(pid)}}
-    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector,i.id,SHR.tm(i));m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(RPT.list(i)[0]&&RPT.list(i)[0].fid?{pdf:RPT.list(i)[0].fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
+    await DB.del('inspections',i.id,true);await DB.del('settings','_ib-'+i.id,true);await RFILES.archived(i.id);const m=await this.map();const o=!OWN.mine(i.owner,(i.info||{}).inspector,i.id,SHR.tm(i));m[i.id]={address:i.info.address||'',city:i.info.city||'',client:i.info.client||'',date:i.info.date||'',who:(i.info||{}).inspector||'',n:inspPhotoIds(i).size,...(o?{o:1}:{}),...(RPT.list(i)[0]&&RPT.list(i)[0].fid?{pdf:RPT.list(i)[0].fid}:{})};await this.save(m);await OWN.pin(i.id,false)},
   async auto(full){const d=this.days()||(full?14:0);if(!Sync.on())return 0;const cut=d?Date.now()-d*864e5:0,pm=await OWN.pinMap(),pins=new Set(Object.keys(pm));let n=0;await SHR.refresh();
     for(const h of await IH.all()){if(h.example||(S.insp&&S.insp.id===h.id))continue;
       if((OWN.all()||OWN.mine(h.owner,h.who,h.id,h.t))&&(!d||Math.max(h.updatedAt||0,pm[h.id]||0)>cut))continue;

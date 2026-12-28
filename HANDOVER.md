@@ -124,9 +124,11 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `12b-radon.js` | Radon test screen, radon monitors, Indiana annual report |
 | `12c-equipment.js` | Mold equipment (calibration, expiration), supplies left and used per job, take-the-equipment reminder |
 | `12f-photo-room.js` | Section photos card: is there room on the section's page, and the 4 or 6 photo page picked there (`ROOM`) |
+| `12g-npma-pdf.js` | The filled-in NPMA-33 as a real PDF, made on the device (`DXP`) |
 | `12d-border-and-photo-pages.js` | Border around the report pages (`PBDR`), photos sized to the page and photo pages (`PHL`) |
 | `12e-full-width-header.js` | Full-width text and picture in the report header and footer (`HFW`) |
 | `13-backups-setup-main-taps.js` | Backups, setup to-do list, report PDFs in Drive, templates file, the main tap handler (`case '...'`), example report |
+| `13d-view-reports.js` | View reports: copies of every Word and PDF report made on this device, with the PDFs in Google Drive (`RFILES`) |
 | `13b-backup-files.js` | What the last backup held (`BKS`: with photos / data only, photos not in Google Drive), "Check a backup file" (`BKCHK`) |
 | `13c-backup-password.js` | Optional password on backup files (`BKPW`) |
 | `14-boot.js` | Start-up (`PIN_HASH`, first render, timers) |
@@ -303,6 +305,12 @@ Photo grids use `thumbURL(id)` (`03c-thumbnails.js`): a JPEG of 300 px on the sh
 **Marked-up photos** (Jacob 2026-12-27): the photo's stamp (`PHM.rec`) carries `k: 1` when it has markup; `THUMB.marked(id)` reads it. Photo grids then add the class `mkd` (whole photo instead of a square cut-out) and `penTag(true)` (green "✓ Mark up"). The thumbnail is drawn from the original photo with thicker marks (`drawMark`); reports keep the normal lines. `THUMB.oldMarks` does photos marked up before this, once per device. Test: `node tests/markup-mark.mjs`.
 
 Photo grid buttons (`.ph` in `00-page.html`): 44 px high, under the photo, so nothing covers it: the open header spots as TL / TC / TR (`hpBtns`), then Mark up (`penTag`) and Move. Only the × is on the photo (38 px, double tap). Two photos in a row on a phone, whatever the text size. Test: `node tests/header-buttons.mjs`.
+
+### WDI form as PDF, and View reports
+
+"Save as PDF" on the NPMA-33 screen: `NP.fill` puts the answers in the inspector's own Word form, and `DXP.make` (`12g-npma-pdf.js`) lays that Word file out and writes the PDF itself, so it works with no signal and no print screen. It is not a general Word converter: it handles what this form uses (tables, tabs, check boxes, ink signature, pictures, page numbers) and only Arial / Helvetica. When long answers would push page 1 over, only the typed answers get smaller (down to 76%). To try a real form in the test: `FORM=<file.docx> SHOTS=<folder> node tests/view-reports.mjs`; the form itself never goes in the repository.
+
+View reports (`13d-view-reports.js`, screen `reports`): `RFILES.keep` stores a copy of each report file in settings `_rf-<inspection id>-<key>`, on that device only (not synced, not in backup files), one per kind; files added by hand (`own`) are never replaced. New report files should call it before `saveBlob`. The main PDF report comes from the print screen, which gives the app no file, so the app asks for the saved PDF afterwards. With "Keep final report PDFs in Google Drive" on, the WDI PDF is uploaded by itself. Copies of big Word reports are dropped when the inspection is removed from the device to save space, or when the device is over 85% full. Test: `node tests/view-reports.mjs`.
 
 ### Keeping screens fast
 

@@ -743,7 +743,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
     if(!DB.db){for(const s of stores)for(const [id,r] of DB.mem[s]){if(s==='photos'&&(r.ref||!r.inspectionId))continue;if(s==='jobs'&&isOff(r))continue;if(old(s,r)){DB.mem[s].delete(id);n++}}return n}
     for(const s of stores){
       if(s==='inspections'){for(const h of await IH.all()){if(h.example||!old(s,h))continue;await IH.del(h.id);await DB.run('settings','readwrite',o=>{o.delete('_ib-'+h.id);return o.delete('_cx-'+h.id)});n++}
-        await ARCH.save({});await DB.run('settings','readwrite',o=>o.delete('_pinned'));continue}
+        await ARCH.save({});await RFILES.fresh(f);await DB.run('settings','readwrite',o=>o.delete('_pinned'));continue}
       if(s==='photos'){const ids=[];await new Promise((res,rej)=>{const t=DB.db.transaction('photos','readonly'),c=t.objectStore('photos').openCursor();
           c.onsuccess=()=>{const k=c.result;if(!k)return;const v=k.value;if(v&&v.inspectionId&&!v.ref&&!v.example&&old(s,v))ids.push(v.id);k.continue()};t.oncomplete=res;t.onerror=()=>rej(t.error)});
         for(const id of ids){await PHM.del(id);const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}n++}continue}
