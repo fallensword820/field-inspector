@@ -22,6 +22,7 @@ const AD={
   async raw(input){const h=this.home();
     const j=await this.call('places:autocomplete','suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat.mainText.text',
       {input,sessionToken:this.tok||(this.tok=crypto.randomUUID?crypto.randomUUID():uid()),includedRegionCodes:['us'],languageCode:'en',includedPrimaryTypes:['street_address','premise','subpremise','route'],...(h?{locationBias:{circle:{center:{latitude:h.lat,longitude:h.lng},radius:50000}}}:{})});
+    if(localGet('adok')!==this.key())localSet('adok',this.key());
     return (j.suggestions||[]).map(x=>this.read(x)).filter(Boolean)},
   async find(q){const S0=this.states(),k=S0.join()+'|'+q.toLowerCase();if(this.cache.has(k))return this.cache.get(k);
     const l=await this.raw(q);let ok=l.filter(x=>S0.includes(x.st));
@@ -44,7 +45,8 @@ const AD={
   show(t,l){if(!l.length){this.close();return}
     const o=this.place(t,l.map((x,i)=>`<button type="button" role="option" id="ad_${i}" class="adit" data-ad="${i}" tabindex="-1"><b>${esc(x.street)}</b><span>${esc([x.city,x.st].filter(Boolean).join(', ')+(x.zip?' '+x.zip:''))}</span></button>`).join('')+'<div class="adby"><span translate="no">Google Maps</span></div>');
     if(!o)return;o.setAttribute('role','listbox');o.setAttribute('aria-label','Matching addresses');this.list=l;t.setAttribute('aria-expanded','true');t.setAttribute('aria-controls','adlist')},
-  note(t){if(document.activeElement===t)this.place(t,'<div class="adno">Google said no to address suggestions. Whoever manages the app can check it in <b>More &gt; Booking and prices &gt; Address suggestions</b>.</div>')},
+  /* only when it has worked with this key before: until Places API is turned on, the box is as it always was */
+  note(t){if(localGet('adok')===this.key()&&document.activeElement===t)this.place(t,'<div class="adno">Google said no to address suggestions. Whoever manages the app can check it in <b>More &gt; Booking and prices &gt; Address suggestions</b>.</div>')},
   mark(i){this.at=i;document.querySelectorAll('#adlist .adit').forEach((b,k)=>b.classList.toggle('on',k===i));if(this.el)i<0?this.el.removeAttribute('aria-activedescendant'):this.el.setAttribute('aria-activedescendant','ad_'+i)},
   /* Google sometimes knows the road but not the house number: the number that was typed stays */
   street(typed,s){const m=typed.trim().match(/^(\d+[a-z]?(?:-\d+)?)\s+\S/i);return m&&!s.toLowerCase().startsWith(m[1].toLowerCase()+' ')?m[1]+' '+s:s},
