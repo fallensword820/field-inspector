@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 4:43 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 4:42 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -357,10 +357,6 @@ span.qchip{display:inline-flex;align-items:center}
 .fld{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--ink-2);font-weight:600}
 .fld.full{grid-column:1/-1}
 .cszb :is(input,select){height:46px}.cszb{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px 10px;align-items:end}.cszo{grid-column:1/-1;grid-row:2}.cszl{grid-column:1/-1;align-items:center}.cszl>.muted{font-size:14px}
-/* addresses suggested while typing */
-.adlist{position:absolute;left:0;right:0;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow:hidden;color:var(--ink);font-size:15px;font-weight:400}
-.adit{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;min-height:52px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.adit span{color:var(--ink-2);font-size:14px}.adit.on,.adit:hover{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}.adit.wait{opacity:.55}
-.adby{padding:5px 12px;text-align:right;font-size:12px;color:var(--ink-2)}.adno{padding:10px 12px;font-size:14px}.adst{cursor:default}.adst button{border:0;background:none;color:inherit;font-size:20px;min-width:44px;min-height:44px;margin:-10px -12px -10px 0;cursor:pointer}
 @media (max-width:700px){.cszb{grid-template-columns:3fr 2fr}.cszc{grid-column:1/-1}}
 .refrow{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink);padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
 .refrow img{width:84px;height:56px;object-fit:cover;border-radius:6px;flex:none}
@@ -2802,7 +2798,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1437 test","t":1798494213759};
+const APP_BUILD={"v":"1.1441 test","t":1798494119989};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3951,7 +3947,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   /* ---- words ---- */
   KIND:{jobs:'Job',clients:'Client',realtors:'Agent',quotes:'Quote',expenses:'Expense',receipts:'Receipt',templates:'Template',inspections:'Inspection'},
   title(s,r){try{return s==='jobs'?jTitle(r):s==='quotes'?'Quote '+(r.no||''):this.KIND[s]+' '+BIN.name({s,rec:r})}catch(e){return this.KIND[s]||'Record'}},
-  OFFL:{accBtns:'Access buttons',utBtns:'Utilities buttons',address:'Office address',mapsKey:'Google Maps key',addrSt:'Address suggestions',addrOff:'Address suggestions',dur:'Usual inspection length',start:'Usual start time',buffer:'Time between jobs',inspectors:'Inspectors',staff:'Office staff',services:'Services and prices',tiers:'Travel fees',stepMiles:'Travel fees',stepFee:'Travel fees',ageTiers:'Age fees',sqftTiers:'Square feet fees',sqftStepSize:'Square feet fees',sqftStepFee:'Square feet fees',
+  OFFL:{accBtns:'Access buttons',utBtns:'Utilities buttons',address:'Office address',mapsKey:'Google Maps key',dur:'Usual inspection length',start:'Usual start time',buffer:'Time between jobs',inspectors:'Inspectors',staff:'Office staff',services:'Services and prices',tiers:'Travel fees',stepMiles:'Travel fees',stepFee:'Travel fees',ageTiers:'Age fees',sqftTiers:'Square feet fees',sqftStepSize:'Square feet fees',sqftStepFee:'Square feet fees',
     mileRates:'Mileage rates',mileJobs:'Mileage log',discounts:'Discounts',quote:'Quote settings',esMail:'Agreement email',signPage:'Signing page',webReq:'Website requests',auto:'Automatic emails',bk:'Bookkeeping',roles:'Roles',rolesOn:'Roles',need:'Still needed list',srem:'Sync reminder',setup:'Setup to-do list',rptDrive:'Reports in Google Drive',taxCats:'Bookkeeping'},
   REPL:{company:'Company name',inspectorName:'Inspector name',license:'License',phone:'Phone',email:'Email',website:'Website',logo:'Logo',intro:'Overview text',walkthrough:'Walk-through text',introR:'Overview text',walkthroughR:'Walk-through text',agreement:'Agreement text',agreements:'Agreements',agStd:'Agreements',labels:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overview pages',rcpt:'Receipt design',rcptBy:'Receipt design',radon:'Radon settings',spellWords:'Dictionary',npma:'NPMA-33 settings',fee:'Fee'},
   words(s,o,n,ch){const K=[...ch.keys()];
@@ -4198,89 +4194,6 @@ const ZIPB={
     h.dataset.cpk='cp-zip'+Date.now();h.value=CSZ.join(n);CSZ.paint();
     h.dispatchEvent(new Event('input',{bubbles:true}));h.dispatchEvent(new Event('change',{bubbles:true}))}
 };
-/* ---------- Addresses suggested while typing (Jacob 2026-12-28) ----------
-   Bookings, quotes and the inspection's property address: with signal and a Google Maps key, Google's matching addresses show under the box.
-   A tap fills street, city, state and ZIP. Only the states in OFF.addrSt (Indiana unless changed) are shown. Places near the office come first.
-   Google can't be told "Indiana only", so other states are taken out here; when that leaves few, the state's name is added and it asks again.
-   No signal, a slow answer or no key: nothing shows and the boxes work as always (ZIP buttons are the offline help).
-   Cost: Google gives 10,000 lookups a month free (checked 2026-12-28). CAP keeps each device far under it. Google's rules: the words "Google Maps" stay with the list. */
-const AD={
-  SEL:'[data-j="address"],[data-info="address"]',CAP:2000,WAIT:300,
-  el:null,list:[],at:-1,seq:0,tok:'',t:0,cache:new Map(),bad:'',slow:0,homeTry:'',
-  key:()=>(OFF.mapsKey||'').trim(),
-  states(){const l=(Array.isArray(OFF.addrSt)?OFF.addrSt:[]).filter(s=>STATES[s]);return l.length?l:[HOME_ST]},
-  used(){const [m,n]=String(localGet('adcnt')||'').split(':');return m===today().slice(0,7)?+n||0:0},
-  on(){return !OFF.addrOff&&!!this.key()&&this.bad!==this.key()&&navigator.onLine&&!EMBEDDED&&Date.now()>this.slow&&this.used()<this.CAP},
-  async call(path,mask,body){localSet('adcnt',today().slice(0,7)+':'+(this.used()+1));
-    const r=await fetchT('https://places.googleapis.com/v1/'+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),'X-Goog-Api-Key':this.key(),'X-Goog-FieldMask':mask},...(body?{body:JSON.stringify(body)}:{})},5000);
-    let j={};try{j=await r.json()}catch(e){}
-    if(!r.ok)throw Object.assign(new Error((j.error&&j.error.message)||'error '+r.status),{status:r.status});return j},
-  /* one suggestion: street, city, state and Google's id */
-  read(x){const p=x&&x.placePrediction;if(!p||!p.placeId)return null;const all=((p.text||{}).text||'').replace(/,\s*(USA|United States)$/,''),m=all.match(/^(.*),\s*([A-Z]{2})(?:\s+(\d{5}))?$/);if(!m)return null;
-    const f=p.structuredFormat||{},cut=m[1].lastIndexOf(','),street=((f.mainText||{}).text||(cut<0?m[1]:m[1].slice(0,cut))).trim(),rest=m[1].startsWith(street)?m[1].slice(street.length).replace(/^[,\s]+/,''):cut<0?'':m[1].slice(cut+1);
-    return {id:p.placeId,street,city:rest.split(',').pop().trim(),st:m[2],zip:m[3]||''}},
-  async raw(input){const h=this.home();
-    const j=await this.call('places:autocomplete','suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat.mainText.text',
-      {input,sessionToken:this.tok||(this.tok=crypto.randomUUID?crypto.randomUUID():uid()),includedRegionCodes:['us'],languageCode:'en',includedPrimaryTypes:['street_address','premise','subpremise','route'],...(h?{locationBias:{circle:{center:{latitude:h.lat,longitude:h.lng},radius:50000}}}:{})});
-    return (j.suggestions||[]).map(x=>this.read(x)).filter(Boolean)},
-  async find(q){const S0=this.states(),k=S0.join()+'|'+q.toLowerCase();if(this.cache.has(k))return this.cache.get(k);
-    const l=await this.raw(q);let ok=l.filter(x=>S0.includes(x.st));
-    if(ok.length<3&&ok.length<l.length)for(const s of S0.filter(s=>!ok.some(x=>x.st===s)||S0.length===1).slice(0,2))for(const x of await this.raw(q+', '+STATES[s]))if(S0.includes(x.st)&&!ok.some(y=>y.id===x.id))ok.push(x);
-    this.cache.set(k,ok);return ok},
-  /* where the office is, asked once per office address and kept on this device: nearby streets come first */
-  home(){const a=(OFF.address||'').trim();if(!a)return null;try{const h=JSON.parse(localGet('adhome')||'null');if(h&&h.a===a)return h}catch(e){}
-    if(this.homeTry!==a){this.homeTry=a;(async()=>{try{const t=uid(),j=await this.call('places:autocomplete','suggestions.placePrediction.placeId',{input:a,sessionToken:t,includedRegionCodes:['us']}),id=(((j.suggestions||[])[0]||{}).placePrediction||{}).placeId;if(!id)return;
-      const p=(await this.call('places/'+encodeURIComponent(id)+'?sessionToken='+t,'location')).location;if(p)localSet('adhome',JSON.stringify({a,lat:p.latitude,lng:p.longitude}))}catch(e){}})()}
-    return null},
-  /* the city already picked first, then the cities on his buttons */
-  sort(l){const c=(CSZ.box()?CSZ.read().city:'').trim().toLowerCase(),B=optsFor('city').map(x=>CSZ.parse(x).city.toLowerCase()),r=x=>{const y=x.city.toLowerCase();return c&&y===c?0:B.includes(y)?1:2};return l.map((x,i)=>[x,i]).sort((a,b)=>r(a[0])-r(b[0])||a[1]-b[1]).map(x=>x[0])},
-  typed(t){clearTimeout(this.t);const q=t.value.replace(/\s+/g,' ').trim(),n=++this.seq;
-    if(!this.on()||q.length<4||!/[a-z]/i.test(q)){this.close();return}
-    this.t=setTimeout(async()=>{let l;try{l=await this.find(q)}catch(e){if(n!==this.seq)return;this.close();
-        if(e.status===403||e.status===400){this.bad=this.key();this.note(t)}else this.slow=Date.now()+(e.timeout?60e3:15e3);return}
-      if(n!==this.seq||!t.isConnected||document.activeElement!==t)return;this.show(t,this.sort(l))},this.WAIT)},
-  close(){const o=document.getElementById('adlist');if(o)o.remove();if(this.el){this.el.removeAttribute('aria-activedescendant');this.el.setAttribute('aria-expanded','false')}this.el=null;this.list=[];this.at=-1},
-  place(t,html){this.close();const box=t.closest('.f');if(!box)return null;box.style.position='relative';const o=document.createElement('div');o.id='adlist';o.className='adlist';o.style.top=(t.offsetTop+t.offsetHeight+4)+'px';o.innerHTML=html;box.append(o);this.el=t;return o},
-  show(t,l){if(!l.length){this.close();return}
-    const o=this.place(t,l.map((x,i)=>`<button type="button" role="option" id="ad_${i}" class="adit" data-ad="${i}" tabindex="-1"><b>${esc(x.street)}</b><span>${esc([x.city,x.st].filter(Boolean).join(', ')+(x.zip?' '+x.zip:''))}</span></button>`).join('')+'<div class="adby"><span translate="no">Google Maps</span></div>');
-    if(!o)return;o.setAttribute('role','listbox');o.setAttribute('aria-label','Matching addresses');this.list=l;t.setAttribute('aria-expanded','true');t.setAttribute('aria-controls','adlist')},
-  note(t){if(document.activeElement===t)this.place(t,'<div class="adno">Google said no to address suggestions. Whoever manages the app can check it in <b>More &gt; Booking and prices &gt; Address suggestions</b>.</div>')},
-  mark(i){this.at=i;document.querySelectorAll('#adlist .adit').forEach((b,k)=>b.classList.toggle('on',k===i));if(this.el)i<0?this.el.removeAttribute('aria-activedescendant'):this.el.setAttribute('aria-activedescendant','ad_'+i)},
-  /* Google sometimes knows the road but not the house number: the number that was typed stays */
-  street(typed,s){const m=typed.trim().match(/^(\d+[a-z]?(?:-\d+)?)\s+\S/i);return m&&!s.toLowerCase().startsWith(m[1].toLowerCase()+' ')?m[1]+' '+s:s},
-  async pick(i){const x=this.list[i],t=this.el;if(!x||!t)return;this.seq++;clearTimeout(this.t);
-    const typed=t.value,sel=t.dataset.j?'[data-j="address"]':'[data-info="address"]',rec=()=>S.view+':'+((S.view==='info'?S.insp:S.view==='new'?null:S.job)||{id:''}).id,was=rec(),b=document.getElementById('ad_'+i);if(b)b.classList.add('wait');
-    let {city,st,zip}=x;const tok=this.tok;this.tok='';
-    try{const j=await this.call('places/'+encodeURIComponent(x.id)+'?sessionToken='+tok,'addressComponents'),g=(k,s)=>{const c=(j.addressComponents||[]).find(c=>(c.types||[]).includes(k));return c?(s?c.shortText:c.longText)||'':''};
-      zip=g('postal_code')||zip;city=city||g('locality')||g('sublocality');st=g('administrative_area_level_1',true)||st}catch(e){}
-    const el=document.querySelector(sel),h=document.getElementById('i_city');if(rec()!==was||!el||el.value!==typed){this.close();return}
-    this.close();const k='ad-pick'+Date.now(),go=(e,ev)=>e.dispatchEvent(new Event(ev,{bubbles:true}));/* one undo step for all the boxes */
-    el.value=this.street(typed,x.street);el.dataset.cpk=k;go(el,'input');
-    if(h){h.dataset.cpk=k;h.value=CSZ.join({city,st,zip});CSZ.paint();go(h,'input');go(h,'change')}
-    delete el.dataset.cpk;if(!zip)toast('Google gave no ZIP for this address. Pick or type it.')},
-  /* More > Booking and prices */
-  setHTML(){const l=this.states(),k=this.key();return `<div class="card" id="st-addr"><b>Address suggestions</b><div class="muted">Start typing an address on a booking, quote or inspection and matching addresses show under the box. Tap one to fill in the street, city, state and ZIP. Needs signal and the Google Maps key above.</div>
-   <label class="row" style="gap:8px"><input type="checkbox" data-adon ${OFF.addrOff?'':'checked'}> Suggest addresses while typing</label>
-   <div class="f fld"><span>Look in these states</span><div class="qchips">${l.map(s=>`<span class="qchip on adst">${esc(STATES[s])}${l.length>1?` <button type="button" data-adrm="${s}" data-x2="${esc(STATES[s])}" title="Tap twice to remove" aria-label="Remove ${esc(STATES[s])}">&times;</button>`:''}</span>`).join('')}</div>
-   <select data-adadd aria-label="Add a state"><option value="">+ Add a state</option>${Object.entries(STATES).filter(([s])=>!l.includes(s)).map(([s,n])=>`<option value="${s}">${n}</option>`).join('')}</select>${l.length>1?'':'<div class="muted">To change to another state, add it first, then remove this one.</div>'}</div>
-   <div class="row"><button type="button" class="btn" data-adtest>Test address suggestions</button></div><div class="muted" id="adres" role="status">${k?'':'Add the Google Maps key above first.'}</div>
-   <details><summary>One-time setup in Google</summary><ol class="muted"><li>Open <a href="https://console.cloud.google.com/apis/library/places.googleapis.com" target="_blank" rel="noopener">Places API (New)</a> in the Google Cloud project that has your Maps key, and tap <b>Enable</b>.</li><li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>, tap your Maps key, and under <b>API restrictions</b> tick <b>Places API (New)</b> next to Routes API. Tap <b>Save</b>.</li><li>Wait about 5 minutes, then tap Test above.</li></ol></details></div>`},
-  async test(){const r=document.getElementById('adres'),say=s=>{const e=document.getElementById('adres');if(e)e.textContent=s};if(!r)return;if(!this.key()){say('Add the Google Maps key above first.');return}if(!navigator.onLine){say('No signal right now.');return}
-    say('Asking Google…');this.bad='';this.slow=0;this.homeTry='';this.cache.clear();try{await saveOff();const l=await this.find('100 Main St');say(l.length?'Works. For example: '+l.slice(0,2).map(x=>`${x.street}, ${x.city}, ${x.st}`).join(' and ')+'.':'Google answered, but found nothing in your states.')}
-    catch(e){say(e.timeout?'No answer from Google. Check the signal and try again.':e.status===403?'Google said no: Places API (New) is not turned on for this key yet. Follow the one-time setup below.':'Google said: '+e.message)}}
-};
-$app.addEventListener('input',e=>{if(e.isTrusted&&e.target.matches(AD.SEL))AD.typed(e.target)});
-$app.addEventListener('focusin',e=>{const t=e.target;if(!t.matches(AD.SEL))return;if(AD.on())t.setAttribute('autocomplete','off');/* or the browser's own list covers this one */t.setAttribute('role','combobox');t.setAttribute('aria-autocomplete','list');t.setAttribute('aria-expanded','false')});
-$app.addEventListener('focusout',e=>{if(e.target===AD.el&&!document.querySelector('#adlist .wait')){AD.seq++;AD.close()}});
-$app.addEventListener('mousedown',e=>{if(e.target.closest('#adlist'))e.preventDefault()});/* the box keeps the cursor, so the list stays for the tap */
-$app.addEventListener('click',e=>{const b=e.target.closest('[data-ad]');if(b){e.preventDefault();AD.pick(+b.dataset.ad);return}
-  const r=e.target.closest('[data-adrm]');if(r){OFF.addrSt=AD.states().filter(s=>s!==r.dataset.adrm);saveOff().then(()=>rerender());return}
-  if(e.target.closest('[data-adtest]'))AD.test()});
-$app.addEventListener('change',e=>{const d=e.target.dataset;if(d.adon!==undefined){OFF.addrOff=!e.target.checked;saveOff();return}
-  if(d.adadd!==undefined&&e.target.value){OFF.addrSt=[...AD.states(),e.target.value];saveOff().then(()=>rerender())}});
-addEventListener('keydown',e=>{if(!AD.el||e.target!==AD.el||!document.getElementById('adlist'))return;const n=AD.list.length,k=e.key;
-  if(k==='Escape'){AD.seq++;AD.close()}else if(k==='ArrowDown'&&n)AD.mark((AD.at+1)%n);else if(k==='ArrowUp'&&n)AD.mark(AD.at<=0?n-1:AD.at-1);else if(k==='Enter'&&AD.at>=0)AD.pick(AD.at);else return;
-  e.preventDefault();e.stopImmediatePropagation()},true);
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -4500,7 +4413,7 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=b
   return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s0,D){const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(rest,D);PHL.reg(s,rest,D);
-  const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const head=headRowHTML({l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},D);
+  const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const HU={l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},HM=await HPM.plan(s,D),head=HM?HPM.html(HM,HU,D):headRowHTML(HU,D);
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
       rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>{const R=blkRow(b,one);return (R.label||R.val||R.first?`<div>${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
@@ -4588,7 +4501,7 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
    <div class="muted">Always-in-report comments &amp; photos (default; each section can change it in Edit templates)</div>${seg('refsPos',[['top','Above the comments'],['bottom','Below the comments']])}
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
-   <div class="muted">Section header photo height${D.hpIn?'':` (now ${HPH[D.hph||'M'].l.toLowerCase()}, about ${(HPH[D.hph||'M'].h/96).toFixed(1)}")`}. All header photos print this tall, side by side. A full-width header photo has its own height, in Edit template.</div>${seg('hpIn',HPIN.map(v=>[v,v+'"']))}
+   <div class="muted">Section header photo height${D.hpIn?'':` (now ${HPH[D.hph||'M'].l.toLowerCase()}, about ${(HPH[D.hph||'M'].h/96).toFixed(1)}")`}. This is the height of your template's own header pictures. A photo added during an inspection prints as tall as the picture already in that header; with no picture there it uses this height${D.hpIn?'':', or 1.75" until you pick one'}. A full-width header photo has its own height, in Edit template.</div>${seg('hpIn',HPIN.map(v=>[v,v+'"']))}
    <div class="muted">Space under the header photos</div>${seg('hpGap',Object.entries(HPGAP).map(([k,v])=>[k,v.l]))}
    <div class="muted">Final walk-through note on page 2</div>${seg('walk',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}
@@ -5239,7 +5152,7 @@ const mgPick=(h,keys)=>{const c=mgChunks(h);return keys.map(k=>c[k]||'').join(''
 const MG=[
  {k:'business',i:'&#128210;',c:'#2e7d4f',t:'Business',d:'Bookkeeping and taxes, analytics, quote tracking, change log',p:'analytics',x:['m.books','m.admin','m.qtrack','m.chlog']},
  {k:'company',i:'&#128101;',c:'#1f5fa8',t:'Company and people',d:'Company info and logo, time zone, inspectors, office staff, PINs and roles',p:'office',x:['r.biz','r.logo','o.tz','o.insp','o.staff','o.pin','o.roles','r.delpin']},
- {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, the Still needed list, Google Maps, address suggestions, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.need','o.maps','o.addr','o.rcbtn']},
+ {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, the Still needed list, Google Maps, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.need','o.maps','o.rcbtn']},
  {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports, Templates, & Agreements',d:'Templates, comment library, agreements and which inspection gets which, labels, summary, overview page, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.agrbtn','m.cmtlib','m.repbtn','r.npma','m.reins']},
  {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
@@ -5247,7 +5160,7 @@ const MG=[
  {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, night-before sync reminder, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.srem','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
-  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-addr':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data','st-offr':'device','st-upd':'device'};
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data','st-offr':'device','st-upd':'device'};
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
@@ -6938,7 +6851,6 @@ async function vOffSet(raw){const TPLS=(await DB.view('templates')).sort((a,b)=>
   <!--§maps--><div class="card" id="st-maps"><b>Google Maps (driving miles)</b><div class="muted">Paste the Maps key from Google Cloud. Without it, type the miles on each job.</div>
    ${o('mapsKey','Google Maps key','text','AIza…','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <div class="row"><input type="text" id="mtest" placeholder="Test address" class="grow" style="flex:1"><button class="btn" data-a="o-mtest">Test</button></div></div>
-  <!--§addr-->${AD.setHTML()}
   <!--§need-->${needSetHTML()}
   <!--§bookdef--><div class="card"><b>Booking defaults</b><div class="grid2">${o('start','Usual start time','time')}<label class="f">Usual length<select data-off="dur" data-num>${[60,90,120,150,180,210,240,300].map(m=>`<option value="${m}" ${+OFF.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label></div>
    <label class="f">Buffer between jobs (minutes)<input type="number" inputmode="numeric" data-off="buffer" data-num value="${esc(OFF.buffer??15)}" placeholder="15"></label>
@@ -11479,8 +11391,9 @@ async function exportWord(insp){
   /* ---- Sections ---- */
   for(const [six,s0] of insp.sections.entries()){const S1=PHL.split(hpStrip(s0,D),D),{s,rest}=PHL.kick(S1.s,S1.rest,PMOV[s0.id]);
     {const o={pageBreakBefore:secNP(s,D)&&body.length>0};body.push(isBlankH(secHS(s,D))?new Paragraph({...o,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}):band(s.name,o,secHS(s,D)))}const IH=itemHS(s,D);
-    {const HP=headPids(s,D),z=HPH[D.hph||'M'],zh=hpPx(D),gt=hpGapOf(D).tw;
-     if(HP.w){const ph=await DB.get('photos',HP.w);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fitWide(ph.blob,wideOf(s,D))]}))}
+    {const HP=headPids(s,D),z=HPH[D.hph||'M'],zh=hpPx(D),gt=hpGapOf(D).tw,HM=await HPM.plan(s,D);
+     if(HM)body.push(...await HPM.word(docx,HM,D,NOB,async(b,o)=>fit(o.trim?await trimTo(b,o.w/o.h):b,o.w,o.h)));
+     else if(HP.w){const ph=await DB.get('photos',HP.w);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fitWide(ph.blob,wideOf(s,D))]}))}
      else if(HP.l||HP.r){const cell=async(pid,al)=>{const ph=pid&&await DB.get('photos',pid);return new TableCell({width:{size:33,type:WidthType.PERCENTAGE},verticalAlign:VerticalAlign.CENTER,children:[new Paragraph({alignment:al,children:ph?[await fit(ph.blob,Math.min(z.w,200),zh)]:[]})]})};
        body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[await cell(HP.l,AlignmentType.LEFT),await cell(HP.c,AlignmentType.CENTER),await cell(HP.r,AlignmentType.RIGHT)]})]}),new Paragraph({spacing:{before:0,after:gt,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
      else{const ph=HP.c&&await DB.get('photos',HP.c);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fit(ph.blob,D.hpIn?624:z.w,zh)]}))}}
@@ -12982,6 +12895,31 @@ const DXP={
       obj(id,()=>stream(`${d}/ColorSpace/DeviceRGB/SMask ${id+1} 0 R`,zc));obj(id+1,()=>stream(d+'/ColorSpace/DeviceGray',za))}
     const x0=len,N=off.length;w(`xref\n0 ${N}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${N}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${x0}\n%%EOF\n`);
     this.C=null;return {blob:new Blob(out,{type:'application/pdf'}),pages:P.length,k:C.k,over}}
+};
+/* ---------- Report photos in a header spot print as tall as the header logo (Jacob 2026-12-28) ----------
+   Only for section headers with a photo of this inspection in the left / center / right spots; template pictures alone print as before.
+   Height: the tallest template picture in that header at its own printed size. Without one: the height set in Report design & layout, or 1.75" when none was picked.
+   Each photo keeps its shape. Its sides are trimmed only when it is too wide for the space beside the logo.
+   plan() works the sizes out once, in px (96 per inch) on a 7" wide page, for the PDF, Proofread & edit (html) and Word (word). */
+const HPM={W:672,GAP:8,DEF:168,MIN:96,/* a very flat logo doesn't shrink the photos below 1" */
+  dims(url){return new Promise(r=>{if(!url)return r(null);const m=new Image();m.onload=()=>r(m.naturalWidth&&m.naturalHeight?{w:m.naturalWidth,h:m.naturalHeight}:null);m.onerror=()=>r(null);m.src=url})},
+  async plan(s,D){const HP=headPids(s,D);if(HP.w)return null;const T=tplHP(s,D),own=k=>!!HP[k]&&HP[k]!==T[k],K=['l','c','r'].filter(k=>HP[k]);if(!K.some(own))return null;
+    const W=this.W,G=this.GAP,third=(W-2*G)/3,d={},o={};for(const k of K)d[k]=await this.dims(await photoURL(HP[k]))||{w:4,h:3};
+    for(const k of K)if(!own(k)){const f=Math.min(third/d[k].w,hpPx(D)/d[k].h);o[k]={w:d[k].w*f,h:d[k].h*f}}
+    const logo=Math.max(0,...Object.values(o).map(x=>x.h)),H=logo?Math.max(logo,this.MIN):D.hpIn?hpPx(D):this.DEF,
+      need=k=>!HP[k]?0:own(k)?d[k].w/d[k].h*H:o[k].w,cap={};
+    if(HP.c){/* the center stays in the middle, so both sides get the same room */const side=Math.max(third,(W-2*G-need('c'))/2),used=Math.max(...['l','r'].map(k=>Math.min(need(k),side)));cap.l=cap.r=side;cap.c=used?W-2*G-2*used:W}
+    else for(const [k,q] of [['l','r'],['r','l']])cap[k]=HP[q]?Math.max((W-G)/2,W-G-need(q)):W;
+    for(const k of K)if(own(k)){const n=need(k),w=Math.min(n,cap[k]);o[k]={w,h:H,trim:n-w>1}}
+    for(const k of K){o[k].pid=HP[k];o[k].w=Math.round(o[k].w);o[k].h=Math.round(o[k].h)}return o},
+  /* On a narrower page (phone preview) everything shrinks together */
+  html(o,u,D){const q=x=>`min(${x}px,${(x/this.W*100).toFixed(3)}cqw)`,im=(k,st)=>`<div style="${st}">${o[k]?`<img alt="" src="${u[k]}" style="display:inline-block;vertical-align:middle;width:${q(o[k].w)};height:${q(o[k].h)};max-width:none;max-height:none;object-fit:cover;border-radius:4px">`:''}</div>`,side=o.c?'flex:1 1 0;min-width:0;':'flex:none;';
+    return `<div class="hpmatch" style="container-type:inline-size;margin:0 0 ${hpGapOf(D).px}px"><div style="display:flex;align-items:center;justify-content:space-between">${im('l',side+'text-align:left')}${o.c?im('c','flex:none'):''}${im('r',side+'text-align:right')}</div></div>`},
+  /* img(blob, part) makes the Word picture; the columns are as wide as their photos, so nothing is squeezed */
+  async word(X,o,D,NOB,img){const {Paragraph,TextRun,Table,TableRow,TableCell,WidthType,AlignmentType,VerticalAlign}=X,A={l:AlignmentType.LEFT,c:AlignmentType.CENTER,r:AlignmentType.RIGHT},W=this.W,
+      c=o.c?o.c.w:0,cols=o.c?(o.l||o.r?[['l',(W-c)/2],['c',c],['r',(W-c)/2]]:[['c',W]]):o.l&&o.r?[['l',W-o.r.w],['r',o.r.w]]:[[o.l?'l':'r',W]],cw=cols.map(x=>Math.round(x[1]*15)),cells=[];
+    for(const [i,[k]] of cols.entries()){const ph=o[k]&&await DB.get('photos',o[k].pid);cells.push(new TableCell({width:{size:cw[i],type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,margins:{top:0,bottom:0,left:0,right:0},children:[new Paragraph({alignment:A[k],spacing:{before:0,after:0},children:ph?[await img(ph.blob,o[k])]:[]})]}))}
+    return [new Table({width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:'fixed',borders:NOB,rows:[new TableRow({cantSplit:true,children:cells})]}),new Paragraph({spacing:{before:0,after:hpGapOf(D).tw,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]})]}
 };
 /* ---------- Backups ----------
    Phone: a reminder on the home screen when there are changes not backed up for a day, with one-tap backup.
@@ -14835,4 +14773,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my7t0otr';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my7syogv';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>

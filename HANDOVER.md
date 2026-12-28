@@ -127,6 +127,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `12b-radon.js` | Radon test screen, radon monitors, Indiana annual report |
 | `12c-equipment.js` | Mold equipment (calibration, expiration), supplies left and used per job, take-the-equipment reminder |
 | `12f-photo-room.js` | Section photos card: is there room on the section's page, and where photos without room go (`ROOM`) |
+| `12h-header-photo-match.js` | Inspection photos in a section header spot print as tall as the header logo (`HPM`) |
 | `12d-border-and-photo-pages.js` | Border around the report pages (`PBDR`), photos sized to the page and photo pages (`PHL`) |
 | `12e-full-width-header.js` | Full-width text and picture in the report header and footer (`HFW`) |
 | `13-backups-setup-main-taps.js` | Backups, setup to-do list, report PDFs in Drive, templates file, the main tap handler (`case '...'`), example report |
@@ -284,6 +285,8 @@ Left, center or right on the overview page (`05b-line-align.js`, `LAL`): each li
 Row spacing (per template, Report design & layout): `design.spI` = between items, `design.spR` = between the rows inside an item; `S` / `M` / `L`, unset = `M`. The sizes are in `SPI` / `SPR` (`05-report-design-and-template-editor.js`). The screen, the PDF and Proofread & edit get them as CSS variables on the report's outer box (`spCSS`); Word multiplies its own spacing (`IG`, `RG`, `spacer` in `12-reports-and-forms.js`). Test: `node tests/row-spacing.mjs`.
 
 Header spot photos: `headPids` decides what prints in each spot and `hpLeft` lists this inspection's own photos whose spot is taken (full-width header, or a template picture); those print with the section photos. Sections laid out as a table print the header photos too. Test: `node tests/header-photo-kept.mjs`.
+
+Photos of this inspection in a header spot print as tall as the header logo (`HPM`, `12h-header-photo-match.js`): the tallest template picture in that header sets the height (1" at least); without one it is `design.hpIn`, or 1.75" when unset. `plan` gives the sizes to the PDF, Proofread & edit and Word. Sides are trimmed only when a photo is wider than the space left. Headers with template pictures only still use `headRowHTML`. Test: `node tests/header-photo-match.mjs`.
 
 Header spots while inspecting (`secPhCard`): the template's header pictures are not shown there, only printed. Open spots are small buttons (+ Left / + Center / + Right), a photo added straight to a spot shows small with ×, and with nothing open or added the row is gone. Leaving the template pictures out of one report (`s.hpOff`) is in the section's ⋮ menu. Test: `node tests/header-spots-small.mjs`.
 
