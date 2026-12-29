@@ -54,13 +54,13 @@ async function exportWord(insp){insp=prnInsp(insp);
      whole: the rows stay together on one page (a photo page) */
   const trimTo=async(blob,ar)=>{try{const bm=await createImageBitmap(blob),w=Math.min(bm.width,bm.height*ar),h=w/ar,c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);c.getContext('2d').drawImage(bm,-(bm.width-w)/2,-(bm.height-h)/2);return await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9))}catch(e){return blob}};
   const PHW=672,photoRows=async(rows,k,whole)=>{const out=[];for(const [ri,r] of rows.entries()){const keepNext=!!whole&&ri<rows.length-1,cells=[],cw=r.w.map(w=>Math.round((w*k+PHL.GAP)*15));
-      for(const [i,p] of r.P.entries()){const ph=await DB.get('photos',p.pid);const kids=[new Paragraph({keepNext,alignment:AlignmentType.CENTER,children:ph?[await fit(r.t[i]?await trimTo(ph.blob,r.pw[i]/r.ph[i]):ph.blob,Math.round(r.pw[i]*k),Math.round(r.ph[i]*k)+1)]:[]})];
+      for(const [i,p] of r.P.entries()){const ph=await DB.get('photos',p.pid),room=Math.max(0,Math.round((r.bh[i]-r.ph[i])*k*7.5));/* half the blank space of the box, above and below the photo */const kids=[new Paragraph({keepNext,spacing:{before:room,after:room},alignment:AlignmentType.CENTER,children:ph?[await fit(r.t[i]?await trimTo(ph.blob,r.pw[i]/r.ph[i]):ph.blob,Math.round(r.pw[i]*k),Math.round(r.ph[i]*k)+1)]:[]})];
         if(r.P.some(x=>x.cap))kids.push(new Paragraph({keepNext,alignment:AlignmentType.CENTER,children:[new TextRun({text:p.cap||'',size:Z(17),color:MUTED})]}));
         cells.push(new TableCell({width:{size:cw[i],type:WidthType.DXA},verticalAlign:VerticalAlign.BOTTOM,margins:{top:40,bottom:20,left:0,right:0},children:kids}))}
       out.push(new Table({alignment:AlignmentType.CENTER,width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:'fixed',borders:NOB,rows:[new TableRow({cantSplit:true,children:cells})]}),new Paragraph({keepNext,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
     return out};
   /* Sizes of the photos that stay with the text, and the ones that moved to a photo page, as measured for the PDF */
-  let PFIT={},PMOV={},ONE={};try{const r=await pdfHTML(insp),f=r.fit;ONE=r.one;if(D.phPage!==false){PFIT=f.map;PMOV=f.moved}}catch(e){}
+  let PFIT={},PMOV={},PMORE={},ONE={};try{const r=await pdfHTML(insp),f=r.fit;ONE=r.one;if(D.phPage!==false){PFIT=f.map;PMOV=f.moved;PMORE=f.more}}catch(e){}
   /* Smaller text on the overview / property page when it would just run onto another page (onePage) */
   const KS=(k,base)=>k&&k<1?{size:Z(base*k)}:{};
   /* Smaller only when a row is wider than Word's page */
@@ -240,7 +240,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({keepNext:true,spacing:{before:0,after:0,line:120,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}),...await photoRows(b.rows,wideK(b.rows),true))}
+    const more=PMORE[s0.id]||{};for(const [bi,b] of (await PHL.restPages(rest,D,more.top)).entries()){body.push(new Paragraph({keepNext:true,...(more.fresh&&!bi?{pageBreakBefore:true}:{}),spacing:{before:0,after:0,line:120,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}),...await photoRows(b.rows,wideK(b.rows),true))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
