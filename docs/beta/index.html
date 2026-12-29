@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 29, 2026, 2:26 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 29, 2026, 2:29 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -384,6 +384,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 @media (min-width:900px){.dzgrid{--sbw:26px;display:grid;gap:0;grid-template-columns:minmax(0,1fr) var(--sbw) minmax(0,1fr);align-items:start}.dzprev{position:sticky;top:calc(70px + env(safe-area-inset-top,0px))}.dzjump{display:none}}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 12px;min-height:40px;cursor:pointer;line-height:1.15}
+.wsl2{display:flex;flex-wrap:wrap;gap:8px 24px}.wslq{display:flex;flex-direction:column;gap:8px;font-size:14px}.wslq .seg button{min-width:88px;min-height:44px}.wslq .seg .primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .seg .abed{color:var(--accent);border-style:dashed}
 #jaccmv:empty{display:none}#jaccst{flex:none}.accft{display:grid;grid-template-columns:auto 1fr;gap:4px 10px}.accft span{color:var(--ink-2)}.accft s{color:var(--ink-2)}.accask:focus{outline:none}.accask{max-height:calc(100dvh - 24px);overflow:auto}
 .bkup{max-height:calc(100dvh - 24px);overflow:auto}.bkup:focus{outline:none}.bkrow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:2px 10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}.bkrow s{color:var(--ink-2);grid-column:2}.bkrow b{grid-column:2}.bkrow .muted{grid-column:1;grid-row:1}.bkup .seg button{min-height:44px;flex:1 1 140px}
@@ -2822,7 +2823,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1506 test","t":1798572369847};
+const APP_BUILD={"v":"1.1513 test","t":1798572576866};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4051,7 +4052,7 @@ const DHIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,base:null,tk:null,
   soon(ms){this.dirty=true;clearTimeout(this.timer);this.timer=setTimeout(()=>this.note(),ms)},
   note(){clearTimeout(this.timer);if(this.busy||!this.on()||this.root()!==this.obj)return;this.dirty=false;const n=this.past.length,l=this.past[n-1],was=this.cur;HIST.note.call(this);
     const st=this.past[this.past.length-1];if(st&&(st!==l||this.past.length!==n||st.t>=Date.now()-50))st.what=this.words(st);if(was!==this.cur&&!S.jobDirty)this.base=this.cur;UR.paint()},
-  LBL:{address:'Address',city:'City',date:'Date',start:'Start time',dur:'Length',client:'Client',clientId:'Client',realtor:'Agent',realtorId:'Agent',clients2:'Other clients',realtors2:'Other agents',services:'Services',discounts:'Discounts',pay:'Payment',bills:'Invoices',notes:'Notes',note:'Note',miles:'Miles',access:'Access',utils:'Utilities',insp:'Inspector',insps:'Inspectors',yearBuilt:'Year built',sqft:'Square feet',priceManual:'Price',travelManual:'Travel fee',agreeIds:'Agreement',agreeAt:'Agreement',status:'Status',
+  LBL:{address:'Address',city:'City',date:'Date',start:'Start time',dur:'Length',client:'Client',clientId:'Client',realtor:'Agent',realtorId:'Agent',clients2:'Other clients',realtors2:'Other agents',services:'Services',discounts:'Discounts',pay:'Payment',bills:'Invoices',notes:'Notes',note:'Note',miles:'Miles',access:'Access',utils:'Utilities',water:'Water',sewer:'Sewer',loan:'How they are buying',askNo:'Answer',insp:'Inspector',insps:'Inspectors',yearBuilt:'Year built',sqft:'Square feet',priceManual:'Price',travelManual:'Travel fee',agreeIds:'Agreement',agreeAt:'Agreement',status:'Status',
     name:'Name',phone:'Phone',email:'Email',company:'Company',validDays:'Days the quote is good',design:'Report design',needSkip:'Still needed list',rcptOff:'Invoice in the report',visit:'Property visit',hold:'Hold'},
   words(st){const K=[...st.ch.keys()];if(S.view==='new'){const e=document.getElementById(K[0]),l=e&&e.closest('.f,.fld,label');return ((FMAP[(e&&e.dataset.info)||'']||{}).l||(e&&e.id==='n_tpl'?'Template':(l&&l.firstChild&&l.firstChild.textContent||'').trim())||'Form')+' changed'}
     if(['job','quote','receipt'].includes(S.view)){const o={...this.root()},n={...o};for(const [k,[b,a]] of st.ch){if(b===undefined)delete o[k];else o[k]=JSON.parse(b);if(a===undefined)delete n[k];else n[k]=JSON.parse(a)}
@@ -5917,6 +5918,8 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   for(const [k,l] of [['yearBuilt','Year built'],['sqft','Square feet'],['miles','Miles'],['travelManual','Travel fee'],['priceManual','Price'],['what','What for'],['place','Place'],['rtMiles','Round trip miles']])if(t(o[k])!==t(n[k]))c.push(`${l} ${q(o[k])} to ${q(n[k])}`);
   const ac=j=>j.access||{};if(t(ac(o).how)!==t(ac(n).how)||accOK(o)!==accOK(n))c.push(`Access ${accOK(n)?'confirmed: '+accLbl(n):accMoved(n)?'needs confirming for the new time (was '+accWas(n)+')':'not confirmed'}`);else if(accOK(n)&&ac(n).on&&(ac(o).on||accKey(o))!==ac(n).on)c.push(`Access confirmed for the new time: ${accLbl(n)}`);if(t(ac(o).note)!==t(ac(n).note))c.push(`Access note ${q(ac(n).note)}`);
   {const ut=j=>{const u=j.utils||{};return u.how?abLow(AB.lbl('ut',j))+(u.how==='off'&&t(u.note)?' ('+t(u.note)+')':''):'not confirmed'};if(ut(o)!==ut(n))c.push(`Utilities ${ut(n)}`)}
+  for(const [k,l] of [['water','Water'],['sewer','Sewer']])if(t(o[k])!==t(n[k]))c.push(`${l}: ${WSL.lbl(n,k)||'not picked'}`);if(t(o.loan)!==t(n.loan))c.push(`Buying with: ${t(n.loan)||'not picked'}`);
+  {const an=(j,k)=>!!(j.askNo||{})[k];if(an(n,'wdi')&&!an(o,'wdi'))c.push('Client said no to a WDI inspection');if(an(n,'well')&&!an(o,'well'))c.push('Client said no to well water testing')}
   {const sk=j=>NEEDS.filter(x=>(j.needSkip||{})[x.k]).map(x=>x.l.toLowerCase()).join(', ')||'nothing';if(sk(o)!==sk(n))c.push(`Marked as not needed: ${sk(n)}`)}
   {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
   if(t(o.notes)!==t(n.notes))c.push(`Notes changed to ${q(n.notes)}`);if(t(o.note)!==t(n.note))c.push(`Note changed to ${q(n.note)}`);
@@ -6278,7 +6281,7 @@ const CAL={
     const ins=insOf(j),c=j.client||{},r=j.realtor||{},p=j.pay||{};
     const svc=jobLines(j).map(x=>`${x.n} ${money(x.v)}`).join(', ');
     const desc=[...jClients(j).map(c=>`Client: ${[c.name,c.phone,c.email].filter(Boolean).join(' · ')}`),...jAgents(j).map(r=>`Agent: ${[r.name,r.company,r.phone,r.email].filter(Boolean).join(' · ')}`),
-      EQ.isMold(j)&&'TAKE THE MOLD EQUIPMENT',svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
+      EQ.isMold(j)&&'TAKE THE MOLD EQUIPMENT',WSL.line(j)&&`Water and sewer: ${WSL.line(j)}`,svc&&`Services: ${svc}`,has(j.miles)&&`Distance: ${j.miles} mi`,`Total: ${money(jobTotal(j))} · ${p.status==='paid'?'PAID'+(p.method?' ('+p.method+')':''):p.status==='partial'?'PART PAID, '+money(jobDue(j))+' due':'UNPAID'}`,
       j.agree&&j.agree.at?`Agreement signed by ${j.agree.name}`:'Agreement not signed yet',...(j.esignX||[]).map(x=>x.agree?`Agreement also signed by ${x.agree.name}`:`Agreement sent to ${x.name||x.to}, not signed yet`),j.notes&&`Notes: ${j.notes}`,ins&&`Inspector${jIns(j).length>1?'s':''}: ${ins.name}`,'Booked in Field Inspector'].filter(Boolean);
     const acc=accHead(j);
     return {summary:`${j.hold?'HOLD · ':''}${accWarn(j)&&!j.hold?'⚠ Access? · ':''}${j.visit?'Property visit':'Inspection'}: ${j.address||'(no address)'}${cNames(j)?' ('+cNames(j)+')':''}`,description:[acc,'',...desc].join('\n'),location:addrOf(j),
@@ -6820,7 +6823,7 @@ function accCard(j){accShown=accState(j);return `<div class="card" id="jaccess" 
    <div id="jaccmv">${accMvHTML(j)}</div><div id="jaccbt">${AB.html('acc',j)}</div>
    ${S.accNote||(j.access&&j.access.note)?`<label class="f">Access note (code, lockbox, showing time, gate…)<textarea data-j="access.note" id="jaccnote" rows="3" placeholder="Paste the code or access instructions">${esc((j.access&&j.access.note)||'')}</textarea></label>
      <div class="muted">Shown on the calendar and at the top of the Google Calendar event.</div>`:'<button class="btn small" data-a="o-accnote" style="align-self:flex-start">+ Add note</button>'}
-   ${utilsHTML(j)}</div>`}
+   ${utilsHTML(j)}${WSL.utilHTML(j)}</div>`}
 /* Miles from the office stay off the booking screen until a Google Maps key is saved (Jacob 2026-12-29). Only the boxes are hidden: miles already on a job stay
    on it and still count for its travel fee and the mileage log. */
 const mapsOn=()=>!!(OFF.mapsKey||'').trim();
@@ -6859,6 +6862,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${(j.realtor||{}).name?`<label class="row" style="gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-jchk="agentCopy" ${agCopyOn(j,j.realtorId&&await DB.get('realtors',j.realtorId))?'checked':''}> Send ${esc(j.realtor.name.split(' ')[0])} a copy of the report</label>`:''}
    ${j.repSent?`<div class="muted">&#9993; Report emailed ${esc(new Date(j.repSent.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))} to ${esc([j.repSent.to,j.repSent.cc].filter(Boolean).join(' and '))}.</div>`:''}</div>
   <div class="card" data-ck="svc"><b>Services and price</b>
+   ${WSL.loanHTML(j)}
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(j.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
    ${svcRowsHTML(j)}
    ${await dscJobHTML(j)}
@@ -7611,7 +7615,7 @@ document.addEventListener('click',e=>{if(Date.now()-gdAt<350&&e.target.closest('
 /* ---------- "Still needed" list on a booking (Jacob 2026-12-24) ----------
    What an upcoming booking is missing before inspection day: at the top of a saved job, at the bottom of a new booking (what is left to ask
    while the client is on the phone), and as one line under the job in the Schedule's lists. Tap one to open its card.
-   NEEDS: k = key, l = label, c = card (data-ck), f = field to put the cursor in, when(j) = does it apply, miss(j) = is it missing (a string = a better label).
+   NEEDS: k = key, l = label, c = card (data-ck), f = field to put the cursor in, at = id to scroll to instead, when(j) = does it apply, miss(j) = is it missing (a string = a better label).
    Which ones are checked for every booking: OFF.need {key:true/false} over the defaults here (off:1 = off until turned on).
    Not needed on one booking: j.needSkip {key:true}. Utilities: j.utils {how:'on'|'off', b, note, at}, see 07g. */
 const NEEDS=(()=>{const t=x=>String(x??'').trim(),svc=j=>!j.visit||(j.services||[]).length>0;return [
@@ -7621,11 +7625,16 @@ const NEEDS=(()=>{const t=x=>String(x??'').trim(),svc=j=>!j.visit||(j.services||
   {k:'access',l:'Access confirmed',c:'access',miss:j=>accMoved(j)?'Access for the new time':!accOK(j)},
   {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>accOK(j)&&!!(AB.get('acc',j.access.how)||{}).ask,miss:j=>t(j.access.note)?false:j.access.how==='code'?true:`Code or note for ${accLbl(j)}`},
   {k:'utils',l:'Utilities on',c:'access',when:j=>svc(j)&&(AB.live('ut').length>0||!!(j.utils||{}).how),miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: '+abLow(AB.lbl('ut',j)):true},
+  {k:'water',l:'Public water or private well',c:'access',at:'jwater',when:j=>svc(j)&&!j.reOf,miss:j=>!j.water},
+  {k:'sewer',l:'Public sewer or septic',c:'access',at:'jsewer',when:j=>svc(j)&&!j.reOf,miss:j=>!j.sewer},
   {k:'client',l:'Client name',c:'client',f:'client.name',miss:j=>!t((j.client||{}).name)},
   {k:'phone',l:'Client phone',c:'client',f:'client.phone',miss:j=>!t((j.client||{}).phone)},
   {k:'email',l:'Client email',c:'client',f:'client.email',miss:j=>!t((j.client||{}).email)},
   {k:'agent',l:'Agent phone or email',c:'agent',f:'realtor.phone',when:j=>!!t((j.realtor||{}).name),miss:j=>!t(j.realtor.phone)&&!t(j.realtor.email)},
   {k:'svc',l:'Services',c:'svc',when:j=>!j.visit,miss:j=>!(j.services||[]).length},
+  {k:'loan',l:'How they are buying',c:'svc',at:'jloan',when:j=>svc(j)&&!j.reOf,miss:j=>!j.loan},
+  {k:'wdi',l:'Ask about a WDI (VA loan)',c:'svc',at:'jloan',miss:j=>WSL.open(j,'wdi')},
+  {k:'well',l:'Ask about well water testing',c:'svc',at:'jloan',miss:j=>WSL.open(j,'well')},
   {k:'agree',l:'Signed agreement',c:'agree',when:j=>svc(j)&&!(S.jobNew&&S.job&&S.job.id===j.id),miss:j=>j.agree&&j.agree.at?false:j.esign?'Agreement sent, not signed yet':true},
   {k:'size',l:'Year built and square feet',c:'prop',f:'yearBuilt',off:1,miss:j=>!t(j.yearBuilt)||!t(j.sqft)},
   {k:'paid',l:'Payment',c:'pay',off:1,when:svc,miss:j=>jobDue(j)>0}]})();
@@ -7664,7 +7673,7 @@ async function needGo(k){const j=S.job,x=NEEDS.find(y=>y.k===k);if(!x||!j)return
   const c=document.querySelector(`main>.card[data-ck="${x.c}"]`);if(!c)return;
   if(c.classList.contains('min')){const h=c.querySelector('[data-ckh]');if(h)ckToggle(h)}
   /* the city line, square feet...: go to the first one of the card's fields that is empty */
-  let el=k==='utils'?document.getElementById('jutils'):x.f&&c.querySelector(`[data-j="${x.f}"]`);if(k==='size'&&has(j.yearBuilt))el=c.querySelector('[data-j="sqft"]')||el;
+  let el=k==='utils'||x.at?document.getElementById(x.at||'jutils'):x.f&&c.querySelector(`[data-j="${x.f}"]`);if(k==='size'&&has(j.yearBuilt))el=c.querySelector('[data-j="sqft"]')||el;
   if(el&&el.matches('input,textarea'))FLN.at(el).focus({preventScroll:true});
   if(el&&el!==c.querySelector('[data-j]'))el.scrollIntoView({block:'center'});else{c.style.scrollMarginTop='70px';c.scrollIntoView({block:'start'})}}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-nd]');if(!b)return;const a=b.dataset.nd,k=b.dataset.k,j=S.job;
@@ -8049,6 +8058,51 @@ const BKUP={K:['address','city','client','phone','email'],L:{address:'Address',c
     o.addEventListener('click',e=>{const w=e.target.closest('[data-w]'),b=e.target.closest('[data-x]');if(w){who=w.dataset.w;paint();return}if(!b)return;o.remove();res(b.dataset.x==='yes'?who:b.dataset.x)});
     document.body.appendChild(o);o.firstElementChild.focus()})}
 };
+/* ---------- Water, sewer and loan questions on a booking (Jacob 2026-12-29) ----------
+   "Under utilities add public or private: public water or private well, public sewer or septic. If VA ask if they want a WDI inspection if not
+   already present. If VA, USDA, FHA on private water/well ask if they need well water testing."
+   Job: j.water 'public'|'well', j.sewer 'public'|'septic' (Access card, under Utilities), j.loan (the same names as on quotes, QLOAN; Services card),
+   j.askNo {wdi,well: true} = the client said no. A yes is the service itself being on the booking, so taking the service off asks again.
+   A VA buyer's termite inspection is free, the same as on quotes (dsc-va). Unanswered questions are also on the Still needed list. */
+const WSL={
+  OPT:{water:[['public','Public water'],['well','Private well']],sewer:[['public','Public sewer'],['septic','Septic']]},
+  TEST:/water.{0,20}(test|sampl|quality|analys)|(test|sampl).{0,12}\bwater/i,
+  Q:{wdi:{q:'VA loan: do they want a termite (WDI) inspection? It is free for VA buyers.',yes:'Yes, add it',no:'No WDI wanted'},
+    well:{q:'loan with a private well: do they need well water testing?',yes:'Yes, add it',no:'No water test needed'}},
+  lbl(j,k){return (this.OPT[k].find(x=>x[0]===j[k])||[])[1]||''},
+  line(j){return ['water','sewer'].map(k=>this.lbl(j,k)).filter(Boolean).join(' · ')},
+  has(j,k){return (j.services||[]).some(x=>{const n=x.name||'';return k==='wdi'?DSC_TERM.test(n):this.TEST.test(n)&&!/radon/i.test(n)})},
+  /* does the question fit this booking (whether or not it was answered) */
+  fits(j,k){if(!isJob(j)||isPick(j)||j.reOf||j.status==='cancelled'||j.visit&&!(j.services||[]).length||j.date&&j.date<today())return false;
+    return k==='wdi'?j.loan==='VA':['VA','USDA','FHA'].includes(j.loan)&&j.water==='well'},
+  open(j,k){return this.fits(j,k)&&!this.has(j,k)&&!(j.askNo||{})[k]},
+  ask(j,k){return `<div class="banner wslq" data-wslq="${k}"><b>${k==='well'?esc(j.loan)+' ':''}${this.Q[k].q}</b><div class="seg"><button type="button" class="primary" data-wsl="yes" data-k="${k}">${this.Q[k].yes}</button><button type="button" data-wsl="no" data-k="${k}">No</button></div></div>`},
+  seg(j,k,name,L){return `<div class="f fld" id="j${k}"><span>${name}</span><div class="seg" role="group" aria-label="${name}">${L.map(([v,l])=>`<button type="button" class="${j[k]===v?'on':''}" data-wsl="${k}" data-v="${v}" aria-pressed="${j[k]===v}">${l}</button>`).join('')}</div></div>`},
+  /* Access card, under Utilities */
+  utilHTML(j){if(!isJob(j)||j.status==='cancelled')return '';return `<div class="wsl2">${this.seg(j,'water','Water',this.OPT.water)}${this.seg(j,'sewer','Sewer',this.OPT.sewer)}</div>${this.open(j,'well')?this.ask(j,'well'):''}`},
+  /* Services card, above the services */
+  loanHTML(j){if(!isJob(j))return '';
+    const free=this.fits(j,'wdi')&&this.has(j,'wdi')&&(j.services||[]).some(x=>DSC_TERM.test(x.name||'')&&+x.price>0)&&!(j.discounts||[]).some(d=>d.on==='termite');
+    return this.seg(j,'loan','How are they buying the home?',QLOAN.map(v=>[v,v]))
+     +['wdi','well'].map(k=>this.open(j,k)?this.ask(j,k):this.fits(j,k)&&!this.has(j,k)?`<div class="muted">${this.Q[k].no}. <button type="button" class="linkbtn" data-wsl="again" data-k="${k}">Change</button></div>`:'').join('')
+     +(free?'<div class="muted">The termite inspection is at its normal price. <button type="button" class="linkbtn" data-wsl="free">Make it free (VA loan)</button></div>':'')},
+  free(j){if((j.services||[]).some(x=>DSC_TERM.test(x.name||'')&&+x.price>0)&&!(j.discounts||[]).some(d=>d.on==='termite'))(j.discounts=j.discounts||[]).push({id:'dsc-va',name:'Free termite inspection (VA loan)',kind:'pct',value:100,on:'termite'})},
+  no(j,k,on){const n={...(j.askNo||{})};if(on)n[k]=true;else delete n[k];if(Object.keys(n).length)j.askNo=n;else delete j.askNo},
+  /* yes: the service from Pricing, or one by that name when Pricing has none */
+  yes(j,k){this.no(j,k,false);if(this.has(j,k))return '';const s=OFF.services.find(x=>this.has({services:[x]},k)),L=j.services=j.services||[];
+    if(k==='wdi'){L.push(s?{id:s.id,name:s.name,price:s.price,va:1}:{id:'va-wdi',name:'Termite inspection (WDI)',price:0,va:1});this.free(j);return 'Termite inspection added, free with the VA loan'}
+    L.push(s?{id:s.id,name:s.name,price:s.price}:{id:'x-'+uid(),name:'Well water test',price:''});return s?`${s.name} added`:'Well water test added. Type its price under Services.'},
+  /* leaving VA takes the free termite inspection off again, the same as on a quote */
+  loan(j,v){const was=j.loan;j.loan=was===v?'':v;if(was!=='VA')return '';const n=(j.services||[]).length+(j.discounts||[]).length;
+    j.services=(j.services||[]).filter(x=>!x.va);if(j.discounts)j.discounts=j.discounts.filter(d=>d.id!=='dsc-va');
+    return j.services.length+(j.discounts||[]).length<n?'Not a VA loan now, so the free termite inspection came off':''}};
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-wsl]'),j=S.job;if(!b||!j||S.view!=='job')return;const a=b.dataset.wsl,k=b.dataset.k,v=b.dataset.v;let m='';
+  if(a==='water'||a==='sewer')j[a]=j[a]===v?'':v;
+  else if(a==='loan')m=WSL.loan(j,v);
+  else if(a==='yes')m=WSL.yes(j,k);
+  else if(a==='no'||a==='again')WSL.no(j,k,a==='no');
+  else if(a==='free')WSL.free(j);
+  S.jobDirty=true;await rerender();if(m)toast(m)});
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
 function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d),q0=m-m%3;
@@ -15165,4 +15219,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my93jufs';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my93oa6o';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
