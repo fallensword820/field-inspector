@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 7:49 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 9:19 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -480,6 +480,16 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 :root[data-rbc] :is(.chips,.cgoff,.folgrp)>.crow>.chip{border-left:9px solid var(--kc,var(--line))!important}
 :root[data-rbc] .tcbox{border-left:9px solid var(--kc,var(--line));border-radius:6px;padding-left:9px}
 :root[data-rbc] .picked>.pk{border-color:var(--kc,#000)}:root[data-rbc] .picked>.pk>.pknum{background:var(--kc,#000);color:#fff}
+/* Home and More rainbow (05c-home-more-rainbow.js). --ccd = the color a little darker, so white words stay readable on the gold */
+:root[data-rbh] :is(.rbbtn,.rbrow,.rbcard,.mgg,.mgr,.mgh){--ccd:color-mix(in srgb,var(--cc) 76%,#000)}
+:root[data-rbh] :is(.hgrp>h2,.rbcard>.cbarh){background:color-mix(in srgb,var(--cc) 90%,#000)}
+:root[data-rbh] .btn.rbbtn{border-color:var(--cc);border-left-width:8px;background:color-mix(in srgb,var(--cc) 16%,var(--surface));color:var(--ink)}
+:root[data-rbh] .btn.rbbtn.primary{background:var(--ccd);border-color:var(--ccd);color:#fff}
+:root[data-rbh] .li.rbrow{border-color:color-mix(in srgb,var(--cc) 55%,var(--line));border-left:8px solid var(--cc);background:color-mix(in srgb,var(--cc) 10%,var(--surface))}
+:root[data-rbh] .card.rbcard{border-color:var(--cc);border-left-width:5px}:root[data-rbh] .card.rbcard.cbar{padding:0 14px 14px!important}:root[data-rbh] .rbcard>.cbarh .muted{color:#fff}
+:root[data-rbh] .mgg,:root[data-rbh] .mgr{border-color:color-mix(in srgb,var(--cc) 60%,var(--line));border-left:8px solid var(--cc);background:color-mix(in srgb,var(--cc) 12%,var(--surface))}
+:root[data-rbh] .mgg.on{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 28%,var(--surface))}:root[data-rbh] .mgg .mgi{background:color-mix(in srgb,var(--mc) 34%,var(--surface))}
+:root[data-rbh] .mgpane>h2.mgh{background:var(--ccd);color:#fff;border-radius:12px;padding:8px 12px}:root[data-rbh] .mgh .mgi{background:#fff}
 .edsec{border:2px solid var(--sc);border-left-width:8px;border-radius:12px;margin-top:18px;padding:0 10px 12px;background:var(--surface-2);background:color-mix(in srgb,var(--sc) 7%,var(--surface));box-shadow:0 3px 10px rgba(0,0,0,.10)}
 .edsecno{margin:0 -10px;padding:5px 12px;background:var(--sc);color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:3px 9px 0 0}
 button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;border:0;font-family:inherit;text-align:left;cursor:pointer}
@@ -821,8 +831,9 @@ const themeCols=()=>{const t=uiTheme(),p=THEMES.find(x=>x[0]===t);if(p)return {a
 const SELSTY=[['box','Check boxes','A box beside every comment, checked when picked'],['ring','Check + ring','A check mark and a thick ring around it'],['dim','Fade the rest','Check + ring, and the comments you did not pick fade out'],['bar','Thin bar (old)','A thin blue bar on the left, as before']];
 const selSty=()=>{const v=(()=>{try{return localStorage.getItem('fib_'+'selsty')}catch(e){return null}})();return SELSTY.some(x=>x[0]===v)?v:'box'};
 const cmtTrue=()=>{try{return localStorage.getItem('fib_'+'cmttrue')!=='0'}catch(e){return true}};
-/* Rainbow colors below the section (Jacob 2026-12-22), each on its own, per device: rbi items, rbr rows, rbc comments. Shown by CSS from data-rbi / data-rbr / data-rbc on <html>. */
-const RBK=['rbi','rbr','rbc'],rbOn=k=>{try{return localStorage.getItem('fib_'+k)==='1'}catch(e){return false}};
+/* Rainbow colors below the section (Jacob 2026-12-22), each on its own, per device: rbi items, rbr rows, rbc comments. Shown by CSS from data-rbi / data-rbr / data-rbc on <html>.
+   rbh = Home and More (05c-home-more-rainbow.js), on unless turned off. */
+const RBK=['rbi','rbr','rbc','rbh'],rbOn=k=>{try{const v=localStorage.getItem('fib_'+k);return v===null?k==='rbh':v==='1'}catch(e){return false}};
 const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute('data-cmtc',cmtTrue()?'true':'soft');r.setAttribute('data-selsty',selSty());for(const k of RBK)r.toggleAttribute('data-'+k,rbOn(k));if(m==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m==='outdoor'?'light':m);r.toggleAttribute('data-hc',m==='outdoor');
   const {a,b}=themeCols(),da=mixC(a,'#ffffff',.38),db=mixC(a,'#000000',.78),dk=`--accent:${da};--accent-ink:#0b1622;--bar:${db}`;
   let el=document.getElementById('uitheme');if(!el){el=document.createElement('style');el.id='uitheme';document.head.appendChild(el)}
@@ -2811,7 +2822,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1480 test","t":1798505391273};
+const APP_BUILD={"v":"1.1485 test","t":1798510792398};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4812,18 +4823,18 @@ const REFURL={};
 /* Template editor section colors (per device): rainbow (a color per section), one color, or plain */
 const EDPAL=['#1f5fa8','#2e7d4f','#c55a11','#6a3fa0','#00796b','#b3261e','#9c6500','#c2185b','#546e7a','#1a2f6b'];
 const edMode=()=>localGet('edcol')||'rainbow',edOne=()=>localGet('edcolc')||'#1f5fa8';
-const edColCard=()=>`<div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow" style="font-size:14px">Section colors</b><div class="seg">${[['rainbow','Rainbow'],['one','One color'],['plain','Plain']].map(([v,l])=>`<button type="button" class="${edMode()===v?'on':''}" data-a="edcol" data-v="${v}">${l}</button>`).join('')}</div>${edMode()==='one'?`<label class="sw palplus" aria-label="Pick the section color" style="background:${edOne()}"><input type="color" data-edcolc value="${edOne()}"></label>`:''}</div>
-  ${RBNAMES.map(([k,l,x])=>`<div class="row rbline"><span class="grow"><b>${l}</b><span class="muted">${x}</span></span><div class="seg" role="group" aria-label="${l}">${[['1','Rainbow'],['','Plain']].map(([v,n])=>`<button type="button" class="${rbOn(k)===!!v?'on':''}" data-a="rbset" data-k="${k}" data-v="${v}" aria-pressed="${rbOn(k)===!!v}">${n}</button>`).join('')}</div></div>`).join('')}
+const edColCard=more=>`<div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow" style="font-size:14px">Section colors</b><div class="seg">${[['rainbow','Rainbow'],['one','One color'],['plain','Plain']].map(([v,l])=>`<button type="button" class="${edMode()===v?'on':''}" data-a="edcol" data-v="${v}">${l}</button>`).join('')}</div>${edMode()==='one'?`<label class="sw palplus" aria-label="Pick the section color" style="background:${edOne()}"><input type="color" data-edcolc value="${edOne()}"></label>`:''}</div>
+  ${RBNAMES.filter(x=>more||x[0]!=='rbh').map(([k,l,x])=>`<div class="row rbline"><span class="grow"><b>${l}</b><span class="muted">${x}</span></span><div class="seg" role="group" aria-label="${l}">${[['1','Rainbow'],['','Plain']].map(([v,n])=>`<button type="button" class="${rbOn(k)===!!v?'on':''}" data-a="rbset" data-k="${k}" data-v="${v}" aria-pressed="${rbOn(k)===!!v}">${n}</button>`).join('')}</div></div>`).join('')}
   <div class="muted" style="font-size:12.5px">How the inspection screens and template editor look on this device. Label colors and the report are not changed.</div></div>`;
 /* Item, row and comment rainbows. Items and rows carry their color inline (--ic, --rc) and CSS shows it only when that rainbow is on.
    Items start one color after their section. Rows start three after their item and step by two: always an odd distance, so a row never matches its item or the row before it, also across items.
    Comments are colored by their place in the list (CSS), so adding, deleting or sorting them needs no redraw. Only their left edge is colored: words and highlight belong to the label. */
-const RBNAMES=[['rbi','Item colors','The whole line, like Walls or Electric'],['rbr','Row colors','A line inside an item, like Outlets or Lights'],['rbc','Comment colors','A color stripe beside each comment']];
+const RBNAMES=[['rbi','Item colors','The whole line, like Walls or Electric'],['rbr','Row colors','A line inside an item, like Outlets or Lights'],['rbc','Comment colors','A color stripe beside each comment'],['rbh','Home and More colors','Buttons, headings and lists on Home and in the settings. Calendar colors stay the same']];
 const rbPal=n=>EDPAL[n%EDPAL.length],itCol=(si,ii)=>rbPal(si+1+ii),rwCol=(si,ii,ri)=>rbPal(si+4+ii+2*ri);
 {const st=document.createElement('style');st.textContent=EDPAL.map((c,k)=>`:root[data-rbc] :is(:is(.chips,.cgoff,.folgrp)>.crow:nth-child(${EDPAL.length}n+${k+1} of .crow),.tcbox:nth-child(${EDPAL.length}n+${k+1} of .tcbox),.picked>.pk:nth-child(${EDPAL.length}n+${k+1})){--kc:${c}}`).join('\n');document.head.append(st)}
 /* Colored card headings (Jacob 2026-12-08, option A): on the job screen each card's title sits on a color bar, colors follow Section colors (rainbow / one / plain). */
 const CBAR_VIEWS=new Set(['job','home','npma']);
-function colorCards(root){if(!CBAR_VIEWS.has(S.view)&&!(S.view==='insp'&&S.insp&&NP.isWdi(S.insp)&&S.wdiFull!==S.insp.id))return;const m=(root||$app).querySelector('main')||root;if(!m)return;let i=0;
+function colorCards(root){if(HRB.look())return;if(!CBAR_VIEWS.has(S.view)&&!(S.view==='insp'&&S.insp&&NP.isWdi(S.insp)&&S.wdiFull!==S.insp.id))return;const m=(root||$app).querySelector('main')||root;if(!m)return;let i=0;
   if(S.view==='home'){for(const g of m.querySelectorAll('section.hgrp'))g.style.setProperty('--cc',edCol(i++));return}
   for(const c of m.querySelectorAll(':scope > .card, :scope > details.card')){const f=c.firstElementChild;if(!f)continue;
     const h=f.tagName==='B'||f.tagName==='SUMMARY'?f:(f.classList.contains('row')&&f.firstElementChild&&f.firstElementChild.tagName==='B'?f:null);
@@ -5400,6 +5411,31 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-lal]');
   await rerender()},true);
 /* A box in Report settings: the side buttons always show; font, color and bold open with Aa (as on Receipt design) */
 const ovBox=(key,label,R)=>`<div class="f fld rcrt${S.rcAa===key?' aa':''}"><span class="row" style="gap:8px;align-items:center"><span class="grow">${label}</span><button type="button" class="hlbtn${S.rcAa===key?' on':''}" data-a="o-rcaa" data-k="${key}" aria-expanded="${S.rcAa===key}">Aa Font, color, bold</button></span>${rteHTML(key,R)}</div>`;
+/* Home and More rainbow (Jacob 2026-12-28): its own switch (localStorage rbh) under Section colors, per device, on unless turned off.
+   Adds colors to what render() just drew: Home's buttons, headings and rows, and the cards, buttons and groups of More and the settings pages.
+   Left alone on purpose: job rows (their color is the inspector's calendar color), warning boxes (.banner, or a card with its own border color) and the Schedule. */
+const HRB={
+  views:new Set(['menu','mgrp','repset','agrset','offset','pricing','devices','sync','templates']),
+  on:()=>rbOn('rbh'),
+  /* Home leaves out red and gray: red there means something needs attention, and gray looks turned off */
+  pal:EDPAL.filter(c=>c!=='#b3261e'&&c!=='#546e7a'),hc:n=>HRB.pal[n%HRB.pal.length],
+  own:e=>!!(e.style.borderColor||e.classList.contains('banner')||e.classList.contains('eqbad')||e.closest('.banner')),
+  paint(e,c,k){e.classList.add(k);e.style.setProperty('--cc',c)},
+  /* true = Home's headings are done here */
+  look(){if(!HRB.on())return false;if(S.view==='home'){HRB.home();return true}if(HRB.views.has(S.view))HRB.more();return false},
+  rows(root,sel){let i=0;for(const r of root.querySelectorAll(sel))if(!HRB.own(r))HRB.paint(r,rbPal(i++),'rbrow')},
+  home(){const m=$app.querySelector('main');if(!m)return;let i=0;
+    for(const e of m.querySelectorAll('section.hgrp,.btn')){if(e.matches('.hgrp')){e.style.setProperty('--cc',HRB.hc(i++));continue}
+      if(HRB.own(e)||e.closest('.card,.bkst'))continue;const g=e.closest('.hgrp');if(!g)HRB.paint(e,HRB.hc(i++),'rbbtn');else if(!e.closest('.li'))HRB.paint(e,g.style.getPropertyValue('--cc'),'rbbtn')}
+    /* rows start two colors after their heading, so the first row never matches it */
+    for(const g of m.querySelectorAll('.hgrp')){let k=HRB.pal.indexOf(g.style.getPropertyValue('--cc'))+2;for(const r of g.querySelectorAll('.li'))if(!r.matches('.jobli')&&!HRB.own(r))HRB.paint(r,HRB.hc(k++),'rbrow')}},
+  more(){for(const m of $app.querySelectorAll('main')){if(m.classList.contains('mgnav')||S.view==='menu'&&!m.classList.contains('mgpane'))continue;let i=0;
+    for(const e of m.querySelectorAll(':scope>.card,:scope>.btn:not(.primary),.mgc>.card,.mgc>.btn')){if(HRB.own(e))continue;const c=rbPal(i++);
+      if(e.matches('.btn')){HRB.paint(e,c,'rbbtn');continue}
+      HRB.paint(e,c,'rbcard');const f=e.firstElementChild,h=f&&(f.tagName==='B'||f.matches('.row')&&f.firstElementChild&&f.firstElementChild.tagName==='B')?f:null;
+      if(h){e.classList.add('cbar');h.classList.add('cbarh')}}
+    if(S.view==='templates')HRB.rows(m,'.list .li')}}
+};
 /* ---------- More: settings in 7 groups + "Find a setting" (Jacob 2026-12-17) ----------
    More lists the groups; each opens its own page (mgrp). On a wide screen (PC, Surface landscape) the open group shows
    beside the list instead. The cards still come from menuRaw(), vOffSet(true) and vRepSet(true), cut at their
@@ -5434,8 +5470,8 @@ async function vMenu(){MGIDX=null;const G=mgVis(),wide=mgWide(),cur=wide?(G.find
   return topbar('More')+`<div class="${cur?'mgwrap':''}"><main class="mgnav">${setupCard()}
   <label class="mgfind"><span aria-hidden="true">&#128269;</span><input type="search" id="mgq" placeholder="Find a setting…" autocomplete="off" enterkeyhint="search" aria-label="Find a setting"></label>
   <div id="mgres" class="mgres" hidden></div>
-  <div class="mglist" id="mglist">${G.map(g=>`<button type="button" class="mgg${cur&&cur.k===g.k?' on':''}" data-a="mg-open" data-g="${g.k}"${cur&&cur.k===g.k?' aria-current="true"':''}>${mgIcon(g)}<span class="grow"><b>${g.t}</b><span class="muted">${g.d}</span></span><span class="mgch" aria-hidden="true">&#8250;</span></button>`).join('')}</div>
-  <div class="card" style="border-color:#b3261e"><b>Test version</b><div class="muted">Fake inspections, clients, agents and jobs are always kept here for trying things out. Google is used only to share templates with the live app (Google and automations, or the Templates screen); everything else stays on this device.</div><button class="btn" data-demoreset>Reset test data</button><button class="btn" data-demonew>Try the new device screen</button></div><div class="card" style="border-color:#b3261e"><b>Big fake data</b><div class="muted">Loads a large amount of fake data (up to 2 years at your volume) to check how the app feels with a full archive. Same data as the stress test. Ids start with sim-.</div><div class="row"><button class="btn grow" data-simload>Load big fake data</button><button class="btn grow" data-simclear>Remove big fake data</button></div></div><div class="card" style="border-color:#b3261e"><b>Copy templates from the live app</b><div class="muted">Brings copies of your real templates from the live app on this device into the test version. The live app is only read, never changed.</div><button class="btn primary" data-livecopy>Copy templates from live app</button></div></main>${cur?`<main class="mgpane"><h2 class="mgh">${mgIcon(cur)}${cur.t}</h2>${await mgTop(cur)}${await mgBody(cur)}</main>`:''}</div>`}
+  <div class="mglist" id="mglist">${G.map(g=>`<button type="button" style="--cc:${g.c}" class="mgg${cur&&cur.k===g.k?' on':''}" data-a="mg-open" data-g="${g.k}"${cur&&cur.k===g.k?' aria-current="true"':''}>${mgIcon(g)}<span class="grow"><b>${g.t}</b><span class="muted">${g.d}</span></span><span class="mgch" aria-hidden="true">&#8250;</span></button>`).join('')}</div>
+  <div class="card" style="border-color:#b3261e"><b>Test version</b><div class="muted">Fake inspections, clients, agents and jobs are always kept here for trying things out. Google is used only to share templates with the live app (Google and automations, or the Templates screen); everything else stays on this device.</div><button class="btn" data-demoreset>Reset test data</button><button class="btn" data-demonew>Try the new device screen</button></div><div class="card" style="border-color:#b3261e"><b>Big fake data</b><div class="muted">Loads a large amount of fake data (up to 2 years at your volume) to check how the app feels with a full archive. Same data as the stress test. Ids start with sim-.</div><div class="row"><button class="btn grow" data-simload>Load big fake data</button><button class="btn grow" data-simclear>Remove big fake data</button></div></div><div class="card" style="border-color:#b3261e"><b>Copy templates from the live app</b><div class="muted">Brings copies of your real templates from the live app on this device into the test version. The live app is only read, never changed.</div><button class="btn primary" data-livecopy>Copy templates from live app</button></div></main>${cur?`<main class="mgpane"><h2 class="mgh" style="--cc:${cur.c}">${mgIcon(cur)}${cur.t}</h2>${await mgTop(cur)}${await mgBody(cur)}</main>`:''}</div>`}
 async function vMgrp(){const G=mgVis(),g=G.find(x=>x.k===S.mg)||G[0];return topbar(g.t)+`<main>${await mgTop(g)}${await mgBody(g)}</main>`}
 async function mgOpen(g,k,keep){S.mg=g;if(g==='equip'&&k)S.eqTab=k;if(mgWide()){if(S.view!=='menu')go('menu');else{await rerender();if(!k&&!keep)scrollTo(0,0)}}else if(S.view==='mgrp'){await rerender();if(!k&&!keep)scrollTo(0,0)}else go('mgrp');if(k)stJump('mg-'+k)}
 /* Find a setting: every card of every group, searched by its words */
@@ -5451,7 +5487,7 @@ async function mgFilter(q){const res=document.getElementById('mgres'),list=docum
   const R=q.split(/\s+/).map(w=>new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))),inT=x=>R.every(r=>r.test(x.t.toLowerCase()))?1:0,L=(await mgIndex()).filter(x=>R.every(r=>r.test(x.w))).sort((a,b)=>inT(b)-inT(a)).slice(0,15);
   if((document.getElementById('mgq')||{}).value?.trim().toLowerCase()!==q)return;
   list.hidden=true;res.hidden=false;
-  res.innerHTML=L.length?L.map(x=>`<button type="button" class="mgr" data-a="mg-find" data-g="${x.g}" data-k="${x.k}"><b>${esc(x.t)}</b><span class="muted">${esc(x.gt)}</span></button>`).join(''):'<div class="empty">No setting matches. Try another word.</div>'}
+  res.innerHTML=L.length?L.map(x=>`<button type="button" class="mgr" style="--cc:${(MG.find(g=>g.k===x.g)||{}).c}" data-a="mg-find" data-g="${x.g}" data-k="${x.k}"><b>${esc(x.t)}</b><span class="muted">${esc(x.gt)}</span></button>`).join(''):'<div class="empty">No setting matches. Try another word.</div>'}
 $app.addEventListener('input',e=>{if(e.target.id==='mgq')mgFilter(e.target.value)});
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-a^="mg-"]');if(!b)return;
   if(b.dataset.a==='mg-tab'){S.eqTab=b.dataset.v;rerender()}else if(b.dataset.a==='mg-open')mgOpen(b.dataset.g);else if(b.dataset.a==='mg-find')mgOpen(b.dataset.g,b.dataset.k)});
@@ -5476,7 +5512,7 @@ async function menuRaw(want){const W=k=>!want||want.has(k);return `
   <!--§agrbtn--><button class="btn block" data-a="agrset">Agreements (wording, and which inspection gets which)</button>
   <!--§tpls--><button class="btn block" data-a="templates">Edit templates</button>
   <!--§cmtlib--><button class="btn block" data-a="cmtlib">Comment library</button>
-  <!--§edcol-->${edColCard()}
+  <!--§edcol-->${edColCard(true)}
   <!--§open--><div class="card"><b>&#128197; When the app opens</b><div class="seg"><button type="button" class="${openSched()?'on':''}" data-a="opensched" data-v="1">Schedule</button><button type="button" class="${openSched()?'':'on'}" data-a="opensched" data-v="0">Home screen</button></div>
    <b style="margin-top:8px;font-size:14px">Schedule starts on</b><div class="seg">${CAL_MODES.map(([k,l])=>`<button type="button" class="${calDefault()===k?'on':''}" data-a="calview" data-v="${k}">${l}</button>`).join('')}</div>
    <div class="muted">This device only, so your phone can open on Today and your PC on Week. The back arrow on the Schedule takes you to the Home screen.</div></div>
@@ -14179,7 +14215,7 @@ $app.addEventListener('click',async e=>{
   case 'tplpull':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}const n=tplMerge(S.tpl,m);await rerender();toast(n?`${n} new section${n===1?'':'s'}, item${n===1?'':'s'} or comment${n===1?'':'s'} added from the master. Tap Save template to keep them.`:'Nothing new in the master');break}
   case 'tplreset':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}if(!(await askReset(`Everything in this copy is replaced with the master "${m.name}". Changes you made in this copy are lost.`,'Nothing is saved until you tap Save template.')))break;
     const c=JSON.parse(JSON.stringify(m));for(const k of ['sections','design','overview','labels'])if(c[k]!==undefined)S.tpl[k]=c[k];else delete S.tpl[k];await rerender();toast('Reset to the master. Tap Save template to keep it.');break}
-  case 'rbset':localSet(b.dataset.k,b.dataset.v);applyTheme();for(const x of b.parentElement.children){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}break;
+  case 'rbset':localSet(b.dataset.k,b.dataset.v);applyTheme();if(b.dataset.k==='rbh'){await rerender();break}for(const x of b.parentElement.children){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}break;
   case 'edcol':localSet('edcol',b.dataset.v);render();break;
   case 'tpldup':{const c=JSON.parse(JSON.stringify(S.tpl));c.id=uid();c.name=S.tpl.name+' (copy)';await DB.put('templates',c);S.tpl=c;render();toast('Copy created');break}
   case 'tpldel':{const all=await DB.all('templates');if(all.length<=1){toast('Keep at least one template');return}if(await ask(`Delete the template "${S.tpl.name}"? Inspections already started are not affected. You can bring it back for 30 days from More, Recently deleted.`)&&await delPinCheck('This template will be deleted.')){await DB.del('templates',S.tpl.id);back()}break}
@@ -15121,4 +15157,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my7zo9gg';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my82w0zb';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
