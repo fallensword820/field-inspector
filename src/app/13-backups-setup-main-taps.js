@@ -1065,12 +1065,17 @@ async function addBuiltinRefs(){
       if(!g.refs.some(r=>r.caption===txt)){g.refs.push({pid:null,caption:txt});await DB.put('templates',t,true)}}localSet('refs-lights','1')}catch(e){}}
 }
 /* ---------- Example report from a template (kept in memory, not saved as an inspection) ---------- */
-/* Test inspection (Jacob 2026-12-09): a throwaway inspection built from the template as it is right now, filled with sample data.
-   Never saved: saveInsp skips it, its photos are tracked and deleted when the next one opens or the app starts. */
+/* Test inspection (Jacob 2026-12-09): a throwaway inspection built from the template as it is right now.
+   Never saved: saveInsp skips it, its photos are tracked and deleted when the next one opens or the app starts.
+   Since 2026-12-29 it opens blank, exactly like a new inspection: the same "What does this house have?" question (choices not remembered),
+   nothing filled in but today's date and the inspector, and only the template's own default comments. Example Word / PDF still use exampleInsp. */
+const testBanner=i=>i.test?`<div class="banner" style="border-color:#6a3fa0;background:color-mix(in srgb,#6a3fa0 12%,var(--surface))"><b>Test inspection.</b> Blank, from &quot;${esc(i.templateName)}&quot; as it is right now. Nothing here is saved, and it is not in your inspections.</div>`:'';
 function tstTrack(id){try{const L=JSON.parse(localGet('tstph')||'[]');L.push(id);localSet('tstph',JSON.stringify(L))}catch(e){}}
 async function tstClean(){let L=[];try{L=JSON.parse(localGet('tstph')||'[]')}catch(e){}for(const id of L)await DB.del('photos',id,false,false).catch(()=>{});localSet('tstph','[]')}
-async function openTestInsp(tpl){await tstClean();const {insp}=await exampleInsp(tpl);if(insp.cover)tstTrack(insp.cover);insp.id='tst-'+uid();insp.test=true;delete insp.example;
-  insp.info.address='Test inspection';insp.info.city='Sample data, not saved';S.insp=insp;S.sec=0;go('insp')}
+async function openTestInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
+  const pk=await askSecs(t,{test:true});if(!pk)return;await tstClean();const info={date:today(),time:'',inspector:meName()};if(pk.foundation)info.foundation=pk.foundation;
+  S.insp={id:'tst-'+uid(),test:true,_tpl:t,dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{})};
+  S.sec=0;S.foldFor=null;go('insp')}
 async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   let blob=null;try{const im=new Image();im.src=SAMPLE_PH;await im.decode();const c=document.createElement('canvas');c.width=1200;c.height=900;c.getContext('2d').drawImage(im,0,0,1200,900);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){}
   const pid=blob?'tmpex-'+uid():null;if(pid)await DB.put('photos',{id:pid,blob,ref:true},true);

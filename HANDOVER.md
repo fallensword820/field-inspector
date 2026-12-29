@@ -137,7 +137,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `12h-header-photo-match.js` | Inspection photos in a section header spot print as tall as the header logo (`HPM`) |
 | `12d-border-and-photo-pages.js` | Border around the report pages (`PBDR`), photos sized to the page and photo pages (`PHL`) |
 | `12e-full-width-header.js` | Full-width text and picture in the report header and footer (`HFW`) |
-| `13-backups-setup-main-taps.js` | Backups, setup to-do list, report PDFs in Drive, templates file, the main tap handler (`case '...'`), example report |
+| `13-backups-setup-main-taps.js` | Backups, setup to-do list, report PDFs in Drive, templates file, the main tap handler (`case '...'`), example report. Test inspection (`openTestInsp`): opens blank like a new inspection, `i.test`, id `tst-`, never saved or synced. Test: `tests/test-inspection.mjs` |
 | `13d-view-reports.js` | View reports: copies of every Word and PDF report made on this device, with the PDFs in Google Drive (`RFILES`) |
 | `13b-backup-files.js` | What the last backup held (`BKS`: with photos / data only, photos not in Google Drive), "Check a backup file" (`BKCHK`) |
 | `13c-backup-password.js` | Optional password on backup files (`BKPW`) |
