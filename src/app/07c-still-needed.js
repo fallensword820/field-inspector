@@ -1,7 +1,7 @@
 /* ---------- "Still needed" list on a booking (Jacob 2026-12-24) ----------
    What an upcoming booking is missing before inspection day: at the top of a saved job, at the bottom of a new booking (what is left to ask
    while the client is on the phone), and as one line under the job in the Schedule's lists. Tap one to open its card.
-   NEEDS: k = key, l = label, c = card (data-ck), f = field to put the cursor in, when(j) = does it apply, miss(j) = is it missing (a string = a better label).
+   NEEDS: k = key, l = label, c = card (data-ck), f = field to put the cursor in, at = id to scroll to instead, when(j) = does it apply, miss(j) = is it missing (a string = a better label).
    Which ones are checked for every booking: OFF.need {key:true/false} over the defaults here (off:1 = off until turned on).
    Not needed on one booking: j.needSkip {key:true}. Utilities: j.utils {how:'on'|'off', b, note, at}, see 07g. */
 const NEEDS=(()=>{const t=x=>String(x??'').trim(),svc=j=>!j.visit||(j.services||[]).length>0;return [
@@ -11,11 +11,16 @@ const NEEDS=(()=>{const t=x=>String(x??'').trim(),svc=j=>!j.visit||(j.services||
   {k:'access',l:'Access confirmed',c:'access',miss:j=>accMoved(j)?'Access for the new time':!accOK(j)},
   {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>accOK(j)&&!!(AB.get('acc',j.access.how)||{}).ask,miss:j=>t(j.access.note)?false:j.access.how==='code'?true:`Code or note for ${accLbl(j)}`},
   {k:'utils',l:'Utilities on',c:'access',when:j=>svc(j)&&(AB.live('ut').length>0||!!(j.utils||{}).how),miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: '+abLow(AB.lbl('ut',j)):true},
+  {k:'water',l:'Public water or private well',c:'access',at:'jwater',when:j=>svc(j)&&!j.reOf,miss:j=>!j.water},
+  {k:'sewer',l:'Public sewer or septic',c:'access',at:'jsewer',when:j=>svc(j)&&!j.reOf,miss:j=>!j.sewer},
   {k:'client',l:'Client name',c:'client',f:'client.name',miss:j=>!t((j.client||{}).name)},
   {k:'phone',l:'Client phone',c:'client',f:'client.phone',miss:j=>!t((j.client||{}).phone)},
   {k:'email',l:'Client email',c:'client',f:'client.email',miss:j=>!t((j.client||{}).email)},
   {k:'agent',l:'Agent phone or email',c:'agent',f:'realtor.phone',when:j=>!!t((j.realtor||{}).name),miss:j=>!t(j.realtor.phone)&&!t(j.realtor.email)},
   {k:'svc',l:'Services',c:'svc',when:j=>!j.visit,miss:j=>!(j.services||[]).length},
+  {k:'loan',l:'How they are buying',c:'svc',at:'jloan',when:j=>svc(j)&&!j.reOf,miss:j=>!j.loan},
+  {k:'wdi',l:'Ask about a WDI (VA loan)',c:'svc',at:'jloan',miss:j=>WSL.open(j,'wdi')},
+  {k:'well',l:'Ask about well water testing',c:'svc',at:'jloan',miss:j=>WSL.open(j,'well')},
   {k:'agree',l:'Signed agreement',c:'agree',when:j=>svc(j)&&!(S.jobNew&&S.job&&S.job.id===j.id),miss:j=>j.agree&&j.agree.at?false:j.esign?'Agreement sent, not signed yet':true},
   {k:'size',l:'Year built and square feet',c:'prop',f:'yearBuilt',off:1,miss:j=>!t(j.yearBuilt)||!t(j.sqft)},
   {k:'paid',l:'Payment',c:'pay',off:1,when:svc,miss:j=>jobDue(j)>0}]})();
@@ -54,7 +59,7 @@ async function needGo(k){const j=S.job,x=NEEDS.find(y=>y.k===k);if(!x||!j)return
   const c=document.querySelector(`main>.card[data-ck="${x.c}"]`);if(!c)return;
   if(c.classList.contains('min')){const h=c.querySelector('[data-ckh]');if(h)ckToggle(h)}
   /* the city line, square feet...: go to the first one of the card's fields that is empty */
-  let el=k==='utils'?document.getElementById('jutils'):x.f&&c.querySelector(`[data-j="${x.f}"]`);if(k==='size'&&has(j.yearBuilt))el=c.querySelector('[data-j="sqft"]')||el;
+  let el=k==='utils'||x.at?document.getElementById(x.at||'jutils'):x.f&&c.querySelector(`[data-j="${x.f}"]`);if(k==='size'&&has(j.yearBuilt))el=c.querySelector('[data-j="sqft"]')||el;
   if(el&&el.matches('input,textarea'))FLN.at(el).focus({preventScroll:true});
   if(el&&el!==c.querySelector('[data-j]'))el.scrollIntoView({block:'center'});else{c.style.scrollMarginTop='70px';c.scrollIntoView({block:'start'})}}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-nd]');if(!b)return;const a=b.dataset.nd,k=b.dataset.k,j=S.job;
