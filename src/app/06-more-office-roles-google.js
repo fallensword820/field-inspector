@@ -32,8 +32,8 @@ async function vMenu(){MGIDX=null;const G=mgVis(),wide=mgWide(),cur=wide?(G.find
   return topbar('More')+`<div class="${cur?'mgwrap':''}"><main class="mgnav">${setupCard()}
   <label class="mgfind"><span aria-hidden="true">&#128269;</span><input type="search" id="mgq" placeholder="Find a setting…" autocomplete="off" enterkeyhint="search" aria-label="Find a setting"></label>
   <div id="mgres" class="mgres" hidden></div>
-  <div class="mglist" id="mglist">${G.map(g=>`<button type="button" class="mgg${cur&&cur.k===g.k?' on':''}" data-a="mg-open" data-g="${g.k}"${cur&&cur.k===g.k?' aria-current="true"':''}>${mgIcon(g)}<span class="grow"><b>${g.t}</b><span class="muted">${g.d}</span></span><span class="mgch" aria-hidden="true">&#8250;</span></button>`).join('')}</div>
-  <!--BETA_MORE--></main>${cur?`<main class="mgpane"><h2 class="mgh">${mgIcon(cur)}${cur.t}</h2>${await mgTop(cur)}${await mgBody(cur)}</main>`:''}</div>`}
+  <div class="mglist" id="mglist">${G.map(g=>`<button type="button" style="--cc:${g.c}" class="mgg${cur&&cur.k===g.k?' on':''}" data-a="mg-open" data-g="${g.k}"${cur&&cur.k===g.k?' aria-current="true"':''}>${mgIcon(g)}<span class="grow"><b>${g.t}</b><span class="muted">${g.d}</span></span><span class="mgch" aria-hidden="true">&#8250;</span></button>`).join('')}</div>
+  <!--BETA_MORE--></main>${cur?`<main class="mgpane"><h2 class="mgh" style="--cc:${cur.c}">${mgIcon(cur)}${cur.t}</h2>${await mgTop(cur)}${await mgBody(cur)}</main>`:''}</div>`}
 async function vMgrp(){const G=mgVis(),g=G.find(x=>x.k===S.mg)||G[0];return topbar(g.t)+`<main>${await mgTop(g)}${await mgBody(g)}</main>`}
 async function mgOpen(g,k,keep){S.mg=g;if(g==='equip'&&k)S.eqTab=k;if(mgWide()){if(S.view!=='menu')go('menu');else{await rerender();if(!k&&!keep)scrollTo(0,0)}}else if(S.view==='mgrp'){await rerender();if(!k&&!keep)scrollTo(0,0)}else go('mgrp');if(k)stJump('mg-'+k)}
 /* Find a setting: every card of every group, searched by its words */
@@ -49,7 +49,7 @@ async function mgFilter(q){const res=document.getElementById('mgres'),list=docum
   const R=q.split(/\s+/).map(w=>new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))),inT=x=>R.every(r=>r.test(x.t.toLowerCase()))?1:0,L=(await mgIndex()).filter(x=>R.every(r=>r.test(x.w))).sort((a,b)=>inT(b)-inT(a)).slice(0,15);
   if((document.getElementById('mgq')||{}).value?.trim().toLowerCase()!==q)return;
   list.hidden=true;res.hidden=false;
-  res.innerHTML=L.length?L.map(x=>`<button type="button" class="mgr" data-a="mg-find" data-g="${x.g}" data-k="${x.k}"><b>${esc(x.t)}</b><span class="muted">${esc(x.gt)}</span></button>`).join(''):'<div class="empty">No setting matches. Try another word.</div>'}
+  res.innerHTML=L.length?L.map(x=>`<button type="button" class="mgr" style="--cc:${(MG.find(g=>g.k===x.g)||{}).c}" data-a="mg-find" data-g="${x.g}" data-k="${x.k}"><b>${esc(x.t)}</b><span class="muted">${esc(x.gt)}</span></button>`).join(''):'<div class="empty">No setting matches. Try another word.</div>'}
 $app.addEventListener('input',e=>{if(e.target.id==='mgq')mgFilter(e.target.value)});
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-a^="mg-"]');if(!b)return;
   if(b.dataset.a==='mg-tab'){S.eqTab=b.dataset.v;rerender()}else if(b.dataset.a==='mg-open')mgOpen(b.dataset.g);else if(b.dataset.a==='mg-find')mgOpen(b.dataset.g,b.dataset.k)});
@@ -74,7 +74,7 @@ async function menuRaw(want){const W=k=>!want||want.has(k);return `
   <!--§agrbtn--><button class="btn block" data-a="agrset">Agreements (wording, and which inspection gets which)</button>
   <!--§tpls--><button class="btn block" data-a="templates">Edit templates</button>
   <!--§cmtlib--><button class="btn block" data-a="cmtlib">Comment library</button>
-  <!--§edcol-->${edColCard()}
+  <!--§edcol-->${edColCard(true)}
   <!--§open--><div class="card"><b>&#128197; When the app opens</b><div class="seg"><button type="button" class="${openSched()?'on':''}" data-a="opensched" data-v="1">Schedule</button><button type="button" class="${openSched()?'':'on'}" data-a="opensched" data-v="0">Home screen</button></div>
    <b style="margin-top:8px;font-size:14px">Schedule starts on</b><div class="seg">${CAL_MODES.map(([k,l])=>`<button type="button" class="${calDefault()===k?'on':''}" data-a="calview" data-v="${k}">${l}</button>`).join('')}</div>
    <div class="muted">This device only, so your phone can open on Today and your PC on Week. The back arrow on the Schedule takes you to the Home screen.</div></div>
