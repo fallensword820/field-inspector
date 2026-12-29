@@ -6,12 +6,9 @@ const Q0={validDays:30,followDays:3,maxFollow:2,homeNudge:true,
   closing:'Reply to this email or call {phone} to book. I can usually get you on the schedule within a few days.',
   follow:'Hi {first},\n\nJust checking in on the inspection quote I sent for {address} ({total}). I still have openings this week. Reply or call {phone} and I will get you on the schedule.\n\nThe quote is good until {expires}.'};
 const qsOf=()=>({...Q0,...(OFF.quote||{})});
-const QLOAN=['Cash','Conventional','FHA','USDA','VA'];
-/* VA buyers get a free termite (WDI) inspection: the termite service from Pricing goes on with a 100% discount, so the client sees what it's worth */
-function qLoanSet(q,v){q.loan=q.loan===v?'':v;q.services=(q.services||[]).filter(x=>!x.va);q.discounts=(q.discounts||[]).filter(d=>d.id!=='dsc-va');
-  if(q.loan!=='VA')return;const has=(q.services||[]).some(x=>DSC_TERM.test(x.name||''));
-  if(!has){const t=OFF.services.find(x=>DSC_TERM.test(x.name||''));q.services.push(t?{id:t.id,name:t.name,price:t.price,va:1}:{id:'va-wdi',name:'Termite inspection (WDI)',price:0,va:1})}
-  if((q.services||[]).some(x=>DSC_TERM.test(x.name||'')&&+x.price>0))q.discounts.push({id:'dsc-va',name:'Free termite inspection (VA loan)',kind:'pct',value:100,on:'termite'})}
+/* A loan type with "termite inspection is free" ticked (VA, as standard; More > Loan and utilities) gets the termite service from Pricing with a 100% discount,
+   so the client sees what it's worth */
+function qLoanSet(q,v){WSL.loan(q,v,true);if(!WSL.free1(q))return;if(!WSL.has(q,'wdi'))WSL.yes(q,'wdi');else WSL.free(q)}
 const QLOST=['Price','Went with another inspector','Deal fell through','No reply','Other'];
 const qClone=x=>JSON.parse(JSON.stringify(x));
 const qDay=t=>t?ymd(new Date(t)):'';
@@ -42,7 +39,7 @@ async function quoteBooked(j){const q=await DB.get('quotes',j.fromQuote);if(!q)r
   const tot=jobTotal(j),same=was==='booked'&&q.bookedTotal===tot;if(same)return;
   q.status='booked';q.jobId=j.id;q.bookedAt=q.bookedAt||Date.now();q.bookedTotal=tot;q.updatedAt=Date.now();await putO('quotes',q)}
 function quoteText(q){const Qs=qsOf();
-  return `Hi ${qFill('{first}',q)},\n\n${qFill(Qs.intro,q)}\n\n${jobLines(q).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(jobTotal(q))}\n\n${q.loan?`Buying with: ${q.loan}${q.loan==='VA'?'. The termite inspection is free with a VA loan.':''}\n\n`:''}${q.note?q.note.trim()+'\n\n':''}This quote is good until ${qFill('{expires}',q)}.\n\n${qFill(Qs.closing,q)}\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`}
+  return `Hi ${qFill('{first}',q)},\n\n${qFill(Qs.intro,q)}\n\n${jobLines(q).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(jobTotal(q))}\n\n${q.loan?`Buying with: ${WSL.lbl(q,'loan')}${WSL.free1(q)?`. The termite inspection is free with ${WSL.aLoan(q)}.`:''}\n\n`:''}${q.note?q.note.trim()+'\n\n':''}This quote is good until ${qFill('{expires}',q)}.\n\n${qFill(Qs.closing,q)}\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`}
 async function quoteHTML(q){const R=rcOf(q),A=R.accent||'#16324f',logo=R.logo&&REP.logo?await photoURL(REP.logo):'',c=q.client||{},r=q.realtor||{};
   const contact=[REP.phone,REP.email,REP.website].filter(Boolean).map(esc).join(' · ');
   return `<div class="paper pdfdoc rcpt" style="font-size:11pt;${rcFF(R.font)}"><div class="rch" style="border-bottom-color:${esc(A)}"><div>${logo?`<img src="${logo}" alt="" style="max-height:${RCLOGO[R.logoSize]||70}px;max-width:260px;display:block;margin-bottom:6px">`:''}<div style="font-weight:800;font-size:1.25em;${rcS(R,'cName')}">${esc(REP.company||REP.inspectorName||'')}</div>
@@ -50,7 +47,7 @@ async function quoteHTML(q){const R=rcOf(q),A=R.accent||'#16324f',logo=R.logo&&R
    <div style="text-align:right"><div style="font-weight:800;font-size:1.6em;letter-spacing:.06em;color:${esc(A)};${rcS(R,'cTitle')}">QUOTE</div><div style="white-space:nowrap;${rcS(R,'cNo')}">No. ${esc(q.no||'')}</div><div>${esc(new Date(q.sentAt||Date.now()).toLocaleDateString([],{dateStyle:'long'}))}</div></div></div>
    <div style="${rcS(R,'cBody')}"><table class="pkv" style="margin-top:14px"><tr><th>Prepared for</th><td>${jClients(q).map(c=>`${esc(c.name||'')}${c.phone?'<br>'+esc(c.phone):''}${c.email?'<br>'+esc(c.email):''}`).join('<br><br>')}</td></tr>
     <tr><th>Property</th><td>${esc(addrOf(q))}${q.yearBuilt||q.sqft?`<br><span class="pmuted" style="margin:0">${[q.yearBuilt&&'Built '+q.yearBuilt,q.sqft&&Number(q.sqft).toLocaleString()+' sq ft'].filter(Boolean).join(' · ')}</span>`:''}</td></tr>
-    ${R.showAgent&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}${q.loan?`<tr><th>Buying with</th><td>${esc(q.loan)}${q.loan==='VA'?' (termite inspection free)':''}</td></tr>`:''}</table>
+    ${R.showAgent&&r.name?`<tr><th>Agent</th><td>${esc([r.name,r.company].filter(Boolean).join(', '))}</td></tr>`:''}${q.loan?`<tr><th>Buying with</th><td>${esc(WSL.lbl(q,'loan'))}${WSL.free1(q)?' (termite inspection free)':''}</td></tr>`:''}</table>
    <table class="rct"><thead><tr><th>Service</th><th style="text-align:right">Price</th></tr></thead><tbody>${jobLines(q).map(l=>`<tr><td>${esc(l.n)}</td><td style="text-align:right">${money(l.v)}</td></tr>`).join('')||'<tr><td colspan="2" class="pmuted">No services picked yet.</td></tr>'}</tbody>
     <tfoot><tr class="rtot"><td>Total</td><td style="text-align:right">${money(jobTotal(q))}</td></tr></tfoot></table></div>
    ${q.note?`<div style="margin-top:14px;${rcS(R,'cNotes')}">${ml(q.note)}</div>`:''}
@@ -76,9 +73,9 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':'Type the miles. The travel fee comes from your Pricing page.'}</div></div>
   <div class="card"><b>Agent (optional)</b><div class="muted">Kept for the booking. The agent is not sent the quote.</div>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${xPeopleHTML(q,f,'realtors2',true)}</div>
-  <div class="card"><b>How are they buying the home?</b>
-   <div class="seg" role="group" aria-label="How are they buying">${QLOAN.map(v=>`<button type="button" class="${q.loan===v?'on':''}" data-a="q-loan" data-v="${v}" aria-pressed="${q.loan===v}">${v}</button>`).join('')}</div>
-   ${q.loan==='VA'?'<div class="muted">VA loan: a termite inspection is added free. It shows on the quote at its normal price with the same amount taken off.</div>':''}</div>
+  ${WSL.on('loan')?`<div class="card"><b>How are they buying the home?</b>
+   <div class="seg" role="group" aria-label="How are they buying">${AB.show('loan',q).map(x=>`<button type="button" class="${q.loan===x.id?'on':''}" data-a="q-loan" data-v="${esc(x.id)}" aria-pressed="${q.loan===x.id}">${esc(x.name)}</button>`).join('')}</div>
+   ${WSL.free1(q)?'<div class="muted">'+esc(WSL.loanName(q))+': a termite inspection is added free. It shows on the quote at its normal price with the same amount taken off.</div>':''}</div>`:''}
   <div class="card"><b>Services and price</b>
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(q.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
    ${svcRowsHTML(q)}
@@ -139,7 +136,7 @@ async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk)
   ${cxl?`<div class="muted">${cxl} booked quote${cxl===1?' was':'s were'} cancelled later.</div>`:''}
   <div class="card"><b>Sent and booked by month</b>${mon}</div>
   <div class="card"><b>Booking rate by service</b><div class="muted">Out of the quotes that had that service.</div>${rate(grp(q=>(q.services||[]).map(x=>[(x.name||'Other').trim().toLowerCase(),x.name||'Other'])))}</div>
-  <div class="card"><b>Booking rate by how they're buying</b>${rate(grp(q=>[[q.loan||'none',q.loan||'Not picked']]))}</div>
+  <div class="card"><b>Booking rate by how they're buying</b>${rate(grp(q=>[[q.loan||'none',WSL.lbl(q,'loan')||'Not picked']]))}</div>
   <div class="card"><b>Booking rate by agent</b>${rate(grp(q=>[[(q.realtor||{}).name?(q.realtor.name||'').trim().toLowerCase():'none',(q.realtor||{}).name||'No agent']]))}</div>
   <div class="card"><b>Why quotes were not booked</b>${why}</div>
   <div class="card"><b>Automatic follow-ups</b><div class="muted">The app reminds you to follow up on quotes with no answer: on the home screen and in Quotes. Tapping Follow up opens an email already written for you.</div>
@@ -152,7 +149,7 @@ async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk)
 
 async function qOpenId(id){const q=await DB.get('quotes',id);if(!q){toast('That quote is gone');return}S.job=qClone(q);S.jobNew=false;S.jobDirty=false;S.qLostPick=false;go('quote')}
 async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{address:q.address||'',city:q.city||'',yearBuilt:q.yearBuilt||'',sqft:q.sqft||'',miles:q.miles||'',mins:q.mins||0,milesFor:q.milesFor||'',
-  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),clients2:qClone(q.clients2||[]),realtors2:qClone(q.realtors2||[]),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+q.loan,q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});
+  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),clients2:qClone(q.clients2||[]),realtors2:qClone(q.realtors2||[]),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+WSL.lbl(q,'loan'),q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});
   if(q.clientId)n.clientId=q.clientId;if(q.realtorId)n.realtorId=q.realtorId;
   S.accNote=false;S.job=n;S.jobNew=true;S.jobDirty=true;go('job');if(S.view==='job')S.stack[S.stack.length-1].job=q;toast('Quote filled in. Pick the date and time, then tap Book it.')}
 /* Quote emails (first send, resend, follow-up) go to the client only, never the agent (Jacob 2026-12-29) */

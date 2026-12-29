@@ -755,6 +755,7 @@ async function vOffSet(raw){const TPLS=(await DB.view('templates')).sort((a,b)=>
    <div class="row"><input type="text" id="mtest" placeholder="Test address" class="grow" style="flex:1"><button class="btn" data-a="o-mtest">Test</button></div></div>
   <!--§addr-->${AD.setHTML()}
   <!--§need-->${needSetHTML()}
+  ${WSL.setHTML()}
   <!--§bookdef--><div class="card"><b>Booking defaults</b><div class="grid2">${o('start','Usual start time','time')}<label class="f">Usual length<select data-off="dur" data-num>${[60,90,120,150,180,210,240,300].map(m=>`<option value="${m}" ${+OFF.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label></div>
    <label class="f">Buffer between jobs (minutes)<input type="number" inputmode="numeric" data-off="buffer" data-num value="${esc(OFF.buffer??15)}" placeholder="15"></label>
    <div class="muted">You get a warning when an inspector has less than the drive time plus this buffer between two visits. ${(OFF.mapsKey||'').trim()?'Drive times come from Google Maps.':'Add a Google Maps key above to count the drive time too; without it only the buffer is checked.'}</div></div>

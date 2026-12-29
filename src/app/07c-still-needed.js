@@ -10,16 +10,16 @@ const NEEDS=(()=>{const t=x=>String(x??'').trim(),svc=j=>!j.visit||(j.services||
   {k:'addr',l:'Address',c:'prop',f:'address',miss:j=>!t(j.address)},
   {k:'access',l:'Access confirmed',c:'access',miss:j=>accMoved(j)?'Access for the new time':!accOK(j)},
   {k:'code',l:'Door or lockbox code',c:'access',f:'access.note',when:j=>accOK(j)&&!!(AB.get('acc',j.access.how)||{}).ask,miss:j=>t(j.access.note)?false:j.access.how==='code'?true:`Code or note for ${accLbl(j)}`},
-  {k:'utils',l:'Utilities on',c:'access',when:j=>svc(j)&&(AB.live('ut').length>0||!!(j.utils||{}).how),miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: '+abLow(AB.lbl('ut',j)):true},
-  {k:'water',l:'Public water or private well',c:'access',at:'jwater',when:j=>svc(j)&&!j.reOf,miss:j=>!j.water},
-  {k:'sewer',l:'Public sewer or septic',c:'access',at:'jsewer',when:j=>svc(j)&&!j.reOf,miss:j=>!j.sewer},
+  {k:'utils',l:'Utilities on',c:'access',when:j=>svc(j)&&WSL.on('utils')&&(AB.live('ut').length>0||!!(j.utils||{}).how),miss:j=>(j.utils||{}).how==='on'?false:(j.utils||{}).how==='off'?'Utilities: '+abLow(AB.lbl('ut',j)):true},
+  {k:'water',l:'Public water or private well',c:'access',at:'jwater',when:j=>svc(j)&&WSL.on('water')&&AB.live('water').length>0&&!j.reOf,miss:j=>!j.water},
+  {k:'sewer',l:'Public sewer or septic',c:'access',at:'jsewer',when:j=>svc(j)&&WSL.on('sewer')&&AB.live('sewer').length>0&&!j.reOf,miss:j=>!j.sewer},
   {k:'client',l:'Client name',c:'client',f:'client.name',miss:j=>!t((j.client||{}).name)},
   {k:'phone',l:'Client phone',c:'client',f:'client.phone',miss:j=>!t((j.client||{}).phone)},
   {k:'email',l:'Client email',c:'client',f:'client.email',miss:j=>!t((j.client||{}).email)},
   {k:'agent',l:'Agent phone or email',c:'agent',f:'realtor.phone',when:j=>!!t((j.realtor||{}).name),miss:j=>!t(j.realtor.phone)&&!t(j.realtor.email)},
   {k:'svc',l:'Services',c:'svc',when:j=>!j.visit,miss:j=>!(j.services||[]).length},
-  {k:'loan',l:'How they are buying',c:'svc',at:'jloan',when:j=>svc(j)&&!j.reOf,miss:j=>!j.loan},
-  {k:'wdi',l:'Ask about a WDI (VA loan)',c:'svc',at:'jloan',miss:j=>WSL.open(j,'wdi')},
+  {k:'loan',l:'How they are buying',c:'svc',at:'jloan',when:j=>svc(j)&&WSL.on('loan')&&AB.live('loan').length>0&&!j.reOf,miss:j=>!j.loan},
+  {k:'wdi',l:'Ask about a WDI',c:'svc',at:'jloan',miss:j=>WSL.open(j,'wdi')},
   {k:'well',l:'Ask about well water testing',c:'svc',at:'jloan',miss:j=>WSL.open(j,'well')},
   {k:'agree',l:'Signed agreement',c:'agree',when:j=>svc(j)&&!(S.jobNew&&S.job&&S.job.id===j.id),miss:j=>j.agree&&j.agree.at?false:j.esign?'Agreement sent, not signed yet':true},
   {k:'size',l:'Year built and square feet',c:'prop',f:'yearBuilt',off:1,miss:j=>!t(j.yearBuilt)||!t(j.sqft)},
@@ -48,7 +48,7 @@ function needDraw(){const el=document.getElementById('jneed'),j=S.job;if(S.view!
 let needT=null;const needSoon=()=>{if(S.view!=='job')return;clearTimeout(needT);needT=setTimeout(needDraw,150)};
 $app.addEventListener('input',needSoon);$app.addEventListener('change',needSoon);
 /* Utilities, on the Access card: asked at the same time as how to get in */
-function utilsHTML(j){if(!isJob(j)||j.status==='cancelled')return '';const u=j.utils||{};if(!can('office')&&!AB.show('ut',j).length)return '';
+function utilsHTML(j){if(!isJob(j)||j.status==='cancelled'||!WSL.on('utils'))return '';const u=j.utils||{};if(!can('office')&&!AB.show('ut',j).length)return '';
   return `<div class="f fld" id="jutils"><span>Utilities (water, gas, electric)</span>${AB.html('ut',j)}
    ${u.how==='off'?`<label class="f">What is off, and who turns it on<input type="text" data-j="utils.note" value="${esc(u.note||'')}" placeholder="e.g. Gas off, agent is calling"></label>`:''}</div>`}
 /* More > Booking and prices */
