@@ -26,7 +26,7 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
   await tap('[data-wsl="again"][data-k="wdi"]');ok(await q('wdi')===1,size+': and can be changed');await tap('[data-wslq="wdi"] [data-wsl="no"]');
   await tap('[data-a="o-jsave"]');await p.waitForTimeout(700);const s=await saved();
   ok(s.water==='well'&&s.sewer==='septic'&&s.loan==='VA'&&s.askNo.wdi===true,size+': saved on the booking');
-  ok(await T(`(async()=>/Private well · Septic/.test(OG.body?OG.body(await DB.get('jobs','w1')).description:GCal.body(await DB.get('jobs','w1')).description))()`),size+': on the Google Calendar event');
+  ok(await T(`(async()=>/Private well · Septic/.test(CAL.body(await DB.get('jobs','w1')).description))()`),size+': on the Google Calendar event');
   ok(await T(`jDiff({...newJob()},{...newJob(),water:'well',sewer:'public',loan:'VA',askNo:{wdi:true}}).join('|')`).then(x=>/Water: Private well/.test(x)&&/Sewer: Public sewer/.test(x)&&/Buying with: VA/.test(x)&&/no to a WDI/.test(x)),size+': in the change history');
   /* Pricing has both */
   await T(`(async()=>{OFF.services=[{id:'svc-home',name:'Home inspection',price:400},{id:'t1',name:'Termite / WDI',price:75},{id:'w9',name:'Water testing',price:125}];await saveOff()})()`);

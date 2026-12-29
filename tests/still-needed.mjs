@@ -26,7 +26,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1540,heigh
   const open=async(id,isNew)=>{await T(`(async()=>{S.stack=[];S.view='home';S.job=JSON.parse(JSON.stringify(await DB.get('jobs','${id}')));S.jobNew=${!!isNew};S.jobDirty=false;S.accNote=false;return go('job')})()`);await p.waitForSelector('.card[data-ck="when"]');await p.waitForTimeout(400)};
   const save=async()=>{await tap('[data-a="o-jsave"]');await p.waitForTimeout(500)};
   await T(`(async()=>{for(const j of await DB.all('jobs'))if(!String(j.id).startsWith('_'))await DB.del('jobs',j.id);OFF.mapsKey='';delete OFF.need;await saveOff();const sv=OFF.services[0];
-    const J=(id,o)=>putO('jobs',{...newJob(dDay(1)),id,insp:'demo-ins-1',start:'09:00',dur:180,address:'12 Elm St',city:'Lebanon, IN',services:[{id:sv.id,name:sv.name,price:sv.price}],client:{name:'Pat Example',phone:'555-0100',email:''},realtor:{name:'Ann Agent',phone:'',email:''},...o});
+    const J=(id,o)=>putO('jobs',{...newJob(dDay(1)),id,water:'public',sewer:'public',loan:'Cash',insp:'demo-ins-1',start:'09:00',dur:180,address:'12 Elm St',city:'Lebanon, IN',services:[{id:sv.id,name:sv.name,price:sv.price}],client:{name:'Pat Example',phone:'555-0100',email:''},realtor:{name:'Ann Agent',phone:'',email:''},...o});
     await J('n1',{});await J('n2',{start:'13:00',address:'34 Oak St',client:{name:'Lee',phone:'5',email:'lee@example.com'},realtor:{},access:{how:'supra'},utils:{how:'on'},agree:{name:'Lee',at:Date.now()}});
     await J('hold',{date:dDay(2),hold:true});await J('past',{date:dDay(-2)});await J('cx',{date:dDay(3),status:'cancelled'});
     await J('visit',{date:dDay(4),visit:true,services:[],realtor:{}})})()`);
