@@ -474,9 +474,9 @@ $app.addEventListener('click',async e=>{
     if(ix>=0)it.picked.splice(ix,1);else{const c=(it.comments||[]).map(cm).find(c=>c.t===p.text);it.picked.push({id:uid(),text:p.text,...(p.st||(c?sty(c):{color:'',hl:''}))})}
     await saveInsp();await rerender();break}
   case 'mvphoto':{const from=findItem(b.dataset.item),pid=b.dataset.pid,i=S.insp;const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}"><option value="sp-${s.id}" ${from.id==='sp-'+s.id?'disabled':''}>&#128247; Section photos${from.id==='sp-'+s.id?' (here now)':''}</option>${s.items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
+    o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}"><option value="sp-${s.id}" ${from.id==='sp-'+s.id?'disabled':''}>&#128247; Section photos${from.id==='sp-'+s.id?' (here now)':''}</option>${prnSec(s).items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Move</button></div></form>`;
-    document.body.appendChild(o);const sel=o.querySelector('#mv_to');const nx=from&&!from.secph&&i.sections[S.sec].items[i.sections[S.sec].items.findIndex(x=>x.id===from.id)+1];if(nx)sel.value=nx.id;
+    document.body.appendChild(o);const sel=o.querySelector('#mv_to');const nx=from&&!from.secph&&prnSec(i.sections[S.sec]).items[prnSec(i.sections[S.sec]).items.findIndex(x=>x.id===from.id)+1];if(nx)sel.value=nx.id;
     o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const to=findItem(sel.value);o.remove();if(!to||to===from)return;from.photos=(from.photos||[]).filter(x=>x!==pid);to.photos=[...(to.photos||[]),pid];const cs=i.sections[S.sec];if(!(to.secph?to.id==='sp-'+cs.id:cs.items.includes(to)))hpUnlink(pid);await saveInsp();await rerender();toast('Photo moved to '+to.name)};break}
   case 'reinsp':{const old=S.insp;if(!(await ask(`Start a new inspection of ${old.info.address||'this house'} for a new client? It copies the property details and room layout only. No client or agent info, no ratings, comments or photos. Last time's defects show on each item to re-verify.`,'Start new inspection',false)))break;
@@ -527,7 +527,8 @@ $app.addEventListener('click',async e=>{
     const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
-  case 'delitem':{const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
+  case 'delitem':await offTap(b.dataset.item);break;/* fades it, nothing is deleted (11f) */
+  case 'offsay':toast('Tap the × twice to put it back in the report');break;
   case 'addsec':{const lib=S.insp.library||[];const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
     ${(S.insp.units||[]).length?`<div class="muted">Add it to</div><div class="seg" id="unitseg">${['',...S.insp.units].map(u=>`<button type="button" class="${u===(S.lastUnit??S.insp.units[0])?'on':''}" data-unit="${u}">${u?'Unit '+u:'Shared'}</button>`).join('')}</div>`:''}
@@ -872,7 +873,7 @@ $app.addEventListener('click',async e=>{
   case 'xtog':{const k=xtKey(findItem(b.dataset.item));if(OPEN.has(k))OPEN.delete(k);else OPEN.add(k);await rerender();$app.querySelector(`.xtbtn[data-item="${b.dataset.item}"]`)?.focus({preventScroll:true});break}
   case 'pklblx':{S.pkOpen=S.pkOpen||{};S.pkOpen[b.dataset.pk]=!S.pkOpen[b.dataset.pk];await rerender();break}
   case 'ifold':{const it=findItem(b.dataset.item);itFold(it,!itShut(it));if(!itShut(it)&&CBOX.bars)CBOX.bars();break}
-  case 'ifoldall':{const sh=foldAnyOpen();for(const it of S.insp.sections[S.sec].items)itFold(it,sh);break}
+  case 'ifoldall':{const sh=foldAnyOpen();for(const it of S.insp.sections[S.sec].items)if(!it.off)itFold(it,sh);break}
   case 'loctog':{const it=findItem(b.dataset.item),o=locOpen(it);if(S.locEdit===it.id)S.locEdit=null;OPEN.delete((o?'lo_':'lh_')+it.id);OPEN.add((o?'lh_':'lo_')+it.id);locPaint(it);document.getElementById('lcb_'+it.id)?.focus({preventScroll:true});break}
   /* Edit template: how a section opens in the report editor. data-si = the section; data-k = one item */
   case 'tfold':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.fold=1;else delete s.fold;await rerender();break}

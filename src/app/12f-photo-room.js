@@ -6,7 +6,7 @@
 const ROOM={last:new Map(),t:0,busy:false,
   BLANK:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960"><rect width="1280" height="960" fill="#ccc"/></svg>'),
   /* {n: photos now (without header photos), stay: how many photos fit on the section's page, blank ones included, over: they run on to the next page} */
-  async measure(insp,s){const D=await designOf(insp);if(D.phPage===false)return null;const c=hpStrip(s,D),n=(c.photos||[]).length+s.items.reduce((a,it)=>a+((c.items.find(x=>x.id===it.id)||it).photos||[]).length,0),
+  async measure(insp,s){s=prnSec(s);const D=await designOf(insp);if(D.phPage===false)return null;const c=hpStrip(s,D),n=(c.photos||[]).length+s.items.reduce((a,it)=>a+((c.items.find(x=>x.id===it.id)||it).photos||[]).length,0),
       pad=Math.max(0,PHL.most(D)-n),s2={...s,photos:[...(s.photos||[]),...Array.from({length:pad},(_,k)=>'~room'+k)]},
       r=await pdfHTML({...insp,sections:insp.sections.map(x=>x.id===s.id?s2:x)},{only:s.id});
     const stay=n+pad-PHL.split(hpStrip(s2,D),D).rest.length-(r.fit.moved[s.id]||[]).length;

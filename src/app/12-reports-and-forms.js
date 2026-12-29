@@ -13,7 +13,7 @@ const WP={o:null,n:0,total:1,
   close(){if(this.o){this.o.remove();this.o=null}}};
 /* US Letter for every Word file, like the PDF (Jacob 2026-12-23; docx uses A4 unless told). With 0.75" margins the text is 7" (672 px) wide. */
 const LETTER={width:12240,height:15840};
-async function exportWord(insp){
+async function exportWord(insp){insp=prnInsp(insp);
   try{await loadDocx()}catch(e){WP.close();toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType,Header,Footer,PageNumber,VerticalAlign}=window.docx;
   /* A picked comment, then its lead-in bullets (Word bullet list) */
@@ -378,7 +378,7 @@ async function onePage(html,D){const word={};if(!html.includes('pone'))return {h
     return {html:box.innerHTML,word}}finally{box.remove()}}
 const CALIBRI_W=2875;/* width of T at 100px in Calibri (Carlito has the same widths) */
 /* only: lay out one section and what stands before it on its page (12f-photo-room.js) */
-async function pdfHTML(insp,{only}={}){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
+async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
   const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
@@ -507,7 +507,7 @@ const NP={
     if(/^structure/.test(n))return 'struct';if(/^b1\b|live insect/.test(n))return 'B1';if(/^b2\b|dead insect|frass|shelter tube/.test(n))return 'B2';if(/^b3\b|visible damage/.test(n))return 'B3';
     if(/previous treatment/.test(n))return 'prev';if(/^no treatment/.test(n))return 'R0';if(/treatment recommended|recommend treatment/.test(n))return 'R1';if(/^attachment/.test(n))return 'att';
     if(/additional comment|conditions that attract|conducive/.test(n))return 'V';return ''},
-  items(insp,k){return insp.sections.flatMap(s=>s.items.map(it=>({s,it}))).filter(x=>NP.tagIn(x.s,x.it)===k).map(x=>x.it)},
+  items(insp,k){return insp.sections.flatMap(s=>prnSec(s).items.map(it=>({s,it}))).filter(x=>NP.tagIn(x.s,x.it)===k).map(x=>x.it)},
   said(it){return (it.picked||[]).map(p=>String(p.text||'').trim()).filter(Boolean).concat(String(it.notes||'').trim()?[it.notes.trim()]:[])},
   sent:t=>{t=String(t||'').trim();return t&&!/[.!?:]$/.test(t)?t+'.':t},
   /* What and where for a findings item: "Subterranean termites (Basement, Sill plate). <comments>" */

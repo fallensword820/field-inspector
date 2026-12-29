@@ -681,7 +681,7 @@ async function pfSpellMark(sheet){let T;try{T=await SPELL.load()}catch(e){toast(
 function spReplace(txt,w,r){return String(txt||'').replace(new RegExp('(^|[^A-Za-z\'’])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z])','g'),(x,a)=>a+r)}
 function spFields(k){const [a,id]=k.split('|');if(a==='pfcm'){const [iid,pid]=id.split(':'),it=findItem(iid),p=it&&(it.picked||[]).find(x=>x.id===pid);return p?[[p,'text']]:[]}
   const it=findItem(id);return it?[[it,'notes']]:[]}
-function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of s.items){for(const p of it.picked||[])L.push([p,'text']);if(it.notes)L.push([it,'notes'])}if(S.insp.notes)L.push([S.insp,'notes']);return L}
+function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of prnSec(s).items){for(const p of it.picked||[])L.push([p,'text']);if(it.notes)L.push([it,'notes'])}if(S.insp.notes)L.push([S.insp,'notes']);return L}
 /* ---------- Proofread & edit (Jacob 2026-12-17): the report laid out in letter-size pages like the PDF, and every part can be tapped and changed.
    Changes go into the inspection itself (photo turned, sizes in insp.phsz, comment text/labels, section page breaks s.np, insp.split),
    so the Word report, the PDF and View report all match what is shown here. ---------- */

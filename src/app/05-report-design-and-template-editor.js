@@ -216,7 +216,7 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=b
     return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${top}<div class="rbeside"><div>${left}</div><div>${gridHTML(urls,{...D,phPage:false},1)}</div></div></div>`}
   return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
-async function sectionHTML(s0,D){const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(rest,D);PHL.reg(s,rest,D);
+async function sectionHTML(s0,D){s0=prnSec(s0);const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(rest,D);PHL.reg(s,rest,D);
   const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const HU={l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},HM=await HPM.plan(s,D),head=HM?HPM.html(HM,HU,D):headRowHTML(HU,D);
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
       rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>{const R=blkRow(b,one);return (R.label||R.val||R.first?`<div>${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
@@ -315,10 +315,10 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${headRowHTML({l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
   <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
 async function vReport(){
-  const i=S.insp,st=stats(i),inf=i.info;
+  const i=S.insp,st=stats(i),inf=i.info;/* items left out of the report (11f) are skipped, positions stay those of the real list */
   const kv=infoKV(inf);
   const imgs=async ids=>{if(!ids||!ids.length)return '';const a=[];for(const p of ids)a.push(`<img alt="" src="${await photoURL(p)}">`);return `<div class="rp">${a.join('')}</div>`};
-  const flagged=[];for(const s of i.sections)for(const it of s.items){const k=kindOf(it);if(k==='D'||k==='M')flagged.push([s,it])}
+  const flagged=[];for(const s of i.sections)for(const it of s.items){if(it.off)continue;const k=kindOf(it);if(k==='D'||k==='M')flagged.push([s,it])}
   flagged.sort((a,b)=>(kindOf(a[1])==='D'?0:1)-(kindOf(b[1])==='D'?0:1));
   const addr=(s,it)=>i.sections.indexOf(s)+':'+s.items.indexOf(it);let nOn=0,nAll=0;
   const sumRow=(key,on,inner)=>{nAll++;if(on)nOn++;return `<label class="sumpick${on?'':' off'}"><input type="checkbox" data-sumon="${key}" ${on?'checked':''} aria-label="Put this in the summary">${inner}</label>`};

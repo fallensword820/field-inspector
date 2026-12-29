@@ -36,7 +36,7 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{
   /* older ×: [name, screen, button, what it counts, question afterwards?] */
   const tpl=`S.tpl=JSON.parse(JSON.stringify(await DB.get('templates','tpl-standard')));S.tpl.sections[0].hs={color:'red'};S.openCmt='0:0';S.view='tpl'`,off=g=>`S.view='menu';await render();mgOpen('${g}',null,1)`;
   for(const [n,scr,sel,cnt,q] of [
-    ['item',`S.insp=await DB.get('inspections','demo-insp-2');S.sec=0;S.view='sec'`,'[data-a=delitem]','S.insp.sections[0].items.length'],
+    ['item',`S.insp=await DB.get('inspections','demo-insp-2');S.sec=0;S.view='sec'`,'[data-a=delitem]','S.insp.sections[0].items.filter(x=>!x.off).length'],
     ['section',`S.insp=await DB.get('inspections','demo-insp-2');S.secEdit=true;S.view='insp'`,'[data-a=secdel]','S.insp.sections.length'],
     ['template item',tpl,'[data-a=tidel]','S.tpl.sections[0].items.length'],['template section',tpl,'[data-a=tsdel]','S.tpl.sections.length'],
     ['template comment',tpl,'[data-a=tcdel]','S.tpl.sections[0].items[0].comments.length',1],
