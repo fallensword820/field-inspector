@@ -648,7 +648,7 @@ function npTplCard(t){if(!npHasTags(t.sections))return '';
     ${NP.KEYS.filter(K=>NP_CK[K.k]).map(K=>`<div class="npebox"><div class="npk" style="font-weight:700">${esc(K.l)}</div>${npCmEditor(t.sections,K.k)}</div>`).join('')}</div>`}
 async function npCmApply(k,op,old,nw){nw=String(nw||'').trim();if((op==='add'||op==='edit')&&!nw)op=op==='edit'?'del':'';if(!op||(op==='edit'&&nw===old))return;
   if(op==='del'&&!(await ask(`Delete this ready-made comment?\n\n${cmtShow(old)}`,'Delete')))return rerender();
-  if(S.view==='tpl'&&S.tpl){if(S.tpl.locked){toast('This master is locked');return}npCmOp(S.tpl.sections,k,op,old,nw);S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Saved');return rerender()}
+  if(S.view==='tpl'&&S.tpl){if(S.tpl.locked){toast('This master is locked');return}await TPM.fresh(S.tpl);npCmOp(S.tpl.sections,k,op,old,nw);S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Saved');return rerender()}
   const i=S.insp;if(!i)return;const t=(await DB.all('templates')).find(x=>x.name===i.templateName);
   npCmOp(i.sections,k,op,old,nw);npCmOp(i.library,k,op,old,nw);
   if(t&&!t.locked){npCmOp(t.sections,k,op,old,nw);t.updatedAt=Date.now();await DB.put('templates',t)}
