@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 7:43 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 7:49 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -447,6 +447,8 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 /* Marked-up photos (Jacob 2026-12-27): green checkmark and the whole photo instead of a square cut-out, so no mark is hidden */
 .ph .pen.on{background:#1d7a3a}.ph.mkd{outline:2px solid #1d7a3a;outline-offset:-2px}.ph.mkd img{object-fit:contain}
 .photos{align-items:start}.xtph img.mkd{object-fit:contain;background:var(--na-bg);outline:2px solid #1d7a3a}
+/* A photo still being added (ADDP): same size as a finished one, its buttons come with the picture */
+.ph.phwait>:not(.edit){visibility:hidden}.ph.phwait .edit{position:relative;background:#3d454d}.ph.phwait img{opacity:.45}.ph.phwait img[src^="data:"]{opacity:0}.ph.phwait .edit::after{content:'Adding…';position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
 /* very narrow photos (small phone, large text) */
 .ph{container-type:inline-size}@container (max-width:165px){.ph :is(.pen,.mv){font-size:14px;padding:0 6px}}@container (max-width:145px){.ph :is(.pen,.mv){font-size:13px;padding:0 4px}}@container (max-width:125px){.ph :is(.pen,.mv){grid-column:1/-1;margin:0 4px}}@container (max-width:99px){.ph :is(.pen,.mv){font-size:12px;padding:0}}
 .stickybar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
@@ -1765,7 +1767,7 @@ const PHM={
   rec(v){return {id:'_pm-'+v.id,p:v.id,s:v._u||v.updatedAt||1,b:v._base,x:v.example?1:0,...((v.marks||[]).length?{k:1}:{})}},
   /* the thumbnail (THUMB) of a changed or deleted photo goes in the same step */
   tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['photos','settings',...(THUMB.has()?['thumbs']:[])],'readwrite');const r=fn(t.objectStore('photos'),t.objectStore('settings'),THUMB.has()?t.objectStore('thumbs'):null);t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
-  async put(v){const s=this.rec(v);let same=false;const x=await this.tx((p,m,h)=>{m.put(s);if(h){const g=h.get(v.id);g.onsuccess=()=>{if(g.result)g.result.s===s.s?same=true:h.delete(v.id)}}return p.put(v)});if(!same){THUMB.forget(v.id);THUMB.want(v.id)}return x},
+  async put(v){const s=this.rec(v);let same=false;const x=await this.tx((p,m,h)=>{m.put(s);if(h&&THUMB.ready.has(v.id)){const b=THUMB.ready.get(v.id);h.put(b?{id:v.id,s:s.s,blob:b}:{id:v.id,s:s.s})}else if(h){const g=h.get(v.id);g.onsuccess=()=>{if(g.result)g.result.s===s.s?same=true:h.delete(v.id)}}return p.put(v)});if(!same){THUMB.forget(v.id);if(!THUMB.ready.has(v.id))THUMB.want(v.id)}return x},
   async del(id){const x=await this.tx((p,m,h)=>{m.delete('_pm-'+id);if(h)h.delete(id);return p.delete(id)});THUMB.forget(id);return x},
   /* All stamps; rebuilt from the photos once if the counts differ (first run after the update, or after a restore) */
   async all(){if(!DB.db)return null;const R=IDBKeyRange.bound('_pm-','_pm-\uffff');
@@ -2408,7 +2410,7 @@ const WIN={ch:null,peers:new Set(),id:Math.random().toString(36).slice(2),
    Kept in their own store ('thumbs': {id, s: the photo's stamp, blob}), on this device only; they can always be made again.
    PHM removes a photo's thumbnail in the same step that changes or deletes the photo, so an old picture is never shown. Until a new
    one is made (a moment later) the grid shows the full photo. The marks on a marked-up photo are drawn thicker, so they can be seen this small. Photos from before this update are done a few at a time in the background. */
-const THUMB={PX:300,urls:new Map(),mk:new Map(),ver:0,q:new Set(),busy:0,left:0,
+const THUMB={PX:300,/* thumbnails made together with their photo (ADDP), stored by PHM.put in the same step: id -> blob, or null for "use the photo itself" */ready:new Map(),urls:new Map(),mk:new Map(),ver:0,q:new Set(),busy:0,left:0,
   has:()=>!!DB.db&&DB.db.objectStoreNames.contains('thumbs'),
   /* the photo's stamp, its thumbnail, and the photo itself when asked for, read in one step so they belong together */
   read(id,photo){return new Promise((res,rej)=>{const t=DB.db.transaction(['settings','thumbs',...(photo?['photos']:[])],'readonly'),m=t.objectStore('settings').get('_pm-'+id),h=t.objectStore('thumbs').get(id),p=photo?t.objectStore('photos').get(id):null;
@@ -2809,7 +2811,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1474 test","t":1798504983802};
+const APP_BUILD={"v":"1.1480 test","t":1798505391273};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3174,7 +3176,7 @@ async function secPhCard(s){const ss=secStats(s),D=await designOf(S.insp),T=tplH
     return tp?'':`<button type="button" class="btn small" data-a="hpadd" data-k="${f}" aria-label="Add a photo to the ${l.toLowerCase()} header spot">+ ${l}</button>`};
   const spots=(await Promise.all(SP.map(slot))).join('');
   const n=open.length,ph=[];
-  for(const pid of sp){const mk=await THUMB.marked(pid);ph.push(`<div class="ph${mk?' mkd':''}${used.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${sid}" data-pid="${pid}" aria-label="${mk?'Marked up. Change the markup':'Mark up photo'}"><img alt="" src="${await thumbURL(pid)}"></button>${used.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back with the section photos">&#10003; In header</button>`:hpBtns(pid,open)}${penTag(mk,sid,pid)}<button data-a="delphoto" data-x2="this photo" title="Tap twice to remove" data-item="${sid}" data-pid="${pid}" aria-label="Remove photo (tap twice)">&times;</button><button class="mv" data-a="mvphoto" data-item="${sid}" data-pid="${pid}" aria-label="Move photo to an item">Move</button></div>`)}
+  for(const pid of sp)ph.push(phTile(sid,pid,{mk:await THUMB.marked(pid),url:await thumbURL(pid),used:used.has(pid),open,sec:true}));ph.push(...ADDP.tiles(sid,open));
   const cnt=sp.filter(p=>!used.has(p)).length;
   return `<details class="card cmts secph" data-spm="${esc(SPM.key(s))}"${SPM.shut(s)?'':' open'}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}${ss.noph?' <span class="pill warn">No photos</span>':''}<span class="spmin"><span class="t"></span> <span class="car">&#9662;</span></span></summary>
    ${ss.photos||PHN.skip?'':`<div class="nophrow"><span>${ss.noph?'No photos added to this section yet.':'Photos are not needed for this section.'}</span><button type="button" class="btn small" data-a="phneed">${ss.noph?'Photos not needed here':'Remind me about photos again'}</button></div>`}
@@ -3483,10 +3485,10 @@ async function vSection(){
   foldStart(i,s,T0);
   const parts=[],HD=await designOf(i),hpIn=hpItemSet(s,HD),hpO=hpOpen(s,HD);
   for(const it of s.items){if(it.off){parts.push(offCard(it,itCol(S.sec,s.items.indexOf(it))));continue}
-    const photos=[];for(const pid of it.photos||[]){const mk=await THUMB.marked(pid);photos.push(`<div class="ph${mk?' mkd':''}${hpIn.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="${mk?'Marked up. Change the markup':'Mark up photo'}"><img alt="" src="${await thumbURL(pid)}"></button>${hpIn.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back under the item">&#10003; In header</button>`:hpBtns(pid,hpO)}${penTag(mk,it.id,pid)}<button data-a="delphoto" data-x2="this photo" title="Tap twice to remove" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo (tap twice)">&times;</button><button class="mv" data-a="mvphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Move photo to another item">Move</button></div>`)}
+    const photos=[];for(const pid of it.photos||[])photos.push(phTile(it.id,pid,{mk:await THUMB.marked(pid),url:await thumbURL(pid),used:hpIn.has(pid),open:hpO}));photos.push(...ADDP.tiles(it.id,hpO));
     const cg=cgOn(it),pkP=pkParts(it,cg),cgBlocks=cg?cgParts(it,pkP):null;
     parts.push(`<div class="card item r-${kindOf(it)}${itShut(it)?' fold':''}" id="it_${it.id}" style="--ic:${itCol(S.sec,s.items.indexOf(it))}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
-     <div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="ifold" data-item="${it.id}" aria-expanded="${!itShut(it)}" title="Tap to minimize or open">${esc(it.name)}</button>${lacksPhoto(s,it)?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}<span class="lcn" id="lcn_${it.id}">${locNote(it)}</span></h3><span class="itbtns">${locBtn(it)}${xtBtn(it)}<button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button>${offX(it)}</span></div><div class="isum" data-a="ifold" data-item="${it.id}">${itSum(it)}</div>
+     <div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="ifold" data-item="${it.id}" aria-expanded="${!itShut(it)}" title="Tap to minimize or open">${esc(it.name)}</button>${lacksPhoto(s,it)?' <span class="pill warn nophp" style="vertical-align:middle">No photo</span>':''}<span class="lcn" id="lcn_${it.id}">${locNote(it)}</span></h3><span class="itbtns">${locBtn(it)}${xtBtn(it)}<button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button>${offX(it)}</span></div><div class="isum" data-a="ifold" data-item="${it.id}">${itSum(it)}</div>
      <div class="qchips" id="lc_${it.id}"${locOpen(it)?'':' hidden'}>${locChips(it)}</div>
      ${xtOpen(it)?`<div class="xtbox">
      <button class="btn small" style="align-self:flex-start" data-a="addcmt" data-item="${it.id}">+ Add comment</button>
@@ -3878,7 +3880,7 @@ addEventListener('scroll',()=>PLACE.tick(),{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)PLACE.save(true)});addEventListener('pagehide',()=>PLACE.save(true));
 /* Photos taken in the app's camera, kept until Done or Cancel (one local record each: settings '_shot-<id>') */
 const SHOTS={q:Promise.resolve(),
-  keep(sh,it){const i=S.insp;if(!i||i.test)return;const r={id:'_shot-'+sh.id,i:i.id,it:it.id,blob:sh.blob,t:Date.now()};this.q=this.q.then(()=>DB.put('settings',r,true)).catch(()=>{})},
+  keep(sh,it,id){const i=S.insp;if(!i||i.test)return;const r={id:'_shot-'+sh.id,i:id||i.id,it:it.id,blob:sh.blob,t:Date.now()};this.q=this.q.then(()=>DB.put('settings',r,true)).catch(()=>{})},
   drop(L){const ids=L.map(x=>'_shot-'+x.id);return this.q=this.q.then(async()=>{for(const id of ids)await DB.del('settings',id,true)}).catch(()=>{})},
   async back(){let n=0;for(const r of (await DB.all('settings')).filter(x=>String(x.id).startsWith('_shot-')).sort((a,b)=>a.t-b.t)){const id=r.id.slice(6),i=await DB.get('inspections',r.i);
       if(i&&!i.archived&&r.blob){const it=i.sections.find(s=>'sp-'+s.id===r.it)||i.sections.flatMap(s=>s.items).find(x=>x.id===r.it);
@@ -4368,6 +4370,88 @@ addEventListener('paste',e=>{const t=e.target,b=t&&t.dataset&&t.dataset.flk!==un
 addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-fladd]');if(!a)return;const b=a.closest('.fln'),R=FLN.read(b),h=FLN.hid(b);
   let i=R.findIndex(r=>!r[0].trim()&&!r[1].trim());if(i<0){i=R.length;b.querySelector('.flrs').innerHTML=FLN.rows([...R,['','']],FLN.opt(b),FLN.attr(h))}
   b.querySelectorAll('.flr')[i].querySelector('[data-flk]').focus()});
+/* ---------- Adding photos to an inspection, fast (Jacob 2026-12-28) ----------
+   Every photo from the gallery or the camera goes through ADDP.add(target, files): target is an item id, or 'sp-'+section id.
+   1. A box shows at once for every photo (phTile with wait), also after a redraw: the boxes come from ADDP.wait, not from the screen.
+   2. Two background workers shrink the photos and make the thumbnail in the same pass (same size and quality as shrinkImage).
+      Where workers are not available, or a photo can't be read there, shrinkImage does it, one at a time.
+   3. Each photo is stored with its thumbnail and attached to the inspection right away, in the order they were picked, so closing the app
+      or opening another inspection never leaves stored photos that belong nowhere. The inspection is looked up again for every photo:
+      sync may have replaced the open copy, or another one may be open by now.
+   4. Only the new tiles and the counts around them are changed on screen, not the whole section. One batch is one Undo step. */
+const phTile=(item,pid,{mk=false,url='',used=false,open=[],sec=false,wait=''}={})=>`<div class="ph${mk?' mkd':''}${used?' inhp':''}${wait?' phwait':''}"${wait?` data-addp="${wait}" role="img" aria-label="Adding photo" inert`:''}><button class="edit" data-a="markup" data-item="${item}" data-pid="${pid}" aria-label="${mk?'Marked up. Change the markup':'Mark up photo'}"><img alt="" src="${url||ROOM.BLANK}"></button>${used?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="${sec?'In the section header. Tap to put it back with the section photos':'In the section header. Tap to put it back under the item'}">&#10003; In header</button>`:hpBtns(pid,open)}${penTag(mk,item,pid)}<button data-a="delphoto" data-x2="this photo" title="Tap twice to remove" data-item="${item}" data-pid="${pid}" aria-label="Remove photo (tap twice)">&times;</button><button class="mv" data-a="mvphoto" data-item="${item}" data-pid="${pid}" aria-label="Move photo to ${sec?'an':'another'} item">Move</button></div>`;
+const ADDP={N:2,MS:30000,wait:new Map(),W:[],Q:[],off:false,q:Promise.resolve(),
+  tiles(target,open){return (this.wait.get((S.insp||{}).id+':'+target)||[]).map(x=>phTile(target,x.id,{url:x.url,open,sec:target.startsWith('sp-'),wait:x.id}))},
+  /* ---- shrinking in the background ---- */
+  CODE:`onmessage=async e=>{const {file,max,q,px}=e.data;try{const bm=await createImageBitmap(file,{imageOrientation:'from-image'});let src=bm,blob=file;
+    if(max){const s=Math.min(1,max/Math.max(bm.width,bm.height)),c=new OffscreenCanvas(Math.round(bm.width*s),Math.round(bm.height*s));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);blob=await c.convertToBlob({type:'image/jpeg',quality:q});src=c}
+    const k=px/Math.min(src.width,src.height);let th=null;
+    if(k<1||blob.size>60000){const f=Math.min(1,k),t=new OffscreenCanvas(Math.max(1,Math.round(src.width*f)),Math.max(1,Math.round(src.height*f))),x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,t.width,t.height);th=await t.convertToBlob({type:'image/jpeg',quality:.78})}
+    bm.close();postMessage({blob,th})}catch(err){postMessage({err:String(err)})}}`,
+  /* {blob, th}: th undefined = no thumbnail was made here, null = the photo is small enough to be its own */
+  shrink(file,max){return new Promise(res=>{const slow=()=>{this.q=this.q.then(async()=>res({blob:max?await shrinkImage(file):file})).catch(()=>res({blob:file}))};
+    if(this.off||!window.Worker||!window.OffscreenCanvas)return slow();this.Q.push({msg:{file,max,q:pq().q,px:THUMB.PX},res,slow});this.next()})},
+  next(){clearTimeout(this.idle);
+    while(this.Q.length){let w=this.W.find(x=>!x.job);
+      if(!w){if(this.W.length>=this.N)return;try{const u=URL.createObjectURL(new Blob([this.CODE],{type:'text/javascript'}));w={k:new Worker(u),job:null};setTimeout(()=>URL.revokeObjectURL(u),10000)}catch(e){return this.quit(e)}this.W.push(w);
+        w.k.onmessage=e=>{const j=w.job;if(!j)return;clearTimeout(j.t);w.job=null;e.data.err?j.slow():j.res(e.data);this.next()};w.k.onerror=e=>{e.preventDefault&&e.preventDefault();this.quit(e.message)}}
+      const j=w.job=this.Q.shift();j.t=setTimeout(()=>this.quit('too slow'),this.MS);w.k.postMessage(j.msg)}
+    /* let the memory go when no photos are being added */
+    if(this.W.every(x=>!x.job))this.idle=setTimeout(()=>{if(!this.Q.length&&this.W.every(x=>!x.job)){this.W.forEach(x=>x.k.terminate());this.W=[]}},20000)},
+  /* Workers don't work here: everything still waiting is done the plain way */
+  quit(why){console.warn('photo worker',why);this.off=true;const L=[...this.W.map(x=>x.job).filter(Boolean),...this.Q];this.W.forEach(x=>x.k.terminate());this.W=[];this.Q=[];for(const j of L){clearTimeout(j.t);j.slow()}},
+  /* ---- attaching ---- */
+  /* The list a photo goes in: the item, or its section's photos when the item is gone by now */
+  list(i,target,sid){const s=i.sections.find(x=>'sp-'+x.id===target),it=s?s:i.sections.flatMap(x=>x.items).find(x=>x.id===target)||i.sections.find(x=>x.id===sid);return it?it.photos||(it.photos=[]):null},
+  /* Saves that are asked for while one is waiting are done together */
+  save(tk){if(this.sv)return this.sv;const p=(this.sp||Promise.resolve()).then(()=>{this.sv=null;HIST.tk=tk;return saveInsp()});this.sv=p;this.sp=p.catch(()=>{});return p},
+  live:id=>!!S.insp&&S.insp.id===id,
+  async attach(b,id){const put=i=>{const L=this.list(i,b.target,b.sid);if(L&&!L.includes(id))L.push(id);return !!L};
+    if(this.live(b.insp)){if(!put(S.insp))return false;this.save(b.tk);return true}
+    return INSP1.run(async()=>{if(this.live(b.insp)){const k=put(S.insp);this.save(b.tk);return k}
+      const i=await DB.get('inspections',b.insp);if(!i||!put(i))return false;i.updatedAt=Date.now();await DB.put('inspections',i,false,true);return true})},
+  /* files: picked files, or with ready the camera's shots {id, blob, url} that are the right size already */
+  async add(target,files,{ready=false,insp=S.insp.id}={}){const all=[...files];if(!all.length)return 0;
+    const b={target,insp,tk:'photos:'+uid(),sid:((this.live(insp)?S.insp.sections:[]).find(s=>'sp-'+s.id===target||s.items.some(x=>x.id===target))||{}).id},K=insp+':'+target;
+    const L=all.map(f=>({f,id:ready?f.id:uid(),url:ready?f.url:''}));this.wait.set(K,[...(this.wait.get(K)||[]),...L]);await this.boxes(b,L);if(L.length>1&&S.view==='proof')toast(`Adding ${L.length} photos…`);
+    for(const x of L)x.p=this.shrink(ready?x.f.blob:x.f,ready?0:pq().px);
+    const ok=[],sw=[];let bad=0;
+    for(const x of L){let kept=false;const r=await x.p;
+      try{await this.store({id:x.id,blob:r.blob,inspectionId:insp},r.th);kept=await this.attach(b,x.id);if(!kept)await DB.del('photos',x.id,false,false)}catch(e){console.warn('add photo',e)}
+      this.wait.set(K,(this.wait.get(K)||[]).filter(y=>y!==x));if(kept)ok.push(x);else bad++;sw.push(this.swap(b,x,kept).catch(e=>console.warn('photo tile',e)))}/* the next photo doesn't wait for the picture on screen */
+    await Promise.all(sw);
+    if(!this.wait.get(K).length)this.wait.delete(K);
+    await this.sp;await this.check(b,ok);await this.paint(b);if(ready)for(const x of ok)setTimeout(()=>URL.revokeObjectURL(x.url),5000);
+    if(bad)toast(`Could not save ${bad===1?'1 photo':bad+' photos'}. ${ready?'The app tries again the next time it opens.':'They are still in your gallery.'}`);else if(ready||ok.length>1)toast(`${ok.length} photo${ok.length>1?'s':''} added`);
+    return ok},
+  async store(v,th){if(th!==undefined&&THUMB.has()){THUMB.ready.set(v.id,th);try{return await DB.put('photos',v)}catch(e){/* maybe only the thumbnail didn't fit */}finally{THUMB.ready.delete(v.id)}}return DB.put('photos',v)},
+  /* A photo that is stored but in no list of the saved inspection (it was opened again at just the wrong moment) is attached once more. Deleted or moved ones are left alone. */
+  async check(b,ok){const i=await DB.get('inspections',b.insp);if(!i||i.archived||(this.live(b.insp)&&hoOut(S.insp)))return;const t=JSON.stringify([i.sections,i.cover]);let n=0;
+    for(const x of ok)if(!t.includes(x.id)&&await DB.get('photos',x.id)){await this.attach(b,x.id);n++}if(n)await this.sp},
+  /* ---- on screen ---- */
+  /* read once for a batch: it goes through every template */
+  design(b){return b.D||(b.D=designOf(S.insp))},
+  sec(b){if(S.view!=='sec'||!this.live(b.insp))return null;const s=S.insp.sections[S.sec];return s&&s.id===b.sid?s:null},
+  host:t=>t.startsWith('sp-')?$app.querySelector('.secph'):document.querySelector('#it_'+CSS.escape(t)+' .xtbox'),
+  async boxes(b,L){const s=this.sec(b);if(!s)return;const open=hpOpen(s,await this.design(b)),h=this.host(b.target);if(!h||this.sec(b)!==s)return;let g=h.querySelector('.photos');
+    if(!g){g=document.createElement('div');g.className='photos';h.querySelector('[data-a="multicam"]').closest('.row').before(g)}
+    for(const x of L)if(!g.querySelector(`[data-addp="${x.id}"]`))g.insertAdjacentHTML('beforeend',phTile(b.target,x.id,{url:x.url,open,sec:b.target.startsWith('sp-'),wait:x.id}))},
+  async swap(b,x,kept){const el=()=>$app.querySelector(`[data-addp="${x.id}"]`),s=this.sec(b);if(!el())return;if(!kept||!s){el().remove();return}
+    const D=await this.design(b),t=document.createElement('template');t.innerHTML=phTile(b.target,x.id,{url:await thumbURL(x.id),used:hpItemSet(s,D).has(x.id),open:hpOpen(s,D),sec:b.target.startsWith('sp-')});const n=t.content.firstChild;
+    try{await n.querySelector('img').decode()}catch(e){}const o=el();if(o)o.replaceWith(n)},
+  /* The counts and "No photos" notes around the new tiles; the tiles themselves stay, so nothing blinks */
+  async paint(b){if(S.view==='proof'||(S.view==='insp'&&this.live(b.insp))){if(this.live(b.insp))await rerender();return}
+    const s=this.sec(b);if(!s)return;const ids=g=>g?[...g.children].map(x=>x.dataset.addp?'+'+x.dataset.addp:x.querySelector('.edit').dataset.pid).join():'';
+    if(!b.target.startsWith('sp-')){const it=s.items.find(x=>x.id===b.target),g=this.host(b.target)?.querySelector('.photos');
+      if(!it||ids(g)!==[...(it.photos||[]),...(this.wait.get(b.insp+':'+b.target)||[]).map(x=>'+'+x.id)].join())return rerender();
+      const q=document.querySelector('#it_'+CSS.escape(it.id)+' .isum');if(q)q.innerHTML=itSum(it)}
+    /* the Section photos card counts the items' photos too */
+    const t=document.createElement('template');t.innerHTML=await secPhCard(s);const n=t.content.firstElementChild,o=$app.querySelector('.secph');if(!o||this.sec(b)!==s)return;
+    const a=o.querySelector('.photos'),c=n.querySelector('.photos');n.open=o.open;if(a&&c&&ids(a)===ids(c))c.replaceWith(a);o.replaceWith(n);
+    let gone=0;for(const it of s.items)if(!lacksPhoto(s,it)){const e=document.querySelector('#it_'+CSS.escape(it.id)+' .nophp');if(e){e.remove();gone=1}}if(gone)NAMEFIT.look();/* the name may need one line less now */
+    /* a redraw that began before the last photo was in can still put an old box back */
+    clearTimeout(this.lt);this.lt=setTimeout(()=>{if(!this.wait.size&&$app.querySelector('[data-addp]'))rerender()},1500)}
+};
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -10622,7 +10706,8 @@ async function openCamera(it){
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false})}
   catch(e){toast('Camera not available here, opening your phone camera');fallback();return}
   const track=stream.getVideoTracks()[0];let torch=false;const caps=track.getCapabilities?track.getCapabilities():{};
-  const shots=[];const o=document.createElement('div');o.className='mk';o.setAttribute('role','dialog');o.setAttribute('aria-label','Camera');
+  /* A shot counts from the tap; its picture (blob, url) follows a moment later. Done waits for those (busy). */
+  const insp=S.insp.id,shots=[],busy=new Set();const o=document.createElement('div');o.className='mk';o.setAttribute('role','dialog');o.setAttribute('aria-label','Camera');
   o.innerHTML=`<div class="mkbar"><b style="flex:1;padding-left:6px">${esc(it.name)}</b>${caps.torch?'<button data-torch>Light off</button>':''}<button data-native>Phone camera</button></div>
    <div class="mkstage" style="position:relative"><video playsinline muted autoplay style="max-width:100%;max-height:100%"></video><div data-flash style="position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s"></div></div>
    <div class="mkbar" data-strip style="justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;min-height:64px"></div>
@@ -10630,17 +10715,17 @@ async function openCamera(it){
   document.body.appendChild(o);const v=o.querySelector('video');v.srcObject=stream;
   const stop=()=>{stream.getTracks().forEach(t=>t.stop());o.remove()};
   const strip=o.querySelector('[data-strip]'),done=o.querySelector('[data-done]');
-  const refresh=()=>{done.textContent=`Done (${shots.length})`;strip.innerHTML=shots.map((sh,i)=>`<div style="position:relative;flex:none"><img src="${sh.url}" alt="" style="height:56px;border-radius:6px;display:block"><button data-rm="${i}" data-x2="this photo" aria-label="Remove (tap twice)" style="position:absolute;top:-6px;right:-6px;min-height:0;width:24px;height:24px;padding:0;border-radius:50%">&times;</button></div>`).join('');strip.scrollLeft=strip.scrollWidth};
+  const refresh=()=>{done.textContent=`Done (${shots.length})`;strip.innerHTML=shots.map((sh,i)=>`<div style="position:relative;flex:none">${sh.url?`<img src="${sh.url}" alt="" style="height:56px;border-radius:6px;display:block">`:'<div style="height:56px;width:74px;border-radius:6px;background:#3a4652"></div>'}<button data-rm="${i}" data-x2="this photo" aria-label="Remove (tap twice)" style="position:absolute;top:-6px;right:-6px;min-height:0;width:24px;height:24px;padding:0;border-radius:50%">&times;</button></div>`).join('');strip.scrollLeft=strip.scrollWidth};
   o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.hasAttribute('data-shoot')){if(!v.videoWidth)return;const sc=Math.min(1,pq().px/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
-      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',pq().q));const sh={blob,url:URL.createObjectURL(blob),id:uid()};shots.push(sh);SHOTS.keep(sh,it);
-      const f=o.querySelector('[data-flash]');f.style.opacity=.7;setTimeout(()=>f.style.opacity=0,120);refresh()}
-    else if(b.dataset.rm!==undefined){SHOTS.drop([shots[+b.dataset.rm]]);URL.revokeObjectURL(shots[+b.dataset.rm].url);shots.splice(+b.dataset.rm,1);refresh()}
+    if(b.hasAttribute('data-shoot')){if(!v.videoWidth)return;const f=o.querySelector('[data-flash]');f.style.opacity=.7;setTimeout(()=>f.style.opacity=0,120);
+      const sc=Math.min(1,pq().px/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const sh={id:uid()};shots.push(sh);done.textContent=`Done (${shots.length})`;
+      const p=new Promise(r=>c.toBlob(r,'image/jpeg',pq().q)).then(blob=>{if(sh.gone)return;if(!blob){const k=shots.indexOf(sh);if(k>=0)shots.splice(k,1);toast('Could not take that photo. Try again.')}else{sh.blob=blob;sh.url=URL.createObjectURL(blob);SHOTS.keep(sh,it,insp)}refresh()});busy.add(p);p.finally(()=>busy.delete(p))}
+    else if(b.dataset.rm!==undefined){const [sh]=shots.splice(+b.dataset.rm,1);if(sh){sh.gone=true;SHOTS.drop([sh]);if(sh.url)URL.revokeObjectURL(sh.url)}refresh()}
     else if(b.hasAttribute('data-torch')){torch=!torch;try{await track.applyConstraints({advanced:[{torch}]});b.textContent=torch?'Light on':'Light off'}catch(err){}}
     else if(b.hasAttribute('data-native')){stop();fallback()}
-    else if(b.hasAttribute('data-cancel')){if(shots.length&&!(await ask(`Discard ${shots.length} photo${shots.length>1?'s':''}?`,'Discard')))return;SHOTS.drop(shots);shots.forEach(x=>URL.revokeObjectURL(x.url));stop()}
-    else if(b.hasAttribute('data-done')){stop();for(const sh of shots){const id=sh.id;await DB.put('photos',{id,blob:sh.blob,inspectionId:S.insp.id});it.photos.push(id);URL.revokeObjectURL(sh.url)}
-      if(shots.length){await saveInsp();SHOTS.drop(shots);await rerender();toast(`${shots.length} photo${shots.length>1?'s':''} added`)}}
+    else if(b.hasAttribute('data-cancel')){if(shots.length&&!(await ask(`Discard ${shots.length} photo${shots.length>1?'s':''}?`,'Discard')))return;SHOTS.drop(shots);shots.forEach(x=>{x.gone=true;if(x.url)URL.revokeObjectURL(x.url)});stop()}
+    else if(b.hasAttribute('data-done')){stop();while(busy.size)await Promise.all(busy);if(shots.length){const ok=await ADDP.add(it.id,shots,{ready:true,insp});SHOTS.drop(ok)}}
   });
 }
 /* Spell check for Proofread & edit (Jacob 2026-12-17). Works offline: Hunspell en_US dictionary + Typo.js in vendor/spell, saved with the app.
@@ -14224,9 +14309,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.cover!==undefined&&t.files.length){const blob=await shrinkImage(t.files[0],1600,0.8);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();await rerender();toast('Cover photo set');return}
   if(t.dataset.plate&&t.files.length){const it=findItem(t.dataset.plate),f=t.files[0];t.value='';const r=await plateDlg(it,f,await plateCfg(it));if(r){await plateApply(it,r);const y=scrollY;await render();scrollTo(0,y)}return}
-  if(t.dataset.photo&&t.files.length){const it=findItem(t.dataset.photo);if(t.files.length>1)toast(`Adding ${t.files.length} photos…`);
-    for(const f of t.files){const blob=await shrinkImage(f);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});it.photos.push(id)}
-    await saveInsp();const y=scrollY;await render();scrollTo(0,y);}
+  if(t.dataset.photo&&t.files.length){const fl=[...t.files];t.value='';await ADDP.add(t.dataset.photo,fl)}
 });
 $app.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.isrch'))e.preventDefault()},true);
 $app.addEventListener('keyup',e=>{if(e.target.classList&&e.target.classList.contains('isrch')&&(e.key===' '||e.key==='Enter'))e.preventDefault()},true);
@@ -15038,4 +15121,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my7zfj1j';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my7zo9gg';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
