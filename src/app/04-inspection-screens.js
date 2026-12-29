@@ -168,7 +168,7 @@ async function delPinCheck(what='This inspection and its photos will be deleted.
 
 /* ---------- Stats ---------- */
 function stats(insp){let total=0,done=0,c={S:0,M:0,D:0,NI:0,NP:0};
-  for(const s of insp.sections){const ts=PHN.sec(s,insp);for(const i of s.items){if(i.off)continue;if(!optAll(i,ts)){total++;if(isDone(i)&&!itMiss(i,s,ts).length)done++}const k=kindOf(i);if(k)c[k]++}}
+  for(const s of insp.sections){const ts=PHN.sec(s,insp);for(const i of s.items){if(i.off)continue;if(!optAll(i,ts)){total++;if(itDone(i,ts)&&!itMiss(i,s,ts).length)done++}const k=kindOf(i);if(k)c[k]++}}
   return {total,done,c,pct:total?Math.round(done/total*100):0}}
 /* This inspection's photos kept on the section itself: the Section photos card and the header spots (Jacob 2026-12-24: he adds photos per section, not per item) */
 const secOwnPh=s=>{const O=ownHP(s);return new Set([...(s.photos||[]),O.l,O.c,O.r].filter(p=>p&&!PHN.tp.has(p))).size};
@@ -190,10 +190,12 @@ const lacksPhoto=(s,it)=>['D','M'].includes(kindOf(it))&&!(it.photos||[]).length
    a ?; optional items are left out of the 6/7 count, filled in or not. They still print when filled in. ti = the template's copy of the item. */
 const tplItem=(it,ts)=>(ts.items||[]).find(x=>x.name===it.name)||(ts.items||[]).find(x=>x.name===itemBase(it))||{};
 const optAll=(it,ts)=>!!tplItem(it,ts).opt;
+/* The template's copy of one row of an item (not the first row); a duplicate goes by the row it was made from (11d) */
+const tplRow=(it,rid,ti)=>{const own=mrowsOf(it).find(r=>r.id===rid);if(own&&own.of)rid=own.of;
+  const L=ti.mrows||[],nm=((mrowsOf(it).find(r=>r.id===rid)||{}).name||'').replace(/\s+\d+$/,'');return L.find(r=>r.id===rid)||(nm&&L.find(r=>r.name===nm))||null};
 const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt)return true;
-  const own=mrowsOf(it).find(r=>r.id===rid);if(own&&own.of)rid=own.of; /* a duplicate goes by the row it was made from (11d) */
-  if(rid==='m')return !!ti.mopt;if(!rid)return !!ti.copt;
-  const L=ti.mrows||[],nm=((mrowsOf(it).find(r=>r.id===rid)||{}).name||'').replace(/\s+\d+$/,''),r=L.find(r=>r.id===rid)||(nm&&L.find(r=>r.name===nm));return !!(r&&r.opt)};
+  const own=mrowsOf(it).find(r=>r.id===rid);if((own&&own.of||rid)==='m')return !!ti.mopt;if(!rid)return !!ti.copt;
+  return !!(tplRow(it,rid,ti)||{}).opt};
 /* What still has a yellow ? on an item that has something filled in (Jacob 2026-12-27: Kitchen said 8/8 done with no flooring type picked). Same rules as the
    qMark calls in matChips, mrowLine, naTag (Comments buttons) and locChips; location tags only where the template shows them from the start. ts = template section.
    Items rated with the old S/M/D buttons count as answered. */
@@ -203,14 +205,14 @@ function itMiss(it,s,ts){const ti=tplItem(it,ts);if(it.rating||ti.opt)return [];
   for(const r of mrowsOf(it))if((r.opts||[]).length&&!((it.msel||{})[r.id]||[]).length&&!optRow(it,r.id,ti))out.push(r.name||'type');
   if(C.length){const K=new Set(mgKeys(it)),by=new Map();for(const c of C){const r=c.mg&&K.has(c.mg)?c.mg.split('|')[0]:'';if(!by.has(r))by.set(r,[]);by.get(r).push(c)}
     const pk=(it.picked||[]).length,one=by.size===1&&by.has('');
-    for(const [r,L] of by)if(!optRow(it,r,ti)&&!naOn(it,r)&&(!pk||!(L.some(c=>pkOn(it,c))||typedN(it,one?undefined:r)))){const n=r==='m'?matName(it):r?(mrowsOf(it).find(x=>x.id===r)||{}).name:'';out.push((n?n+' ':'')+(one||r?'comments':'other comments'))}}
+    for(const [r,L] of by)if(!optRow(it,r,ti)&&!naOn(it,r,ti)&&(!pk||!(L.some(c=>pkOn(it,c))||typedN(it,one?undefined:r)))){const n=r==='m'?matName(it):r?(mrowsOf(it).find(x=>x.id===r)||{}).name:'';out.push((n?n+' ':'')+(one||r?'comments':'other comments'))}}
   return out}
 /* Says what is left, so 6/7 is not a puzzle: the last one or two items with nothing filled in, and the items that still have a ? */
 const leftTxt=ss=>{const L=[],n=ss.part.length,li=t=>`<span class="muted secleft">${t}</span>`;
   if((ss.done||n)&&ss.left.length&&ss.left.length<3)L.push(li('Nothing filled in: '+ss.left.map(esc).join(', ')));
   if(n)L.push(li(n>3?`${n} items still have a ?`:'Still needed: '+ss.part.map(p=>`${esc(p.name)} (${esc(p.miss.slice(0,2).join(', '))}${p.miss.length>2?` +${p.miss.length-2}`:''})`).join(', ')));
   return L.join('')};
-function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);let opt=0;const left=[],part=[],ts=PHN.sec(s);s=prnSec(s);for(const i of s.items){photos+=(i.photos||[]).length;if(optAll(i,ts))opt++;else if(!isDone(i))left.push(i.name);else{const miss=itMiss(i,s,ts);if(miss.length)part.push({name:i.name,miss});else done++}const k=kindOf(i);if(k==='D')d++;if(k==='M')m++}return {done,d,m,photos,noph:!photos&&!PHN.off(s),left,part,total:s.items.length-opt,opt}}
+function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);let opt=0;const left=[],part=[],ts=PHN.sec(s);s=prnSec(s);for(const i of s.items){photos+=(i.photos||[]).length;if(optAll(i,ts))opt++;else if(!itDone(i,ts))left.push(i.name);else{const miss=itMiss(i,s,ts);if(miss.length)part.push({name:i.name,miss});else done++}const k=kindOf(i);if(k==='D')d++;if(k==='M')m++}return {done,d,m,photos,noph:!photos&&!PHN.off(s),left,part,total:s.items.length-opt,opt}}
 /* The section list beside an open section on big screens. A section with items left to fill in is yellow (Jacob 2026-12-26),
    and so is one with no photos from this inspection (Jacob 2026-12-27). */
 const secTodo=q=>q.done<q.total||q.noph,secCount=q=>q.opt&&!q.total?'Optional':`${q.done}/${q.total} done`;
@@ -493,7 +495,7 @@ const defHead=(it,k)=>'&#9733; Default'+(slotAll(k)&&!mgKeys(it).some(x=>!slotAl
 const tcHeadTxt=(it,k,rname)=>{if(k.startsWith('def:'))return defHead(it,k.slice(4));const v=mgVal0(k);return v==='*'?'Any '+esc(rname.toLowerCase()):esc(v)};
 function tcRowCmts(si,ii,it,rid,rname){const L=tcRowList(it,rid);
   const det='tcr_'+it.id+'_'+rid;let last=null;
-  return `<details class="cmts tcrow" data-det="${det}"${OPEN.has(det)?' open':''}><summary>&#128172; Comments for ${esc(rname)} (${L.length})</summary>${L.map(([c,ci])=>{let hd='';const k=tcHeadKey(it,c);if(k!==last){last=k;hd=`<div class="tcsub">${tcHeadTxt(it,k,rname)}</div>`}return hd+tcBoxHTML(si,ii,it,c,ci)}).join('')}
+  return `<details class="cmts tcrow" data-det="${det}"${OPEN.has(det)?' open':''}><summary>&#128172; Comments for ${esc(rname)} (${L.length})</summary>${TCQ.html(det,L.length,rname+' comments')}${L.map(([c,ci])=>{let hd='';const k=tcHeadKey(it,c);if(k!==last){last=k;hd=`<div class="tcsub">${tcHeadTxt(it,k,rname)}</div>`}return hd+tcBoxHTML(si,ii,it,c,ci)}).join('')}
     <div class="row" style="margin-top:6px;gap:6px"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}" data-mg="${esc(rid)}|*" data-det="${det}">+ Comment for ${esc(rname)}</button><button class="btn small grow" data-a="cgpick" data-k="${si}:${ii}" data-r="${esc(rid)}" data-det="${det}">&#9745; Pick comments for ${esc(rname)}</button></div></details>`}
 /* Pick which of an item's comments belong to one row (Jacob 2026-12-15): tick them in one list instead of changing "Under:" one at a time */
 function cgPickDlg(it,rid,rname){const keys=mgKeys(it),C=(it.comments||[]).map(cm),cur=c=>c.mg&&keys.includes(c.mg)?c.mg:'';
@@ -641,7 +643,7 @@ const WAKE={lock:null,on:()=>localGet('wake')!=='0',
 document.addEventListener('visibilitychange',()=>WAKE.sync());
 /* 5. Pre-finish check before making a report */
 function finishIssues(i){const out=[];let un=0,np=0;const where=[],part=i.sections.flatMap(s=>secStats(s).part.map(p=>`${s.name}: ${p.name}`));
-  i.sections.forEach((s,si)=>prnSec(s).items.forEach(it=>{if(!isDone(it)){if(!optAll(it,PHN.sec(s,i)))un++}else if(lacksPhoto(s,it)){np++;if(where.length<6)where.push(`${s.name}: ${it.name}`)}}));
+  i.sections.forEach((s,si)=>prnSec(s).items.forEach(it=>{if(!itDone(it,PHN.sec(s,i))){if(!optAll(it,PHN.sec(s,i)))un++}else if(lacksPhoto(s,it)){np++;if(where.length<6)where.push(`${s.name}: ${it.name}`)}}));
   if(un)out.push(`${un} item${un===1?' has':'s have'} nothing filled in yet`);
   if(part.length)out.push(`${part.length} item${part.length===1?' still has':'s still have'} a ? (${part.slice(0,6).join(', ')}${part.length>6?'…':''})`);
   if(np)out.push(`${np} Defect or Maintenance item${np===1?' has':'s have'} no photo (${where.join(', ')}${np>where.length?'…':''})`);
@@ -845,7 +847,7 @@ function foldAllSync(){const b=$app.querySelector('[data-a="ifoldall"]');if(b)b.
 /* One line under a minimized item's name: what has been filled in */
 function itSum(it){const op=optAll(it,PHN.sec(secOfItem(it))),k=kindOf(it),n=(it.picked||[]).length,p=(it.photos||[]).length,opts=[...(it.mat||[]),...mrowsOf(it).flatMap(r=>(it.msel||{})[r.id]||[])];
   const L=[opts.length&&esc(opts.join(', ')),n&&`${n} comment${n>1?'s':''}`,p&&`${p} photo${p>1?'s':''}`,String(it.notes||'').trim()&&'notes',(it.loc||[]).length&&`&#128205; ${esc(it.loc.join(', '))}`].filter(Boolean);
-  return `${k==='D'?'<span class="pill bad">D</span> ':k==='M'?'<span class="pill warn">M</span> ':''}${isDone(it)&&!itMiss(it,secOfItem(it),PHN.sec(secOfItem(it))).length?'<span class="cgpk">&#10003;</span> ':qMark(!op,it.name)+' '}${L.join(' &middot; ')||(op?'Optional, left blank':(it.cna||[]).length?'Comments not needed':'Nothing picked yet')}`}
+  return `${k==='D'?'<span class="pill bad">D</span> ':k==='M'?'<span class="pill warn">M</span> ':''}${itDone(it,PHN.sec(secOfItem(it)))&&!itMiss(it,secOfItem(it),PHN.sec(secOfItem(it))).length?'<span class="cgpk">&#10003;</span> ':qMark(!op,it.name)+' '}${L.join(' &middot; ')||(op?'Optional, left blank':(it.cna||[]).length?'Comments not needed':'Nothing picked yet')}`}
 /* How this section's template wants its items and location tags to start */
 function foldStart(i,s,T){if(S.foldFor!==i.id){S.foldFor=i.id;for(const k of [...OPEN])if(/^(fo|fs|lo|lh|po|ps)_/.test(k))OPEN.delete(k)}
   const at=L=>(L||[]).find(x=>x.name===baseName(s)||x.name===s.name),ts=at(T&&T.sections)||at(i.library)||{};S.locDef=!!ts.locShow;

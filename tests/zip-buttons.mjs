@@ -13,6 +13,11 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
  await p.locator('[data-j="address"]').fill('123 Middle Rd');await tap(chip('Columbus'));
  ok(await zips()==='47201 47203',n('Columbus shows its two ZIPs'),await zips());await p.shot('1-columbus','.card[data-ck="prop"]');
  ok(await p.evaluate(touch=>{const w=document.querySelector('.cszb').getBoundingClientRect();return document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#fo_zip button')].every(b=>{const r=b.getBoundingClientRect();return r.right<=w.right+1&&(!touch||r.height>=40)&&r.top>=document.querySelector('[data-cp="zip"]').getBoundingClientRect().bottom})},touch),n('buttons fit under the ZIP box'));
+ /* each kind of button stays in its own column, also with many cities */
+ const lanes=()=>p.evaluate(phone=>{const r=s=>document.querySelector(s).getBoundingClientRect(),Z=r('[data-cp="zip"]'),C=r('[data-cp="city"]'),all=s=>[...document.querySelectorAll(s)].filter(b=>b.offsetParent).map(b=>b.getBoundingClientRect());
+  return all('#fo_zip button').every(b=>b.left>=Z.left-1&&b.right<=Z.right+1&&b.top>=Z.bottom)&&all('#fo_city button').every(b=>b.top>=C.bottom&&(phone?b.bottom<=Z.top:b.right<=Z.left))&&(phone||Math.abs(r('#fo_zip button').top-r('#fo_city button').top)<2)},size==='phone');
+ await T(`(()=>{FOPTS.city=['Columbus','Seymour','North Vernon','Greensburg','Nashville','Bloomington','Franklin','Greenwood','Rushville','Indianapolis'];CSZ.chips()})()`);
+ ok(await lanes(),n('ZIP buttons under ZIP only, city buttons under City and State only'));await p.shot('5-many-cities','.card[data-ck="prop"]');
  await tap(z('47203'));ok(await kept()==='Columbus, IN 47203'&&await zip.inputValue()==='47203'&&await p.locator(z('47203')+'.on').count()===1,n('a tap fills the ZIP'),await kept());await p.shot('2-picked','.card[data-ck="prop"]');
  await tap(z('47201'));ok(await kept()==='Columbus, IN 47201',n('another tap changes it'),await kept());
  await tap(z('47201'));ok(await kept()==='Columbus, IN',n('tapping it again clears it'),await kept());
@@ -24,7 +29,7 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
  await city.fill('Indianapolis');ok(await zips()===''&&await p.locator('[data-a="zipall"]').innerText()==='Show all 37',n('Indianapolis is folded'),await zips());
  await zip.pressSequentially('4623');ok(await zips()==='46231 46234 46235 46236 46237 46239',n('and narrows while typing'),await zips());await p.shot('3-indianapolis-typing','.card[data-ck="prop"]');
  await tap(z('46237'));ok(await kept()==='Indianapolis, IN 46237'&&await zips()==='46237',n('picked from the narrowed list'),await kept());
- await tap('[data-a="zipall"]');ok((await zips()).split(' ').length===37,n('Show all'));await p.shot('4-indianapolis-all','.card[data-ck="prop"]');
+ await tap('[data-a="zipall"]');ok((await zips()).split(' ').length===37,n('Show all'));ok(await p.evaluate(()=>document.querySelector('#fo_zip').clientHeight<=240),n('the long list scrolls in its column'));await p.shot('4-indianapolis-all','.card[data-ck="prop"]');
  await tap(z('46201'));ok(await kept()==='Indianapolis, IN 46201'&&await zips()==='46201',n('folds again after a pick'),await kept());
  await p.waitForTimeout(700);await T('UR.main?DHIST.go(true):0');await p.waitForTimeout(500);ok(await zip.inputValue()==='46237',n('undo takes back one pick'),await zip.inputValue());
  await T('saveJob()');ok(await T(`(async()=>(await DB.all('jobs')).some(j=>j.city==='Indianapolis, IN 46237'))()`),n('saved with the booking'));

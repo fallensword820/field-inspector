@@ -20,7 +20,7 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
   await typed('[data-abn="code"]','Lockbox code');await tap('[data-ab="del"][data-id="showing"]');ok(await p.locator('[data-abn="showing"]').count()===1,size+': one tap on × removes nothing');
   await p.waitForTimeout(500);await tap('[data-ab="del"][data-id="showing"]');ok(await p.locator('[data-abn="showing"]').count()===0,size+': a double tap does');
   await tap('[data-ab="add"]');await p.fill('#abnew','supra');await tap('.dialog .primary');ok(await p.locator('#abnew').count()===1,size+': no two buttons with the same name');
-  await p.fill('#abnew','Seller & kids home');await p.locator('#abask').check();await p.shot('3-add');await tap('.dialog .primary');
+  await p.fill('#abnew','Seller & kids home');await p.locator('[data-abnf="ask"]').check();await p.shot('3-add');await tap('.dialog .primary');
   await tap('[data-ab="done"]');ok(await names('acc')==='Supra|Lockbox code|Seller & kids home',size+': renamed, removed and added ('+await names('acc')+')');
   await tap('#jaccess [data-a="o-acc"]:has-text("Seller")');ok(/Access confirmed/.test(await p.locator('#jaccess .pill').innerText()),size+': a new button confirms access');ok(/Code or note for Seller & kids home/.test(await chips()),size+': and asks for the note');
   /* utilities */

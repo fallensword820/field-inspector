@@ -40,7 +40,7 @@ const CSZ={
      <div class="qchips cszo" id="fo_city">${chipRow('city',v)}</div>
      <label class="f cszs">State<select ${own('st')} data-cp="st">${st?'':'<option value="" selected>Pick a state</option>'}${Object.entries(STATES).map(([k,n])=>`<option value="${k}" ${k===st?'selected':''}>${n}</option>`).join('')}</select></label>
      <label class="f cszz">ZIP<input type="text" inputmode="numeric" maxlength="10" ${own('zip')} data-cp="zip" value="${esc(p.zip)}" placeholder="47201" autocomplete="off"></label>
-     ${(z=>`<div class="qchips cszl" id="fo_zip"${z?'':' hidden'}>${z}</div>`)(ZIPB.html({...p,st}))}</div>`},
+     ${(z=>`<div class="qchips cszl" id="fo_zip" role="group" aria-label="ZIP codes for this city"${z?'':' hidden'}>${z}</div>`)(ZIPB.html({...p,st}))}</div>`},
   box:()=>document.querySelector('.cszb'),
   part:k=>document.querySelector(`.cszb [data-cp="${k}"]`),
   /* what the three boxes say. A whole "Columbus, IN 47201" pasted in the City box counts too. */
