@@ -230,6 +230,8 @@ Not enough time between two visits: `tightGaps` in `06-more-office-roles-google.
 
 The calendar button in a job's Date box (`dateBox`) opens the Schedule in pick mode (`S.calPick`, functions `calPick…` in `07-schedule-jobs-invoices.js`). The open job stays in `S.job`, so unsaved typing is kept, and nothing is saved until its Save button. Test: `node tests/calpick.mjs`. On screens 1000 px and wider the job screen also shows the booking's day on the left (`daySide`, drawn by the same `calGrid` as the Schedule); `jobMove` changes the date and time without redrawing the form. Test: `node tests/booking-day.mjs`.
 
+Miles from the office (box, Get miles button and note) are on the booking screen only while a Google Maps key is saved (`mapsOn()` in `07-schedule-jobs-invoices.js`, Jacob 2026-12-29). Miles already on a job stay on it and still count for the travel fee and mileage log. Quotes still have the box. Test: `node tests/miles-hidden.mjs`.
+
 Quote emails (first send, resend and follow-up) go to the client only, never the agent (`qMailURL` in `09-quotes-contacts-office-taps.js`). The agent boxes stay so the agent carries over to the booking. Test: `node tests/quote-email.mjs`.
 
 "Quotes to follow up" on the home screen (`quoteHome` in `09-quotes-contacts-office-taps.js`) minimizes with a tap on its heading; minimized, it shows a red !!! on yellow. Kept per device (localStorage `fi_qduemin`). Test: `node tests/quotes-minimize.mjs`.
