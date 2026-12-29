@@ -315,7 +315,7 @@ const TS={err:'',busy:null,last:0,lastRes:null,live:0,
     try{await this.signIn(true,true);this.err='';return true}catch(e){this.qf=1;this.err='Google sign-in needed. Tap Sync now.';throw e}},
   /* Sync light on the test version: templates only */
   light(){if(!this.on())return '';if(this.busy)return 'busy';if(!navigator.onLine||this.err)return 'bad';return this.token()?(this.last?'ok':'busy'):'warn'},
-  tip(){const st=this.light();return !st?'Test version: Google is off on this device':st==='busy'?'Checking templates now':st==='ok'?'Templates in step with the live app':st==='warn'?'Google sign-in renews on your next tap':!navigator.onLine?'Offline · templates sync when signal returns':this.err},
+  tip(){const st=this.light();return !st?'Test version: Google is off on this device':st==='busy'?'Checking templates now':st==='ok'?'Templates in step with the live app':st==='warn'?(EDIT_VIEWS.includes(S.view)?'Google sign-in renews when you leave this screen · tap the light to do it now':'Google sign-in renews on your next tap'):!navigator.onLine?'Offline · templates sync when signal returns':this.err},
   off(){try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('tstok','');localSet('tson','');localSet('tsacct','');this.last=0;this.lastRes=null},
   async api(path,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in needed. Tap Check now.'),{auth:1});
     const r=await gFetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
@@ -379,9 +379,9 @@ const TS={err:'',busy:null,last:0,lastRes:null,live:0,
 setInterval(()=>TS.auto(),60e3);
 /* A template saved in test goes to live a few seconds later */
 try{const _put=DB.put.bind(DB);DB.put=async function(s,v,keep,bg){const r=await _put(s,v,keep,bg);if(s==='templates'&&!keep&&TS.on())TS.soon();return r}}catch(e){}
-/* The 1-hour Google pass ran out: the next tap renews it quietly (at most every 90 s) */
+/* The 1-hour Google pass ran out: the next tap renews it quietly (at most every 90 s), but not while an editor is open (see RENEW) */
 const tsGIS=()=>{if(!EMBEDDED&&navigator.onLine)Sync.loadGIS().catch(()=>{})};/* early, so a tap can open Google's window at once (phones block a late one) */
-document.addEventListener('click',e=>{if(!TS.on()||TS.token()||TS.qf||!navigator.onLine||EMBEDDED||e.target.closest('[data-ts],[data-a="slightoff"]'))return;
+document.addEventListener('click',e=>{if(!TS.on()||TS.token()||TS.qf||EDIT_VIEWS.includes(S.view)||!navigator.onLine||EMBEDDED||e.target.closest('[data-ts],[data-a="slightoff"]'))return;
   if(!(window.google&&google.accounts&&google.accounts.oauth2)){tsGIS();return}
   if(Date.now()-(TS.rn||0)<90e3)return;TS.rn=Date.now();
   TS.signIn(true).then(t=>t&&TS.auto()).catch(err=>{TS.qf=1;TS.err='Google sign-in needed. Tap Sync now.';slRefresh()})},true);
