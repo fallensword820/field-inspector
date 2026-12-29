@@ -495,7 +495,7 @@ const defHead=(it,k)=>'&#9733; Default'+(slotAll(k)&&!mgKeys(it).some(x=>!slotAl
 const tcHeadTxt=(it,k,rname)=>{if(k.startsWith('def:'))return defHead(it,k.slice(4));const v=mgVal0(k);return v==='*'?'Any '+esc(rname.toLowerCase()):esc(v)};
 function tcRowCmts(si,ii,it,rid,rname){const L=tcRowList(it,rid);
   const det='tcr_'+it.id+'_'+rid;let last=null;
-  return `<details class="cmts tcrow" data-det="${det}"${OPEN.has(det)?' open':''}><summary>&#128172; Comments for ${esc(rname)} (${L.length})</summary>${L.map(([c,ci])=>{let hd='';const k=tcHeadKey(it,c);if(k!==last){last=k;hd=`<div class="tcsub">${tcHeadTxt(it,k,rname)}</div>`}return hd+tcBoxHTML(si,ii,it,c,ci)}).join('')}
+  return `<details class="cmts tcrow" data-det="${det}"${OPEN.has(det)?' open':''}><summary>&#128172; Comments for ${esc(rname)} (${L.length})</summary>${TCQ.html(det,L.length,rname+' comments')}${L.map(([c,ci])=>{let hd='';const k=tcHeadKey(it,c);if(k!==last){last=k;hd=`<div class="tcsub">${tcHeadTxt(it,k,rname)}</div>`}return hd+tcBoxHTML(si,ii,it,c,ci)}).join('')}
     <div class="row" style="margin-top:6px;gap:6px"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}" data-mg="${esc(rid)}|*" data-det="${det}">+ Comment for ${esc(rname)}</button><button class="btn small grow" data-a="cgpick" data-k="${si}:${ii}" data-r="${esc(rid)}" data-det="${det}">&#9745; Pick comments for ${esc(rname)}</button></div></details>`}
 /* Pick which of an item's comments belong to one row (Jacob 2026-12-15): tick them in one list instead of changing "Under:" one at a time */
 function cgPickDlg(it,rid,rname){const keys=mgKeys(it),C=(it.comments||[]).map(cm),cur=c=>c.mg&&keys.includes(c.mg)?c.mg:'';

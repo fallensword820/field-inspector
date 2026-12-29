@@ -147,7 +147,7 @@ const THIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,tk:null,busy:false
     if(box.classList.contains('shut'))edShutToggle(box);
     const it=here&&T[+here.split(':')[0]].items[+here.split(':')[1]],ta=it&&ci>=0&&document.getElementById(`tc_${it.id}_${ci}`),nm=it&&document.getElementById('ti_'+it.id),el=ta?ta.closest('.tcbox'):nm?nm.closest('.tplitem'):box;
     for(let d=el.parentElement&&el.parentElement.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
-    const list=ta&&el.closest('.tcrow');if(list)el.scrollIntoView({block:'nearest'});const q=el.getBoundingClientRect();if(q.top<tplTopY()||q.bottom>innerHeight-90)scrollBy(0,q.top-Math.max(tplTopY()+10,innerHeight/4));
+    if(ta)TCQ.show(ta);const list=ta&&el.closest('.tcrow');if(list)el.scrollIntoView({block:'nearest'});const q=el.getBoundingClientRect();if(q.top<tplTopY()||q.bottom>innerHeight-90)scrollBy(0,q.top-Math.max(tplTopY()+10,innerHeight/4));
     el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1300)}};
 /* Before a tap does its work: what was changed until now is its own step. After it: look again. */
 document.addEventListener('click',()=>{if(!THIST.on())return;if(THIST.dirty)THIST.note();THIST.soon(300)},true);

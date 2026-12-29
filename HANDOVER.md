@@ -108,6 +108,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `05b-line-align.js` | Left / center / right buttons for the overview page's lines and title (`LAL`) |
 | `05c-home-more-rainbow.js` | Rainbow colors on Home and in More / the settings pages (`HRB`) |
+| `05d-row-comment-search.js` | Search box on top of a row's comments in Edit template (`TCQ`) |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
 | `07b-booking-day.js` | The calendar beside an open booking on big screens, 1 day or 3 days (`ds3`, per device; 3 days keeps its own panel width, `.bookw.d3` in `SPLITS`), and dragging the yellow block (there and in the Schedule's pick mode) |
@@ -288,6 +289,8 @@ Change stamps (`_u`) never go by the device's clock alone: `DB.nextU` stamps a c
 A row's Comments button shows the bubble, the row name and the ✓ count of picked comments, not the word "comments" or the total (Jacob 2026-12-28); a button with no row name says "Comments". Test: `node tests/item-rows.mjs`.
 
 The inspection screen has one comment search per Comments button and none for the whole section (Jacob had it removed 2026-12-27). Every comment search uses `hasWords` (`01-helpers.js`): a comment matches when all typed words are in it, in any order. Use it for new searches too. The search inside a Comments button (`cmtSearch` in `04c-comment-box.js`) always covers every type, tapped or not: while something is typed the "Show the other ... choices" button is hidden, matches stay under their type's heading and headings without a match are hidden. In a row's search, matching comments of the item that sit under no row (the "Other" button) are listed last under "General". Test: `node tests/comment-search.mjs`.
+
+In Edit template each "Comments for <row>" list (and the comments under no row) has its own search (`05d-row-comment-search.js`, `TCQ`), from 4 comments up. It only hides boxes; the template is never touched. `TCQ.q` keeps the typed words per list so `tiPatch` and `render` put the search back. Code that adds or jumps to a comment must call `TCQ.clear` or `TCQ.show`, or the comment may be hidden. Test: `node tests/row-comment-search.mjs`.
 
 Undo and redo: `HIST` in `04e-undo-steps.js`. Every save of the open inspection (`saveInsp`) calls `HIST.note()`, which keeps only the pieces that changed (one item, one section's settings, one property field) as a step. New inspection features are covered by themselves when they change `S.insp` and call `saveInsp`; a new top-level field must be added to `HIST.TOP`. A changed photo file is kept with `HIST.photo`. Steps are in memory only, 60 per inspection. Test: `node tests/undo-steps.mjs`.
 
