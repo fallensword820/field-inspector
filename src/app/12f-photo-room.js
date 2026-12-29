@@ -2,17 +2,19 @@
    The Section photos card says how many photos fit under the section's text. Photos without room go on a photo page, always up to 6 per page (PHL.PER).
    In sections that run together, up to 3 photos without any room print at the top of the next page instead (PHL.fit), and the message says so (over).
    Header photos never count. The answer comes from the report itself: pdfHTML(insp,{only}) lays out this section and the ones it shares a page with,
-   topped up with blank 4:3 photos (ids starting with ~room) to a full page, to see how many more would fit. */
+   topped up with blank photos (ids starting with ~room) to a full page, to see how many more would fit. Every photo gets a box of the same size,
+   so the number holds whatever the shape of the photos. A 2 pack or 6 pack set for the section in Edit template (PHL.use) counts too. */
 const ROOM={last:new Map(),t:0,busy:false,
   BLANK:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960"><rect width="1280" height="960" fill="#ccc"/></svg>'),
   /* {n: photos now (without header photos), stay: how many photos fit on the section's page, blank ones included, over: they run on to the next page} */
-  async measure(insp,s){const D=await designOf(insp);if(D.phPage===false)return null;const c=hpStrip(s,D),n=(c.photos||[]).length+s.items.reduce((a,it)=>a+((c.items.find(x=>x.id===it.id)||it).photos||[]).length,0),
+  async measure(insp,s){s=prnSec(s);const D=await designOf(insp);if(D.phPage===false)return null;const c=hpStrip(s,D),n=(c.photos||[]).length+s.items.reduce((a,it)=>a+((c.items.find(x=>x.id===it.id)||it).photos||[]).length,0),
       pad=Math.max(0,PHL.most(D)-n),s2={...s,photos:[...(s.photos||[]),...Array.from({length:pad},(_,k)=>'~room'+k)]},
       r=await pdfHTML({...insp,sections:insp.sections.map(x=>x.id===s.id?s2:x)},{only:s.id});
     const stay=n+pad-PHL.split(hpStrip(s2,D),D).rest.length-(r.fit.moved[s.id]||[]).length;
-    return {n,stay,over:!stay&&n>0&&n<=3&&!secNP(s,D)}},
-  html(s,m){if(!m)return '';const {n,stay,over}=m,page=Math.max(0,n-stay),ph=k=>k+' photo'+(k===1?'':'s'),
-      msg=!n?(stay?`Room for ${ph(stay)} on the section's page. Any more go on a photo page.`:`No room for photos on the section's page. They go on a photo page.`)
+    return {n,stay,use:PHL.use(s,D),over:!stay&&n>0&&n<=Math.min(3,PHL.cap(s,D))&&!secNP(s,D)}},
+  html(s,m){if(!m)return '';const {n,stay,use,over}=m,page=Math.max(0,n-stay),ph=k=>k+' photo'+(k===1?'':'s'),
+      msg=use==='6'?`6 pack: ${!n?'photos':n===1?'the photo':n===2?'both photos':'all '+n+' photos'} ${n===1?'goes':'go'} on the next page.`
+        :!n?(stay?`Room for ${ph(stay)} on the section's page. Any more go on a photo page.`:`No room for photos on the section's page. They go on a photo page.`)
         :!page?(n===1?`The photo fits on the section's page.`:`${n===2?'Both':'All '+n} photos fit on the section's page.`)+(stay>n?` Room for ${stay-n} more.`:'')
         :stay?`${ph(stay)} fit${stay===1?'s':''} on the section's page. The other ${page===1?'one goes':page+' go'} on a photo page.`
         :`No room on the section's page. ${n===1?'The photo goes':`${n===2?'Both':'All '+n} photos go`} ${over?'at the top of the next page':'on a photo page'}.`;

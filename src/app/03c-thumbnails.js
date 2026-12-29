@@ -4,7 +4,7 @@
    Kept in their own store ('thumbs': {id, s: the photo's stamp, blob}), on this device only; they can always be made again.
    PHM removes a photo's thumbnail in the same step that changes or deletes the photo, so an old picture is never shown. Until a new
    one is made (a moment later) the grid shows the full photo. The marks on a marked-up photo are drawn thicker, so they can be seen this small. Photos from before this update are done a few at a time in the background. */
-const THUMB={PX:300,urls:new Map(),mk:new Map(),ver:0,q:new Set(),busy:0,left:0,
+const THUMB={PX:300,/* thumbnails made together with their photo (ADDP), stored by PHM.put in the same step: id -> blob, or null for "use the photo itself" */ready:new Map(),urls:new Map(),mk:new Map(),ver:0,q:new Set(),busy:0,left:0,
   has:()=>!!DB.db&&DB.db.objectStoreNames.contains('thumbs'),
   /* the photo's stamp, its thumbnail, and the photo itself when asked for, read in one step so they belong together */
   read(id,photo){return new Promise((res,rej)=>{const t=DB.db.transaction(['settings','thumbs',...(photo?['photos']:[])],'readonly'),m=t.objectStore('settings').get('_pm-'+id),h=t.objectStore('thumbs').get(id),p=photo?t.objectStore('photos').get(id):null;

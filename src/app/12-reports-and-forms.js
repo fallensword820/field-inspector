@@ -13,7 +13,7 @@ const WP={o:null,n:0,total:1,
   close(){if(this.o){this.o.remove();this.o=null}}};
 /* US Letter for every Word file, like the PDF (Jacob 2026-12-23; docx uses A4 unless told). With 0.75" margins the text is 7" (672 px) wide. */
 const LETTER={width:12240,height:15840};
-async function exportWord(insp){
+async function exportWord(insp){insp=prnInsp(insp);
   try{await loadDocx()}catch(e){WP.close();toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType,Header,Footer,PageNumber,VerticalAlign}=window.docx;
   /* A picked comment, then its lead-in bullets (Word bullet list) */
@@ -54,13 +54,13 @@ async function exportWord(insp){
      whole: the rows stay together on one page (a photo page) */
   const trimTo=async(blob,ar)=>{try{const bm=await createImageBitmap(blob),w=Math.min(bm.width,bm.height*ar),h=w/ar,c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);c.getContext('2d').drawImage(bm,-(bm.width-w)/2,-(bm.height-h)/2);return await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9))}catch(e){return blob}};
   const PHW=672,photoRows=async(rows,k,whole)=>{const out=[];for(const [ri,r] of rows.entries()){const keepNext=!!whole&&ri<rows.length-1,cells=[],cw=r.w.map(w=>Math.round((w*k+PHL.GAP)*15));
-      for(const [i,p] of r.P.entries()){const ph=await DB.get('photos',p.pid);const kids=[new Paragraph({keepNext,alignment:AlignmentType.CENTER,children:ph?[await fit(r.t[i]?await trimTo(ph.blob,r.pw[i]/r.ph[i]):ph.blob,Math.round(r.pw[i]*k),Math.round(r.ph[i]*k)+1)]:[]})];
+      for(const [i,p] of r.P.entries()){const ph=await DB.get('photos',p.pid),room=Math.max(0,Math.round((r.bh[i]-r.ph[i])*k*7.5));/* half the blank space of the box, above and below the photo */const kids=[new Paragraph({keepNext,spacing:{before:room,after:room},alignment:AlignmentType.CENTER,children:ph?[await fit(r.t[i]?await trimTo(ph.blob,r.pw[i]/r.ph[i]):ph.blob,Math.round(r.pw[i]*k),Math.round(r.ph[i]*k)+1)]:[]})];
         if(r.P.some(x=>x.cap))kids.push(new Paragraph({keepNext,alignment:AlignmentType.CENTER,children:[new TextRun({text:p.cap||'',size:Z(17),color:MUTED})]}));
         cells.push(new TableCell({width:{size:cw[i],type:WidthType.DXA},verticalAlign:VerticalAlign.BOTTOM,margins:{top:40,bottom:20,left:0,right:0},children:kids}))}
       out.push(new Table({alignment:AlignmentType.CENTER,width:{size:cw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:cw,layout:'fixed',borders:NOB,rows:[new TableRow({cantSplit:true,children:cells})]}),new Paragraph({keepNext,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
     return out};
   /* Sizes of the photos that stay with the text, and the ones that moved to a photo page, as measured for the PDF */
-  let PFIT={},PMOV={},ONE={};try{const r=await pdfHTML(insp),f=r.fit;ONE=r.one;if(D.phPage!==false){PFIT=f.map;PMOV=f.moved}}catch(e){}
+  let PFIT={},PMOV={},PMORE={},ONE={};try{const r=await pdfHTML(insp),f=r.fit;ONE=r.one;if(D.phPage!==false){PFIT=f.map;PMOV=f.moved;PMORE=f.more}}catch(e){}
   /* Smaller text on the overview / property page when it would just run onto another page (onePage) */
   const KS=(k,base)=>k&&k<1?{size:Z(base*k)}:{};
   /* Smaller only when a row is wider than Word's page */
@@ -240,7 +240,7 @@ async function exportWord(insp){
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    for(const b of await PHL.restPages(rest,D)){body.push(new Paragraph({keepNext:true,spacing:{before:0,after:0,line:120,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}),...await photoRows(b.rows,wideK(b.rows),true))}
+    const more=PMORE[s0.id]||{};for(const [bi,b] of (await PHL.restPages(rest,D,more.top)).entries()){body.push(new Paragraph({keepNext:true,...(more.fresh&&!bi?{pageBreakBefore:true}:{}),spacing:{before:0,after:0,line:120,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}),...await photoRows(b.rows,wideK(b.rows),true))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
@@ -378,7 +378,7 @@ async function onePage(html,D){const word={};if(!html.includes('pone'))return {h
     return {html:box.innerHTML,word}}finally{box.remove()}}
 const CALIBRI_W=2875;/* width of T at 100px in Calibri (Carlito has the same widths) */
 /* only: lay out one section and what stands before it on its page (12f-photo-room.js) */
-async function pdfHTML(insp,{only}={}){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
+async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
   const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
@@ -507,7 +507,7 @@ const NP={
     if(/^structure/.test(n))return 'struct';if(/^b1\b|live insect/.test(n))return 'B1';if(/^b2\b|dead insect|frass|shelter tube/.test(n))return 'B2';if(/^b3\b|visible damage/.test(n))return 'B3';
     if(/previous treatment/.test(n))return 'prev';if(/^no treatment/.test(n))return 'R0';if(/treatment recommended|recommend treatment/.test(n))return 'R1';if(/^attachment/.test(n))return 'att';
     if(/additional comment|conditions that attract|conducive/.test(n))return 'V';return ''},
-  items(insp,k){return insp.sections.flatMap(s=>s.items.map(it=>({s,it}))).filter(x=>NP.tagIn(x.s,x.it)===k).map(x=>x.it)},
+  items(insp,k){return insp.sections.flatMap(s=>prnSec(s).items.map(it=>({s,it}))).filter(x=>NP.tagIn(x.s,x.it)===k).map(x=>x.it)},
   said(it){return (it.picked||[]).map(p=>String(p.text||'').trim()).filter(Boolean).concat(String(it.notes||'').trim()?[it.notes.trim()]:[])},
   sent:t=>{t=String(t||'').trim();return t&&!/[.!?:]$/.test(t)?t+'.':t},
   /* What and where for a findings item: "Subterranean termites (Basement, Sill plate). <comments>" */
@@ -803,9 +803,9 @@ function signedPdfHTML(d){const when=t=>new Date(t).toLocaleString([],{dateStyle
    <h1 style="font-size:15pt;margin:0 0 2px">Pre-Inspection Agreement</h1><div class="pmuted" style="border-bottom:1px solid #c9d1d9;padding-bottom:8px;margin-bottom:12px">Property: <b>${esc(d.address||'')}</b>${d.date?`<br>Inspection: ${esc(d.date)}`:''}<br>Client: ${esc(d.name)}</div>
    ${String(d.text||'').split('\n').map(l=>l.trim()?`<p>${esc(l)}</p>`:'').join('')}
    <div class="psig" style="margin-top:18px;page-break-inside:avoid"><img src="${d.sig}" alt="Client signature" style="height:70px;display:block;border-bottom:1px solid #1b2530"><div><b>${esc(d.name)}</b>, Client</div><div class="pmuted">Signed electronically ${esc(when(d.at))}</div></div>
-   <div style="margin-top:16px;border:1px solid #c9d1d9;border-radius:6px;padding:8px 10px;font-size:8.5pt;page-break-inside:avoid"><b>Electronic signature record</b><br>${d.remote?`Signing link emailed to ${esc(d.to||'the client')}${d.sentAt?' on '+esc(when(d.sentAt)):''}.`:'Signed in person on the inspector\'s device.'}<br>Signed by ${esc(d.name)} on ${esc(when(d.at))}${d.remote?', who ticked: "I have read this agreement and agree to sign it electronically."':'.'}${d.token?`<br>Record ID: ${esc(d.token)}`:''}</div></div>`}
-async function agreeDocOf(j){if(j.agreeDoc&&j.agreeDoc.sig)return {text:j.agreeDoc.text,sig:j.agreeDoc.sig,name:j.agree.name,at:j.agree.at,remote:true,to:(j.esign||{}).to,sentAt:(j.esign||{}).sentAt,token:(j.esign||{}).token,address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`};
-  for(const id of [j.inspectionId,...(j.moreInsp||[])].filter(Boolean)){const i=await DB.get('inspections',id),g=i&&i.agreement;if(g&&g.signedAt)return {text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,remote:!!g.remote,to:(j.esign||{}).to,sentAt:(j.esign||{}).sentAt,address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`}}
+   <div style="margin-top:16px;border:1px solid #c9d1d9;border-radius:6px;padding:8px 10px;font-size:8.5pt;page-break-inside:avoid"><b>Electronic signature record</b>${d.proof&&SIGP.rows(d)||`<br>${d.remote?`Signing link emailed to ${esc(d.to||'the client')}${d.sentAt?' on '+esc(when(d.sentAt)):''}.`:'Signed in person on the inspector\'s device.'}<br>Signed by ${esc(d.name)} on ${esc(when(d.at))}${d.remote?', who ticked: "I have read this agreement and agree to sign it electronically."':'.'}${d.token?`<br>Record ID: ${esc(d.token)}`:''}`}</div></div>`}
+async function agreeDocOf(j){if(j.agreeDoc&&j.agreeDoc.sig)return {text:j.agreeDoc.text,sig:j.agreeDoc.sig,name:j.agree.name,at:j.agree.at,remote:true,to:(j.esign||{}).to,sentAt:(j.esign||{}).sentAt,token:(j.esign||{}).token,proof:j.agreeDoc.proof,address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`};
+  for(const id of [j.inspectionId,...(j.moreInsp||[])].filter(Boolean)){const i=await DB.get('inspections',id),g=i&&i.agreement;if(g&&g.signedAt)return {text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,proof:g.proof,remote:!!g.remote,to:(j.esign||{}).to,sentAt:(j.esign||{}).sentAt,address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`}}
   return null}
 async function agreeHTML(i){const g=i.agreement;if(!g||!g.signedAt)return '';
   return `<div class="pagree">${g.text.split('\n').map(l=>l.trim()?`<p>${esc(l)}</p>`:'').join('')}
@@ -827,9 +827,11 @@ function vAgrSet(){const L=AGS(),sv=OFF.services;
    <div class="row" style="flex-wrap:wrap"><button type="button" class="btn small" data-a="agp-open" data-ag="${esc(a.id)}">&#128065; Preview</button><label class="btn small" for="agimp_${esc(a.id)}">Replace with a Word file (.docx)…</label>${std?'':`<button type="button" class="btn small danger" data-a="agxdel" data-id="${esc(a.id)}">Delete this agreement</button>`}</div><input type="file" id="agimp_${esc(a.id)}" data-agimp="${esc(a.id)}" ${docx}></div></details>`}).join('')}
   <div class="row"><button type="button" class="btn grow" data-a="agxadd">+ Add an agreement</button><label class="btn grow" for="agimp_new">+ Add from a Word file…</label></div><input type="file" id="agimp_new" data-agimp="new" ${docx}></div>
   <div class="card"><label class="f">Default inspection fee<input type="text" id="rs_fee" data-rs="fee" value="${esc(REP.fee||'')}" placeholder="$450"></label><div class="muted">Fills in {fee} when an inspection has no job. With a job, the agreement shows the job's invoice total.</div></div>
+  ${SIGP.settings()}
   <button class="btn primary block" data-a="back">Done</button></main>`}
 async function vAgree(){const i=S.insp,g=i.agreement||{};
   if(g.signedAt)return topbar('Agreement',i.info.address||'')+`<main><div class="card"><span class="pill ok" style="align-self:flex-start">Signed</span>${await agreeHTML(i)}</div>
+    ${await SIGP.card(i)}
     <label class="row card" style="gap:8px;flex-direction:row;align-items:center"><input type="checkbox" data-agattach ${g.attach?'checked':''}> Add the signed agreement to the end of the Word and PDF reports</label>
     <div class="row">${EMBEDDED?'':'<button class="btn primary grow" data-a="agpdf">Save agreement as PDF</button>'}<button class="btn grow danger" data-a="agreset">Remove signature</button></div></main>`;
   const jf=agJobFee(await agJobOfInsp(i)),fee=agFeeFor(g,jf),aids=await agIdsForInsp(i);S.agIds=aids;
@@ -837,8 +839,10 @@ async function vAgree(){const i=S.insp,g=i.agreement||{};
    <div class="card"><b>Which agreement</b>${agUsed(aids,'agpick')}${aids.length>1?'<div class="muted">The client signs them together, with one signature.</div>':''}</div>
    <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label>${jf?`<div class="muted">${fee===jf?"This is the client's invoice total on the job.":`Typed by hand. The client's invoice on the job is ${esc(jf)}. <button type="button" class="linkbtn" data-a="agfeejob">Use ${esc(jf)}</button>`}</div>`:''}</div>
    <div class="card agtext" id="agtext">${agreeFill(agText(aids),i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
-   <div class="card"><label class="f">Client name (printed)<input type="text" id="ag_name" value="${esc(g.name||i.info.client||'')}" autocomplete="off"></label>
+   <div class="card">${FLN.html(g.name||i.info.client,'data-agname',{id:'ag_name',pre:'Client ',add:1})}
     <div class="muted">Client signs with a finger in the box below</div><canvas id="agsig" class="sigpad" aria-label="Signature pad"></canvas>
+    <label class="agok"><input type="checkbox" id="ag_ok"><span>I have read this agreement and agree to sign it electronically.</span></label>
+    <div class="muted">${SIGP.note(i)}</div>
     <div class="row"><button class="btn grow" data-a="agclear">Clear</button><button class="btn primary grow" data-a="agsign">Sign agreement</button></div></div>
    <div class="muted">Change the wording in More &gt; Reports, Templates, &amp; Agreements &gt; Agreements.</div></main>`}
 function sigPad(){const cv=document.getElementById('agsig');if(!cv||cv._on)return;cv._on=1;const dpr=devicePixelRatio||1,r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;

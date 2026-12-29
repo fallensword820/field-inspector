@@ -4,7 +4,7 @@ const SIGN_GS=/*SIGN_GS*/'';
 const SIGN_HTML=/*SIGN_HTML*/'';
 /* The "please sign" email (Jacob 2026-12-16, keep it out of spam). The words are set in Office settings > Email signing > Email to clients;
    the preview runs the very same letter_() from signing.gs that sends it, so what he sees is what the client gets. */
-const esGS=(()=>{let g=null;return()=>{if(g)return g;try{g=new Function('Session','Utilities',SIGN_GS.replace('__SECRET__','')+';return {letter:letter_,page:page_,pdf:pdfHtml_,subj:SUBJ0,body:BODY0}')({getEffectiveUser:()=>({getEmail:()=>''}),getScriptTimeZone:()=>''},{formatDate:d=>d.toLocaleDateString('en-US',{dateStyle:'long'})+' at '+d.toLocaleTimeString('en-US',{timeStyle:'short'})})}catch(e){g={letter:null,subj:'',body:''}}return g}})();
+const esGS=(()=>{let g=null;return()=>{if(g)return g;try{g=new Function('Session','Utilities',SIGN_GS.replace('__SECRET__','')+';return {letter:letter_,page:page_,pdf:pdfHtml_,rec:rec_,mask:mask_,help:pageHelp_,subj:SUBJ0,body:BODY0}')({getEffectiveUser:()=>({getEmail:()=>''}),getScriptTimeZone:()=>Intl.DateTimeFormat().resolvedOptions().timeZone},{formatDate:d=>d.toLocaleDateString('en-US',{dateStyle:'long'})+' at '+d.toLocaleTimeString('en-US',{timeStyle:'short'})})}catch(e){g={letter:null,subj:'',body:''}}return g}})();
 /* Signing page on the app's own address (docs/sign/, from src/sign.html) instead of script.google.com. Built 2026-12-16 "for later use": off until switched on. */
 const esPage=()=>OFF.signPage&&!EMBEDDED&&location.protocol==='https:'?new URL('sign/',location.href).href:'';
 const esMail=()=>{const m=OFF.esMail||{},g=esGS();return {subj:(m.subj||'').trim()?m.subj:g.subj,body:(m.body||'').trim()?m.body:g.body}};
@@ -42,7 +42,7 @@ const ESQC={get(){try{return JSON.parse(localGet('escq')||'[]')}catch(e){return 
     try{for(const x of L){try{await ESIGN.call({action:'close',token:x.token,why:x.why});this.drop([x.token])}catch(e){break}}}finally{this.busy=false}}};
 /* What goes to the signing script for a job: the agreement text and the email's words. Sending and the preview both use this. */
 function esMsg(j){const ins=insOf(j),c=j.client||{},m=esMail();
-  return {client:cNames(j)||c.name||'',address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,
+  return {client:cNames(j)||c.name||'',code:!!OFF.signCode,address:addrOf(j),date:`${longDay(j.date)} at ${t12(j.start)}`,company:REP.company||REP.inspectorName||'',inspector:ins?ins.name:(REP.inspectorName||''),phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,
     text:agreeFill(agText(agIdsForJob(j)),{info:{client:cNames(j)||c.name,address:j.address,city:j.city,date:j.date,inspector:ins?ins.name:''}},agJobFee(j)||money(0))}}
 /* ---------- "What the client sees" (Jacob 2026-12-22): the email, the signing page and the signed copy ----------
    Runs the same code that makes the real ones (signing.gs letter_/page_/pdfHtml_ and src/sign.html), so the preview matches. Nothing is sent.
@@ -50,17 +50,17 @@ function esMsg(j){const ins=insOf(j),c=j.client||{},m=esMail();
 function agpMsg(){const o=S.agp||{};if(o.job&&S.job)return esMsg(S.job);
   const d=new Date(Date.now()+2*864e5),day=ymd(d),sv=OFF.services.find(x=>x.id===o.svc),m=esMail(),insp=REP.inspectorName||(OFF.inspectors[0]||{}).name||'';
   const ids=o.ag?[o.ag]:sv?agIdsForSvc(sv.id):['std'],fee=sv&&+sv.price?money(+sv.price):REP.fee||'$450';
-  return {client:'Pat Client',address:'123 Main St, Anytown',date:`${longDay(day)} at 9:00 AM`,company:REP.company||REP.inspectorName||'Your Company',inspector:insp,phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,
+  return {client:'Pat Client',code:!!OFF.signCode,address:'123 Main St, Anytown',date:`${longDay(day)} at 9:00 AM`,company:REP.company||REP.inspectorName||'Your Company',inspector:insp,phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,
     text:agreeFill(agText(ids),{info:{client:'Pat Client',address:'123 Main St',city:'Anytown',date:day,inspector:insp}},fee)}}
 const agpSig=()=>{const c=document.createElement('canvas');c.width=360;c.height=110;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,360,110);x.fillStyle='#0b1d30';x.font='italic 46px "Segoe Script","Brush Script MT",cursive';x.fillText('Pat Client',24,72);return c.toDataURL('image/png')};
 /* The page for the frame. It has no access to the app (sandbox) and only reports its height, so the whole page shows without a second scroll bar. */
 function agpDoc(M,tab){const g=esGS(),js=x=>JSON.stringify(x).replace(/</g,'\\u003c');
   const size=`<script>(function(){var s=function(){parent.postMessage({agph:Math.ceil(document.body.getBoundingClientRect().height)},'*')};addEventListener('load',s);new ResizeObserver(s).observe(document.body)})()<\/script>`;
-  const d={company:M.company,address:M.address,date:M.date,client:M.client,phone:M.phone,text:M.text,to:S.agp.job&&S.job&&((S.job.client||{}).email||'').trim()||'client@example.com'};
-  if(tab==='pdf'){const at=new Date().toISOString();return g.pdf({...d,name:M.client||'Client',sig:agpSig(),sentAt:at,signedAt:at,token:'(made when it is sent)'}).replace(/^<html>/,'<!doctype html><html>').replace('</style>','body{margin:0;padding:28px;box-sizing:border-box;overflow-wrap:anywhere}</style>').replace('</body>',()=>size+'</body>')}
+  const d={company:M.company,address:M.address,date:M.date,client:M.client,phone:M.phone,text:M.text,to:S.agp.job&&S.job&&((S.job.client||{}).email||'').trim()||'client@example.com'};d.needCode=M.code;d.toMask=g.mask(d.to);
+  if(tab==='pdf'){const at=new Date().toISOString();return g.pdf({...d,name:M.client||'Client',sig:agpSig(),sentAt:at,signedAt:at,token:'(made when it is sent)',...SIGP.sample(at,d.to,M.code)}).replace(/^<html>/,'<!doctype html><html>').replace('</style>','body{margin:0;padding:28px;box-sizing:border-box;overflow-wrap:anywhere}</style>').replace('</body>',()=>size+'</body>')}
   if(OFF.signPage&&SIGN_HTML)return SIGN_HTML.replace('<script>',()=>`<script>window.__PREVIEW=${js({...d,ok:true,signed:null,closed:''})}<\/script><script>`).replace('</body>',()=>size+'</body>').replace('</style>','body{display:flow-root}</style>');
   /* the page the Google script serves: its google.script.run answers "signed" here without saving anything */
-  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{display:flow-root}</style><script>var google={script:{run:{withSuccessHandler:function(f){this.f=f;return this},withFailureHandler:function(){return this},sign:function(){this.f('ok')}}}}<\/script>`+g.page({data:d},'preview')+size}
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{display:flow-root}</style><script>var google={script:{run:{withSuccessHandler:function(f){this.f=f;return this},withFailureHandler:function(){return this},opened:function(){},sendCode:function(){this.f(${js(d.toMask)})},sign:function(){this.f('ok')}}}}<\/script>`+g.page({data:d},'preview')+size}
 function vAgPrev(){const o=S.agp=S.agp||{svc:(OFF.services[0]||{}).id},g=esGS(),job=o.job&&S.job,M=agpMsg(),tab=o.tab||'mail',pc=o.w?o.w==='pc':innerWidth>=700;
   const T=[['mail','Email'],['page','Signing page'],['pdf','Signed copy (PDF)']],v=o.ag?'a:'+o.ag:'s:'+(o.svc||'');
   let body='';
@@ -91,7 +91,9 @@ const ESIGN={busy:false,last:0,
     if(!navigator.onLine)throw new Error('No signal. Try again when you have signal.');let r,j;
     try{r=await fetchT(OFF.signUrl.trim(),{method:'POST',body:JSON.stringify({...body,secret:OFF.signSecret})})}catch(e){throw new Error('Could not reach the signing script. Check the Web app URL, and that access is set to Anyone.')}
     try{j=await r.json()}catch(e){throw new Error('The signing script did not answer. Check it is deployed as a Web app with access for Anyone.')}
-    if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);return j},
+    if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);if(/^(ping|send|status)$/.test(body.action))localSet('sgver',String(j.v||1),true);return j},
+  /* The script at script.google.com is a copy: an older one doesn't record the newer proof of signing */
+  old(){return this.on()&&+(localGet('sgver')||SGVER)<SGVER},
   pending:async()=>(await DB.all('jobs')).filter(j=>j.status!=='cancelled'&&((j.esign&&!(j.agree&&j.agree.at))||(j.esignX||[]).some(x=>!x.agree))),
   /* No signal: the agreement waits on this device (localStorage esq) and goes out by itself when signal returns */
   wq(){try{return JSON.parse(localGet('esq')||'{}')}catch(e){return {}}},
@@ -123,8 +125,9 @@ const ESIGN={busy:false,last:0,
       for(const j0 of list){for(const x0 of (j0.esignX||[]).filter(x=>!x.agree)){const st=r.status&&r.status[x0.token];if(!st||!st.at||st.mail==='pending')continue;const j=await DB.get('jobs',j0.id),x=j&&(j.esignX||[]).find(y=>y.token===x0.token);if(!x||x.agree)continue;
           x.agree={name:st.name,at:Date.parse(st.at)||Date.now()};x.doc={pdf:st.pdf||'',...esDeliv(st)};j.calDirty=true;await putO('jobs',j,true);n++;if(S.job&&S.job.id===j.id)S.job.esignX=j.esignX;toast(`${st.name} signed the agreement for ${j.address||'the inspection'}`)}
         if(!j0.esign||(j0.agree&&j0.agree.at))continue;
+        await SIGP.opened(j0,r.status&&r.status[j0.esign.token]);
         const st=r.status&&r.status[j0.esign.token];if(!st||!st.at||st.mail==='pending')continue;const j=await DB.get('jobs',j0.id);if(!j||(j.agree&&j.agree.at))continue;
-        j.agree={name:st.name,at:Date.parse(st.at)||Date.now(),remote:true};j.agreeDoc={text:st.text,sig:st.sig,pdf:st.pdf||'',...esDeliv(st)};j.calDirty=true;await putO('jobs',j,true);n++;
+        j.agree={name:st.name,at:Date.parse(st.at)||Date.now(),remote:true};j.agreeDoc={text:st.text,sig:st.sig,pdf:st.pdf||'',...(st.proof?{proof:st.proof}:{}),...esDeliv(st)};j.calDirty=true;await putO('jobs',j,true);n++;
         if(S.job&&S.job.id===j.id){S.job.agree=j.agree;S.job.agreeDoc=j.agreeDoc}
         await linkAgree(j);toast(`${st.name} signed the agreement for ${j.address||'the inspection'}`)}}
     finally{this.busy=false}
@@ -196,7 +199,7 @@ function wrFormHTML(){const u=WREQ.url()||'PASTE-YOUR-WEB-APP-URL-HERE',co=REP.c
   <style>#fi-req label{display:grid;gap:4px;font-weight:600}#fi-req input,#fi-req select,#fi-req textarea{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;font-weight:400}
   #fi-req .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#fi-req button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:8px;background:#1f5fa8;color:#fff;cursor:pointer}
   #fi-req .svc{display:flex;flex-wrap:wrap;gap:6px 16px;font-weight:400}#fi-req .svc label{display:flex;gap:6px;align-items:center;font-weight:400}</style>
-  <label>Your name *<input name="name" required autocomplete="name"></label>
+  <div class="two"><label>First name *<input name="first" required autocomplete="given-name"></label><label>Last name *<input name="last" required autocomplete="family-name"></label></div><input type="hidden" name="name">
   <div class="two"><label>Phone *<input name="phone" type="tel" required autocomplete="tel"></label><label>Email<input name="email" type="email" autocomplete="email"></label></div>
   <label>Property address *<input name="address" required autocomplete="street-address"></label>
   <div class="two"><label>City<input name="city" autocomplete="address-level2"></label><label>ZIP<input name="zip" inputmode="numeric" autocomplete="postal-code"></label></div>
@@ -212,6 +215,7 @@ ${svcs.length?`  <fieldset style="border:0;padding:0;margin:0"><legend style="fo
 </form>
 <scr${''}ipt>
 (function(){var f=document.getElementById('fi-req');f.querySelector('[name=t]').value=Date.now();f.addEventListener('submit',function(e){e.preventDefault();
+  f.elements['name'].value=(f.elements['first'].value.trim()+' '+f.elements['last'].value.trim()).trim();
   var s=f.querySelector('[name=services]');if(s)s.value=[].map.call(f.querySelectorAll('.fi-svc:checked'),function(x){return x.value}).join(', ');
   var b=f.querySelector('button');b.disabled=true;b.textContent='Sending…';
   fetch(f.action,{method:'POST',mode:'no-cors',body:new URLSearchParams(new FormData(f))}).then(function(){
@@ -361,7 +365,7 @@ async function vAuLog(){const L=AUTO.log;
 /* Put a signature that came back by email into the job's inspection (same photo id on every device) */
 async function linkAgree(j){if(!j.agreeDoc||!j.agreeDoc.sig||!j.inspectionId||!j.esign)return;const insp=await DB.get('inspections',j.inspectionId);if(!insp||(insp.agreement&&insp.agreement.signedAt)||(insp.dev&&insp.dev!==devId()))return;
   const id='sig-'+j.esign.token;if(!(await DB.get('photos',id)))await DB.put('photos',{id,blob:await dataURLToBlob(j.agreeDoc.sig),inspectionId:insp.id});
-  insp.agreement={text:j.agreeDoc.text,name:j.agree.name,fee:agJobFee(j)||money(0),sig:id,signedAt:j.agree.at,attach:true,remote:true};insp.updatedAt=Date.now();await DB.put('inspections',insp);
+  insp.agreement={text:j.agreeDoc.text,name:j.agree.name,fee:agJobFee(j)||money(0),sig:id,signedAt:j.agree.at,attach:true,remote:true,...(j.agreeDoc.proof?{proof:{...j.agreeDoc.proof,to:j.esign.to}}:{})};insp.updatedAt=Date.now();await DB.put('inspections',insp);
   if(S.insp&&S.insp.id===insp.id)S.insp=insp}
 /* Deletes that happened offline reach Google Calendar at the next sync */
 /* Take a deleted job's or time off's events off Google Calendar now, or at the next sync when offline */
@@ -538,5 +542,5 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();BKUP.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
+async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();SIGP.look();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();BKUP.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
 

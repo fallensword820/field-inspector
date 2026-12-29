@@ -16,35 +16,78 @@ canvas{width:100%;height:170px;border:2px dashed #b8c2cc;border-radius:10px;back
 button{font:inherit;font-weight:bold;border-radius:10px;padding:12px 16px;border:1px solid #d5dbe2;background:#f6f8fa;color:#1b2530;cursor:pointer;min-height:46px}
 .primary{background:#1f5fa8;border-color:#1f5fa8;color:#fff}.row{display:flex;gap:8px}.row button{flex:1}
 label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color:#b3261e;font-weight:bold;min-height:1em}
-.ck{display:flex;gap:8px;font-weight:normal;font-size:16px;align-items:flex-start}.ck input{width:22px;height:22px;flex:none;margin-top:2px}
+.nms{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ck{display:flex;gap:8px;font-weight:normal;font-size:16px;align-items:flex-start}.ck input{width:22px;height:22px;flex:none;margin-top:2px}
 </style></head><body><main id="m"><div class="card"><p class="muted">Loading your agreement…</p></div></main>
 <script>
 (function(){
   var m=document.getElementById('m'),h=new URLSearchParams(location.hash.slice(1)),T=h.get('t')||'',S=h.get('s')||'';
+  /* The same function as pageHelp_ in src/signing.gs (a test compares them) */
+function pageHelp_() {
+  var ipP = null;
+  return {
+    tz: function () { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } },
+    /* "Android phone (SM-S928U), Chrome 143" */
+    dev: function () {
+      var u = navigator.userAgent, h = navigator.userAgentData, m,
+        k = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(u) ? (/Mobile/.test(u) ? 'Android phone' : 'Android tablet') : /Windows/.test(u) ? 'Windows computer' : /Macintosh/.test(u) ? 'Mac computer' : /CrOS/.test(u) ? 'Chromebook' : 'Computer',
+        b = (m = /Edg\w*\/(\d+)/.exec(u)) ? 'Edge ' + m[1] : (m = /SamsungBrowser\/(\d+)/.exec(u)) ? 'Samsung Internet ' + m[1] : (m = /(?:Firefox|FxiOS)\/(\d+)/.exec(u)) ? 'Firefox ' + m[1] : (m = /(?:Chrome|CriOS)\/(\d+)/.exec(u)) ? 'Chrome ' + m[1] : (m = /Version\/(\d+).*Safari/.exec(u)) ? 'Safari ' + m[1] : 'web browser';
+      return new Promise(function (ok) {
+        var end = function (x) { ok(k + (x ? ' (' + x + ')' : '') + ', ' + b); };
+        setTimeout(end, 1500);
+        if (h && h.getHighEntropyValues) h.getHighEntropyValues(['model']).then(function (v) { end(v.model); }, function () { end(); }); else end();
+      });
+    },
+    /* The internet (IP) address, from ipify.org, asked once. Gives '' when it can't be had in 4 seconds, so signing never waits longer. */
+    ip: function () {
+      return ipP || (ipP = new Promise(function (ok) {
+        setTimeout(function () { ok(''); }, 4000);
+        try { fetch('https://api.ipify.org?format=json', { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { ok(String(j.ip || '')); }, function () { ok(''); }); } catch (e) { ok(''); }
+      }));
+    },
+    /* Runs fn once the page is really on a screen (an email scanner often loads pages without showing them) */
+    seen: function (fn) {
+      if (document.visibilityState === 'visible') return fn();
+      document.addEventListener('visibilitychange', function f() { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', f); fn(); } });
+    }
+  };
+}
+  var H=pageHelp_();
   /* The app's "What the client sees" screen sets this inside its own frame: shows the page with that data, contacts nobody */
   var PV=window.__PREVIEW||null;
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function paras(t){return String(t||'').split('\n').filter(function(l){return l.trim()}).map(function(l){return '<p>'+esc(l)+'</p>'}).join('')}
   function msg(title,text,retry){m.innerHTML='<div class="card"><h1>'+esc(title)+'</h1><p>'+esc(text)+'</p>'+(retry?'<button type="button" class="primary" id="re">Try again</button>':'')+'</div>';if(retry)document.getElementById('re').onclick=load}
   if(!PV&&(!/^[A-Za-z0-9]{20,64}$/.test(T)||!/^[A-Za-z0-9_-]{20,120}$/.test(S))){msg('Link not complete','This signing link is missing a part. Please open it again from the email, or contact your inspector.');return}
-  function api(body){if(PV)return Promise.resolve(body.action==='view'?PV:{ok:true,result:'ok'});return fetch('https://script.google.com/macros/s/'+S+'/exec',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)})
+  function api(body){if(PV)return Promise.resolve(body.action==='view'?PV:{ok:true,result:'ok',to:PV.toMask});return fetch('https://script.google.com/macros/s/'+S+'/exec',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)})
     .then(function(r){return r.json()}).then(function(j){if(j.error)throw Object.assign(new Error(j.error),{server:true});return j})}
   function done(d){msg('Signed. Thank you!',(d.name?d.name+' signed the agreement'+(d.address?' for '+d.address:'')+(d.at?' on '+d.at:'')+'. ':'')+(d.nomail?'Your signature is saved. We could not email your copy just now; your inspector will send it to you.':'A copy of the signed agreement is on its way to your email.'))}
   function load(){m.innerHTML='<div class="card"><p class="muted">Loading your agreement…</p></div>';
     api({action:'view',token:T}).then(show,function(e){
       if(e.server)msg('Link not found','This signing link is not valid any more. Please contact your inspector.');
       else msg('Could not load the agreement','Please check that you have internet, then try again.',true)})}
+  /* The name on the booking to first and last. A company or two people are left empty: whoever signs types their own name. */
+  function split(v){v=String(v||'').replace(/\s+/g,' ').trim();var c=v.match(/^(\S+ (?:&|and) \S+) (\S+)$/i);if(c)return[c[1],c[2]];
+    if(!v||/[,&+\/;]| and |\b(llc|llp|inc|corp|company|co|trust|estate|properties|homes|group|realty|builders|rentals|investments|church|family)\b/i.test(v))return['',''];
+    var w=v.split(' '),i=w.length-1;if(i>1&&/^(jr|sr|ii|iii|iv)\.?$/i.test(w[i]))i--;while(i>1&&/^(van|von|de|del|della|der|den|di|da|la|le|du|dos|st\.?)$/i.test(w[i-1]))i--;return i?[w.slice(0,i).join(' '),w.slice(i).join(' ')]:[v,'']}
   function show(d){if(d.signed){done({name:d.signed.name,at:d.signed.at,address:d.address});return}
     if(d.closed){msg(d.company||'Inspection agreement',d.closed);return}
     document.title='Inspection agreement'+(d.company?' · '+d.company:'');
     m.innerHTML='<div class="card"><h1>'+esc(d.company||'Inspection agreement')+'</h1><div class="muted">'+esc(d.address)+(d.date?' &middot; '+esc(d.date):'')+'</div></div>'+
       '<div class="card">'+paras(d.text)+'</div>'+
-      '<div class="card"><label for="nm">Your full name</label><input type="text" id="nm" autocomplete="name">'+
+      '<div class="card"><div class="nms"><div><label for="fn">First name</label><input type="text" id="fn" autocomplete="given-name" autocapitalize="words"></div><div><label for="ln">Last name</label><input type="text" id="ln" autocomplete="family-name" autocapitalize="words"></div></div>'+
       '<label>Sign with your finger or mouse</label><canvas id="pad"></canvas>'+
       '<p style="margin-top:12px"><label class="ck"><input type="checkbox" id="ok"> I have read this agreement and agree to sign it electronically.</label></p>'+
+      (d.needCode?'<label for="code">Code from your email</label><div class="muted" id="codem">For your safety, we email a 6-digit code to '+esc(d.toMask)+'.</div><div class="row" style="margin:6px 0 10px"><button type="button" id="getc">Email me a code</button><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits" style="flex:1;min-width:0"></div>':'')+
+      '<p class="muted">The date and time, your device and your internet (IP) address are saved with your signature.</p>'+
       '<div class="err" id="err"></div><div class="row"><button type="button" id="clr">Clear</button><button type="button" class="primary" id="go">Sign agreement</button></div>'+
       (d.phone?'<p class="muted" style="margin:12px 0 0">Questions? Call '+esc(d.company||'us')+' at <a href="tel:'+esc(d.phone.replace(/[^\d+]/g,''))+'">'+esc(d.phone)+'</a>.</p>':'')+'</div>';
-    document.getElementById('nm').value=d.client||'';
+    var nm=split(d.client);document.getElementById('fn').value=nm[0];document.getElementById('ln').value=nm[1];
+    var T0=Date.now(),gc=document.getElementById('getc');
+    if(!PV){H.seen(function(){H.dev().then(function(v){api({action:'opened',token:T,info:{dev:v}}).catch(function(){})})});
+      document.getElementById('pad').addEventListener('pointerdown',H.ip);document.getElementById('ok').addEventListener('change',H.ip)}
+    if(gc)gc.onclick=function(){var er=document.getElementById('err');gc.disabled=true;er.textContent='';
+      api({action:'code',token:T}).then(function(r){document.getElementById('codem').textContent='Code sent to '+r.to+'. It can take a minute. Check spam too.';gc.textContent='Email a new code';setTimeout(function(){gc.disabled=false},30000);document.getElementById('code').focus()},
+        function(e){gc.disabled=false;er.textContent=e.server?e.message:'Could not send the code. Please check that you have internet and try again.'})};
     var cv=document.getElementById('pad'),x,ink=false,last=null;
     function fit(){var r=cv.getBoundingClientRect(),p=window.devicePixelRatio||1;cv.width=r.width*p;cv.height=r.height*p;x=cv.getContext('2d');x.scale(p,p);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0b1d30';ink=false}fit();
     function pt(e){var b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]}
@@ -52,11 +95,12 @@ label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color
     cv.addEventListener('pointermove',function(e){if(!last)return;var q=pt(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(q[0],q[1]);x.stroke();last=q});
     cv.addEventListener('pointerup',function(){last=null});cv.addEventListener('pointercancel',function(){last=null});
     document.getElementById('clr').onclick=fit;
-    document.getElementById('go').onclick=function(){var n=document.getElementById('nm').value.trim(),er=document.getElementById('err'),b=this;
-      if(!n){er.textContent='Please type your name.';return}if(!ink){er.textContent='Please sign in the box.';return}if(!document.getElementById('ok').checked){er.textContent='Please tick the box to agree.';return}
+    document.getElementById('go').onclick=function(){var fn=document.getElementById('fn').value.trim(),ln=document.getElementById('ln').value.trim(),n=fn+' '+ln,er=document.getElementById('err'),b=this;
+      if(!fn||!ln){er.textContent='Please type your first and last name.';return}if(!ink){er.textContent='Please sign in the box.';return}if(!document.getElementById('ok').checked){er.textContent='Please tick the box to agree.';return}
+      var cd=d.needCode?document.getElementById('code').value.replace(/\D/g,''):'';if(d.needCode&&cd.length!==6){er.textContent='Please type the 6-digit code from your email.';return}
       var o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;var ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,o.width,o.height);ox.drawImage(cv,0,0);
       b.disabled=true;b.textContent='Saving…';er.textContent='';
-      api({action:'sign',token:T,name:n,sig:o.toDataURL('image/png'),consent:document.getElementById('ok').checked}).then(function(r){done({name:n,address:d.address,nomail:r&&r.result==='nomail'})},function(e){
+      Promise.all([H.dev(),PV?'':H.ip()]).then(function(v){return api({action:'sign',token:T,name:n,sig:o.toDataURL('image/png'),consent:document.getElementById('ok').checked,info:{dev:v[0],ip:v[1],ua:navigator.userAgent,tz:H.tz(),openFor:Date.now()-T0,code:cd}})}).then(function(r){done({name:n,address:d.address,nomail:r&&r.result==='nomail'})},function(e){
         b.disabled=false;b.textContent='Sign agreement';er.textContent=e.server?e.message:'Could not save. Please check that you have internet and try again.'})}}
   load();
 })();

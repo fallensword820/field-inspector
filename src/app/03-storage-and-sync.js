@@ -129,7 +129,7 @@ const PHM={
   rec(v){return {id:'_pm-'+v.id,p:v.id,s:v._u||v.updatedAt||1,b:v._base,x:v.example?1:0,...((v.marks||[]).length?{k:1}:{})}},
   /* the thumbnail (THUMB) of a changed or deleted photo goes in the same step */
   tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['photos','settings',...(THUMB.has()?['thumbs']:[])],'readwrite');const r=fn(t.objectStore('photos'),t.objectStore('settings'),THUMB.has()?t.objectStore('thumbs'):null);t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
-  async put(v){const s=this.rec(v);let same=false;const x=await this.tx((p,m,h)=>{m.put(s);if(h){const g=h.get(v.id);g.onsuccess=()=>{if(g.result)g.result.s===s.s?same=true:h.delete(v.id)}}return p.put(v)});if(!same){THUMB.forget(v.id);THUMB.want(v.id)}return x},
+  async put(v){const s=this.rec(v);let same=false;const x=await this.tx((p,m,h)=>{m.put(s);if(h&&THUMB.ready.has(v.id)){const b=THUMB.ready.get(v.id);h.put(b?{id:v.id,s:s.s,blob:b}:{id:v.id,s:s.s})}else if(h){const g=h.get(v.id);g.onsuccess=()=>{if(g.result)g.result.s===s.s?same=true:h.delete(v.id)}}return p.put(v)});if(!same){THUMB.forget(v.id);if(!THUMB.ready.has(v.id))THUMB.want(v.id)}return x},
   async del(id){const x=await this.tx((p,m,h)=>{m.delete('_pm-'+id);if(h)h.delete(id);return p.delete(id)});THUMB.forget(id);return x},
   /* All stamps; rebuilt from the photos once if the counts differ (first run after the update, or after a restore) */
   async all(){if(!DB.db)return null;const R=IDBKeyRange.bound('_pm-','_pm-\uffff');
@@ -180,7 +180,7 @@ const TSIZE={opts:[['1','Normal'],['1.15','Large'],['1.3','Extra large']],get:()
 /* Undo bar (Jacob 2026-12-16): after removing a comment, item, section, photo or file in an inspection, or deleting
    an inspection, template, job, client or quote, an Undo button shows for 8 seconds. */
 const UNDO={t:null,pend:null,
-  ACTS:{pkdel:'Comment removed',rowdel:'Row removed',delitem:'Item removed',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
+  ACTS:{pkdel:'Comment removed',rowdel:'Row removed',delitem:'Item left out of the report',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
   show(msg,fn){clearTimeout(this.t);document.querySelectorAll('.undobar').forEach(e=>e.remove());document.querySelectorAll('.toast').forEach(e=>e.remove());
     const el=document.createElement('div');el.className='toast undobar';el.setAttribute('role','status');el.innerHTML=`<span>${esc(msg)}</span><button type="button">Undo</button>`;
     /* when this was the last saved change, the button is the same as Undo at the top, so Redo works after it */

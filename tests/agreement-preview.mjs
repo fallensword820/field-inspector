@@ -50,7 +50,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   await p.click('[data-a="agp-open"][data-job]');await p.waitForSelector('#agpmail');ok(/Jo Sample.*jo@example\.com/.test((await p.textContent('#agpmail')).replace(/\s+/g,' ')),name+': from a job, the email has the real client');
   await p.click('[data-a="agp-tab"][data-v="page"]');await fr().locator('#pad').waitFor();
   const same=await T(`(async()=>{const c=ESIGN.call;let d;ESIGN.call=async x=>{d=x;return {}};try{await ESIGN.send(JSON.parse(JSON.stringify(S.job)))}finally{ESIGN.call=c}const m=esMsg(S.job);return Object.keys(m).every(k=>d[k]===m[k])&&d.to==='jo@example.com'&&d.text.length>50})()`);ok(same,name+': the preview uses exactly what is sent');
-  ok((await fr().locator('#nm').inputValue())==='Jo Sample',name+': the signing page has the client\'s name');
+  ok((await fr().locator('#fn').inputValue())+' '+(await fr().locator('#ln').inputValue())==='Jo Sample',name+': the signing page has the client\'s name');
   const j=await T(`(async()=>{const j=await DB.get('jobs',window.__id);return !j.esign&&!j.agree})()`);ok(j,name+': the job is not marked sent or signed');
   await p.click('header [data-a="back"]');await p.waitForSelector('[data-a="o-signnow"]',{state:'attached'});ok(true,name+': back goes to the job');
   ok(!req.some(u=>/script\.google/.test(u)),name+': nothing was sent to Google');

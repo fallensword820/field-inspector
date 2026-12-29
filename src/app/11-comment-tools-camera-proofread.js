@@ -633,7 +633,8 @@ async function openCamera(it){
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false})}
   catch(e){toast('Camera not available here, opening your phone camera');fallback();return}
   const track=stream.getVideoTracks()[0];let torch=false;const caps=track.getCapabilities?track.getCapabilities():{};
-  const shots=[];const o=document.createElement('div');o.className='mk';o.setAttribute('role','dialog');o.setAttribute('aria-label','Camera');
+  /* A shot counts from the tap; its picture (blob, url) follows a moment later. Done waits for those (busy). */
+  const insp=S.insp.id,shots=[],busy=new Set();const o=document.createElement('div');o.className='mk';o.setAttribute('role','dialog');o.setAttribute('aria-label','Camera');
   o.innerHTML=`<div class="mkbar"><b style="flex:1;padding-left:6px">${esc(it.name)}</b>${caps.torch?'<button data-torch>Light off</button>':''}<button data-native>Phone camera</button></div>
    <div class="mkstage" style="position:relative"><video playsinline muted autoplay style="max-width:100%;max-height:100%"></video><div data-flash style="position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s"></div></div>
    <div class="mkbar" data-strip style="justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;min-height:64px"></div>
@@ -641,17 +642,17 @@ async function openCamera(it){
   document.body.appendChild(o);const v=o.querySelector('video');v.srcObject=stream;
   const stop=()=>{stream.getTracks().forEach(t=>t.stop());o.remove()};
   const strip=o.querySelector('[data-strip]'),done=o.querySelector('[data-done]');
-  const refresh=()=>{done.textContent=`Done (${shots.length})`;strip.innerHTML=shots.map((sh,i)=>`<div style="position:relative;flex:none"><img src="${sh.url}" alt="" style="height:56px;border-radius:6px;display:block"><button data-rm="${i}" data-x2="this photo" aria-label="Remove (tap twice)" style="position:absolute;top:-6px;right:-6px;min-height:0;width:24px;height:24px;padding:0;border-radius:50%">&times;</button></div>`).join('');strip.scrollLeft=strip.scrollWidth};
+  const refresh=()=>{done.textContent=`Done (${shots.length})`;strip.innerHTML=shots.map((sh,i)=>`<div style="position:relative;flex:none">${sh.url?`<img src="${sh.url}" alt="" style="height:56px;border-radius:6px;display:block">`:'<div style="height:56px;width:74px;border-radius:6px;background:#3a4652"></div>'}<button data-rm="${i}" data-x2="this photo" aria-label="Remove (tap twice)" style="position:absolute;top:-6px;right:-6px;min-height:0;width:24px;height:24px;padding:0;border-radius:50%">&times;</button></div>`).join('');strip.scrollLeft=strip.scrollWidth};
   o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.hasAttribute('data-shoot')){if(!v.videoWidth)return;const sc=Math.min(1,pq().px/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
-      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',pq().q));const sh={blob,url:URL.createObjectURL(blob),id:uid()};shots.push(sh);SHOTS.keep(sh,it);
-      const f=o.querySelector('[data-flash]');f.style.opacity=.7;setTimeout(()=>f.style.opacity=0,120);refresh()}
-    else if(b.dataset.rm!==undefined){SHOTS.drop([shots[+b.dataset.rm]]);URL.revokeObjectURL(shots[+b.dataset.rm].url);shots.splice(+b.dataset.rm,1);refresh()}
+    if(b.hasAttribute('data-shoot')){if(!v.videoWidth)return;const f=o.querySelector('[data-flash]');f.style.opacity=.7;setTimeout(()=>f.style.opacity=0,120);
+      const sc=Math.min(1,pq().px/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const sh={id:uid()};shots.push(sh);done.textContent=`Done (${shots.length})`;
+      const p=new Promise(r=>c.toBlob(r,'image/jpeg',pq().q)).then(blob=>{if(sh.gone)return;if(!blob){const k=shots.indexOf(sh);if(k>=0)shots.splice(k,1);toast('Could not take that photo. Try again.')}else{sh.blob=blob;sh.url=URL.createObjectURL(blob);SHOTS.keep(sh,it,insp)}refresh()});busy.add(p);p.finally(()=>busy.delete(p))}
+    else if(b.dataset.rm!==undefined){const [sh]=shots.splice(+b.dataset.rm,1);if(sh){sh.gone=true;SHOTS.drop([sh]);if(sh.url)URL.revokeObjectURL(sh.url)}refresh()}
     else if(b.hasAttribute('data-torch')){torch=!torch;try{await track.applyConstraints({advanced:[{torch}]});b.textContent=torch?'Light on':'Light off'}catch(err){}}
     else if(b.hasAttribute('data-native')){stop();fallback()}
-    else if(b.hasAttribute('data-cancel')){if(shots.length&&!(await ask(`Discard ${shots.length} photo${shots.length>1?'s':''}?`,'Discard')))return;SHOTS.drop(shots);shots.forEach(x=>URL.revokeObjectURL(x.url));stop()}
-    else if(b.hasAttribute('data-done')){stop();for(const sh of shots){const id=sh.id;await DB.put('photos',{id,blob:sh.blob,inspectionId:S.insp.id});it.photos.push(id);URL.revokeObjectURL(sh.url)}
-      if(shots.length){await saveInsp();SHOTS.drop(shots);await rerender();toast(`${shots.length} photo${shots.length>1?'s':''} added`)}}
+    else if(b.hasAttribute('data-cancel')){if(shots.length&&!(await ask(`Discard ${shots.length} photo${shots.length>1?'s':''}?`,'Discard')))return;SHOTS.drop(shots);shots.forEach(x=>{x.gone=true;if(x.url)URL.revokeObjectURL(x.url)});stop()}
+    else if(b.hasAttribute('data-done')){stop();while(busy.size)await Promise.all(busy);if(shots.length){const ok=await ADDP.add(it.id,shots,{ready:true,insp});SHOTS.drop(ok)}}
   });
 }
 /* Spell check for Proofread & edit (Jacob 2026-12-17). Works offline: Hunspell en_US dictionary + Typo.js in vendor/spell, saved with the app.
@@ -681,7 +682,7 @@ async function pfSpellMark(sheet){let T;try{T=await SPELL.load()}catch(e){toast(
 function spReplace(txt,w,r){return String(txt||'').replace(new RegExp('(^|[^A-Za-z\'’])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z])','g'),(x,a)=>a+r)}
 function spFields(k){const [a,id]=k.split('|');if(a==='pfcm'){const [iid,pid]=id.split(':'),it=findItem(iid),p=it&&(it.picked||[]).find(x=>x.id===pid);return p?[[p,'text']]:[]}
   const it=findItem(id);return it?[[it,'notes']]:[]}
-function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of s.items){for(const p of it.picked||[])L.push([p,'text']);if(it.notes)L.push([it,'notes'])}if(S.insp.notes)L.push([S.insp,'notes']);return L}
+function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of prnSec(s).items){for(const p of it.picked||[])L.push([p,'text']);if(it.notes)L.push([it,'notes'])}if(S.insp.notes)L.push([S.insp,'notes']);return L}
 /* ---------- Proofread & edit (Jacob 2026-12-17): the report laid out in letter-size pages like the PDF, and every part can be tapped and changed.
    Changes go into the inspection itself (photo turned, sizes in insp.phsz, comment text/labels, section page breaks s.np, insp.split),
    so the Word report, the PDF and View report all match what is shown here. ---------- */
@@ -739,14 +740,14 @@ async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsh
   const A=[];const walk=(el,forced)=>{let f=forced;for(const c of el.children){if(c.classList.contains('pfgap'))continue;
     const isSec=c.tagName==='SECTION',fb=isSec&&(c.classList.contains('pbreak')||c.classList.contains('pcover'));
     if(isSec||(c.classList.contains('ritem')&&(split||c.offsetHeight>PH))){walk(c,f||(c.classList.contains('pbreak')?c:null));f=null;continue}
-    A.push({el:c,forced:f});f=null}};walk(doc,null);
+    A.push({el:c,forced:f||(c.classList.contains('phnew')?c:null)});f=null}};walk(doc,null);
   const top0=()=>sheet.getBoundingClientRect().top,pos=el=>{const r=el.getBoundingClientRect(),t=top0();return [r.top-t,r.bottom-t]};
   let pageTop=MT1,page=1,last=MT1;const room=()=>page===1?PH1:PH;const gaps=[];
   for(const a of A){if(!a.el.offsetHeight&&!a.el.offsetWidth)continue;let [t,b]=pos(a.el);
     const brk=a.forced&&t>pageTop+4,over=b>pageTop+room()&&t>pageTop+4;
     if(brk||over){const rem=Math.max(0,pageTop+room()-t),g=document.createElement('div');g.className='pfgap';
       const sid=brk&&a.forced.dataset&&a.forced.dataset.sid;
-      g.innerHTML=blank(rem,brk?' (this section starts a new page)':a.el.classList.contains('phpage')?' (the photos start a new page)':' (the next part is kept whole on the next page)')+footOf(page)+
+      g.innerHTML=blank(rem,a.el.classList.contains('phpage')?' (the photos start a new page)':brk?' (this section starts a new page)':' (the next part is kept whole on the next page)')+footOf(page)+
         `<div class="pfbrk" style="height:${GAP}px">${sid?`<button type="button" class="pfnp" data-a="pfnp" data-k="${sid}">&#10005; Remove this page break</button>`:''}</div>`+head;
       g.style.height=(rem+(page===1?MB1:MB)+GAP+MT)+'px';a.el.before(g);gaps.push(g);page++;[t,b]=pos(a.el);pageTop=t}
     last=Math.max(last,b)}

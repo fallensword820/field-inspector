@@ -47,7 +47,7 @@ await Promise.all([['tablet',{width:912,height:1368},true],['phone',{width:412,h
   const cam=async()=>{await T(`void openCamera(findItem('${ids[1]}'))`);await p.waitForSelector('.mk video');await p.waitForFunction(()=>document.querySelector('.mk video').videoWidth>0)};
   const cnt=()=>T(`(findItem('${ids[1]}').photos||[]).length`),left=()=>T(`(async()=>{await SHOTS.q;return (await DB.all('settings')).filter(x=>x.id.startsWith('_shot-')).length})()`);
   await T(`(async()=>{S.insp=await DB.get('inspections','demo-insp-2');await go('insp');S.sec=${n0};await go('sec')})()`);const c0=await cnt();
-  await cam();for(let k=1;k<=2;k++){await p.click('.mk [data-shoot]');await p.waitForFunction(k=>document.querySelector('.mk [data-done]').textContent.includes(k),k)}
+  await cam();for(let k=1;k<=2;k++){await p.click('.mk [data-shoot]');await p.waitForFunction(k=>document.querySelector('.mk [data-done]').textContent.includes(k)&&document.querySelectorAll('.mk [data-strip] img').length===k,k)}
   ok(await left()===2,name+': each photo is stored as it is taken');await restart();
   ok(await view()==='sec'&&await cnt()===c0+2&&await left()===0,name+': photos taken before Done are put back on the item');
   ok(await T(`(async()=>{for(const id of findItem('${ids[1]}').photos.slice(-2)){const r=await DB.get('photos',id);if(!r||!r.blob||!r.blob.size)return false}return true})()`),name+': and they open');

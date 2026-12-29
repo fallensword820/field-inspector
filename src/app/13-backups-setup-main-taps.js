@@ -467,16 +467,16 @@ $app.addEventListener('click',async e=>{
   case 'proof':await saveInsp();S.pfY=null;go('proof');break;
   case 'pfph':case 'pfcm':case 'pfit':case 'pfsec':case 'pfnp':case 'pfsplit':case 'pftidy':case 'pfzoom':case 'pfspell':case 'pfsp':case 'pfspnext':await pfAct(a,b);break;
   case 'iclsel':{const x=(S.clm||[])[+b.dataset.ix];if(!x)break;
-    for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
+    for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(k==='client')FLN.paint(el);if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
     if(S.view==='info')saveInspSoon();const el=document.getElementById('clsugg');if(el)el.innerHTML='';toast('Filled in '+x.name);break}
   case 'mic':{if(!SRec){toast('Voice typing is not available in this browser');break}const id=b.dataset.t;if(VOICE.t===id&&VOICE.rec){VOICE.stop();break}VOICE.start(id);break}
   case 'prevadd':{const it=findItem(b.dataset.item),p=(it.prev||[])[+b.dataset.pi];if(!p)break;it.picked=it.picked||[];const ix=it.picked.findIndex(x=>x.text===p.text);
     if(ix>=0)it.picked.splice(ix,1);else{const c=(it.comments||[]).map(cm).find(c=>c.t===p.text);it.picked.push({id:uid(),text:p.text,...(p.st||(c?sty(c):{color:'',hl:''}))})}
     await saveInsp();await rerender();break}
   case 'mvphoto':{const from=findItem(b.dataset.item),pid=b.dataset.pid,i=S.insp;const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}"><option value="sp-${s.id}" ${from.id==='sp-'+s.id?'disabled':''}>&#128247; Section photos${from.id==='sp-'+s.id?' (here now)':''}</option>${s.items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
+    o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}"><option value="sp-${s.id}" ${from.id==='sp-'+s.id?'disabled':''}>&#128247; Section photos${from.id==='sp-'+s.id?' (here now)':''}</option>${prnSec(s).items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Move</button></div></form>`;
-    document.body.appendChild(o);const sel=o.querySelector('#mv_to');const nx=from&&!from.secph&&i.sections[S.sec].items[i.sections[S.sec].items.findIndex(x=>x.id===from.id)+1];if(nx)sel.value=nx.id;
+    document.body.appendChild(o);const sel=o.querySelector('#mv_to');const nx=from&&!from.secph&&prnSec(i.sections[S.sec]).items[prnSec(i.sections[S.sec]).items.findIndex(x=>x.id===from.id)+1];if(nx)sel.value=nx.id;
     o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const to=findItem(sel.value);o.remove();if(!to||to===from)return;from.photos=(from.photos||[]).filter(x=>x!==pid);to.photos=[...(to.photos||[]),pid];const cs=i.sections[S.sec];if(!(to.secph?to.id==='sp-'+cs.id:cs.items.includes(to)))hpUnlink(pid);await saveInsp();await rerender();toast('Photo moved to '+to.name)};break}
   case 'reinsp':{const old=S.insp;if(!(await ask(`Start a new inspection of ${old.info.address||'this house'} for a new client? It copies the property details and room layout only. No client or agent info, no ratings, comments or photos. Last time's defects show on each item to re-verify.`,'Start new inspection',false)))break;
@@ -527,7 +527,8 @@ $app.addEventListener('click',async e=>{
     const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
-  case 'delitem':{const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
+  case 'delitem':await offTap(b.dataset.item);break;/* fades it, nothing is deleted (11f) */
+  case 'offsay':toast('Tap the × twice to put it back in the report');break;
   case 'addsec':{const lib=S.insp.library||[];const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
     ${(S.insp.units||[]).length?`<div class="muted">Add it to</div><div class="seg" id="unitseg">${['',...S.insp.units].map(u=>`<button type="button" class="${u===(S.lastUnit??S.insp.units[0])?'on':''}" data-unit="${u}">${u?'Unit '+u:'Shared'}</button>`).join('')}</div>`:''}
@@ -601,7 +602,7 @@ $app.addEventListener('click',async e=>{
     else if(v==='Now'){const d=new Date();inp.value=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
     else if(f.mode==='multi'){let l=multiList(inp.value);l=l.includes(v)?l.filter(x=>x!==v):[...l,v];inp.value=l.join(', ')}
     else inp.value=inp.value===v?'':v;
-    inp.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('fo_'+f.k).innerHTML=chipRow(f.k,inp.value);break}
+    if(f.k==='client')FLN.paint(inp);inp.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('fo_'+f.k).innerHTML=chipRow(f.k,inp.value);break}
   case 'foptedit':{const k=b.dataset.k;const prev=S.foptEdit;S.foptEdit=prev===k?null:k;
     for(const x of new Set([prev,k]))if(x&&document.getElementById('fo_'+x))document.getElementById('fo_'+x).innerHTML=chipRow(x,document.getElementById('i_'+x).value);break}
   case 'foptdel':{const k=b.dataset.k;FOPTS[k]=optsFor(k).filter(x=>x!==b.dataset.v);await saveFopts();
@@ -749,13 +750,14 @@ $app.addEventListener('click',async e=>{
   case 'agfeejob':{const g={...(S.insp.agreement||{})};delete g.fee;delete g.feeHand;S.insp.agreement=g;await saveInsp();await rerender();break}
   case 'agclear':{const cv=document.getElementById('agsig');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false;break}
   case 'agsign':{const cv=document.getElementById('agsig'),name=document.getElementById('ag_name').value.trim(),fee=document.getElementById('ag_fee').value.trim();
-    if(!name){toast('Type the client\'s name first');return}if(!cv._ink){toast('Have the client sign in the box first');return}
+    if(!name||FLN.people(name).rows.some(r=>!r[1])){toast('Type the client\'s first and last name');return}if(!cv._ink){toast('Have the client sign in the box first');return}
+    if(!document.getElementById('ag_ok').checked){toast('Have the client tick the box to agree first');return}if(b.disabled)return;b.disabled=true;b.textContent='Saving\u2026';const at=Date.now(),aids=await agIdsForInsp(S.insp),insp=S.insp;
     const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const ox=out.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0);
-    const blob=await new Promise(r=>out.toBlob(r,'image/png'));const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
-    S.insp.agreement={text:agreeFill(agText(await agIdsForInsp(S.insp)),S.insp,fee),aids:(S.insp.agreement||{}).aids,name,...await agFeeSave(S.insp,fee),sig:id,signedAt:Date.now(),attach:true};if(!S.insp.info.client){S.insp.info.client=name}
+    const blob=await new Promise(r=>out.toBlob(r,'image/png'));const id=uid(),text=agreeFill(agText(aids),insp,fee),proof=await SIGP.make({text,name,blob,at,insp});if(!S.insp||S.insp.id!==insp.id){toast('The signature was not saved because another inspection was opened. Please sign again.');break}await DB.put('photos',{id,blob,inspectionId:S.insp.id});
+    S.insp.agreement={text,proof,aids:(S.insp.agreement||{}).aids,name,...await agFeeSave(S.insp,fee),sig:id,signedAt:at,attach:true};if(!S.insp.info.client){S.insp.info.client=name}
     await saveInsp();jobAgreeSync(S.insp);render();toast('Agreement signed and saved with this inspection');break}
   case 'agreset':if(await ask('Remove the signature? The client will need to sign again.','Remove')){const g=S.insp.agreement;if(g&&g.sig)await DB.del('photos',g.sig);S.insp.agreement={fee:g&&g.fee,feeHand:!!(g&&g.feeHand)};await saveInsp();jobAgreeSync(S.insp);render()}break;
-  case 'agpdf':{const i=S.insp,g=i.agreement;await printDoc({html:signedPdfHTML({text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,remote:!!g.remote,address:[i.info.address,i.info.city].filter(Boolean).join(', '),date:i.info.date?fmtDate(i.info.date):''}),
+  case 'agpdf':{const i=S.insp,g=i.agreement;await printDoc({html:signedPdfHTML({text:g.text,sig:await photoURL(g.sig),name:g.name,at:g.signedAt,proof:g.proof,remote:!!g.remote,address:[i.info.address,i.info.city].filter(Boolean).join(', '),date:i.info.date?fmtDate(i.info.date):''}),
     addr:[i.info.address,i.info.city].filter(Boolean).join(', '),company:REP.company||'',title:`${i.info.date||today()} ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} agreement`,firstHeader:true});break}
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
   case 'delpinnew':await delPinNew();render();break;
@@ -871,13 +873,14 @@ $app.addEventListener('click',async e=>{
   case 'xtog':{const k=xtKey(findItem(b.dataset.item));if(OPEN.has(k))OPEN.delete(k);else OPEN.add(k);await rerender();$app.querySelector(`.xtbtn[data-item="${b.dataset.item}"]`)?.focus({preventScroll:true});break}
   case 'pklblx':{S.pkOpen=S.pkOpen||{};S.pkOpen[b.dataset.pk]=!S.pkOpen[b.dataset.pk];await rerender();break}
   case 'ifold':{const it=findItem(b.dataset.item);itFold(it,!itShut(it));if(!itShut(it)&&CBOX.bars)CBOX.bars();break}
-  case 'ifoldall':{const sh=foldAnyOpen();for(const it of S.insp.sections[S.sec].items)itFold(it,sh);break}
+  case 'ifoldall':{const sh=foldAnyOpen();for(const it of S.insp.sections[S.sec].items)if(!it.off)itFold(it,sh);break}
   case 'loctog':{const it=findItem(b.dataset.item),o=locOpen(it);if(S.locEdit===it.id)S.locEdit=null;OPEN.delete((o?'lo_':'lh_')+it.id);OPEN.add((o?'lh_':'lo_')+it.id);locPaint(it);document.getElementById('lcb_'+it.id)?.focus({preventScroll:true});break}
   /* Edit template: how a section opens in the report editor. data-si = the section; data-k = one item */
   case 'tfold':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.fold=1;else delete s.fold;await rerender();break}
   case 'tlocshow':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.locShow=1;else delete s.locShow;await rerender();break}
   case 'tmathide':{const s=S.tpl.sections[+b.dataset.si],v=+b.dataset.v;if(v)s.matHide=v;else delete s.matHide;await rerender();break}
   case 'tphoff':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.phOff=1;else delete s.phOff;await rerender();break}
+  case 'tphuse':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v)s.phUse=b.dataset.v;else delete s.phUse;await rerender();break}
   case 'timat':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.matHide;else it.matHide=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'tiopt':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],p=b.dataset.p;optSet(it,p,!optGet(it,p));await tiPatch(b.dataset.k);break}
   case 'tioptall':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],n=optCopy(it).length;await tiPatch(b.dataset.k);toast(`${n} more \u201c${it.name.trim()}\u201d item${n>1?'s':''} changed. Tap Save template to keep it.`);break}
@@ -1036,9 +1039,7 @@ $app.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.cover!==undefined&&t.files.length){const blob=await shrinkImage(t.files[0],1600,0.8);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();await rerender();toast('Cover photo set');return}
   if(t.dataset.plate&&t.files.length){const it=findItem(t.dataset.plate),f=t.files[0];t.value='';const r=await plateDlg(it,f,await plateCfg(it));if(r){await plateApply(it,r);const y=scrollY;await render();scrollTo(0,y)}return}
-  if(t.dataset.photo&&t.files.length){const it=findItem(t.dataset.photo);if(t.files.length>1)toast(`Adding ${t.files.length} photos…`);
-    for(const f of t.files){const blob=await shrinkImage(f);const id=uid();await DB.put('photos',{id,blob,inspectionId:S.insp.id});it.photos.push(id)}
-    await saveInsp();const y=scrollY;await render();scrollTo(0,y);}
+  if(t.dataset.photo&&t.files.length){const fl=[...t.files];t.value='';await ADDP.add(t.dataset.photo,fl)}
 });
 $app.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.isrch'))e.preventDefault()},true);
 $app.addEventListener('keyup',e=>{if(e.target.classList&&e.target.classList.contains('isrch')&&(e.key===' '||e.key==='Enter'))e.preventDefault()},true);

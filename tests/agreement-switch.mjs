@@ -48,7 +48,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   await T(`(async()=>{const j=await DB.get('jobs',window.__id);delete j.esign.ids;await putO('jobs',j)})()`);await open();await card.locator('[data-a="o-jag"]').click();await pick(['ag-s'],[]);await use();ok(await p.locator('.agold').count()===1,name+': warns for links emailed earlier too');
   /* the signing screen, and which pick wins */
   await T(`(async()=>{await saveJob();const j=await DB.get('jobs',window.__id),o=await DB.get('inspections','demo-insp-2');await DB.put('inspections',{...o,id:'ag-sw',jobId:j.id,agreement:{}});j.inspectionId='ag-sw';await putO('jobs',j)})()`);await open();
-  await p.evaluate(()=>document.querySelector('[data-a="o-signnow"]').click());await p.waitForSelector('#agsig');await p.fill('#ag_name','Pat Q Example');await p.click('[data-a="agpick"]');await pick(['std'],['ag-s']);await use();
+  await p.evaluate(()=>document.querySelector('[data-a="o-signnow"]').click());await p.waitForSelector('#agsig');await p.locator('.fln [data-flk]').nth(0).fill('Pat Q');await p.locator('.fln [data-flk]').nth(1).fill('Example');await p.click('[data-a="agpick"]');await pick(['std'],['ag-s']);await use();
   ok(await names()==='Septic inspection agreement'&&(await p.textContent('#agtext')).includes('SEPTIC'),name+': + on the signing screen');ok(await p.inputValue('#ag_name')==='Pat Q Example',name+': the typed name stays');
   await open();await card.locator('[data-a="o-jag"]').click();await pick(['std'],['ag-p']);await use();await T(`(async()=>{await saveJob()})()`);ok(await T(`(async()=>(await agIdsForInsp(await DB.get('inspections','ag-sw'))).join())()`)==='ag-p',name+': a later pick on the booking wins');
   /* signed: locked */
