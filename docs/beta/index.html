@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 7:05 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 28, 2026, 7:14 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -465,6 +465,9 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 :root[data-rbi] .secv .item{border-top-color:var(--ic)}
 :root[data-rbi] .secv .item>.row:has(>h3){background:var(--ic);color:#fff;margin:0 -14px;padding:8px 14px}
 :root[data-rbi] .secv .item>.row:has(>h3):first-child{margin-top:-14px;border-radius:6px 6px 0 0}
+/* an item left out of the report (11f): only its top line, faded; the x stays strong */
+.secv .itoff{gap:6px;opacity:1;border-top-color:color-mix(in srgb,var(--ic) 30%,var(--surface))}.secv .itoff .ihead{text-decoration:line-through;opacity:.6}.secv .itoff .ihead::before{content:none}.offnote{font-size:14px;color:var(--ink-2)}
+:root[data-rbi] .secv .itoff>.row:has(>h3){background:color-mix(in srgb,var(--ic) 22%,var(--surface));color:var(--ink)}.mini.offon{background:var(--ink-2);border-color:var(--ink-2);color:var(--surface)}
 :root[data-rbi] .tiw>.tplitem{border-left:8px solid var(--ic);border-radius:9px;padding:6px 6px 6px 8px!important;background:color-mix(in srgb,var(--ic) 20%,var(--surface))}
 :root[data-rbi] .tiw>.tplitem>input{border-color:var(--ic);font-weight:600}
 :root[data-rbi] .tiw>.tplsec{border:2px solid var(--ic)}
@@ -1813,7 +1816,7 @@ const TSIZE={opts:[['1','Normal'],['1.15','Large'],['1.3','Extra large']],get:()
 /* Undo bar (Jacob 2026-12-16): after removing a comment, item, section, photo or file in an inspection, or deleting
    an inspection, template, job, client or quote, an Undo button shows for 8 seconds. */
 const UNDO={t:null,pend:null,
-  ACTS:{pkdel:'Comment removed',rowdel:'Row removed',delitem:'Item removed',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
+  ACTS:{pkdel:'Comment removed',rowdel:'Row removed',delitem:'Item left out of the report',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
   show(msg,fn){clearTimeout(this.t);document.querySelectorAll('.undobar').forEach(e=>e.remove());document.querySelectorAll('.toast').forEach(e=>e.remove());
     const el=document.createElement('div');el.className='toast undobar';el.setAttribute('role','status');el.innerHTML=`<span>${esc(msg)}</span><button type="button">Undo</button>`;
     /* when this was the last saved change, the button is the same as Undo at the top, so Redo works after it */
@@ -2751,7 +2754,7 @@ async function delPinCheck(what='This inspection and its photos will be deleted.
 
 /* ---------- Stats ---------- */
 function stats(insp){let total=0,done=0,c={S:0,M:0,D:0,NI:0,NP:0};
-  for(const s of insp.sections){const ts=PHN.sec(s,insp);for(const i of s.items){if(!optAll(i,ts)){total++;if(isDone(i)&&!itMiss(i,s,ts).length)done++}const k=kindOf(i);if(k)c[k]++}}
+  for(const s of insp.sections){const ts=PHN.sec(s,insp);for(const i of s.items){if(i.off)continue;if(!optAll(i,ts)){total++;if(isDone(i)&&!itMiss(i,s,ts).length)done++}const k=kindOf(i);if(k)c[k]++}}
   return {total,done,c,pct:total?Math.round(done/total*100):0}}
 /* This inspection's photos kept on the section itself: the Section photos card and the header spots (Jacob 2026-12-24: he adds photos per section, not per item) */
 const secOwnPh=s=>{const O=ownHP(s);return new Set([...(s.photos||[]),O.l,O.c,O.r].filter(p=>p&&!PHN.tp.has(p))).size};
@@ -2793,7 +2796,7 @@ const leftTxt=ss=>{const L=[],n=ss.part.length,li=t=>`<span class="muted secleft
   if((ss.done||n)&&ss.left.length&&ss.left.length<3)L.push(li('Nothing filled in: '+ss.left.map(esc).join(', ')));
   if(n)L.push(li(n>3?`${n} items still have a ?`:'Still needed: '+ss.part.map(p=>`${esc(p.name)} (${esc(p.miss.slice(0,2).join(', '))}${p.miss.length>2?` +${p.miss.length-2}`:''})`).join(', ')));
   return L.join('')};
-function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);let opt=0;const left=[],part=[],ts=PHN.sec(s);for(const i of s.items){photos+=(i.photos||[]).length;if(optAll(i,ts))opt++;else if(!isDone(i))left.push(i.name);else{const miss=itMiss(i,s,ts);if(miss.length)part.push({name:i.name,miss});else done++}const k=kindOf(i);if(k==='D')d++;if(k==='M')m++}return {done,d,m,photos,noph:!photos&&!PHN.off(s),left,part,total:s.items.length-opt,opt}}
+function secStats(s){let done=0,d=0,m=0,photos=secOwnPh(s);let opt=0;const left=[],part=[],ts=PHN.sec(s);s=prnSec(s);for(const i of s.items){photos+=(i.photos||[]).length;if(optAll(i,ts))opt++;else if(!isDone(i))left.push(i.name);else{const miss=itMiss(i,s,ts);if(miss.length)part.push({name:i.name,miss});else done++}const k=kindOf(i);if(k==='D')d++;if(k==='M')m++}return {done,d,m,photos,noph:!photos&&!PHN.off(s),left,part,total:s.items.length-opt,opt}}
 /* The section list beside an open section on big screens. A section with items left to fill in is yellow (Jacob 2026-12-26),
    and so is one with no photos from this inspection (Jacob 2026-12-27). */
 const secTodo=q=>q.done<q.total||q.noph,secCount=q=>q.opt&&!q.total?'Optional':`${q.done}/${q.total} done`;
@@ -2806,7 +2809,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1462 test","t":1798502722608};
+const APP_BUILD={"v":"1.1466 test","t":1798503296320};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3224,7 +3227,7 @@ const WAKE={lock:null,on:()=>localGet('wake')!=='0',
 document.addEventListener('visibilitychange',()=>WAKE.sync());
 /* 5. Pre-finish check before making a report */
 function finishIssues(i){const out=[];let un=0,np=0;const where=[],part=i.sections.flatMap(s=>secStats(s).part.map(p=>`${s.name}: ${p.name}`));
-  i.sections.forEach((s,si)=>s.items.forEach(it=>{if(!isDone(it)){if(!optAll(it,PHN.sec(s,i)))un++}else if(lacksPhoto(s,it)){np++;if(where.length<6)where.push(`${s.name}: ${it.name}`)}}));
+  i.sections.forEach((s,si)=>prnSec(s).items.forEach(it=>{if(!isDone(it)){if(!optAll(it,PHN.sec(s,i)))un++}else if(lacksPhoto(s,it)){np++;if(where.length<6)where.push(`${s.name}: ${it.name}`)}}));
   if(un)out.push(`${un} item${un===1?' has':'s have'} nothing filled in yet`);
   if(part.length)out.push(`${part.length} item${part.length===1?' still has':'s still have'} a ? (${part.slice(0,6).join(', ')}${part.length>6?'…':''})`);
   if(np)out.push(`${np} Defect or Maintenance item${np===1?' has':'s have'} no photo (${where.join(', ')}${np>where.length?'…':''})`);
@@ -3247,8 +3250,8 @@ const DAYKEYS=['client','phone','email','date','time','endTime','inspector','wea
 function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.info||{}))if(!DAYKEYS.includes(k)&&!/client|agent|realtor|buyer|seller/i.test(k))info[k]=v;
   info.date=today();info.inspector=meName();
   const sections=old.sections.map(s=>({id:uid(),name:s.name,base:s.base||s.name,links:(s.links||[]).map(l=>({...l})),refs:(s.refs||[]).map(r=>({...r,off:false})),
-    items:s.items.map(it=>{const prev=(it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
-      return {id:uid(),name:it.name,rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,mrows:cpRows(it.mrows),msel:JSON.parse(JSON.stringify(it.msel||{})),...(it.matName?{matName:it.matName}:{}),...(it.xrows?{xrows:[...it.xrows]}:{}),comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
+    items:s.items.map(it=>{const prev=(it.off?[]:it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
+      return {id:uid(),name:it.name,...(it.off?{off:1}:{}),rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,mrows:cpRows(it.mrows),msel:JSON.parse(JSON.stringify(it.msel||{})),...(it.matName?{matName:it.matName}:{}),...(it.xrows?{xrows:[...it.xrows]}:{}),comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
   return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||''}}
 /* Re-inspection (repairs check): the client's original inspection, cut down to the items that had a Defect or Maintenance comment.
    Each item shows the original finding and has status comments to pick (green repaired, orange partly, red not repaired, gray not verified),
@@ -3422,7 +3425,7 @@ const foldKeys=it=>['fo_'+it.id,'fs_'+it.id];
 const itShut=it=>OPEN.has('fo_'+it.id)?false:OPEN.has('fs_'+it.id)||!!(S.foldDef&&S.foldDef.has(it.id));
 function itFold(it,shut){const [o,s]=foldKeys(it);OPEN.delete(shut?o:s);OPEN.add(shut?s:o);foldSync(it)}
 function foldSync(it){const el=document.getElementById('it_'+it.id);if(!el)return;const sh=itShut(it);el.classList.toggle('fold',sh);el.querySelector('.ihead').setAttribute('aria-expanded',!sh);el.querySelector('.isum').innerHTML=itSum(it);foldAllSync()}
-const foldAnyOpen=()=>S.insp.sections[S.sec].items.some(it=>!itShut(it));
+const foldAnyOpen=()=>S.insp.sections[S.sec].items.some(it=>!it.off&&!itShut(it));
 const foldAllTxt=()=>foldAnyOpen()?'&#9652; Minimize all':'&#9662; Open all';
 function foldAllSync(){const b=$app.querySelector('[data-a="ifoldall"]');if(b)b.innerHTML=foldAllTxt();NAMEFIT.look()}
 /* One line under a minimized item's name: what has been filled in */
@@ -3479,11 +3482,11 @@ async function vSection(){
   const inote=((T0&&(T0.sections||[]).find(x=>x.name===baseName(s)||x.name===s.name))||{}).inote||'';
   foldStart(i,s,T0);
   const parts=[],HD=await designOf(i),hpIn=hpItemSet(s,HD),hpO=hpOpen(s,HD);
-  for(const it of s.items){
+  for(const it of s.items){if(it.off){parts.push(offCard(it,itCol(S.sec,s.items.indexOf(it))));continue}
     const photos=[];for(const pid of it.photos||[]){const mk=await THUMB.marked(pid);photos.push(`<div class="ph${mk?' mkd':''}${hpIn.has(pid)?' inhp':''}"><button class="edit" data-a="markup" data-item="${it.id}" data-pid="${pid}" aria-label="${mk?'Marked up. Change the markup':'Mark up photo'}"><img alt="" src="${await thumbURL(pid)}"></button>${hpIn.has(pid)?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="In the section header. Tap to put it back under the item">&#10003; In header</button>`:hpBtns(pid,hpO)}${penTag(mk,it.id,pid)}<button data-a="delphoto" data-x2="this photo" title="Tap twice to remove" data-item="${it.id}" data-pid="${pid}" aria-label="Remove photo (tap twice)">&times;</button><button class="mv" data-a="mvphoto" data-item="${it.id}" data-pid="${pid}" aria-label="Move photo to another item">Move</button></div>`)}
     const cg=cgOn(it),pkP=pkParts(it,cg),cgBlocks=cg?cgParts(it,pkP):null;
     parts.push(`<div class="card item r-${kindOf(it)}${itShut(it)?' fold':''}" id="it_${it.id}" style="--ic:${itCol(S.sec,s.items.indexOf(it))}">${(i.mergeFlags||[]).some(f=>f.i===it.id)?`<div class="row" style="gap:6px"><span class="pill warn">Check</span><span class="muted grow">${(()=>{const t=(i.mergeFlags||[]).filter(f=>f.i===it.id).map(f=>f.label.split(': ').pop()).join(', ');return esc(t.charAt(0).toUpperCase()+t.slice(1))})()} changed on two devices. The later change was kept.</span><button class="btn small" data-a="mfok" data-item="${it.id}">OK</button></div>`:''}
-     <div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="ifold" data-item="${it.id}" aria-expanded="${!itShut(it)}" title="Tap to minimize or open">${esc(it.name)}</button>${lacksPhoto(s,it)?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}<span class="lcn" id="lcn_${it.id}">${locNote(it)}</span></h3><span class="itbtns">${locBtn(it)}${xtBtn(it)}<button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button><button class="mini" data-a="delitem" data-item="${it.id}" data-x2="this item" title="Tap twice to remove" aria-label="Remove ${esc(it.name)}">&times;</button></span></div><div class="isum" data-a="ifold" data-item="${it.id}">${itSum(it)}</div>
+     <div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="ifold" data-item="${it.id}" aria-expanded="${!itShut(it)}" title="Tap to minimize or open">${esc(it.name)}</button>${lacksPhoto(s,it)?' <span class="pill warn" style="vertical-align:middle">No photo</span>':''}<span class="lcn" id="lcn_${it.id}">${locNote(it)}</span></h3><span class="itbtns">${locBtn(it)}${xtBtn(it)}<button class="btn small" data-a="dupitem" data-item="${it.id}" title="Add another ${esc(itemBase(it))}">+ Another</button>${offX(it)}</span></div><div class="isum" data-a="ifold" data-item="${it.id}">${itSum(it)}</div>
      <div class="qchips" id="lc_${it.id}"${locOpen(it)?'':' hidden'}>${locChips(it)}</div>
      ${xtOpen(it)?`<div class="xtbox">
      <button class="btn small" style="align-self:flex-start" data-a="addcmt" data-item="${it.id}">+ Add comment</button>
@@ -3715,12 +3718,12 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
     if(K.includes('o')){const [b,a]=val('o'),nm=(id,x)=>(J((st.ch.get('s:'+id)||[])[x])||{}).name||'Section',n=a.find(x=>!b.includes(x)),g=b.find(x=>!a.includes(x));
       return n?nm(n,1)+' added':g?nm(g,0)+' removed':'Sections moved'}
     const T={notes:'General notes',cover:'Cover photo',docs:'Documents',phsz:'Photo size',split:'Fill pages',npma:'NPMA-33 form',radon:'Radon test',units:'Units'};
-    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc,x.matName,x.xrows,x.cna,(x.mrows||[]).map(r=>[r.id,r.name])]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
+    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc,x.matName,x.xrows,x.cna,x.off,(x.mrows||[]).map(r=>[r.id,r.name])]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
     const vis=seen.filter(([,b,a])=>!b||!a||txt(b)!==txt(a));
     if(vis.length>1){const same=vis.every(([,b,a])=>b&&a&&(b.photos||[]).length!==(a.photos||[]).length);return same&&vis.length===2?'Photo moved':vis.length+' items changed'}
     if(vis.length){const [,b,a]=vis[0],n=x=>(x||[]).length,I=(a||b).name||'Item',e=(x,y)=>JSON.stringify(x||'')===JSON.stringify(y||'');
       const rw=(x,y)=>(x.mrows||[]).find(r=>!(y.mrows||[]).some(q=>q.id===r.id)),up=b&&a&&rw(a,b),down=b&&a&&rw(b,a);
-      const w=!b?'item added':!a?'item removed':n(a.xrows)>n(b.xrows)?((down||{name:b.matName}).name||'row')+' removed':up&&up.of?up.name+' added':n(a.photos)>n(b.photos)?'photo added':n(a.photos)<n(b.photos)?'photo removed':!e(a.photos,b.photos)?'photos moved':
+      const w=!b?'item added':!a?'item removed':!!a.off!==!!b.off?(a.off?'left out of the report':'back in the report'):n(a.xrows)>n(b.xrows)?((down||{name:b.matName}).name||'row')+' removed':up&&up.of?up.name+' added':n(a.photos)>n(b.photos)?'photo added':n(a.photos)<n(b.photos)?'photo removed':!e(a.photos,b.photos)?'photos moved':
         n(a.cna)>n(b.cna)?'comments not needed':n(a.cna)<n(b.cna)&&n(a.picked)<=n(b.picked)?'comments needed again':!e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
         !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':e(a.name,b.name)?'row renamed':'renamed';return I+': '+w}
     const f=K.filter(k=>k[0]==='f');if(f.length)return f.length>1?'Property & client changed':((FMAP[f[0].slice(2)]||{}).l||'Property & client')+' changed';
@@ -4583,7 +4586,7 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=b
     return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${top}<div class="rbeside"><div>${left}</div><div>${gridHTML(urls,{...D,phPage:false},1)}</div></div></div>`}
   return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
-async function sectionHTML(s0,D){const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(rest,D);PHL.reg(s,rest,D);
+async function sectionHTML(s0,D){s0=prnSec(s0);const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(rest,D);PHL.reg(s,rest,D);
   const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const HU={l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},HM=await HPM.plan(s,D),head=HM?HPM.html(HM,HU,D):headRowHTML(HU,D);
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
       rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>{const R=blkRow(b,one);return (R.label||R.val||R.first?`<div>${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
@@ -4682,10 +4685,10 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${headRowHTML({l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
   <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
 async function vReport(){
-  const i=S.insp,st=stats(i),inf=i.info;
+  const i=S.insp,st=stats(i),inf=i.info;/* items left out of the report (11f) are skipped, positions stay those of the real list */
   const kv=infoKV(inf);
   const imgs=async ids=>{if(!ids||!ids.length)return '';const a=[];for(const p of ids)a.push(`<img alt="" src="${await photoURL(p)}">`);return `<div class="rp">${a.join('')}</div>`};
-  const flagged=[];for(const s of i.sections)for(const it of s.items){const k=kindOf(it);if(k==='D'||k==='M')flagged.push([s,it])}
+  const flagged=[];for(const s of i.sections)for(const it of s.items){if(it.off)continue;const k=kindOf(it);if(k==='D'||k==='M')flagged.push([s,it])}
   flagged.sort((a,b)=>(kindOf(a[1])==='D'?0:1)-(kindOf(b[1])==='D'?0:1));
   const addr=(s,it)=>i.sections.indexOf(s)+':'+s.items.indexOf(it);let nOn=0,nAll=0;
   const sumRow=(key,on,inner)=>{nAll++;if(on)nOn++;return `<label class="sumpick${on?'':' off'}"><input type="checkbox" data-sumon="${key}" ${on?'checked':''} aria-label="Put this in the summary">${inner}</label>`};
@@ -10667,7 +10670,7 @@ async function pfSpellMark(sheet){let T;try{T=await SPELL.load()}catch(e){toast(
 function spReplace(txt,w,r){return String(txt||'').replace(new RegExp('(^|[^A-Za-z\'’])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z])','g'),(x,a)=>a+r)}
 function spFields(k){const [a,id]=k.split('|');if(a==='pfcm'){const [iid,pid]=id.split(':'),it=findItem(iid),p=it&&(it.picked||[]).find(x=>x.id===pid);return p?[[p,'text']]:[]}
   const it=findItem(id);return it?[[it,'notes']]:[]}
-function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of s.items){for(const p of it.picked||[])L.push([p,'text']);if(it.notes)L.push([it,'notes'])}if(S.insp.notes)L.push([S.insp,'notes']);return L}
+function spAllFields(){const L=[];for(const s of S.insp.sections)for(const it of prnSec(s).items){for(const p of it.picked||[])L.push([p,'text']);if(it.notes)L.push([it,'notes'])}if(S.insp.notes)L.push([S.insp,'notes']);return L}
 /* ---------- Proofread & edit (Jacob 2026-12-17): the report laid out in letter-size pages like the PDF, and every part can be tapped and changed.
    Changes go into the inspection itself (photo turned, sizes in insp.phsz, comment text/labels, section page breaks s.np, insp.split),
    so the Word report, the PDF and View report all match what is shown here. ---------- */
@@ -11435,6 +11438,19 @@ async function naTap(iid,row){let it=findItem(iid);if(!it)return;
     const G=gone();it.picked=(it.picked||[]).filter(p=>!G.has(p.id));it.cna=[...new Set([...(it.cna||[]),row])];
     OPEN.delete(row?iid+'~'+row:iid)}
   await saveInsp();await rerender()}
+/* ---------- x on an item leaves it out of the report instead of deleting it (Jacob 2026-12-29) ----------
+   "Don't fully delete - if I double tap X minimize/fade. Don't print that row in said section." A double tap on the x at the right end of an item's bar
+   (Flashing, Skylights...) sets it.off = 1: the item fades to its one top line and stays where it was with everything filled in. The same x, tapped twice, puts it back.
+   Only this item in this section of this inspection; never the template. An item left out prints nowhere (section, Summary, counts, photos, NPMA-33) and is not
+   counted as work left or as a Defect. The key is removed again when it comes back, so merge3 can combine two devices' copies.
+   Report code gets its sections through prnInsp / prnSec, so nothing further down has to know about it. Photos he put in a header spot himself stay there. */
+const prnSec=s=>s.items.some(x=>x.off)?{...s,items:s.items.filter(x=>!x.off)}:s;
+const prnInsp=i=>i.sections.some(s=>s.items.some(x=>x.off))?{...i,sections:i.sections.map(prnSec)}:i;
+const offX=it=>{const n=esc(it.name),t=it.off?`Put ${n} back in the report (tap twice)`:`Leave ${n} out of the report (tap twice)`;
+  return `<button class="mini${it.off?' offon':''}" data-a="delitem" data-item="${it.id}" data-x2 data-x2say="${it.off?`Tap the × again to put ${n} back in the report`:`Tap the × again to leave ${n} out of the report`}" aria-pressed="${!!it.off}" title="${t}" aria-label="${t}">&times;</button>`};
+const offCard=(it,col)=>`<div class="card item itoff" id="it_${it.id}" style="--ic:${col}"><div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="offsay" data-item="${it.id}">${esc(it.name)}</button></h3><span class="itbtns">${offX(it)}</span></div><div class="offnote">Not in the report. Tap the &times; twice to put it back.</div></div>`;
+async function offTap(iid){const it=findItem(iid);if(!it)return;if(it.off){delete it.off;UNDO.pend=null}else{it.off=1;if(UNDO.pend)UNDO.pend.msg=it.name+' left out of the report'}
+  await saveInsp();await rerender();if(!it.off)toast(it.name+' is back in the report')}
 /* ---------- Word report ---------- */
 let docxLoading=null;
 function loadDocx(){if(window.docx)return Promise.resolve();
@@ -11450,7 +11466,7 @@ const WP={o:null,n:0,total:1,
   close(){if(this.o){this.o.remove();this.o=null}}};
 /* US Letter for every Word file, like the PDF (Jacob 2026-12-23; docx uses A4 unless told). With 0.75" margins the text is 7" (672 px) wide. */
 const LETTER={width:12240,height:15840};
-async function exportWord(insp){
+async function exportWord(insp){insp=prnInsp(insp);
   try{await loadDocx()}catch(e){WP.close();toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType,Header,Footer,PageNumber,VerticalAlign}=window.docx;
   /* A picked comment, then its lead-in bullets (Word bullet list) */
@@ -11815,7 +11831,7 @@ async function onePage(html,D){const word={};if(!html.includes('pone'))return {h
     return {html:box.innerHTML,word}}finally{box.remove()}}
 const CALIBRI_W=2875;/* width of T at 100px in Calibri (Carlito has the same widths) */
 /* only: lay out one section and what stands before it on its page (12f-photo-room.js) */
-async function pdfHTML(insp,{only}={}){const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
+async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
   const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
@@ -11944,7 +11960,7 @@ const NP={
     if(/^structure/.test(n))return 'struct';if(/^b1\b|live insect/.test(n))return 'B1';if(/^b2\b|dead insect|frass|shelter tube/.test(n))return 'B2';if(/^b3\b|visible damage/.test(n))return 'B3';
     if(/previous treatment/.test(n))return 'prev';if(/^no treatment/.test(n))return 'R0';if(/treatment recommended|recommend treatment/.test(n))return 'R1';if(/^attachment/.test(n))return 'att';
     if(/additional comment|conditions that attract|conducive/.test(n))return 'V';return ''},
-  items(insp,k){return insp.sections.flatMap(s=>s.items.map(it=>({s,it}))).filter(x=>NP.tagIn(x.s,x.it)===k).map(x=>x.it)},
+  items(insp,k){return insp.sections.flatMap(s=>prnSec(s).items.map(it=>({s,it}))).filter(x=>NP.tagIn(x.s,x.it)===k).map(x=>x.it)},
   said(it){return (it.picked||[]).map(p=>String(p.text||'').trim()).filter(Boolean).concat(String(it.notes||'').trim()?[it.notes.trim()]:[])},
   sent:t=>{t=String(t||'').trim();return t&&!/[.!?:]$/.test(t)?t+'.':t},
   /* What and where for a findings item: "Subterranean termites (Basement, Sill plate). <comments>" */
@@ -12922,7 +12938,7 @@ const HFW={W:682,T:72,B:82,EDGE:40,/* paper edge to the outermost part: inside t
 const ROOM={last:new Map(),t:0,busy:false,
   BLANK:'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960"><rect width="1280" height="960" fill="#ccc"/></svg>'),
   /* {n: photos now (without header photos), stay: how many photos fit on the section's page, blank ones included, over: they run on to the next page} */
-  async measure(insp,s){const D=await designOf(insp);if(D.phPage===false)return null;const c=hpStrip(s,D),n=(c.photos||[]).length+s.items.reduce((a,it)=>a+((c.items.find(x=>x.id===it.id)||it).photos||[]).length,0),
+  async measure(insp,s){s=prnSec(s);const D=await designOf(insp);if(D.phPage===false)return null;const c=hpStrip(s,D),n=(c.photos||[]).length+s.items.reduce((a,it)=>a+((c.items.find(x=>x.id===it.id)||it).photos||[]).length,0),
       pad=Math.max(0,PHL.most(D)-n),s2={...s,photos:[...(s.photos||[]),...Array.from({length:pad},(_,k)=>'~room'+k)]},
       r=await pdfHTML({...insp,sections:insp.sections.map(x=>x.id===s.id?s2:x)},{only:s.id});
     const stay=n+pad-PHL.split(hpStrip(s2,D),D).rest.length-(r.fit.moved[s.id]||[]).length;
@@ -13630,9 +13646,9 @@ $app.addEventListener('click',async e=>{
     if(ix>=0)it.picked.splice(ix,1);else{const c=(it.comments||[]).map(cm).find(c=>c.t===p.text);it.picked.push({id:uid(),text:p.text,...(p.st||(c?sty(c):{color:'',hl:''}))})}
     await saveInsp();await rerender();break}
   case 'mvphoto':{const from=findItem(b.dataset.item),pid=b.dataset.pid,i=S.insp;const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}"><option value="sp-${s.id}" ${from.id==='sp-'+s.id?'disabled':''}>&#128247; Section photos${from.id==='sp-'+s.id?' (here now)':''}</option>${s.items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
+    o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}"><option value="sp-${s.id}" ${from.id==='sp-'+s.id?'disabled':''}>&#128247; Section photos${from.id==='sp-'+s.id?' (here now)':''}</option>${prnSec(s).items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Move</button></div></form>`;
-    document.body.appendChild(o);const sel=o.querySelector('#mv_to');const nx=from&&!from.secph&&i.sections[S.sec].items[i.sections[S.sec].items.findIndex(x=>x.id===from.id)+1];if(nx)sel.value=nx.id;
+    document.body.appendChild(o);const sel=o.querySelector('#mv_to');const nx=from&&!from.secph&&prnSec(i.sections[S.sec]).items[prnSec(i.sections[S.sec]).items.findIndex(x=>x.id===from.id)+1];if(nx)sel.value=nx.id;
     o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const to=findItem(sel.value);o.remove();if(!to||to===from)return;from.photos=(from.photos||[]).filter(x=>x!==pid);to.photos=[...(to.photos||[]),pid];const cs=i.sections[S.sec];if(!(to.secph?to.id==='sp-'+cs.id:cs.items.includes(to)))hpUnlink(pid);await saveInsp();await rerender();toast('Photo moved to '+to.name)};break}
   case 'reinsp':{const old=S.insp;if(!(await ask(`Start a new inspection of ${old.info.address||'this house'} for a new client? It copies the property details and room layout only. No client or agent info, no ratings, comments or photos. Last time's defects show on each item to re-verify.`,'Start new inspection',false)))break;
@@ -13683,7 +13699,8 @@ $app.addEventListener('click',async e=>{
     const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
-  case 'delitem':{const s=S.insp.sections[S.sec];s.items=s.items.filter(x=>x.id!==b.dataset.item);await saveInsp();render();break}
+  case 'delitem':await offTap(b.dataset.item);break;/* fades it, nothing is deleted (11f) */
+  case 'offsay':toast('Tap the × twice to put it back in the report');break;
   case 'addsec':{const lib=S.insp.library||[];const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Add a room or area</b><div class="muted">Adds a fresh copy with the template's items and comments.</div>
     ${(S.insp.units||[]).length?`<div class="muted">Add it to</div><div class="seg" id="unitseg">${['',...S.insp.units].map(u=>`<button type="button" class="${u===(S.lastUnit??S.insp.units[0])?'on':''}" data-unit="${u}">${u?'Unit '+u:'Shared'}</button>`).join('')}</div>`:''}
@@ -14028,7 +14045,7 @@ $app.addEventListener('click',async e=>{
   case 'xtog':{const k=xtKey(findItem(b.dataset.item));if(OPEN.has(k))OPEN.delete(k);else OPEN.add(k);await rerender();$app.querySelector(`.xtbtn[data-item="${b.dataset.item}"]`)?.focus({preventScroll:true});break}
   case 'pklblx':{S.pkOpen=S.pkOpen||{};S.pkOpen[b.dataset.pk]=!S.pkOpen[b.dataset.pk];await rerender();break}
   case 'ifold':{const it=findItem(b.dataset.item);itFold(it,!itShut(it));if(!itShut(it)&&CBOX.bars)CBOX.bars();break}
-  case 'ifoldall':{const sh=foldAnyOpen();for(const it of S.insp.sections[S.sec].items)itFold(it,sh);break}
+  case 'ifoldall':{const sh=foldAnyOpen();for(const it of S.insp.sections[S.sec].items)if(!it.off)itFold(it,sh);break}
   case 'loctog':{const it=findItem(b.dataset.item),o=locOpen(it);if(S.locEdit===it.id)S.locEdit=null;OPEN.delete((o?'lo_':'lh_')+it.id);OPEN.add((o?'lh_':'lo_')+it.id);locPaint(it);document.getElementById('lcb_'+it.id)?.focus({preventScroll:true});break}
   /* Edit template: how a section opens in the report editor. data-si = the section; data-k = one item */
   case 'tfold':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.fold=1;else delete s.fold;await rerender();break}
@@ -15007,4 +15024,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my7y32ai';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my7yfczc';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
