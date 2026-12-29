@@ -524,7 +524,7 @@ const OG={
     if(!want){if(!em){drop();throw new Error('Could not check which Google account that was. Try again with better signal.')}
       if(!(await ask(`You signed in as ${em}. Is this the company Google account that everyone in the office shares?`,'Yes, it is',false))){drop();throw new Error('Not connected. Tap Connect again and pick the company account.')}
       localSet('oacct',em)}
-    localSet('otok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('ogon','1');localSet('orenew',String(Date.now()))},
+    localSet('otok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('ogon','1');localSet('orenew',String(Date.now()));RENEW.fail=0},
   off(){STAY.unlink();try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('otok','');localSet('ogon','');localSet('oacct','')},
   async api(url,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in needed'),{auth:1});
     let r;for(let k=0;;k++){try{r=await gFetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.body&&typeof o.body==='string'?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});break}
@@ -536,13 +536,16 @@ const OG={
       console.warn('Google error',r.status,what,m,why,url);throw new Error(gPlain(r.status,m,why).replace(/\)$/,', '+what+')'))}
     return r},
   label(){if(EMBEDDED)return 'Preview · saved in this preview only';if(!this.on())return 'Not connected to Google · saved on this device';if(SGUARD.paused())return SGUARD.msg;if(OS.busy)return 'Syncing with Google…';if(OS.wifi&&!NET.ok('office'))return 'Waiting for Wi-Fi to sync';
-    if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return STAY.busy?'Renewing Google sign-in…':STAY.ready()&&!STAY.err?'Google sign-in renews by itself':RENEW.pending()?'Renewing Google sign-in…':RENEW.fail&&this.acct()?'Google sign-in needed · tap the light':'Sign-in will renew on your next tap';if(OS.err&&OS.part)return 'Schedule synced '+new Date(OS.qlast()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · the rest syncs when signal improves';if(OS.err)return 'Sync problem · tap ⟳ to retry';
+    if(!navigator.onLine)return 'Offline · will sync when signal returns';if(!this.token())return STAY.busy?'Renewing Google sign-in…':STAY.ready()&&!STAY.err?'Google sign-in renews by itself':RENEW.pending()?'Renewing Google sign-in…':RENEW.fail&&this.acct()?'Google sign-in needed · tap the light':EDIT_VIEWS.includes(S.view)?'Google sign-in renews when you leave this screen · tap the light to do it now':'Sign-in will renew on your next tap';if(OS.err&&OS.part)return 'Schedule synced '+new Date(OS.qlast()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · the rest syncs when signal improves';if(OS.err)return 'Sync problem · tap ⟳ to retry';
     const l=OS.last();return l?'Synced with Google '+new Date(l).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet · tap ⟳'}
 };
 
 /* Keeps the Google sign-in fresh while the app is in use: when it has under 10 minutes left (or has run out),
-   the next tap anywhere renews it. Google may show its window for a moment. Locked to the company account. */
-const RENEW={tc:null,
+   the next tap renews it. Google shows its window for a moment, which looks like the screen flashing black, so (Jacob 2026-12-29):
+   - never while an editor is open (EDIT_VIEWS). It waits for the first tap after leaving, or a tap on the sync light;
+   - after a renewal that failed, not again for half an hour, unless the sync light is tapped. Locked to the company account. */
+const EDIT_VIEWS=['tpl','design','repset','agrset','agprev','rcptset'];/* sync doesn't redraw these screens either (Sync.apply) */
+const RENEW={tc:null,RETRY:30*60e3,
   need(){if(!OG.on()||EMBEDDED||!navigator.onLine||(STAY.ready()&&!STAY.err))return false;try{const t=JSON.parse(localGet('otok')||'null');return !t||t.exp-Date.now()<20*60e3}catch(e){return true}},
   busy:0,fail:0,
   /* True while a quiet renewal is under way (Google's window may be open for a moment) */
@@ -555,7 +558,8 @@ const RENEW={tc:null,
       error_callback:()=>{RENEW.busy=0;RENEW.fail=Date.now();if(S.view==='sched')rerender();OS.show()}})},
   tap(e){if(!this.need())return;const b=e.target.closest&&e.target.closest('[data-a]');const a=b&&b.dataset.a;if(['o-gconnect','syncon','gbconnect','o-gdisc'].includes(a))return;
     /* The sync light only falls back to Google's account picker after a quiet renewal has just failed */
-    if((a==='o-sync'||a==='syncnow')&&(this.fail>this.busy||!OG.acct()))return;
+    const light=a==='o-sync'||a==='syncnow';if(light&&(this.fail>this.busy||!OG.acct()))return;
+    if(!light&&(EDIT_VIEWS.includes(S.view)||(this.fail&&Date.now()-this.fail<this.RETRY)))return;
     if(Date.now()-(+localGet('orenew')||0)<90e3)return;this.prep();if(!this.tc)return;localSet('orenew',String(Date.now()));this.busy=Date.now();this.fail=0;
     try{this.tc.requestAccessToken({prompt:''})}catch(x){this.busy=0;this.fail=Date.now()}setTimeout(()=>OS.show(),0)}
 };
