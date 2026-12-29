@@ -74,7 +74,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':'Type the miles. The travel fee comes from your Pricing page.'}</div></div>
-  <div class="card"><b>Agent (optional, gets a copy of the email)</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
+  <div class="card"><b>Agent (optional)</b><div class="muted">Kept for the booking. The agent is not sent the quote.</div>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${xPeopleHTML(q,f,'realtors2',true)}</div>
   <div class="card"><b>How are they buying the home?</b>
    <div class="seg" role="group" aria-label="How are they buying">${QLOAN.map(v=>`<button type="button" class="${q.loan===v?'on':''}" data-a="q-loan" data-v="${v}" aria-pressed="${q.loan===v}">${v}</button>`).join('')}</div>
@@ -88,7 +88,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    <label class="f">Note to the client (optional)<textarea data-j="note" rows="2" placeholder="e.g. Radon results come 48 hours after pickup.">${esc(q.note||'')}</textarea></label>
    <label class="f">Quote good for (days)<input type="number" inputmode="numeric" data-j="validDays" data-num value="${esc(q.validDays)}" style="width:110px"></label></div>
   <div class="row"><button class="btn primary grow" data-a="q-email">&#9993; Email quote</button>${EMBEDDED?'':'<button class="btn grow" data-a="q-pdf">&#128196; Save PDF</button>'}</div>
-  <div class="muted">Email opens your mail app with the price list written out, sent to the client with a copy to the agent. It goes out once you have signal. Save PDF makes a page in your Receipt design to attach instead.${q.sentAt?'':' <button class="linkbtn" data-a="q-sent">Already told them by phone or text? Mark it sent</button>'}</div>
+  <div class="muted">Email opens your mail app with the price list written out, sent only to the client. It goes out once you have signal. Save PDF makes a page in your Receipt design to attach instead.${q.sentAt?'':' <button class="linkbtn" data-a="q-sent">Already told them by phone or text? Mark it sent</button>'}</div>
   ${fin?'':`<div class="row"><button class="btn grow primary" data-a="q-book">&#128197; Book it</button><button class="btn grow" data-a="q-lost">Not booked</button></div>`}
   ${S.qLostPick&&!fin?`<div class="card"><b>Why didn't they book?</b><div class="qchips">${QLOST.map(r=>`<button type="button" class="qchip" data-a="q-lostwhy" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div><div class="muted">This goes into Quote tracking, so you can see why quotes are lost.</div></div>`:''}
   ${fin?`<button class="btn" data-a="q-reopen">Reopen this quote</button>`:''}
@@ -155,7 +155,9 @@ async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{
   client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),clients2:qClone(q.clients2||[]),realtors2:qClone(q.realtors2||[]),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+q.loan,q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});
   if(q.clientId)n.clientId=q.clientId;if(q.realtorId)n.realtorId=q.realtorId;
   S.accNote=false;S.job=n;S.jobNew=true;S.jobDirty=true;go('job');if(S.view==='job')S.stack[S.stack.length-1].job=q;toast('Quote filled in. Pick the date and time, then tap Book it.')}
-function qMail(q,subject,body){const cc=pEmails(jAgents(q));location.href=`mailto:${encodeURIComponent(pEmails(jClients(q)))}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
+/* Quote emails (first send, resend, follow-up) go to the client only, never the agent (Jacob 2026-12-29) */
+function qMailURL(q,subject,body){return `mailto:${encodeURIComponent(pEmails(jClients(q)))}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
+function qMail(q,subject,body){location.href=qMailURL(q,subject,body)}
 async function qFollow(q){if(!q)return;qMail(q,'Following up: inspection quote for '+(q.address||'your property'),qFill(qsOf().follow,q)+`\n\n${[REP.inspectorName,REP.company,REP.phone].filter(Boolean).join('\n')}`);
   (q.follows=q.follows||[]).push(Date.now());q.updatedAt=Date.now();await qPut(q);toast('Follow-up written. Send it from your mail app.')}
 /* Home screen: Quotes buttons and the follow-up reminder.
