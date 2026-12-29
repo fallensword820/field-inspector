@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 29, 2026, 6:35 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 29, 2026, 6:54 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -1672,7 +1672,7 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     /* Photo stamps (_pm-<id>) live in settings but are left out here; PHM reads them */
     /* Inspection list rows (_ih-) and shared template copies (_lib-) are left out too (IH and LIB read them) */
     if(s==='settings')return new Promise((res,rej)=>{const t=this.db.transaction('settings','readonly'),o=t.objectStore('settings'),q=[];let lo=null;
-      for(const p of ['_ih-','_lib-','_pm-']){q.push(o.getAll(lo===null?IDBKeyRange.upperBound(p,true):IDBKeyRange.bound(lo,p,true,true)));lo=p+'\uffff'}q.push(o.getAll(IDBKeyRange.lowerBound(lo,true)));
+      for(const p of ['_ih-','_lib-','_pm-','_tb-']){q.push(o.getAll(lo===null?IDBKeyRange.upperBound(p,true):IDBKeyRange.bound(lo,p,true,true)));lo=p+'\uffff'}q.push(o.getAll(IDBKeyRange.lowerBound(lo,true)));
       t.oncomplete=()=>res(Promise.all(q.flatMap(x=>x.result).map(v=>LIB.fillSet(v))));t.onerror=()=>rej(t.error)});
     const a=await this.run(s,'readonly',o=>o.getAll());if(s==='inspections')for(const v of a)await LIB.fill(v);return a},
   async get(s,id){if(!this.db)return this.mem[s].get(id);const v=await this.run(s,'readonly',o=>o.get(id));
@@ -2127,12 +2127,18 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       const anc=SHR.anc(ib,r._base);
       await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined,_anc:anc,_ancU:+u})],{type:'application/json'}),{u,own:r.owner||'',...OWN.meta(r)},fid);
       await this.snap(id,r,+u,anc,true);await this.setBase(s,id,+u);return}
+    /* Another device sent its copy of this template since this one last looked: combine them (TPM), never write over it */
+    if(s==='templates'&&fid&&DB.db){const f=await (await this.api('drive/v3/files/'+fid+'?fields=appProperties,sha256Checksum')).json(),fu=+(f.appProperties||{}).u||0;
+      if(fu&&fu!==+u&&fu!==TPM.agreed(await DB.get('settings','_tb-'+id),r))return this.pull(s,id,{fid,u:fu,p:f.appProperties,h:f.sha256Checksum||''})}
     if(s==='photos')await this.up(s+'/'+id,r.blob,{u,insp:r.inspectionId||'',ref:r.ref?'1':''},fid);
     else await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined})],{type:'application/json'}),{u},fid);
+    if(s==='templates')await TPM.setBase(id,+u,r);
     await this.setBase(s,id,+u)},
   /* _base = the stamp this device last sent or received, so "changed here since the last sync" is _u !== _base */
   async setBase(s,id,u){if(s==='inspections')return INSP1.run(()=>this.setBase0(s,id,u));return this.setBase0(s,id,u)},
-  async setBase0(s,id,u){const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r,u)},
+  async setBase0(s,id,u){if(s==='templates'&&DB.db){const r=await OM.tx(s,id,cur=>cur&&cur._base!==u?{...cur,_base:u}:cur);
+      if(r&&this.stamp(r)===u&&((await DB.get('settings','_tb-'+id))||{}).u!==u)await TPM.setBase(id,u,r);return}
+    const r=await DB.get(s,id);if(r&&r._base!==u){r._base=u;await DB.put(s,r,true)}if(r&&s==='inspections'&&!(await DB.get('settings','_ib-'+id)))await this.snap(id,r,u)},
   /* The copy both devices agree on, kept so a later clash can be merged piece by piece */
   /* u = its stamp, anc = the stamps it was built on, own = this device sent it. prev = the copies before that, for when another device
      overwrote what was sent (SHR.driveBase); the newest one always, the others for an hour. */
@@ -2156,7 +2162,10 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(!(await DB.get('inspections',cid))){await DB.put('inspections',{...rec,id:cid,conflictOf:id,conflictAt:rf.u,_base:undefined,updatedAt:Date.now()},false,true);this.conflicts=(this.conflicts||0)+1}
     this.changed.add('inspections');if(cur){cur._base=rf.u;await DB.put('inspections',cur,true);await this.snap(id,rec,rf.u,anc)}});
     await this.push('inspections',id,rf.fid)},
-  async pull(s,id,rf){const b=await this.down(rf.fid,rf.h);if(s!=='inspections')return this.pull0(s,id,rf,b);
+  async pull(s,id,rf){const b=await this.down(rf.fid,rf.h);
+    if(s==='templates'&&DB.db){let t='',rec;try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
+      if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete template record');
+      const send=await TPM.pull(id,rec,rf.u);BADF.clear(s+'/'+id);if(send)await this.push(s,id,rf.fid);return}if(s!=='inspections')return this.pull0(s,id,rf,b);
     if(await INSP1.run(()=>this.pull0(s,id,rf,b))==='conflict')await this.conflict(id,rf)},
   async pull0(s,id,rf,b){let anc=[];const cur=await DB.get(s,id);
     if(s==='inspections'&&cur&&cur._base!==undefined&&this.stamp(cur)!==cur._base&&this.stamp(cur)!==rf.u)return 'conflict';
@@ -2179,13 +2188,14 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(OG.on()&&STAY.ready())await OG.ensure();if(!this.token()){await this.countWaiting();this.show('auth');return}
     if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
     if(!SGUARD.ok('insp'))return;
-    this.running=true;this.s1=0;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.show('busy','');
+    this.running=true;this.s1=0;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.tplMix=0;this.show('busy','');
     try{await saveInsp();await OS.qwait();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','');DEV.beat();CHECK.auto()}
     catch(e){this.full=isFull(e);if(!e.auth&&!e.guard&&!this.full)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',this.full?FULLMSG:e.message||String(e))}
     finally{this.running=false}
     await this.countWaiting();
     if(this.merged)toast(this.flagged?`Combined work from two devices. ${this.flagged} spot${this.flagged===1?' was':'s were'} changed on both; the inspection lists them to check.`:'Combined work from two devices into one inspection.');
     else if(this.conflicts)toast(`An inspection was changed on two devices at once. Both versions are kept. Open it to pick one.`);
+    else if(this.tplMix)toast(`Template changes from two devices were combined${this.tplMix>1?` in ${this.tplMix} templates`:''}.`);
     if(this.badNew)setTimeout(()=>toast(`${this.badNew} item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`),2800);
     /* Stress-test fix 5: a full device still removes inspections that are safe in Google Drive (older than 14 days, even if "keep" is Never), then tries again */
     try{const n=await ARCH.auto(this.full);if(this.full&&n){toast(`Freed space: removed ${n} older inspection${n===1?'':'s'} from this device (still in Google Drive)`);this.soon(3000)}}catch(e){}
@@ -2210,6 +2220,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
         const own=rec?rec.owner:p.own,nm=rec?(rec.info||{}).inspector:p.i;if(OWN.mine(own,nm,id,rec?SHR.tm(rec):p.t))continue;
         const m=rec?OWN.meta(rec):p;arch[id]={address:m.a||'',city:m.cy||'',client:m.c||'',date:m.d||'',who:m.i||'',n:+m.n||0,o:1,...(m.pf?{pdf:m.pf}:{})};ch=true}
       if(ch)await ARCH.save(arch)}
+    const tb=new Set(DB.db?await DB.run('settings','readonly',o=>o.getAllKeys(IDBKeyRange.bound('_tb-','_tb-\uffff'))):[]);
     const plan=[],base=new Map(),phWait=NET.photoWait();this.phHeld=0;
     for(const s of ['settings','templates','photos','inspections']){const jobs=[];
       const loc=new Map(),cabs=new Set();const pm=s==='photos'?await PHM.all():null;
@@ -2219,11 +2230,11 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
       else for(const r of await DB.all(s)){if(String(r.id).startsWith('_')||String(r.id).startsWith('tmpex')||r.example)continue;if(s==='settings'&&!['report','fieldopts','palette'].includes(r.id))continue;loc.set(r.id,this.stamp(r));base.set(s+'/'+r.id,r._base)}
       const ids=new Set(loc.keys());for(const n of R.keys())if(n.startsWith(s+'/'))ids.add(n.slice(s.length+1));
       for(const id of ids){const key=s+'/'+id,lu=loc.get(id),rf=R.get(key),ru=rf?rf.u:undefined,dt=Math.max(T[key]||0,FRESH.sAt(T,s,rf));
-        if(dt&&dt>=Math.max(lu||0,ru||0)){if(s==='inspections'&&arch[id]){const am=await ARCH.map();delete am[id];await ARCH.save(am);delete arch[id];this.changed.add(s)}if(lu!==undefined){await DB.del(s,id,true,true);if(s==='inspections')await DB.del('settings','_ib-'+id,true);this.changed.add(s);if(S.insp&&S.insp.id===id&&s==='inspections')this.gone=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
+        if(dt&&dt>=Math.max(lu||0,ru||0)){if(s==='inspections'&&arch[id]){const am=await ARCH.map();delete am[id];await ARCH.save(am);delete arch[id];this.changed.add(s)}if(lu!==undefined){await DB.del(s,id,true,true);if(s==='inspections')await DB.del('settings','_ib-'+id,true);if(s==='templates')await DB.del('settings','_tb-'+id,true);this.changed.add(s);if(S.insp&&S.insp.id===id&&s==='inspections')this.gone=true}if(rf)jobs.push(()=>this.rm(rf.fid));continue}
         if(lu===undefined&&((s==='inspections'&&arch[id])||(s==='photos'&&rf&&arch[rf.p.insp])))continue;
         if(s==='photos'&&phWait&&lu!==ru){this.phHeld++;continue}
         const bs=base.get(key);
-        if(lu!==undefined&&lu===ru){if(bs!==lu)jobs.push(()=>this.setBase(s,id,lu));continue}
+        if(lu!==undefined&&lu===ru){if(bs!==lu||(s==='templates'&&DB.db&&!tb.has('_tb-'+id)))jobs.push(()=>this.setBase(s,id,lu));continue}
         if(s==='inspections'&&lu!==undefined&&ru!==undefined&&(bs!==undefined?lu!==bs&&ru!==bs:cabs.has(id))){jobs.push(()=>this.conflict(id,rf));continue}
         if(lu!==undefined&&(ru===undefined||lu>ru))jobs.push(()=>this.push(s,id,rf&&rf.fid));
         else if(ru!==undefined&&(lu===undefined||ru>lu))jobs.push(()=>this.pull(s,id,rf))}
@@ -2601,6 +2612,61 @@ document.addEventListener('dragover',e=>{if([...(e.dataTransfer||{}).types||[]].
 document.addEventListener('drop',async e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();if(document.querySelector('.overlay'))return;if(!/^COMBINE .*\.(json|txt)$/i.test(f.name)){toast('Only COMBINE files can be dropped here. Use Open a file for other files.');return}
   try{await importFile(f)}catch(x){console.error('drop',x);toast('That file could not be opened: '+(x.message||x))}});
 setInterval(()=>{SHR.tick().catch(e=>console.warn('shared check',e))},30e3);
+/* ---------- A template changed on two devices (Jacob 2026-12-29) ----------
+   Templates used to be replaced whole by the newest save, so ten changes on the tablet were gone when the phone starred one comment.
+   Now the two copies are combined with merge3, like inspections. The copy both devices last agreed on is kept on each device as settings
+   _tb-<id> {u: its stamp, d: the template}.
+   - Changes to different comments, rows, items or sections are all kept. The same thing changed on both: the later save wins, and the
+     other whole copy goes to Recently deleted as "<name> (older copy)".
+   - No agreed copy known (first sync after this update, or a template that can't be combined): the newest wins as before, and the older one is kept there too.
+   - A template that never came from Google on this device (a new device's built-in ones) gives way to the one in Google.
+   - An open editor that saves an older copy is combined with what sync stored meanwhile (fresh). Test: tests/template-sync.mjs */
+const TPM={old:new Map(),K:['comments','refs','links'],
+  core(t){const x={...t};for(const k of ['_u','_base','_by','updatedAt'])delete x[k];return x},
+  agreed:(B,r)=>B?B.u:r._base,
+  async setBase(id,u,d){const x={...d};delete x._base;await DB.put('settings',{id:'_tb-'+id,u,d:x},true)},
+  /* missing or repeated ids can't be matched piece by piece */
+  whole(t){const seen=new Set();for(const s of t.sections||[])for(const x of [s,...(s.items||[])]){if(!x||x.id==null||seen.has(x.id))return true;seen.add(x.id)}return false},
+  /* comments, always-in-report entries and links have no id: they are matched by their words (and the row they are filed under). Use counts don't count as a change. */
+  tag(t,U){const wrap=(o,at)=>{for(const k of this.K)if(Array.isArray(o[k])){const n=new Map();o[k]=o[k].map(c=>{let v=c,w;if(k==='comments'){v={...cm(c)};w=(v.mg||'')+'\u0001'+v.t}else w=k==='refs'?(c.pid||'')+'\u0001'+(c.caption||''):stab(c);
+        n.set(w,(n.get(w)||0)+1);const id=w+'\u0001'+n.get(w);if(k==='comments'&&v.uses!==undefined){const q=at+id;U.set(q,Math.max(U.get(q)||0,+v.uses||0));delete v.uses}return {id,v}})}};
+    t=JSON.parse(JSON.stringify(this.core(t)));for(const s of t.sections||[]){wrap(s,s.id);for(const it of s.items||[])wrap(it,it.id)}return t},
+  untag(t,U,late){const un=(o,at)=>{for(const k of this.K)if(Array.isArray(o[k]))o[k]=o[k].map(x=>k==='comments'&&U.has(at+x.id)?{...x.v,uses:U.get(at+x.id)}:x.v)};
+    const L=new Map((late.sections||[]).flatMap(s=>(s.items||[]).map(i=>[i.id,i]))),seen=new Set();
+    for(const s of t.sections||[]){un(s,s.id);for(const it of s.items||[]){un(it,it.id);
+      /* one star per option: the later save's */
+      const by=new Map();for(const c of it.comments||[])if(c.def)by.set(c.mg||'',[...(by.get(c.mg||'')||[]),c]);
+      const was=new Set(((L.get(it.id)||{}).comments||[]).map(cm).filter(c=>c.def).map(c=>(c.mg||'')+'\u0001'+c.t));
+      for(const l of by.values())if(l.length>1){const w=l.filter(c=>was.has((c.mg||'')+'\u0001'+c.t));if(w.length&&w.length<l.length)for(const c of l)if(!w.includes(c))delete c.def}
+      /* moved to another section on one side and changed on the other: both are kept, the second under its own id */
+      if(seen.has(it.id))it.id=uid();seen.add(it.id)}}return t},
+  /* {t, flags} or null when they can't be combined. later: mine was saved last */
+  merge(b,mine,theirs,later){if([b,mine,theirs].some(t=>!t||!Array.isArray(t.sections)||this.whole(t)))return null;const U=new Map();
+    const {res,flags}=merge3(this.tag(b,new Map()),this.tag(mine,U),this.tag(theirs,U),later),L=later?mine:theirs;
+    const t=this.untag(res,U,L);t.updatedAt=Math.max(+mine.updatedAt||0,+theirs.updatedAt||0);if(L._by)t._by=L._by;return {t,flags}},
+  /* the copy that lost goes to Recently deleted under a name and id of its own, so bringing it back replaces nothing. The newest 3 per template. */
+  async keep(t){if(!DB.db)return;const id=t.id+'-v'+(t._u||1),rec={...t,id,name:(t.name||'Template')+' (older copy)'};delete rec._base;delete rec._u;
+    await DB.run('bin','readwrite',o=>o.put({id:'templates/'+id,s:'templates',rid:id,t:Date.now(),by:'merge',rec}));
+    const l=(await BIN.all()).filter(r=>r.by==='merge'&&r.id.startsWith('templates/'+t.id+'-v')).sort((x,y)=>y.t-x.t);for(const r of l.slice(3))await BIN.drop(r.id)},
+  remember(t){this.old.set(t.id+'/'+t._u,t);while(this.old.size>12)this.old.delete(this.old.keys().next().value)},
+  /* A copy from Google, read and written in one step so a save can't slip in between. Returns true when this device now has something to send. */
+  async pull(id,rec,ru){const B=await DB.get('settings','_tb-'+id);let lost=null,send=false,took=false,mix=false;rec={...rec,_u:ru};delete rec._base;
+    await OM.tx('templates',id,cur=>{const take=()=>{took=true;return {...rec,_base:ru}};if(!cur)return take();
+      const cu=Sync.stamp(cur),a=this.agreed(B,cur);if(cu===ru)return cur;if(ru===a){send=true;return cur}
+      this.remember(cur);if(cu===a)return take();
+      if(a===undefined){lost=cur;return take()}
+      const m=B&&this.merge(B.d,cur,rec,cu>ru);
+      if(!m){if(cu>ru){lost=rec;send=true;return {...cur,_base:ru}}lost=cur;return take()}
+      if(m.flags.length)lost=cu>ru?rec:cur;if(meq(this.core(m.t),this.core(rec)))return take();
+      send=took=mix=true;return {...m.t,_u:Math.max(Date.now(),cu+1,ru+1),_base:ru}});
+    if(lost)await this.keep(lost);await this.setBase(id,ru,rec);if(mix)Sync.tplMix=(Sync.tplMix||0)+1;if(took)Sync.changed.add('templates');return send},
+  /* The open editor holds an older copy than what is stored: bring the other device's changes in before saving. Returns true when it did. */
+  async fresh(t){const now=await DB.get('templates',t.id);if(!now||!t._u||now._u===t._u)return false;const b=this.old.get(t.id+'/'+t._u);if(!b)return false;
+    const m=this.merge(b,t,now,true);if(!m||m.flags.length)await this.keep(now);if(!m)return false;
+    OM.into(t,{...m.t,_u:now._u,_base:now._base});return true},
+  /* said when a template is saved while the Google sign-in has run out: nothing is sent until it is renewed */
+  held:()=>!EMBEDDED&&OG.on()&&Sync.on()&&navigator.onLine&&!OG.token()&&!STAY.ready()
+};
 /* ---------- Photos ---------- */
 const urlCache=new Map();
 async function photoURL(id){if(String(id).startsWith('~room'))return ROOM.BLANK;
@@ -2828,7 +2894,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1532 test","t":1798587354502};
+const APP_BUILD={"v":"1.1536 test","t":1798588474221};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -5035,11 +5101,13 @@ function edShutToggle(box){const set=edShut(S.tpl),id=box.dataset.sid;set.has(id
 /* Save template: stays in the editor (Jacob 2026-12-22). Blank comments and items without a name are left out of the saved copy but stay on screen,
    so nothing is redrawn and the scroll position, open comments and cursor stay put. Returns true when it was saved. */
 async function tplSave(){const t=S.tpl;if(t.locked){toast('This master is locked');return false}shFlush();
+  const mixed=await TPM.fresh(t);/* another device's changes came in while this was open */
   const skip=t.sections.reduce((n,s)=>n+s.items.filter(i=>!i.name.trim()&&(i.comments||[]).some(c=>cm(c).t.trim())).length,0);
   const rec={...t,updatedAt:Date.now(),sections:t.sections.map(s=>({...s,items:s.items.filter(i=>i.name.trim()).map(i=>({...i,comments:(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t)}))}))};
   const json=GUARD.tpl.str(t);await DB.put('templates',rec);for(const k of ['updatedAt','_u','_by'])t[k]=rec[k];
   if(S.view==='tpl'&&S.tpl===t){LSNAP.tpl={obj:t,json};const by=$app.querySelector('#tplmain>.byline');if(by)by.outerHTML=byLine(t)}
-  toast('Template saved'+(skip?`, but ${skip} item${skip===1?' has':'s have'} no name and ${skip===1?'was':'were'} left out. Name ${skip===1?'it':'them'} and save again.`:''));return true}
+  if(mixed&&S.view==='tpl'&&S.tpl===t)await rerender();
+  toast('Template saved'+(TPM.held()?' on this device only. Tap the sync light to send it to your other devices':'')+(mixed?'. Changes from your other device were added':'')+(skip?`, but ${skip} item${skip===1?' has':'s have'} no name and ${skip===1?'was':'were'} left out. Name ${skip===1?'it':'them'} and save again.`:''));return true}
 /* Legend of what the template editor understands (Jacob 2026-12-22). Keep it in step with FILL_RE/NAME_RE/fillRoom, PW (11c), isLead, citedCodes, tcBoxHTML and the keydown handler. */
 const TPLKEYS=[
   ['Type these in a comment',[
@@ -5360,7 +5428,7 @@ async function vBin(){const all=(await BIN.all()).sort((a,b)=>b.t-a.t),L=all.fil
   const sz=ph.reduce((a,r)=>a+((r.rec&&r.rec.blob&&r.rec.blob.size)||0),0),left=r=>Math.max(0,BIN.DAYS-Math.floor((Date.now()-r.t)/864e5));
   return topbar('Recently deleted')+`<main>
    <div class="muted">Things deleted on this device, or on another device and then synced here, are kept here for ${BIN.DAYS} days with their photos. Restoring one puts it back on every device.</div>
-   ${L.length?`<div class="list">${L.map(r=>`<div class="li" style="cursor:default"><div class="grow"><div class="t">${esc(BIN.KIND[r.s]||r.s)}: ${esc(BIN.name(r))}</div><div class="muted">Deleted ${whenText(r.t)}${r.by==='sync'?' on another device':''} · ${left(r)} day${left(r)===1?'':'s'} left</div></div>
+   ${L.length?`<div class="list">${L.map(r=>`<div class="li" style="cursor:default"><div class="grow"><div class="t">${esc(BIN.KIND[r.s]||r.s)}: ${esc(BIN.name(r))}</div><div class="muted">${r.by==='merge'?'Changed on two devices, this copy was kept':'Deleted'} ${whenText(r.t)}${r.by==='sync'?' on another device':''} · ${left(r)} day${left(r)===1?'':'s'} left</div></div>
      <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn small primary" data-a="binrest" data-id="${esc(r.id)}">Restore</button><button class="btn small" data-a="bindrop" data-id="${esc(r.id)}" data-x2="this for good" title="Tap twice to remove" aria-label="Delete for good">&#10005;</button></div></div>`).join('')}</div>`
      :'<div class="empty">Nothing deleted in the last 30 days.</div>'}
    ${ph.length?`<div class="muted">Also kept: ${ph.length} removed photo${ph.length===1?'':'s'} (${mb(sz)}). They come back when you restore their inspection or an earlier version of it (inspection, History).</div>`:''}
@@ -12366,7 +12434,7 @@ function npTplCard(t){if(!npHasTags(t.sections))return '';
     ${NP.KEYS.filter(K=>NP_CK[K.k]).map(K=>`<div class="npebox"><div class="npk" style="font-weight:700">${esc(K.l)}</div>${npCmEditor(t.sections,K.k)}</div>`).join('')}</div>`}
 async function npCmApply(k,op,old,nw){nw=String(nw||'').trim();if((op==='add'||op==='edit')&&!nw)op=op==='edit'?'del':'';if(!op||(op==='edit'&&nw===old))return;
   if(op==='del'&&!(await ask(`Delete this ready-made comment?\n\n${cmtShow(old)}`,'Delete')))return rerender();
-  if(S.view==='tpl'&&S.tpl){if(S.tpl.locked){toast('This master is locked');return}npCmOp(S.tpl.sections,k,op,old,nw);S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Saved');return rerender()}
+  if(S.view==='tpl'&&S.tpl){if(S.tpl.locked){toast('This master is locked');return}await TPM.fresh(S.tpl);npCmOp(S.tpl.sections,k,op,old,nw);S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);toast('Saved');return rerender()}
   const i=S.insp;if(!i)return;const t=(await DB.all('templates')).find(x=>x.name===i.templateName);
   npCmOp(i.sections,k,op,old,nw);npCmOp(i.library,k,op,old,nw);
   if(t&&!t.locked){npCmOp(t.sections,k,op,old,nw);t.updatedAt=Date.now();await DB.put('templates',t)}
@@ -15307,4 +15375,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-my9ch0ob';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-my9d50nd';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
