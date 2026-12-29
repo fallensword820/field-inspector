@@ -103,6 +103,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04k-choice-size.js` | Size of the choice buttons in an item's rows (`CHZ`), in More > This device > Size of text and buttons. Per device (localStorage `fi_chipsz`), 125% unless changed. Test: `node tests/choice-size.mjs` |
 | `04k-zip-buttons.js` | ZIP buttons under the ZIP box for the city typed or picked (`ZIPB`), offline. A city with more than 12 (Indianapolis) shows "Show all" and narrows as digits are typed. Test: `tests/zip-buttons.mjs` |
 | `04l-address-suggest.js` | Addresses suggested while typing on bookings, quotes and the inspection (`AD`): Google Places API (New) with the Maps key, needs signal. States shown are `OFF.addrSt` (Indiana unless changed), off with `OFF.addrOff`; card in More > Booking and prices. `AD.CAP` lookups per device per month keep it in Google's free amount. Keep the words "Google Maps" in the list (Google's rules). Test: `tests/address-suggest.mjs` (Google's answers are simulated) |
+| `04m-first-last-name.js` | First and last name boxes for clients (`FLN`) on bookings, quotes, client cards, the inspection, the paste box and in-person signing. The record still keeps one text (`name`, `info.client`), so read parts with `FLN.people`, never add separate name fields. Companies go in the Last name box whole. A last name the split would guess wrong ("Garcia Lopez") is kept in `OFF.lnames` (synced). Agents keep one box. `src/sign.html`, `src/signing.gs` and the website form have their own two boxes and send one whole name. Test: `tests/first-last-name.mjs` |
 | `05-report-design-and-template-editor.js` | Report design, overview page, templates list, Edit template, report settings, sync checks |
 | `05b-line-align.js` | Left / center / right buttons for the overview page's lines and title (`LAL`) |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
@@ -113,12 +114,13 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `07e-offline-setup.js` | "Get this device ready for no signal" reminder with Done, per device (`OFFR`) |
 | `07f-check-updates.js` | "Check for updates" button beside the version and in More > This device (`UPD`); the "Update now" box itself is made at the end of `build.mjs` / `build-beta.mjs` |
 | `07g-access-buttons.js` | The Access and Utilities buttons on a booking and editing them (`AB`): `OFF.accBtns`, `OFF.utBtns`, removed ones stay with `off:1` so older bookings keep their name; a utilities button's `how` ('on'/'off') is copied to the job. Test: `tests/access-buttons.mjs` |
-| `07g-contact-sort.js` | Clients & agents by last name (`NSORT`): works out the last name from the single name box |
+| `07g-contact-sort.js` | Clients & agents by last name (`NSORT`): works out the last name from the whole name |
 | `07h-access-moved.js` | Access is confirmed for one day and time (`j.access.on`). When a booking moves, `accMoved` makes `accOK` false until it is confirmed again; nothing is stored for the "moved" state, so every way of moving is covered and moving back or Undo restores it. Saving a moved booking asks (`accAsk`); "Not confirmed yet" is `access.later`. Set access only through `accConfirm`. Test: `tests/access-moved.mjs` |
 | `07i-update-booking.js` | Address, city, client name, phone or email changed on the inspection's Property & client page: after leaving it, asks once whether to update the booking (Google Calendar, radon pickup), the client's card and the booking's other reports (`BKUP`). A new client name can be a fixed typo (renames the saved client) or another person (the old card stays). An emptied field, and the travel fee, are never changed on the booking. Test: `tests/update-booking.mjs` |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
+| `10b-signature-proof.js` | What is saved as proof with a signed agreement (`SIGP`), its card on the signed agreement, and the "Proof of signing" settings |
 | `11-comment-tools-camera-proofread.js` | Comment library tools, find, copy sections, cable hand-off, data plate reader, camera, Proofread & edit, photo markup |
 | `11d-item-rows.js` | ⋮ on each row of an item in an inspection: duplicate, rename or delete that row, in this inspection only. `it.xrows` = deleted row ids, so combining two devices' copies (`merge3`) doesn't bring a row back; `row.of` = the template row a duplicate came from. Test: `tests/item-rows.mjs` |
 | `11e-comment-not-needed.js` | X left of each Comments button: that row's comments are not needed on this inspection (`it.cna` = row ids). The button fades but works; the X takes a double tap (`data-x2say`), on and off; picking a comment takes the X off. No ?, counts as done (`isDone`, `itMiss`), never prints. Ask `naOn(it,row)`, not `it.cna`. Test: `tests/comment-na.mjs` |
@@ -230,6 +232,18 @@ The calendar button in a job's Date box (`dateBox`) opens the Schedule in pick m
 
 The fee on an unsigned agreement is the client's current invoice total (`agJobFee` in `12-reports-and-forms.js`), for signing in the app and by email. A fee typed on the agreement itself wins (`agreement.feeHand`). A signed agreement keeps its text. Test: `node tests/agreement-price.mjs`.
 
+### Proof of signing
+
+By email (`src/signing.gs`): the agreement's record keeps `log` (sent, opened, code, signed), device, IP address (asked from api.ipify.org by the client's browser when they start to sign; signing goes on without it), time zone and `seal`, the fingerprint. It reaches the app as `j.agreeDoc.proof`. "Opened" is noted only once the page is on a screen, and even then an email scanner could cause it. In person (`SIGP`): the tick, who was there, device, location (`OFF.agLoc`, on unless `false`), kept in `insp.agreement.proof`.
+
+- The fingerprint is a SHA-256 of record ID, name, time, wording and signature. `seal_()` in the script and `SIGP.seal` in the app must stay the same, or every signed agreement shows "does not match". For a new formula, change the `FI1` in it and keep checking old ones the old way.
+- `rec_()` in the script writes the record's lines for both the script's PDF and the app's. The record goes on the agreement PDF, never in the inspection report.
+- One-time code by email before signing: `OFF.signCode`, off by default, checked by the script (15 minutes, 5 tries, 5 codes an hour).
+- `pageHelp_()` in `signing.gs` and `sign.html` must be the same text.
+- When `signing.gs` changes, raise its `VERSION` and `SGVER`: the owner has to copy the script again and deploy a new version. The app then says so.
+
+Tests: `node tests/signing-gs.test.cjs` and `node tests/signature-proof.mjs` (runs the real script with a stand-in for Google, `tests/_signing-env.cjs`).
+
 ### Automations (emails that go out on their own)
 
 `src/automations.gs` runs in the company Google account every 30 minutes; the app only sends it the jobs (`AUTO.pay`) and the settings (`OFF.auto`, defaults and email texts in `AUTO0`, `10-apps-script-features.js`). Ten emails: `confirm`, `contract`, `remind` (with the fee), `agent`, `moved`, `cancel`, `invoice`, `overdue`, `review`, `yearly`. Each is off by default, and practice mode only writes the Sent log. The fee is always the client's invoice total (`billTotal(j,'main')`); agent emails never show prices. `job_()` in the script decides what is due; what was already sent is in the Jobs sheet (columns contract / invoice / review, and `more` for the rest, explained above `note_()`). "Preview the email" runs the script's own `fill_()` and `html_()`. A job's "No automatic emails" is `j.noAuto`. When `automations.gs` changes, raise its `VERSION` and `AUVER`: the owner has to copy the script again and deploy a new version. Tests: `node tests/automations-gs.test.cjs` (stand-in for Google, movable clock) and `node tests/automations.mjs`.
@@ -286,6 +300,8 @@ Row spacing (per template, Report design & layout): `design.spI` = between items
 
 Header spot photos: `headPids` decides what prints in each spot and `hpLeft` lists this inspection's own photos whose spot is taken (full-width header, or a template picture); those print with the section photos. Sections laid out as a table print the header photos too. Test: `node tests/header-photo-kept.mjs`.
 
+Report design & layout, Cover page: the shared company logo's picture, Change and Remove sit in the Company logo part's own row (`logoBtns` in `vDesign`), beside its position, size and space for that template. They stay when the part is unticked, because invoices use the logo too. Test: `node tests/logo-row.mjs`.
+
 Photos of this inspection in a header spot print as tall as the header logo (`HPM`, `12h-header-photo-match.js`): the tallest template picture in that header sets the height (1" at least); without one it is `design.hpIn`, or 1.75" when unset. `plan` gives the sizes to the PDF, Proofread & edit and Word. Sides are trimmed only when a photo is wider than the space left. Headers with template pictures only still use `headRowHTML`. Test: `node tests/header-photo-match.mjs`.
 
 Header spots while inspecting (`secPhCard`): the template's header pictures are not shown there, only printed. Open spots are small buttons (+ Left / + Center / + Right), a photo added straight to a spot shows small with ×, and with nothing open or added the row is gone. Leaving the template pictures out of one report (`s.hpOff`) is in the section's ⋮ menu. Test: `node tests/header-spots-small.mjs`.
@@ -336,7 +352,7 @@ Owner's request (2026-12-26). Test: `node tests/speed.mjs` (same content and tot
 - **Edit template:** opening one draws the first sections in full and the rest as bars; `TLITE` (`05-...js`) fills those in a moment later. A tap outside the top bar fills in everything first, so taps always find the full page. Every later `render()` draws in full.
 - **Bookkeeping:** `BILLM.during(f)` remembers each bill's total while a screen is drawn, only for records from `DB.view`.
 - **Clients and agents:** lists people from the last 30 days: added since then, or with a job dated or booked since then (upcoming jobs count), or a quote started or sent since then. Search looks through everyone; "Show all" lists everyone (200 at most, then search).
-  Sorting: clients by last name (default) or first name, kept per device in localStorage `fi_clisort`; agents also have Last name and First name beside Most jobs, This year and Recent. Names stay in one box; `NSORT.last` handles couples, "Smith, John", Jr., Van/De names and companies (by first word). Test: `node tests/contact-sort.mjs`.
+  Sorting: clients by last name (default) or first name, kept per device in localStorage `fi_clisort`; agents also have Last name and First name beside Most jobs, This year and Recent. The name is kept as one text; `NSORT.last` handles couples, "Smith, John", Jr., Van/De names and companies (by first word). Test: `node tests/contact-sort.mjs`.
 
 ### Every reset asks "Are you sure?"
 

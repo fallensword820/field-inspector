@@ -55,7 +55,7 @@ async function needGo(k){const j=S.job,x=NEEDS.find(y=>y.k===k);if(!x||!j)return
   if(c.classList.contains('min')){const h=c.querySelector('[data-ckh]');if(h)ckToggle(h)}
   /* the city line, square feet...: go to the first one of the card's fields that is empty */
   let el=k==='utils'?document.getElementById('jutils'):x.f&&c.querySelector(`[data-j="${x.f}"]`);if(k==='size'&&has(j.yearBuilt))el=c.querySelector('[data-j="sqft"]')||el;
-  if(el&&el.matches('input,textarea'))el.focus({preventScroll:true});
+  if(el&&el.matches('input,textarea'))FLN.at(el).focus({preventScroll:true});
   if(el&&el!==c.querySelector('[data-j]'))el.scrollIntoView({block:'center'});else{c.style.scrollMarginTop='70px';c.scrollIntoView({block:'start'})}}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-nd]');if(!b)return;const a=b.dataset.nd,k=b.dataset.k,j=S.job;
   if(a==='cfg'){const x=NEEDS.find(y=>y.k===k);if(!x)return;OFF.need={...(OFF.need||{}),[k]:!needOn(x)};saveOffSoon();const on=needOn(x);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);return}

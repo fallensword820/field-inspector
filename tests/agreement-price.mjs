@@ -47,10 +47,10 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   await p.fill('#ag_fee','$333');ok((await txt()).includes('$333'),name+': a fee typed on the agreement shows in the text');
   const draw=async()=>{const c=p.locator('#agsig');await c.scrollIntoViewIfNeeded();const r=await c.boundingBox();await p.mouse.move(r.x+30,r.y+30);await p.mouse.down();await p.mouse.move(r.x+140,r.y+60,{steps:5});await p.mouse.up()};
   const G=()=>T(`(async()=>(await DB.get('inspections','ag-test')).agreement)()`);
-  await draw();await p.click('[data-a="agsign"]');await p.waitForSelector('[data-a="agreset"]');let g=await G();ok(g.fee==='$333'&&g.text.includes('Inspection fee: $333'),name+': signed with the typed fee');
+  await draw();await p.check('#ag_ok');await p.click('[data-a="agsign"]');await p.waitForSelector('[data-a="agreset"]');let g=await G();ok(g.fee==='$333'&&g.text.includes('Inspection fee: $333'),name+': signed with the typed fee');
   await p.click('[data-a="agreset"]');await p.locator('.overlay button',{hasText:'Remove'}).click();await p.waitForSelector('#ag_fee');ok(await fee()==='$333'&&await p.locator('[data-a="agfeejob"]').count()===1,name+': the typed fee stays, with a button for the invoice price');await shot('2-typed');
   await p.click('[data-a="agfeejob"]');await p.waitForTimeout(400);await same('$620','back to the invoice price');
-  await draw();await p.click('[data-a="agsign"]');await p.waitForSelector('[data-a="agreset"]');g=await G();ok(g.fee==='$620'&&g.text.includes('Inspection fee: $620'),name+': signed with the invoice total');await shot('3-signed');
+  await draw();await p.check('#ag_ok');await p.click('[data-a="agsign"]');await p.waitForSelector('[data-a="agreset"]');g=await G();ok(g.fee==='$620'&&g.text.includes('Inspection fee: $620'),name+': signed with the invoice total');await shot('3-signed');
   await T(`(async()=>{const j=await DB.get('jobs',window.__id);j.priceManual=700;await putO('jobs',j);await rerender()})()`);await p.waitForTimeout(300);ok((await p.textContent('.pagree')).includes('$620'),name+': a signed agreement never changes afterwards');
   await ctx.close()}));
 await b.close();srv.close();if(bad.length){console.log('\nFAILED:\n'+bad.join('\n'));process.exit(1)}console.log('\nAll agreement price checks passed');
