@@ -129,7 +129,7 @@ const PHM={
   rec(v){return {id:'_pm-'+v.id,p:v.id,s:v._u||v.updatedAt||1,b:v._base,x:v.example?1:0,...((v.marks||[]).length?{k:1}:{})}},
   /* the thumbnail (THUMB) of a changed or deleted photo goes in the same step */
   tx(fn){return new Promise((res,rej)=>{const t=DB.db.transaction(['photos','settings',...(THUMB.has()?['thumbs']:[])],'readwrite');const r=fn(t.objectStore('photos'),t.objectStore('settings'),THUMB.has()?t.objectStore('thumbs'):null);t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
-  async put(v){const s=this.rec(v);let same=false;const x=await this.tx((p,m,h)=>{m.put(s);if(h){const g=h.get(v.id);g.onsuccess=()=>{if(g.result)g.result.s===s.s?same=true:h.delete(v.id)}}return p.put(v)});if(!same){THUMB.forget(v.id);THUMB.want(v.id)}return x},
+  async put(v){const s=this.rec(v);let same=false;const x=await this.tx((p,m,h)=>{m.put(s);if(h&&THUMB.ready.has(v.id)){const b=THUMB.ready.get(v.id);h.put(b?{id:v.id,s:s.s,blob:b}:{id:v.id,s:s.s})}else if(h){const g=h.get(v.id);g.onsuccess=()=>{if(g.result)g.result.s===s.s?same=true:h.delete(v.id)}}return p.put(v)});if(!same){THUMB.forget(v.id);if(!THUMB.ready.has(v.id))THUMB.want(v.id)}return x},
   async del(id){const x=await this.tx((p,m,h)=>{m.delete('_pm-'+id);if(h)h.delete(id);return p.delete(id)});THUMB.forget(id);return x},
   /* All stamps; rebuilt from the photos once if the counts differ (first run after the update, or after a restore) */
   async all(){if(!DB.db)return null;const R=IDBKeyRange.bound('_pm-','_pm-\uffff');
