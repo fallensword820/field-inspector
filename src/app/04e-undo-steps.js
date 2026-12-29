@@ -35,13 +35,13 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
     if(K.includes('o')){const [b,a]=val('o'),nm=(id,x)=>(J((st.ch.get('s:'+id)||[])[x])||{}).name||'Section',n=a.find(x=>!b.includes(x)),g=b.find(x=>!a.includes(x));
       return n?nm(n,1)+' added':g?nm(g,0)+' removed':'Sections moved'}
     const T={notes:'General notes',cover:'Cover photo',docs:'Documents',phsz:'Photo size',split:'Fill pages',npma:'NPMA-33 form',radon:'Radon test',units:'Units'};
-    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc,x.matName,x.xrows,x.cna,x.off,(x.mrows||[]).map(r=>[r.id,r.name])]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
+    const txt=x=>JSON.stringify([x.name,x.rating,x.picked,x.notes,x.photos,x.mat,x.msel,x.loc,x.matName,x.xrows,x.cna,x.cnb,x.off,(x.mrows||[]).map(r=>[r.id,r.name])]),seen=K.filter(k=>k[0]==='i').map(k=>[k,...val(k)]);
     const vis=seen.filter(([,b,a])=>!b||!a||txt(b)!==txt(a));
     if(vis.length>1){const same=vis.every(([,b,a])=>b&&a&&(b.photos||[]).length!==(a.photos||[]).length);return same&&vis.length===2?'Photo moved':vis.length+' items changed'}
     if(vis.length){const [,b,a]=vis[0],n=x=>(x||[]).length,I=(a||b).name||'Item',e=(x,y)=>JSON.stringify(x||'')===JSON.stringify(y||'');
       const rw=(x,y)=>(x.mrows||[]).find(r=>!(y.mrows||[]).some(q=>q.id===r.id)),up=b&&a&&rw(a,b),down=b&&a&&rw(b,a);
       const w=!b?'item added':!a?'item removed':!!a.off!==!!b.off?(a.off?'left out of the report':'back in the report'):n(a.xrows)>n(b.xrows)?((down||{name:b.matName}).name||'row')+' removed':up&&up.of?up.name+' added':n(a.photos)>n(b.photos)?'photo added':n(a.photos)<n(b.photos)?'photo removed':!e(a.photos,b.photos)?'photos moved':
-        n(a.cna)>n(b.cna)?'comments not needed':n(a.cna)<n(b.cna)&&n(a.picked)<=n(b.picked)?'comments needed again':!e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
+        n(a.cna)>n(b.cna)||n(a.cnb)<n(b.cnb)?'comments not needed':(n(a.cna)<n(b.cna)||n(a.cnb)>n(b.cnb))&&n(a.picked)<=n(b.picked)?'comments needed again':!e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
         !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':e(a.name,b.name)?'row renamed':'renamed';return I+': '+w}
     const f=K.filter(k=>k[0]==='f');if(f.length)return f.length>1?'Property & client changed':((FMAP[f[0].slice(2)]||{}).l||'Property & client')+' changed';
     const t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Inspection')+' changed';
@@ -140,7 +140,7 @@ const THIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,tk:null,busy:false
     const I=[...st.ch.keys()].filter(k=>k[0]==='i'),m=this.main(st),here=m&&loc(m.slice(2)),only=I.length&&I.length===st.ch.size&&I.every(k=>!st.ch.get(k).includes(undefined));
     let ci=-1;if(here){const v=st.ch.get(m),now=JSON.stringify(T[+here.split(':')[0]].items[+here.split(':')[1]]),A=v.map(x=>x===undefined?null:JSON.parse(x)),cur=v[0]===now?A[0]:A[1],oth=v[0]===now?A[1]:A[0];
       if(cur&&oth){const L=(oth.comments||[]).map(x=>JSON.stringify(x));ci=(cur.comments||[]).findIndex(c=>{const k=L.indexOf(JSON.stringify(c));if(k<0)return true;L.splice(k,1)});
-        const f=x=>JSON.stringify([x.comments,x.mats,x.mrows,x.matName,x.locs,x.fold,x.matHide,x.opt,x.mopt,x.copt,x.pcfg]);if(f(cur)!==f(oth))S.openCmt=here;else S.openCmt=was?loc(was):null}else S.openCmt=was?loc(was):null}
+        const f=x=>JSON.stringify([x.comments,x.mats,x.mrows,x.matName,x.locs,x.fold,x.matHide,x.opt,x.mopt,x.copt,x.msna,x.csna,x.pcfg]);if(f(cur)!==f(oth))S.openCmt=here;else S.openCmt=was?loc(was):null}else S.openCmt=was?loc(was):null}
     else S.openCmt=was?loc(was):null;
     S.openAt=null;if(only&&I.length<=12)await tiPatch(...new Set([...I.map(k=>loc(k.slice(2))),was&&loc(was),S.openCmt].filter(Boolean)));else await rerender();shCounts();
     const sid=m?m.slice(2).split('/')[0]:([...st.ch.keys()].find(k=>k[0]==='s'&&T.some(s=>'s:'+s.id===k))||'').slice(2),box=sid&&tplSecEl(sid);if(!box)return;
