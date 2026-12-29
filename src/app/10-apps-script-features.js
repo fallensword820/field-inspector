@@ -199,7 +199,7 @@ function wrFormHTML(){const u=WREQ.url()||'PASTE-YOUR-WEB-APP-URL-HERE',co=REP.c
   <style>#fi-req label{display:grid;gap:4px;font-weight:600}#fi-req input,#fi-req select,#fi-req textarea{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px;font-weight:400}
   #fi-req .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#fi-req button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:8px;background:#1f5fa8;color:#fff;cursor:pointer}
   #fi-req .svc{display:flex;flex-wrap:wrap;gap:6px 16px;font-weight:400}#fi-req .svc label{display:flex;gap:6px;align-items:center;font-weight:400}</style>
-  <label>Your name *<input name="name" required autocomplete="name"></label>
+  <div class="two"><label>First name *<input name="first" required autocomplete="given-name"></label><label>Last name *<input name="last" required autocomplete="family-name"></label></div><input type="hidden" name="name">
   <div class="two"><label>Phone *<input name="phone" type="tel" required autocomplete="tel"></label><label>Email<input name="email" type="email" autocomplete="email"></label></div>
   <label>Property address *<input name="address" required autocomplete="street-address"></label>
   <div class="two"><label>City<input name="city" autocomplete="address-level2"></label><label>ZIP<input name="zip" inputmode="numeric" autocomplete="postal-code"></label></div>
@@ -215,6 +215,7 @@ ${svcs.length?`  <fieldset style="border:0;padding:0;margin:0"><legend style="fo
 </form>
 <scr${''}ipt>
 (function(){var f=document.getElementById('fi-req');f.querySelector('[name=t]').value=Date.now();f.addEventListener('submit',function(e){e.preventDefault();
+  f.elements['name'].value=(f.elements['first'].value.trim()+' '+f.elements['last'].value.trim()).trim();
   var s=f.querySelector('[name=services]');if(s)s.value=[].map.call(f.querySelectorAll('.fi-svc:checked'),function(x){return x.value}).join(', ');
   var b=f.querySelector('button');b.disabled=true;b.textContent='Sending…';
   fetch(f.action,{method:'POST',mode:'no-cors',body:new URLSearchParams(new FormData(f))}).then(function(){

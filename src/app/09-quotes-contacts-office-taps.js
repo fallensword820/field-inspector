@@ -68,7 +68,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    ${st==='follow'?`<div class="banner" style="margin-top:6px">No answer yet. <button class="linkbtn" data-a="q-follow" data-id="${q.id}">Send a follow-up email</button></div>`:''}
    ${st==='booked'&&q.jobId?`<button class="btn" data-a="o-job" data-id="${esc(q.jobId)}">Open the job</button>`:''}</div>
   ${fin?'':'<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message</button>'}
-  <div class="card" data-ck="client"><b>Client</b>${f('client.name','Name','text','Full name')}<div class="qchips" id="csugg"></div>
+  <div class="card" data-ck="client"><b>Client</b>${FLN.html((q.client||{}).name,'data-j="client.name"')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>${xPeopleHTML(q,f,'clients2')}</div>
   <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${CSZ.html(q.city,'data-j="city"')}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
@@ -257,6 +257,7 @@ function ciBuild(){const C=S.ci,M=C.map,g=(r,ix)=>{for(const i of ix||[]){const 
   let P=C.rows.map((r,i)=>{const name=g(r,M.name)||[g(r,M.first),g(r,M.last)].filter(Boolean).join(' '),phone=ciPhoneFmt(g(r,M.phone)),email=g(r,M.email),
      p={i,name,phone,email,company:g(r,M.company),notes:g(r,M.notes),labels:(M.labels||[]).map(i=>String(r[i]||'')).join(' ').split(':::').map(x=>x.replace(/\* ?myContacts|\bmyContacts\b|\* ?starred/gi,'').trim()).filter(Boolean).join(', ').replace(/^[\s:,;]+|[\s:,;]+$/g,'')};
     p.op=rest(r,M.phone,x=>ciD(x)!==ciD(phone)).map(ciPhoneFmt);p.oe=rest(r,M.email,x=>ciE(x)!==ciE(email));
+    if(!g(r,M.name)&&g(r,M.first)&&g(r,M.last))p.fl=[g(r,M.first),g(r,M.last)];
     p.ag=CI_AG.test([p.company,p.labels,(email.split('@')[1]||'')].join(' '))||/\b(realtor|agent|broker)\b/i.test(name);return p}).filter(p=>p.name||p.phone||p.email);
   /* Same person twice in the file (same email or phone): fold into one */
   const seen=new Map(),out=[];C.inFile=0;
@@ -309,6 +310,7 @@ async function vCImp(){const C=S.ci;if(!C)return oTop('Import contacts')+'<main>
 async function ciGo(){const C=S.ci,k=ciCounts();if(!k.on)return;
   if(!(await ask(ciBtnText()+'?\nYou can undo it right after.','Import',false)))return;
   const d={add:0,merge:0,replace:0,skip:0,undo:{made:[],prior:[]}},changed=[];
+  await FLN.save(C.P.filter(p=>p.on&&p.fl&&ciAct(p)!=='skip').flatMap(p=>FLN.learn([p.fl])).filter(x=>x[1]!==null));
   for(const p of C.P){if(!p.on)continue;const act=ciAct(p),st=p.kind;
     const extra=[p.op.length&&'Other phone: '+[...new Set(p.op)].join(', '),p.oe.length&&'Other email: '+[...new Set(p.oe)].join(', ')].filter(Boolean).join('\n');
     if(act==='skip'){d.skip++;continue}
@@ -473,7 +475,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-miles':await fillMiles(false);break;
   case 'o-paste':await pasteDlg();break;
   case 'o-xadd':{const k=b.dataset.k;(j[k]=j[k]||[]).push(k==='realtors2'?{name:'',email:'',phone:'',company:''}:{name:'',phone:'',email:''});S.jobDirty=true;if(S.view==='quote')qSaveSoon();await rerender();
-    const el=document.querySelector(`[data-j="${k}.${j[k].length-1}.name"]`);if(el)el.focus();break}
+    const el=FLN.at(document.querySelector(`[data-j="${k}.${j[k].length-1}.name"]`));if(el)el.focus();break}
   case 'o-xdel':{const k=b.dataset.k,i=+b.dataset.i,x=(j[k]||[])[i];if(!x)break;if(pOK(x)&&!(await ask(`Remove ${x.name||'this person'} from this ${S.view==='quote'?'quote':'job'}?`,'Remove')))break;
     j[k].splice(i,1);if(!j[k].length)delete j[k];S.jobDirty=true;if(S.view==='quote')qSaveSoon();await rerender();break}
   case 'o-zillow':{const a=[j.address,j.city].map(x=>(x||'').trim()).filter(Boolean).join(', ');if(!(j.address||'').trim()){toast('Type the address first');break}

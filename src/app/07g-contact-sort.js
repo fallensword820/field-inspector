@@ -1,5 +1,5 @@
 /* ---------- Clients & agents sorted by last name (Jacob 2026-12-27) ----------
-   Names stay in one box, typed any way: this only works out which word to sort by. Nothing on the record changes.
+   Names are kept as one text, typed any way (04m-first-last-name.js shows it in two boxes): this only works out which word to sort by. Nothing on the record changes.
    "John & Mary Smith", "Smith, John", "Dr. John Smith Jr." and "John Smith & Mary Jones" all sort under Smith. "Dick Van Dyke" sorts under Van Dyke.
    Companies, trusts and estates sort by their first word ("The" doesn't count). */
 const NSORT={
@@ -9,7 +9,7 @@ const NSORT={
   pre:/^(van|von|de|del|della|der|den|di|da|la|le|du|dos|st|ter|ten)$/,
   k:w=>w.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),
   /* the word (or words) to sort by */
-  last(name){
+  last(name,raw){const h=raw?'':FLN.hint(name);if(h)return h;/* the last name typed in its own box */
     const s=String(name||'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim(),all=s.split(' ').filter(w=>this.k(w));if(!all.length)return '';
     if(/^\d/.test(s)||all.some((w,i)=>i&&this.co.test(this.k(w))&&!(this.k(w)==='realtor'&&/,/.test(all[i-1]))))return all.slice(all.length>1&&this.k(all[0])==='the'?1:0).join(' ');
     /* one person's words, without Mr/Dr in front and Jr/III behind */

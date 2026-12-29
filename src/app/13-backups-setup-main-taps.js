@@ -467,7 +467,7 @@ $app.addEventListener('click',async e=>{
   case 'proof':await saveInsp();S.pfY=null;go('proof');break;
   case 'pfph':case 'pfcm':case 'pfit':case 'pfsec':case 'pfnp':case 'pfsplit':case 'pftidy':case 'pfzoom':case 'pfspell':case 'pfsp':case 'pfspnext':await pfAct(a,b);break;
   case 'iclsel':{const x=(S.clm||[])[+b.dataset.ix];if(!x)break;
-    for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
+    for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(k==='client')FLN.paint(el);if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
     if(S.view==='info')saveInspSoon();const el=document.getElementById('clsugg');if(el)el.innerHTML='';toast('Filled in '+x.name);break}
   case 'mic':{if(!SRec){toast('Voice typing is not available in this browser');break}const id=b.dataset.t;if(VOICE.t===id&&VOICE.rec){VOICE.stop();break}VOICE.start(id);break}
   case 'prevadd':{const it=findItem(b.dataset.item),p=(it.prev||[])[+b.dataset.pi];if(!p)break;it.picked=it.picked||[];const ix=it.picked.findIndex(x=>x.text===p.text);
@@ -601,7 +601,7 @@ $app.addEventListener('click',async e=>{
     else if(v==='Now'){const d=new Date();inp.value=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
     else if(f.mode==='multi'){let l=multiList(inp.value);l=l.includes(v)?l.filter(x=>x!==v):[...l,v];inp.value=l.join(', ')}
     else inp.value=inp.value===v?'':v;
-    inp.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('fo_'+f.k).innerHTML=chipRow(f.k,inp.value);break}
+    if(f.k==='client')FLN.paint(inp);inp.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('fo_'+f.k).innerHTML=chipRow(f.k,inp.value);break}
   case 'foptedit':{const k=b.dataset.k;const prev=S.foptEdit;S.foptEdit=prev===k?null:k;
     for(const x of new Set([prev,k]))if(x&&document.getElementById('fo_'+x))document.getElementById('fo_'+x).innerHTML=chipRow(x,document.getElementById('i_'+x).value);break}
   case 'foptdel':{const k=b.dataset.k;FOPTS[k]=optsFor(k).filter(x=>x!==b.dataset.v);await saveFopts();
@@ -749,7 +749,7 @@ $app.addEventListener('click',async e=>{
   case 'agfeejob':{const g={...(S.insp.agreement||{})};delete g.fee;delete g.feeHand;S.insp.agreement=g;await saveInsp();await rerender();break}
   case 'agclear':{const cv=document.getElementById('agsig');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._ink=false;break}
   case 'agsign':{const cv=document.getElementById('agsig'),name=document.getElementById('ag_name').value.trim(),fee=document.getElementById('ag_fee').value.trim();
-    if(!name){toast('Type the client\'s name first');return}if(!cv._ink){toast('Have the client sign in the box first');return}
+    if(!name||FLN.people(name).rows.some(r=>!r[1])){toast('Type the client\'s first and last name');return}if(!cv._ink){toast('Have the client sign in the box first');return}
     if(!document.getElementById('ag_ok').checked){toast('Have the client tick the box to agree first');return}if(b.disabled)return;b.disabled=true;b.textContent='Saving\u2026';const at=Date.now(),aids=await agIdsForInsp(S.insp),insp=S.insp;
     const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const ox=out.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,out.width,out.height);ox.drawImage(cv,0,0);
     const blob=await new Promise(r=>out.toBlob(r,'image/png'));const id=uid(),text=agreeFill(agText(aids),insp,fee),proof=await SIGP.make({text,name,blob,at,insp});if(!S.insp||S.insp.id!==insp.id){toast('The signature was not saved because another inspection was opened. Please sign again.');break}await DB.put('photos',{id,blob,inspectionId:S.insp.id});

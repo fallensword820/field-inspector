@@ -1,6 +1,8 @@
 // Address or client changed in the inspection: asks to update the booking, the client's card and the other reports.
 // Run: node build-beta.mjs && node tests/update-booking.mjs   (SHOTS=<folder> also saves screenshots)
 import {start} from './_app.mjs';
+/* first and last name have their own boxes: this fills the kept text the way a saved client does */
+const name=(p,v)=>p.evaluate(v=>{const h=document.getElementById('i_client');h.value=v;h.dispatchEvent(new Event('input',{bubbles:true}))},v);
 const {open,ok,done}=await start();
 await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(size),T=p.T,touch=size!=='pc',n=t=>size+': '+t;
  const tap=async s=>{const l=p.locator(s).first();await l.scrollIntoViewIfNeeded();await(touch?l.tap():l.click());await p.waitForTimeout(250)};
@@ -20,7 +22,7 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
 
  await make('a',{moreInsp:['i-a2']});await info('a');await leave();ok(await quiet(),n('nothing changed: no question'));
  await T(`go('info')`);await p.waitForSelector('.cszb');await p.fill('#i_weather','Sunny');await leave();ok(await quiet(),n('other fields: no question'));
- await T(`go('info')`);await p.waitForSelector('.cszb');await p.fill('#i_address','123 Middle Rd');await p.fill('#i_client','John Example');await leave();
+ await T(`go('info')`);await p.waitForSelector('.cszb');await p.fill('#i_address','123 Middle Rd');await name(p,'John Example');await leave();
  ok(await asked(),n('address and client changed: asks'));await p.shot('1-asks');
  const tx=await p.locator(D).innerText();ok(/123 Midle Rd/.test(tx)&&/123 Middle Rd/.test(tx)&&/Jon Exampel/.test(tx)&&/John Example/.test(tx)&&/other report/.test(tx),n('shows old and new'),tx);
  ok(await p.locator(D+' [data-w="same"].on').count()===1,n('a small fix counts as the same client'));
@@ -39,16 +41,16 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
  await make('b');await info('b');await p.fill('#i_address','500 Other Ln');await leave();ok(await asked(),n('address only'));ok(await p.locator(D+' [data-w]').count()===0,n('no client question for an address'));
  await tap(D+' [data-x=""]');await p.waitForTimeout(400);ok((await rec('jobs','j-b')).address==='123 Midle Rd'&&(await rec('inspections','i-b')).info.address==='500 Other Ln',n('No changes only the report'));
  await T(`go('info')`);await p.waitForSelector('.cszb');await leave();ok(await quiet(),n('No is remembered'));
- await T(`go('info')`);await p.waitForSelector('.cszb');await p.fill('#i_address','');await p.fill('#i_client','');await leave();ok(await quiet(),n('an emptied field never empties the booking'));
+ await T(`go('info')`);await p.waitForSelector('.cszb');await p.fill('#i_address','');await name(p,'');await leave();ok(await quiet(),n('an emptied field never empties the booking'));
 
- await make('c');await info('c');await p.fill('#i_client','Maria Sample');await leave();await asked();ok(await p.locator(D+' [data-w="new"].on').count()===1,n('a whole other name counts as another client'));await p.shot('2-other-client');
+ await make('c');await info('c');await name(p,'Maria Sample');await leave();await asked();ok(await p.locator(D+' [data-w="new"].on').count()===1,n('a whole other name counts as another client'));await p.shot('2-other-client');
  await tap(D+' [data-x="yes"]');await p.waitForTimeout(700);{const j=await rec('jobs','j-c'),c=await rec('clients','cl-c'),o=await rec('jobs','old-c');
   ok(j.client.name==='Maria Sample'&&j.clientId&&j.clientId!=='cl-c'&&(await rec('clients',j.clientId)).name==='Maria Sample',n('booking has the new client'),JSON.stringify(j.client)+j.clientId);ok(c.name==='Jon Exampel'&&o.client.name==='Jon Exampel',n('the old client and their bookings stay'))}
 
  await make('d',{clients2:[{name:'Sue Exampel',phone:'812-555-0102',email:'',id:'cl-d2'}]});await T(`putO('clients',{id:'cl-d2',name:'Sue Exampel',phone:'812-555-0102'})`);await info('d');
- ok(await p.inputValue('#i_client')==='Jon Exampel and Sue Exampel',n('two clients'));await p.fill('#i_client','Jon Exampel and Susan Exampel');await leave();await asked();await tap(D+' [data-x="yes"]');await p.waitForTimeout(700);
+ ok(await p.inputValue('#i_client')==='Jon Exampel and Sue Exampel',n('two clients'));await name(p,'Jon Exampel and Susan Exampel');await leave();await asked();await tap(D+' [data-x="yes"]');await p.waitForTimeout(700);
  {const j=await rec('jobs','j-d');ok(j.client.name==='Jon Exampel'&&j.clients2[0].name==='Susan Exampel'&&(await rec('clients','cl-d2')).name==='Susan Exampel',n('only the second client is changed'),JSON.stringify([j.client,j.clients2]))}
- await T(`go('info')`);await p.waitForSelector('.cszb');await p.fill('#i_client','The Exampel family');await leave();await asked();ok(await p.locator(D+' [data-x="open"]').count()===1&&await p.locator(D+' [data-x="yes"]').count()===0,n('names that do not line up: opens the booking instead'));await tap(D+' [data-x="open"]');await p.waitForTimeout(500);ok(await T(`S.view+S.job.id`)==='jobj-d',n('booking opened'));
+ await T(`go('info')`);await p.waitForSelector('.cszb');await name(p,'The Exampel family');await leave();await asked();ok(await p.locator(D+' [data-x="open"]').count()===1&&await p.locator(D+' [data-x="yes"]').count()===0,n('names that do not line up: opens the booking instead'));await tap(D+' [data-x="open"]');await p.waitForTimeout(500);ok(await T(`S.view+S.job.id`)==='jobj-d',n('booking opened'));
 
  /* a booking with a change not saved yet, under the inspection */
  await make('e');await info('e','job');await T(`(S.job.notes='half typed',S.jobDirty=true)`);await p.fill('#i_phone','812-555-0999');await leave();await asked();await tap(D+' [data-x="yes"]');await p.waitForTimeout(600);
@@ -63,6 +65,6 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
 
  /* no booking: only the client's card */
  await T(`(async()=>{await putO('clients',{id:'cl-g',name:'Greta Onlyone',phone:'1'});const b=JSON.parse(JSON.stringify(await DB.get('inspections','demo-insp-2')));for(const x of ['_u','_base','jobId'])delete b[x];await DB.put('inspections',{...b,id:'i-g',info:{...b.info,client:'Greta Onlyone',phone:'1'}});S.insp=await DB.get('inspections','i-g');S.stack=[{view:'home',sec:0}];S.view='insp';await go('info')})()`);
- await p.waitForSelector('.cszb');await p.fill('#i_client','Greta Onlywon');await leave();ok(await asked(),n('no booking: asks for the client'));await tap(D+' [data-x="yes"]');await p.waitForTimeout(400);ok((await rec('clients','cl-g')).name==='Greta Onlywon',n('client card updated'));
+ await p.waitForSelector('.cszb');await name(p,'Greta Onlywon');await leave();ok(await asked(),n('no booking: asks for the client'));await tap(D+' [data-x="yes"]');await p.waitForTimeout(400);ok((await rec('clients','cl-g')).name==='Greta Onlywon',n('client card updated'));
  await p.context().close()}));
 await done();

@@ -308,7 +308,7 @@ function page_(f, t) {
   if (d.signedAt) return css + '<main><div class="card"><h1>Signed. Thank you!</h1><p>' + esc_(d.name) + ' signed the agreement for ' + esc_(d.address) + ' on ' + esc_(when_(d.signedAt)) + '. A copy was emailed to ' + esc_(d.to) + '.</p></div></main>';
   return css + '<main><div class="card"><h1>' + esc_(d.company || 'Inspection agreement') + '</h1><div class="muted">' + esc_(d.address) + ' &middot; ' + esc_(d.date) + '</div></div>' +
     '<div class="card">' + paras_(d.text) + '</div>' +
-    '<div class="card"><label for="nm">Your full name</label><input type="text" id="nm" value="' + esc_(d.client) + '" autocomplete="name">' +
+    '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label for="fn">First name</label><input type="text" id="fn" value="' + esc_(split_(d.client)[0]) + '" autocomplete="given-name"></div><div><label for="ln">Last name</label><input type="text" id="ln" value="' + esc_(split_(d.client)[1]) + '" autocomplete="family-name"></div></div>' +
     '<label>Sign with your finger or mouse</label><canvas id="pad"></canvas>' +
     '<p><label style="display:flex;gap:8px;font-weight:normal"><input type="checkbox" id="ok" style="width:22px;height:22px;flex:none"> I have read this agreement and agree to sign it electronically.</label></p>' +
     (d.needCode ? '<label for="code">Code from your email</label><div class="muted" id="codem">For your safety, we email a 6-digit code to ' + esc_(mask_(d.to)) + '.</div><div class="row" style="margin:6px 0 10px"><button type="button" id="getc">Email me a code</button><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits" style="flex:1;min-width:0"></div>' : '') +
@@ -325,8 +325,8 @@ function page_(f, t) {
     'cv.addEventListener("pointermove",function(e){if(!last)return;var q=pt(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(q[0],q[1]);x.stroke();last=q});' +
     'cv.addEventListener("pointerup",function(){last=null});cv.addEventListener("pointercancel",function(){last=null});' +
     'document.getElementById("clr").onclick=fit;' +
-    'document.getElementById("go").onclick=function(){var n=document.getElementById("nm").value.trim(),er=document.getElementById("err");' +
-    'if(!n){er.textContent="Please type your name.";return}if(!ink){er.textContent="Please sign in the box.";return}if(!document.getElementById("ok").checked){er.textContent="Please tick the box to agree.";return}var cd=NC?el("code").value.replace(/\\D/g,""):"";if(NC&&cd.length!==6){er.textContent="Please type the 6-digit code from your email.";return}' +
+    'document.getElementById("go").onclick=function(){var fn=document.getElementById("fn").value.trim(),ln=document.getElementById("ln").value.trim(),n=fn+" "+ln,er=document.getElementById("err");' +
+    'if(!fn||!ln){er.textContent="Please type your first and last name.";return}if(!ink){er.textContent="Please sign in the box.";return}if(!document.getElementById("ok").checked){er.textContent="Please tick the box to agree.";return}var cd=NC?el("code").value.replace(/\\D/g,""):"";if(NC&&cd.length!==6){er.textContent="Please type the 6-digit code from your email.";return}' +
     'var o=document.createElement("canvas");o.width=cv.width;o.height=cv.height;var ox=o.getContext("2d");ox.fillStyle="#fff";ox.fillRect(0,0,o.width,o.height);ox.drawImage(cv,0,0);' +
     'var b=this;b.disabled=true;b.textContent="Saving...";er.textContent="";' +
     'Promise.all([H.dev(),PV?"":H.ip()]).then(function(v){google.script.run.withSuccessHandler(function(r){document.querySelector("main").innerHTML="<div class=card><h1>Signed. Thank you!</h1><p>"+(r==="nomail"?"Your signature is saved. We could not email your copy just now; your inspector will send it to you.":"A copy of the signed agreement is on its way to your email.")+"</p></div>"})' +
@@ -345,6 +345,11 @@ function pdfHtml_(d) {
     '<div class="rec"><b>Electronic signature record</b><table>' + rec_(d).map(function (r) { return '<tr><td>' + esc_(r[0]) + '</td><td>' + esc_(r[1]) + '</td></tr>'; }).join('') + '</table></div></body></html>';
 }
 function pdfName_(d) { return ('Signed agreement ' + String(d.address || '') + ' ' + String(d.signedAt || '').slice(0, 10)).replace(/[^\w ,.#-]+/g, '').trim() + '.pdf'; }
+
+/* The name on the booking to first and last. A company or two people are left empty: whoever signs types their own name. */
+function split_(v){v=String(v||'').replace(/\s+/g,' ').trim();var c=v.match(/^(\S+ (?:&|and) \S+) (\S+)$/i);if(c)return[c[1],c[2]];
+  if(!v||/[,&+\/;]| and |\b(llc|llp|inc|corp|company|co|trust|estate|properties|homes|group|realty|builders|rentals|investments|church|family)\b/i.test(v))return['',''];
+  var w=v.split(' '),i=w.length-1;if(i>1&&/^(jr|sr|ii|iii|iv)\.?$/i.test(w[i]))i--;while(i>1&&/^(van|von|de|del|della|der|den|di|da|la|le|du|dos|st\.?)$/i.test(w[i-1]))i--;return i?[w.slice(0,i).join(' '),w.slice(i).join(' ')]:[v,'']}
 
 /* Called from the signing page. consent must be true: the page sends the "I have read this agreement" tick box.
    Returns 'ok', 'nomail' (signed, but the copy could not be emailed yet) or 'already'.

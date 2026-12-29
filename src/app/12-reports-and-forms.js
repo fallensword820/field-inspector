@@ -839,7 +839,7 @@ async function vAgree(){const i=S.insp,g=i.agreement||{};
    <div class="card"><b>Which agreement</b>${agUsed(aids,'agpick')}${aids.length>1?'<div class="muted">The client signs them together, with one signature.</div>':''}</div>
    <div class="card"><label class="f">Inspection fee<input type="text" id="ag_fee" data-agfee value="${esc(fee)}" placeholder="$450"></label>${jf?`<div class="muted">${fee===jf?"This is the client's invoice total on the job.":`Typed by hand. The client's invoice on the job is ${esc(jf)}. <button type="button" class="linkbtn" data-a="agfeejob">Use ${esc(jf)}</button>`}</div>`:''}</div>
    <div class="card agtext" id="agtext">${agreeFill(agText(aids),i,fee).split('\n').map(l=>l.trim()?`<p style="margin:0 0 8px">${esc(l)}</p>`:'').join('')}</div>
-   <div class="card"><label class="f">Client name (printed)<input type="text" id="ag_name" value="${esc(g.name||i.info.client||'')}" autocomplete="off"></label>
+   <div class="card">${FLN.html(g.name||i.info.client,'data-agname',{id:'ag_name',pre:'Client ',add:1})}
     <div class="muted">Client signs with a finger in the box below</div><canvas id="agsig" class="sigpad" aria-label="Signature pad"></canvas>
     <label class="agok"><input type="checkbox" id="ag_ok"><span>I have read this agreement and agree to sign it electronically.</span></label>
     <div class="muted">${SIGP.note(i)}</div>

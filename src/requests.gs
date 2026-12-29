@@ -61,6 +61,7 @@ function thanks_(ok) {
 /* The website form posts here */
 function doPost(e) {
   const p = (e && e.parameter) || {};
+  if (!p.name) p.name = [p.first, p.last].filter(Boolean).join(' ').trim();   /* the form has first and last name boxes */
   if (spam_(p)) { count_('blocked'); return thanks_(true); }
   if (!(p.name && (p.phone || p.email) && p.address)) return thanks_(false);
   const id = 'wr-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
