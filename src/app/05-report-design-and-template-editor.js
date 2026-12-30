@@ -342,7 +342,7 @@ async function vReport(){
 
 async function vTemplates(){
   const tpls=(await DB.view('templates')).sort((a,b)=>a.name.localeCompare(b.name));
-  const li=t=>`<div class="secrow"><button class="li" data-a="edittpl" data-id="${t.id}" style="flex:1;min-width:0"><div class="grow"><div class="t">${t.locked?'&#128274; ':''}${esc(t.name)}</div><div class="muted">${t.sections.length} sections · ${t.sections.reduce((n,s)=>n+s.items.length,0)} items${t.masterId?' · copy of '+esc((tpls.find(x=>x.id===t.masterId)||{name:'a deleted master'}).name):''}</div></div><span class="count">${t.locked?'View':'Edit'}</span></button><button class="btn" data-a="tsttpl" data-id="${t.id}" style="flex:none;white-space:nowrap;font-size:14px" title="Open a test inspection with sample data from this template">&#9654; Test inspection</button></div>`;
+  const li=t=>`<div class="secrow"><button class="li" data-a="edittpl" data-id="${t.id}" style="flex:1;min-width:0"><div class="grow"><div class="t">${t.locked?'&#128274; ':''}${esc(t.name)}</div><div class="muted">${t.sections.length} sections · ${t.sections.reduce((n,s)=>n+s.items.length,0)} items${t.masterId?' · copy of '+esc((tpls.find(x=>x.id===t.masterId)||{name:'a deleted master'}).name):''}</div></div><span class="count">${t.locked?'View':'Edit'}</span></button><button class="btn" data-a="tsttpl" data-id="${t.id}" style="flex:none;white-space:nowrap;font-size:14px" title="Open a blank test inspection from this template. Nothing in it is saved.">&#9654; Test inspection</button></div>`;
   const M=tpls.filter(t=>t.locked),U=tpls.filter(t=>!t.locked),L=await libGet();
   return topbar('Templates')+`<main><div class="muted">Changes to a template apply to new inspections. Inspections you already started keep their own copy.</div>
   <button class="btn block" data-a="cmtlib">&#128218; Comment library (${L.groups.reduce((n,g)=>n+g.comments.length,0)} comments${L.locked?', locked':''})</button>
@@ -565,11 +565,13 @@ function edShutToggle(box){const set=edShut(S.tpl),id=box.dataset.sid;set.has(id
 /* Save template: stays in the editor (Jacob 2026-12-22). Blank comments and items without a name are left out of the saved copy but stay on screen,
    so nothing is redrawn and the scroll position, open comments and cursor stay put. Returns true when it was saved. */
 async function tplSave(){const t=S.tpl;if(t.locked){toast('This master is locked');return false}shFlush();
+  const mixed=await TPM.fresh(t);/* another device's changes came in while this was open */
   const skip=t.sections.reduce((n,s)=>n+s.items.filter(i=>!i.name.trim()&&(i.comments||[]).some(c=>cm(c).t.trim())).length,0);
   const rec={...t,updatedAt:Date.now(),sections:t.sections.map(s=>({...s,items:s.items.filter(i=>i.name.trim()).map(i=>({...i,comments:(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t)}))}))};
   const json=GUARD.tpl.str(t);await DB.put('templates',rec);for(const k of ['updatedAt','_u','_by'])t[k]=rec[k];
   if(S.view==='tpl'&&S.tpl===t){LSNAP.tpl={obj:t,json};const by=$app.querySelector('#tplmain>.byline');if(by)by.outerHTML=byLine(t)}
-  toast('Template saved'+(skip?`, but ${skip} item${skip===1?' has':'s have'} no name and ${skip===1?'was':'were'} left out. Name ${skip===1?'it':'them'} and save again.`:''));return true}
+  if(mixed&&S.view==='tpl'&&S.tpl===t)await rerender();
+  toast('Template saved'+(TPM.held()?' on this device only. Tap the sync light to send it to your other devices':'')+(mixed?'. Changes from your other device were added':'')+(skip?`, but ${skip} item${skip===1?' has':'s have'} no name and ${skip===1?'was':'were'} left out. Name ${skip===1?'it':'them'} and save again.`:''));return true}
 /* Legend of what the template editor understands (Jacob 2026-12-22). Keep it in step with FILL_RE/NAME_RE/fillRoom, PW (11c), isLead, citedCodes, tcBoxHTML and the keydown handler. */
 const TPLKEYS=[
   ['Type these in a comment',[
@@ -714,7 +716,7 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
   <!--§biz--><div class="card" id="st-biz"><b>Your business</b>${f('company','Company name')}<div class="muted">Each inspector's name and license number are set under Inspectors, below.</div>
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
   <!--§delpin--><div class="card" id="st-delpin"><b>Delete PIN</b><div class="muted">Deleting an inspection, a booked job on the Schedule or a whole template asks for this PIN, on every device. Deleting a section inside an inspection does not.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
-   <div class="row">${REP.delPin?'<span class="muted" style="align-self:center">&#10003; PIN is set</span><button class="btn grow" data-a="delpinchg">Change PIN</button>':'<button class="btn grow primary" data-a="delpinnew">Create PIN</button>'}</div></div>
+   <div class="row">${REP.delPin?'<span class="muted" style="align-self:center">&#10003; PIN is set</span><button class="btn grow" data-a="delpinchg">Change PIN</button>'+(canSetPins()?'<button class="btn" data-a="delpinforgot">Forgot PIN?</button>':''):'<button class="btn grow primary" data-a="delpinnew">Create PIN</button>'}</div></div>
   <!--§labels--><div class="card" id="st-labels"><b>Comment labels</b><div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's look. Tap Aa to set the look. Changes save right away.</div>
    <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${lblRowsHTML()}</div></div>
   <!--§summary--><div class="card"><b>Summary: which comments start checked</b><div class="muted">On each report preview (View report), every comment in the summary has a checkbox. Here you choose how each label starts. You can still check or uncheck any comment on any inspection. Unchecked comments still print in their own section.</div>
@@ -890,7 +892,7 @@ async function vBin(){const all=(await BIN.all()).sort((a,b)=>b.t-a.t),L=all.fil
   const sz=ph.reduce((a,r)=>a+((r.rec&&r.rec.blob&&r.rec.blob.size)||0),0),left=r=>Math.max(0,BIN.DAYS-Math.floor((Date.now()-r.t)/864e5));
   return topbar('Recently deleted')+`<main>
    <div class="muted">Things deleted on this device, or on another device and then synced here, are kept here for ${BIN.DAYS} days with their photos. Restoring one puts it back on every device.</div>
-   ${L.length?`<div class="list">${L.map(r=>`<div class="li" style="cursor:default"><div class="grow"><div class="t">${esc(BIN.KIND[r.s]||r.s)}: ${esc(BIN.name(r))}</div><div class="muted">Deleted ${whenText(r.t)}${r.by==='sync'?' on another device':''} · ${left(r)} day${left(r)===1?'':'s'} left</div></div>
+   ${L.length?`<div class="list">${L.map(r=>`<div class="li" style="cursor:default"><div class="grow"><div class="t">${esc(BIN.KIND[r.s]||r.s)}: ${esc(BIN.name(r))}</div><div class="muted">${r.by==='merge'?'Changed on two devices, this copy was kept':'Deleted'} ${whenText(r.t)}${r.by==='sync'?' on another device':''} · ${left(r)} day${left(r)===1?'':'s'} left</div></div>
      <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn small primary" data-a="binrest" data-id="${esc(r.id)}">Restore</button><button class="btn small" data-a="bindrop" data-id="${esc(r.id)}" data-x2="this for good" title="Tap twice to remove" aria-label="Delete for good">&#10005;</button></div></div>`).join('')}</div>`
      :'<div class="empty">Nothing deleted in the last 30 days.</div>'}
    ${ph.length?`<div class="muted">Also kept: ${ph.length} removed photo${ph.length===1?'':'s'} (${mb(sz)}). They come back when you restore their inspection or an earlier version of it (inspection, History).</div>`:''}

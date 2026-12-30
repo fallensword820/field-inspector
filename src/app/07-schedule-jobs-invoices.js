@@ -211,7 +211,7 @@ async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: schedu
   return OS.err?`<div class="banner">Last sync had a problem: ${esc(OS.err)}</div>`:''}
 
 const newJob=date=>({id:'job-'+uid(),date:date||today(),start:OFF.start||'09:00',dur:+OFF.dur||180,insp:OFF.inspectors.length===1?OFF.inspectors[0].id:(localGet('myinsp')&&inspById(localGet('myinsp'))?localGet('myinsp'):''),
-  address:'',city:'',client:{name:'',phone:'',email:''},realtor:{name:'',email:'',phone:'',company:''},services:OFF.services.length?[{...OFF.services[0]}]:[],miles:'',travelManual:'',priceManual:'',
+  address:'',city:'',client:{name:'',phone:'',email:''},realtor:{name:'',email:'',phone:'',company:''},services:OFF.services.length?[{...OFF.services[0]}]:[],miles:'',travelManual:'',priceManual:'',...(OFF.travelOff?{noTravel:true}:{}),
   pay:{status:'unpaid',method:'',amount:'',date:'',note:''},notes:'',status:'booked',taxRate:bkOf().tax.on&&has(bkOf().tax.rate)?+bkOf().tax.rate:'',createdAt:Date.now()});
 async function dscJobHTML(j){const P=OFF.discounts||[],D=j.discounts||[],ret=await isReturnClient(j);
   const sug=ret?P.filter(p=>p.auto==='return'&&!D.some(d=>d.id===p.id)):[];
@@ -228,14 +228,25 @@ async function dscJobHTML(j){const P=OFF.discounts||[],D=j.discounts||[],ret=awa
       ${!a&&+d.value?`<div class="muted" style="flex-basis:100%;font-size:13px">$0 right now: ${dscBase(j,d)>0?'the discounts above already bring it to $0':d.on==='job'||!d.on?'there is no price on this job yet':d.on==='termite'?'no termite service is on this job':'that service is not on this job'}.</div>`:''}</div>`}).join('')}</div></div>`}
 /* Discounts fold (Jacob 2026-12-24): minimized behind a + button; the heading line lists the discounts on the job. Open/closed is kept per job copy like the cards (ckOpen().dsc). */
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-dscfold]');if(!b)return;const w=b.closest('.dscfold'),bd=w&&w.querySelector('.dscbody');if(!bd)return;
-  const open=bd.hidden;bd.hidden=!open;ckOpen().dsc=open?1:0;const sm=w.querySelector('.dscsum');if(sm)sm.hidden=open;b.innerHTML=open?'&minus;':'+';b.setAttribute('aria-expanded',open);b.setAttribute('aria-label',open?'Hide discounts':'Show discounts')});
+  const k=b.dataset.dscfold||'dsc',nm=b.dataset.nm||'discounts',open=bd.hidden;bd.hidden=!open;ckOpen()[k]=open?1:0;const sm=w.querySelector('.dscsum');if(sm){if(HANDF[k])sm.innerHTML=HANDF[k].sum(S.job);sm.hidden=open}
+  b.innerHTML=open?'&minus;':'+';b.setAttribute('aria-expanded',open);b.setAttribute('aria-label',(open?'Hide ':'Show ')+nm);if(open&&HANDF[k]){const x=bd.querySelector('input');if(x)x.focus()}});
+/* Travel fee and total by hand fold the same way (Jacob 2026-12-30), on bookings and quotes. An amount typed by hand shows on the closed line. */
+const handSum=(v,none)=>has(v)?`<span class="pill warn">${money(+v)}</span>`:none;
+const HANDF={travf:{n:'Travel fee by hand',k:'travelManual',sum:j=>handSum(j.travelManual,noTrav(j)?'none':'auto'),hint:j=>noTrav(j)?'Blank = none':'Blank = from the fee table',ph:j=>noTrav(j)?'none':'auto'},
+  totf:{n:'Total by hand',k:'priceManual',sum:j=>handSum(j.priceManual,'auto'),hint:()=>'Blank = add it up',ph:()=>'auto'}};
+const handFold=(j,f,id)=>{const h=HANDF[id],open=!!ckOpen()[id],nm=h.n.toLowerCase();
+  return `<div class="f fld dscfold" style="margin-top:8px"><div class="row" style="gap:8px;align-items:center"><span class="grow"><b>${h.n}</b> <span class="muted dscsum"${open?' hidden':''}>${h.sum(j)}</span></span><button type="button" class="mini" data-dscfold="${id}" data-nm="${nm}" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} ${nm}" style="font-size:20px;font-weight:700;min-width:44px">${open?'&minus;':'+'}</button></div>
+   <div class="dscbody"${open?'':' hidden'}>${f(h.k,h.hint(j),'number',h.ph(j))}</div></div>`};
+const handHTML=(j,f)=>(showTrav(j)?handFold(j,f,'travf'):'')+handFold(j,f,'totf');
+/* Off hides the travel fee box on bookings and quotes, unless this one already has a travel fee (Jacob 2026-12-30) */
+const showTrav=j=>!OFF.travelOff||has(j.travelManual)||!noTrav(j);
 function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.miles);
   return `<div class="sumrow"><span>Services${modsApply(j)&&(jobAgeFee(j)||jobSizeFee(j))?' (with home age and size add-ons)':''}</span><span class="price">${money(jobSub(j)+jobAgeFee(j)+jobSizeFee(j))}</span></div>
-   <div class="sumrow"><span>Travel${has(j.miles)?` (${esc(j.miles)} mi)`:''}${has(j.travelManual)?' · set by hand':''}</span><span class="price">${money(tr)}</span></div>
+   ${noTrav(j)&&!has(j.travelManual)?'':`<div class="sumrow"><span>Travel${has(j.miles)?` (${esc(j.miles)} mi)`:''}${has(j.travelManual)?' · set by hand':''}</span><span class="price">${money(tr)}</span></div>`}
    ${(j.discounts||[]).map(d=>`<div class="sumrow" style="color:var(--ok,#2e7d4f)"><span>${esc(dscName(d))}${d.kind==='pct'?' ('+esc(dscVal(d))+(d.on!=='job'?' off '+esc(dscOnLbl(d.on)):'')+')':''}</span><span class="price">${money(-dscAmt(j,d))}</span></div>`).join('')}
    ${has(j.priceManual)?`<div class="sumrow muted"><span>Calculated price</span><span class="price">${money(calc)}</span></div><div class="sumrow muted"><span>Adjustment</span><span class="price">${money(+j.priceManual-calc)}</span></div>`:''}
    <div class="sumrow tot"><span>Total</span><span class="price">${money(jobTotal(j))}</span></div>
-   ${has(j.travelManual)&&has(j.miles)?`<div class="muted">The fee table says ${money(auto)} for ${esc(j.miles)} miles.</div>`:''}
+   ${has(j.travelManual)&&has(j.miles)&&!noTrav(j)?`<div class="muted">The fee table says ${money(auto)} for ${esc(j.miles)} miles.</div>`:''}
    ${jobPaid(j)?`<div class="sumrow"><span>Paid</span><span class="price">${money(jobPaid(j))}</span></div><div class="sumrow" style="font-weight:700"><span>Balance due</span><span class="price">${money(jobDue(j))}</span></div>`:''}
    ${jobTotal(j)<0?'<div class="banner">The total is below zero. Check the total typed by hand.</div>':''}
    ${jobPaid(j)-jobTotal(j)>.004?`<div class="banner">Paid ${money(jobPaid(j)-jobTotal(j))} more than the total. Check the amount paid.</div>`:''}`}
@@ -446,8 +457,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${jIns(j).length>1&&(mapsOn()||has(j.miles))?`<div class="f fld" id="jdrove" style="margin-top:8px"><span>Who drove <span class="muted" style="font-weight:400">(each one gets the round trip in their own mileage log)</span></span><div class="qchips">${jIns(j).map(id=>{const x=inspById(id)||{},on=jDrivers(j).includes(id),c=inspColor(id);return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jdrove" data-id="${esc(id)}" aria-pressed="${on}" style="${on?`background:${c};border-color:${c};color:${inkOn(c)}`:''}"><span class="dot" style="background:${c}"></span>${esc(x.name||'(no name)')}</button>`}).join('')}</div><div class="muted">Rode together? Untap the one who rode along.</div></div>`:''}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
    ${(S.job.address||'').trim()?`<a class="btn" href="${navURL(addrOf(S.job))}" target="_blank" rel="noopener" style="width:100%;text-decoration:none;text-align:center">&#128663; Navigate (Google Maps)</a>`:''}
-   <button class="btn" data-a="o-zillow" style="width:100%">Look up on Zillow &#8599;</button>
-   <div class="muted">Opens Zillow for this address in a new tab. Copy the year built and square feet into the boxes above. They go into the inspection when you tap Start inspection.</div></div>
+   ${ZP.html()}</div>
   ${accCard(j)}
   <div class="card" data-ck="client"><b>Client</b>${FLN.html((j.client||{}).name,'data-j="client.name"')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>
@@ -464,7 +474,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(j.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
    ${svcRowsHTML(j)}
    ${await dscJobHTML(j)}
-   <div class="grid2">${f('travelManual','Travel fee by hand (blank = from the fee table)','number','auto')}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
+   ${handHTML(j,f)}
    ${bkOf().tax.on||taxRateOf(j)?f('taxRate',`${esc(bkOf().tax.name||'Sales tax')} % on this job (blank = none)`,'number',bkOf().tax.rate||'7'):''}
    <div id="jsum" class="jsum">${jobSumHTML(j)}</div></div>
   ${can('pay')?`  <div class="card" data-ck="pay"><b>Payment</b>
@@ -669,11 +679,13 @@ async function vOffSet(raw){const TPLS=(await DB.view('templates')).sort((a,b)=>
       <select data-off="discounts.${ix}.on" style="width:auto;max-width:220px" aria-label="Applies to"><option value="job" ${x.on==='job'||!x.on?'selected':''}>the whole job</option><option value="termite" ${x.on==='termite'?'selected':''}>any termite inspection</option>${OFF.services.map(s=>`<option value="${s.id}" ${x.on===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
      <label class="row muted" style="gap:6px;margin-top:4px;font-size:13px"><input type="checkbox" data-dauto="${ix}" ${x.auto==='return'?'checked':''}> Suggest it for return clients</label></div>`).join('')}
    <button class="btn block" data-a="o-dadd">+ Add discount</button></div>
-  <!--§travel--><div class="card"><b>Travel fee by distance</b>${o('address','Office address (miles are measured from here)','text','123 Main St, Town, IN 46000')}
-   ${OFF.tiers.map((x,ix)=>`<div class="svc"><span class="muted">Up to</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.miles" data-num value="${esc(x.miles)}" style="width:80px" aria-label="Miles"><span class="muted">miles:</span><span class="muted">$</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-tdel" data-ix="${ix}" data-x2="this price" title="Tap twice to remove" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
+  <!--§travel--><div class="card"><div class="row" style="gap:8px;align-items:center"><b class="grow">Travel fee by distance</b><div class="seg" role="group" aria-label="Travel fee by distance">${[['1','On'],['','Off']].map(([v,l])=>`<button type="button" class="${!OFF.travelOff===!!v?'on':''}" data-a="o-travon" data-v="${v}" aria-pressed="${!OFF.travelOff===!!v}">${l}</button>`).join('')}</div></div>
+   ${OFF.travelOff?'<div class="muted">Off. New bookings and quotes get no travel fee, and the travel fee box is hidden on them. To charge for travel on one job, tap + Other item and name it Travel. The prices you set are kept for when you turn it back on, and jobs already booked keep their price.</div>':''}
+   ${o('address','Office address (miles are measured from here)','text','123 Main St, Town, IN 46000')}
+   ${OFF.travelOff?'':`${OFF.tiers.map((x,ix)=>`<div class="svc"><span class="muted">Up to</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.miles" data-num value="${esc(x.miles)}" style="width:80px" aria-label="Miles"><span class="muted">miles:</span><span class="muted">$</span><input type="number" inputmode="decimal" data-off="tiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-tdel" data-ix="${ix}" data-x2="this price" title="Tap twice to remove" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
    <button class="btn block" data-a="o-tadd">+ Add a distance</button>
    <div class="svc" style="flex-wrap:wrap"><span class="muted">Past the last distance, add $</span><input type="number" inputmode="decimal" data-off="stepFee" data-num value="${esc(OFF.stepFee)}" style="width:80px" aria-label="Extra fee"><span class="muted">for every</span><input type="number" inputmode="decimal" data-off="stepMiles" data-num value="${esc(OFF.stepMiles)}" style="width:70px" aria-label="Extra miles"><span class="muted">more miles</span></div>
-   <div class="muted" id="feeex">Examples: ${ex}</div></div>
+   <div class="muted" id="feeex">Examples: ${ex}</div>`}</div>
   <!--§age--><div class="card"><b>Home age add-on</b><div class="muted">Added to the price from the job's Year built. The highest age the house reaches is used. Leave empty for no age add-on.</div>
    ${(OFF.ageTiers||[]).map((x,ix)=>`<div class="svc"><input type="number" inputmode="numeric" data-off="ageTiers.${ix}.age" data-num value="${esc(x.age)}" style="width:80px" aria-label="Years old"><span class="muted">years or older: add $</span><input type="number" inputmode="decimal" data-off="ageTiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-adel" data-ix="${ix}" data-x2="this price" title="Tap twice to remove" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
    <button class="btn block" data-a="o-aadd">+ Add an age</button>

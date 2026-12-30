@@ -42,15 +42,20 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
     o.innerHTML=`<form class="dialog" style="max-width:340px;text-align:center" autocomplete="off"><div style="font-size:34px">&#128274;</div><b style="font-size:18px">Field Inspector</b>${note?`<div class="pinnote" role="status">${esc(note)}</div>`:''}
      <div class="muted">${per?'Enter your PIN. It opens the app as you on this device.':'Enter the office PIN to use the app on this device. You only need it once here.'}</div>
      <input id="pin_in" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" aria-label="PIN" style="text-align:center;font-size:26px;letter-spacing:8px">
-     <div id="pin_err" class="muted" style="color:var(--bad);min-height:1.2em" role="alert"></div><button class="btn primary block">Log in</button>
-     ${per?'<div class="muted" style="margin-top:8px">No PIN yet, or forgot it? The owner or a manager can set one in More > Company and people > PIN login.</div>':pinNew()?'<div class="muted" style="margin-top:8px">New device? Use the office PIN first. Once Google is connected, it asks who you are.</div>':''}</form>`;
+     <div id="pin_err" class="muted" style="color:var(--bad);min-height:1.2em" role="alert"></div><button class="btn primary block">Log in</button><button type="button" class="btn block" data-forgot>Forgot PIN?</button>
+     ${per?'<div class="muted" style="margin-top:8px">No PIN yet? The owner or a manager can set one in More > Company and people > PIN login.</div>':pinNew()?'<div class="muted" style="margin-top:8px">New device? Use the office PIN first. Once Google is connected, it asks who you are.</div>':''}</form>`;
     document.body.appendChild(o);const i=o.querySelector('#pin_in'),er=o.querySelector('#pin_err'),btn=o.querySelector('button');setTimeout(()=>i.focus(),50);
+    /* Forgot PIN? (06c): the company Google account sets a new one, or brings over the newest PINs */
+    const hi=who=>{pinLoginAs(who);o.remove();res(who);setTimeout(()=>{try{toast('Hi '+(who.name||''))}catch(e){}},600)};
+    o.querySelector('[data-forgot]').onclick=async()=>{const r=await PRST.open('login',true);if(!r){i.focus();return}
+      if(r.who)return hi(r.who);if(r.open){PINWAIT.ok();localSet('pinok',PIN_HASH);o.remove();res();return}
+      const p=pinForm(pinMode(),pinMode()?'This device has the newest PINs now. Enter your PIN.':'');o.remove();res(await p)};
     let tm=null;const wait=()=>{clearInterval(tm);const t=()=>{const l=PINWAIT.left();btn.disabled=l>0;i.disabled=l>0;er.textContent=l>0?`Too many wrong PINs. Try again in ${l>60?Math.ceil(l/60)+' min':l+' s'}.`:'';if(!l){clearInterval(tm);i.focus()}};t();if(PINWAIT.left())tm=setInterval(t,1000)};wait();
     o.querySelector('form').onsubmit=async e=>{e.preventDefault();if(PINWAIT.left())return wait();const v=i.value.trim();i.value='';
       if(per){const L=[];for(const x of pinPeople())if(await personPinHash(x.id,v)===x.pinH)L.push(x);
         /* two devices without signal can give two people the same PIN: ask which one */
         const who=L.length>1?await pinWhich(o,L):L[0];
-        if(who){PINWAIT.ok();try{await FLOG.load()}catch(e){}pinLoginAs(who);o.remove();res(who);setTimeout(()=>{try{toast('Hi '+(who.name||''))}catch(e){}},600);return}}
+        if(who){PINWAIT.ok();try{await FLOG.load()}catch(e){}hi(who);return}}
       else if(await pinHash(v)===PIN_HASH){PINWAIT.ok();localSet('pinok',PIN_HASH);o.remove();res();return}
       PINWAIT.fail();er.textContent='Wrong PIN. Try again.';wait();i.focus()}})}
 (async()=>{
