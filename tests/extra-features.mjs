@@ -20,7 +20,7 @@ const fits=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)
   await row('late').locator('summary').click();await p.shot('attention');await row('late').locator('.li').first().click();await p.waitForTimeout(400);ok(await p.T('S.view')==='job',n('a line opens its booking'));
   await p.show('home');await row('sign').evaluate(e=>e.open=true);const sg=await p.T(`(async()=>{const J=(await DB.view('jobs')).filter(j=>ATTN.soon(j)&&!(j.agree&&j.agree.at));return J.length})()`);ok((await row('sign').locator('.pill').first().innerText())===String(sg),n('unsigned agreements in the next days'));
   /* leave one kind out, and fold the reminders */
-  await opts();await p.shot('switches');ok(await p.locator('[data-feat]').count()===8&&await p.locator('[data-feat]:checked').count()===8,n('eight switches, all on'));
+  await opts();await p.shot('switches');ok(await p.locator('[data-feat]').count()===9&&await p.locator('[data-feat]:checked').count()===8,n('eight switches on, online booking off'));
   await p.locator('[data-attn="quote"]').uncheck();await p.waitForTimeout(300);await p.locator('[data-attnset="fold"]').check();await p.waitForTimeout(300);await p.show('home');ok(await row('quote').count()===0,n('a kind can be left out'));ok(await p.locator('.attnrem .banner').count()>0&&!await p.locator('.attnrem .banner').first().isVisible(),n('reminders fold to one line'));
   /* roles */
   ok(await p.T(`(()=>{const o=can;OFF.rolesOn=true;const m=OFF.inspectors.find(x=>x.id==='demo-ins-1');m.access='receptionist';const r=[ATTN.shows('late'),ATTN.shows('sign'),ATTN.shows('lic')].join();delete m.access;OFF.rolesOn=false;return r})()`)==='false,true,false',n('a receptionist does not see bills or licenses'));
