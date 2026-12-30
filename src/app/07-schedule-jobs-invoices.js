@@ -449,8 +449,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${jIns(j).length>1&&(mapsOn()||has(j.miles))?`<div class="f fld" id="jdrove" style="margin-top:8px"><span>Who drove <span class="muted" style="font-weight:400">(each one gets the round trip in their own mileage log)</span></span><div class="qchips">${jIns(j).map(id=>{const x=inspById(id)||{},on=jDrivers(j).includes(id),c=inspColor(id);return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jdrove" data-id="${esc(id)}" aria-pressed="${on}" style="${on?`background:${c};border-color:${c};color:${inkOn(c)}`:''}"><span class="dot" style="background:${c}"></span>${esc(x.name||'(no name)')}</button>`}).join('')}</div><div class="muted">Rode together? Untap the one who rode along.</div></div>`:''}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
    ${(S.job.address||'').trim()?`<a class="btn" href="${navURL(addrOf(S.job))}" target="_blank" rel="noopener" style="width:100%;text-decoration:none;text-align:center">&#128663; Navigate (Google Maps)</a>`:''}
-   <button class="btn" data-a="o-zillow" style="width:100%">Look up on Zillow &#8599;</button>
-   <div class="muted">Opens Zillow for this address in a new tab. Copy the year built and square feet into the boxes above. They go into the inspection when you tap Start inspection.</div></div>
+   ${ZP.html()}</div>
   ${accCard(j)}
   <div class="card" data-ck="client"><b>Client</b>${FLN.html((j.client||{}).name,'data-j="client.name"')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>

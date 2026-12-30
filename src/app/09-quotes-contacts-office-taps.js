@@ -69,6 +69,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>${xPeopleHTML(q,f,'clients2')}</div>
   <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${CSZ.html(q.city,'data-j="city"')}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
+   ${ZP.html()}
    ${!showTrav(q)&&!mapsOn()?'':`<div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':OFF.travelOff?'Type the miles.':'Type the miles. The travel fee comes from your Pricing page.'}</div>`}</div>
   <div class="card"><b>Agent (optional)</b><div class="muted">Kept for the booking. The agent is not sent the quote.</div>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
@@ -478,7 +479,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-xdel':{const k=b.dataset.k,i=+b.dataset.i,x=(j[k]||[])[i];if(!x)break;if(pOK(x)&&!(await ask(`Remove ${x.name||'this person'} from this ${S.view==='quote'?'quote':'job'}?`,'Remove')))break;
     j[k].splice(i,1);if(!j[k].length)delete j[k];S.jobDirty=true;if(S.view==='quote')qSaveSoon();await rerender();break}
   case 'o-zillow':{const a=[j.address,j.city].map(x=>(x||'').trim()).filter(Boolean).join(', ');if(!(j.address||'').trim()){toast('Type the address first');break}
-    const w=window.open('https://www.zillow.com/homes/'+encodeURIComponent(a.replace(/,/g,' ').trim().replace(/\s+/g,'-'))+'_rb/','_blank');if(w){try{w.opener=null}catch(e){}}else if(!EMBEDDED)toast('Your browser blocked the new tab. Allow pop-ups for this app and try again.');break}
+    const w=window.open('https://www.zillow.com/homes/'+encodeURIComponent(a.replace(/,/g,' ').trim().replace(/\s+/g,'-'))+'_rb/','_blank',ZP.win());if(w){try{w.opener=null}catch(e){}}else if(!EMBEDDED)toast('Your browser blocked the new tab. Allow pop-ups for this app and try again.');break}
   case 'o-csel':case 'o-rsel':{const isC=a==='o-csel',r=await DB.get(isC?'clients':'realtors',b.dataset.id);if(!r)break;
     if(isC){j.clientId=r.id;j.client={name:r.name||'',phone:r.phone||'',email:r.email||''}}else{j.realtorId=r.id;j.realtor={name:r.name||'',email:r.email||'',phone:r.phone||'',company:r.company||''}}S.jobDirty=true;await rerender();break}
   case 'o-cunlink':delete j.clientId;S.jobDirty=true;await rerender();break;
