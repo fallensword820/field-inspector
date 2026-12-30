@@ -60,7 +60,7 @@ const BKUP={K:['address','city','client','phone','email'],L:{address:'Address',c
   /* The drive to the corrected address, looked up afterwards so saving never waits for it. The price he agreed on with the client never changes by itself. */
   async miles(id){try{const j=await DB.get('jobs',id);if(!j||!j.address||!has(j.miles)||has(j.travelManual)||!OFF.mapsKey||!navigator.onLine)return;const to=addrOf(j),r=await driveMiles(to),x=await DB.get('jobs',id);
       if(!x||addrOf(x)!==to||x.miles===r.miles)return;
-      if(travelFee(r.miles)!==travelFee(x.miles)){toast(`The drive is now ${r.miles} miles. The travel fee on the booking was left as it was.`);return}
+      if(jobTravel({...x,miles:r.miles})!==jobTravel(x)){toast(`The drive is now ${r.miles} miles. The travel fee on the booking was left as it was.`);return}
       const m={miles:r.miles,mins:r.mins,milesFor:to};await putO('jobs',Object.assign(x,m));if(S.job&&S.job.id===id&&S.job.kind!=='quote')Object.assign(S.job,m)}catch(e){}},
   /* '' = only this report, 'same' = yes, 'new' = yes, and it is another person, 'open' = open the booking */
   ask({rows,j,card,others,odd,nm}){return new Promise(res=>{const o=document.createElement('div');let who=nm&&!this.alike(nm.old,nm.now)?'new':'same';o.className='overlay';o.dataset.lock='1';

@@ -25,7 +25,7 @@ const qWhen=q=>{const s=qState(q),e=qExp(q);if(s==='draft')return 'Started '+qAg
 const qFill=(t,q)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>({first:((q.client||{}).name||'').trim().split(' ')[0]||'there',client:(q.client||{}).name||'',address:addrOf(q)||'the property',total:money(jobTotal(q)),
   expires:qExp(q)?fmtDate(qExp(q)):fmtDate(ymd(new Date(Date.now()+(+q.validDays||qsOf().validDays)*864e5))),phone:REP.phone||'',company:REP.company||'',inspector:REP.inspectorName||''}[k]??m));
 async function qNextNo(){const n=(await DB.all('quotes')).reduce((m,x)=>Math.max(m,+(String(x.no||'').replace(/\D/g,''))||0),1000);return 'Q-'+(n+1)}
-async function newQuote(){return {id:'q-'+uid(),kind:'quote',no:await qNextNo(),address:'',city:'',yearBuilt:'',sqft:'',miles:'',travelManual:'',priceManual:'',
+async function newQuote(){return {id:'q-'+uid(),kind:'quote',no:await qNextNo(),address:'',city:'',yearBuilt:'',sqft:'',miles:'',travelManual:'',priceManual:'',...(OFF.travelOff?{noTravel:true}:{}),
   client:{name:'',phone:'',email:''},realtor:{name:'',email:'',phone:'',company:''},services:OFF.services.length?[{...OFF.services[0]}]:[],discounts:[],
   note:'',validDays:qsOf().validDays,status:'open',follows:[],createdAt:Date.now(),by:WHO()}}
 const qWorth=q=>!!(((q.client||{}).name||'').trim()||((q.client||{}).email||'').trim()||((q.client||{}).phone||'').trim()||(q.address||'').trim());
@@ -69,8 +69,8 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>${xPeopleHTML(q,f,'clients2')}</div>
   <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${CSZ.html(q.city,'data-j="city"')}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
-   <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
-   <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':'Type the miles. The travel fee comes from your Pricing page.'}</div></div>
+   ${!showTrav(q)&&!mapsOn()?'':`<div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
+   <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':OFF.travelOff?'Type the miles.':'Type the miles. The travel fee comes from your Pricing page.'}</div>`}</div>
   <div class="card"><b>Agent (optional)</b><div class="muted">Kept for the booking. The agent is not sent the quote.</div>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${xPeopleHTML(q,f,'realtors2',true)}</div>
   ${WSL.on('loan')?`<div class="card"><b>How are they buying the home?</b>
@@ -80,7 +80,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(q.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
    ${svcRowsHTML(q)}
    ${await dscJobHTML(q)}
-   <div class="grid2">${f('travelManual','Travel fee by hand (blank = from the fee table)','number','auto')}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
+   <div class="${showTrav(q)?'grid2':''}">${travHand(q,f)}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
    <div id="jsum" class="jsum">${jobSumHTML(q)}</div>
    <label class="f">Note to the client (optional)<textarea data-j="note" rows="2" placeholder="e.g. Radon results come 48 hours after pickup.">${esc(q.note||'')}</textarea></label>
    <label class="f">Quote good for (days)<input type="number" inputmode="numeric" data-j="validDays" data-num value="${esc(q.validDays)}" style="width:110px"></label></div>
@@ -149,7 +149,7 @@ async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk)
 
 async function qOpenId(id){const q=await DB.get('quotes',id);if(!q){toast('That quote is gone');return}S.job=qClone(q);S.jobNew=false;S.jobDirty=false;S.qLostPick=false;go('quote')}
 async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{address:q.address||'',city:q.city||'',yearBuilt:q.yearBuilt||'',sqft:q.sqft||'',miles:q.miles||'',mins:q.mins||0,milesFor:q.milesFor||'',
-  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),clients2:qClone(q.clients2||[]),realtors2:qClone(q.realtors2||[]),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+WSL.lbl(q,'loan'),q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});
+  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),clients2:qClone(q.clients2||[]),realtors2:qClone(q.realtors2||[]),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+WSL.lbl(q,'loan'),q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});if(noTrav(q))n.noTravel=true;else delete n.noTravel;
   if(q.clientId)n.clientId=q.clientId;if(q.realtorId)n.realtorId=q.realtorId;
   S.accNote=false;S.job=n;S.jobNew=true;S.jobDirty=true;go('job');if(S.view==='job')S.stack[S.stack.length-1].job=q;toast('Quote filled in. Pick the date and time, then tap Book it.')}
 /* Quote emails (first send, resend, follow-up) go to the client only, never the agent (Jacob 2026-12-29) */
@@ -350,7 +350,7 @@ async function upsertContact(store,idKey,snap,h){if(!snap||!snap.name||!snap.nam
   let ch=false;for(const [k,v] of Object.entries(snap))if(v&&rec[k]!==v){rec[k]=v;ch=true}
   if(ch||!j[idKey])await putO(store,rec);j[idKey]=rec.id}
 async function fillMiles(quiet){const j=S.job,dest=addrOf(j);if(!j.address){if(!quiet)toast('Enter the address first');return}
-  try{if(!quiet)toast('Asking Google Maps…');const r=await driveMiles(dest);j.miles=r.miles;j.mins=r.mins;j.milesFor=dest;S.jobDirty=true;
+  try{if(!quiet)toast('Asking Google Maps…');const r=await driveMiles(dest);setMiles(j,r.miles);j.mins=r.mins;j.milesFor=dest;S.jobDirty=true;
     const el=document.querySelector('[data-j="miles"]');if(el)el.value=r.miles;
     const n=document.getElementById('jmilesnote');if(n)n.textContent=`About ${durText(r.mins)} drive from the office (${r.miles} miles).`;
     const s=document.getElementById('jsum');if(s)s.innerHTML=jobSumHTML(j)}catch(e){if(!quiet)toast(e.message)}}
@@ -624,6 +624,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-sadd':OFF.services.push({id:'svc-'+uid(),name:'',price:''});await saveOff();await rerender();{const els=document.querySelectorAll('[data-off$=".name"][data-off^="services"]');els[els.length-1]?.focus()}break;
   case 'o-sdel':OFF.services.splice(+b.dataset.ix,1);await saveOff();await rerender();break;
   case 'o-sup':{const i=+b.dataset.ix,x=OFF.services;[x[i-1],x[i]]=[x[i],x[i-1]];await saveOff();await rerender();break}
+  case 'o-travon':OFF.travelOff=!b.dataset.v;await saveOff();await rerender();toast(OFF.travelOff?'Travel fee by distance is off':'Travel fee by distance is on');break;
   case 'o-tadd':{const last=OFF.tiers[OFF.tiers.length-1];OFF.tiers.push({miles:last?(+last.miles||0)+15:25,fee:last?(+last.fee||0)+25:0});await saveOff();await rerender();break}
   case 'o-tdel':OFF.tiers.splice(+b.dataset.ix,1);await saveOff();await rerender();break;
   case 'o-aadd':{const L=OFF.ageTiers=OFF.ageTiers||[],last=L[L.length-1];L.push({age:last?(+last.age||0)+20:30,fee:last?(+last.fee||0)+25:25});await saveOff();await rerender();break}
@@ -653,7 +654,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     await rerender();break}
   case 'o-echeck':try{const n=await ESIGN.poll(true);if(!n)toast('Not signed yet');await rerender()}catch(err){toast(err.message)}break;
   case 'o-mtest':{const v=(document.getElementById('mtest').value||'').trim();if(!v){toast('Type an address to test');break}
-    try{await saveOff();const r=await driveMiles(v);toast(`${r.miles} miles, about ${durText(r.mins)}. Travel fee ${money(travelFee(r.miles))}.`)}catch(err){toast(err.message)}break}
+    try{await saveOff();const r=await driveMiles(v);toast(`${r.miles} miles, about ${durText(r.mins)}.${OFF.travelOff?'':` Travel fee ${money(travelFee(r.miles))}.`}`)}catch(err){toast(err.message)}break}
   }});
 
 $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
@@ -662,7 +663,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
     if(v===''||(+v===lnCalc(j,i)&&svcOf(x)))delete x.manual;else if(!svcOf(x)){x.price=+v;delete x.manual}else x.manual=+v;
     t.classList.toggle('lnman',lnManual(x));S.jobDirty=true;priceRefresh(j);return}
   if(d.j!==undefined&&S.job){const j=S.job;let v=t.value;if(d.num!==undefined||(t.type==='number'&&!d.j.startsWith('services.')))v=v===''?'':+v;if(d.j==='dur')v=+v;
-    if(d.j.endsWith('.price'))v=v===''?'':+v;setPath(j,d.j,v);S.jobDirty=true;
+    if(d.j.endsWith('.price'))v=v===''?'':+v;if(d.j==='miles')setMiles(j,v);else setPath(j,d.j,v);S.jobDirty=true;
     if(['address','city'].includes(d.j)&&j.milesFor&&j.milesFor!==addrOf(j)){j.miles='';j.mins=0;j.milesFor='';const m=document.querySelector('[data-j="miles"]');if(m)m.value=''}
     {const m=d.j.match(/^(clients2|realtors2)\.(\d+)\.name$/);if(m&&j[m[1]]&&j[m[1]][+m[2]])delete j[m[1]][+m[2]].id}
     if(d.j==='client.name'){if(j.clientId)delete j.clientId;DB.all('clients').then(l=>{const el=document.getElementById('csugg');if(el)el.innerHTML=sugg(l,t.value,'o-csel')})}

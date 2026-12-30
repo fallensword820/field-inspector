@@ -240,6 +240,11 @@ function bandFee(tiers,k,v,stepSize,stepFee){if(v===''||v==null||isNaN(+v))retur
   const last=t[t.length-1];if(!last)return 0;if(!(+stepSize>0)||!(+stepFee))return +last.fee||0;
   return (+last.fee||0)+Math.ceil((v-last[k])/stepSize-1e-9)*(+stepFee)}
 function travelFee(mi){return bandFee(OFF.tiers,'miles',mi,OFF.stepMiles,OFF.stepFee)}
+/* Travel fee by distance On/Off in Pricing (OFF.travelOff, Jacob 2026-12-30). Off never changes the price of something already booked or quoted:
+   bookings and quotes started while it is off carry j.noTravel, and so does an older one whose miles are first filled in while it is off.
+   A travel fee typed by hand always counts. */
+const noTrav=j=>!!j.noTravel||!!OFF.travelOff&&!travelFee(j.miles);
+const setMiles=(j,mi)=>{if(OFF.travelOff&&noTrav(j))j.noTravel=true;j.miles=mi};
 /* Home age: the band with the highest "N or more years old" that the house reaches */
 const ageOf=yr=>{yr=String(yr||'').trim();if(!/^\d{4}$/.test(yr))return null;const a=new Date().getFullYear()-(+yr);return a>=0?a:null};
 function ageFee(yr){const a=ageOf(yr);if(a==null)return 0;let f=0,best=-1;for(const x of OFF.ageTiers||[])if(has(x.age)&&a>=+x.age&&+x.age>best){best=+x.age;f=+x.fee||0}return f}
@@ -266,7 +271,7 @@ function modEx(){const y=new Date().getFullYear();
   return {age:(OFF.ageTiers||[]).length?'Examples: '+[10,30,50,80].map(a=>`${a} yrs (built ${y-a}): ${money(ageFee(y-a))}`).join(' · '):'',
     sqft:(OFF.sqftTiers||[]).length?'Examples: '+[1200,2000,3000,4500].map(q=>`${q.toLocaleString()} sq ft: ${money(sqftFee(q))}`).join(' · '):''}}
 const jobSub=j=>(j.services||[]).reduce((s,x)=>s+lnSub(x),0);
-const jobTravel=j=>has(j.travelManual)?+j.travelManual:travelFee(j.miles);
+const jobTravel=j=>has(j.travelManual)?+j.travelManual:j.noTravel?0:travelFee(j.miles);
 const jobGross=j=>jobSub(j)+jobTravel(j)+jobAgeFee(j)+jobSizeFee(j);
 /* Discounts: presets in Office settings (OFF.discounts), copied onto the job when tapped (j.discounts) so later changes to a preset
    don't change old jobs. kind 'amt' ($) or 'pct' (%). on: 'job' (whole price), a service id, or 'termite' (any termite / WDI service). */
