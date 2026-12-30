@@ -40,3 +40,5 @@ fs.writeFileSync('docs/.nojekyll','');
 
 // Signing page clients open from the agreement email (on the app's own address)
 fs.mkdirSync('docs/sign',{recursive:true});fs.copyFileSync('src/sign.html','docs/sign/index.html');
+// Android: opens Zillow in the browser instead of the Zillow app
+fs.mkdirSync('docs/zillow',{recursive:true});fs.copyFileSync('src/zillow.html','docs/zillow/index.html');

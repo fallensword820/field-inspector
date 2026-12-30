@@ -479,7 +479,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-xdel':{const k=b.dataset.k,i=+b.dataset.i,x=(j[k]||[])[i];if(!x)break;if(pOK(x)&&!(await ask(`Remove ${x.name||'this person'} from this ${S.view==='quote'?'quote':'job'}?`,'Remove')))break;
     j[k].splice(i,1);if(!j[k].length)delete j[k];S.jobDirty=true;if(S.view==='quote')qSaveSoon();await rerender();break}
   case 'o-zillow':{const a=[j.address,j.city].map(x=>(x||'').trim()).filter(Boolean).join(', ');if(!(j.address||'').trim()){toast('Type the address first');break}
-    const w=window.open('https://www.zillow.com/homes/'+encodeURIComponent(a.replace(/,/g,' ').trim().replace(/\s+/g,'-'))+'_rb/','_blank',ZP.win());if(w){try{w.opener=null}catch(e){}}else if(!EMBEDDED)toast('Your browser blocked the new tab. Allow pop-ups for this app and try again.');break}
+    const w=window.open(ZP.url(a),'_blank',ZP.win());if(w){try{w.opener=null}catch(e){}}else if(!EMBEDDED)toast('Your browser blocked the new tab. Allow pop-ups for this app and try again.');break}
   case 'o-csel':case 'o-rsel':{const isC=a==='o-csel',r=await DB.get(isC?'clients':'realtors',b.dataset.id);if(!r)break;
     if(isC){j.clientId=r.id;j.client={name:r.name||'',phone:r.phone||'',email:r.email||''}}else{j.realtorId=r.id;j.realtor={name:r.name||'',email:r.email||'',phone:r.phone||'',company:r.company||''}}S.jobDirty=true;await rerender();break}
   case 'o-cunlink':delete j.clientId;S.jobDirty=true;await rerender();break;

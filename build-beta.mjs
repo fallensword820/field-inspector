@@ -54,3 +54,5 @@ console.log('beta built',V);
 
 // Signing page clients open from the agreement email (on the app's own address)
 fs.mkdirSync('docs/beta/sign',{recursive:true});fs.copyFileSync('src/sign.html','docs/beta/sign/index.html');
+// Android: opens Zillow in the browser instead of the Zillow app
+fs.mkdirSync('docs/beta/zillow',{recursive:true});fs.copyFileSync('src/zillow.html','docs/beta/zillow/index.html');
