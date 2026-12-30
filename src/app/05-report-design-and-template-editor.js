@@ -699,6 +699,7 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
   ${edColCard()}
   ${npHasTags(t.sections)?`<details class="card" data-det="npsecs"${OPEN.has('npsecs')?' open':''}><summary>The sections behind the NPMA-33 form (advanced)</summary><div class="muted">The NPMA-33 screen reads these. Change the buttons above instead; you rarely need this.</div>`:''}
   <div class="row edshutbar"><span class="muted grow">Tap a section's bar to minimize or open it.</span><button class="btn small" data-a="edshutall" data-v="1">&#9652; Minimize all</button><button class="btn small" data-a="edshutall" data-v="0">&#9662; Expand all</button></div>
+  ${t.locked||t.id===RE_TPL?'':'<div class="row"><button type="button" class="btn grow" data-a="dupc">&#128269; Find repeated comments</button></div>'}
   ${t.sections.map((s,si)=>tplSecHTML(t,s,si,lite&&si>=TLITE.FIRST)).join('')}
   ${npHasTags(t.sections)?'</details>':''}
   <button class="btn block" data-a="tsadd">+ Add section</button>

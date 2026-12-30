@@ -9,6 +9,8 @@ const NAMEFIT={sizes:[24,22,20,19,18,17],
   ro:null,
   look(){if(!window.ResizeObserver)return;if(this.ro)this.ro.disconnect();else this.ro=new ResizeObserver(es=>this.fit(es.map(e=>e.target)));
     for(const r of $app.querySelectorAll(this.sel))this.ro.observe(r)},
+  /* one item drawn again */
+  one(el){const r=el.matches('.secv .item')&&el.querySelector(':scope>.row:has(>h3>.ihead)');if(!r)return;if(this.ro)this.ro.observe(r);else this.look()},
   /* all bars are changed together and then measured together, so a long section takes a few layouts, not a few for each item */
   fit(rows){const high=r=>r.getBoundingClientRect().height,wide=x=>Math.max(x.b.getBoundingClientRect().right-x.r.getBoundingClientRect().right,0),
       /* the buttons beside the name never drop under it */

@@ -66,7 +66,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    ${st==='booked'&&q.jobId?`<button class="btn" data-a="o-job" data-id="${esc(q.jobId)}">Open the job</button>`:''}</div>
   ${fin?'':'<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message</button>'}
   <div class="card" data-ck="client"><b>Client</b>${FLN.html((q.client||{}).name,'data-j="client.name"')}<div class="qchips" id="csugg"></div>
-   <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>${xPeopleHTML(q,f,'clients2')}</div>
+   <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>${xPeopleHTML(q,f,'clients2')}${LSRC.html(q)}</div>
   <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${CSZ.html(q.city,'data-j="city"')}
    <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
    ${ZP.html()}
@@ -150,7 +150,7 @@ async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk)
 
 async function qOpenId(id){const q=await DB.get('quotes',id);if(!q){toast('That quote is gone');return}S.job=qClone(q);S.jobNew=false;S.jobDirty=false;S.qLostPick=false;go('quote')}
 async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{address:q.address||'',city:q.city||'',yearBuilt:q.yearBuilt||'',sqft:q.sqft||'',miles:q.miles||'',mins:q.mins||0,milesFor:q.milesFor||'',
-  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),clients2:qClone(q.clients2||[]),realtors2:qClone(q.realtors2||[]),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+WSL.lbl(q,'loan'),q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});if(noTrav(q))n.noTravel=true;else delete n.noTravel;
+  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),clients2:qClone(q.clients2||[]),realtors2:qClone(q.realtors2||[]),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+WSL.lbl(q,'loan'),q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});if(q.src)n.src=q.src;if(noTrav(q))n.noTravel=true;else delete n.noTravel;
   if(q.clientId)n.clientId=q.clientId;if(q.realtorId)n.realtorId=q.realtorId;
   S.accNote=false;S.job=n;S.jobNew=true;S.jobDirty=true;go('job');if(S.view==='job')S.stack[S.stack.length-1].job=q;toast('Quote filled in. Pick the date and time, then tap Book it.')}
 /* Quote emails (first send, resend, follow-up) go to the client only, never the agent (Jacob 2026-12-29) */
@@ -376,6 +376,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
   {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!j.noAuto&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){
     if(c.practice!==false)toast('Practice mode: the agreement was not emailed');else try{const r=await ESIGN.sendOrHold(j);if(r==='sent'){await putO('jobs',j);toast('Agreement emailed to '+j.client.email.trim())}else toast('No signal. The agreement is saved and emails by itself when signal returns.')}catch(e){toast('Agreement not sent: '+e.message)}}}
   if(j.fromReq&&!j.reqMarked){j.reqMarked=true;await putO('jobs',j);WREQ.mark(j.fromReq,'booked',j.id).catch(()=>{})}
+  if(j.online&&!j.hold&&j.status!=='cancelled')await WEB.tell(j,'booked');
   if(!pk){const r=await syncPickup(j);if(r.what==='added')S.pkMsg=`Radon pickup added: ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='moved'&&r.pk.status!=='cancelled')S.pkMsg=`Radon pickup moved to ${shortDay(r.pk.date)} at ${t12(r.pk.start)}`;else if(r.what==='removed')S.pkMsg='Radon pickup removed';
     /* the pickup moved along: its access was for the old time too */
     if(r.what==='moved'&&accNeedsAsk(r.pk)&&await accAsk(r.pk,false)){r.pk.calDirty=true;r.pk.updatedAt=Date.now();await putO('jobs',r.pk)}}
@@ -479,7 +480,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-xdel':{const k=b.dataset.k,i=+b.dataset.i,x=(j[k]||[])[i];if(!x)break;if(pOK(x)&&!(await ask(`Remove ${x.name||'this person'} from this ${S.view==='quote'?'quote':'job'}?`,'Remove')))break;
     j[k].splice(i,1);if(!j[k].length)delete j[k];S.jobDirty=true;if(S.view==='quote')qSaveSoon();await rerender();break}
   case 'o-zillow':{const a=[j.address,j.city].map(x=>(x||'').trim()).filter(Boolean).join(', ');if(!(j.address||'').trim()){toast('Type the address first');break}
-    const w=window.open('https://www.zillow.com/homes/'+encodeURIComponent(a.replace(/,/g,' ').trim().replace(/\s+/g,'-'))+'_rb/','_blank',ZP.win());if(w){try{w.opener=null}catch(e){}}else if(!EMBEDDED)toast('Your browser blocked the new tab. Allow pop-ups for this app and try again.');break}
+    const w=window.open(ZP.url(a),'_blank',ZP.win());if(w){try{w.opener=null}catch(e){}}else if(!EMBEDDED)toast('Your browser blocked the new tab. Allow pop-ups for this app and try again.');break}
   case 'o-csel':case 'o-rsel':{const isC=a==='o-csel',r=await DB.get(isC?'clients':'realtors',b.dataset.id);if(!r)break;
     if(isC){j.clientId=r.id;j.client={name:r.name||'',phone:r.phone||'',email:r.email||''}}else{j.realtorId=r.id;j.realtor={name:r.name||'',email:r.email||'',phone:r.phone||'',company:r.company||''}}S.jobDirty=true;await rerender();break}
   case 'o-cunlink':delete j.clientId;S.jobDirty=true;await rerender();break;
@@ -487,10 +488,10 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-jhold':if(S.saving)break;S.saving=true;try{S.job.hold=true;if(await saveJob(true)){toast('Time slot held'+(OG.on()?'. Going on Google Calendar as HOLD…':''));back()}}finally{S.saving=false}break;
   case 'o-jsave':if(S.saving)break;S.saving=true;{const wasHold=S.job&&S.job.hold;if(wasHold)delete S.job.hold;try{S.pkMsg='';if(!(await saveJob())){if(wasHold)S.job.hold=true}else{toast((OG.on()?'Saved. Going on Google Calendar…':'Saved')+(S.pkMsg?' '+S.pkMsg+'.':''));S.pkMsg='';back()}}finally{S.saving=false}}break;
   case 'o-jcancel':{const cx=j.status!=='cancelled',pk=isPick(j),pkn=pk?'pickup':'job';if(cx&&!(await ask(`Cancel this ${pkn}? It comes off Google Calendar. You can restore it later.${!pk&&pkHours(j)?' Its radon pickup is cancelled too.':''}`,'Cancel '+pkn)))break;
-    j.status=cx?'cancelled':'booked';if(pk){if(cx)j.cxSelf=true;else delete j.cxSelf}else if(cx)ESQC.add(esOpenToks(j,true),'cancelled');else ESQC.drop(esOpenToks(j,true));j.calDirty=true;await putO('jobs',j);if(!pk)await syncPickup(j);OS.soon(800);S.jobDirty=false;toast(pk?(cx?'Pickup cancelled':'Pickup restored'):(cx?'Job cancelled':'Job restored'));await rerender();break}
+    j.status=cx?'cancelled':'booked';if(pk){if(cx)j.cxSelf=true;else delete j.cxSelf}else if(cx)ESQC.add(esOpenToks(j,true),'cancelled');else ESQC.drop(esOpenToks(j,true));j.calDirty=true;await putO('jobs',j);if(!pk)await WEB.tell(j,cx?'closed':j.hold?'held':'booked');if(!pk)await syncPickup(j);OS.soon(800);S.jobDirty=false;toast(pk?(cx?'Pickup cancelled':'Pickup restored'):(cx?'Job cancelled':'Job restored'));await rerender();break}
   case 'o-jdel':{const pk=isPick(j);if(!pk&&(j.invNo||jobPaid(j)>0||jobRefund(j)>0)){if(!(await ask(`This job has invoice ${rcptNo(j)}${jobPaid(j)?' and payments':''}. To keep your tax records complete it will be voided instead of deleted: it comes off the calendar and stays in your records marked VOID.`,'Void job'))||!(await delPinCheck('This job will be voided.','Void job')))break;
     j.void={at:Date.now(),by:WHO()};j.status='cancelled';ESQC.add(esOpenToks(j,true),'cancelled');j.calDirty=true;await putO('jobs',j);await syncPickup(j);OS.soon(800);S.jobDirty=false;toast('Job voided');await rerender();break}
-    if(await ask(pk?'Delete this radon pickup? It also comes off Google Calendar. The inspection job will not add it again unless you tap Add pickup visit.':'Delete this job for good? It also comes off Google Calendar.'+(pkHours(j)?' Its radon pickup is deleted too.':''))&&(pk||await delPinCheck('This job will be deleted.'))){ESQC.add(esOpenToks(j,true),'cancelled');await delO('jobs',j.id);dropEvents(j);
+    if(await ask(pk?'Delete this radon pickup? It also comes off Google Calendar. The inspection job will not add it again unless you tap Add pickup visit.':'Delete this job for good? It also comes off Google Calendar.'+(pkHours(j)?' Its radon pickup is deleted too.':''))&&(pk||await delPinCheck('This job will be deleted.'))){ESQC.add(esOpenToks(j,true),'cancelled');await delO('jobs',j.id);dropEvents(j);await WEB.tell(j,'gone');
     if(pk){const par=j.parentId&&await DB.get('jobs',j.parentId);if(par){par.noPick=true;await putO('jobs',par)}}
     else for(const x of (await DB.all('jobs')).filter(x=>isPick(x)&&x.parentId===j.id)){await delO('jobs',x.id);dropEvents(x)}
     S.jobDirty=false;back();toast(pk?'Pickup deleted':'Job deleted')}break}

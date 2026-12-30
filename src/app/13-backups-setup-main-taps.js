@@ -420,7 +420,7 @@ $app.addEventListener('click',async e=>{
   case 'barmenu':await barMenu();break;
   case 'new':go('new');break;
   case 'create':{
-    const t=await DB.get('templates',document.getElementById('n_tpl').value);
+    await USES.flush();const t=await DB.get('templates',document.getElementById('n_tpl').value);
     const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());info.city=CSZ.norm(info.city);
     if(!info.address){toast('Enter the property address first');document.getElementById('i_address').focus();return}
     if(DB.failed){toast('This device is not saving right now. Close the app fully and open it again.');return}
@@ -487,12 +487,12 @@ $app.addEventListener('click',async e=>{
   case 'print':case 'pdf':if(S.insp&&!(await finishCheck(S.insp)))break;await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
   case 'prev':case 'next':await saveInsp();if(a==='next'&&S.sec>=S.insp.sections.length-1){back();scrollTo(0,0);break}S.sec+=a==='next'?1:-1;render();scrollTo(0,0);break;
   case 'secdone':await saveInsp();back();scrollTo(0,0);break;
-  case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();await rerender();break}
+  case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await itRedraw(it);await saveInsp();break}
   case 'delphoto':{const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);hpUnlink(b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const L=S.insp.sections[S.sec].items;const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;L.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});itFold(L[L.length-1],false);await saveInsp();render();break}
-  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it);break}
-  case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);await saveInsp();
-    if((it.comments||[]).some(c=>c.mg)){await rerender();break}const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
+  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);if((it.comments||[]).some(c=>c.mg)){await itRedraw(it);await saveInsp();break}await saveInsp();const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it);break}
+  case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);if((it.comments||[]).some(c=>c.mg)){await itRedraw(it);await saveInsp();break}await saveInsp();
+    const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
   case 'rowmenu':rowMenu(b.dataset.item,b.dataset.r);break;
   case 'plrowdel':{const it=findItem(b.dataset.item),rid=b.dataset.r;if(!it)break;it.mrows=mrowsOf(it).filter(x=>x.id!==rid);if(it.msel)delete it.msel[rid];if(it.plate&&String(rid).startsWith('pl_'))delete it.plate[rid.slice(3)];await saveInsp();const y=scrollY;await render();scrollTo(0,y);break}
   case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;const was=optSnap(it);
@@ -564,8 +564,9 @@ $app.addEventListener('click',async e=>{
     const ix=it.picked.findIndex(p=>pkIs(it,p,c));
     const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
     let txt=c.t;if(ix<0&&(hasChoice(c.t)||hasPlate(c.t)||hasNames(c.t))){txt=await fillAsk(c.t,secOfItem(it),it,c.mg);if(txt===null)break}
-    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1,false,c.mg||'')}
-    await saveInsp();await rerender();break}
+    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});USES.add(it,it.comments[+b.dataset.c]=c)}
+    /* seen first, saved right after */
+    await itRedraw(it);await saveInsp();break}
   case 'cmtna':await naTap(b.dataset.item,b.dataset.row||'');break;
   case 'cdef':{const it=findItem(b.dataset.item);if(it&&it.comments[+b.dataset.c])await starDef(it,+b.dataset.c);break}
   case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -575,7 +576,7 @@ $app.addEventListener('click',async e=>{
   case 'pktpl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
     const r=await tplSaveDlg(it,p);if(!r)break;const t=await tplSaveCmt(it,p,r.t,r.orig,r.m);HIST.tpl=!!t;await saveInsp();await rerender();
     toast(t?(r.m==='upd'?'Template comment updated':'Added to the template'):'Saved in this inspection only. The template is locked or was not found.');break}
-  case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
+  case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await itRedraw(it);await saveInsp();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
     const inLib=(it.comments||[]).some(c=>cm(c).t===p.text);
     const r=await styleDialog(p,{text:p.text,saveLabel:inLib?'Always use this style for this comment':''});if(!r)break;
@@ -687,6 +688,7 @@ $app.addEventListener('click',async e=>{
     else if(a==='tcup'){const pv=tcStep(it,ci,-1);if(pv<0){if(cm(list[ci]).def)toast('The default comment always stays first');break}[list[pv],list[ci]]=[list[ci],list[pv]];const b1=tcBox(it,pv),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,pv,ci)){const nb=tcBox(it,pv);if(nb)nb.scrollIntoView({block:'nearest'});break}}
     else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r));S.lastCSt=sty(r);if(tcRedraw(si,ii,it,ci))break}
     await tiPatch(si+':'+ii);break}
+  case 'dupc':DUPC.open();break;
   case 'tcsort':{const [si,ii]=b.dataset.k.split(':').map(Number);S.tpl.sections[si].items[ii].comments.sort((x,y)=>(y.uses||0)-(x.uses||0));await tiPatch(si+':'+ii);toast('Sorted by most used');break}
   case 'multicam':openCamera(findItem(b.dataset.item));break;
   case 'markup':openMarkup(findItem(b.dataset.item),b.dataset.pid);break;
@@ -797,7 +799,7 @@ $app.addEventListener('click',async e=>{
     await saveInsp();await SNAP.take('Before going back to '+whenText(r.t));const x=JSON.parse(JSON.stringify(v)),ph=await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);S.insp=x;
     toast(`Restored the version from ${whenText(r.t)}${ph.back?`, with ${ph.back} photo${ph.back===1?'':'s'} put back`:''}${ph.gone?`. ${ph.gone} photo${ph.gone===1?' is':'s are'} gone for good`:''}`);back();break}
   case 'bkrestore':try{const h=await showDirectoryPicker({id:'fi-backups',mode:'read'});await restoreFromFolder(h)}catch(e){if(e.name!=='AbortError')await pick('Backup not restored',e.message||String(e),[['ok','OK','primary']])}break;
-  case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;TLITE.want=true;go('tpl');break;
+  case 'edittpl':await USES.flush();S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;TLITE.want=true;go('tpl');break;
   case 'tplshare':await tplShare();break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
   case 'tsgo':{S.openCmt=b.dataset.k;const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];await rerender();

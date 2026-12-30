@@ -31,6 +31,8 @@ await Promise.all([['phone',{width:412,height:860},true],['tablet',{width:1200,h
   await T(`(async()=>{const C=(t,x)=>({t,color:'',hl:'',uses:0,...x});
     S.tpl={id:'fittest',name:'Fit test',sections:[{id:'a',name:'Heating',items:[{id:'aw',name:'Wall heater',mats:[],comments:[C('In the kitchen, the wall heater did not operate. Keeping objects (i.e. curtains, power cords) away from the baseboard heaters at least 3 feet will prevent a possibly fire hazard.',{color:'red',b:true}),C(${JSON.stringify(LONG)},{color:'red',b:true}),C('Short one.'),C('First line\\nSecond line\\nThird line')]}]}]};
     await DB.put('templates',JSON.parse(JSON.stringify(S.tpl)));S.openCmt='0:0';return go('tpl')})()`);
+  /* boxes below the screen are not laid out until they come into view (content-visibility); lay them all out to measure them */
+  await p.addStyleTag({content:'.tcbox{content-visibility:visible!important}'});
   const E='textarea[data-tc]';await p.waitForSelector(E);await p.waitForTimeout(300);
   let L=await slack(E);is(L.length===4&&good(L),'Edit template boxes fit: '+JSON.stringify(L));
   await p.locator('#tc_aw_0').evaluate(e=>e.closest('.tcbox').scrollIntoView({block:'start'}));await p.evaluate(()=>scrollBy(0,-160));await shot('1-edit-template');

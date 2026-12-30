@@ -2,7 +2,7 @@
 import fs from 'fs';
 import {readApp} from './appsrc.mjs';
 import {execSync} from 'child_process';
-const app=readApp().replace("/*SIGN_GS*/''",()=>JSON.stringify(fs.readFileSync('src/signing.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*SIGN_HTML*/''",()=>JSON.stringify(fs.readFileSync('src/sign.html','utf8')).replace(/<\//g,'<\\/').replace(/<!/g,'<\\u0021')).replace("/*REQ_GS*/''",()=>JSON.stringify(fs.readFileSync('src/requests.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*AUTO_GS*/''",()=>JSON.stringify(fs.readFileSync('src/automations.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*STAY_GS*/''",()=>JSON.stringify(fs.readFileSync('src/stay.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*APP_BUILD*/{v:'dev',t:0}",()=>JSON.stringify({v:'1.'+execSync('git rev-list --count HEAD').toString().trim()+'',t:Date.now()}));
+const app=readApp().replace("/*SIGN_GS*/''",()=>JSON.stringify(fs.readFileSync('src/signing.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*SIGN_HTML*/''",()=>JSON.stringify(fs.readFileSync('src/sign.html','utf8')).replace(/<\//g,'<\\/').replace(/<!/g,'<\\u0021')).replace("/*BOOK_HTML*/''",()=>JSON.stringify(fs.readFileSync('src/book.html','utf8')).replace(/<\//g,'<\\/').replace(/<!/g,'<\\u0021')).replace("/*REQ_GS*/''",()=>JSON.stringify(fs.readFileSync('src/requests.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*AUTO_GS*/''",()=>JSON.stringify(fs.readFileSync('src/automations.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*STAY_GS*/''",()=>JSON.stringify(fs.readFileSync('src/stay.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*APP_BUILD*/{v:'dev',t:0}",()=>JSON.stringify({v:'1.'+execSync('git rev-list --count HEAD').toString().trim()+'',t:Date.now()}));
 const V=Date.now().toString(36);
 fs.mkdirSync('docs/vendor',{recursive:true});
 const head=`<!doctype html>
@@ -40,3 +40,7 @@ fs.writeFileSync('docs/.nojekyll','');
 
 // Signing page clients open from the agreement email (on the app's own address)
 fs.mkdirSync('docs/sign',{recursive:true});fs.copyFileSync('src/sign.html','docs/sign/index.html');
+// Online booking page
+fs.mkdirSync('docs/book',{recursive:true});fs.copyFileSync('src/book.html','docs/book/index.html');
+// Android: opens Zillow in the browser instead of the Zillow app
+fs.mkdirSync('docs/zillow',{recursive:true});fs.copyFileSync('src/zillow.html','docs/zillow/index.html');

@@ -40,7 +40,7 @@ async function vRoute(){const R=S.route||(S.route={day:today(),who:localGet('myi
    <div class="card"><div class="rtsum"><div><b>${insp.length}</b><span>inspection${insp.length===1?'':'s'}</span></div><div><b>${rad}</b><span>radon monitor${rad===1?'':'s'} to bring</span></div><div><b>${picks.length}</b><span>radon pickup${picks.length===1?'':'s'}</span></div></div>
     ${full?`<a class="btn primary" href="${full}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Open the whole route in Google Maps</a>`:''}</div>
    ${offs.map(j=>jobLi(j)).join('')}
-   ${list.length?`${OFF.address?`<div class="muted">Start: office, ${esc(OFF.address)}</div>`:''}${list.map((j,k)=>`${leg(k?addrOf(list[k-1]):OFF.address,addrOf(j))}<div class="rtstop"><div class="rtn">${k+1}</div><div class="grow" style="min-width:0">${jobLi(j)}${radonCount(j)&&!isPick(j)?`<div class="muted" style="margin:2px 0 0 4px">&#9762; ${radonCount(j)} radon monitor${radonCount(j)===1?'':'s'}</div>`:''}${isPick(j)?'<div class="muted" style="margin:2px 0 0 4px">Pick up the radon monitor</div>':''}</div>${addrOf(j)?`<a class="btn small" href="${navURL(addrOf(j))}" target="_blank" rel="noopener" style="text-decoration:none;align-self:center">Go</a>`:''}</div>`).join('')}`
+   ${list.length?`${OFF.address?`<div class="muted">Start: office, ${esc(OFF.address)}</div>`:''}${list.map((j,k)=>`${leg(k?addrOf(list[k-1]):OFF.address,addrOf(j))}<div class="rtstop"><div class="rtn">${k+1}</div><div class="grow" style="min-width:0">${jobLi(j)}${radonCount(j)&&!isPick(j)?`<div class="muted" style="margin:2px 0 0 4px">&#9762; ${radonCount(j)} radon monitor${radonCount(j)===1?'':'s'}</div>`:''}${isPick(j)?'<div class="muted" style="margin:2px 0 0 4px">Pick up the radon monitor</div>':''}</div>${addrOf(j)||OMW.shows(j)?`<div class="rtb">${addrOf(j)?`<a class="btn small" href="${navURL(addrOf(j))}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Go</a>`:''}${OMW.btn(j,true)}</div>`:''}</div>`).join('')}`
      :'<div class="empty">Nothing booked this day.</div>'}
   </main>`}
 async function todayCard(){const t=today(),all=await DB.view('jobs'),list=all.filter(j=>!isOff(j)&&j.date===t&&j.status!=='cancelled').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
@@ -443,10 +443,12 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.hold?'Hold a time':j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<div class="${dsClass()}">${daySide(j,all)}<main>
   ${slotBar(j)}
   ${j.status!=='cancelled'?`<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message${S.jobNew?' to fill this in':''}</button>`:''}
-  ${slotOn(j)&&j.hold?'<div class="banner">Blocks this time on the calendar. A name or address is optional and can be added later.</div>':j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
+  ${slotOn(j)&&j.hold?'<div class="banner">Blocks this time on the calendar. A name or address is optional and can be added later.</div>':j.hold&&!j.online&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
   ${j.visit?`<label class="card row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-jvisit ${j.visit?'checked':''}> <span><b>Property visit</b><br><span class="muted">For when the client decides what they want on site. Add the services later, then untick this.</span></span></label>`:''}
+  ${WEB.banner(j)}
   ${S.jobNew?'':needCard(j)}
+  ${S.jobNew?'':OMW.btn(j)}
   <div class="card" data-ck="when"><b>When</b><div class="grid2">${dateBox(j)}${f('start','Start time','time')}</div>
    <label class="f">How long<select data-j="dur">${durs.map(m=>`<option value="${m}" ${+j.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label>
    ${insChips(j)}
@@ -462,7 +464,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   <div class="card" data-ck="client"><b>Client</b>${FLN.html((j.client||{}).name,'data-j="client.name"')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>
    ${j.clientId?`<div class="muted">Saved client. Changes here also update the client's card. <button class="linkbtn" data-a="o-cunlink">Make this a new client instead</button></div>`:''}
-   ${xPeopleHTML(j,f,'clients2')}</div>
+   ${xPeopleHTML(j,f,'clients2')}${LSRC.html(j)}</div>
   <div class="card" data-ck="agent"><b>Real estate agent</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${f('realtor.company','Brokerage','text','optional')}
    ${j.realtorId?`<div class="muted">Saved agent. <button class="linkbtn" data-a="o-runlink">Make this a new agent instead</button></div>`:''}
@@ -628,6 +630,7 @@ async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase()
    <input type="search" data-crmq value="${esc(S.crmQ||'')}" placeholder="Search by name, phone or email">
    ${AG?`<div class="card"><b>Agent referrals in ${yr}</b><div class="agstats">${[[agAll.yr,'jobs from agents'],[agN,'agents sent jobs'],[money(agAll.yrTot),'from agent jobs']].map(([v,l])=>`<div><div class="v">${v}</div><div class="muted">${l}</div></div>`).join('')}</div></div>
    <div class="seg" role="group" aria-label="Sort agents">${[['jobs','Most jobs'],['year','This year'],['recent','Recent'],['last','Last name'],['name','First name']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-agsort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`:`<div class="seg" role="group" aria-label="Sort clients"><span class="muted" style="align-self:center">Sort by</span>${[['last','Last name'],['name','First name']].map(([k,l])=>`<button class="${srt===k?'on':''}" data-a="o-clisort" data-v="${k}" aria-pressed="${srt===k}">${l}</button>`).join('')}</div>`}
+   ${q?'':await CTF.listCard(tab,jobs)}
    <div class="row"><button class="btn grow" data-a="o-cadd">+ Add ${tab==='clients'?'client':'agent'}</button><label class="btn grow" for="ciFile">Import from a file</label></div>
    <input type="file" id="ciFile" accept=".csv,.vcf,.txt,text/csv,text/vcard,text/x-vcard,text/comma-separated-values" hidden>
    ${list.length?'':`<div class="muted">Have a contact list already? Export it as a CSV file (Google Contacts: Export, Google CSV; Outlook: Export contacts) or a .vcf file from your phone's Contacts app, then tap <b>Import from a file</b>.</div>`}
@@ -640,7 +643,9 @@ async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='te
    <label class="f">Notes<textarea data-ct="notes" rows="3">${esc(r.notes||'')}</textarea></label>
    ${isC?'':`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-ct="noCopy" data-inv ${r.noCopy?'':'checked'}> Send this agent a copy of the report</label><div class="muted" style="margin-top:-4px">When you email a report, this agent is copied (CC) unless you untick it on that job.</div>`}
    ${tel||r.email?`<div class="row">${tel?`<a class="btn grow" href="tel:${esc(tel)}">Call</a><a class="btn grow" href="sms:${esc(tel)}">Text</a>`:''}${r.email?`<a class="btn grow" href="mailto:${esc(r.email)}">Email</a>`:''}</div>`:''}</div>
+   ${CTF.card(r)}
    ${!isC&&js.length?(()=>{const g=agStats(js.filter(j=>j.status!=='cancelled'));return `<div class="card"><b>Referrals</b><div class="agstats">${[[g.n,'jobs in all'],[g.yr,'this year'],[money(g.tot),'total'],[g.last?parseYmd(g.last).toLocaleDateString([],{month:'short',day:'numeric'}):'None yet','last job']].map(([v,l])=>`<div><div class="v">${esc(String(v))}</div><div class="muted">${l}</div></div>`).join('')}</div>${g.done?`<div class="muted">${g.sent} of ${g.done} finished jobs had the report emailed with this agent copied.${g.up?` ${g.up} job${g.up===1?'':'s'} coming up.`:''}</div>`:''}</div>`})():''}
+   ${isC?await CTF.extra(r,js):''}
    ${js.length?`<h2>Jobs (${js.length})</h2><div class="list">${js.map(j=>jobLi(j,true)).join('')}</div>`:''}
    <div class="row"><button class="btn primary grow" data-a="o-csave">Save</button>${S.contactNew?'':'<button class="btn danger" data-a="o-cdel">Delete</button>'}</div></main>`}
 
@@ -768,6 +773,7 @@ async function vOffSet(raw){const TPLS=(await DB.view('templates')).sort((a,b)=>
   <!--§addr-->${AD.setHTML()}
   <!--§need-->${needSetHTML()}
   ${WSL.setHTML()}
+  ${FEAT.setHTML()}
   <!--§bookdef--><div class="card"><b>Booking defaults</b><div class="grid2">${o('start','Usual start time','time')}<label class="f">Usual length<select data-off="dur" data-num>${[60,90,120,150,180,210,240,300].map(m=>`<option value="${m}" ${+OFF.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label></div>
    <label class="f">Buffer between jobs (minutes)<input type="number" inputmode="numeric" data-off="buffer" data-num value="${esc(OFF.buffer??15)}" placeholder="15"></label>
    <div class="muted">You get a warning when an inspector has less than the drive time plus this buffer between two visits. ${(OFF.mapsKey||'').trim()?'Drive times come from Google Maps.':'Add a Google Maps key above to count the drive time too; without it only the buffer is checked.'}</div></div>

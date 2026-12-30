@@ -120,12 +120,20 @@ function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;{const a=docu
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
 async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items){if(it.xrows)rowSweep(it);if(it.cna)naSweep(it)}secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
-async function saveInsp0(id){const me=S.insp;if(!me||me.id!==id)return;const cur=await DB.get('inspections',id);if(S.insp!==me)return;
+/* What the open inspection looked like when it was last stored. As long as the stored copy still has that stamp, a save doesn't have to read the
+   whole inspection back to see whether something changed (stress test 2026-12-30: that was a third of the wait after a tap on a phone). */
+const SAVED={o:null,u:0,j:'',h:'',
+  sig(i){const x={};for(const k of Object.keys(i))if(!['library','libRef','updatedAt','_u','_base'].includes(k))x[k]=i[k];return JSON.stringify(x)},
+  /* 'same' = nothing to save, 'new' = changed and nobody else stored it meanwhile, '' = not known: compare with what is stored */
+  async look(me){if(!DB.db||this.o!==me||Sync.openBase||!me._u||me._u!==this.u)return '';const r=await DB.run('settings','readonly',o=>o.get('_ih-'+me.id));if(!r||r._u!==this.u||S.insp!==me)return '';
+    this.n=this.sig(me);if(this.n!==this.j)return 'new';return LIB.fp(JSON.stringify(me.library||[]))===this.h?'same':'new'},
+  keep(me,j){this.o=me;this.u=me._u;this.j=j;this.h=LIB.of.get(me)||''}};
+async function saveInsp0(id){const me=S.insp;if(!me||me.id!==id)return;const q=await SAVED.look(me);if(q==='same'||S.insp!==me)return;const cur=q?null:await DB.get('inspections',id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
     if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});{const c=SHR.joinCab(me.cab,cur.cab);if(c)res.cab=c}const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}HIST.look()}}
   if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();
-  try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
+  try{const i=S.insp,j=q==='new'&&i===me?SAVED.n:SAVED.sig(i);SAVED.o=null;await DB.put('inspections',i);SAVED.keep(i,j)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
   try{RNS.log(S.insp)}catch(e){}
   UNDO.saved()}
 
@@ -279,7 +287,7 @@ async function vHome(){
     <div class="prog" style="margin-top:8px"><i style="width:${st.pct}%"></i></div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="count">${st.done}/${st.total}</span>${st.D?`<span class="pill bad">${st.D} D</span>`:''}</div></button>`}catch(e){console.warn('inspection',i&&i.id,e);return `<button class="li" data-a="open" data-id="${esc(String(i&&i.id))}"><div class="grow"><div class="t">${esc(String((i&&i.info&&i.info.address)||'(inspection)'))} <span class="pill warn">Needs a check</span></div><div class="muted">Part of this inspection is incomplete. Open it, or use History to go back to an earlier version.</div></div></button>`}}).join('');
   return topbar('Field Inspector',Sync.label(),'none').replace('<span class="sub">','<span class="sub" data-syncst>')+
-  `<main>${await SREM.banner()}${OFFR.banner()}${RNS.banner()}${await EQ.banner()}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
+  `<main>${await ATTN.home()}${ATTN.fold(LICR.banner()+await SREM.banner()+OFFR.banner()+RNS.banner()+await EQ.banner())}<input type="search" data-homeq value="${esc(S.homeQ||'')}" placeholder="Search inspections, jobs and clients" aria-label="Search" style="margin-bottom:2px">
   ${await homeSearch(list,arch)}
   <div id="homebody"${(S.homeQ||'').trim()?' hidden':''}>${EMBEDDED?`<div class="banner">This is a preview. Install the app from its own web address to use it offline, take photos with the camera and save files for your PC.</div>`:''}
   <div class="bkst" data-bkst>${await bkStatus()}</div>
@@ -929,6 +937,13 @@ async function vSection(){
   <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main></div>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button>${S.sec>=i.sections.length-1?'<button class="btn primary" data-a="secdone">Done &#10003;</button>':'<button class="btn primary" data-a="next">Next &#8594;</button>'}</nav>`;
 }
+
+/* After a tap that changes one item: only that item's card is drawn again, not the whole section (stress test 2026-12-30: a big section took a second on a
+   phone). The section list and the count at the top are kept right by secNavPaint. Anything unexpected: the whole screen, as before. */
+async function itRedraw(it){const old=S.view==='sec'&&it&&!hoOut(S.insp)&&document.getElementById('it_'+it.id);if(!old)return rerender();if(it.xrows)rowSweep(it);if(it.cna)naSweep(it);const n=++renderSeq;
+  const T=document.createElement('template');T.innerHTML=await vSection();if(n!==renderSeq)return;const el=T.content.getElementById('it_'+it.id);if(!el||!old.isConnected)return rerender();
+  const y=scrollY,tk=typingNow(),spots=CBOX.spots(),fold=[T.content.querySelector('.foldrow'),$app.querySelector('.foldrow')];old.replaceWith(el);if(fold[0]&&fold[1]&&fold[0].innerHTML!==fold[1].innerHTML)fold[1].innerHTML=fold[0].innerHTML;
+  NAMEFIT.one(el);keepTyping(tk);addMoveBtns(el);roleHide(el);if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();CBOX.bars(el);CBOX.back(spots);if(scrollY!==y)scrollTo(0,y);PLACE.note()}
 
 async function coverCard(){const c=S.insp.cover;
   return `<div class="card"><b>Cover photo (front of house)</b>${c?`<img alt="Cover photo" src="${await photoURL(c)}" style="border-radius:10px;max-height:260px;object-fit:cover">`:'<div class="muted">Shown full width on the first page of the Word report.</div>'}

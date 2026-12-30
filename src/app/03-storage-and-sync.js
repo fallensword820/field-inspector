@@ -69,23 +69,38 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
    Every inspection keeps a copy of the template it was started from (library). Many inspections share the same copy, so it is
    stored once (settings _lib-<fingerprint>) and the inspection keeps only libRef. Reading an inspection gives it back as
    library (made on first use, a fresh copy each time, so changing one inspection's copy never changes another's).
-   Google Drive files and backup files still hold the full copy, so older app versions read them as before. */
-const LIB={cache:new Map(),
+   Backup files still hold the full copy; Google Drive files are packed (PACK, 03f).
+   used = the copies this window has read or written since it opened: those are known to be stored, and sweep() never removes them.
+   cache holds the text of the newest few only (one real template is 4 MB of memory; stress test 2026-12-30). */
+const LIB={of:new WeakMap()/* record -> the copy it was last stored with */,cache:new Map(),used:new Set(),ok:new Set()/* known to be stored */,MAX:4,
+  remember(h,j){this.used.add(h);this.cache.delete(h);this.cache.set(h,j);while(this.cache.size>this.MAX)this.cache.delete(this.cache.keys().next().value)},
   fp(j){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<j.length;i++){const c=j.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
     h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
     return (h2>>>0).toString(36)+(h1>>>0).toString(36)+'-'+j.length.toString(36)},
   /* the record as stored: library replaced by libRef (the caller's object is not changed) */
   async strip(v){if(!v||!DB.db||!Array.isArray(v.library)||!v.library.length)return v;const j=JSON.stringify(v.library),h=this.fp(j);
-    if(!this.cache.has(h)){const k='_lib-'+h;if(!(await DB.run('settings','readonly',o=>o.getKey(k))))await DB.run('settings','readwrite',o=>o.put({id:k,j}));this.cache.set(h,j)}
+    if(!this.used.has(h)||!this.ok.has(h)){this.used.add(h);const k='_lib-'+h;if(!(await DB.run('settings','readonly',o=>o.getKey(k))))await DB.run('settings','readwrite',o=>o.put({id:k,j}));this.ok.add(h)}this.remember(h,j);this.of.set(v,h);
     const o={...v};delete o.library;o.libRef=h;return o},
-  stripNow(v){if(!v||!Array.isArray(v.library)||!v.library.length)return v;const j=JSON.stringify(v.library),h=this.fp(j);if(!this.cache.has(h))return v;const o={...v};delete o.library;o.libRef=h;return o},
+  stripNow(v){if(!v||!Array.isArray(v.library)||!v.library.length)return v;const j=JSON.stringify(v.library),h=this.fp(j);if(!this.ok.has(h))return v;const o={...v};delete o.library;o.libRef=h;return o},
   async fill(v){if(!v||!v.libRef||Object.getOwnPropertyDescriptor(v,'library'))return v;const h=v.libRef;
-    if(!this.cache.has(h)){const r=await DB.run('settings','readonly',o=>o.get('_lib-'+h));this.cache.set(h,r&&r.j||'[]')}
-    const j=this.cache.get(h);let c=null;delete v.libRef;
+    this.used.add(h);let j=this.cache.get(h);if(j===undefined){const r=await DB.run('settings','readonly',o=>o.get('_lib-'+h));if(r&&r.j)this.ok.add(h);j=r&&r.j||'[]'}this.remember(h,j);
+    let c=null;delete v.libRef;
     Object.defineProperty(v,'library',{configurable:true,enumerable:true,get(){if(c===null)c=JSON.parse(j);return c},set(x){c=x}});return v},
   /* settings records that hold inspections: sync base copies (_ib-), copies sent by file (_cx-) and restore points (_snap-) */
   async fillSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d){await this.fill(v.d);for(const p of v.prev||[])await this.fill(p.d)}else if(id.startsWith('_cx-'))for(const f of v.list||[])await this.fill(f.d);else if(id.startsWith('_snap-')&&Array.isArray(v.inspections))for(const i of v.inspections)await this.fill(i);return v},
   stripSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)return {...v,d:this.stripNow(v.d),...(v.prev?{prev:v.prev.map(p=>({...p,d:this.stripNow(p.d)}))}:{})};if(id.startsWith('_cx-'))return {...v,list:(v.list||[]).map(f=>({...f,d:this.stripNow(f.d)}))};if(id.startsWith('_snap-')&&Array.isArray(v.inspections))return {...v,inspections:v.inspections.map(i=>this.stripNow(i))};return v},
+  /* Removes template copies that nothing uses any more. Until 2026-12-30 every picked comment left one behind (about 1 MB each).
+     Looked for: inspections, sync base copies, files sent, restore points, Recently deleted. A copy this window touched stays until the next start,
+     and nothing is removed while a second window is open. Records are read one at a time, so a full device needs no extra memory. */
+  async sweepSoon(){try{const n=await DB.run('settings','readonly',o=>o.count(IDBKeyRange.bound('_lib-','_lib-\uffff'))),l=JSON.parse(localGet('libsw')||'{}');
+      if(n<2||(l.n!==undefined&&n<l.n+10&&Date.now()-l.t<7*864e5)||WIN.others())return;const gone=await this.sweep();localSet('libsw',JSON.stringify({n:n-gone,t:Date.now()}))}catch(e){console.warn('template copies',e)}},
+  async sweep(){if(!DB.db||WIN.others())return 0;const all=(await DB.run('settings','readonly',o=>o.getAllKeys(IDBKeyRange.bound('_lib-','_lib-\uffff')))).map(k=>String(k).slice(5));if(all.length<2)return 0;
+    const need=new Set(),see=v=>{if(v&&v.libRef)need.add(v.libRef)};
+    const walk=(s,r,f)=>new Promise((res,rej)=>{const t=DB.db.transaction(s,'readonly'),q=t.objectStore(s).openCursor(r);q.onsuccess=()=>{const c=q.result;if(!c)return;f(c.value);c.continue()};t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}),pre=p=>IDBKeyRange.bound(p,p+'\uffff');
+    await walk('inspections',null,see);await walk('bin',pre('inspections/'),b=>see(b.rec));
+    await walk('settings',pre('_ib-'),v=>{see(v.d);for(const p of v.prev||[])see(p.d)});await walk('settings',pre('_cx-'),v=>{for(const f of v.list||[])see(f.d)});await walk('settings',pre('_snap-'),v=>{for(const i of v.inspections||[])see(i)});
+    let n=0;for(const h of all){if(need.has(h)||this.used.has(h)||WIN.others())continue;await DB.run('settings','readwrite',o=>o.delete('_lib-'+h));n++}
+    if(n)console.info('template copies removed',n);return n},
   /* once per device: older inspections are stored the new, smaller way (in the background, a few at a time) */
   async compact(){if(!DB.db||localGet('libv1'))return;try{const keys=await DB.run('inspections','readonly',o=>o.getAllKeys());
     for(const k of keys){const r=await DB.run('inspections','readonly',o=>o.get(k));if(r&&Array.isArray(r.library)&&r.library.length){await IH.put(await this.strip(r))}
@@ -472,7 +487,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
         /* a copy that never came from Google (a restored backup) replaces what is there, as before */
         if(fu&&!ib.u&&r._base===undefined)Object.assign(ib,{u:fu,anc:[0]})}
       const anc=SHR.anc(ib,r._base);
-      await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined,_anc:anc,_ancU:+u})],{type:'application/json'}),{u,own:r.owner||'',...OWN.meta(r)},fid);
+      await this.up(s+'/'+id,await PACK.blob({...r,_u:+u,_base:undefined,_anc:anc,_ancU:+u}),{u,own:r.owner||'',...OWN.meta(r)},fid);
       await this.snap(id,r,+u,anc,true);await this.setBase(s,id,+u);return}
     /* Another device sent its copy of this template since this one last looked: combine them (TPM), never write over it */
     if(s==='templates'&&fid&&DB.db){const f=await (await this.api('drive/v3/files/'+fid+'?fields=appProperties,sha256Checksum')).json(),fu=+(f.appProperties||{}).u||0;
@@ -495,7 +510,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   /* The open inspection is about to be replaced by a synced copy: remember the copy it came from, so whatever is typed before the
      screen switches over is combined with the new copy instead of lost (Jacob 2026-12-21; used by saveInsp) */
   openBase:null,keepOpen(id,cur){const i=S.insp;if(!i||i.id!==id||!cur)return;const o=this.openBase;if(o&&o.id===id&&i._u!==cur._u)return;this.openBase={id,rec:cur}},
-  async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid,rf.h)).text());
+  async conflict(id,rf){const rec=JSON.parse(await PACK.text(await this.down(rf.fid,rf.h)));
     if(S.insp&&S.insp.id===id)await saveInsp();
     await INSP1.run(async()=>{
     const cur=await DB.get('inspections',id);this.keepOpen(id,cur);const snap=await DB.get('settings','_ib-'+id);
@@ -510,7 +525,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     this.changed.add('inspections');if(cur){cur._base=rf.u;await DB.put('inspections',cur,true);await this.snap(id,rec,rf.u,anc)}});
     await this.push('inspections',id,rf.fid)},
   async pull(s,id,rf){const b=await this.down(rf.fid,rf.h);
-    if(s==='templates'&&DB.db){let t='',rec;try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
+    if(s==='templates'&&DB.db){let t='',rec;try{t=await PACK.text(b);rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
       if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete template record');
       const send=await TPM.pull(id,rec,rf.u);BADF.clear(s+'/'+id);if(send)await this.push(s,id,rf.fid);return}if(s!=='inspections')return this.pull0(s,id,rf,b);
     if(await INSP1.run(()=>this.pull0(s,id,rf,b))==='conflict')await this.conflict(id,rf)},
@@ -519,7 +534,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(cur&&this.stamp(cur)>=rf.u)return;
     let rec;if(s==='photos'){if(!b||!b.size)throw badFile(s+'/'+id,'empty photo file');rec={id,blob:b.type&&(b.type.startsWith('image/')||b.type==='application/pdf')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
-    else{let t='';try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
+    else{let t='';try{t=await PACK.text(b);rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
       if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');
       if(s==='inspections'){const ib=cur&&await DB.get('settings','_ib-'+id);
         /* the other device never saw what this one sent last: combine instead of taking its copy */
@@ -535,13 +550,14 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(OG.on()&&STAY.ready())await OG.ensure();if(!this.token()){await this.countWaiting();this.show('auth');return}
     if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
     if(!SGUARD.ok('insp'))return;
-    this.running=true;this.s1=0;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.tplMix=0;this.show('busy','');
+    this.running=true;this.s1=0;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.tplMix=0;this.tplLost=0;this.show('busy','');
     try{await saveInsp();await OS.qwait();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','');DEV.beat();CHECK.auto()}
     catch(e){this.full=isFull(e);if(!e.auth&&!e.guard&&!this.full)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',this.full?FULLMSG:e.message||String(e))}
     finally{this.running=false}
     await this.countWaiting();
     if(this.merged)toast(this.flagged?`Combined work from two devices. ${this.flagged} spot${this.flagged===1?' was':'s were'} changed on both; the inspection lists them to check.`:'Combined work from two devices into one inspection.');
     else if(this.conflicts)toast(`An inspection was changed on two devices at once. Both versions are kept. Open it to pick one.`);
+    else if(this.tplLost)toast('The same thing in a template was changed on two devices. The newest change was kept; the older copy is in More, Recently deleted.');
     else if(this.tplMix)toast(`Template changes from two devices were combined${this.tplMix>1?` in ${this.tplMix} templates`:''}.`);
     if(this.badNew)setTimeout(()=>toast(`${this.badNew} item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`),2800);
     /* Stress-test fix 5: a full device still removes inspections that are safe in Google Drive (older than 14 days, even if "keep" is Never), then tries again */
@@ -563,7 +579,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     {let ch=false;for(const id of await SHR.refresh())if(arch[id]&&arch[id].o){delete arch[id];ch=true}if(ch)await ARCH.save(arch)}
     if(!OWN.all()){const pins=new Set(await OWN.pinned());let ch=false;
       for(const [n,rf] of R){if(!n.startsWith('inspections/'))continue;const id=n.slice(12);if(arch[id]||pins.has(id)||T[n]||(fI&&rf.u<=fI)||(await DB.get('inspections',id)))continue;
-        let p=rf.p,rec=null;if(!('own' in p)){try{rec=JSON.parse(await (await this.down(rf.fid)).text())}catch(e){continue}}
+        let p=rf.p,rec=null;if(!('own' in p)){try{rec=JSON.parse(await PACK.text(await this.down(rf.fid)))}catch(e){continue}}
         const own=rec?rec.owner:p.own,nm=rec?(rec.info||{}).inspector:p.i;if(OWN.mine(own,nm,id,rec?SHR.tm(rec):p.t))continue;
         const m=rec?OWN.meta(rec):p;arch[id]={address:m.a||'',city:m.cy||'',client:m.c||'',date:m.d||'',who:m.i||'',n:+m.n||0,o:1,...(m.pf?{pdf:m.pf}:{})};ch=true}
       if(ch)await ARCH.save(arch)}

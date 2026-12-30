@@ -14,8 +14,9 @@ const CBOX={
   full(c,g){const p=document.createElement('div');p.style.cssText='position:absolute;visibility:hidden;height:calc(100*var(--svh))';document.body.appendChild(p);const sv=p.offsetHeight;p.remove();
     const z=c.getBoundingClientRect().height/c.offsetHeight||1,R=CBOX.room(),h=sv-(R.t+Math.max(0,innerHeight-R.b))/z-g.offsetHeight-20;return h>c.offsetHeight*1.2?h:sv*.8},
   /* no bar under a short list that fits by itself */
-  bars(){const h=CBOX.size();for(const g of $app.querySelectorAll('.cbgrip')){const c=CBOX.chips(g);if(!c||!c.offsetHeight)continue;
-    g.hidden=!(c.scrollHeight>c.clientHeight+1||(h&&c.scrollHeight>CBMIN+20));const b=g.lastElementChild;b.innerHTML=h?'&#8597; Normal size':'&#8597; Bigger'}},
+  bars(root){const h=CBOX.size(),L=[];for(const g of (root||$app).querySelectorAll('.cbgrip')){const c=CBOX.chips(g);if(c&&c.offsetHeight)L.push([g,c.scrollHeight>c.clientHeight+1||(h&&c.scrollHeight>CBMIN+20)])}
+    /* measured together first, changed after: one layout, not one per box */
+    for(const [g,on] of L){g.hidden=!on;const b=g.lastElementChild;b.innerHTML=h?'&#8597; Normal size':'&#8597; Bigger'}},
   chips:g=>g.previousElementSibling&&g.previousElementSibling.querySelector('.chips'),
   /* Boxes higher up the page change too: hold this spot still on the screen while they do */
   hold(el,fn){const y=el.getBoundingClientRect().top;fn();for(let k=0;k<3;k++){const d=el.getBoundingClientRect().top-y;if(Math.abs(d)<1)break;scrollBy(0,d)}},
@@ -43,7 +44,7 @@ function cmtSearch(t){const q=t.value.trim(),det=t.closest('details'),box=det&&d
   for(const g of box.querySelectorAll('.cgoff')){if(q){if(g.dataset.was===undefined)g.dataset.was=g.open?1:'';g.open=true}else if(g.dataset.was!==undefined){g.open=!!g.dataset.was;delete g.dataset.was}}
   box.classList.toggle('srch',!!q);box.classList.toggle('nohit',!!q&&!hits(box))}
 $app.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.cmts'))CBOX.bars()},true);
-$app.addEventListener('input',e=>{if(e.target.matches('[data-isearch]'))setTimeout(CBOX.bars)});
+$app.addEventListener('input',e=>{if(e.target.matches('[data-isearch]'))setTimeout(()=>CBOX.bars())});
 addEventListener('resize',()=>CBOX.bars());
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-cbbig]');if(!b)return;e.preventDefault();e.stopPropagation();const g=b.parentElement,c=CBOX.chips(g),big=!CBOX.size();
   CBOX.hold(c,()=>CBOX.save(big?CBOX.full(c,g):0));

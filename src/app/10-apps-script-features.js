@@ -154,7 +154,7 @@ const WREQ={busy:false,last:0,err:'',
     this.busy=true;this.last=Date.now();const before=JSON.stringify(this.rows());
     try{await this.flush();const j=await this.api({action:'list'});const pend=new Map(this.q().map(x=>[x.id,x]));
       const rows=(j.rows||[]).map(r=>pend.has(r.id)?{...r,status:pend.get(r.id).status,job:pend.get(r.id).job}:r).sort((a,b)=>String(b.received).localeCompare(String(a.received)));
-      localSet('wreq',JSON.stringify({at:Date.now(),rows,blocked:j.blocked||0,overlimit:j.overlimit||0,dupes:j.dupes||0,limit:j.limit||0}));this.err=''}
+      localSet('wreq',JSON.stringify({at:Date.now(),rows,blocked:j.blocked||0,overlimit:j.overlimit||0,dupes:j.dupes||0,limit:j.limit||0}));this.err='';await WEB.after(j)}
     catch(e){this.err=e.message||String(e)}finally{this.busy=false}
     return JSON.stringify(this.rows())!==before},
   async mark(id,status,job=''){const c=this.cache();const r=(c.rows||[]).find(x=>x.id===id);if(r){r.status=status;r.job=job;r.handled=new Date().toISOString();localSet('wreq',JSON.stringify(c))}
@@ -172,14 +172,14 @@ function wrFill(x,r){x.client={...(x.client||{}),name:r.name||'',phone:r.phone||
   if(svc.length)x.services=svc.map(s=>({...s}));
   if(/^\d{4}-\d\d-\d\d$/.test(r.date||'')&&r.date>=today())x.date=r.date;
   const t=String(r.time||'').toLowerCase();if(/^\d\d:\d\d$/.test(t))x.start=t;else if(t==='morning')x.start='09:00';else if(t==='afternoon')x.start='13:00';else if(t==='evening')x.start='16:00';
-  x.notes=[x.notes,'Website request'+(r.role?' from the '+String(r.role).toLowerCase():'')+(r.notes?': '+r.notes:'')].filter(Boolean).join('\n');x.fromReq=r.id;return x}
+  x.notes=[x.notes,'Website request'+(r.role?' from the '+String(r.role).toLowerCase():'')+(r.notes?': '+r.notes:'')].filter(Boolean).join('\n');x.fromReq=r.id;if(LSRC.on()){const s=LSRC.find(r.source);if(s)x.src=s}return x}
 const wrCard=r=>{const st=r.status;return `<div class="card wrcard"><div class="row" style="align-items:baseline"><b class="grow" style="font-size:17px">${esc(r.name||'(no name)')}</b><span class="muted">${esc(wrAgo(r.received))}</span></div>
    <div><b>${esc(r.address||'')}</b>${r.city||r.zip?`, ${esc([r.city,r.zip].filter(Boolean).join(' '))}`:''}</div>
-   <div class="muted">Wants: ${esc(wrWhen(r))}${r.services?` · ${esc(r.services)}`:''}${r.role?` · ${esc(r.role)}`:''}</div>
+   <div class="muted">Wants: ${esc(wrWhen(r))}${r.services?` · ${esc(r.services)}`:''}${r.role?` · ${esc(r.role)}`:''}${r.source?` · Found you: ${esc(r.source)}`:''}</div>
    ${r.agent||r.agent_phone?`<div class="muted">Agent: ${esc([r.agent,r.agent_phone].filter(Boolean).join(', '))}</div>`:''}${r.notes?`<div style="white-space:pre-wrap">“${esc(r.notes)}”</div>`:''}
    <div class="row" style="flex-wrap:wrap;gap:6px">${r.phone?`<a class="btn" href="tel:${esc(r.phone)}">&#128222; ${esc(r.phone)}</a>`:''}${r.email?`<a class="btn" href="mailto:${esc(r.email)}">&#9993; Email</a>`:''}</div>
    ${st==='new'?`<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn primary grow" data-a="o-wrbook" data-id="${esc(r.id)}">Book inspection</button><button class="btn grow" data-a="o-wrquote" data-id="${esc(r.id)}">Make a quote</button><button class="btn" data-a="o-wrclose" data-id="${esc(r.id)}">Close</button></div>`
-     :`<div class="row" style="align-items:center"><span class="pill ${st==='booked'?'ok':st==='quoted'?'':'warn'} grow" style="flex:none">${st==='booked'?'Booked':st==='quoted'?'Quoted':'Closed'}${r.handled?' '+esc(fmtDate(String(r.handled).slice(0,10))):''}</span><span class="grow"></span>${st==='booked'&&r.job?`<button class="btn" data-a="o-job" data-id="${esc(r.job)}">Open job</button>`:''}<button class="btn" data-a="o-wropen" data-id="${esc(r.id)}">Reopen</button></div>`}</div>`};
+     :`<div class="row" style="align-items:center"><span class="pill ${st==='booked'?'ok':st==='quoted'?'':'warn'} grow" style="flex:none">${st==='booked'?'Booked':st==='quoted'?'Quoted':st==='held'?'On hold, call to confirm':'Closed'}${r.handled?' '+esc(fmtDate(String(r.handled).slice(0,10))):''}</span><span class="grow"></span>${(st==='booked'||st==='held')&&r.job?`<button class="btn" data-a="o-job" data-id="${esc(r.job)}">Open job</button>`:''}${st==='held'?'':`<button class="btn" data-a="o-wropen" data-id="${esc(r.id)}">Reopen</button>`}</div>`}</div>`};
 async function vWReq(){const all=WREQ.rows(),nw=all.filter(r=>r.status==='new'),old=all.filter(r=>r.status!=='new'),c=WREQ.cache();
   return oTop('Website requests')+`<main>
    ${!WREQ.on()?`<div class="card"><b>Website requests are off.</b><div class="muted">Turn them on in More &gt; Google and automations.</div><button class="btn" data-a="o-offset" data-st="st-wreq">Turn on</button></div>`:!WREQ.ready()?`<div class="card"><b>Almost set up.</b><div class="muted">Finish the setup in Office settings: deploy the script and paste its Web app URL.</div><button class="btn" data-a="o-offset">Office settings</button></div>`:''}
@@ -208,7 +208,7 @@ ${svcs.length?`  <fieldset style="border:0;padding:0;margin:0"><legend style="fo
   <input type="hidden" name="services">
 `:''}  <label>I am the<select name="role"><option>Buyer</option><option>Seller</option><option>Agent</option><option>Homeowner</option></select></label>
   <div class="two"><label>Agent name<input name="agent"></label><label>Agent phone<input name="agent_phone" type="tel"></label></div>
-  <label>Anything we should know?<textarea name="notes" rows="3"></textarea></label>
+${LSRC.form()}  <label>Anything we should know?<textarea name="notes" rows="3"></textarea></label>
   <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true"><input type="hidden" name="t">
   <button type="submit">Request inspection</button>
   <p id="fi-req-msg" role="status" style="margin:0"></p>
@@ -542,5 +542,5 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();if(S.view==='tpl')TCQ.apply($app);colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();SIGP.look();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();BKUP.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
+async function render(){if(USES.q.size&&!HIST.VIEWS.includes(S.view))USES.flush();const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();if(S.view==='tpl')TCQ.apply($app);colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();SIGP.look();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();BKUP.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
 

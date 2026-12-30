@@ -53,7 +53,8 @@ export async function device(srv,label,{size=label,who='demo-ins-1',drive=null,d
     for(let k=0;k<240;k++){if(await D.T(`(async()=>!!(await DB.get('inspections','demo-insp-2'))&&!!document.querySelector('main'))()`))break;await sleep(250)}await sleep(300)};
   /* Signed in to the fake Google; syncs run only when the test says so */
   D.google=()=>D.T(`localSet('ogon','1');localSet('oacct','test@example.com');{const tk=JSON.stringify({t:'fake-token',exp:Date.now()+864e5});localSet('otok',tk);localSet('gtok',tk)}localSet('isync','1');localSet('net_photo','any');localSet('greq','');SGUARD.CAP=1e9;clearTimeout(OS.timer);clearTimeout(Sync.timer);OS.soon=()=>{};Sync.soon=()=>{};0`);
-  D.sync=()=>D.T(`(async()=>{const a=await IDX.get('_oidx');if(a)a.t-=21000;await OS.run();const b=await IDX.get('_gidx');if(b)b.t-=21000;await Sync.run();return [OS.err||'',Sync.state==='error'?Sync.msg:''].filter(Boolean).join(' / ')})()`);
+  /* the app's own 5-minute sync can be busy just then; a sync asked for meanwhile does nothing, so wait for it first */
+  D.sync=()=>D.T(`(async()=>{for(let k=0;k<300&&Sync.running;k++)await new Promise(r=>setTimeout(r,100));const a=await IDX.get('_oidx');if(a)a.t-=21000;await OS.run();const b=await IDX.get('_gidx');if(b)b.t-=21000;await Sync.run();return [OS.err||'',Sync.state==='error'?Sync.msg:''].filter(Boolean).join(' / ')})()`);
   D.close=()=>ctx.close();await D.boot();return D}
 /* Text that should never be on screen, and sideways overflow */
 export const BAD=`(()=>{const out=[],t=document.body.innerText;for(const re of [/\\bundefined\\b/,/\\bNaN\\b/,/\\[object /,/Invalid Date/,/\\$-?NaN/,/\\bnull\\b/]){const m=t.match(re);if(m)out.push('text "'+m[0]+'": …'+t.slice(Math.max(0,m.index-50),m.index+50).replace(/\\n/g,' / ')+'…')}
