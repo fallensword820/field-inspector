@@ -21,17 +21,22 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
   await p.shot('settings-off','.card:has([data-a="o-travon"])');
   await fresh();await type('miles','45');
   ok(await tr()===0&&!/Travel/.test(await sum()),size+': new booking, 45 miles, no travel fee or Travel line');
-  ok(/blank = none/.test(await p.locator('#app').textContent()),size+': by-hand box says blank = none');
+  const box=()=>p.locator('#app [data-j="travelManual"]').count(),mbox=()=>p.locator('#app [data-j="miles"]').count();
+  ok(!await box()&&!/travel fee/i.test(await p.locator('#app').textContent())&&await p.locator('#app [data-j="priceManual"]').count()===1,size+': booking screen says nothing about a travel fee');
   await p.shot('booking-off','[data-ck="svc"]');
-  await type('travelManual','60');ok(await tr()===60&&/Travel.*set by hand.*\$60/.test(await sum())&&!/fee table/.test(await sum()),size+': a fee typed by hand counts');
+  await T(`(async()=>{OFF.mapsKey='';S.job.miles='';await rerender()})()`);ok(!await mbox()&&!/miles|travel/i.test(await p.locator('#app').textContent()),size+': without a Maps key nothing about miles either');
+  await T(`(async()=>{OFF.mapsKey='AIzaTEST';S.job.miles=45;S.job.services.push({id:'x-t',name:'Travel',price:60});await rerender()})()`);
+  ok(await T('jobTotal(S.job)')===460&&await T(`jobLines(S.job).some(l=>l.n==='Travel'&&l.v===60)`),size+': travel added with + Other item is charged and on the invoice');
+  await T(`(async()=>{S.job.services.pop();S.job.travelManual=60;await rerender()})()`);ok(await box()===1&&await tr()===60&&/Travel.*set by hand.*\$60/.test(await sum())&&!/fee table/.test(await sum()),size+': a fee typed by hand counts');
   ok(await T(`jobTravel(await DB.get('jobs','t-old'))`.replace(/^/,'(async()=>').replace(/$/,')()'))===75,size+': job already booked keeps its $75');
   const openJ=id=>T(`(async()=>{S.stack=[{view:'home',sec:0}];S.job=JSON.parse(JSON.stringify(await DB.get('jobs','${id}')));S.jobNew=false;S.jobDirty=false;S.view='job';await render()})()`);
-  await openJ('t-old');ok(/Travel \(45 mi\)\$75/.test(await sum()),size+': and still shows it');
+  await openJ('t-old');ok(/Travel \(45 mi\)\$75/.test(await sum()),size+': and still shows it');ok(await box()===1,size+': with its travel fee box');
   await type('miles','50');ok(await tr()===75,size+': correcting its miles keeps the fee');
   await openJ('t-blank');await type('miles','45');ok(await tr()===0,size+': older booking whose miles come in while off gets no fee');
   // quotes, and booking them
   await T(`(async()=>{S.stack=[{view:'home',sec:0}];S.job=await newQuote();S.job.client.name='Quote Test';S.jobNew=true;S.view='quote';await render()})()`);await type('miles','45');
   ok(await tr()===0&&!/Travel/.test(await sum()),size+': new quote has no travel fee');
+  ok(!await box()&&await mbox()===1,size+': nor the travel fee box');await T(`(async()=>{OFF.mapsKey='';await rerender()})()`);ok(!await mbox()&&await p.locator('#app [data-j="sqft"]').count()===1,size+': nor miles without a Maps key');await T(`(async()=>{OFF.mapsKey='AIzaTEST';await rerender()})()`);
   await T('qBook(S.job)');await p.waitForTimeout(300);ok(await T('S.job.kind')!=='quote'&&await tr()===0,size+': nor the job booked from it');
   await T(`(async()=>{const q=await newQuote();delete q.noTravel;q.miles=45;q.client.name='Old Quote';await qBook(q)})()`);await p.waitForTimeout(300);
   ok(await tr()===75,size+': a quote given with a travel fee is booked at that price');
@@ -40,6 +45,6 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
   await set();await sw('1').click();await p.waitForTimeout(300);
   ok(await card.locator('[data-off^="tiers."]').count()===6,size+': On brings the same table back');
   ok(off&&await T(`(async()=>jobTravel(await DB.get('jobs','t-off')))()`)===0,size+': job booked while off keeps its price');
-  await fresh();await type('miles','45');ok(await tr()===75&&/Travel \(45 mi\)\$75/.test(await sum()),size+': new bookings get the fee again');
+  await fresh();await type('miles','45');ok(await tr()===75&&/Travel \(45 mi\)\$75/.test(await sum()),size+': new bookings get the fee again');ok(await box()===1,size+': and the box is back');
   await p.shot('booking-on','[data-ck="svc"]');}));
 await done();
