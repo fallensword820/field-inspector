@@ -1,0 +1,50 @@
+/* ---------- Agent follow-up and the fuller client card (Jacob 2026-12-30) ----------
+   On a client's or agent's record: callOn (YYYY-MM-DD) and callWhy = call them back; hist [{id,t,by,w}] = dated notes, newest first on screen
+   (joined entry by entry when two devices add one); quietOff = don't list this agent as quiet before that date.
+   Quiet = at least `jobs` past jobs, none in `days` days, none coming up, no call-back set. OFF.ctf {days,jobs}. Nothing about being quiet is stored. */
+const CTF={
+  cfg(){const c=OFF.ctf||{};return {days:+c.days>0?+c.days:90,jobs:+c.jobs>0?+c.jobs:2}},
+  async calls(){const t=today(),out=[];for(const k of ['realtors','clients'])for(const r of await DB.view(k))if(r.callOn&&r.callOn<=t)out.push({k,r});return out.sort((a,b)=>a.r.callOn.localeCompare(b.r.callOn))},
+  async quiet(jobs){jobs=jobs||await DB.view('jobs');const c=this.cfg(),t=today(),lim=ymd(new Date(parseYmd(t).getTime()-c.days*864e5+36e5)),by=new Map();
+    for(const j of jobs)if(isJob(j)&&!j.hold&&j.status!=='cancelled'&&j.date)for(const id of new Set([j.realtorId,...(j.realtors2||[]).map(x=>x.id)].filter(Boolean))){const g=by.get(id)||by.set(id,{n:0,last:'',up:0}).get(id);if(j.date>t)g.up++;else{g.n++;if(j.date>g.last)g.last=j.date}}
+    return (await DB.view('realtors')).map(r=>({r,...(by.get(r.id)||{n:0,last:'',up:0})})).filter(x=>x.n>=c.jobs&&!x.up&&x.last<lim&&!x.r.callOn&&!(x.r.quietOff>t)).sort((a,b)=>b.n-a.n||a.last.localeCompare(b.last))},
+  row(k,r,why,x={}){return `<div class="li ctfr" style="gap:8px"><button type="button" class="ctfo" data-a="o-copen" data-k="${k}" data-id="${esc(r.id)}"><span class="t">${esc(r.name||'(no name)')}</span>${r.company?` <span class="muted">${esc(r.company)}</span>`:''}<br><span class="muted">${why==='call'?`${k==='clients'?'Client':'Agent'} · call ${r.callOn===today()?'today':'since '+esc(shortDay(r.callOn))}${r.callWhy?' · '+esc(r.callWhy):''}`:`${x.n} job${x.n===1?'':'s'}, last one ${esc(fmtDate(x.last))}`}</span></button><button type="button" class="btn small" data-ctf="${why==='call'?'called':'skip'}" data-k="${k}" data-id="${esc(r.id)}">${why==='call'?'Done':'Not now'}</button></div>`},
+  /* the card at the top of Clients & agents */
+  async listCard(tab,jobs){if(!FEAT.on('ctf'))return '';const C=(await this.calls()).filter(x=>x.k===tab),Q=tab==='realtors'?await this.quiet(jobs):[];if(!C.length&&!Q.length)return '';const all=OPEN.has('ctfall');
+    return `<div class="card"><b>Follow up</b>${C.length?`<div class="muted">Calls to make</div><div class="list">${C.map(x=>this.row(x.k,x.r,'call')).join('')}</div>`:''}${Q.length?`<div class="muted">Gone quiet: ${this.cfg().jobs} or more jobs, none in ${this.cfg().days} days (${Q.length})</div><div class="list">${Q.slice(0,all?1e9:5).map(x=>this.row('realtors',x.r,'quiet',x)).join('')}</div>${Q.length>5&&!all?`<button type="button" class="btn block" data-ctf="all">Show all ${Q.length}</button>`:''}`:''}</div>`},
+  /* on the client's or agent's own page */
+  card(r){if(!FEAT.on('ctf'))return '';const H=[...(r.hist||[])].sort((a,b)=>b.t-a.t),all=OPEN.has('ctfh'),plus=n=>{const d=parseYmd(today());if(n<30)d.setDate(d.getDate()+n);else{const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+Math.round(n/30));d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return ymd(d)};
+    return `<div class="card" id="ctfcard"><b>Follow up</b><div class="grid2"><label class="f">Call back on<input type="date" data-ct="callOn" value="${esc(r.callOn||'')}"></label><label class="f">About<input type="text" data-ct="callWhy" value="${esc(r.callWhy||'')}" placeholder="optional" maxlength="120"></label></div>
+     <div class="seg">${[[7,'1 week'],[30,'1 month'],[90,'3 months']].map(([n,l])=>`<button type="button" data-ctf="on" data-v="${plus(n)}"${r.callOn===plus(n)?' class="on"':''}>${l}</button>`).join('')}${r.callOn?'<button type="button" data-ctf="on" data-v="">No call</button>':''}</div>
+     <label class="f">Add a dated note<textarea id="ctfnote" rows="2" placeholder="e.g. Dropped off cards, wants radon on every job"></textarea></label><button type="button" class="btn" data-ctf="note">+ Add note</button>
+     ${H.length?`<div class="list">${H.slice(0,all?1e9:6).map(x=>`<div class="li" style="cursor:default"><span class="grow" style="overflow-wrap:anywhere"><span class="muted">${esc(new Date(x.t).toLocaleDateString([],{dateStyle:'medium'}))}${x.by?' · '+esc(x.by):''}</span><br>${ml(x.w)}</span><button type="button" class="mini" data-ctf="del" data-id="${esc(x.id)}" data-x2="this note" title="Tap twice to remove" aria-label="Remove this note" style="color:var(--bad)">&times;</button></div>`).join('')}</div>${H.length>6&&!all?`<button type="button" class="linkbtn" data-ctf="allh">Show all ${H.length} notes</button>`:''}`:''}</div>`},
+  /* change the stored card. The open page keeps what is typed and not saved yet. */
+  async patch(k,id,f){const x=await DB.get(k,id);if(!x)return null;const y=JSON.parse(JSON.stringify(x));f(y);await putO(k,y);return y},
+  async hist(f){const C=S.contact;if(!C)return;if(S.contactNew){f(C.r);return}const y=await this.patch(C.k,C.r.id,f);if(y)C.r.hist=JSON.parse(JSON.stringify(y.hist||[]))},
+  note:w=>({id:'nt-'+uid(),t:Date.now(),by:WHO(),w}),
+  /* quotes, balance and emails of one client (feature "card") */
+  async extra(r,js){if(!FEAT.on('card')||S.contactNew)return '';const t=today(),live=js.filter(j=>isJob(j)&&j.status!=='cancelled'&&!j.hold&&!j.void),Q=(await DB.view('quotes')).filter(q=>q.clientId===r.id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)),sum=(L,f)=>r2(L.reduce((s,j)=>s+f(j),0));
+    /* only the client's own invoice: a termite inspection billed to the seller is not the client's debt */
+    const main=j=>billDue(j,'main'),now=live.filter(j=>j.date<=t),owe=sum(now,main),late=sum(now.filter(pastDue),main),up=sum(live.filter(j=>j.date>t),main),paid=r2(js.filter(isJob).reduce((s,j)=>s+billPaid(j,'main')-billRefund(j,'main'),0));
+    const E=this.emails(r,js,Q),all=OPEN.has('ctfe'),st=(v,l,c='')=>`<div><div class="v"${c?` style="color:var(${c})"`:''}>${v}</div><div class="muted">${l}</div></div>`;
+    return `${can('pay')&&js.some(isJob)?`<div class="card" id="ctfbal"><b>Balance</b><div class="agstats">${st(money(owe),'owed now',owe>0?'--bad':'')}${late>0?st(money(late),'of it past due','--bad'):''}${up>0?st(money(up),'on upcoming jobs'):''}${st(money(paid),'paid in all')}</div></div>`:''}
+     ${Q.length&&can('quotes')?`<h2>Quotes (${Q.length})</h2><div class="list" id="ctfq">${Q.map(qRow).join('')}</div>`:''}
+     ${E.length||autoCfg().on?`<div class="card" id="ctfem"><b>Emails</b>${E.slice(0,all?1e9:8).map(x=>`<div class="row" style="gap:8px;align-items:baseline"><span class="grow">${esc(x.w)}<span class="muted">${x.s?' · '+esc(x.s):''}</span></span><span class="muted" style="white-space:nowrap">${esc(new Date(x.t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}))}</span></div>`).join('')||'<div class="muted">None yet.</div>'}${E.length>8&&!all?`<button type="button" class="linkbtn" data-ctf="alle">Show all ${E.length}</button>`:''}
+      <div class="muted">Emails started from this app.${autoCfg().on&&!AUTO.log?' <button type="button" class="linkbtn" data-ctf="auto">Also load the automatic ones</button>':''}</div></div>`:''}`},
+  emails(r,js,Q){const E=[],me=String(r.email||'').trim().toLowerCase(),add=(t,w,s)=>{if(t)E.push({t:+new Date(t),w,s})};
+    for(const q of Q){if(q.sentVia!=='phone')add(q.sentAt,'Quote '+(q.no||''),q.address);for(const f of q.follows||[])add(f,'Quote follow-up',q.address)}
+    for(const j of js){if(j.esign)add(j.esign.sentAt,'Agreement to sign',j.address);if(j.repSent)add(j.repSent.at,'Inspection report',j.address)}
+    const ids=new Set(js.map(j=>j.id));for(const x of AUTO.log||[])if(x.mode==='sent'&&ids.has(x.job)&&(!me||String(x.to||'').toLowerCase().includes(me)))add(x.time,x.subject||x.what,'automatic');
+    return E.filter(x=>x.t>0).sort((a,b)=>b.t-a.t)},
+  setHTML(){const c=this.cfg();return `<div class="card" id="st-ctf"><b>Agent follow-up</b><div class="muted">An agent is listed as gone quiet when they have sent you enough jobs and then stopped.</div><div class="grid2"><label class="f">Days without a job<input type="number" inputmode="numeric" min="14" max="730" data-ctfset="days" value="${c.days}"></label><label class="f">At least this many jobs before<input type="number" inputmode="numeric" min="1" max="50" data-ctfset="jobs" value="${c.jobs}"></label></div></div>`}};
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-ctf]');if(!b)return;const a=b.dataset.ctf,{k,id,v}=b.dataset,C=S.contact;
+  if(a==='all'||a==='allh'||a==='alle'){OPEN.add({all:'ctfall',allh:'ctfh',alle:'ctfe'}[a]);await rerender();return}
+  if(a==='auto'){b.disabled=true;b.textContent='Loading…';try{AUTO.log=(await AUTO.call({action:'log'})).rows||[];AUTO.logAt=Date.now();AUTO.err=''}catch(err){toast(err.message)}await rerender();return}
+  if(!can('clients'))return;
+  if(a==='called'){await CTF.patch(k,id,x=>{x.hist=[...(x.hist||[]),CTF.note('Called back'+(x.callWhy?': '+x.callWhy:''))];x.callOn='';x.callWhy=''});toast('Marked as called');await rerender()}
+  else if(a==='skip'){const d=parseYmd(today());d.setDate(d.getDate()+CTF.cfg().days);await CTF.patch(k,id,x=>{x.quietOff=ymd(d)});toast('Hidden until '+fmtDate(ymd(d)));await rerender()}
+  else if(!C)return;
+  else if(a==='on'){C.r.callOn=v;await rerender()}
+  else if(a==='note'){const el=document.getElementById('ctfnote'),w=el?el.value.trim():'';if(!w){toast('Type the note first');if(el)el.focus();return}const n=CTF.note(w);await CTF.hist(x=>{x.hist=[...(x.hist||[]),n]});await rerender()}
+  else if(a==='del'){await CTF.hist(x=>{x.hist=(x.hist||[]).filter(y=>y.id!==id)});await rerender()}});
+$app.addEventListener('change',async e=>{const t=e.target,k=(t.dataset||{}).ctfset;if(!k||!can('office'))return;const n=Math.round(+t.value),[lo,hi,df]=k==='days'?[14,730,90]:[1,50,2];OFF.ctf={...(OFF.ctf||{}),[k]:n>0?Math.min(hi,Math.max(lo,n)):df};await saveOff();await rerender()});

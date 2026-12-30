@@ -29,7 +29,7 @@ function today_(kind) {
   return Number(PropertiesService.getScriptProperties().getProperty(kind + '_' + d) || 0);
 }
 
-const HEAD = ['id','received','status','name','phone','email','address','city','zip','date','time','services','role','agent','agent_phone','notes','job','handled'];
+const HEAD = ['id','received','status','name','phone','email','address','city','zip','date','time','services','role','agent','agent_phone','notes','job','handled','source'];
 
 function sheet_() {
   let ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -46,6 +46,8 @@ function sheet_() {
     sh.appendRow(HEAD);
     sh.setFrozenRows(1);
   }
+  /* columns added later (source: how they heard about you) get their heading on a sheet made before */
+  if (sh.getLastColumn() < HEAD.length) sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
   return sh;
 }
 
@@ -89,7 +91,7 @@ function doPost(e) {
     try {
       MailApp.sendEmail(NOTIFY, 'New inspection request: ' + (p.address || ''),
         ['Name: ' + p.name, 'Phone: ' + (p.phone || ''), 'Email: ' + (p.email || ''), 'Property: ' + p.address + ' ' + (p.city || '') + ' ' + (p.zip || ''),
-         'Preferred: ' + (p.date || 'any day') + ' ' + (p.time || ''), 'Services: ' + (p.services || ''), 'Agent: ' + (p.agent || '') + ' ' + (p.agent_phone || ''),
+         'Preferred: ' + (p.date || 'any day') + ' ' + (p.time || ''), 'Services: ' + (p.services || ''), 'Heard about us: ' + (p.source || ''), 'Agent: ' + (p.agent || '') + ' ' + (p.agent_phone || ''),
          'Notes: ' + (p.notes || ''), '', 'Open Field Inspector to book it.'].join('\n'));
     } catch (err) {}
   }
