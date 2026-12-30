@@ -99,7 +99,7 @@ for(const [k,later] of ['phone','tablet'].entries()){await sy(ph);await sy(tb);c
   await both('s1',`[n(1,${k}),n(2,${k}),(i.mergeFlags||[]).length]`,['phone u'+k,'tablet u'+k,0],'overwritten upload is brought back, '+later+' changed last')}
 
 console.log('Coming from the version before this');
-await sy(ph);await sy(tb);await sy(ph);{const x=[...drive.f.values()].find(f=>f.name==='inspections/s1'),j=JSON.parse(x.body);delete j._anc;delete j._ancU;x.body=Buffer.from(JSON.stringify(j));x.sha=crypto.createHash('sha256').update(x.body).digest('hex')}
+await sy(ph);await sy(tb);await sy(ph);{const x=[...drive.f.values()].find(f=>f.name==='inspections/s1'),z=x.body[0]===0x1f,j=JSON.parse(z?await ph.evaluate(async b=>window.__T(`PACK.text(new Blob([new Uint8Array(${JSON.stringify(b)})]))`),[...x.body]):x.body);delete j._anc;delete j._ancU;x.body=Buffer.from(JSON.stringify(j));x.sha=crypto.createHash('sha256').update(x.body).digest('hex')}
 for(const p of [ph,tb])await p.T(`(async()=>{const o=await DB.get('settings','_ib-s1');await DB.put('settings',{id:o.id,d:o.d},true)})()`);
 await ed(ph,'s1',`n(3,2,'old1')`);await sy(ph);await sy(tb);await ed(tb,'s1',`n(3,3,'old2')`);await sy(tb);await sy(ph);await ed(ph,'s1',`n(3,2,'old3')`);await ed(tb,'s1',`n(2,4,'old4')`);await sy(ph);await sy(tb);await sy(ph);
 await both('s1',`[n(3,2),n(3,3),n(2,4),(i.mergeFlags||[]).length]`,['old3','old2','old4',0],'first syncs after the update');

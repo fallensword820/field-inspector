@@ -39,7 +39,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   same((await box('[data-tiw="0:0"] .tplsec > .tcbox')),['General default.','General one.'],'general comments too');
   await p.locator('details[data-det="tcr_st_m"]').scrollIntoViewIfNeeded();await p.evaluate(()=>{document.querySelector('details[data-det="tcr_st_m"]').scrollIntoView();scrollBy(0,-120)});await shot('1-template');
   /* the select still says where it is filed; the arrows leave it on top */
-  ok(/Under: Brick/.test(await p.locator('details[data-det="tcr_st_m"] .tcmg').first().innerText()),name+': it still says Under: Brick');
+  ok(/Under: Brick/.test(await p.locator('details[data-det="tcr_st_m"] .tcmg').first().textContent()),name+': it still says Under: Brick');
   await p.locator('[data-a="tcup"][data-k="0:0:3"]').first().click();ok((await R('m'))[1].startsWith('The brick steps'),name+': up arrow leaves the default first');
   await p.locator('[data-a="tcup"][data-k="0:0:2"]').first().click();same(await R('m'),m,'arrows on another comment never jump over the default');
   /* a new comment lands under its own heading, not in Default */

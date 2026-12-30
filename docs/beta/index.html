@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 29, 2026, 11:37 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 30, 2026, 9:46 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -274,7 +274,13 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .snac{min-height:36px}.snah{font-size:13px;margin:4px 0 2px}
 .shchip{width:auto!important;padding:0 8px!important;font-size:12.5px!important;border-color:var(--accent)!important}.shrchip{align-self:flex-start;min-height:36px}.shchip.own{border-style:dashed!important;border-color:var(--line)!important;color:var(--ink-2)}.shhint{font-size:13px;color:var(--ink-2)}.shrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.shsec select{margin:0 0 6px 36px;width:calc(100% - 40px)}.shhd{font-weight:700;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.shline{display:none;width:auto!important;padding:0 8px!important;font-size:12px!important;white-space:nowrap}.shline.on{border-color:var(--accent)!important;font-weight:700}@media (min-width:700px){.shline{display:inline-block}.shic{display:none}}
 .shmode{border-top:1px solid var(--line);padding-top:8px}.shmode:first-child{border-top:0;border-bottom:1px solid var(--line);padding:0 0 6px;margin-bottom:4px}.shinfo{display:block!important;font-size:13px;overflow:visible!important}
-.tcbox{display:flex;flex-direction:column;gap:4px;padding:6px 0 8px;border-bottom:1px dashed var(--line)}.tcbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.tcbox{content-visibility:auto;contain-intrinsic-size:auto 190px;display:flex;flex-direction:column;gap:4px;padding:6px 0 8px;border-bottom:1px dashed var(--line)}.tcbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.dialog.dupdlg{max-width:860px;height:min(100%,900px);overflow:hidden!important;gap:10px}.dupbody{flex:1 1 auto!important;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;margin:0 -6px;padding:0 6px}.dupbody>*{flex-shrink:0}.dupbody .seg{display:grid;grid-template-columns:repeat(3,1fr)}.dupbody .seg button{min-width:0}.dupbody .seg small{font-weight:400}.dupfoot [hidden]{display:none}
+.dupg{border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}.duph b{overflow-wrap:anywhere}.duph .muted{font-size:13px}
+.dupl{display:flex;gap:10px;align-items:flex-start;border-top:1px dashed var(--line);padding-top:8px}.dupl .grow{min-width:0}.dupl .ctext{overflow-wrap:anywhere;white-space:pre-wrap;font-size:15px}.dupl mark{background:#ff9f43;color:#111;border-radius:3px;padding:0 2px}
+.dupt{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:5px;font-size:12.5px;color:var(--muted)}.dupt span{border:1px solid var(--line);border-radius:20px;padding:1px 8px}.dupt .ok{background:var(--ok,#1f7a3d);border-color:transparent;color:#fff;font-weight:600}
+.dupb{display:flex;gap:6px;flex:none}.dupb .btn,.dupb .mini{min-height:44px}.dupb .mini{min-width:44px}.dupfoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dupsay{min-width:120px;font-size:14px}
+@media(max-width:520px){.dupb{flex-direction:column}.dupfoot .btn{flex:1}.dupsay:not(:empty){flex-basis:100%}.dupsay:empty{display:none}}
 .tcinsb{width:auto!important;padding:0 8px;font-size:13px!important;white-space:nowrap}.tcinsb[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .tcins{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border:1px solid var(--accent);border-radius:8px;background:var(--surface-2)}
 .tcinso{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px 4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.tcinso kbd{font:600 14px/1.4 ui-monospace,Consolas,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
@@ -1724,23 +1730,38 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
    Every inspection keeps a copy of the template it was started from (library). Many inspections share the same copy, so it is
    stored once (settings _lib-<fingerprint>) and the inspection keeps only libRef. Reading an inspection gives it back as
    library (made on first use, a fresh copy each time, so changing one inspection's copy never changes another's).
-   Google Drive files and backup files still hold the full copy, so older app versions read them as before. */
-const LIB={cache:new Map(),
+   Backup files still hold the full copy; Google Drive files are packed (PACK, 03f).
+   used = the copies this window has read or written since it opened: those are known to be stored, and sweep() never removes them.
+   cache holds the text of the newest few only (one real template is 4 MB of memory; stress test 2026-12-30). */
+const LIB={of:new WeakMap()/* record -> the copy it was last stored with */,cache:new Map(),used:new Set(),ok:new Set()/* known to be stored */,MAX:4,
+  remember(h,j){this.used.add(h);this.cache.delete(h);this.cache.set(h,j);while(this.cache.size>this.MAX)this.cache.delete(this.cache.keys().next().value)},
   fp(j){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<j.length;i++){const c=j.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
     h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
     return (h2>>>0).toString(36)+(h1>>>0).toString(36)+'-'+j.length.toString(36)},
   /* the record as stored: library replaced by libRef (the caller's object is not changed) */
   async strip(v){if(!v||!DB.db||!Array.isArray(v.library)||!v.library.length)return v;const j=JSON.stringify(v.library),h=this.fp(j);
-    if(!this.cache.has(h)){const k='_lib-'+h;if(!(await DB.run('settings','readonly',o=>o.getKey(k))))await DB.run('settings','readwrite',o=>o.put({id:k,j}));this.cache.set(h,j)}
+    if(!this.used.has(h)||!this.ok.has(h)){this.used.add(h);const k='_lib-'+h;if(!(await DB.run('settings','readonly',o=>o.getKey(k))))await DB.run('settings','readwrite',o=>o.put({id:k,j}));this.ok.add(h)}this.remember(h,j);this.of.set(v,h);
     const o={...v};delete o.library;o.libRef=h;return o},
-  stripNow(v){if(!v||!Array.isArray(v.library)||!v.library.length)return v;const j=JSON.stringify(v.library),h=this.fp(j);if(!this.cache.has(h))return v;const o={...v};delete o.library;o.libRef=h;return o},
+  stripNow(v){if(!v||!Array.isArray(v.library)||!v.library.length)return v;const j=JSON.stringify(v.library),h=this.fp(j);if(!this.ok.has(h))return v;const o={...v};delete o.library;o.libRef=h;return o},
   async fill(v){if(!v||!v.libRef||Object.getOwnPropertyDescriptor(v,'library'))return v;const h=v.libRef;
-    if(!this.cache.has(h)){const r=await DB.run('settings','readonly',o=>o.get('_lib-'+h));this.cache.set(h,r&&r.j||'[]')}
-    const j=this.cache.get(h);let c=null;delete v.libRef;
+    this.used.add(h);let j=this.cache.get(h);if(j===undefined){const r=await DB.run('settings','readonly',o=>o.get('_lib-'+h));if(r&&r.j)this.ok.add(h);j=r&&r.j||'[]'}this.remember(h,j);
+    let c=null;delete v.libRef;
     Object.defineProperty(v,'library',{configurable:true,enumerable:true,get(){if(c===null)c=JSON.parse(j);return c},set(x){c=x}});return v},
   /* settings records that hold inspections: sync base copies (_ib-), copies sent by file (_cx-) and restore points (_snap-) */
   async fillSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d){await this.fill(v.d);for(const p of v.prev||[])await this.fill(p.d)}else if(id.startsWith('_cx-'))for(const f of v.list||[])await this.fill(f.d);else if(id.startsWith('_snap-')&&Array.isArray(v.inspections))for(const i of v.inspections)await this.fill(i);return v},
   stripSet(v){if(!v)return v;const id=String(v.id||'');if(id.startsWith('_ib-')&&v.d)return {...v,d:this.stripNow(v.d),...(v.prev?{prev:v.prev.map(p=>({...p,d:this.stripNow(p.d)}))}:{})};if(id.startsWith('_cx-'))return {...v,list:(v.list||[]).map(f=>({...f,d:this.stripNow(f.d)}))};if(id.startsWith('_snap-')&&Array.isArray(v.inspections))return {...v,inspections:v.inspections.map(i=>this.stripNow(i))};return v},
+  /* Removes template copies that nothing uses any more. Until 2026-12-30 every picked comment left one behind (about 1 MB each).
+     Looked for: inspections, sync base copies, files sent, restore points, Recently deleted. A copy this window touched stays until the next start,
+     and nothing is removed while a second window is open. Records are read one at a time, so a full device needs no extra memory. */
+  async sweepSoon(){try{const n=await DB.run('settings','readonly',o=>o.count(IDBKeyRange.bound('_lib-','_lib-\uffff'))),l=JSON.parse(localGet('libsw')||'{}');
+      if(n<2||(l.n!==undefined&&n<l.n+10&&Date.now()-l.t<7*864e5)||WIN.others())return;const gone=await this.sweep();localSet('libsw',JSON.stringify({n:n-gone,t:Date.now()}))}catch(e){console.warn('template copies',e)}},
+  async sweep(){if(!DB.db||WIN.others())return 0;const all=(await DB.run('settings','readonly',o=>o.getAllKeys(IDBKeyRange.bound('_lib-','_lib-\uffff')))).map(k=>String(k).slice(5));if(all.length<2)return 0;
+    const need=new Set(),see=v=>{if(v&&v.libRef)need.add(v.libRef)};
+    const walk=(s,r,f)=>new Promise((res,rej)=>{const t=DB.db.transaction(s,'readonly'),q=t.objectStore(s).openCursor(r);q.onsuccess=()=>{const c=q.result;if(!c)return;f(c.value);c.continue()};t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}),pre=p=>IDBKeyRange.bound(p,p+'\uffff');
+    await walk('inspections',null,see);await walk('bin',pre('inspections/'),b=>see(b.rec));
+    await walk('settings',pre('_ib-'),v=>{see(v.d);for(const p of v.prev||[])see(p.d)});await walk('settings',pre('_cx-'),v=>{for(const f of v.list||[])see(f.d)});await walk('settings',pre('_snap-'),v=>{for(const i of v.inspections||[])see(i)});
+    let n=0;for(const h of all){if(need.has(h)||this.used.has(h)||WIN.others())continue;await DB.run('settings','readwrite',o=>o.delete('_lib-'+h));n++}
+    if(n)console.info('template copies removed',n);return n},
   /* once per device: older inspections are stored the new, smaller way (in the background, a few at a time) */
   async compact(){if(!DB.db||localGet('libv1'))return;try{const keys=await DB.run('inspections','readonly',o=>o.getAllKeys());
     for(const k of keys){const r=await DB.run('inspections','readonly',o=>o.get(k));if(r&&Array.isArray(r.library)&&r.library.length){await IH.put(await this.strip(r))}
@@ -2127,7 +2148,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
         /* a copy that never came from Google (a restored backup) replaces what is there, as before */
         if(fu&&!ib.u&&r._base===undefined)Object.assign(ib,{u:fu,anc:[0]})}
       const anc=SHR.anc(ib,r._base);
-      await this.up(s+'/'+id,new Blob([JSON.stringify({...r,_u:+u,_base:undefined,_anc:anc,_ancU:+u})],{type:'application/json'}),{u,own:r.owner||'',...OWN.meta(r)},fid);
+      await this.up(s+'/'+id,await PACK.blob({...r,_u:+u,_base:undefined,_anc:anc,_ancU:+u}),{u,own:r.owner||'',...OWN.meta(r)},fid);
       await this.snap(id,r,+u,anc,true);await this.setBase(s,id,+u);return}
     /* Another device sent its copy of this template since this one last looked: combine them (TPM), never write over it */
     if(s==='templates'&&fid&&DB.db){const f=await (await this.api('drive/v3/files/'+fid+'?fields=appProperties,sha256Checksum')).json(),fu=+(f.appProperties||{}).u||0;
@@ -2150,7 +2171,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
   /* The open inspection is about to be replaced by a synced copy: remember the copy it came from, so whatever is typed before the
      screen switches over is combined with the new copy instead of lost (Jacob 2026-12-21; used by saveInsp) */
   openBase:null,keepOpen(id,cur){const i=S.insp;if(!i||i.id!==id||!cur)return;const o=this.openBase;if(o&&o.id===id&&i._u!==cur._u)return;this.openBase={id,rec:cur}},
-  async conflict(id,rf){const rec=JSON.parse(await (await this.down(rf.fid,rf.h)).text());
+  async conflict(id,rf){const rec=JSON.parse(await PACK.text(await this.down(rf.fid,rf.h)));
     if(S.insp&&S.insp.id===id)await saveInsp();
     await INSP1.run(async()=>{
     const cur=await DB.get('inspections',id);this.keepOpen(id,cur);const snap=await DB.get('settings','_ib-'+id);
@@ -2165,7 +2186,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     this.changed.add('inspections');if(cur){cur._base=rf.u;await DB.put('inspections',cur,true);await this.snap(id,rec,rf.u,anc)}});
     await this.push('inspections',id,rf.fid)},
   async pull(s,id,rf){const b=await this.down(rf.fid,rf.h);
-    if(s==='templates'&&DB.db){let t='',rec;try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
+    if(s==='templates'&&DB.db){let t='',rec;try{t=await PACK.text(b);rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
       if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete template record');
       const send=await TPM.pull(id,rec,rf.u);BADF.clear(s+'/'+id);if(send)await this.push(s,id,rf.fid);return}if(s!=='inspections')return this.pull0(s,id,rf,b);
     if(await INSP1.run(()=>this.pull0(s,id,rf,b))==='conflict')await this.conflict(id,rf)},
@@ -2174,7 +2195,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(cur&&this.stamp(cur)>=rf.u)return;
     let rec;if(s==='photos'){if(!b||!b.size)throw badFile(s+'/'+id,'empty photo file');rec={id,blob:b.type&&(b.type.startsWith('image/')||b.type==='application/pdf')?b:new Blob([b],{type:'image/jpeg'}),_u:rf.u};if(rf.p.insp)rec.inspectionId=rf.p.insp;if(rf.p.ref)rec.ref=true;
       const old=urlCache.get(id);if(old){URL.revokeObjectURL(old);urlCache.delete(id)}}
-    else{let t='';try{t=await b.text();rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
+    else{let t='';try{t=await PACK.text(b);rec=JSON.parse(t)}catch(e){throw badFile(s+'/'+id,t?'damaged or cut off':'empty file')}
       if(!recOK(s,rec,id))throw badFile(s+'/'+id,'not a complete '+s.replace(/s$/,'')+' record');
       if(s==='inspections'){const ib=cur&&await DB.get('settings','_ib-'+id);
         /* the other device never saw what this one sent last: combine instead of taking its copy */
@@ -2190,13 +2211,14 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     if(OG.on()&&STAY.ready())await OG.ensure();if(!this.token()){await this.countWaiting();this.show('auth');return}
     if(SGUARD.paused()){await this.countWaiting();this.show('error',SGUARD.msg);return}
     if(!SGUARD.ok('insp'))return;
-    this.running=true;this.s1=0;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.tplMix=0;this.show('busy','');
+    this.running=true;this.s1=0;this.full=false;this.done=0;this.total=0;this.changed=new Set();this.pending=null;this.conflicts=0;this.merged=0;this.flagged=0;this.badNew=0;this.tplMix=0;this.tplLost=0;this.show('busy','');
     try{await saveInsp();await OS.qwait();await this.pass();localSet('glast',String(Date.now()));SGUARD.good('insp');this.show('idle','');DEV.beat();CHECK.auto()}
     catch(e){this.full=isFull(e);if(!e.auth&&!e.guard&&!this.full)SGUARD.fail('insp');if(/ 404/.test(e.message||''))await idxStale('_gidx');this.show(e.auth?'auth':'error',this.full?FULLMSG:e.message||String(e))}
     finally{this.running=false}
     await this.countWaiting();
     if(this.merged)toast(this.flagged?`Combined work from two devices. ${this.flagged} spot${this.flagged===1?' was':'s were'} changed on both; the inspection lists them to check.`:'Combined work from two devices into one inspection.');
     else if(this.conflicts)toast(`An inspection was changed on two devices at once. Both versions are kept. Open it to pick one.`);
+    else if(this.tplLost)toast('The same thing in a template was changed on two devices. The newest change was kept; the older copy is in More, Recently deleted.');
     else if(this.tplMix)toast(`Template changes from two devices were combined${this.tplMix>1?` in ${this.tplMix} templates`:''}.`);
     if(this.badNew)setTimeout(()=>toast(`${this.badNew} item${this.badNew===1?'':'s'} in Google Drive could not be read and ${this.badNew===1?'was':'were'} skipped. Everything else synced. See More, Backups.`),2800);
     /* Stress-test fix 5: a full device still removes inspections that are safe in Google Drive (older than 14 days, even if "keep" is Never), then tries again */
@@ -2218,7 +2240,7 @@ const Sync={state:'off',msg:'',timer:null,running:false,again:false,done:0,total
     {let ch=false;for(const id of await SHR.refresh())if(arch[id]&&arch[id].o){delete arch[id];ch=true}if(ch)await ARCH.save(arch)}
     if(!OWN.all()){const pins=new Set(await OWN.pinned());let ch=false;
       for(const [n,rf] of R){if(!n.startsWith('inspections/'))continue;const id=n.slice(12);if(arch[id]||pins.has(id)||T[n]||(fI&&rf.u<=fI)||(await DB.get('inspections',id)))continue;
-        let p=rf.p,rec=null;if(!('own' in p)){try{rec=JSON.parse(await (await this.down(rf.fid)).text())}catch(e){continue}}
+        let p=rf.p,rec=null;if(!('own' in p)){try{rec=JSON.parse(await PACK.text(await this.down(rf.fid)))}catch(e){continue}}
         const own=rec?rec.owner:p.own,nm=rec?(rec.info||{}).inspector:p.i;if(OWN.mine(own,nm,id,rec?SHR.tm(rec):p.t))continue;
         const m=rec?OWN.meta(rec):p;arch[id]={address:m.a||'',city:m.cy||'',client:m.c||'',date:m.d||'',who:m.i||'',n:+m.n||0,o:1,...(m.pf?{pdf:m.pf}:{})};ch=true}
       if(ch)await ARCH.save(arch)}
@@ -2627,6 +2649,21 @@ const TPM={old:new Map(),K:['comments','refs','links'],
   core(t){const x={...t};for(const k of ['_u','_base','_by','updatedAt'])delete x[k];return x},
   agreed:(B,r)=>B?B.u:r._base,
   async setBase(id,u,d){const x={...d};delete x._base;await DB.put('settings',{id:'_tb-'+id,u,d:x},true)},
+  /* A comment reworded or moved to another row on one side keeps its identity: without this it counted as one comment deleted and another added,
+     so the same comment reworded on two devices came out twice, in every linked room (stress test 2026-12-30). Pairs a comment that is gone from
+     this side's item with a new one there: same shared id (sc), same words in another row, or mostly the same words between the same neighbors. */
+  words:t=>new Set(String(t||'').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]),
+  like(a,b){const A=this.words(a),B=this.words(b);if(!A.size||!B.size)return 0;let n=0;for(const w of A)if(B.has(w))n++;return n/Math.max(A.size,B.size)},
+  pairs(b,s){const bi=new Map(b.map((x,i)=>[x.id,i])),si=new Set(s.map(x=>x.id)),gone=b.filter(x=>!si.has(x.id)),came=s.filter(x=>!bi.has(x.id));if(!gone.length||!came.length)return [];
+    const out=[],take=(f)=>{for(const y of [...came]){let best=null,v=0;for(const x of gone){const k=f(x,y);if(k>v){v=k;best=x}}if(best){out.push([y.id,best.id]);came.splice(came.indexOf(y),1);gone.splice(gone.indexOf(best),1)}}};
+    take((x,y)=>x.v.sc&&x.v.sc===y.v.sc?1:0);take((x,y)=>x.v.t===y.v.t?1:0);
+    if(gone.length&&came.length){const spot=(l,o)=>{const m=new Map();let p='';for(const x of l){if(o(x.id)){p=x.id;continue}m.set(x.id,p)}return m},A=spot(b,id=>si.has(id)),B=spot(s,id=>bi.has(id));
+      take((x,y)=>{const k=this.like(x.v.t,y.v.t);return (x.v.mg||'')===(y.v.mg||'')&&k>=(A.get(x.id)===B.get(y.id)?.4:.7)?k:0})}
+    return out},
+  same(b,s,U){const at=new Map();for(const x of b.sections||[])for(const it of x.items||[])at.set(it.id,it);
+    for(const x of s.sections||[])for(const it of x.items||[]){const o=at.get(it.id);if(!o||!Array.isArray(o.comments)||!Array.isArray(it.comments))continue;const P=new Map(this.pairs(o.comments,it.comments));if(!P.size)continue;
+      for(const c of it.comments){const id=P.get(c.id);if(id===undefined)continue;const u=U.get(it.id+c.id);if(u!==undefined)U.set(it.id+id,Math.max(U.get(it.id+id)||0,u));c.id=id}}
+    return s},
   /* missing or repeated ids can't be matched piece by piece */
   whole(t){const seen=new Set();for(const s of t.sections||[])for(const x of [s,...(s.items||[])]){if(!x||x.id==null||seen.has(x.id))return true;seen.add(x.id)}return false},
   /* comments, always-in-report entries and links have no id: they are matched by their words (and the row they are filed under). Use counts don't count as a change. */
@@ -2644,16 +2681,19 @@ const TPM={old:new Map(),K:['comments','refs','links'],
       if(seen.has(it.id))it.id=uid();seen.add(it.id)}}return t},
   /* {t, flags} or null when they can't be combined. later: mine was saved last */
   merge(b,mine,theirs,later){if([b,mine,theirs].some(t=>!t||!Array.isArray(t.sections)||this.whole(t)))return null;const U=new Map();
-    const {res,flags}=merge3(this.tag(b,new Map()),this.tag(mine,U),this.tag(theirs,U),later),L=later?mine:theirs;
+    const B=this.tag(b,new Map()),{res,flags}=merge3(B,this.same(B,this.tag(mine,U),U),this.same(B,this.tag(theirs,U),U),later),L=later?mine:theirs;
     const t=this.untag(res,U,L);t.updatedAt=Math.max(+mine.updatedAt||0,+theirs.updatedAt||0);if(L._by)t._by=L._by;return {t,flags}},
   /* the copy that lost goes to Recently deleted under a name and id of its own, so bringing it back replaces nothing. The newest 3 per template. */
   async keep(t){if(!DB.db)return;const id=t.id+'-v'+(t._u||1),rec={...t,id,name:(t.name||'Template')+' (older copy)'};delete rec._base;delete rec._u;
     await DB.run('bin','readwrite',o=>o.put({id:'templates/'+id,s:'templates',rid:id,t:Date.now(),by:'merge',rec}));
     const l=(await BIN.all()).filter(r=>r.by==='merge'&&r.id.startsWith('templates/'+t.id+'-v')).sort((x,y)=>y.t-x.t);for(const r of l.slice(3))await BIN.drop(r.id)},
+  /* How often a comment was picked is kept on this device and goes to Google with the next real change (USES), so the higher count of the two stays */
+  keepUses(cur,rec){if(!cur||!Array.isArray(rec.sections))return rec;const M=new Map();for(const s of cur.sections||[])for(const it of s.items||[])for(const c of it.comments||[])if(c&&c.uses)M.set(it.id+'\u0001'+(c.mg||'')+'\u0001'+c.t,c.uses);
+    if(M.size)for(const s of rec.sections)for(const it of s.items||[])if(Array.isArray(it.comments))it.comments=it.comments.map(c=>{if(!c||typeof c!=='object')return c;const u=M.get(it.id+'\u0001'+(c.mg||'')+'\u0001'+c.t);return u>(c.uses||0)?{...c,uses:u}:c});return rec},
   remember(t){this.old.set(t.id+'/'+t._u,t);while(this.old.size>12)this.old.delete(this.old.keys().next().value)},
   /* A copy from Google, read and written in one step so a save can't slip in between. Returns true when this device now has something to send. */
   async pull(id,rec,ru){const B=await DB.get('settings','_tb-'+id);let lost=null,send=false,took=false,mix=false;rec={...rec,_u:ru};delete rec._base;
-    await OM.tx('templates',id,cur=>{const take=()=>{took=true;return {...rec,_base:ru}};if(!cur)return take();
+    await OM.tx('templates',id,cur=>{const take=()=>{took=true;return {...this.keepUses(cur,rec),_base:ru}};if(!cur)return take();
       const cu=Sync.stamp(cur),a=this.agreed(B,cur);if(cu===ru)return cur;if(ru===a){send=true;return cur}
       this.remember(cur);if(cu===a)return take();
       if(a===undefined){lost=cur;return take()}
@@ -2661,7 +2701,7 @@ const TPM={old:new Map(),K:['comments','refs','links'],
       if(!m){if(cu>ru){lost=rec;send=true;return {...cur,_base:ru}}lost=cur;return take()}
       if(m.flags.length)lost=cu>ru?rec:cur;if(meq(this.core(m.t),this.core(rec)))return take();
       send=took=mix=true;return {...m.t,_u:Math.max(Date.now(),cu+1,ru+1),_base:ru}});
-    if(lost)await this.keep(lost);await this.setBase(id,ru,rec);if(mix)Sync.tplMix=(Sync.tplMix||0)+1;if(took)Sync.changed.add('templates');return send},
+    if(lost)await this.keep(lost);if(mix&&lost)Sync.tplLost=(Sync.tplLost||0)+1;await this.setBase(id,ru,rec);if(mix)Sync.tplMix=(Sync.tplMix||0)+1;if(took)Sync.changed.add('templates');return send},
   /* The open editor holds an older copy than what is stored: bring the other device's changes in before saving. Returns true when it did. */
   async fresh(t){const now=await DB.get('templates',t.id);if(!now||!t._u||now._u===t._u)return false;const b=this.old.get(t.id+'/'+t._u);if(!b)return false;
     const m=this.merge(b,t,now,true);if(!m||m.flags.length)await this.keep(now);if(!m)return false;
@@ -2669,6 +2709,44 @@ const TPM={old:new Map(),K:['comments','refs','links'],
   /* said when a template is saved while the Google sign-in has run out: nothing is sent until it is renewed */
   held:()=>!EMBEDDED&&OG.on()&&Sync.on()&&navigator.onLine&&!OG.token()&&!STAY.ready()
 };
+
+/* ---------- How often each comment is picked ("Most used first") ----------
+   A pick used to save the whole template (2 MB) and send it to Google, only for this number. Now the open inspection counts at once, and the
+   template gets the counts a little later, all together, without counting as a change to send. They go along with the next real change. */
+const USES={q:new Map(),t:null,
+  add(it,c){c.uses=(c.uses||0)+1;if(!S.insp||S.insp.test)return;const n=S.insp.templateName,s=secOfItem(it),k=[n,s.name,it.name,c.t].join('\u0001'),o=this.q.get(k);
+    if(o)o.n++;else this.q.set(k,{n:1,name:n,sec:[s.name,baseName(s)],item:[it.name,itemBase(it)],t:c.t,mg:c.mg||'',it});clearTimeout(this.t);this.t=setTimeout(()=>this.flush(),20000)},
+  async flush(){clearTimeout(this.t);if(!this.q.size)return;const L=[...this.q.values()];this.q.clear();
+    try{const T=await DB.view('templates');for(const name of new Set(L.map(x=>x.name))){const v=T.find(x=>x.name===name);if(!v||v.locked)continue;
+      const put=t=>{for(const x of L.filter(x=>x.name===name)){const at=(L,N)=>(L||[]).find(y=>y.name===N[0])||(L||[]).find(y=>y.name===N[1]),s=at(t.sections,x.sec),ti=s&&at(s.items,x.item);if(!ti)continue;
+          const y=ti,tw=(y.comments||[]).map((c,i)=>[cm(c),i]).filter(([c])=>c.t===x.t),mg=tw.length>1?rowMg(x.it,y,x.mg):'',h=tw.length>1?tw.find(([c])=>(c.mg||'')===mg)||tw.find(([c])=>c.mg&&mg&&mgVal0(c.mg)===mgVal0(mg)):tw[0];if(h)y.comments[h[1]]={...h[0],uses:(h[0].uses||0)+x.n}}return t};
+      if(DB.db)await OM.tx('templates',v.id,cur=>cur?{...put(cur)}:cur);else await DB.put('templates',put(await DB.get('templates',v.id)),true)}}catch(e){console.warn('use counts',e)}}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')USES.flush()});
+/* ---------- Smaller files in Google Drive (stress test 2026-12-30) ----------
+   An inspection holds its whole template twice (its own rooms and the copy it was started from), so every sync sent about 4 MB, also on
+   mobile data. Now inspections are sent packed: each comment list is written once, then everything is gzipped (about 20 times smaller).
+   - Reading knows both kinds by the first two bytes, so files from before this stay readable and are replaced the next time they change.
+   - App versions before this one can't read a packed file: they skip or stop on it and never write over it. After a roll back to such a version,
+     inspections changed since then don't come down until the app is updated again. To send plain files again: ON:false.
+   - Templates are read both ways but still sent plain: the test version writes them to the same Google Drive the live app reads, and they are only
+     sent when something in them really changed (USES, 03e).
+   - Backup files, restore points and files sent by cable are not packed. Test: tests/packed-files.mjs */
+const PACK={ON:true,
+  can:()=>typeof CompressionStream!=='undefined'&&typeof DecompressionStream!=='undefined',
+  /* comment lists out of a record. Use counts differ between the two copies, so they stay in place: {$c: list number, u: {comment number: count}} */
+  tie(r){const L=[],at=new Map(),secs=a=>!Array.isArray(a)?a:a.map(s=>!s||!Array.isArray(s.items)?s:{...s,items:s.items.map(it=>{if(!it||!Array.isArray(it.comments)||it.comments.length<2)return it;
+      const u={},l=it.comments.map((c,i)=>{if(!c||typeof c!=='object'||!('uses' in c))return c;u[i]=c.uses;return {...c,uses:0}}),k=JSON.stringify(l);let n=at.get(k);if(n===undefined){at.set(k,n=L.length);L.push(l)}
+      return {...it,comments:{$c:n,u}}})});
+    const o={...r};if(r.sections)o.sections=secs(r.sections);if(r.library)o.library=secs(r.library);o._pk={v:1,L};return o},
+  untie(o){const P=o._pk;if(!P)return o;if(P.v!==1)throw new Error('This file needs a newer version of the app.');delete o._pk;
+    for(const k of ['sections','library'])for(const s of Array.isArray(o[k])?o[k]:[])for(const it of s&&s.items||[]){const c=it&&it.comments;if(c&&!Array.isArray(c)&&c.$c!==undefined)it.comments=P.L[c.$c].map((x,i)=>x&&typeof x==='object'?{...x,...(i in c.u?{uses:c.u[i]}:{})}:x)}
+    return o},
+  async blob(r){const J=x=>new Blob([JSON.stringify(x)],{type:'application/json'});if(!this.ON||!this.can())return J(r);
+    const b=await new Response(J(this.tie(r)).stream().pipeThrough(new CompressionStream('gzip'))).blob();return new Blob([b],{type:'application/gzip'})},
+  /* the text of a record's file, plain or packed. A cut off file throws, like damaged text does. */
+  async text(b){const h=new Uint8Array(await b.slice(0,2).arrayBuffer());if(h[0]!==0x1f||h[1]!==0x8b)return b.text();
+    if(!this.can())throw new Error('This browser is too old to read this file. Update the browser.');
+    return JSON.stringify(this.untie(JSON.parse(await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text())))}};
 /* ---------- Photos ---------- */
 const urlCache=new Map();
 async function photoURL(id){if(String(id).startsWith('~room'))return ROOM.BLANK;
@@ -2791,12 +2869,20 @@ function saveInspSoon(){clearTimeout(saveTimer);S.savePending=true;{const a=docu
 const sameRec=(a,b)=>{const x={...a},y={...b};for(const k of ['updatedAt','_u','_base']){delete x[k];delete y[k]}return JSON.stringify(x)===JSON.stringify(y)};
 /* Saves the open inspection only if something in it changed, so just looking at it on another device never makes that copy "newer" */
 async function saveInsp(){clearTimeout(saveTimer);S.savePending=false;if(S.insp)for(const s of S.insp.sections||[])for(const it of s.items){if(it.xrows)rowSweep(it);if(it.cna)naSweep(it)}secNavPaint();if(!S.insp||S.insp.archived||S.insp.test||hoOut(S.insp)){if(S.insp&&S.insp.test)HIST.note();return}HIST.note();const id=S.insp.id;return INSP1.run(()=>saveInsp0(id))}
-async function saveInsp0(id){const me=S.insp;if(!me||me.id!==id)return;const cur=await DB.get('inspections',id);if(S.insp!==me)return;
+/* What the open inspection looked like when it was last stored. As long as the stored copy still has that stamp, a save doesn't have to read the
+   whole inspection back to see whether something changed (stress test 2026-12-30: that was a third of the wait after a tap on a phone). */
+const SAVED={o:null,u:0,j:'',h:'',
+  sig(i){const x={};for(const k of Object.keys(i))if(!['library','libRef','updatedAt','_u','_base'].includes(k))x[k]=i[k];return JSON.stringify(x)},
+  /* 'same' = nothing to save, 'new' = changed and nobody else stored it meanwhile, '' = not known: compare with what is stored */
+  async look(me){if(!DB.db||this.o!==me||Sync.openBase||!me._u||me._u!==this.u)return '';const r=await DB.run('settings','readonly',o=>o.get('_ih-'+me.id));if(!r||r._u!==this.u||S.insp!==me)return '';
+    this.n=this.sig(me);if(this.n!==this.j)return 'new';return LIB.fp(JSON.stringify(me.library||[]))===this.h?'same':'new'},
+  keep(me,j){this.o=me;this.u=me._u;this.j=j;this.h=LIB.of.get(me)||''}};
+async function saveInsp0(id){const me=S.insp;if(!me||me.id!==id)return;const q=await SAVED.look(me);if(q==='same'||S.insp!==me)return;const cur=q?null:await DB.get('inspections',id);if(S.insp!==me)return;
   /* sync stored a newer copy while this one was open: combine the two (Sync.keepOpen) */
   {const o=Sync.openBase;if(o&&o.id===me.id&&cur&&cur._u!==me._u){Sync.openBase=null;
     if(sameRec(o.rec,me))S.insp=cur;else{const {res,flags}=merge3(o.rec,me,cur,true);Object.assign(res,{id:me.id,_u:cur._u,_base:cur._base});{const c=SHR.joinCab(me.cab,cur.cab);if(c)res.cab=c}const F=[...(res.mergeFlags||[]),...flags];if(F.length)res.mergeFlags=F;S.insp=res}HIST.look()}}
   if(cur&&sameRec(cur,S.insp))return;S.insp.updatedAt=Date.now();
-  try{await DB.put('inspections',S.insp)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
+  try{const i=S.insp,j=q==='new'&&i===me?SAVED.n:SAVED.sig(i);SAVED.o=null;await DB.put('inspections',i);SAVED.keep(i,j)}catch(e){S.savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveInsp,20000);return}
   try{RNS.log(S.insp)}catch(e){}
   UNDO.saved()}
 
@@ -2896,7 +2982,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1567 test","t":1798605433156};
+const APP_BUILD={"v":"1.1570 test","t":1798641999713};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3601,6 +3687,13 @@ async function vSection(){
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button>${S.sec>=i.sections.length-1?'<button class="btn primary" data-a="secdone">Done &#10003;</button>':'<button class="btn primary" data-a="next">Next &#8594;</button>'}</nav>`;
 }
 
+/* After a tap that changes one item: only that item's card is drawn again, not the whole section (stress test 2026-12-30: a big section took a second on a
+   phone). The section list and the count at the top are kept right by secNavPaint. Anything unexpected: the whole screen, as before. */
+async function itRedraw(it){const old=S.view==='sec'&&it&&!hoOut(S.insp)&&document.getElementById('it_'+it.id);if(!old)return rerender();if(it.xrows)rowSweep(it);if(it.cna)naSweep(it);const n=++renderSeq;
+  const T=document.createElement('template');T.innerHTML=await vSection();if(n!==renderSeq)return;const el=T.content.getElementById('it_'+it.id);if(!el||!old.isConnected)return rerender();
+  const y=scrollY,tk=typingNow(),spots=CBOX.spots(),fold=[T.content.querySelector('.foldrow'),$app.querySelector('.foldrow')];old.replaceWith(el);if(fold[0]&&fold[1]&&fold[0].innerHTML!==fold[1].innerHTML)fold[1].innerHTML=fold[0].innerHTML;
+  NAMEFIT.one(el);keepTyping(tk);addMoveBtns(el);roleHide(el);if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();CBOX.bars(el);CBOX.back(spots);if(scrollY!==y)scrollTo(0,y);PLACE.note()}
+
 async function coverCard(){const c=S.insp.cover;
   return `<div class="card"><b>Cover photo (front of house)</b>${c?`<img alt="Cover photo" src="${await photoURL(c)}" style="border-radius:10px;max-height:260px;object-fit:cover">`:'<div class="muted">Shown full width on the first page of the Word report.</div>'}
   <div class="row"><label class="btn small grow" for="cov_cam">Take photo</label><label class="btn small grow" for="cov_gal">Choose photo</label>${c?'<button class="btn small danger" data-a="delcover">Remove</button>':''}</div>
@@ -3675,8 +3768,9 @@ const CBOX={
   full(c,g){const p=document.createElement('div');p.style.cssText='position:absolute;visibility:hidden;height:calc(100*var(--svh))';document.body.appendChild(p);const sv=p.offsetHeight;p.remove();
     const z=c.getBoundingClientRect().height/c.offsetHeight||1,R=CBOX.room(),h=sv-(R.t+Math.max(0,innerHeight-R.b))/z-g.offsetHeight-20;return h>c.offsetHeight*1.2?h:sv*.8},
   /* no bar under a short list that fits by itself */
-  bars(){const h=CBOX.size();for(const g of $app.querySelectorAll('.cbgrip')){const c=CBOX.chips(g);if(!c||!c.offsetHeight)continue;
-    g.hidden=!(c.scrollHeight>c.clientHeight+1||(h&&c.scrollHeight>CBMIN+20));const b=g.lastElementChild;b.innerHTML=h?'&#8597; Normal size':'&#8597; Bigger'}},
+  bars(root){const h=CBOX.size(),L=[];for(const g of (root||$app).querySelectorAll('.cbgrip')){const c=CBOX.chips(g);if(c&&c.offsetHeight)L.push([g,c.scrollHeight>c.clientHeight+1||(h&&c.scrollHeight>CBMIN+20)])}
+    /* measured together first, changed after: one layout, not one per box */
+    for(const [g,on] of L){g.hidden=!on;const b=g.lastElementChild;b.innerHTML=h?'&#8597; Normal size':'&#8597; Bigger'}},
   chips:g=>g.previousElementSibling&&g.previousElementSibling.querySelector('.chips'),
   /* Boxes higher up the page change too: hold this spot still on the screen while they do */
   hold(el,fn){const y=el.getBoundingClientRect().top;fn();for(let k=0;k<3;k++){const d=el.getBoundingClientRect().top-y;if(Math.abs(d)<1)break;scrollBy(0,d)}},
@@ -3704,7 +3798,7 @@ function cmtSearch(t){const q=t.value.trim(),det=t.closest('details'),box=det&&d
   for(const g of box.querySelectorAll('.cgoff')){if(q){if(g.dataset.was===undefined)g.dataset.was=g.open?1:'';g.open=true}else if(g.dataset.was!==undefined){g.open=!!g.dataset.was;delete g.dataset.was}}
   box.classList.toggle('srch',!!q);box.classList.toggle('nohit',!!q&&!hits(box))}
 $app.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.cmts'))CBOX.bars()},true);
-$app.addEventListener('input',e=>{if(e.target.matches('[data-isearch]'))setTimeout(CBOX.bars)});
+$app.addEventListener('input',e=>{if(e.target.matches('[data-isearch]'))setTimeout(()=>CBOX.bars())});
 addEventListener('resize',()=>CBOX.bars());
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-cbbig]');if(!b)return;e.preventDefault();e.stopPropagation();const g=b.parentElement,c=CBOX.chips(g),big=!CBOX.size();
   CBOX.hold(c,()=>CBOX.save(big?CBOX.full(c,g):0));
@@ -4171,6 +4265,8 @@ const NAMEFIT={sizes:[24,22,20,19,18,17],
   ro:null,
   look(){if(!window.ResizeObserver)return;if(this.ro)this.ro.disconnect();else this.ro=new ResizeObserver(es=>this.fit(es.map(e=>e.target)));
     for(const r of $app.querySelectorAll(this.sel))this.ro.observe(r)},
+  /* one item drawn again */
+  one(el){const r=el.matches('.secv .item')&&el.querySelector(':scope>.row:has(>h3>.ihead)');if(!r)return;if(this.ro)this.ro.observe(r);else this.look()},
   /* all bars are changed together and then measured together, so a long section takes a few layouts, not a few for each item */
   fit(rows){const high=r=>r.getBoundingClientRect().height,wide=x=>Math.max(x.b.getBoundingClientRect().right-x.r.getBoundingClientRect().right,0),
       /* the buttons beside the name never drop under it */
@@ -5237,6 +5333,7 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
   ${edColCard()}
   ${npHasTags(t.sections)?`<details class="card" data-det="npsecs"${OPEN.has('npsecs')?' open':''}><summary>The sections behind the NPMA-33 form (advanced)</summary><div class="muted">The NPMA-33 screen reads these. Change the buttons above instead; you rarely need this.</div>`:''}
   <div class="row edshutbar"><span class="muted grow">Tap a section's bar to minimize or open it.</span><button class="btn small" data-a="edshutall" data-v="1">&#9652; Minimize all</button><button class="btn small" data-a="edshutall" data-v="0">&#9662; Expand all</button></div>
+  ${t.locked||t.id===RE_TPL?'':'<div class="row"><button type="button" class="btn grow" data-a="dupc">&#128269; Find repeated comments</button></div>'}
   ${t.sections.map((s,si)=>tplSecHTML(t,s,si,lite&&si>=TLITE.FIRST)).join('')}
   ${npHasTags(t.sections)?'</details>':''}
   <button class="btn block" data-a="tsadd">+ Add section</button>
@@ -5529,6 +5626,74 @@ const TCQ={MIN:4,q:new Map(),
   show(ta){const b=ta&&ta.closest('.tcbox');if(b&&b.hidden){const t=b.parentElement.querySelector(':scope>.tcsr>[data-tcq]');if(t)this.clear(t.dataset.tcq)}}};
 $app.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.tcq===undefined)return;if(t.value.trim())TCQ.q.set(t.dataset.tcq,t.value);else TCQ.q.delete(t.dataset.tcq);TCQ.run(t)});
 $app.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.tcrow')&&!d.open&&d.isConnected)TCQ.clear(d.dataset.det)},true);
+/* ---------- Repeated comments in Edit template (Jacob 2026-12-30: "give me a way to see duplicated comments myself so i can clean them up") ----------
+   A list of comments that are in the template more than once, with every copy in full, so he decides what goes. Nothing is removed on its own.
+   Three lists:
+   - same:  the same words in the same row (and under the same option). Capitals, punctuation and extra spaces don't count.
+   - near:  almost the same words in the same row (9 of 10 words), the most alike first. The words that differ are marked.
+   - other: the same words in another row or under another option of the same item. Often on purpose, so there is no "keep one" button here.
+   Linked sections count once: a delete there goes to all of them, as everywhere in Edit template (shFlush). Each change is an undo step (THIST).
+   Changes are in the open template only until Save template. Test: tests/repeated-comments.mjs */
+const DUPC={tab:'same',shown:{},SOME:40,NEAR:.9,o:null,TABS:[['same','Same words'],['near','Almost the same'],['other','In other rows']],
+  words:t=>String(t||'').toLowerCase().match(/\{\w+\}|[\p{L}\p{N}]+/gu)||[],
+  /* which copy stays when he taps "Keep one": the ★ default, then a lead-in, one with a label, the most used, the first */
+  best:L=>[...L].sort((a,b)=>!!b.c.def-!!a.c.def||!!b.c.lead-!!a.c.lead||!!b.c.label-!!a.c.label||(b.c.uses||0)-(a.c.uses||0)||a.ci-b.ci)[0],
+  alike(a,b){if(Math.min(a.length,b.length)/Math.max(a.length,b.length)<.6||a.length<4)return 0;const m=new Map();for(const w of a)m.set(w,(m.get(w)||0)+1);let n=0;for(const w of b){const k=m.get(w);if(k){n++;m.set(w,k-1)}}return 2*n/(a.length+b.length)},
+  /* {same,near,other}: lists of {s,it,L:[{c,ci}],n: linked sections it is in} */
+  find(t){const out={same:[],near:[],other:[]},seen={same:new Map(),near:new Map(),other:new Map()};
+    const add=(k,s,it,L)=>{const sc=L.map(x=>x.c.sc),key=sc.every(Boolean)?sc.join():null;if(key){const g=seen[k].get(key);if(g){g.n++;g.at.push(s.name);return}}const g={s,it,L,n:1,at:[s.name]};if(key)seen[k].set(key,g);out[k].push(g)};
+    for(const s of t.sections||[])for(const it of s.items||[]){const keys=new Set(mgKeys(it)),by=new Map(),all=new Map();it.comments=(it.comments||[]).map(cm);
+      it.comments.forEach((c,ci)=>{const W=this.words(c.t);if(!W.length)return;const mg=c.mg&&keys.has(c.mg)?c.mg:'',x={c,ci,W,w:W.join(' '),mg};if(!by.has(mg))by.set(mg,[]);by.get(mg).push(x);if(!all.has(x.w))all.set(x.w,[]);all.get(x.w).push(x)});
+      for(const L of by.values()){const m=new Map();for(const x of L)m.set(x.w,[...(m.get(x.w)||[]),x]);for(const g of m.values())if(g.length>1)add('same',s,it,g);
+        const one=[...m.values()].map(g=>g[0]),used=new Set();one.forEach((x,i)=>{if(used.has(x))return;const g=[x];let v=1;for(let k=i+1;k<one.length;k++){const q=used.has(one[k])?0:this.alike(x.W,one[k].W);if(q>=this.NEAR){g.push(one[k]);used.add(one[k]);v=Math.min(v,q)}}g.v=v;if(g.length>1)add('near',s,it,g)})}
+      for(const g of all.values()){const f=g.filter((x,i)=>g.findIndex(y=>y.mg===x.mg)===i);if(f.length>1)add('other',s,it,f)}}
+    out.near.sort((a,b)=>b.L.v-a.L.v);return out},
+  /* the comment's words, the ones that are not in the other copy marked */
+  text(c,o){if(!o)return esc(c.t);const m=new Map();for(const w of this.words(o.t))m.set(w,(m.get(w)||0)+1);
+    return String(c.t).split(/(\{\w+\}|[\p{L}\p{N}]+)/u).map((p,i)=>{if(i%2===0)return esc(p);const k=m.get(p.toLowerCase())||0;if(k){m.set(p.toLowerCase(),k-1);return esc(p)}return `<mark>${esc(p)}</mark>`}).join('')},
+  /* names for the lists: how many comments could go */
+  extra:G=>G.reduce((n,g)=>n+g.L.length-1,0),
+  html(){const F=this.F,G=F[this.tab],k=this.tab,lim=this.shown[k]||this.SOME,LB=labelsOf(S.tpl);
+    const say={same:'The same words more than once in the same row. You only need one of each.',near:'Almost the same words in the same row. The words that differ are marked.',other:'The same words in more than one row of an item. This can be on purpose, so look before you delete.'}[k];
+    const row=(g,x)=>{const mg=x.c.mg&&mgKeys(g.it).includes(x.c.mg)?mgName(g.it,x.c.mg):mgKeys(g.it).length?'General comments':'';return mg};
+    const line=(g,gi,x,xi,keep)=>{const l=LB.find(y=>y.k===x.c.label),T=[k==='other'&&row(g,x),x===keep&&'Stays',x.c.def&&'&#9733; Default',x.c.lead&&'Lead-in',l&&esc(l.name),x.c.uses?`Used ${x.c.uses} time${x.c.uses===1?'':'s'}`:''].filter(Boolean);
+      return `<div class="dupl${x===keep?' keep':''}"><div class="grow"><div class="ctext" style="${styleCSS(x.c)}">${this.text(x.c,k==='near'&&(xi?g.L[0].c:g.L[1].c))}</div>${T.length?`<div class="dupt">${T.map((y,i)=>`<span${y==='Stays'?' class="ok"':''}>${k==='other'&&!i?esc(y):y}</span>`).join('')}</div>`:''}</div>
+        <span class="dupb"><button type="button" class="btn small" data-dgo="${gi}:${xi}" aria-label="Show this comment in the template">Show</button><button type="button" class="mini" data-ddel="${gi}:${xi}" data-x2="this comment" title="Tap twice to delete" aria-label="Delete this comment (tap twice)">&times;</button></span></div>`};
+    const more=G.length-lim,n=this.extra(G);
+    return `<div class="seg" role="group" aria-label="Which list">${this.TABS.map(([v,l])=>`<button type="button" class="${v===k?'on':''}" data-dtab="${v}" aria-pressed="${v===k}">${l}<br><small>${F[v].length}</small></button>`).join('')}</div>
+     <div class="muted" style="font-size:14px">${say}</div>
+     ${k==='same'&&n?`<button type="button" class="btn" data-dall>Keep one of each, delete the other ${n}</button>`:''}
+     ${G.slice(0,lim).map((g,gi)=>{const keep=k==='same'?this.best(g.L):null,rn=k==='other'?'':row(g,g.L[0]);
+       return `<div class="dupg"><div class="duph"><b>${esc(g.s.name)} &rsaquo; ${esc(g.it.name)}${rn?` &rsaquo; ${esc(rn)}`:''}</b>${g.n>1?`<div class="muted">&#128279; Linked: the same in ${g.n} places. A delete changes all of them.</div>`:''}</div>${g.L.map((x,xi)=>line(g,gi,x,xi,keep)).join('')}${k==='same'?`<button type="button" class="btn small" data-dkeep="${gi}">Keep one, delete the other${g.L.length>2?' '+(g.L.length-1):''}</button>`:''}</div>`}).join('')}
+     ${more>0?`<button type="button" class="btn" data-dmore>Show ${Math.min(more,this.SOME)} more</button>`:''}
+     ${G.length?'':'<div class="card" style="text-align:center"><b>&#10003; Nothing here</b></div>'}`},
+  draw(top){const o=this.o;if(!o)return;this.F=this.find(S.tpl);const b=o.querySelector('.dupbody'),y=b.scrollTop;b.innerHTML=this.html();b.scrollTop=top?0:y;this.foot()},
+  foot(){const o=this.o;if(!o)return;const n=this.n;o.querySelector('.dupsay').textContent=n?`${n} deleted${this.hitLink()?', counting linked sections':''}. Tap Save template when you are done.`:'';o.querySelector('[data-dundo]').hidden=!this.steps.length},
+  hitLink(){return [...this.hit].some(shLinked)},
+  /* take comments out of one item; what they were used is added to the one that stays */
+  cut(g,L,keep){if(keep)keep.c.uses=(keep.c.uses||0)+L.reduce((n,x)=>n+(x.c.uses||0),0);const X=new Set(L.map(x=>x.c));g.it.comments=g.it.comments.filter(c=>!X.has(c));this.hit.add(g.it)},
+  step(fn){THIST.note();const was=THIST.past.length,n=this.n,all=()=>S.tpl.sections.reduce((k,s)=>k+s.items.reduce((q,i)=>q+(i.comments||[]).length,0),0),n0=all();fn();shFlush();this.n+=n0-all();/* linked sections included */THIST.note();const st=THIST.past[THIST.past.length-1];if(st&&THIST.past.length>=was)this.steps.push({st,n:this.n-n});document.querySelectorAll('.undobar').forEach(e=>e.remove());this.draw()},
+  async undo(){const x=this.steps.pop();if(!x)return;if(THIST.past[THIST.past.length-1]!==x.st){this.steps=[];this.foot();toast('Use the undo arrow at the top of the screen for that');return}
+    const l=S.openCmt;await THIST.go(true);S.openCmt=l;this.n-=x.n;this.all=true;this.draw()},
+  async close(){const o=this.o;if(!o)return;this.o=null;o.remove();document.removeEventListener('keydown',this.key,true);if(!this.hit.size&&!this.all)return;
+    shMemo=null;if(S.view==='tpl')await rerender();if(this.n)toast(`${this.n} repeated comment${this.n===1?'':'s'} deleted. Tap Save template to keep it.`)},
+  /* to the comment itself in Edit template */
+  async show(g,x){const id=g.it.id,c=x.c;await this.close();const si=S.tpl.sections.findIndex(s=>s.items.some(i=>i.id===id)),ii=si<0?-1:S.tpl.sections[si].items.findIndex(i=>i.id===id),it=ii<0?null:S.tpl.sections[si].items[ii],ci=it?it.comments.indexOf(c):-1;if(ci<0)return;
+    TLITE.all();const was=S.openCmt,k=si+':'+ii;S.openAt=null;S.openCmt=k;await tiPatch(...new Set([was,k].filter(Boolean)));
+    const ta=document.getElementById(`tc_${id}_${ci}`),box=ta&&ta.closest('.tcbox');if(!box)return;const sec=ta.closest('.edsec');if(sec&&sec.classList.contains('shut'))edShutToggle(sec);
+    for(let d=box.parentElement.closest('details');d;d=d.parentElement.closest('details'))d.open=true;TCQ.show(ta);box.scrollIntoView({block:'center'});box.classList.add('flash');setTimeout(()=>box.classList.remove('flash'),1300)},
+  open(){if(this.o||!S.tpl||S.tpl.locked)return;shFlush();this.n=0;this.steps=[];this.hit=new Set();this.all=false;const o=this.o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<div class="dialog dupdlg" role="dialog" aria-modal="true" aria-label="Repeated comments"><b style="font-size:18px">Repeated comments</b><div class="dupbody"></div><div class="dupfoot"><span class="dupsay muted grow" role="status"></span><button type="button" class="btn" data-dundo hidden>&#8630; Undo</button><button type="button" class="btn primary" data-ddone>Done</button></div></div>`;
+    o.addEventListener('click',async e=>{if(e.target===o)return this.close();const b=e.target.closest('button');if(!b)return;const D=b.dataset,G=this.F[this.tab],at=v=>{const [a,c]=v.split(':').map(Number);return [G[a],G[a].L[c]]};
+      if('ddone' in D)return this.close();if('dundo' in D)return this.undo();if(D.dtab){this.tab=D.dtab;return this.draw(true)}
+      if('dmore' in D){this.shown[this.tab]=(this.shown[this.tab]||this.SOME)+this.SOME;return this.draw()}
+      if(D.dgo)return this.show(...at(D.dgo));
+      if(D.ddel){const [g,x]=at(D.ddel),rest=g.L.filter(y=>y!==x);return this.step(()=>this.cut(g,[x],this.tab==='same'?this.best(rest):null))}
+      if(D.dkeep){const g=G[+D.dkeep],k=this.best(g.L);return this.step(()=>this.cut(g,g.L.filter(y=>y!==k),k))}
+      if('dall' in D){const n=this.extra(G);if(!(await ask(`Keep one of each and delete the other ${n} repeated comment${n===1?'':'s'}? The one marked "Stays" is kept. Undo brings them back.`,'Delete them')))return;
+        this.step(()=>{for(const g of G){const k=this.best(g.L);this.cut(g,g.L.filter(y=>y!==k),k)}})}});
+    this.key=e=>{if(e.key==='Escape'&&this.o&&[...document.querySelectorAll('.overlay')].pop()===this.o){e.preventDefault();e.stopPropagation();this.close()}};document.addEventListener('keydown',this.key,true);
+    document.body.appendChild(o);this.draw(true);o.querySelector('[data-ddone]').focus({preventScroll:true})}};
 /* ---------- More: settings in 7 groups + "Find a setting" (Jacob 2026-12-17) ----------
    More lists the groups; each opens its own page (mgrp). On a wide screen (PC, Surface landscape) the open group shows
    beside the list instead. The cards still come from menuRaw(), vOffSet(true) and vRepSet(true), cut at their
@@ -10407,7 +10572,7 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();if(S.view==='tpl')TCQ.apply($app);colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();SIGP.look();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();BKUP.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
+async function render(){if(USES.q.size&&!HIST.VIEWS.includes(S.view))USES.flush();const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();if(S.view==='tpl')TCQ.apply($app);colorCards();roleHide();hoLock();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();SIGP.look();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();BKUP.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
 
 /* ---------- Proof of signing (Jacob 2026-12-28) ----------
    What is kept with a signed agreement, beside the name, signature, time and exact wording:
@@ -14101,7 +14266,7 @@ $app.addEventListener('click',async e=>{
   case 'barmenu':await barMenu();break;
   case 'new':go('new');break;
   case 'create':{
-    const t=await DB.get('templates',document.getElementById('n_tpl').value);
+    await USES.flush();const t=await DB.get('templates',document.getElementById('n_tpl').value);
     const info={};document.querySelectorAll('[data-info]').forEach(x=>info[x.dataset.info]=x.value.trim());info.city=CSZ.norm(info.city);
     if(!info.address){toast('Enter the property address first');document.getElementById('i_address').focus();return}
     if(DB.failed){toast('This device is not saving right now. Close the app fully and open it again.');return}
@@ -14168,12 +14333,12 @@ $app.addEventListener('click',async e=>{
   case 'print':case 'pdf':if(S.insp&&!(await finishCheck(S.insp)))break;await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
   case 'prev':case 'next':await saveInsp();if(a==='next'&&S.sec>=S.insp.sections.length-1){back();scrollTo(0,0);break}S.sec+=a==='next'?1:-1;render();scrollTo(0,0);break;
   case 'secdone':await saveInsp();back();scrollTo(0,0);break;
-  case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await saveInsp();await rerender();break}
+  case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await itRedraw(it);await saveInsp();break}
   case 'delphoto':{const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);hpUnlink(b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const L=S.insp.sections[S.sec].items;const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;L.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});itFold(L[L.length-1],false);await saveInsp();render();break}
-  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);await saveInsp();if((it.comments||[]).some(c=>c.mg)){await rerender();break}const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it);break}
-  case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);await saveInsp();
-    if((it.comments||[]).some(c=>c.mg)){await rerender();break}const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
+  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);if((it.comments||[]).some(c=>c.mg)){await itRedraw(it);await saveInsp();break}await saveInsp();const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it);break}
+  case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);if((it.comments||[]).some(c=>c.mg)){await itRedraw(it);await saveInsp();break}await saveInsp();
+    const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
   case 'rowmenu':rowMenu(b.dataset.item,b.dataset.r);break;
   case 'plrowdel':{const it=findItem(b.dataset.item),rid=b.dataset.r;if(!it)break;it.mrows=mrowsOf(it).filter(x=>x.id!==rid);if(it.msel)delete it.msel[rid];if(it.plate&&String(rid).startsWith('pl_'))delete it.plate[rid.slice(3)];await saveInsp();const y=scrollY;await render();scrollTo(0,y);break}
   case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;const was=optSnap(it);
@@ -14245,8 +14410,9 @@ $app.addEventListener('click',async e=>{
     const ix=it.picked.findIndex(p=>pkIs(it,p,c));
     const al=(S.arm||{})[it.id]&&(S.lbls||[]).find(l=>l.k===S.arm[it.id]);
     let txt=c.t;if(ix<0&&(hasChoice(c.t)||hasPlate(c.t)||hasNames(c.t))){txt=await fillAsk(c.t,secOfItem(it),it,c.mg);if(txt===null)break}
-    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});await libApply(it,c.t,x=>x.uses=(x.uses||0)+1,false,c.mg||'')}
-    await saveInsp();await rerender();break}
+    if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});USES.add(it,it.comments[+b.dataset.c]=c)}
+    /* seen first, saved right after */
+    await itRedraw(it);await saveInsp();break}
   case 'cmtna':await naTap(b.dataset.item,b.dataset.row||'');break;
   case 'cdef':{const it=findItem(b.dataset.item);if(it&&it.comments[+b.dataset.c])await starDef(it,+b.dataset.c);break}
   case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -14256,7 +14422,7 @@ $app.addEventListener('click',async e=>{
   case 'pktpl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
     const r=await tplSaveDlg(it,p);if(!r)break;const t=await tplSaveCmt(it,p,r.t,r.orig,r.m);HIST.tpl=!!t;await saveInsp();await rerender();
     toast(t?(r.m==='upd'?'Template comment updated':'Added to the template'):'Saved in this inspection only. The template is locked or was not found.');break}
-  case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await saveInsp();await rerender();break}
+  case 'pkdel':{const it=findItem(b.dataset.item);it.picked=it.picked.filter(x=>x.id!==b.dataset.pk);await itRedraw(it);await saveInsp();break}
   case 'pkstyle':{const it=findItem(b.dataset.item);const p=it.picked.find(x=>x.id===b.dataset.pk);if(!p)break;
     const inLib=(it.comments||[]).some(c=>cm(c).t===p.text);
     const r=await styleDialog(p,{text:p.text,saveLabel:inLib?'Always use this style for this comment':''});if(!r)break;
@@ -14368,6 +14534,7 @@ $app.addEventListener('click',async e=>{
     else if(a==='tcup'){const pv=tcStep(it,ci,-1);if(pv<0){if(cm(list[ci]).def)toast('The default comment always stays first');break}[list[pv],list[ci]]=[list[ci],list[pv]];const b1=tcBox(it,pv),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,pv,ci)){const nb=tcBox(it,pv);if(nb)nb.scrollIntoView({block:'nearest'});break}}
     else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r));S.lastCSt=sty(r);if(tcRedraw(si,ii,it,ci))break}
     await tiPatch(si+':'+ii);break}
+  case 'dupc':DUPC.open();break;
   case 'tcsort':{const [si,ii]=b.dataset.k.split(':').map(Number);S.tpl.sections[si].items[ii].comments.sort((x,y)=>(y.uses||0)-(x.uses||0));await tiPatch(si+':'+ii);toast('Sorted by most used');break}
   case 'multicam':openCamera(findItem(b.dataset.item));break;
   case 'markup':openMarkup(findItem(b.dataset.item),b.dataset.pid);break;
@@ -14478,7 +14645,7 @@ $app.addEventListener('click',async e=>{
     await saveInsp();await SNAP.take('Before going back to '+whenText(r.t));const x=JSON.parse(JSON.stringify(v)),ph=await BIN.photosBack(x);x.updatedAt=Date.now();await DB.put('inspections',x);S.insp=x;
     toast(`Restored the version from ${whenText(r.t)}${ph.back?`, with ${ph.back} photo${ph.back===1?'':'s'} put back`:''}${ph.gone?`. ${ph.gone} photo${ph.gone===1?' is':'s are'} gone for good`:''}`);back();break}
   case 'bkrestore':try{const h=await showDirectoryPicker({id:'fi-backups',mode:'read'});await restoreFromFolder(h)}catch(e){if(e.name!=='AbortError')await pick('Backup not restored',e.message||String(e),[['ok','OK','primary']])}break;
-  case 'edittpl':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;TLITE.want=true;go('tpl');break;
+  case 'edittpl':await USES.flush();S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;TLITE.want=true;go('tpl');break;
   case 'tplshare':await tplShare();break;
   case 'newtpl':S.tpl={id:uid(),name:'New template',sections:[{id:uid(),name:'Section 1',items:[{id:uid(),name:'Item 1'}]}]};go('tpl');break;
   case 'tsgo':{S.openCmt=b.dataset.k;const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];await rerender();
@@ -15542,11 +15709,11 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   OFFR.start();
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));addEventListener('online',()=>setTimeout(()=>ESIGN.flushWait(),5000));setTimeout(()=>ESIGN.flushWait(),9000);setInterval(()=>ESIGN.flushWait(),180000);setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
-  if(!EMBEDDED){setTimeout(bkTick,4000);setTimeout(()=>LIB.compact(),20000);setTimeout(()=>THUMB.fill().catch(e=>console.warn('thumbnails',e)),12000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});setTimeout(()=>Sync.run(),OG.on()?300:0)}setInterval(()=>Sync.run(),300000);
+  if(!EMBEDDED){setTimeout(bkTick,4000);setTimeout(()=>LIB.compact().then(()=>LIB.sweepSoon()),20000);setTimeout(()=>THUMB.fill().catch(e=>console.warn('thumbnails',e)),12000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});setTimeout(()=>Sync.run(),OG.on()?300:0)}setInterval(()=>Sync.run(),300000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.soon(1500)})
     if(OG.on()){Sync.loadGIS().catch(()=>{});OS.run()}setInterval(()=>OS.run(),120000);setInterval(()=>{if(!OG.on())ESIGN.poll().then(n=>{if(n&&['sched','home'].includes(S.view))rerender()}).catch(()=>{})},120000);addEventListener('online',()=>OS.soon(1500));addEventListener('offline',()=>OS.show());
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')OS.soon(1500)})}
 })();
 })();
 </script>
-<script>window.fiCache='fib-my9n8i8z';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-mya90973';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>

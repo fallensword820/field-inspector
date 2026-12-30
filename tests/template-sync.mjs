@@ -76,9 +76,11 @@ await ed(pc,`A.push({t:'ZZ tablet'})`);await sleep(20);await ed(ph,`B.push({t:'Z
 await both('tablet not sent yet, phone changed the same template later','ZZ1,ZZ tablet','ZZ phone');
 await ed(ph,`A.push({t:'ZZ p2'})`);await sleep(20);await ed(pc,`A=A.filter(c=>c.t!=='ZZ1');B[B.length-1].color='red'`);await sy(ph);await all();
 {const v=[await txt(pc,0),await txt(ph,0)];ok('added on one, another deleted on the other, same list',v[0]===v[1]&&v[0].split(',').sort().join()==='ZZ p2,ZZ tablet',v)}
-await ed(pc,`A.find(c=>c.t==='ZZ p2').t='ZZ p2 tablet words'`);await ed(ph,`A.find(c=>c.t==='ZZ p2').t='ZZ p2 phone words'`);await all();
-{const v=await txt(pc,0);ok('one comment reworded on both: both wordings kept',/p2 tablet words/.test(v)&&/p2 phone words/.test(v)&&!/p2(,|$)/.test(v)&&v===await txt(ph,0),v)}
 ok('no older copies kept when nothing was lost',await bin(pc)+await bin(ph)===n1,[await bin(pc),await bin(ph)]);
+for(const p of [pc,ph])await p.T(`(()=>{const t0=toast;toast=m=>{window.__toasts=(window.__toasts||'')+m;return t0(m)};return 0})()`);
+await ed(pc,`A.find(c=>c.t==='ZZ p2').t='ZZ p2 tablet words'`);await sleep(20);await ed(ph,`A.find(c=>c.t==='ZZ p2').t='ZZ p2 phone words'`);await all();
+{const v=await txt(pc,0);ok('one comment reworded on both: the later wording, once',!/tablet words/.test(v)&&/p2 phone words/.test(v)&&!/p2(,|$)/.test(v)&&v===await txt(ph,0),v)}
+ok('and he is told, with the other copy in Recently deleted',await bin(pc)+await bin(ph)>n1&&((await Promise.all([pc,ph].map(p=>p.evaluate(()=>window.__toasts||'')))).join().includes('changed on two devices')),[await bin(pc),await bin(ph)]);
 await ed(pc,`X.name='Tablet name'`);await sleep(20);await ed(ph,`X.name='Phone name'`);await all();
 ok('one name changed on both: the later one counts, on both devices',await core(pc)===await core(ph)&&/Phone name/.test(await core(pc)));ok('and the other copy is in Recently deleted',await bin(pc)+await bin(ph)>n1);
 /* a star set on both */
