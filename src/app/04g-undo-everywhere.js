@@ -20,7 +20,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   SETS:new Set(['office','report','fieldopts','cmtlib','palette']),STORES:new Set(['jobs','clients','realtors','quotes','expenses','receipts','templates','inspections']),
   /* parts that are never a step and never put back */
   SKIP:{'*':['id','updatedAt','createdAt','_u','_by','_base','_b','_h','_s','_un'],jobs:['log','calDirty','ev','evx','esign','esignX','agree','agreeDoc','repSent','invNo','invAt','invOld','reqMarked','noAuto'],
-    quotes:['no','sentAt','sentVia','lastSent','sends','follows','reqMarked','total'],office:['dellog','bkStart','signSecret','pinVault'],report:['delPin']},
+    quotes:['no','sentAt','sentVia','lastSent','sends','follows','reqMarked','total'],office:['dellog','bkStart','signSecret','pinVault','pinResets'],report:['delPin']},
   skips(s,id,k){return this.SKIP['*'].includes(k)||(this.SKIP[s==='settings'?id:s]||[]).includes(k)},
   /* the same, deeper inside a part: calendar ids, PINs, use counts */
   DROP:{office:new Set(['calId','shared','calDirty','pinH','pinE','key']),radon:new Set(['log']),use:new Set(['uses']),none:new Set()},

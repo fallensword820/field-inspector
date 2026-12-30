@@ -761,7 +761,8 @@ $app.addEventListener('click',async e=>{
     addr:[i.info.address,i.info.city].filter(Boolean).join(', '),company:REP.company||'',title:`${i.info.date||today()} ${(i.info.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} agreement`,firstHeader:true});break}
   case 'bkoff':await DB.del('settings','_bkdir',true);localSet('bkpaused','');toast('Automatic backups turned off');render();break;
   case 'delpinnew':await delPinNew();render();break;
-  case 'delpinchg':{const v=await pinAsk('Enter the current delete PIN','','Next');if(v===null)break;if(await delHash(v)!==REP.delPin){toast('Wrong PIN. Nothing changed.');break}await delPinNew('Choose the new delete PIN');render();break}
+  case 'delpinforgot':await PRST.app('del');break;
+  case 'delpinchg':{const v=await pinAsk('Enter the current delete PIN','','Next',canSetPins()?()=>PRST.app('del'):null);if(v===null)break;if(await delHash(v)!==REP.delPin){toast('Wrong PIN. Nothing changed.');break}await delPinNew('Choose the new delete PIN');render();break}
   case 'delinsp':if(await ask(Sync.on()?'Delete this inspection and its photos from every device and Google Drive? You can bring it back for 30 days from More, Recently deleted.':'Delete this inspection and its photos from this device? You can bring it back for 30 days from More, Recently deleted.')&&await delPinCheck()){await inspPhotosGone(S.insp);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);RNS.unlog(S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
   case 'templates':go('templates');break;
   case 'bin':go('bin');break;

@@ -608,7 +608,8 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-office':{if(await officeSwitch(b.dataset.id)){toast('This device is now '+WHO())}await rerender();break}
   case 'o-iam':{if(await becomePerson(b.dataset.id)){toast('Hi '+(mePerson()||{}).name);await rerender()}break}
   case 'o-pinshow':{if(!canSetPins()){toast('Only the owner or a manager can see PINs.');break}const me=mePerson();if(!me||!me.pinH){toast('Give yourself a PIN first.');break}
-    const v=await pinAsk('Your own PIN','To see everyone\'s PINs.','Show');if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}await rerender();break}
+    const v=await pinAsk('Your own PIN','To see everyone\'s PINs.','Show',()=>PRST.app('login'));if(v===null)break;const why=await VAULT.unlock(me,v);if(why){toast(why);break}await rerender();break}
+  case 'o-pinforgot':await PRST.app('login');break;
   case 'o-pinhide':VAULT.lock();await rerender();break;
   case 'o-pinout':if(await ask('Log out of this device? The next person enters their own PIN.','Log out',false))pinLogout();break;
   case 'o-ppin':await pinChange(b.dataset.id,b.dataset.rm!==undefined);break;

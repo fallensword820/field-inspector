@@ -289,6 +289,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-siml
 const BETA_GMSG='The test version connects to Google only to share templates with the live app. Use "Live templates (Google)" in More, Google and automations.';
 try{OG.connect=async()=>{throw new Error(BETA_GMSG)};Sync.connect=async()=>{throw new Error(BETA_GMSG)};DBK.connect=async()=>{throw new Error(BETA_GMSG)}}catch(e){console.warn('test google lock',e)}
 function betaGoogleLock(){let n=0;try{if(localGet('ogon')==='1'){OG.off();n++}if(localGet('gsync')==='1'||localGet('isync')){Sync.off();localSet('isync','');n++}if(localGet('gbk')==='1'){DBK.off();n++}}catch(e){console.warn('test google lock',e)}return n}
+/* Forgot PIN? on the test version: nothing goes to Google, a box asks which account you would have picked. PRST.real is the live code (used by tests/forgot-pin.mjs). */
+PRST.real=PRST.check;PRST.realPrep=PRST.prep;PRST.pretend=true;PRST.prep=async()=>{};
+PRST.check=()=>new Promise((res,rej)=>{const o=document.createElement('div');o.className='overlay pinreset pinscr';o.dataset.lock='1';
+  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" style="border:3px solid #b3261e"><h2>Test version: pretend Google</h2><div>The live app opens Google's own sign-in here. The test version is not connected to it, so pick what you want to try.</div><button type="button" class="btn primary block" data-g="1">Company account</button><button type="button" class="btn block" data-g="">Some other Google account</button></div>`;
+  o.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;o.remove();b.dataset.g?res():rej(new Error(PRST.not('someone.else@gmail.com')))};document.body.appendChild(o)});
 const TS_AT=['templates','sync','mgrp','menu'];/* screens that show the card */
 const TS={err:'',busy:null,last:0,lastRes:null,live:0,
   SCOPE:'https://www.googleapis.com/auth/drive.appdata',

@@ -148,12 +148,12 @@ function askReset(what,note='',ok='Yes, reset'){return new Promise(res=>{const o
   o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});
   document.body.appendChild(o);o.querySelector('[data-x="0"]').focus()})}
 
-/* PIN entry box. Returns the typed PIN, or null on Cancel. */
-function pinAsk(title,msg='',ok='OK'){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+/* PIN entry box. Returns the typed PIN, or null on Cancel. forgot: what "Forgot PIN?" does (the box closes as on Cancel). */
+function pinAsk(title,msg='',ok='OK',forgot){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:320px;text-align:center" autocomplete="off"><b>${esc(title)}</b>${msg?`<div class="muted">${esc(msg)}</div>`:''}
    <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" aria-label="PIN" style="text-align:center;font-size:24px;letter-spacing:8px">
-   <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn grow primary">${esc(ok)}</button></div></form>`;
-  document.body.appendChild(o);const i=o.querySelector('input');setTimeout(()=>i.focus(),50);
+   <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn grow primary">${esc(ok)}</button></div>${forgot?'<button type="button" class="btn" data-forgot>Forgot PIN?</button>':''}</form>`;
+  document.body.appendChild(o);const i=o.querySelector('input');setTimeout(()=>i.focus(),50);if(forgot)o.querySelector('[data-forgot]').onclick=()=>{o.remove();res(null);forgot()};
   o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!/^\d{4,12}$/.test(v)){i.value='';i.placeholder='4 to 12 digits';return}o.remove();res(v)}})}
 /* Delete PIN (Jacob 2026-12-08): deleting an inspection needs it. 2026-12-24: so does deleting a booked inspection or a template; a section does not (it has Undo). Its hash is kept in Report settings (REP.delPin), which syncs to every device. */
 const delHash=async p=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fi-delete:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
@@ -163,7 +163,7 @@ async function delPinNew(title='Create a delete PIN'){const a=await pinAsk(title
   const b=await pinAsk('Type the new PIN again','','Save');if(!b)return false;if(a!==b){toast('The PINs did not match. Nothing changed.');return false}
   REP.delPin=await delHash(a);await saveRepNow();toast('Delete PIN saved');return true}
 async function delPinCheck(what='This inspection and its photos will be deleted.',btn='Delete'){if(!REP.delPin){if(!(await ask('Deleting needs a delete PIN. Create one now?','Create PIN',false)))return false;return delPinNew()}
-  for(let n=0;n<3;n++){const v=await pinAsk('Enter the delete PIN',n?'Wrong PIN. Try again.':what,btn);if(v===null)return false;if(await delHash(v)===REP.delPin)return true}
+  for(let n=0;n<3;n++){const v=await pinAsk('Enter the delete PIN',n?'Wrong PIN. Try again.':what,btn,canSetPins()?()=>PRST.app('del'):null);if(v===null)return false;if(await delHash(v)===REP.delPin)return true}
   toast('Wrong PIN. Nothing was deleted.');return false}
 
 /* ---------- Stats ---------- */

@@ -110,6 +110,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `05c-home-more-rainbow.js` | Rainbow colors on Home and in More / the settings pages (`HRB`) |
 | `05d-row-comment-search.js` | Search box on top of a row's comments in Edit template (`TCQ`) |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
+| `06c-forgot-pin.js` | Forgot PIN? (`PRST`): the company Google account sets a new login PIN for an owner or manager, or a new delete PIN. On the PIN screen it first fetches the newest office settings, because the app does not sync there. Not connected to an account: the account must hold this company's office file. A device last used by anyone else only gets the newest PINs. The PIN list after a reset: `VAULT.lost` (another owner or manager opens Show PINs once). Resets are noted in `OFF.pinResets`. The test version pretends the Google step (`src/beta-seed.js`). Test: `tests/forgot-pin.mjs` |
 | `07-schedule-jobs-invoices.js` | Schedule, job screen, clients/agents, office settings, invoices and receipts, move up/down |
 | `07b-booking-day.js` | The calendar beside an open booking on big screens, 1 day or 3 days (`ds3`, per device; 3 days keeps its own panel width, `.bookw.d3` in `SPLITS`), and dragging the yellow block (there and in the Schedule's pick mode) |
 | `07c-still-needed.js` | The "Still needed" list on bookings and in the Schedule's lists, and the utilities question on the Access card |

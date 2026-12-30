@@ -355,9 +355,10 @@ const VAULT={key:null,plain:{},
   rec(id){return OFF.inspectors.find(i=>i.id===id)||(OFF.staff||[]).find(i=>i.id===id)},
   /* Unlock with my own PIN. Returns '' or a reason. */
   async unlock(me,pin){if(!me)return 'Log in first.';if(await personPinHash(me.id,pin)!==me.pinH)return 'Wrong PIN.';
-    const W=this.wraps(),w=W[me.id];let raw;
+    const W=this.wraps(),w=W[me.id],a=(OFF.pinVault.ask||{})[me.id];let raw;
     if(w){try{raw=await this.open(await this.kek(me.id,pin),w)}catch(e){return 'Your PIN could not open the PIN list. Ask the other owner or manager to open Show PINs once, so your access is updated.'}}
-    else if(!Object.keys(W).length)raw=crypto.getRandomValues(new Uint8Array(32));
+    else if(a&&a.k&&a.h===me.pinH){try{const pk=await crypto.subtle.importKey('pkcs8',await this.open(await this.kek(me.id,pin),a.prv),this.RSA,false,['decrypt']);raw=new Uint8Array(await crypto.subtle.decrypt(this.RSA,pk,this.ub64(a.k)))}catch(e){return 'Your PIN could not open the PIN list. Ask the other owner or manager to change your PIN once.'}}
+    else if(!this.holders().length)raw=crypto.getRandomValues(new Uint8Array(32));
     else return 'Your access to the PIN list is not set up yet. Ask the other owner or manager to open Show PINs once.';
     this.key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);this.raw=raw;
     if(!w){W[me.id]=await this.seal(await this.kek(me.id,pin),raw);const r=this.rec(me.id);if(r)r.pinE=await this.seal(this.key,this.te.encode(pin))}
@@ -367,8 +368,22 @@ const VAULT={key:null,plain:{},
   async refresh(){if(!this.key)return;const W=this.wraps();
     for(const x of people2()){const pin=this.plain[x.id];
       if(this.boss(x)&&pin&&x.pinH&&await personPinHash(x.id,pin)===x.pinH)W[x.id]=await this.seal(await this.kek(x.id,pin),this.raw);else delete W[x.id]}
+    const A=OFF.pinVault.ask||{};for(const id of Object.keys(A)){const x=people2().find(p=>p.id===id);
+      if(!x||!this.boss(x)||x.pinH!==A[id].h||W[id])delete A[id];
+      else A[id].k=this.b64(await crypto.subtle.encrypt(this.RSA,await crypto.subtle.importKey('spki',this.ub64(A[id].pub),this.RSA,false,['encrypt']),this.raw))}
     await saveOff()},
   async setPin(x,pin){const r=this.rec(x.id);if(!r)return;if(this.key){r.pinE=await this.seal(this.key,this.te.encode(pin));this.plain[x.id]=pin}else delete r.pinE},
+  /* A new PIN for someone while the PIN list is locked (Forgot PIN?, 06c). Their old way in is gone with the old PIN, so an owner or manager leaves
+     a request: OFF.pinVault.ask[id] = {h: which PIN it goes with, pub, prv: private key locked with the new PIN, k}. The next time another owner or
+     manager opens Show PINs, refresh() puts the office key in k, locked with pub, and from then on the new PIN opens the list too.
+     If nobody else can open the list, the next Show PINs starts a new one (older PINs then show as hidden). */
+  RSA:{name:'RSA-OAEP',hash:'SHA-256'},
+  holders(not){const W=this.wraps(),A=OFF.pinVault.ask||{};return people2().filter(x=>x.id!==not&&x.pinH&&this.boss(x)&&(W[x.id]||(A[x.id]&&A[x.id].k&&A[x.id].h===x.pinH)))},
+  waiting(me){const a=((OFF.pinVault||{}).ask||{})[me.id];return !!a&&!a.k&&a.h===me.pinH},
+  async lost(x,pin){const r=this.rec(x.id),W=this.wraps(),A=OFF.pinVault.ask=OFF.pinVault.ask||{};delete W[x.id];delete A[x.id];delete r.pinE;delete this.plain[x.id];
+    if(!this.boss(r)||!this.holders(x.id).length)return;
+    const kp=await crypto.subtle.generateKey({...this.RSA,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,['encrypt','decrypt']);
+    A[x.id]={h:r.pinH,pub:this.b64(await crypto.subtle.exportKey('spki',kp.publicKey)),prv:await this.seal(await this.kek(x.id,pin),new Uint8Array(await crypto.subtle.exportKey('pkcs8',kp.privateKey)))}},
   lock(){this.key=null;this.raw=null;this.plain={}}};
 /* Force log out (Jacob 2026-12-23): an owner or manager sends a person back to the PIN screen on every device they are logged in on.
    The mark is '!out/<person id>' = when, kept in the office deleted list (o/deleted.json), not in office settings: there the newest time
@@ -405,7 +420,9 @@ async function forceLogout(id){if(!canSetPins()){toast('Only the owner or a mana
 /* Set (or with rm, remove) a person's PIN. True when it was changed. */
 async function pinChange(id,rm){let x=VAULT.rec(id);if(!x)return false;
   if(!canSetPins()){toast('Only the owner or a manager can change PINs.');return false}
-  if(!VAULT.key&&pinMode()){const me=mePerson();if(me&&me.pinH){const v=await pinAsk('Your own PIN','Needed to change PINs.','OK');if(v===null)return false;const why=await VAULT.unlock(me,v);if(why){toast(why);return false}}}
+  if(!VAULT.key&&pinMode()){const me=mePerson();if(me&&me.pinH){const v=await pinAsk('Your own PIN','Needed to change PINs.','OK',()=>PRST.app('login'));if(v===null)return false;const why=await VAULT.unlock(me,v);
+    /* after Forgot PIN? the list stays locked until the other owner or manager opens it once; PINs can be changed meanwhile */
+    if(why&&!(VAULT.waiting(me)&&await personPinHash(me.id,v)===me.pinH)){toast(why);return false}}}
   if(rm&&pinMode()&&pinPeople().length===1&&pinPeople()[0].id===x.id&&!(await ask('This is the last PIN. Without it, the app goes back to the shared office PIN. Remove it?','Remove')))return false;
   if(rm){if(await ask(`Remove ${x.name||'this person'}'s PIN?`,'Remove')){delete x.pinH;delete x.pinE;delete VAULT.plain[x.id];await VAULT.refresh();await saveOff();toast('PIN removed');await rerender();return true}return false}
   const a=await pinAsk(`PIN for ${x.name||'this person'}`,'4 to 12 digits. Needed to switch a phone or computer to them.','Next');if(a===null)return false;
@@ -417,7 +434,7 @@ async function pinChange(id,rm){let x=VAULT.rec(id);if(!x)return false;
   /* The first PIN, or my own new PIN, keeps this device logged in as me */
   if(me&&me.id===x.id)pinLoginAs({...x,kind:OFF.inspectors.some(i=>i.id===x.id)?'insp':'staff'});
   if(first&&!VAULT.key){VAULT.raw=crypto.getRandomValues(new Uint8Array(32));VAULT.key=await crypto.subtle.importKey('raw',VAULT.raw,'AES-GCM',false,['encrypt','decrypt']);OFF.pinVault={wraps:{}}}
-  await VAULT.setPin(x,a.trim());await VAULT.refresh();
+  if(VAULT.key){await VAULT.setPin(x,a.trim());await VAULT.refresh()}else await VAULT.lost(x,a.trim());
   await saveOff();toast(first?'PIN saved. From now on the app asks for a PIN on every device. Give yourself a PIN too.':'PIN saved');await rerender();return true}
 function pinCard(){const L=people2(),ed=canSetPins(),me=mePerson(),on=pinMode();
   return `<div class="card" id="pincard"><b>PIN login</b>
@@ -426,6 +443,7 @@ function pinCard(){const L=people2(),ed=canSetPins(),me=mePerson(),on=pinMode();
      ${ed?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}">${x.pinH?'Change PIN':'Set PIN'}</button>${x.pinH?`<button class="btn small" data-a="o-ppin" data-id="${esc(x.id)}" data-rm>Remove</button>${me&&x.id!==me.id?`<button class="btn small" data-a="o-flog" data-id="${esc(x.id)}" aria-label="Log out ${esc(x.name||'this person')}">Log out</button>`:''}`:''}`:''}</div>`).join('')}</div>`:'<div class="empty">Add people under Inspectors and Office staff first.</div>'}
    <div class="muted">${ed?'Use 4 to 12 digits; 6 is safer. Each person needs a different PIN. Changing a person\'s PIN logs them out on every device. Log out sends a person back to the PIN screen everywhere, with the same PIN.':'Only the owner or a manager can set or change PINs.'}</div>
    ${on&&ed?`<button class="btn" data-a="${VAULT.key?'o-pinhide':'o-pinshow'}">${VAULT.key?'&#128065; Hide PINs':'&#128065; Show PINs'}</button>${VAULT.key?'<div class="muted">PINs show only on this device, until you tap Hide PINs or close the app.</div>':''}`:''}
+   ${on&&ed?'<button class="btn" data-a="o-pinforgot">Forgot PIN?</button>':''}${ed?PRST.notes():''}
    ${on?'<button class="btn" data-a="o-pinout">Log out of this device</button>':''}</div>`}
 function whoCard(){if(!OFF.rolesOn||mePerson())return '';
   return `<div class="card whocard"><b>Who is using this ${/Android|iPhone/i.test(navigator.userAgent)?'phone':'device'}?</b><div class="muted">Pick your name. What you can see and do depends on your role.</div>
@@ -516,18 +534,19 @@ const OG={
   /* The first sign-in on a device asks "is this the company account?" and remembers it. Any other account is turned away after that. */
   async whoIs(t){try{const r=await fetchT('https://www.googleapis.com/calendar/v3/calendars/primary?fields=id',{headers:{Authorization:'Bearer '+t}});return String((await r.json()).id||'').toLowerCase()}catch(e){return ''}},
   /* A tap on Connect / Sign in always shows Google's account chooser, so the right account can be picked (not the device's default) */
-  async connect(){if(!Sync.cid())throw new Error('Paste the Google Client ID first.');await Sync.loadGIS();const want=this.acct().toLowerCase();
-    const r=await new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:this.SCOPES.join(' '),...(want?{login_hint:want}:{}),
+  async grant(want,prompt){if(!Sync.cid())throw new Error('Paste the Google Client ID first.');await Sync.loadGIS();
+    return new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:Sync.cid(),scope:this.SCOPES.join(' '),...(want?{login_hint:want}:{}),
       callback:x=>{if(!x||!x.access_token)return rej(new Error((x&&(x.error_description||x.error))||'Google sign-in failed'));
         if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(x,...this.SCOPES))return rej(new Error('On the Google screen, tick every box so scheduling, sync and backups can work.'));res(x)},
       error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'The Google window was closed before finishing.':'Google sign-in did not open. Allow pop-ups for this site and try again.'))});
-      tc.requestAccessToken({prompt:this.on()?'select_account':'select_account consent'})});
+      tc.requestAccessToken({prompt})})},
+  keep(r,em){localSet('oacct',em);localSet('otok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('ogon','1');localSet('orenew',String(Date.now()));RENEW.fail=0},
+  async connect(){const want=this.acct().toLowerCase(),r=await this.grant(want,this.on()?'select_account':'select_account consent');
     const em=await this.whoIs(r.access_token),drop=()=>{try{google.accounts.oauth2.revoke(r.access_token,()=>{})}catch(e){}};
     if(want&&em!==want){drop();throw new Error(`That was ${em||'a different account'}. This device uses the company account ${want}. Tap again and pick that one.`)}
     if(!want){if(!em){drop();throw new Error('Could not check which Google account that was. Try again with better signal.')}
-      if(!(await ask(`You signed in as ${em}. Is this the company Google account that everyone in the office shares?`,'Yes, it is',false))){drop();throw new Error('Not connected. Tap Connect again and pick the company account.')}
-      localSet('oacct',em)}
-    localSet('otok',JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));localSet('ogon','1');localSet('orenew',String(Date.now()));RENEW.fail=0},
+      if(!(await ask(`You signed in as ${em}. Is this the company Google account that everyone in the office shares?`,'Yes, it is',false))){drop();throw new Error('Not connected. Tap Connect again and pick the company account.')}}
+    this.keep(r,em)},
   off(){STAY.unlink();try{const t=this.token();if(t&&window.google&&google.accounts)google.accounts.oauth2.revoke(t,()=>{})}catch(e){}localSet('otok','');localSet('ogon','');localSet('oacct','')},
   async api(url,o={}){const t=this.token();if(!t)throw Object.assign(new Error('Google sign-in needed'),{auth:1});
     let r;for(let k=0;;k++){try{r=await gFetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.body&&typeof o.body==='string'?{'Content-Type':'application/json'}:{}),...(o.headers||{})}});break}
@@ -774,7 +793,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
     const c=await BUSY.wrap('Counting…',()=>this.counts());
     const contacts=await this.ask(c);if(contacts===null)return;
     if(!REP.delPin){if(!(await ask('Start fresh needs the delete PIN. Create one now?','Create PIN',false))||!(await delPinNew()))return}
-    else{let ok=false;for(let k=0;k<3&&!ok;k++){const v=await pinAsk('Enter the delete PIN',k?'Wrong PIN. Try again.':'Last step before starting fresh.','Next');if(v===null)return;ok=await delHash(v)===REP.delPin}
+    else{let ok=false;for(let k=0;k<3&&!ok;k++){const v=await pinAsk('Enter the delete PIN',k?'Wrong PIN. Try again.':'Last step before starting fresh.','Next',()=>PRST.app('del'));if(v===null)return;ok=await delHash(v)===REP.delPin}
       if(!ok){toast('Wrong PIN. Nothing was cleared.');return}}
     /* Backup first, so it can be undone with "Open an inspection or backup file" */
     let bkName='';try{let ph=true;const est=(await photoBytes())*1.37;if(est>350*1048576)ph=false;
