@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Book an inspection</title>
+<!-- Field Inspector: the online booking page, on the app's own address. It shows the open times and holds one; the company calls to confirm.
+     It talks only to the company's request script (src/requests.gs, in the company Google account).
+     Link: .../book/#s=<script deployment id>. No keys and no client data are in this file. -->
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 Arial,sans-serif;color:#1b2530;background:#eef1f4;margin:0}main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:24px;line-height:1.25;margin:4px 0}h2{font-size:18px;margin:0 0 10px}.muted{color:#55626f;font-size:14px}p{margin:0 0 10px}
+.card{background:#fff;border:1px solid #d5dbe2;border-radius:12px;padding:16px;margin:14px 0}
+label{display:block;font-weight:bold;font-size:14px;margin:10px 0 0}input,select,textarea{font:inherit;font-weight:normal;width:100%;padding:11px;border:1px solid #8d99a6;border-radius:9px;margin-top:4px;background:#fff;color:inherit;min-height:46px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.svc{display:flex;gap:12px;align-items:center;border:1px solid #8d99a6;border-radius:10px;padding:12px;margin:8px 0 0;font-size:16px;cursor:pointer}.svc:has(:checked){border-color:#1f5fa8;background:#eaf2fb}
+.svc input{width:22px;min-height:22px;height:22px;margin:0;flex:none}.svc span{flex:1}.svc small{font-weight:normal;color:#55626f;font-size:14px;white-space:nowrap}
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px}.days button{flex:none;min-width:84px;line-height:1.2}.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px}
+button{font:inherit;font-weight:bold;border-radius:10px;padding:10px 14px;border:1px solid #8d99a6;background:#fff;color:#1b2530;cursor:pointer;min-height:48px}button.on,.primary{background:#1f5fa8;border-color:#1f5fa8;color:#fff}button:disabled{opacity:.6}
+.primary{width:100%;font-size:18px;min-height:54px}.err{color:#b3261e;font-weight:bold;margin:10px 0 0}.err:empty{display:none}.hp{position:absolute;left:-5000px}:focus-visible{outline:3px solid #f2a900;outline-offset:2px}a{color:#1f5fa8}fieldset{border:0;padding:0;margin:0;min-width:0}
+</style></head><body><main id="m"><div class="card"><p class="muted">Loading…</p></div></main>
+<script>
+(function(){
+  var m=document.getElementById('m'),S=new URLSearchParams(location.hash.slice(1)).get('s')||'',PV=window.__PREVIEW,C=null,T0=Date.now(),P={svcs:[],date:'',time:'',days:null},n=0,sent=false;
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function tel(p){return p?'<a href="tel:'+esc(String(p).replace(/[^\d+]/g,''))+'">'+esc(p)+'</a>':'us'}
+  function t12(t){var a=t.split(':'),h=+a[0];return (h%12||12)+':'+a[1]+(h<12?' AM':' PM')}
+  function day(d,o){var p=d.split('-');return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString('en-US',o)}
+  /* In the app's "Try it" box the answers come from the app (postMessage), not from the internet */
+  var W={},K=0;addEventListener('message',function(e){if(PV&&e.source===parent&&e.data&&W[e.data.bk]){W[e.data.bk](e.data.r);delete W[e.data.bk]}});
+  function api(b){if(PV)return new Promise(function(ok){W[++K]=ok;parent.postMessage({bk:K,b:b},'*')});
+    return fetch('https://script.google.com/macros/s/'+S+'/exec',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+  function msg(t,x,re){m.innerHTML='<div class="card" role="status"><h1>'+esc(t)+'</h1><p>'+x+'</p>'+(re?'<button type="button" class="primary" id="re">Try again</button>':'')+'</div>';if(re)$('re').onclick=load}
+  if(!PV&&!/^[A-Za-z0-9_-]{20,120}$/.test(S))return msg('This link is not complete','Please open the booking link again, or call to book.');
+  function load(){api({action:'slots',svcs:[]}).then(function(r){if(r.error)throw 0;C=r;if(!r.on)return msg('Online booking is closed right now','Please call '+tel(r.phone)+' to book an inspection.');draw()}).catch(function(){msg('Could not load','Check your internet connection and try again.',true)})}
+  function inp(id,l,x){return '<label for="'+id+'">'+l+'<input id="'+id+'" name="'+id+'" '+(x||'')+'></label>'}
+  function draw(){document.title='Book an inspection'+(C.co?' | '+C.co:'');
+    m.innerHTML='<h1>Book an inspection'+(C.co?' with '+esc(C.co):'')+'</h1><p class="muted">Pick a time and we will hold it. We call you to confirm before it is booked.</p>'+(C.note?'<p>'+esc(C.note)+'</p>':'')+
+     '<form id="f" novalidate><fieldset class="card"><h2>1. What do you need?</h2>'+C.svcs.map(function(s){return '<label class="svc"><input type="checkbox" name="svc" value="'+esc(s.id)+'"><span>'+esc(s.n)+'</span>'+(+s.p>0?'<small>from $'+esc(Number(s.p).toLocaleString('en-US'))+'</small>':'')+'</label>'}).join('')+
+      (C.svcs.some(function(s){return +s.p>0})?'<p class="muted" style="margin:10px 0 0">The final price depends on the home. We go over it when we call.</p>':'')+'</fieldset>'+
+     '<fieldset class="card" id="when"><h2>2. Pick a time</h2><div id="slots" aria-live="polite"><p class="muted">Pick what you need first.</p></div></fieldset>'+
+     '<fieldset class="card"><h2>3. The property</h2>'+inp('address','Street address *','autocomplete="street-address" maxlength="120"')+'<div class="two">'+inp('city','City *','autocomplete="address-level2" maxlength="60"')+inp('zip','ZIP *','inputmode="numeric" autocomplete="postal-code" maxlength="10"')+inp('year','Year built','inputmode="numeric" maxlength="4"')+inp('sqft','Square feet','inputmode="numeric" maxlength="7"')+'</div></fieldset>'+
+     '<fieldset class="card"><h2>4. You</h2><div class="two">'+inp('first','First name *','autocomplete="given-name" maxlength="60"')+inp('last','Last name *','autocomplete="family-name" maxlength="60"')+inp('phone','Phone *','type="tel" autocomplete="tel" maxlength="30"')+inp('email','Email','type="email" autocomplete="email" maxlength="120"')+'</div>'+
+      '<label for="role">I am the<select id="role"><option>Buyer</option><option>Seller</option><option>Agent</option><option>Homeowner</option></select></label><div class="two">'+inp('agent','Agent name','maxlength="80"')+inp('agent_phone','Agent phone','type="tel" maxlength="30"')+'</div>'+
+      (C.src.length?'<label for="source">How did you hear about us?<select id="source"><option value="">Pick one (optional)</option>'+C.src.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')+'</select></label>':'')+
+      '<label for="notes">Anything we should know?<textarea id="notes" rows="3" maxlength="1000"></textarea></label><input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true"></fieldset>'+
+     '<button class="primary" id="go">Hold this time</button><p class="err" id="err" role="alert"></p><p class="muted" style="margin-top:12px">Rather talk to someone? Call '+tel(C.phone)+'.</p></form>';
+    $('f').addEventListener('change',function(e){if(e.target.name==='svc'){P.svcs=[].map.call(m.querySelectorAll('[name=svc]:checked'),function(x){return x.value});times()}});
+    $('f').addEventListener('submit',send);$('slots').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.id==='rt')return times();if(b.dataset.d){P.date=b.dataset.d;P.time=''}else if(b.dataset.t)P.time=b.dataset.t;show();var x=m.querySelector(b.dataset.d?'[data-d="'+P.date+'"]':'[data-t="'+P.time+'"]');if(x)x.focus({preventScroll:true})})}
+  function times(why){var k=++n;if(!P.svcs.length){P.days=null;P.date=P.time='';$('slots').innerHTML='<p class="muted">Pick what you need first.</p>';return}
+    $('slots').innerHTML='<p class="muted">Looking for open times…</p>';api({action:'slots',svcs:P.svcs}).then(function(r){if(k!==n)return;if(r.error)throw 0;P.days=r.days||[];var d=P.days.filter(function(x){return x.d===P.date})[0];if(!d){P.date=P.days.length?P.days[0].d:'';P.time=''}else if(d.t.indexOf(P.time)<0)P.time='';show(why)}).catch(function(){if(k===n)$('slots').innerHTML='<p>Could not get the open times.</p><button type="button" id="rt">Try again</button>'})}
+  function show(why){if(!P.days.length){$('slots').innerHTML='<p>No open times online right now. Please call '+tel(C.phone)+'.</p>';return}
+    var old=m.querySelector('.days'),x=old?old.scrollLeft:0,d=P.days.filter(function(y){return y.d===P.date})[0];
+    $('slots').innerHTML=(why?'<p class="err" style="margin:0 0 10px">'+esc(why)+'</p>':'')+'<div class="days" role="group" aria-label="Day">'+P.days.map(function(y){return '<button type="button" data-d="'+y.d+'" class="'+(y.d===P.date?'on':'')+'" aria-pressed="'+(y.d===P.date)+'">'+esc(day(y.d,{weekday:'short'}))+'<br>'+esc(day(y.d,{month:'short',day:'numeric'}))+'</button>'}).join('')+'</div><p style="margin:6px 0 0"><b>'+esc(day(P.date,{weekday:'long',month:'long',day:'numeric'}))+'</b></p><div class="times" role="group" aria-label="Time">'+d.t.map(function(t){return '<button type="button" data-t="'+t+'" class="'+(t===P.time?'on':'')+'" aria-pressed="'+(t===P.time)+'">'+t12(t)+'</button>'}).join('')+'</div>';m.querySelector('.days').scrollLeft=x}
+  function send(e){e.preventDefault();if(sent)return;var v=function(i){return $(i)?$(i).value.trim():''},bad=function(t,id){$('err').textContent=t;var el=id&&$(id);if(el){el.scrollIntoView({block:'center'});if(el.focus)el.focus({preventScroll:true})}};$('err').textContent='';
+    if(!P.svcs.length)return bad('Pick what you need.','when');if(!P.time)return bad('Pick a day and a time.','when');
+    if(!v('address'))return bad('Type the street address.','address');if(!v('city'))return bad('Type the city.','city');if(!/^\d{5}/.test(v('zip')))return bad('Type the 5-digit ZIP.','zip');
+    if(!v('first'))return bad('Type your first name.','first');if(!v('last'))return bad('Type your last name.','last');if(v('phone').replace(/\D/g,'').length<10)return bad('Type your phone number with area code, so we can call you.','phone');if(v('email')&&!/^\S+@\S+\.\S+$/.test(v('email')))return bad('Check the email address.','email');
+    var b={action:'book',svcs:P.svcs,date:P.date,time:P.time,t:T0};['address','city','zip','year','sqft','first','last','phone','email','role','agent','agent_phone','source','notes','website'].forEach(function(k){b[k]=v(k)});
+    sent=true;$('go').disabled=true;$('go').textContent='Holding your time…';
+    api(b).then(function(r){if(r.ok){m.innerHTML='<div class="card" role="status"><h1 tabindex="-1" id="ok">Your time is on hold</h1><p><b>'+esc(r.when)+'</b><br>'+esc(b.address)+'</p><p>It is not booked yet. '+esc(r.co||'We')+' will call you at <b>'+esc(b.phone)+'</b> to confirm.</p><p class="muted">Need to change something? Call '+tel(r.phone)+'.</p></div>';scrollTo(0,0);$('ok').focus();return}
+      sent=false;$('go').disabled=false;$('go').textContent='Hold this time';
+      if(r.error==='taken'){P.time='';times('Someone just took that time. Please pick another one.');$('when').scrollIntoView({block:'start'});return}
+      var M={area:'We do not book that ZIP online. Please call '+(C.phone||'us')+'.',dupe:'We already have a time on hold for that address. We will call you, or call '+(C.phone||'us')+'.',limit:'We can\'t take more online bookings right now. Please call '+(C.phone||'us')+'.',off:'Online booking just closed. Please call '+(C.phone||'us')+'.',missing:'Please check your name, phone, email and the address.',check:'Please wait a few seconds and try again.'};bad(M[r.error]||'That did not go through. Please try again, or call '+(C.phone||'us')+'.')})
+     .catch(function(){sent=false;$('go').disabled=false;$('go').textContent='Hold this time';bad('Could not send. Check your internet connection. If you are not sure it went through, please call '+(C.phone||'us')+'.')})}
+  load()
+})();
+</script></body></html>
