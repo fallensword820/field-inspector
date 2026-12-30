@@ -35,6 +35,8 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request
   return r||net;}))});
 `);
 console.log('built',V);
+/* Year built and square feet from Indiana's property files (scripts/make-house-records.mjs) */
+if(fs.existsSync('records'))fs.cpSync('records','docs/records',{recursive:true});
 for(const f of ['icon-192.png','icon-512.png'])fs.copyFileSync('assets/'+f,'docs/'+f);
 fs.writeFileSync('docs/.nojekyll','');
 

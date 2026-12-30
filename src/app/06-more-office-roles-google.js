@@ -17,7 +17,7 @@ const MG=[
  {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, night-before sync reminder, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.srem','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
-  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-addr':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data','st-offr':'device','st-upd':'device'};
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-addr':'booking','st-rec':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data','st-offr':'device','st-upd':'device'};
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));

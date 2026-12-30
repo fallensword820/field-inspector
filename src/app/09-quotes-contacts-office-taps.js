@@ -68,7 +68,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
   <div class="card" data-ck="client"><b>Client</b>${FLN.html((q.client||{}).name,'data-j="client.name"')}<div class="qchips" id="csugg"></div>
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>${xPeopleHTML(q,f,'clients2')}</div>
   <div class="card"><b>Property</b>${f('address','Address','text','123 County Rd 4')}${CSZ.html(q.city,'data-j="city"')}
-   <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
+   <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>${CREC.box(q)}
    <div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':OFF.travelOff?'Type the miles.':'Type the miles. The travel fee comes from your Pricing page.'}</div></div>
   <div class="card"><b>Agent (optional)</b><div class="muted">Kept for the booking. The agent is not sent the quote.</div>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>

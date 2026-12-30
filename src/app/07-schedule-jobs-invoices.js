@@ -445,7 +445,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    ${mapsOn()?`<div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${j.mins?`About ${durText(j.mins)} drive from the office. `:''}Miles fill in from Google Maps when you enter the address.</div>`:''}
    ${jIns(j).length>1&&(mapsOn()||has(j.miles))?`<div class="f fld" id="jdrove" style="margin-top:8px"><span>Who drove <span class="muted" style="font-weight:400">(each one gets the round trip in their own mileage log)</span></span><div class="qchips">${jIns(j).map(id=>{const x=inspById(id)||{},on=jDrivers(j).includes(id),c=inspColor(id);return `<button type="button" class="qchip ichip${on?' on':''}" data-a="o-jdrove" data-id="${esc(id)}" aria-pressed="${on}" style="${on?`background:${c};border-color:${c};color:${inkOn(c)}`:''}"><span class="dot" style="background:${c}"></span>${esc(x.name||'(no name)')}</button>`}).join('')}</div><div class="muted">Rode together? Untap the one who rode along.</div></div>`:''}
-   <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>
+   <div class="grid2">${f('yearBuilt','Year built','number','e.g. 1978')}${f('sqft','Square feet','number','e.g. 1850')}</div>${CREC.box(j)}
    ${(S.job.address||'').trim()?`<a class="btn" href="${navURL(addrOf(S.job))}" target="_blank" rel="noopener" style="width:100%;text-decoration:none;text-align:center">&#128663; Navigate (Google Maps)</a>`:''}
    <button class="btn" data-a="o-zillow" style="width:100%">Look up on Zillow &#8599;</button>
    <div class="muted">Opens Zillow for this address in a new tab. Copy the year built and square feet into the boxes above. They go into the inspection when you tap Start inspection.</div></div>
@@ -756,7 +756,7 @@ async function vOffSet(raw){const TPLS=(await DB.view('templates')).sort((a,b)=>
   <!--§maps--><div class="card" id="st-maps"><b>Google Maps (driving miles)</b><div class="muted">Paste the Maps key from Google Cloud. Until a key is added, the miles box stays off the booking screen.</div>
    ${o('mapsKey','Google Maps key','text','AIza…','autocapitalize="off" spellcheck="false" autocomplete="off"')}
    <div class="row"><input type="text" id="mtest" placeholder="Test address" class="grow" style="flex:1"><button class="btn" data-a="o-mtest">Test</button></div></div>
-  <!--§addr-->${AD.setHTML()}
+  <!--§addr-->${AD.setHTML()}${CREC.setHTML()}
   <!--§need-->${needSetHTML()}
   ${WSL.setHTML()}
   <!--§bookdef--><div class="card"><b>Booking defaults</b><div class="grid2">${o('start','Usual start time','time')}<label class="f">Usual length<select data-off="dur" data-num>${[60,90,120,150,180,210,240,300].map(m=>`<option value="${m}" ${+OFF.dur===m?'selected':''}>${durText(m)}</option>`).join('')}</select></label></div>

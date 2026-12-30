@@ -35,6 +35,8 @@ fs.copyFileSync('vendor/docx.js',D+'/vendor/docx.js');for(const f of ['pdf.min.j
 fs.mkdirSync(D+'/vendor/spell',{recursive:true});for(const f of fs.readdirSync('vendor/spell'))fs.copyFileSync('vendor/spell/'+f,D+'/vendor/spell/'+f);
 fs.mkdirSync(D+'/vendor/ocr',{recursive:true});for(const f of fs.readdirSync('vendor/ocr'))fs.copyFileSync('vendor/ocr/'+f,D+'/vendor/ocr'+'/'+f);
 for(const f of fs.readdirSync('src/refs'))fs.copyFileSync('src/refs/'+f,D+'/refs/'+f);
+/* Year built and square feet from Indiana's property files (scripts/make-house-records.mjs) */
+if(fs.existsSync('records'))fs.cpSync('records',D+'/records',{recursive:true});
 for(const f of ['icon-192.png','icon-512.png'])fs.copyFileSync('assets/'+f,D+'/'+f);
 fs.writeFileSync(D+'/manifest.webmanifest',JSON.stringify({id:'./',name:'Field Inspector TEST',short_name:'Inspector TEST',start_url:'./',scope:'./',display:'standalone',background_color:'#eef1f4',theme_color:'#b3261e',
  icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]},null,1));
