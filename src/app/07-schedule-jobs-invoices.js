@@ -443,9 +443,10 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
   return topbar(j.visit?(S.jobNew?'Book property visit':'Property visit'):S.jobNew?(j.hold?'Hold a time':j.reOf?'Book re-inspection':'Book inspection'):(j.reOf?'Re-inspection':'Inspection job'),j.address||'')+`<div class="${dsClass()}">${daySide(j,all)}<main>
   ${slotBar(j)}
   ${j.status!=='cancelled'?`<button class="btn pastebtn" data-a="o-paste">&#128203; Paste a text message${S.jobNew?' to fill this in':''}</button>`:''}
-  ${slotOn(j)&&j.hold?'<div class="banner">Blocks this time on the calendar. A name or address is optional and can be added later.</div>':j.hold&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
+  ${slotOn(j)&&j.hold?'<div class="banner">Blocks this time on the calendar. A name or address is optional and can be added later.</div>':j.hold&&!j.online&&j.status!=='cancelled'?'<div class="banner">This time slot is <b>on hold</b>. It blocks the time on the calendar. Fill in the details when you get them, then tap <b>Confirm booking</b>.</div>':''}
   ${j.status==='cancelled'?'<div class="banner">This job is cancelled. It is not on Google Calendar. Tap <b>Restore job</b> at the bottom to book it again.</div>':''}
   ${j.visit?`<label class="card row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-jvisit ${j.visit?'checked':''}> <span><b>Property visit</b><br><span class="muted">For when the client decides what they want on site. Add the services later, then untick this.</span></span></label>`:''}
+  ${WEB.banner(j)}
   ${S.jobNew?'':needCard(j)}
   ${S.jobNew?'':OMW.btn(j)}
   <div class="card" data-ck="when"><b>When</b><div class="grid2">${dateBox(j)}${f('start','Start time','time')}</div>

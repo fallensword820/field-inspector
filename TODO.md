@@ -5,7 +5,7 @@ Ideas for Field Inspector that are not built yet. Nothing here is promised; pick
 ## Needs a small online service (so it works when your phone is off)
 These also need accounts set up at your desk (for example a texting service, and Square or Stripe for payments).
 
-- [ ] **Online booking page.** A link for your website or for agents. Clients pick a service, see the price with the age, size and travel fees, choose an open time, and sign the agreement. The job lands on the calendar as "pending" until you approve it.
+- [ ] **More for online booking** (the page itself is built, see Done): the full price with the age, size and travel fees, and signing the agreement on the page.
 - [ ] **Automatic emails and texts.**
   - A confirmation when the job is booked.
   - A reminder the day before.
@@ -30,6 +30,8 @@ These also need accounts set up at your desk (for example a texting service, and
   - Square's guide: https://developer.squareup.com/docs/pos-api/build-mobile-web
 
 ## Done
+- [x] Online booking page: people pick an open time, it goes on hold on the calendar, and the company calls to confirm (test version, Dec 30, 2026)
+- [x] Eight extra features with On/Off switches: Needs attention list, agent follow-up, how they found you, fuller client card, "On my way" text, receipt reading, goals and last year, license reminders (test version, Dec 30, 2026)
 - [x] Radon pickup visit, with its own inspector and access confirmed
 - [x] Drive-time buffer warning between jobs
 - [x] Re-inspection button

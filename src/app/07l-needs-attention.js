@@ -3,15 +3,16 @@
    OFF.attn {off:{kind:true}, days, fold}: kinds left out, how many days ahead agreements and access are checked, and folding the reminder cards.
    KINDS: key, name, the permission a person needs to see it. get() returns [{html, ...}] rows. */
 const ATTN={
-  KINDS:[['req','New website requests','quotes'],['late','Past-due bills','pay'],['sign','Agreements not signed','schedule'],['acc','Access not confirmed','schedule'],['quote','Quotes to follow up','quotes'],
+  KINDS:[['web','Online bookings: call to confirm','schedule'],['req','New website requests','quotes'],['late','Past-due bills','pay'],['sign','Agreements not signed','schedule'],['acc','Access not confirmed','schedule'],['quote','Quotes to follow up','quotes'],
     ['call','Calls to make','clients'],['quiet','Agents gone quiet','clients'],['lic','Licenses and insurance','office']],
-  NEED:{call:'ctf',quiet:'ctf',lic:'lic'},
+  NEED:{call:'ctf',quiet:'ctf',lic:'lic',web:'book'},
   cfg(){const c=OFF.attn||{};return {off:c.off||{},days:+c.days>0?+c.days:7,fold:!!c.fold}},
   has(k){return !this.NEED[k]||FEAT.on(this.NEED[k])},
   shows(k){const x=this.KINDS.find(y=>y[0]===k);return FEAT.on('attn')&&this.has(k)&&!this.cfg().off[k]&&can(x[2])},
   soon(j){return isJob(j)&&!j.hold&&j.status!=='cancelled'&&j.date>=today()&&j.date<=ymd(new Date(parseYmd(today()).getTime()+this.cfg().days*864e5+36e5))},
   li(act,t,sub,pill=''){return `<button type="button" class="li" ${act}><span class="grow"><span class="t">${t}</span><br><span class="muted">${sub}</span></span>${pill}</button>`},
   async rows(k,jobs){const jl=(L,pill)=>L.map(j=>this.li(`data-a="o-job" data-id="${esc(j.id)}"`,`${esc(shortDay(j.date))} · ${esc(t12(j.start))}`,esc([cNames(j)||'(no name)',j.address||'(no address)'].join(' · ')),pill?pill(j):''));
+    if(k==='web')return WEB.waiting(jobs).map(j=>WEB.row(j));
     if(k==='req')return WREQ.fresh().map(r=>this.li('data-a="o-wreq"',esc(r.name||'(no name)'),esc([wrAgo(r.received),r.address||'',wrWhen(r)].filter(Boolean).join(' · '))));
     if(k==='late')return jobs.filter(pastDue).sort((a,b)=>daysLate(b)-daysLate(a)).map(j=>this.li(`data-a="o-job" data-id="${esc(j.id)}"`,`${money(jobDue(j))} · ${esc(cNames(j)||'(no name)')}`,`${esc(rcptNo(j))} · ${daysLate(j)} day${daysLate(j)===1?'':'s'} late · ${esc(j.address||'')}`));
     if(k==='sign')return jl(jobs.filter(j=>this.soon(j)&&!(j.agree&&j.agree.at)&&!(j.visit&&!(j.services||[]).length)&&agIdsForJob(j).length).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),j=>j.esign?'<span class="pill na">Link sent</span>':'');
@@ -22,7 +23,7 @@ const ATTN={
     if(k==='lic')return LICR.due().map(x=>this.li('data-a="o-offset" data-st="st-lic"',esc(LICR.name(x)),esc(LICR.when(x)),`<span class="pill ${LICR.days(x)<0?'bad':'warn'}">${LICR.days(x)<0?'Expired':'Soon'}</span>`));
     return []},
   sum(k,L,jobs){return k==='late'?money(r2(jobs.filter(pastDue).reduce((s,j)=>s+jobDue(j),0))):''},
-  RED:new Set(['late','lic']),
+  RED:new Set(['late','lic','web']),
   async home(){if(!FEAT.on('attn'))return '';const jobs=await DB.view('jobs'),out=[];let n=0;
     for(const [k,t] of this.KINDS){if(!this.shows(k))continue;let L=[];try{L=await this.rows(k,jobs)}catch(e){console.warn('attention',k,e)}if(!L.length)continue;n+=L.length;
       const s=this.sum(k,L,jobs),id='attn-'+k,all=OPEN.has(id+'all');

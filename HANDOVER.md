@@ -63,6 +63,7 @@ A single-page, offline-first Progressive Web App. Plain HTML/CSS/JavaScript, spl
 | `src/app/` | **The whole app** (~9,200 lines: markup, CSS, JS), split by area into numbered files. Edit these. The build glues them together in file-name order (`appsrc.mjs`) into one page, exactly as before. |
 | `appsrc.mjs` | `readApp()`: joins the files in `src/app/`. Used by both builds, `mock.mjs` and the tests. |
 | `src/signing.gs`, `src/requests.gs`, `src/automations.gs`, `src/stay.gs` | Google Apps Script sources (email signing, website request form, automations, "Stay signed in to Google" token helper that holds the refresh token and Client secret). Embedded into the app at build time; the user copies them from the app into script.google.com. Placeholders `__SECRET__` / `__KEY__` are filled in by the app on the device, never in the repo. |
+| `src/book.html` | Online booking page (built to `docs/book/`). |
 | `src/sign.html` | Page clients open from the agreement email (built to `docs/sign/`). |
 | `src/beta-seed.js` | Fake demo data, injected only into the test build. |
 | `src/refs/` | Built-in reference files copied into the app. |
@@ -125,6 +126,15 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `07i-update-booking.js` | Address, city, client name, phone or email changed on the inspection's Property & client page: after leaving it, asks once whether to update the booking (Google Calendar, radon pickup), the client's card and the booking's other reports (`BKUP`). A new client name can be a fixed typo (renames the saved client) or another person (the old card stays). An emptied field, and the travel fee, are never changed on the booking. Test: `tests/update-booking.mjs` |
 | `07j-water-sewer-loan.js` | On a booking: water (public or private well) and sewer (public or septic) under Utilities, how they are buying (`j.loan`), and the questions that follow (`WSL`): VA without a termite inspection asks about a WDI, VA/USDA/FHA with a private well asks about well water testing. Yes adds the service, No is kept in `j.askNo`. Its settings page is More > Loan and utilities (`WSL.setHTML`): each question on or off (`OFF.asks`), the buttons (lists in `AB`, `OFF.loanBtns`/`waterBtns`/`sewerBtns`/`utBtns`), what each loan type asks (`wdi`, `free`, `well`) and which service Yes adds (`OFF.askSvc`). Tests: `tests/water-sewer-loan.mjs`, `tests/loan-settings.mjs` |
 | `07k-paste-zillow.js` | Look up on Zillow and Paste from Zillow on bookings and quotes (`ZP`): year built and square feet picked out of text the user copied, on the device. The app never reads Zillow itself. On a computer Zillow opens in its own window beside the app. On Android the link goes through `src/zillow.html`, which moves on without a tap so the browser keeps it instead of the Zillow app (copying is blocked there). Test: `tests/paste-zillow.mjs` |
+| `06d-feature-switches.js` | More > Features on or off (`FEAT`): one On/Off switch per extra feature, `OFF.feat {key:false}`; missing = on, except the ones in `FEAT.OPT`. Off hides a feature and keeps its data. A new feature needs a line in `FEAT.DEF`, its card key in `MG` and `FEAT.on('key')` where it draws |
+| `07l-needs-attention.js` | "Needs attention" at the top of Home (`ATTN`): one line per kind, worked out from the records, nothing stored. `OFF.attn {off,days,fold}` |
+| `07m-contact-follow-up.js` | Call-back date, dated notes and agents gone quiet (`CTF`; on the contact: `callOn`, `callWhy`, `hist`, `quietOff`), and the client card's balance, quotes and emails |
+| `07n-lead-source.js` | How they found you (`LSRC`): `src` on jobs and quotes = a button id of list `src` in `AB` (07g) |
+| `07o-on-my-way.js` | "On my way" text (`OMW`): opens the phone's text app, the app sends nothing and keeps no record |
+| `07p-license-reminders.js` | Licenses and insurance that run out (`LICR`, `OFF.lic`, `OFF.licDays`) |
+| `07q-online-booking.js` | Online booking (`WEB`), see below |
+| `08c-goals.js` | Yearly goal and last year at the top of Analytics (`GOAL`, `OFF.goals`). Uses `incomeRows` and `schedC`, so it always equals "Income (paid)" |
+| `11g-receipt-reader.js` | Store, date and total from a receipt photo (`RCPR`, `receiptParse`) with the data plate reader, on the device. Fills only empty boxes; an unclear total stays blank. Test for all of these: `tests/extra-features.mjs` |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |
 | `09-quotes-contacts-office-taps.js` | Quotes, contact import, saving jobs, and the office tap handler (`case '...'`) |
 | `10-apps-script-features.js` | Email signing, website requests, automations |
@@ -258,6 +268,17 @@ By email (`src/signing.gs`): the agreement's record keeps `log` (sent, opened, c
 - When `signing.gs` changes, raise its `VERSION` and `SGVER`: the owner has to copy the script again and deploy a new version. The app then says so.
 
 Tests: `node tests/signing-gs.test.cjs` and `node tests/signature-proof.mjs` (runs the real script with a stand-in for Google, `tests/_signing-env.cjs`).
+
+### Online booking
+
+Off until it is turned on in More > Features on or off. Company rule (Jacob 2026-12-30): nothing books by itself. A time goes **on hold**, and the company calls to confirm.
+
+- `src/book.html` is the page (built to `book/`, link `book/#s=<deployment id>`). `src/requests.gs`, the website request script, answers it: `slots` gives open times only, `book` makes a hold on the inspector's Google Calendar and a row in the Requests sheet (`insp`, `dur`, `cal`, `ev`), under a lock, after looking at the calendar again.
+- The app sends the rules (`OFF.book`, services, inspectors' calendars) to the script with the key (`WEB.push`, action `cfg`). They carry `OFF._u`, so a device with older settings can't put back older rules.
+- `WEB.take` turns a new row into a job with `hold`, `online:1` and the id `job-<request id>`, so two devices make the same job. It takes over the script's calendar event (`j.ev`). Row status: `new`, `held`, then `booked` or `closed`; `closed` makes the script take the event off.
+- "Try it" (`WEB.tryIt`) runs the real page and the real script with a stand-in for Google made from the app's schedule. In the test version it leaves a fake hold; in the live app nothing is saved.
+- When `requests.gs` changes, raise its `VERSION` and `WREQV`: the owner has to copy the script again and deploy a new version. Version 2 also needs calendar permission (run `allow` once in the editor).
+- Tests: `node tests/requests-gs.test.cjs` and `node tests/online-booking.mjs` (stand-in for Google in `tests/_requests-env.cjs`).
 
 ### Automations (emails that go out on their own)
 
