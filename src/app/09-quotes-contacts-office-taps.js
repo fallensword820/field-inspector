@@ -81,7 +81,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(q.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
    ${svcRowsHTML(q)}
    ${await dscJobHTML(q)}
-   <div class="${showTrav(q)?'grid2':''}">${travHand(q,f)}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
+   ${handHTML(q,f)}
    <div id="jsum" class="jsum">${jobSumHTML(q)}</div>
    <label class="f">Note to the client (optional)<textarea data-j="note" rows="2" placeholder="e.g. Radon results come 48 hours after pickup.">${esc(q.note||'')}</textarea></label>
    <label class="f">Quote good for (days)<input type="number" inputmode="numeric" data-j="validDays" data-num value="${esc(q.validDays)}" style="width:110px"></label></div>

@@ -228,10 +228,18 @@ async function dscJobHTML(j){const P=OFF.discounts||[],D=j.discounts||[],ret=awa
       ${!a&&+d.value?`<div class="muted" style="flex-basis:100%;font-size:13px">$0 right now: ${dscBase(j,d)>0?'the discounts above already bring it to $0':d.on==='job'||!d.on?'there is no price on this job yet':d.on==='termite'?'no termite service is on this job':'that service is not on this job'}.</div>`:''}</div>`}).join('')}</div></div>`}
 /* Discounts fold (Jacob 2026-12-24): minimized behind a + button; the heading line lists the discounts on the job. Open/closed is kept per job copy like the cards (ckOpen().dsc). */
 $app.addEventListener('click',e=>{const b=e.target.closest('[data-dscfold]');if(!b)return;const w=b.closest('.dscfold'),bd=w&&w.querySelector('.dscbody');if(!bd)return;
-  const open=bd.hidden;bd.hidden=!open;ckOpen().dsc=open?1:0;const sm=w.querySelector('.dscsum');if(sm)sm.hidden=open;b.innerHTML=open?'&minus;':'+';b.setAttribute('aria-expanded',open);b.setAttribute('aria-label',open?'Hide discounts':'Show discounts')});
+  const k=b.dataset.dscfold||'dsc',nm=b.dataset.nm||'discounts',open=bd.hidden;bd.hidden=!open;ckOpen()[k]=open?1:0;const sm=w.querySelector('.dscsum');if(sm){if(HANDF[k])sm.innerHTML=HANDF[k].sum(S.job);sm.hidden=open}
+  b.innerHTML=open?'&minus;':'+';b.setAttribute('aria-expanded',open);b.setAttribute('aria-label',(open?'Hide ':'Show ')+nm);if(open&&HANDF[k]){const x=bd.querySelector('input');if(x)x.focus()}});
+/* Travel fee and total by hand fold the same way (Jacob 2026-12-30), on bookings and quotes. An amount typed by hand shows on the closed line. */
+const handSum=(v,none)=>has(v)?`<span class="pill warn">${money(+v)}</span>`:none;
+const HANDF={travf:{n:'Travel fee by hand',k:'travelManual',sum:j=>handSum(j.travelManual,noTrav(j)?'none':'auto'),hint:j=>noTrav(j)?'Blank = none':'Blank = from the fee table',ph:j=>noTrav(j)?'none':'auto'},
+  totf:{n:'Total by hand',k:'priceManual',sum:j=>handSum(j.priceManual,'auto'),hint:()=>'Blank = add it up',ph:()=>'auto'}};
+const handFold=(j,f,id)=>{const h=HANDF[id],open=!!ckOpen()[id],nm=h.n.toLowerCase();
+  return `<div class="f fld dscfold" style="margin-top:8px"><div class="row" style="gap:8px;align-items:center"><span class="grow"><b>${h.n}</b> <span class="muted dscsum"${open?' hidden':''}>${h.sum(j)}</span></span><button type="button" class="mini" data-dscfold="${id}" data-nm="${nm}" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} ${nm}" style="font-size:20px;font-weight:700;min-width:44px">${open?'&minus;':'+'}</button></div>
+   <div class="dscbody"${open?'':' hidden'}>${f(h.k,h.hint(j),'number',h.ph(j))}</div></div>`};
+const handHTML=(j,f)=>(showTrav(j)?handFold(j,f,'travf'):'')+handFold(j,f,'totf');
 /* Off hides the travel fee box on bookings and quotes, unless this one already has a travel fee (Jacob 2026-12-30) */
 const showTrav=j=>!OFF.travelOff||has(j.travelManual)||!noTrav(j);
-const travHand=(j,f)=>!showTrav(j)?'':noTrav(j)?f('travelManual','Travel fee by hand (blank = none)','number','none'):f('travelManual','Travel fee by hand (blank = from the fee table)','number','auto');
 function jobSumHTML(j){const calc=jobCalc(j),tr=jobTravel(j),auto=travelFee(j.miles);
   return `<div class="sumrow"><span>Services${modsApply(j)&&(jobAgeFee(j)||jobSizeFee(j))?' (with home age and size add-ons)':''}</span><span class="price">${money(jobSub(j)+jobAgeFee(j)+jobSizeFee(j))}</span></div>
    ${noTrav(j)&&!has(j.travelManual)?'':`<div class="sumrow"><span>Travel${has(j.miles)?` (${esc(j.miles)} mi)`:''}${has(j.travelManual)?' · set by hand':''}</span><span class="price">${money(tr)}</span></div>`}
@@ -466,7 +474,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <div class="qchips">${OFF.services.map(s=>`<button type="button" class="qchip${(j.services||[]).some(x=>x.id===s.id)?' on':''}" data-a="o-svc" data-id="${s.id}">${esc(s.name)} · ${money(s.price)}</button>`).join('')}<button type="button" class="qchip add" data-a="o-custom">+ Other item</button></div>
    ${svcRowsHTML(j)}
    ${await dscJobHTML(j)}
-   <div class="${showTrav(j)?'grid2':''}">${travHand(j,f)}${f('priceManual','Total by hand (blank = add it up)','number','auto')}</div>
+   ${handHTML(j,f)}
    ${bkOf().tax.on||taxRateOf(j)?f('taxRate',`${esc(bkOf().tax.name||'Sales tax')} % on this job (blank = none)`,'number',bkOf().tax.rate||'7'):''}
    <div id="jsum" class="jsum">${jobSumHTML(j)}</div></div>
   ${can('pay')?`  <div class="card" data-ck="pay"><b>Payment</b>
