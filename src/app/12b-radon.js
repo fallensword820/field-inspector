@@ -150,7 +150,7 @@ async function vRadon(){const i=S.insp,R=RN.r(i),C=RN.cfg();
   const chart=R.chart?await photoURL(R.chart):'';
   const field=F=>`<label class="f">${esc(F.l)}${F.noPdf&&R.pdf&&!R.tPdf?' <span class="pill warn">Not in this PDF: tap or type</span>':''}${F.big?`<textarea data-rnv="${F.k}" rows="2" placeholder="Blank">${esc(R[F.k]||'')}</textarea>`:`<input type="text" data-rnv="${F.k}" value="${esc(R[F.k]||'')}" ${F.num?'inputmode="decimal"':''} placeholder="${F.noPdf&&R.pdf&&!R.tPdf?'Tap a button or type':F.from?'From the '+esc(F.from):'Blank'}">`}</label>${rnChips(i,F)}`;
   const pick=`<input type="file" id="rnfile" data-rnfile accept=".pdf,application/pdf" hidden>`;
-  return topbar('Radon test',[i.info.address,i.info.client].filter(Boolean).join(' · '))+`<main class="rnmain">
+  return topbar('Radon test',[i.info.address,i.info.client].filter(Boolean).join(' · '))+`<main class="rnmain">${testBanner(i)}
    <button class="li" data-a="info"><div class="grow"><div class="t">Property, client &amp; cover photo</div><div class="muted">${esc([i.info.client,fmtDate(i.info.date),i.cover?'Cover photo set':'No cover photo yet'].filter(Boolean).join(' · '))}</div></div>${i.cover?'<span class="pill ok">Photo</span>':'<span class="pill warn">No photo</span>'}</button>
    <div class="card"><b>1. Radon monitor report (PDF)</b>
     ${R.pdf?`<div class="row" style="gap:8px;align-items:center"><span class="grow" style="min-width:0;overflow-wrap:anywhere">&#128196; ${esc(R.pdfName||'radon.pdf')}<br><span class="muted">${R.rows?R.rows+' hourly readings':''}${R.start?` · ${esc(R.start)} to ${esc(R.stop)}`:''}</span></span><button type="button" class="btn small" data-rna="open">Open</button></div>

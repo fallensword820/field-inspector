@@ -166,7 +166,7 @@ function askSecs(t,info={}){const secs=t.sections||[];if(secs.length<6)return Pr
   const draw=()=>{const HL=HOUSES.of(t),hd=HOUSES.def(t),same=now()===key,n=secs.reduce((a,x)=>a+(cnt[x.name]||0)*(units>1&&!shared[x.name]?units:1),0);
     o.innerHTML=`<div class="dialog secpick" role="dialog" aria-modal="true"><b style="font-size:18px">What does this house have?</b>
     <div class="muted">${HL.length?'Tap a house, then &minus; or + for what is different here.':'Tap &minus; or + for each area. 0 leaves it out. You can still add any area later.'}</div>
-    ${HL.length||can('templates')?`<div class="sphouse">${HL.map(h=>`<button type="button" class="btn small${same&&h.id===cur?' on':''}" data-house="${esc(h.id)}" aria-pressed="${same&&h.id===cur}">${h===hd?'&#9733; ':''}${esc(h.name)}</button>`).join('')}${can('templates')?`<button type="button" class="btn small spsave" data-savehouse>${HL.length?'Save / edit':'Save this house'}</button>`:''}</div>`:''}
+    ${HL.length||(can('templates')&&!info.test)?`<div class="sphouse">${HL.map(h=>`<button type="button" class="btn small${same&&h.id===cur?' on':''}" data-house="${esc(h.id)}" aria-pressed="${same&&h.id===cur}">${h===hd?'&#9733; ':''}${esc(h.name)}</button>`).join('')}${can('templates')&&!info.test?`<button type="button" class="btn small spsave" data-savehouse>${HL.length?'Save / edit':'Save this house'}</button>`:''}</div>`:''}
     ${secs.some(x=>x.name==='Basement'||x.name==='Crawl Space')?`<div class="muted" style="margin-top:4px">Foundation</div><div class="seg">${FOUND_SECS.map(([l])=>`<button type="button" class="${found===l?'on':''}" data-f="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}
     <div class="muted" style="margin-top:4px">Units (duplex, triplex)</div><div class="seg">${[1,2,3,4].map(u=>`<button type="button" class="${units===u?'on':''}" data-units="${u}">${u===1?'1 (house)':u+' units'}</button>`).join('')}</div>
     ${units>1?`<div class="muted">Tap Shared or Each unit under an area. Each unit areas are named Unit A, Unit B${units>2?', Unit C':''}${units>3?', Unit D':''}.</div>`:''}
@@ -182,7 +182,7 @@ function askSecs(t,info={}){const secs=t.sections||[];if(secs.length<6)return Pr
     else if(b.dataset.f){found=b.dataset.f;const m=FOUND_SECS.find(([l])=>l===found)[1];for(const k in m)if(k in cnt)cnt[k]=m[k]}
     else if(b.dataset.d){const k=secs[+b.dataset.d].name;cnt[k]=Math.max(0,cnt[k]-1)}
     else if(b.dataset.u){const k=secs[+b.dataset.u].name;cnt[k]=Math.min(9,cnt[k]+1)}
-    else if(b.hasAttribute('data-go')){localSet('secpick:'+t.id,JSON.stringify(cnt));if(units>1)localSet('secshared:'+t.id,JSON.stringify(shared));o.remove();const out=[];
+    else if(b.hasAttribute('data-go')){if(!info.test){localSet('secpick:'+t.id,JSON.stringify(cnt));if(units>1)localSet('secshared:'+t.id,JSON.stringify(shared))}o.remove();const out=[];
       const add=(x,u)=>{const n=cnt[x.name]||0,pre=u?`Unit ${u} - `:'';for(let k=1;k<=n;k++){const ns=newSection(x,pre+x.name+(n>1?' '+k:''));if(u){ns.unit=u;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns,it,p.mg)}out.push(ns)}};
       if(units<2)for(const x of secs)add(x,'');
       else{for(const x of secs)if(shared[x.name])add(x,'');for(const u of UNIT_L.slice(0,units))for(const x of secs)if(!shared[x.name])add(x,u)}
