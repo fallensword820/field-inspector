@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Opening Zillow</title>
+<style>body{font:18px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px;text-align:center;color:#16324f;background:#eef1f4}</style></head>
+<body><div><b>Opening Zillow in the browser…</b><br>Text can be copied there. The Zillow app does not allow it.</div>
+<script>
+/* Android hands a tapped Zillow link to the Zillow app, where nothing can be copied. A page that moves on by itself a moment after it opened, without a tap, normally stays in the browser.
+   Only ever goes to a Zillow address search: #<address with dashes>. */
+const a=decodeURIComponent(location.hash.slice(1)).replace(/[^\w.-]+/g,'-').slice(0,150);
+if(a)setTimeout(()=>location.replace('https://www.zillow.com/homes/'+encodeURIComponent(a)+'_rb/'),1200);
+</script></body></html>
