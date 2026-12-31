@@ -63,7 +63,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['tablet',{w
   await tap();ok(await flag()&&await T(`S.insp.sections[0].phOff===undefined`),name+': and it can be turned back on');await shot('6-section-photos');
   await T(`(async()=>{const t=await DB.get('templates','phtpl');t.sections[0].phOff=1;await DB.put('templates',t);await render()})()`);ok(!await flag(),name+': the template setting works in an inspection already started');
   await tap();ok(await flag(),name+': one inspection can still ask for photos');await T(`(()=>{delete S.insp.sections[0].phOff})()`);
-  await T(`(async()=>{S.tpl=await DB.get('templates','phtpl');return go('tpl')})()`);await p.locator('[data-a="tphoff"][data-v="0"]').click();await p.waitForTimeout(300);ok(await T(`S.tpl.sections[0].phOff===undefined`),name+': the setting is in Edit template');
+  await T(`(async()=>{S.tpl=await DB.get('templates','phtpl');return go('tpl')})()`);await p.evaluate(()=>document.querySelectorAll('.tset').forEach(d=>d.open=true));await p.locator('[data-a="tphoff"][data-v="0"]').click();await p.waitForTimeout(300);ok(await T(`S.tpl.sections[0].phOff===undefined`),name+': the setting is in Edit template');
   await p.locator('[data-a="tphoff"]').first().evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-420));await shot('7-template');
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+': fits the screen');
   await ctx.close();

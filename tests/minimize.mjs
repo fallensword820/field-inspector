@@ -59,7 +59,7 @@ for(const [name,vp,touch] of [['phone',{width:412,height:860},true],['pc',{width
   await p.fill('#newitem','Mailbox');await p.locator('[data-a="additem"]').click();await p.waitForTimeout(400);ok(await p.locator('.item:not(.fold) .ihead',{hasText:'Mailbox'}).count()===1,name+': an item you add starts open');
   await T(`(async()=>{S.sec=1;await render()})()`);ok(await shut()===0&&!await vis('#lc_mg'),name+': the other section keeps its own setting');
   /* Edit template */
-  await T(`(async()=>{const t=await DB.get('templates','mztpl');for(const s of t.sections){delete s.fold;delete s.locShow;for(const x of s.items)delete x.fold}S.tpl=t;S.openCmt='0:1';return go('tpl')})()`);await p.waitForSelector('.foldbox');
+  await T(`(async()=>{const t=await DB.get('templates','mztpl');for(const s of t.sections){delete s.fold;delete s.locShow;for(const x of s.items)delete x.fold}S.tpl=t;S.openCmt='0:1';return go('tpl')})()`);await p.waitForSelector('.tset');await p.evaluate(()=>document.querySelectorAll('.tset').forEach(d=>d.open=true));await p.waitForSelector('.foldbox');
   const B=(si,a,v)=>p.locator(`.foldbox [data-a="${a}"][data-si="${si}"][data-v="${v}"]`),st=s=>T(`JSON.stringify(${s})`);
   await B(0,'tfold',1).click();await p.waitForTimeout(200);ok(await st('S.tpl.sections.map(s=>s.fold||0)')==='[1,0]'&&await p.locator('[data-a="tfold"]:not([data-si])').count()===0,name+': one section set to start minimized');
   await p.locator('[data-a="tifold"][data-v="0"]').click();await p.waitForTimeout(200);ok(await st('S.tpl.sections[0].items[1].fold')==='0'&&await p.locator('[data-a="tifold"][data-v="0"].on').count()===1,name+': one item set to start open');
