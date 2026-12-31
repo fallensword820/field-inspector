@@ -498,7 +498,7 @@ $app.addEventListener('click',async e=>{
   case 'plrowdel':{const it=findItem(b.dataset.item),rid=b.dataset.r;if(!it)break;it.mrows=mrowsOf(it).filter(x=>x.id!==rid);if(it.msel)delete it.msel[rid];if(it.plate&&String(rid).startsWith('pl_'))delete it.plate[rid.slice(3)];await saveInsp();const y=scrollY;await render();scrollTo(0,y);break}
   case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;const was=optSnap(it);
     if(!(row.opts||[]).includes(v))row.opts=[...(row.opts||[]),v];it.msel=it.msel||{};it.msel[rid]=[...new Set([...(it.msel[rid]||[]),v])];optSync(it,was);
-    const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const to=row.of&&ti&&!mrowsOf(ti).some(x=>x.id===rid)?row.of:rid;if(ti&&to==='m'){if(matsOf(ti).includes(v))return false;ti.mats=[...matsOf(ti),v];return true}const tr=ti&&mrowsOf(ti).find(x=>x.id===to);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
+    const base=srcSec(it);const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const to=row.of&&ti&&!mrowsOf(ti).some(x=>x.id===rid)?row.of:rid;if(ti&&to==='m'){if(matsOf(ti).includes(v))return false;ti.mats=[...matsOf(ti),v];return true}const tr=ti&&mrowsOf(ti).find(x=>x.id===to);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
     inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){HIST.tpl=true;await DB.put('templates',t)}
     await saveInsp();await rerender();toast(`"${v}" added`);break}
   case 'matedit':{const prev=S.matEdit;S.matEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('mt_'+id))document.getElementById('mt_'+id).innerHTML=matChips(findItem(id));break}
@@ -521,11 +521,12 @@ $app.addEventListener('click',async e=>{
   case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!s)break;/* the × has its own double tap; the Delete button in the list asks */
     if(!('x2' in b.dataset)&&!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`)))break;
     for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();break}/* no toast: it would cover the Undo button */
+  case 'itfrom':IFS.open();break;/* 11i */
   case 'dupitem':{const s=S.insp.sections[S.sec];const it=s.items.find(x=>x.id===b.dataset.item);const base=itemBase(it);
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){reName(s,[same[0]],()=>{same[0].name=base+' 1'});same[0].base=base}
     let n=same.length+1;while(s.items.some(x=>x.name===`${base} ${n}`))n++;
-    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
+    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.from?{from:it.from}:{}),...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
   case 'delitem':await offTap(b.dataset.item);break;/* fades it, nothing is deleted (11f) */
@@ -545,11 +546,12 @@ $app.addEventListener('click',async e=>{
   case 'secmenu':{const s=S.insp.sections[S.sec],hOff=hpOff(s),hT=Object.values(tplHP({...s,hpOff:false,hphoto:null},await designOf(S.insp))).some(Boolean);const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><label class="f">Section name<input type="text" id="secrename" value="${esc(s.name)}"></label>
     <button type="button" class="btn" data-dup>+ Add another ${esc(baseName(s))}</button>
+    ${IFS.secs().length?'<button type="button" class="btn" data-itfrom>+ Add an item from another section</button>':''}
     ${hT?`<button type="button" class="btn" data-hp>${hOff?'Show the template header pictures again':'Hide the template header pictures in this report'}</button>`:''}
     <button type="button" class="btn danger" data-del>Remove this section</button>
     <button type="button" class="btn" data-more>More (settings)</button>
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save name</button></div></form>`;
-    document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-more]').onclick=()=>{o.remove();openMore()};
+    document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-more]').onclick=()=>{o.remove();openMore()};{const f=o.querySelector('[data-itfrom]');if(f)f.onclick=()=>{o.remove();IFS.open()}}
     /* Leave the template's header pictures out of this report, or bring them back */
     if(hT)o.querySelector('[data-hp]').onclick=async()=>{o.remove();
       if(!hOff)s.hpOff=true;
@@ -781,6 +783,7 @@ $app.addEventListener('click',async e=>{
   case 'tplkeys':showTplKeys();break;
   case 'shlink':await shLinkGo(b.dataset.k);break;
   case 'shrow':await shRowGo(b.dataset.k);break;
+  case 'rcopy':await RCP.go(b.dataset.k);break;
   case 'shhid':await shHidGo(b.dataset.k);break;
   case 'shcmt':await shCmt(b.dataset.k);break;
   case 'shroom':await shRoomFix(b.dataset.k);break;
