@@ -42,9 +42,9 @@ const KCOL={red:'D',darkred:'D',orange:'M',gold:'M',green:'S'},KRANK={D:3,M:2,S:
 /* Summary choices (per inspection): a picked comment with nosum, or an item with nosumN (its notes), is left out of the
    summary only; it still prints in its own section. An item whose comments and notes are all unchecked drops out of the summary. */
 /* Standard (default, ★) comments never go in the summary (Jacob 2026-12-09). Every other comment starts checked or unchecked by its
-   label, set in Report settings (REP.sumLbl[labelKey or 'none']===false means unchecked); p.nosum true/false is a choice made in the preview. */
+   label, set in the inspection's template (D.sumLbl[labelKey or 'none']===false means unchecked; D = designOf); p.nosum true/false is a choice made in the preview. */
 const isStdPick=(it,p)=>!!p.auto||(it.comments||[]).some(c=>{c=cm(c);return c.def&&c.t===p.text});
-const sumOn=(it,p)=>isStdPick(it,p)?false:p.nosum!==undefined?!p.nosum:(REP.sumLbl||{})[p.label||'none']!==false;
+const sumOn=(it,p,D)=>isStdPick(it,p)?false:p.nosum!==undefined?!p.nosum:((D&&D.sumLbl)||REP.sumLbl||{})[p.label||'none']!==false;
 /* Lead-in comments (Jacob 2026-12-15): a comment that ends with a colon, or is marked Lead-in in the template (lead), is a header.
    Comments picked on the same item after it get under = its id and print as bullets under it: one finding in the report, Summary,
    Word and PDF. "Make separate" clears under. A bullet whose lead-in was removed prints as a normal comment. */
@@ -65,9 +65,9 @@ const subsOf=(it,p)=>isLead(p)?(it.picked||[]).filter(x=>x.under===p.id):[];
 const pkJoin=it=>(it.picked||[]).filter(p=>!isSub(it,p)).map(p=>{const s=subsOf(it,p);return s.length?{...p,subs:s}:p});
 const pkOrder=it=>pkJoin(it).flatMap(p=>[(it.picked||[]).find(x=>x.id===p.id),...(p.subs||[])]);
 const subsHTML=(p,D)=>(p.subs||[]).length?`<ul class="rsub" style="margin:2px 0 var(--sp-m,6px);padding-left:24px">${p.subs.map(x=>`<li style="${styleCSS(D?effStyle(x,D):x)}">${esc(x.text)}</li>`).join('')}</ul>`:'';
-const sumPicked=it=>pkJoin(it).filter(p=>sumOn(it,p));
+const sumPicked=(it,D)=>pkJoin(it).filter(p=>sumOn(it,p,D));
 const sumNotes=it=>it.notes&&!it.nosumN?it.notes:'';
-const inSum=it=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it).length>0||!!sumNotes(it).trim();
+const inSum=(it,D)=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it,D).length>0||!!sumNotes(it).trim();
 function kindOf(it){if(it.rating)return it.rating;let k='';for(const p of it.picked||[]){const x=KCOL[p.color||''];if(x&&(!k||KRANK[x]>KRANK[k]))k=x}return k}
 const isDone=it=>!!(it.rating||(it.picked||[]).length||(it.notes||'').trim()||(it.photos||[]).length||anyMat(it)||(it.cna||[]).length/* comments marked not needed (11e) */);
 /* Comment text colors (v = on-screen token, hex = Word) and highlight colors (k = Word highlight name) */
@@ -94,22 +94,24 @@ const LBL0=()=>[{k:'maint',name:'Maintenance',color:'orange',hl:'',b:false,u:fal
   {k:'aoc',name:'Area of concern',color:'blue',hl:'',b:false,u:false},{k:'major',name:'Major concern',color:'darkred',hl:'yellow',b:true,u:true}];
 const edShut=t=>new Set(JSON.parse(localGet('edshut_'+(t&&t.id))||'[]'));
 const edShutSave=(t,set)=>localSet('edshut_'+t.id,JSON.stringify([...set]));
-/* Universal labels (Jacob 2026-12-17): one label list for every template, kept in Report settings (REP.labels, syncs to all devices).
-   Until it is first edited, it is the Master Inspection template's own labels (the master or its newest working copy with labels), else the standard four. */
+/* Comment labels belong to each template (Jacob 2026-12-31: "Each template is independent"): t.lbls. A template that never changed its labels uses
+   the list all templates shared before (REP.labels, from 2026-12-17; nothing changes it any more), and gets its own copy with the first change.
+   Not t.labels: that is an even older list, still in many templates and out of date. If the shared list was never edited, it was the Master Inspection template's own labels (the master or its newest working copy with labels), else the standard four. */
 let MLBL=null;
 async function refreshMLbl(){try{const ts=(await DB.view('templates')).filter(x=>(x.id==='tpl-master'||x.masterId==='tpl-master')&&Array.isArray(x.labels)&&x.labels.length).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   MLBL=ts.length?ts[0].labels.map(x=>({...x})):null}catch(e){}}
 const uniLabels=()=>Array.isArray(REP.labels)?REP.labels:(MLBL||LBL0());
-const uniEdit=()=>(REP.labels=uniLabels().map(x=>({...x})));
-const labelsOf=t=>uniLabels();
-const lblRowsHTML=()=>uniLabels().map((l,li)=>`<div class="tplitem" style="gap:6px;flex-wrap:wrap"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700;flex:1 1 220px;min-width:0"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS(l)};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" data-x2="this label" title="Tap twice to remove" aria-label="Remove label">&times;</button></div>`).join('')+`<button class="btn small" data-a="tladd">+ Add a label</button>`;
+const labelsOf=t=>t&&Array.isArray(t.lbls)?t.lbls:uniLabels();
+/* the template's own list, to change; id = k so sync can combine changes from two devices label by label */
+const lblOwn=t=>{if(!Array.isArray(t.lbls))t.lbls=uniLabels().map(x=>({...x,id:x.k}));return t.lbls};
+const lblRowsHTML=t=>labelsOf(t).map((l,li)=>`<div class="tplitem" style="gap:6px;flex-wrap:wrap"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700;flex:1 1 220px;min-width:0"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS(l)};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" data-x2="this label" title="Tap twice to remove" aria-label="Remove label">&times;</button></div>`).join('')+`<button class="btn small" data-a="tladd">+ Add a label</button>`;
 /* Fill in missing labels (Jacob 2026-12-18): suggests a label for every template comment that has none of the current labels.
    Typical cracking = maintenance/recommendation; broken outlets or electrical = safety; mold or leaks = area of concern;
    operated / where an item is / plain fact = standard. He reviews every suggestion (tap to change or skip) before it is applied. */
 const ALK={std:/standard|info|general|fyi|note|observ/i,maint:/maint|recommend|repair|minor|monitor/i,safety:/safe|hazard/i,aoc:/area\s*of\s*concern|^concern|attention|evaluat/i,major:/major|significant|serious/i};
-function alKinds(){const L=uniLabels(),m={};for(const k of ['major','safety','aoc','maint','std']){const l=L.find(x=>ALK[k].test(x.name||'')&&!Object.values(m).includes(x.k));if(l)m[k]=l.k}
+function alKinds(t){const L=labelsOf(t),m={};for(const k of ['major','safety','aoc','maint','std']){const l=L.find(x=>ALK[k].test(x.name||'')&&!Object.values(m).includes(x.k));if(l)m[k]=l.k}
   for(const k of Object.keys(ALK))if(!m[k]&&L.some(l=>l.k===k)&&!Object.values(m).includes(k))m[k]=k;return m}
-const alCount=t=>{const L=new Set(uniLabels().map(l=>l.k));let n=0;for(const s of t.sections||[])for(const it of s.items||[])for(const x of it.comments||[]){const c=cm(x);if(String(c.t||'').trim()&&!(c.label&&L.has(c.label)))n++}return n};
+const alCount=t=>{const L=new Set(labelsOf(t).map(l=>l.k));let n=0;for(const s of t.sections||[])for(const it of s.items||[])for(const x of it.comments||[]){const c=cm(x);if(String(c.t||'').trim()&&!(c.label&&L.has(c.label)))n++}return n};
 const AL_ELEC=/\b(outlets?|receptacles?|gfci|gfi|afci|wir(e|es|ed|ing)|breakers?|panel|junction|j-?box|electric(al)?|switch(es)?|fixtures?|lights?|cords?|conductors?|ground(ed|ing)?|polarity|neutral|amperage|amps?|fuses?|service drop|meter|splices?|romex|knob and tube|aluminum branch)\b/i;
 const AL_BAD=/\b(broken|damaged?|loose|missing|inoperable|inoperative|not (work|function|operat|respond|trip|reset|grounded|secured|protected)|did not|does not|do not|failed|fail(s|ing)?|defective|faulty|exposed|open (ground|neutral|splice|knockout)|reverse(d)? polarity|double[- ]?tap+(ed|ing)?|ungrounded|scorch|burn(t|ed|ing)|melt|spark|arc(ing)?|overheat|improper(ly)?|incorrect(ly)?|unsafe|hazard(ous)?|no cover|without cover|uncovered|unprotected|undersized|oversized|cracked|worn|corrod|rust|frayed|abandoned|live|energized|tripped|hot)\b/i;
 const AL_SAFE=/\b(safety|hazard(s|ous)?|trip(ping)? hazard|shock|electrocut|fire( hazard| risk|stop|wall| separation| rated)?|smoke (detector|alarm)s?|carbon monoxide|\bco (detector|alarm)s?|gas (leak|odor|smell)|smell(ed)? gas|natural gas odor|back ?draft(ing)?|flue gas|spill(age|ing)|handrails?|guard ?rails?|balusters?|graspable|fall(ing)? (hazard|risk)|egress|tempered|safety glass|t&p|tpr|relief valve|discharge (pipe|tube|line)|scald|anti[- ]?tip|auto[- ]?revers(e|ing)|reverse (feature|mechanism|sensor)|photo ?eyes?|pinch|self[- ]?clos(e|ing)|asbestos|lead paint|radon|knob and tube|extension cords?|space heater)\b/i;
@@ -131,10 +133,10 @@ function alGuess(c,K){const t=String(c.t||c.text||'');if(!t.trim())return '';
   if(bad)return pick('maint','std');
   if(AL_SAFE.test(t))return pick('safety','maint');
   return pick('std','maint')}
-function alRows(t){const L=new Set(uniLabels().map(l=>l.k)),K=alKinds(),out=[];
+function alRows(t){const L=new Set(labelsOf(t).map(l=>l.k)),K=alKinds(t),out=[];
   (t.sections||[]).forEach((s,si)=>(s.items||[]).forEach((it,ii)=>(it.comments||[]).forEach((x,ci)=>{const c=cm(x);if(c.label&&L.has(c.label))return;if(!String(c.t||'').trim())return;out.push({si,ii,ci,sec:s.name,item:it.name,t:c.t,g:alGuess(c,K)})})));return out}
 async function autoLabelDlg(){const t=S.tpl;if(!t)return;if(t.locked){toast('This master is locked');return}
-  const L=uniLabels(),rows=alRows(t);if(!rows.length){toast('Every comment in this template already has a label');return}
+  const L=labelsOf(t),rows=alRows(t);if(!rows.length){toast('Every comment in this template already has a label');return}
   let filt=null,shown=100;const PG=100;
   const pickHTML=(r,i)=>`<div class="alrow" data-i="${i}"><div class="alt">${esc(r.t)}</div><div class="pflbls alpk">${L.map(l=>`<button type="button" class="lbl${r.g===l.k?' on':''}" style="${styleCSS(l)}" data-al="${esc(l.k)}" aria-pressed="${r.g===l.k}">${esc(l.name)}</button>`).join('')}<button type="button" class="lbl alskip${r.g?'':' on'}" data-al="" aria-pressed="${!r.g}">No label</button></div></div>`;
   const listHTML=()=>{let h='',last='',n=0;const vis=[];rows.forEach((r,i)=>{if(filt===null||r.f===filt)vis.push(i)});

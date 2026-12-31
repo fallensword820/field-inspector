@@ -113,10 +113,10 @@ async function exportWord(insp){insp=prnInsp(insp);
   const SA=sumAt(insp,D),sumBlock=async()=>{
   if(D.summary){body.push(band('Summary',{pageBreakBefore:body.length>0}),P(RSHOW(st).map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
   for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){
-    const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);
+    const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it,D))list.push([s,it]);
     if(!list.length)continue;
     body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:`${title} (${list.length})`,color:COL[rk]})]}));
-    for(const [s,it] of list){const SP=sumPicked(it),k=SP.findIndex(p=>(p.subs||[]).length),A=k<0?SP:SP.slice(0,k+1),R=k<0?[]:SP.slice(k+1);
+    for(const [s,it] of list){const SP=sumPicked(it,D),k=SP.findIndex(p=>(p.subs||[]).length),A=k<0?SP:SP.slice(0,k+1),R=k<0?[]:SP.slice(k+1);
       body.push(new Paragraph({bullet:{level:0},spacing:{after:k<0?80:20},children:[new TextRun({text:`${s.name}: ${it.name}${locTxt(it)}. `,bold:true}),...A.map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),...(k<0?[new TextRun(sumNotes(it).replace(/\n/g,' '))]:[])]}));
       if(k>=0){for(const x of SP[k].subs)body.push(new Paragraph({bullet:{level:1},spacing:{after:20},children:[new TextRun(wordRun(x.text,effStyle(x,D)))]}));
         const tail=[...R.flatMap(p=>[new TextRun(wordRun(p.text+' ',effStyle(p,D))),...(p.subs||[]).map(x=>new TextRun(wordRun('• '+x.text+' ',effStyle(x,D))))]),new TextRun(sumNotes(it).replace(/\n/g,' '))];
@@ -386,8 +386,8 @@ async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf
   const contact=[insp_&&`Inspector: ${insp_}`,licOf(insp_)&&`License #${licOf(insp_)}`,REP.phone,REP.email,REP.website].filter(Boolean);
   let h=D.coverOn&&!only?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
   const sumH=async()=>{let h='';
-  if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);if(!list.length)continue;
-      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>${subsHTML(p,D)}`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
+  if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it,D))list.push([s,it]);if(!list.length)continue;
+      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it,D).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>${subsHTML(p,D)}`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
     h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RSHOW(st).map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
       ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
   else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;

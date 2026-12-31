@@ -1,7 +1,7 @@
 // Opens every screen, every weird record and every section with the big and the weird fake data, at each size. See README.md here.
 import {serve,device,BAD,sleep} from './lib.mjs';import {bigData} from './data.mjs';
 const srv=await serve(),F=new Map(),add=(d,at,m)=>{const k=d+'|'+at.replace(/[0-9]+/g,'#')+'|'+m;if(!F.has(k)){F.set(k,1);console.log('  ✗',d,'·',at,'·',m)}};
-const VIEWS=['sched','home','new','crm','quotes','qtrack','books','aulog','wreq','expenses','chlog','route','rcptset','admin','offset','pricing','repset','agrset','agprev','cimp','templates','cmtlib','menu','bin','reports','errlog','devices','sync'];
+const VIEWS=['sched','home','new','crm','quotes','qtrack','books','aulog','wreq','expenses','chlog','route','rcptset','admin','offset','pricing','agrset','agprev','cimp','templates','cmtlib','menu','bin','reports','errlog','devices','sync'];
 const run=async label=>{const D=await bigData(srv,label),slow=[];
   const see=async(at,code)=>{D.at=at;const n=D.errs.length,t=Date.now();try{await D.T(code)}catch(e){add(label,at,'THREW '+e.message.split('\n').slice(0,3).join(' '))}const ms=Date.now()-t;if(ms>2500)slow.push([at,ms]);await sleep(60);
     for(const m of await D.p.evaluate(BAD))add(label,at,m);for(const e of D.errs.slice(n))add(label,at,e.m+' '+(e.st||''));if(await D.p.evaluate(()=>window.__xss)){add(label,at,'CODE IN A NAME RAN');await D.p.evaluate(()=>{window.__xss=0})}await D.T(`document.querySelectorAll('.overlay:not([data-lock])').forEach(x=>x.remove());0`)};

@@ -138,7 +138,7 @@ async function vSched(){const P=calPickOn(),C=calInit();
   for(const l of by.values())l.sort((a,b)=>(isOff(b)-isOff(a))||((a.allDay?'':a.start)||'').localeCompare((b.allDay?'':b.start)||''));
   const d=parseYmd(C.day),t=today();let body='',label='',hasT=true,tight='';const none=`<div class="empty">${P?'Nothing else booked.':'Nothing booked. Tap <b>Book inspection</b> below.'}</div>`;
   if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});hasT=t.slice(0,7)===ymd(first).slice(0,7);
-    let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
+    let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k===35&&x.getMonth()!==d.getMonth())break;/* a sixth row only when the month needs it, then filled with next month's first days (Jacob 2026-12-30) */const key=ymd(x),js=by.get(key)||[];
       cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===(P?P.date:C.day)?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
        <span class="dn">${x.getDate()}</span>${P&&P.date===key?`<span class="evb gchip" title="Drag to another day">${esc(tShort(P.start))}</span>`:''}${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${offColor(j)}"><span class="ofw">Off </span>${esc(offName(j).split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work'+(jIns(j).length>1?' two':''):''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}${isWork(j)&&jIns(j).length>1?`;--ic2:${inspColor(jIns(j)[1])}`:''}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isWork(j)?esc(j.what||'Work'):isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];tight=tightBanner(dl);
@@ -1080,7 +1080,7 @@ function mvList(k,ds){const T=S.tpl;
   if(k==='tmrup'){const [si,ii,ri]=ds.k.split(':').map(Number);return {a:T.sections[si].items[ii].mrows,ix:ri,nm:x=>x.name||'Unnamed row',save:async()=>rerender()}}
   if(k==='tiup')return {a:T.sections[+ds.si].items,ix:+ds.ii,nm:x=>x.name,save:async()=>render()};
   if(k==='tcup'){const [si,ii,ci]=ds.k.split(':').map(Number);return {a:T.sections[si].items[ii].comments,ix:ci,nm:x=>(typeof x==='string'?x:x.t||'').slice(0,70),save:async()=>tiPatch(si+':'+ii)}}
-  if(k==='tlup'){const L=uniEdit();OPEN.add('tlbl');return {a:L,ix:+ds.li,nm:x=>x.name,save:async()=>{await saveRepNow();await rerender()}}}
+  if(k==='tlup'){const L=lblOwn(T);OPEN.add('tlbl');return {a:L,ix:+ds.li,nm:x=>x.name,save:async()=>rerender()}}
   if(k==='cvup'){const D=designFrom(T),a=cvOf(D);return {a,ix:+ds.ix,nm:x=>CVK[x.k],save:async()=>{D.cv=a;T.design=D;await rerender()}}}
   if(k==='dzup'){const D=designFrom(T);return {a:D.order,ix:+ds.ix,nm:x=>BLOCKS[x],save:async()=>{T.design=D;await rerender()}}}
   if(k==='flup'){const D=designFrom(T),f=flowOf(D,T.sections.map(x=>x.name));return {a:f,ix:+ds.ix,nm:x=>FLOWB[x]||x.slice(4),save:async()=>{
@@ -1147,7 +1147,7 @@ async function vRcptSet(){const who=rcWhoCard(),R=rcFor(S.rcWho);
    <label class="f">Font for the whole receipt${fs('font','Font for the whole receipt')}</label>
    ${RCTC.map(([k,l])=>`<details class="rcpart" data-det="rc-${k}"${OPEN.has('rc-'+k)?' open':''}><summary><span style="font-size:15px;font-weight:600;${rcS(R,k)}">${l}</span></summary><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0">${fs('f_'+k,'Font: '+l)}<button type="button" class="hlbtn${rcB(R,k)?' on':''}" data-a="o-rcb" data-k="${k}" aria-pressed="${rcB(R,k)}" style="font-weight:800;min-width:44px;min-height:44px">B</button></div>${rcPal(R,k,`<button type="button" class="sw${rcC(R,k)?'':' on'}" style="background:var(--surface);border:2px dashed var(--line)" data-a="o-rcv" data-k="${k}" data-v="" aria-label="Normal color" title="Normal color"></button>`)}</details>`).join('')}</div>
   <div class="card"><b>Titles</b><div class="grid2">${tx('title','When money is owed','INVOICE')}${tx('titlePaid','When paid in full','RECEIPT')}</div></div>
-  <div class="card"><b>Your business</b><div class="muted">Company name, phone, email and website come from Report settings. License numbers are at the top of this page.</div>
+  <div class="card"><b>Your business</b><div class="muted">Company name, phone, email and website come from More &gt; Company and people. License numbers are at the top of this page.</div>
    ${rt('addr','Mailing address')}${ck('showContact','Show phone, email and website')}${ck('showLicense','Show license number')}
    ${rt('extra','Other lines under your name','Tax ID, office hours, anything else')}</div>
   <div class="card"><b>What shows about the job</b>${ck('showProp','Property address')}${ck('showInsp','Inspection date and inspector')}${ck('showAgent',"Buyer's agent (client's invoice only)")}${ck('stamp','PAID / UNPAID stamp')}</div>

@@ -67,7 +67,7 @@ const DESIGN0={hpGap:'S',spI:'M',spR:'M',runin:true,coverOn:true,ovOn:true,ovTit
    A template saved before this setting (Jacob 2026-12-27) gets its own page when its overview has opening text; short overviews (septic, WDI) and re-inspections keep it on the overview. */
 const propAtOf=(d,t)=>['own','ov','off'].includes(d.propAt)?d.propAt:!d.ovOn||d.ovProp===false?'off':!d.ovIntro||(t&&t.id===RE_TPL)?'ov':'own';
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};d.propAt=propAtOf(d,t);if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
-/* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
+/* Overview page for a template: its own text if set, else the starting text (REP.intro); plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
 /* ---------- Shared color palette (editable: add any color from the color wheel, remove swatches) ---------- */
 const PALDEF=()=>({text:CCOL.map(c=>c.k).filter(Boolean),hl:HCOL.map(h=>h.k).filter(Boolean),bg:BGCOLS.map(b=>b[0]),
@@ -132,9 +132,9 @@ function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="di
    <div class="paper rte" contenteditable="true" data-rteed="${key}" spellcheck="true">${runsHTML(R)}</div>`}
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
   return {intro,walkthrough,introR:o.intro!=null?o.introR||plainRuns(intro):LAL.rich(intro,REP.introR),walkR:o.walkthrough!=null?o.walkthroughR||plainRuns(walkthrough):LAL.rich(walkthrough,REP.walkthroughR),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
-/* Overviews for inspection types (Report settings > Overview page): REP.ovTypes [{id,name,svcs:[service ids],title,intro,walkthrough}].
+/* Overviews for inspection types, per template (Edit template > Inspection overview page; 05f): TRS.types(t) [{id,name,svcs:[service ids],title,intro,walkthrough}].
    A report looks at its job's services tied to its template (More > Prices); if none are, at the services tied to no template. The first with an overview wins. Blank fields fall back to the template's text. */
-async function ovTypeOf(insp,t){const L=REP.ovTypes||[];if(!L.length||!insp.jobId||insp.kind==='reinsp')return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
+async function ovTypeOf(insp,t){const L=TRS.types(t);if(!L.length||!insp.jobId||insp.kind==='reinsp')return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
   const tp=x=>((OFF.services.find(y=>y.id===x.id)||{}).tpl||''),sv=j.services||[],mine=t?sv.filter(x=>tp(x)===t.id):[];
   for(const x of mine.length?mine:sv.filter(x=>!tp(x))){const r=L.find(r=>(r.svcs||[]).includes(x.id));if(r)return r}return null}
 async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName),o=ovFrom(t);
@@ -146,7 +146,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
     return {...o,intro:t,introR:plainRuns(t),refs:[],walkthrough:''}}
   return o}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true;if(d.propAt==='own')d.propAt='ov'}}if(t){d._tn=(t.sections||[]).map(x=>x.name);d._sph=Object.fromEntries((t.sections||[]).filter(x=>x.phUse).map(x=>[x.name,x.phUse]))}if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
-  d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
+  d.sumLbl=TRS.sum(t);d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
 /* Where a section's always-in-report comments print: top / bottom of the section, or above / below one item (refsPos 'before:Item' / 'after:Item', Jacob 2026-12-06). */
@@ -187,7 +187,7 @@ const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
 const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
 /* Section photos together (Jacob 2026-12-13, template setting D.secPh, off by default): item photos print in one grid after the
    section's text instead of under each item. With the Summary on, photos of items in the Summary stay under their own comments. */
-const keepPh=(it,D)=>!D.secPh||!!(D.summary&&!D._re&&['D','M'].includes(kindOf(it))&&inSum(it));
+const keepPh=(it,D)=>!D.secPh||!!(D.summary&&!D._re&&['D','M'].includes(kindOf(it))&&inSum(it,D));
 const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||it._ph||anyMat(it);
 function bandHTML(text,D,h,sec,al){h=h||D.secHead||H0;al=al==='c'||al==='r'?';'+LAL.css(al):'';if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
   if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}${al}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0${al}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
@@ -315,26 +315,26 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${headRowHTML({l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
   <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
 async function vReport(){
-  const i=S.insp,st=stats(i),inf=i.info;/* items left out of the report (11f) are skipped, positions stay those of the real list */
+  const T0=(await DB.view('templates')).find(x=>x.name===S.insp.templateName);const i=S.insp,st=stats(i),inf=i.info;/* items left out of the report (11f) are skipped, positions stay those of the real list */
   const kv=infoKV(inf);
   const imgs=async ids=>{if(!ids||!ids.length)return '';const a=[];for(const p of ids)a.push(`<img alt="" src="${await photoURL(p)}">`);return `<div class="rp">${a.join('')}</div>`};
   const flagged=[];for(const s of i.sections)for(const it of s.items){if(it.off)continue;const k=kindOf(it);if(k==='D'||k==='M')flagged.push([s,it])}
   flagged.sort((a,b)=>(kindOf(a[1])==='D'?0:1)-(kindOf(b[1])==='D'?0:1));
   const addr=(s,it)=>i.sections.indexOf(s)+':'+s.items.indexOf(it);let nOn=0,nAll=0;
   const sumRow=(key,on,inner)=>{nAll++;if(on)nOn++;return `<label class="sumpick${on?'':' off'}"><input type="checkbox" data-sumon="${key}" ${on?'checked':''} aria-label="Put this in the summary">${inner}</label>`};
-  let sum='';for(const [s,it] of flagged){const a=addr(s,it),out=!inSum(it);
-    const rows=(it.picked||[]).map((p,pi)=>isSub(it,p)?'':isStdPick(it,p)?`<div class="sumpick off std"><span class="stdmark" title="Standard comment">&#9733;</span><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div></div>`:sumRow(a+':'+pi,sumOn(it,p),`<div><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>${subsHTML({subs:subsOf(it,p)})}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
+  const D=await designOf(i),OV=await overviewOf(i);let sum='';for(const [s,it] of flagged){const a=addr(s,it),out=!inSum(it,D);
+    const rows=(it.picked||[]).map((p,pi)=>isSub(it,p)?'':isStdPick(it,p)?`<div class="sumpick off std"><span class="stdmark" title="Standard comment">&#9733;</span><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div></div>`:sumRow(a+':'+pi,sumOn(it,p,D),`<div><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>${subsHTML({subs:subsOf(it,p)})}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
     sum+=`<tr class="${out?'sumout':''}"><td><span class="pill ${RMAP[kindOf(it)].cls}">${RMAP[kindOf(it)].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}</b>${out?' <span class="muted">(not in the summary)</span>':''}${rows}</td></tr>`}
-  const D=await designOf(i),OV=await overviewOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
+  let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="proof" aria-label="Proofread and edit the report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">&#9998; Edit</button><button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
   ${D.coverOn?`<div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>`:'<div class="muted">No cover page (turned off in this template\'s Report design).</div>'}
-  ${D.ovOn?`<h4 style="${LAL.css(OV.titleAl||D.ovTitleAl)}">${esc(OV.title||D.ovTitle||'Inspection overview')}</h4>${OV.type?`<div class="muted" style="font-size:12px">Overview for: ${esc(OV.type)} (Report settings)</div>`:''}${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
+  ${D.ovOn?`<h4 style="${LAL.css(OV.titleAl||D.ovTitleAl)}">${esc(OV.title||D.ovTitle||'Inspection overview')}</h4>${OV.type?`<div class="muted" style="font-size:12px">Overview for: ${esc(OV.type)} (set in Edit template)</div>`:''}${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
   ${D.ovOn&&D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
-  ${flagged.length?`<div class="banner" style="margin:0 0 8px">Uncheck a comment to leave it out of the summary. It still prints in its own section of the report. <b>${nOn} of ${nAll}</b> in the summary. &#9733; Standard comments never go in the summary. <button class="linkbtn" data-a="repset">Which labels start checked</button></div><div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
+  ${flagged.length?`<div class="banner" style="margin:0 0 8px">Uncheck a comment to leave it out of the summary. It still prints in its own section of the report. <b>${nOn} of ${nAll}</b> in the summary. &#9733; Standard comments never go in the summary. ${T0?`<button class="linkbtn" data-a="tplset" data-id="${esc(T0.id)}" data-det="tsum">Which labels start checked</button>`:''}</div><div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
   ${i.notes?`<h4>General notes</h4><div style="white-space:pre-wrap">${esc(i.notes)}</div>`:''}
   </div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${body}</div>
   ${await (async()=>{const RC=await reportRcpts(i,D);if(!RC)return '';let x=`<h4>Receipt in the report (${esc((RCPOS({sections:i.sections}).find(o=>o[0]===RC.pos)||['','At the end'])[1].toLowerCase())})</h4>`;for(const id of RC.ids)x+=await receiptHTML(RC.j,id);return x})()}</main>`;
@@ -678,22 +678,23 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
    ${(()=>{const D=designFrom(t);return `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)"><b class="grow">Plain comments</b><button class="stylebtn" style="${styleCSS({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU})}" data-a="dzstyle">Aa Change</button></div>`})()}
    <div class="muted">Comments with no label and no color of their own print like this.</div>
    <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Labels</div>
-   <div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
+   <div class="muted">For this template only. During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
    ${alCount(t)&&!t.locked?`<button class="btn small" data-a="autolbl">Fill in missing labels (${alCount(t)} comment${alCount(t)===1?'':'s'} without one)</button>`:''}
-   ${lblRowsHTML()}<div class="muted">These labels are the same in every template. Changes here save right away and show everywhere, also in Report settings.</div></div></details></fieldset>
+   ${lblRowsHTML(t)}</div></details>
+  ${TRS.sumCard(t)}</fieldset>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">Select words, then pick a font, a color, a highlight, B or U. For left, center or right, tap a line (or select several) and use the buttons above the box.</div>
    <label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(designFrom(t).ovTitle||'')}" placeholder="Inspection Overview"></label>${LAL.titleBar('t',designFrom(t).ovTitleAl||'l')}
    <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
    <label class="row" style="gap:8px;font-size:14px;align-items:center"><input type="checkbox" data-walk ${designFrom(t).walk?'checked':''}> Print the final walk-through note on page 2</label>
    ${designFrom(t).walk?`<div class="f fld"><span>Final walk-through note</span>${rteHTML('walkthrough',ov.walkR)}</div>`:''}
-   ${o.intro!=null||o.walkthrough!=null?'<button class="linkbtn" data-a="tovreset">Use the standard text from Report settings instead</button>':'<div class="muted">Starts with the standard text from Report settings. Edit it here to give this template its own.</div>'}
-   ${(REP.ovTypes||[]).length?`<div class="muted">Inspection types can replace this text: ${esc(REP.ovTypes.map(x=>x.name||'(no name)').join(', '))} (Report settings &gt; Overview page).</div>`:''}
+   ${o.intro!=null||o.walkthrough!=null?'<button class="linkbtn" data-a="tovreset">Go back to the starting text</button>':'<div class="muted">This is the starting text. Changing it here changes this template only.</div>'}
    <b style="font-size:14px;margin-top:6px">Always-in-report comments &amp; photos</b><div class="muted" style="margin-top:-6px">Printed on the overview page of every report from this template.</div>
    <div class="reftpl">${R.map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="orefdel" data-ri="${ri}" data-x2="this" title="Tap twice to remove" aria-label="Remove">&times;</button>
      ${r.pid?`<textarea id="orc_${ri}" data-orc="${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML('or:'+ri,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="orefaddtxt">+ Comment</button><label class="btn small grow" for="oref_in">+ Photos</label></div>
-   <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
+   <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden>
+   ${TRS.typeCard(t)}</div></details>`})()}
   ${lite?'<details class="card cmts" id="shlite"><summary>&#128279; Shared comments</summary></details>':shCard(t)}
   ${npTplCard(t)}
   ${edColCard()}
@@ -707,8 +708,9 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
   ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</div>
   <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100*var(--vh) - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main></div>`;
 }
-async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await DB.view('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
-  const SL=REP.sumLbl||{},sumRow=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600;min-width:min-content;overflow-wrap:break-word">${esc(name).replace(/\//g,'/<wbr>')}</span><div class="seg" style="display:flex;flex-direction:row;min-width:220px"><button type="button" class="${SL[k]!==false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="1" style="flex:1">Checked</button><button type="button" class="${SL[k]===false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="0" style="flex:1">Unchecked</button></div></div>`;
+/* The cards of the report record (REP) that belong to the whole company; More shows them in its groups (mgBody). The Report settings page is gone (Jacob
+   2026-12-31): comment labels, the summary and the overview page are set in each template. */
+async function vRepSet(){
   const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
   const H=`
   <!--§logo--><div class="card" id="st-logo"><b>Company logo</b><div class="muted">Prints above the cover photo. Choose its size and the cover layout in Edit templates, then Report design &amp; layout.</div>
@@ -718,32 +720,12 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
   <!--§delpin--><div class="card" id="st-delpin"><b>Delete PIN</b><div class="muted">Deleting an inspection, a booked job on the Schedule or a whole template asks for this PIN, on every device. Deleting a section inside an inspection does not.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
    <div class="row">${REP.delPin?'<span class="muted" style="align-self:center">&#10003; PIN is set</span><button class="btn grow" data-a="delpinchg">Change PIN</button>'+(canSetPins()?'<button class="btn" data-a="delpinforgot">Forgot PIN?</button>':''):'<button class="btn grow primary" data-a="delpinnew">Create PIN</button>'}</div></div>
-  <!--§labels--><div class="card" id="st-labels"><b>Comment labels</b><div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's look. Tap Aa to set the look. Changes save right away.</div>
-   <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${lblRowsHTML()}</div></div>
-  <!--§summary--><div class="card"><b>Summary: which comments start checked</b><div class="muted">On each report preview (View report), every comment in the summary has a checkbox. Here you choose how each label starts. You can still check or uncheck any comment on any inspection. Unchecked comments still print in their own section.</div>
-   ${LB.map(l=>sumRow(l.k,l.name,styleCSS(l))).join('')}${sumRow('none','Comments with no label','')}
-   <div class="row" style="align-items:center;gap:8px"><span class="grow" style="padding:6px 8px;font-weight:600">&#9733; Standard (default) comments</span><span class="muted">Never in the summary</span></div></div>
-  <!--§overview--><div class="card" id="st-overview"><b>Overview page</b><div class="muted">Each report uses the first overview that fits: 1. one for its inspection type (below), 2. its template's own overview, 3. the standard overview.</div>
-  <div style="font-weight:700;margin-top:6px">Standard overview</div><div class="muted" style="margin-top:-4px">Used by every template and inspection type that doesn't have its own. Tap a line, then left, center or right.</div>
-  ${ovBox('rs:intro','What a home inspection is',LAL.rich(REP.intro,REP.introR))}
-  ${ovBox('rs:walkthrough','Final walk-through note',LAL.rich(REP.walkthrough,REP.walkthroughR))}
-  <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Each template</div><div class="muted" style="margin-top:-4px">Tap Edit to give a template its own overview text, colors, title and always-in-report photos.</div>
-  ${TPLS.map(t=>{const o=t.overview||{},own=o.intro!=null||o.walkthrough!=null||(o.refs||[]).length;return `<div class="row" style="align-items:center;gap:8px"><span class="grow" style="min-width:0"><b>${esc(t.name)}</b><br><span class="muted" style="font-size:13px">${esc(designFrom(t).ovOn===false?'Overview page turned off':(own?'Own overview':'Uses the standard overview')+' · title: '+(designFrom(t).ovTitle||'Inspection Overview'))}</span></span><button type="button" class="btn small" data-a="tplovedit" data-id="${esc(t.id)}">${t.locked?'View':'Edit'}</button></div>`}).join('')}
-  <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Inspection types</div><div class="muted" style="margin-top:-4px">For when one template is used for different kinds of inspections (for example buyer's, pre-listing or new construction). A report gets this overview when its job has one of the chosen services. Leave a box blank to use the template's text.</div>
-  ${(REP.ovTypes||[]).map((a,k)=>`<div class="card" style="background:var(--surface-2)"><label class="f">Name<input type="text" data-ovt="${k}" data-ovf="name" value="${esc(a.name||'')}" placeholder="Pre-listing inspection"></label>
-   <div class="f fld"><span>Use it for these services</span><div class="qchips">${OFF.services.map(x=>`<button type="button" class="qchip${(a.svcs||[]).includes(x.id)?' on':''}" data-a="ovtsvc" data-ix="${k}" data-sid="${x.id}">${esc(x.name||'(no name)')}</button>`).join('')||'<span class="muted">Add services under More &gt; Prices and services first.</span>'}</div>${(a.svcs||[]).length?'':'<div class="muted" style="color:var(--bad)">Pick at least one service, or no report will use it.</div>'}</div>
-   <label class="f">Overview page title (blank = the template's title)<input type="text" data-ovt="${k}" data-ovf="title" value="${esc(a.title||'')}" placeholder="Pre-Listing Inspection Overview"></label>${LAL.titleBar(k,a.titleAl||'')}<div class="muted" style="margin-top:-4px">None picked = the same side as the template. Tap a picked one again to clear it.</div>
-   ${ovBox(`ovt:${k}:intro`,'What a home inspection is (blank = the template\'s text)',LAL.rich(a.intro,a.introR))}
-   ${ovBox(`ovt:${k}:walkthrough`,'Final walk-through note (blank = the template\'s text)',LAL.rich(a.walkthrough,a.walkthroughR))}
-   <button type="button" class="btn danger" data-a="ovtdel" data-ix="${k}">Delete this overview</button></div>`).join('')}
-  <button type="button" class="btn" data-a="ovtadd">+ Add an overview for an inspection type</button></div>
   <!--§npma-->${npFormsCard()}
   <!--§radon-->${rnSetCard()}
   <!--§mold-->${eqSetCard()}
   <!--§rc--><div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   `;
-  if(raw)return H;
-  return topbar('Report settings')+'<main><div class="muted">Comment labels, the summary and the overview page, for every report. Agreements have their own button under More &gt; Reports, Templates, &amp; Agreements. Company name, logo and the delete PIN are under More &gt; Company and people.</div>'+mgPick(H,['labels','summary','overview'])+'<button class="btn primary block" data-a="back">Done</button></main>'}
+  return H}
 /* More > Final reports in Google Drive (office-wide switch, off by default) */
 async function rptSetCard(){if(EMBEDDED)return '';const n=(await DB.pre('_rpq-')).length;
   return `<div class="card" id="st-pdf"><label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:flex-start"><input type="checkbox" data-rptdrive ${RPT.on()?'checked':''} style="margin-top:3px"><span><b>&#128196; Keep final report PDFs in Google Drive</b><span class="muted" style="display:block">Each inspection gets an <b>Add the final PDF</b> button, and can hold more PDFs (radon, sewer scope, re-inspection). PDFs go to the folder <b>${esc(RPT.ROOT)}</b>, one folder per year, in the connected Google account, and stays there for good. Removing an old inspection's photos from a phone never removes its report. Only the PDF is kept, not the Word file, since the app can make the Word file again from the inspection. Same setting on every device.</span></span></label>

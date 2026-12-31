@@ -17,7 +17,7 @@ for(const size of ['phone','tablet','pc']){console.log(size);const p=await open(
   await edit();ok(await p.T(`S.view==='tpl'`),'Edit template is open');
   for(let k=0;k<20;k++){await tap();await ahead(2)}
   ok(await pops()===0,'40 minutes of taps in Edit template: no Google window',`${await pops()} windows`);
-  for(const v of ['design','repset','agrset','rcptset']){await p.T(`S.view='${v}'`);await ahead(2);await tap()}
+  for(const v of ['design','agrset','rcptset']){await p.T(`S.view='${v}'`);await ahead(2);await tap()}
   ok(await pops()===0,'nor in the other editors',`${await pops()} windows`);
   await p.T(`S.view='tpl'`);ok(await p.locator('[data-slight].warn').count()>0,'sync light is yellow meanwhile');
   ok(/leave this screen/i.test(await p.T(`slTip(slState())`)),'the light says when it renews',await p.T(`slTip(slState())`));

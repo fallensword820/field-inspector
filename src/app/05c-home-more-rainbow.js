@@ -2,7 +2,7 @@
    Adds colors to what render() just drew: Home's buttons, headings and rows, and the cards, buttons and groups of More and the settings pages.
    Left alone on purpose: job rows (their color is the inspector's calendar color), warning boxes (.banner, or a card with its own border color) and the Schedule. */
 const HRB={
-  views:new Set(['menu','mgrp','repset','agrset','offset','pricing','devices','sync','templates']),
+  views:new Set(['menu','mgrp','agrset','offset','pricing','devices','sync','templates']),
   on:()=>rbOn('rbh'),
   /* Home leaves out red and gray: red there means something needs attention, and gray looks turned off */
   pal:EDPAL.filter(c=>c!=='#b3261e'&&c!=='#546e7a'),hc:n=>HRB.pal[n%HRB.pal.length],
