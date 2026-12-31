@@ -257,12 +257,17 @@ const svcOf=x=>OFF.services.find(y=>y.id===x.id);
 const modOnSvc=x=>{const o=svcOf(x);return !!o&&o.mods!==false};
 const modIx=j=>{const sv=j.services||[];const m=sv.findIndex(x=>modOnSvc(x)&&/inspection/i.test(x.name||''));return m<0?sv.findIndex(modOnSvc):m};
 const lnManual=x=>!!x&&has(x.manual);
+/* Home age add-on On/Off in Pricing (OFF.ageOff, Jacob 2026-12-31), the same idea as the travel fee: off never changes the price of something already booked or quoted.
+   Bookings and quotes started while it is off carry j.noAge, and so does an older one without an age fee whose year comes in while it is off. A year being corrected is
+   cleared and retyped, so whether it had the fee is remembered from before the first keystroke (AGEHAD). Set the year on an open booking or quote through setYear(). */
+const ageAdd=j=>j.noAge?0:ageFee(j.yearBuilt),AGEHAD=new WeakMap();
+const setYear=(j,y)=>{if(OFF.ageOff){if(!AGEHAD.has(j))AGEHAD.set(j,!!ageAdd(j));if(!AGEHAD.get(j))j.noAge=true}j.yearBuilt=y};
 const modsApply=j=>{const m=modIx(j);return m>=0&&!lnManual(j.services[m])};
-const lnMods=(j,i)=>i!==modIx(j)?[]:[{n:ageLbl(j),v:ageFee(j.yearBuilt)},{n:sizeLbl(j),v:sqftFee(j.sqft)}].filter(x=>x.v);
+const lnMods=(j,i)=>i!==modIx(j)?[]:[{n:ageLbl(j),v:ageAdd(j)},{n:sizeLbl(j),v:sqftFee(j.sqft)}].filter(x=>x.v);
 const lnCalc=(j,i)=>Math.round(((+j.services[i].price||0)+lnMods(j,i).reduce((s,x)=>s+x.v,0))*100)/100;
 const lnTot=(j,i)=>lnManual(j.services[i])?+j.services[i].manual:lnCalc(j,i);
 const lnSub=x=>lnManual(x)?+x.manual:(+x.price||0);
-const jobAgeFee=j=>modsApply(j)?ageFee(j.yearBuilt):0;
+const jobAgeFee=j=>modsApply(j)?ageAdd(j):0;
 const jobSizeFee=j=>modsApply(j)?sqftFee(j.sqft):0;
 const ageLbl=j=>`Home age${ageOf(j.yearBuilt)!=null?` (built ${j.yearBuilt}, ${ageOf(j.yearBuilt)} yrs)`:''}`;
 const sizeLbl=j=>`Home size${has(j.sqft)&&String(j.sqft).trim()?` (${Number(j.sqft).toLocaleString()} sq ft)`:''}`;

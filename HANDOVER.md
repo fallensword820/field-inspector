@@ -253,6 +253,8 @@ Miles from the office (box, Get miles button and note) are on the booking screen
 
 Travel fee by distance has an On/Off switch on its card in More > Booking and prices (`OFF.travelOff`, Jacob 2026-12-30). It never changes the price of something already booked or quoted: bookings and quotes started while it is off carry `noTravel`, and `setMiles()` marks an older one whose miles first come in while it is off. Set miles on an open booking through `setMiles()`. A fee typed by hand always counts. Off also hides the travel fee box on bookings and quotes, and the quote's miles box when there is no Maps key, unless that one already has a fee (`showTrav()`). Test: `node tests/travel-switch.mjs`. Discounts, Travel fee by hand and Total by hand on bookings and quotes are minimized behind a + (`handFold`, `HANDF`, Jacob 2026-12-30); an amount typed by hand shows on the closed line.
 
+Home age add-on has the same kind of On/Off switch (`OFF.ageOff`, Jacob 2026-12-31): bookings and quotes started while it is off carry `noAge`, anything already booked or quoted keeps its price. Read the fee with `ageAdd(j)` and set the year on an open booking or quote with `setYear()`. Test: `node tests/age-switch.mjs`.
+
 Quote emails (first send, resend and follow-up) go to the client only, never the agent (`qMailURL` in `09-quotes-contacts-office-taps.js`). The agent boxes stay so the agent carries over to the booking. Test: `node tests/quote-email.mjs`.
 
 "Quotes to follow up" on the home screen (`quoteHome` in `09-quotes-contacts-office-taps.js`) minimizes with a tap on its heading; minimized, it shows a red !!! on yellow. Kept per device (localStorage `fi_qduemin`). Test: `node tests/quotes-minimize.mjs`.
