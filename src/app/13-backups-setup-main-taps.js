@@ -148,7 +148,7 @@ function setupCard(){if(!can('office'))return '';const {L,left}=stList(),n=L.len
 function setupNudge(){if(!can('office'))return '';const {left}=stList();if(!left.length)return '';
   return `<div class="banner">Setup to-do list: <b>${left.length} step${left.length===1?'':'s'} left</b>. <button class="linkbtn" data-a="st-list" style="font-size:13px">Show the list</button></div>`}
 /* "Open" goes to the right screen, then scrolls to the card and flashes it */
-function stJump(id){if(!id)return;let n=0;const f=()=>{const el=document.getElementById(id);if(el&&el.offsetParent){el.scrollIntoView({block:"start"});scrollBy(0,-110);el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300);return}if(++n<30)setTimeout(f,80)};setTimeout(f,60)}
+function stJump(id){if(!id)return;let n=0;const f=()=>{const el=document.getElementById(id);MGF.show(el);if(el&&el.offsetParent){el.scrollIntoView({block:"start"});scrollBy(0,-110);el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300);return}if(++n<30)setTimeout(f,80)};setTimeout(f,60)}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-st],[data-a^="st-"]');if(!b)return;const a=b.dataset.a;
   if(b.dataset.st!==undefined&&!a.startsWith('st-')){stJump(b.dataset.st);return}
   const M=stMarks(),id=b.dataset.id;

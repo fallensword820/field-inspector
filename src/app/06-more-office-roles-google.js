@@ -65,7 +65,7 @@ async function menuRaw(want){const W=k=>!want||want.has(k);return `
   <!--§srem-->${sremCard()}
   <!--§errlog--><button class="btn block" data-a="errlog">&#129520; Error log (${ERRLOG.get().length})</button>
   <!--§keys--><button class="btn block kbonly" data-a="keys">&#9000;&#65039; Keyboard shortcuts</button>
-  <!--§wake--><div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
+  <!--§wake--><div class="card"><b>Keep the screen on during inspections</b><label style="display:flex;flex-direction:row;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span>Keep it on<span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
   <!--§admin--><button class="btn block" data-a="o-admin">&#128200; Analytics</button>
   <!--§books--><button class="btn block" data-a="o-books">&#128210; Bookkeeping and taxes (year-end package, unpaid, 1099s, sales tax)</button>
   <!--§qtrack--><button class="btn block" data-a="q-track">&#128172; Quote tracking and automatic follow-ups</button>
