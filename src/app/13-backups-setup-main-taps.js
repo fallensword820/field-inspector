@@ -584,7 +584,7 @@ $app.addEventListener('click',async e=>{
     Object.assign(p,sty(r));if(r.save){HIST.tpl=true;await libApply(it,p.text,x=>Object.assign(x,sty(r)))}
     await saveInsp();await rerender();if(r.save)toast('Style saved for this comment');break}
   /* Type your own comment and tap its label in one box (Jacob 2026-12-22: a label instead of the color step). The label also gives the comment its style. */
-  case 'addcmt':{const it=findItem(b.dataset.item);if(!Array.isArray(REP.labels))await refreshMLbl();const LB=uniLabels();const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
+  case 'addcmt':{const it=findItem(b.dataset.item);const LB=await TRS.lblsOf(S.insp);const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
      <textarea id="newcmt" rows="3" placeholder="Type the comment…" required></textarea>
      ${LB.length?`<div class="muted" id="nclh">Label (optional)</div><div class="lbls" role="group" aria-labelledby="nclh">${LB.map((l,li)=>`<button type="button" class="lbl" style="${styleCSS(l)}" data-nl="${li}" aria-pressed="false">${esc(l.name)}</button>`).join('')}</div>`:''}
@@ -620,7 +620,7 @@ $app.addEventListener('click',async e=>{
   case 'delcover':if(await ask('Remove the cover photo?','Remove')){await DB.del('photos',S.insp.cover);S.insp.cover=null;await saveInsp();await rerender()}break;
   case 'coverfrom':{const pid=b.dataset.pid;const r=await DB.get('photos',pid);if(!r)break;const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo');break}
-  case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';if(MGID[b.dataset.st])mgOpen(MGID[b.dataset.st],null,1);else go('repset');break;
+  case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';if(MGID[b.dataset.st])mgOpen(MGID[b.dataset.st],null,1);else go('templates');break;
   case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';{const ti=designFrom(S.tpl).cvTitleImg;S.cvTitleURL=ti?await photoURL(ti):''}go('design');break;
   case 'cvtimgdel':{const D=designFrom(S.tpl);delete D.cvTitleImg;S.tpl.design=D;S.cvTitleURL='';await rerender();toast('Title uses the typed text');break}
   case 'hfpicdel':{const D=designFrom(S.tpl),H=hfOf(D);delete H[b.dataset.k].wp;delete H[b.dataset.k].wh;D.hf=H;S.tpl.design=D;await rerender();toast('Picture removed');break}
@@ -736,11 +736,9 @@ $app.addEventListener('click',async e=>{
   case 'docfdel':{const d=S.insp.docs[+b.dataset.ix],f=d.files[+b.dataset.fi];if(!(await ask(`Remove ${f.name||'this file'}?`,'Remove')))break;for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);d.files.splice(+b.dataset.fi,1);await saveInsp();await rerender();break}
   case 'docdel':{const d=S.insp.docs[+b.dataset.ix];if(!(await ask(`Delete "${d.title||'this item'}" and its files?`,'Delete')))break;for(const f of d.files||[])for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);S.insp.docs.splice(+b.dataset.ix,1);await saveInsp();await rerender();break}
   case 'docpages':{const d=S.insp.docs[+b.dataset.ix];let ok=0,bad=0;for(const f of d.files||[])if(/pdf/.test(f.type||'')&&!(f.pages&&f.pages.length)){if(await docMakePages(f))ok++;else bad++}await saveInsp();await rerender();toast(bad?'Could not read this PDF. It may be damaged or password protected.':'PDF pages added to the report');break}
-  case 'sumlbl':{REP.sumLbl={...(REP.sumLbl||{})};if(b.dataset.v==='1')delete REP.sumLbl[b.dataset.k];else REP.sumLbl[b.dataset.k]=false;await saveRepNow();await rerender();toast('Saved. New choices apply to comments you haven\'t checked or unchecked by hand.');break}
-  case 'ovtadd':{REP.ovTypes=REP.ovTypes||[];REP.ovTypes.push({id:'ov-'+uid(),name:'',svcs:[],title:'',intro:REP.intro,...(REP.introR?{introR:REP.introR}:{}),walkthrough:''});saveRepSoon();await rerender();toast('Added. Its text starts as a copy of the standard overview.');break}
-  case 'ovtsvc':{const a=REP.ovTypes[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.ovTypes)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
-  case 'ovtdel':{const a=REP.ovTypes[+b.dataset.ix];if(!(await ask(`Delete the overview "${a.name||'(no name)'}"? Reports from its services go back to the template's overview.`,'Delete')))break;REP.ovTypes.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
-  case 'tplovedit':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;OPEN.add('tov');go('tpl');{const sc=n=>{const el=document.querySelector('[data-det="tov"]');if(el&&S.view==='tpl')el.scrollIntoView({block:'start'});else if(n)setTimeout(()=>sc(n-1),100)};setTimeout(()=>sc(30),50)}break;
+  case 'sumlbl':TRS.setSum(b);break;
+  case 'ovtadd':case 'ovtsvc':case 'ovtdel':await TRS.tap(a,b);break;
+  case 'tplset':await TRS.open(b.dataset.id,b.dataset.det);break;
   case 'agrset':go('agrset');break;
   case 'agxadd':{const id='ag-'+uid();REP.agreements=REP.agreements||[];REP.agreements.push({id,name:'',text:REP.agreement,svcs:[]});OPEN.add('ag_'+id);saveRepSoon();await rerender();const el=document.getElementById('agn_'+id);if(el){el.scrollIntoView({block:'center'});el.focus()}toast('Added. Its wording starts as a copy of the standard agreement.');break}
   case 'agxsvc':{const sid=b.dataset.sid,id=b.dataset.id,on=agIdsForSvc(sid);if(on.includes(id)&&on.length===1){toast('Each inspection needs at least one agreement. Turn on another one first.');break}
@@ -811,7 +809,7 @@ $app.addEventListener('click',async e=>{
   case 'ticmt':{const was=S.openCmt;S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;await tiPatch(was,was===b.dataset.k?null:b.dataset.k);break}
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
   case 'orefdel':{S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
-  case 'tovreset':{if(!(await askReset('The overview text you wrote for this template is replaced with the standard text from Report settings.','Nothing is saved until you tap Save template.')))break;const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
+  case 'tovreset':{if(!(await askReset('The overview text you wrote for this template is replaced with the text it started with.','Nothing is saved until you tap Save template.')))break;const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the starting overview text');break}
   case 'hpdel':{const s=S.insp.sections[S.sec],f=b.dataset.k||'hphoto',pid=s[f];if(typeof pid!=='string')break;const it=isItemPid(s,pid);
     if(!it)await DB.del('photos',pid);delete s[f];await saveInsp();await rerender();if(it)toast('Photo is back where it was');break}
   case 'hpadd':await hpPick(S.insp.sections[S.sec],b.dataset.k);break;
@@ -864,12 +862,12 @@ $app.addEventListener('click',async e=>{
   case 'tiup':{const x=S.tpl.sections[+b.dataset.si].items,i=+b.dataset.ii;if(i>0){[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
   case 'tsdel':S.tpl.sections.splice(+b.dataset.si,1);render();break;
   case 'tidel':if(await shItemDel(+b.dataset.si,+b.dataset.ii))await rerender();break;
-  case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':{const L=uniEdit(),li=+b.dataset.li;OPEN.add('tlbl');
-    if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;L.push({k:'l'+uid(),name:'New label',...sty(r)})}
+  case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':{const L=lblOwn(S.tpl),li=+b.dataset.li;OPEN.add('tlbl');
+    if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;const k='l'+uid();L.push({k,id:k,name:'New label',...sty(r)})}
     else if(a==='tldel'){if(!(await ask(`Remove the "${L[li].name}" label? Comments already labeled keep their look.`,'Remove')))break;L.splice(li,1)}
     else if(a==='tlup'){if(li>0)[L[li-1],L[li]]=[L[li],L[li-1]]}
     else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name});if(!r)break;Object.assign(L[li],sty(r))}
-    await saveRepNow();await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
+    await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
   case 'armlbl':{S.arm=S.arm||{};const k=b.dataset.k;if(!k||S.arm[b.dataset.item]===k)delete S.arm[b.dataset.item];else S.arm[b.dataset.item]=k;
     const box=b.closest('.lblside');if(box)box.querySelectorAll('[data-a="armlbl"]').forEach(x=>{const on=(x.dataset.k||'')===(S.arm[b.dataset.item]||'');x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});break}
   case 'pklbl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk),l=(S.lbls||[])[+b.dataset.li];if(!p||!l)break;
@@ -914,7 +912,7 @@ $app.addEventListener('click',async e=>{
     await DB.put('templates',c);S.tpl=c;await rerender();toast(`Working copy "${n}" made. Change it and tap Save template.`);break}
   case 'tplpull':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}const n=tplMerge(S.tpl,m);await rerender();toast(n?`${n} new section${n===1?'':'s'}, item${n===1?'':'s'} or comment${n===1?'':'s'} added from the master. Tap Save template to keep them.`:'Nothing new in the master');break}
   case 'tplreset':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}if(!(await askReset(`Everything in this copy is replaced with the master "${m.name}". Changes you made in this copy are lost.`,'Nothing is saved until you tap Save template.')))break;
-    const c=JSON.parse(JSON.stringify(m));for(const k of ['sections','design','overview','labels'])if(c[k]!==undefined)S.tpl[k]=c[k];else delete S.tpl[k];await rerender();toast('Reset to the master. Tap Save template to keep it.');break}
+    const c=JSON.parse(JSON.stringify(m));for(const k of ['sections','design','overview','labels','lbls','sumLbl','ovTypes'])if(c[k]!==undefined)S.tpl[k]=c[k];else delete S.tpl[k];await rerender();toast('Reset to the master. Tap Save template to keep it.');break}
   case 'rbset':localSet(b.dataset.k,b.dataset.v);applyTheme();if(b.dataset.k==='rbh'){await rerender();break}for(const x of b.parentElement.children){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}break;
   case 'edcol':localSet('edcol',b.dataset.v);render();break;
   case 'tpldup':{const c=JSON.parse(JSON.stringify(S.tpl));c.id=uid();c.name=S.tpl.name+' (copy)';await DB.put('templates',c);S.tpl=c;render();toast('Copy created');break}
@@ -942,7 +940,7 @@ document.addEventListener('beforeinput',e=>{if(e.inputType==='insertText'||e.inp
 document.addEventListener('compositionstart',()=>penApply(),true);
 function rteSave(ed){const k=ed.dataset.rteed,R=rteParse(ed),txt=runsText(R);
   if(k.startsWith('rc:')){const f=k.slice(3);rcPut(f,txt);rcPut(f+'R',R.some(p=>p.some(r=>r.color||r.hl||r.b||r.u||r.font))?R:null);rcPrevSoon();return}
-  if(k.startsWith('rs:')||k.startsWith('ovt:')){const q=k.split(':'),f=q.pop(),a=q[0]==='rs'?REP:(REP.ovTypes||[])[+q[1]];if(!a)return;a[f]=txt;if(LAL.styled(R))a[f+'R']=R;else delete a[f+'R'];saveRepSoon();return}
+  if(k.startsWith('ovt:')){const q=k.split(':'),f=q.pop(),a=TRS.own(S.tpl)[+q[1]];if(!a)return;a[f]=txt;if(LAL.styled(R))a[f+'R']=R;else delete a[f+'R'];return}
   const o=S.tpl.overview=S.tpl.overview||{};
   if(k.startsWith('sr:')){const [,si,ri]=k.split(':').map(Number);const r=S.tpl.sections[si].refs[ri];r.caption=txt;r.capR=R}
   else if(k.startsWith('or:')){const r=o.refs[+k.split(':')[1]];r.caption=txt;r.capR=R}
@@ -971,7 +969,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.pk){const [iid,pid]=d.pk.split(':');const p=(findItem(iid).picked||[]).find(x=>x.id===pid);if(p){const it=findItem(iid);if(!p.src&&p.text!==t.value&&(it.comments||[]).some(c=>cm(c).t===p.text))p.src=p.text;p.text=t.value;p.ed=1;const tb=document.getElementById('pkt_'+pid);if(tb)tb.hidden=!pkShowTpl(it,p);saveInspSoon()}}
   else if(d.gnotes!==undefined){S.insp.notes=t.value;saveInspSoon()}
   else if(d.info&&S.view==='info'){S.insp.info[d.info]=t.value;saveInspSoon()}
-  else if(d.ovt!==undefined){const a=(REP.ovTypes||[])[+d.ovt];if(a){a[d.ovf]=t.value;saveRepSoon()}}
+  else if(d.ovt!==undefined){const a=TRS.own(S.tpl)[+d.ovt];if(a)a[d.ovf]=t.value}
   else if(d.agx!==undefined){const a=(REP.agreements||[]).find(x=>x.id===d.agx);if(a){a[d.agf]=t.value;saveRepSoon()}}
   else if(d.rs){REP[d.rs]=t.value;saveRepSoon()}
   else if(d.tinote!==undefined){S.tpl.sections[+d.tinote].inote=t.value}
@@ -980,7 +978,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.orc!==undefined){S.tpl.overview.refs[+d.orc].caption=t.value}
   else if(d.trc){const [si,ri]=d.trc.split(':').map(Number);S.tpl.sections[si].refs[ri].caption=t.value}
   else if(d.tplname!==undefined)S.tpl.name=t.value;
-  else if(d.tlbl!==undefined){uniEdit()[+d.tlbl].name=t.value;saveRepSoon()}
+  else if(d.tlbl!==undefined){const l=lblOwn(S.tpl)[+d.tlbl];l.name=t.value;TRS.named(l)}
   else if(d.tsec){const s=S.tpl.sections[+d.tsec];s.name=t.value;const n=document.querySelector(`.tplnav [data-to="${CSS.escape(s.id)}"] .grow`);if(n)n.textContent=t.value||'(no name)'}
   else if(d.tsloc!==undefined){const v=t.value.split(',').map(x=>x.trim()).filter(Boolean);if(v.length)S.tpl.sections[+d.tsloc].locs=v;else delete S.tpl.sections[+d.tsloc].locs}
   else if(d.tiloc){const [si,ii]=d.tiloc.split(':').map(Number),v=t.value.split(',').map(x=>x.trim()).filter(Boolean),ti=S.tpl.sections[si].items[ii];if(v.length)ti.locs=v;else delete ti.locs}

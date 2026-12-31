@@ -8,7 +8,7 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
   /* 1. no screen changes the shared records: they are frozen here, so a change throws */
   const bad=await T(`(async()=>{const out=[],go=async(n,f)=>{try{await f();await render()}catch(e){out.push(n+': '+e.message)}};
     const J=await DB.all('jobs'),Q=await DB.all('quotes'),C=await DB.all('clients'),R=await DB.all('realtors');
-    for(const v of ['sched','home','crm','quotes','qtrack','books','admin','expenses','templates','menu','bin','reports','chlog','route','cmtlib','repset','offset','pricing','devices'])await go(v,()=>{S.view=v});
+    for(const v of ['sched','home','crm','quotes','qtrack','books','admin','expenses','templates','menu','bin','reports','chlog','route','cmtlib','offset','pricing','devices'])await go(v,()=>{S.view=v});
     for(const m of ['day','3day','week','month'])await go('sched '+m,()=>{S.view='sched';calInit().mode=m});
     for(const g of MG)await go('More '+g.k,()=>{S.mg=g.k;S.view=mgWide()?'menu':'mgrp'});
     for(const j of J.filter(j=>!isOff(j)&&!isWork(j)).slice(0,25))await go('job '+j.id,()=>{S.job=JSON.parse(JSON.stringify(j));S.jobNew=false;S.view='job'});

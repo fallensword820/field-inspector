@@ -1,10 +1,10 @@
 /* ---------- Left, center or right for each line of the overview page (Jacob 2026-12-27) ----------
    The side is kept on the first styled run of a line: al 'c' or 'r' (left = nothing saved), so it travels with the wording in templates, settings, sync and backups.
-   The page title has its own: design.ovTitleAl per template, titleAl per inspection type (unset = the template's; 'l' = left on purpose). */
+   The page title has its own: design.ovTitleAl per template, titleAl per inspection type (t.ovTypes) (unset = the template's; 'l' = left on purpose). */
 const LAL={
   LIST:[['l','Left',[14,9,14,7]],['c','Center',[14,8,14,8]],['r','Right',[14,9,14,7]]],
   /* The boxes that have the buttons; other rich boxes (receipts, section comments) keep their own placement */
-  has:key=>/^(intro$|walkthrough$|or:|rs:|ovt:)/.test(key),
+  has:key=>/^(intro$|walkthrough$|or:|ovt:)/.test(key),
   of:p=>(p&&p[0]&&p[0].al)||'',
   css:al=>al==='c'?'text-align:center':al==='r'?'text-align:right':'',
   word(al){const A=docx.AlignmentType;return al==='c'?{alignment:A.CENTER}:al==='r'?{alignment:A.RIGHT}:{}},
@@ -35,7 +35,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-lal]');
   if(b){e.stopPropagation();const ed=document.querySelector(`[data-rteed="${CSS.escape(b.closest('[data-lalbar]').dataset.lalbar)}"]`);if(ed)LAL.set(ed,b.dataset.lal);return}
   const t=e.target.closest('[data-laltitle]');if(!t)return;e.stopPropagation();const v=t.dataset.laltitle;
   if(t.dataset.ix==='t'){const D=designFrom(S.tpl);D.ovTitleAl=v==='l'?'':v;S.tpl.design=D;if(S.view==='tpl')OPEN.add('tov')}
-  else{const a=(REP.ovTypes||[])[+t.dataset.ix];if(!a)return;/* a second tap: same as the template again */if(a.titleAl===v)delete a.titleAl;else a.titleAl=v;saveRepSoon()}
+  else{const a=TRS.own(S.tpl)[+t.dataset.ix];if(!a)return;/* a second tap: same as the template again */if(a.titleAl===v)delete a.titleAl;else a.titleAl=v;TRS.redraw();return}
   await rerender()},true);
-/* A box in Report settings: the side buttons always show; font, color and bold open with Aa (as on Receipt design) */
+/* The boxes of an inspection type's overview (05f): the side buttons always show; font, color and bold open with Aa (as on Receipt design) */
 const ovBox=(key,label,R)=>`<div class="f fld rcrt${S.rcAa===key?' aa':''}"><span class="row" style="gap:8px;align-items:center"><span class="grow">${label}</span><button type="button" class="hlbtn${S.rcAa===key?' on':''}" data-a="o-rcaa" data-k="${key}" aria-expanded="${S.rcAa===key}">Aa Font, color, bold</button></span>${rteHTML(key,R)}</div>`;

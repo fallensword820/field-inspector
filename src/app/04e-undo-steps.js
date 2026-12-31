@@ -98,7 +98,7 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
    sections (shared comments, rows, items) is one step and is taken back everywhere. Undo changes the open template only; Save template keeps it.
    Steps stay after a save, so a delete that was already saved can be undone too. They end when another template is opened, or when this one
    is opened again and is no longer how it was left (Don't save, or a newer copy from another device).
-   Not covered: comment labels (one list for all templates, saved right away) and the Report design screen, which has its own Save. */
+   Not covered: the Report design screen, which has its own Save. */
 const THIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,tk:null,busy:false,dirty:false,away:false,timer:null,whole:false,
   root:()=>S.tpl,save(){},tail:()=>isDirty()?'. Tap Save template to keep it.':'',on:()=>S.view==='tpl'&&!!S.tpl&&!S.tpl.locked,can(){return this.on()},
   SKIP:new Set(['id','sections','updatedAt','createdAt','locked','masterId','_u','_by','_base']),tops(t){return Object.keys(t).filter(k=>!this.SKIP.has(k))},
@@ -132,7 +132,7 @@ const THIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,tk:null,busy:false
       const w=!e(b.name,a.name)?'renamed':n(a.mrows)<n(b.mrows)?'row removed':n(a.mrows)>n(b.mrows)?'row added':n(a.comments)<n(b.comments)?(k=>k>1?k+' comments removed':'comment removed')(n(b.comments)-n(a.comments)):n(a.comments)>n(b.comments)?(k=>k>1?k+' comments added':'comment added')(n(a.comments)-n(b.comments)):
         !e(a.comments,b.comments)?(e(a.comments.map(c=>c.t).sort(),b.comments.map(c=>c.t).sort())&&!e(a.comments.map(c=>c.t),b.comments.map(c=>c.t))?'comments moved':'comment changed'):!e([a.mats,a.mrows,a.matName],[b.mats,b.mrows,b.matName])?'choices changed':'settings changed';
       return `${nm}: ${w}`+many(I.length)}
-    const T={name:'Template name',overview:'Overview page',design:'Heading and comment style',defStyle:'★ default style',sections:'Template'},t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Template settings')+' changed';
+    const T={name:'Template name',overview:'Overview page',design:'Heading and comment style',defStyle:'★ default style',lbls:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overviews for inspection types',sections:'Template'},t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Template settings')+' changed';
     const s=K.find(k=>k[0]==='s');if(!s)return 'Change';const [b,a]=val(s),p=x=>[x.hphoto,x.hpL,x.hpR,n(x.refs),n(x.links)],less=(x,y)=>['hphoto','hpL','hpR'].some(k=>y[k]&&!x[k])||n(x.refs)<n(y.refs)||n(x.links)<n(y.links);
     return ((a||b).name||'Section')+(!b||!a?': section changed':b.name!==a.name?': renamed':!e(a.items,b.items)?': items moved':!e(p(a),p(b))?(less(a,b)?': '+(n(a.refs)<n(b.refs)?'always-in-report item':n(a.links)<n(b.links)?'link':'header photo')+' removed':': photos or links changed'):': settings changed')},
   /* Redraw as little as possible (a full redraw of a big template takes 2 s on a phone), open what holds the change and go there */

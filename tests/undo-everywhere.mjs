@@ -13,7 +13,7 @@ await Promise.all(Object.keys(SIZES).filter(s=>!process.env.SIZE||process.env.SI
   await T(`window.__ask=ask;ask=async()=>true;delPinCheck=async()=>true;0`);
   await p.locator('.top h1').first().click();await p.waitForTimeout(100);
   /* every screen has the buttons */
-  for(const v of ['home','sched','crm','quotes','books','expenses','menu','templates','repset','bin']){await go(v);if(!(await U.count()))t(false,'buttons on '+v)}
+  for(const v of ['home','sched','crm','quotes','books','expenses','menu','templates','bin']){await go(v);if(!(await U.count()))t(false,'buttons on '+v)}
   await go('sched');if(size==='phone')t(!(await U.isVisible()),'nothing to undo: the closed bar has no Undo');await bar();t(await U.isVisible()&&await U.isDisabled()&&!(await R.isVisible()),'the open bar shows a gray Undo');
   /* a booking: moved on its screen, saved, undone from the Schedule */
   await T(`(async()=>{await putO('clients',{id:'cl-u1',name:'Una Client',phone:'5551234'});await putO('jobs',{...newJob(dDay(2)),id:'ju1',insp:'demo-ins-1',start:'05:00',dur:60,address:'7 Undo St',client:{name:'Una Client'},clientId:'cl-u1',createdAt:1})})()`);
@@ -59,8 +59,8 @@ await Promise.all(Object.keys(SIZES).filter(s=>!process.env.SIZE||process.env.SI
   t(await J('OFF.services[0].price')===555&&await J('LHIST.past.length')===2,'typing a price is one step',String(await J('LHIST.past.length')));
   await undo();t(await J('OFF.services[0].price')===old0.price&&await J('OFF.services.length')===n0+1&&(await rec('settings','office')).services[0].price===old0.price,'Undo puts the price back');await undo();t(await J('OFF.services.length')===n0,'and then the added service');
   await redo();await redo();t(await J('OFF.services[0].price')===555&&await J('OFF.services.length')===n0+1,'Redo both');await undo();await undo();
-  /* report settings and comment labels */
-  await go('repset','LHIST.clear()');const c0=await J('REP.company');await T(`(()=>{REP.company='Undo Homes';saveRepSoon()})()`);await idle();await undo();t(await J('REP.company')===c0&&(await rec('settings','report')).company===c0,'report settings');
+  /* company settings */
+  await go('menu','LHIST.clear()');const c0=await J('REP.company');await T(`(()=>{REP.company='Undo Homes';saveRepSoon()})()`);await idle();await undo();t(await J('REP.company')===c0&&(await rec('settings','report')).company===c0,'report settings');
   /* device setting */
   await go('sched','LHIST.clear()');const th=await J("localGet('uitheme')");await T(`(()=>{LHIST.act();localSet('uitheme','green')})()`);await idle();t(/App colors/.test(await last()),'app color is a step',await last());await undo();t(await J("localGet('uitheme')")===th,'app color put back');
   /* expense delete */

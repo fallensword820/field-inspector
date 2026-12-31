@@ -1,4 +1,4 @@
-// Left, center or right for each line of the overview page and for its title: per template, standard and per inspection type, in the PDF, Word and Proofread & edit.
+// Left, center or right for each line of the overview page and for its title: per template and per inspection type, in the PDF, Word and Proofread & edit.
 // Run: node build-beta.mjs && node tests/line-align.mjs   (SHOTS=<folder> also saves screenshots, the PDF and the Word file)
 import fs from 'node:fs';import {execFileSync} from 'node:child_process';import {start} from './_app.mjs';
 const {open,ok,done}=await start(),SHOTS=process.env.SHOTS||'',OUT=SHOTS||'/tmp/line-align';fs.mkdirSync(OUT,{recursive:true});
@@ -44,25 +44,25 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
   /* Colors and bold stay on a line that moves */
   await T(`(()=>{S.tpl.overview.introR=[[{t:'Red ',color:'red',b:true},{t:'plain'}]];S.tpl.overview.intro='Red plain';return rerender()})()`);await line('intro',0);await tap('intro','c');
   ok(await T(`(()=>{const q=S.tpl.overview.introR[0];return q.length===2&&q[0].al==='c'&&q[0].b&&q[0].color==='red'&&!q[1].al})()`),N+'color and bold are kept',await T(`JSON.stringify(S.tpl.overview.introR)`));
-  /* Report settings: the standard text and an inspection type */
-  await T(`(async()=>{const t=await DB.get('templates',__t);delete t.overview;t.design.ovTitleAl='';await DB.put('templates',t);REP.intro='Standard one\\nStandard two';delete REP.introR;REP.ovTypes=[{id:'ov-x',name:'Pre-listing',svcs:[],title:'Pre-Listing Overview',intro:'Type one\\nType two',walkthrough:''}];S.rcAa='';S.stack=[{view:'home',sec:0}];S.view='repset';await render()})()`);
-  await line('rs:intro',1);await tap('rs:intro','c');await line('ovt:0:intro',0);await tap('ovt:0:intro','r');await p.locator('[data-laltitle="r"][data-ix="0"]').click();await p.waitForTimeout(700);
-  ok(await T(`REP.introR&&REP.intro==='Standard one\\nStandard two'&&LAL.of(REP.introR[1])==='c'&&REP.ovTypes[0].titleAl==='r'&&LAL.of(REP.ovTypes[0].introR[0])==='r'`),N+'Report settings saves both');
-  ok(!await p.locator('[data-rtewrap="rs:intro"]').isVisible(),N+'font and colors are folded away');await p.shot('settings','#st-overview');
-  await p.locator('[data-a="o-rcaa"][data-k="rs:intro"]').click();ok(await p.locator('[data-rtewrap="rs:intro"]').isVisible(),N+'Aa opens font, color and bold');
-  await p.locator('[data-rteed="rs:intro"] > div').first().dblclick({position:{x:20,y:8}});await p.locator('[data-rtewrap="rs:intro"] [data-rte="bold"]').click();await p.waitForTimeout(600);ok(await T(`REP.introR[0].some(r=>r.b)`),N+'bold works in Report settings');
-  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),N+'settings: nothing runs off the side');await p.shot('settings-aa','[data-k="rs:intro"]');
-  const h2=await html();ok(h2.intro.join()==='Standard one:left,Standard two:center',N+'the standard text prints on its sides',JSON.stringify(h2));
+  /* An inspection type in the template, and the starting text (REP.intro, from before 2026-12-31) of a template without its own */
+  await T(`(async()=>{const t=await DB.get('templates',__t);delete t.overview;t.design.ovTitleAl='';t.ovTypes=[{id:'ov-x',name:'Pre-listing',svcs:[],title:'Pre-Listing Overview',intro:'Type one\\nType two',walkthrough:''}];await DB.put('templates',t);REP.intro='Standard one\\nStandard two';REP.introR=[[{t:'Standard one'}],[{t:'Standard two',al:'c'}]];S.rcAa=''})()`);await editTpl();await p.locator('[data-rteed="ovt:0:intro"]').waitFor();
+  await line('ovt:0:intro',0);await tap('ovt:0:intro','r');await p.locator('[data-laltitle="r"][data-ix="0"]').click();
+  ok(await T(`S.tpl.ovTypes[0].titleAl==='r'&&LAL.of(S.tpl.ovTypes[0].introR[0])==='r'`),N+'inspection type: line and title');
+  ok(!await p.locator('[data-rtewrap="ovt:0:intro"]').isVisible(),N+'font and colors are folded away');await p.shot('types','#ovtbox');
+  await p.locator('[data-a="o-rcaa"][data-k="ovt:0:intro"]').click();ok(await p.locator('[data-rtewrap="ovt:0:intro"]').isVisible(),N+'Aa opens font, color and bold');
+  await p.locator('[data-rteed="ovt:0:intro"] > div').nth(1).dblclick({position:{x:20,y:8}});await p.locator('[data-rtewrap="ovt:0:intro"] [data-rte="bold"]').click();ok(await T(`S.tpl.ovTypes[0].introR[1].some(r=>r.b)`),N+'bold works there');
+  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),N+'types: nothing runs off the side');await p.locator('[data-a="tplsave"]').first().click();await p.waitForTimeout(700);
+  const h2=await html();ok(h2.intro.join()==='Standard one:left,Standard two:center',N+'the starting text prints on its sides',JSON.stringify(h2));
   /* A long text: the buttons stay in view under the top bar */
-  await T(`(async()=>{REP.intro=Array(60).fill('A line of the overview text.').join('\\n');delete REP.introR;S.rcAa='';await rerender()})()`);await line('rs:intro',55);
-  const inView=await p.evaluate(()=>{const b=document.querySelector('[data-lalbar="rs:intro"] [data-lal="c"]'),r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))});ok(inView,N+'long text: the buttons stay in view');await p.shot('long');
-  await tap('rs:intro','c');ok(await T(`LAL.of(REP.introR[55])==='c'&&REP.introR.filter(q=>LAL.of(q)).length===1`),N+'long text: only that line moves');
+  await T(`(async()=>{S.tpl.overview={intro:Array(60).fill('A line of the overview text.').join('\\n')};await rerender()})()`);await line('intro',55);
+  const inView=await p.evaluate(()=>{const b=document.querySelector('[data-lalbar="intro"] [data-lal="c"]'),r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))});ok(inView,N+'long text: the buttons stay in view');await p.shot('long');
+  await tap('intro','c');ok(await T(`LAL.of(S.tpl.overview.introR[55])==='c'&&S.tpl.overview.introR.filter(q=>LAL.of(q)).length===1`),N+'long text: only that line moves');
   /* An inspection type's overview, through a booked job's service */
-  await T(`(async()=>{const j=(await DB.all('jobs'))[0],i=await DB.get('inspections','demo-insp-2'),sv=OFF.services[0];sv.tpl=__t;j.services=[{id:sv.id}];await DB.put('jobs',j);i.jobId=j.id;await DB.put('inspections',i);REP.ovTypes[0].svcs=[sv.id]})()`);
+  await T(`(async()=>{const j=(await DB.all('jobs'))[0],i=await DB.get('inspections','demo-insp-2'),sv=OFF.services[0];sv.tpl=__t;j.services=[{id:sv.id}];await DB.put('jobs',j);i.jobId=j.id;await DB.put('inspections',i);const t=await DB.get('templates',__t);t.ovTypes[0].svcs=[sv.id];await DB.put('templates',t)})()`);
   const h3=await html();ok(h3.title[0]==='Pre-Listing Overview:right'&&h3.intro.join()==='Type one:right,Type two:left',N+'the inspection type has its own sides',JSON.stringify(h3));
   /* A second tap on the title button goes back to the template's side */
-  await T(`rerender()`);await p.locator('[data-laltitle="r"][data-ix="0"]').click();await p.waitForTimeout(500);ok(await T(`!('titleAl' in REP.ovTypes[0])`),N+'second tap clears the title side');
+  await editTpl();await p.locator('[data-laltitle="r"][data-ix="0"]').click();await p.waitForTimeout(500);ok(await T(`!('titleAl' in S.tpl.ovTypes[0])`),N+'second tap clears the title side');
   /* Wording changed by an older app version (plain text only): the new wording prints, not the old styled lines */
-  await T(`(()=>{REP.ovTypes=[];REP.intro='Changed elsewhere'})()`);const h4=await html();ok(h4.intro.join()==='Changed elsewhere:left',N+'newer plain wording wins',JSON.stringify(h4));
+  await T(`(async()=>{const t=await DB.get('templates',__t);t.ovTypes=[];await DB.put('templates',t);REP.intro='Changed elsewhere'})()`);const h4=await html();ok(h4.intro.join()==='Changed elsewhere:left',N+'newer plain wording wins',JSON.stringify(h4));
   await p.context().close()}
 await done();

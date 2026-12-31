@@ -816,7 +816,7 @@ async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
       const del=d.querySelector('[data-del]');if(del)del.onclick=async()=>{close();if(!(await ask('Delete this photo from the inspection?','Delete')))return;W.list.splice(W.list.indexOf(k),1);hpUnlink(k);if(i.phsz)delete i.phsz[k];await DB.del('photos',k);pfRedraw()};
       d.closest('.overlay').addEventListener('click',e=>{if((e.target===d.parentElement||e.target.closest('[data-x]'))&&S.pfDirty){S.pfDirty=0;pfRedraw()}})});return}
   if(a==='pfcm'){const [iid,pkid]=k.split(':'),it=findItem(iid),p=it&&(it.picked||[]).find(x=>x.id===pkid);if(!p)return;
-    if(!Array.isArray(REP.labels))await refreshMLbl();const LB=uniLabels();let lab=p.label||'',st=null;
+    const LB=await TRS.lblsOf(i);let lab=p.label||'',st=null;
     pfSheet(`<b>Comment: ${esc(it.name)}</b><textarea data-pfc rows="${Math.min(10,Math.max(3,Math.ceil(p.text.length/45)))}" style="${styleCSS(p)}" aria-label="Comment text">${esc(p.text)}</textarea>
       ${LB.length?`<div class="muted">Label (sets the look and whether it goes in the Summary)</div><div class="lbls pflbls">${LB.map(l=>`<button type="button" class="lbl${lab===l.k?' on':''}" style="${styleCSS(l)}" data-lk="${esc(l.k)}">${esc(l.name)}</button>`).join('')}<button type="button" class="lbl${lab?'':' on'}" data-lk="">No label</button></div>`:''}
       <div class="row" style="gap:8px"><button type="button" class="btn grow" data-sty>Aa Style</button><button type="button" class="btn grow danger" data-del>Remove from report</button></div>
