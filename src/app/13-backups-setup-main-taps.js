@@ -781,6 +781,7 @@ $app.addEventListener('click',async e=>{
   case 'tplkeys':showTplKeys();break;
   case 'shlink':await shLinkGo(b.dataset.k);break;
   case 'shrow':await shRowGo(b.dataset.k);break;
+  case 'rcopy':await RCP.go(b.dataset.k);break;
   case 'shhid':await shHidGo(b.dataset.k);break;
   case 'shcmt':await shCmt(b.dataset.k);break;
   case 'shroom':await shRoomFix(b.dataset.k);break;
