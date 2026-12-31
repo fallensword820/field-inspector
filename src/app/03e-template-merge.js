@@ -44,7 +44,7 @@ const TPM={old:new Map(),K:['comments','refs','links'],
   /* {t, flags} or null when they can't be combined. later: mine was saved last */
   merge(b,mine,theirs,later){if([b,mine,theirs].some(t=>!t||!Array.isArray(t.sections)||this.whole(t)))return null;const U=new Map();
     const B=this.tag(b,new Map()),{res,flags}=merge3(B,this.same(B,this.tag(mine,U),U),this.same(B,this.tag(theirs,U),U),later),L=later?mine:theirs;
-    const t=this.untag(res,U,L);t.updatedAt=Math.max(+mine.updatedAt||0,+theirs.updatedAt||0);if(L._by)t._by=L._by;return {t,flags}},
+    const t=this.untag(res,U,L);t.updatedAt=Math.max(+mine.updatedAt||0,+theirs.updatedAt||0);if(L._by)t._by={...L._by,t:byAt(L)};return {t,flags}},
   /* the copy that lost goes to Recently deleted under a name and id of its own, so bringing it back replaces nothing. The newest 3 per template. */
   async keep(t){if(!DB.db)return;const id=t.id+'-v'+(t._u||1),rec={...t,id,name:(t.name||'Template')+' (older copy)'};delete rec._base;delete rec._u;
     await DB.run('bin','readwrite',o=>o.put({id:'templates/'+id,s:'templates',rid:id,t:Date.now(),by:'merge',rec}));
@@ -76,8 +76,8 @@ const TPM={old:new Map(),K:['comments','refs','links'],
    A pick used to save the whole template (2 MB) and send it to Google, only for this number. Now the open inspection counts at once, and the
    template gets the counts a little later, all together, without counting as a change to send. They go along with the next real change. */
 const USES={q:new Map(),t:null,
-  add(it,c){c.uses=(c.uses||0)+1;if(!S.insp||S.insp.test)return;const n=S.insp.templateName,s=secOfItem(it),k=[n,s.name,it.name,c.t].join('\u0001'),o=this.q.get(k);
-    if(o)o.n++;else this.q.set(k,{n:1,name:n,sec:[s.name,baseName(s)],item:[it.name,itemBase(it)],t:c.t,mg:c.mg||'',it});clearTimeout(this.t);this.t=setTimeout(()=>this.flush(),20000)},
+  add(it,c){c.uses=(c.uses||0)+1;if(!S.insp||S.insp.test)return;const n=S.insp.templateName,s=secOfItem(it),k=[n,it.from||s.name,it.name,c.t].join('\u0001'),o=this.q.get(k);
+    if(o)o.n++;else this.q.set(k,{n:1,name:n,sec:it.from?[it.from,it.from]:[s.name,baseName(s)],item:it.from?[itemBase(it),it.name]:[it.name,itemBase(it)],t:c.t,mg:c.mg||'',it});clearTimeout(this.t);this.t=setTimeout(()=>this.flush(),20000)},
   async flush(){clearTimeout(this.t);if(!this.q.size)return;const L=[...this.q.values()];this.q.clear();
     try{const T=await DB.view('templates');for(const name of new Set(L.map(x=>x.name))){const v=T.find(x=>x.name===name);if(!v||v.locked)continue;
       const put=t=>{for(const x of L.filter(x=>x.name===name)){const at=(L,N)=>(L||[]).find(y=>y.name===N[0])||(L||[]).find(y=>y.name===N[1]),s=at(t.sections,x.sec),ti=s&&at(s.items,x.item);if(!ti)continue;

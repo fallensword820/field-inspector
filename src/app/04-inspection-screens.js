@@ -187,7 +187,9 @@ const PHN={T:null,by:new Map(),tp:new Set(),skip:false,
   async load(i){const A=await DB.view('templates');this.by=new Map([...A].reverse().map(t=>[t.name,t]));const T=this.T=i._tpl||this.by.get(i.templateName)||null;this.skip=RN.is(i)||NP.isWdi(i);
     this.tp=new Set(((T&&T.sections)||[]).flatMap(s=>[s.hpL,s.hphoto,s.hpR,...(s.refs||[]).map(r=>r.pid)]).filter(Boolean))},
   /* the template's copy of a section, also for another inspection than the open one */
-  sec(s,i){const at=L=>(L||[]).find(x=>x.name===baseName(s))||(L||[]).find(x=>x.name===s.name);i=i||S.insp||{};const T=this.T&&this.T.name===i.templateName?this.T:this.by.get(i.templateName);return (T&&at(T.sections))||at(i.library)||{}},
+  sec(s,i){const at=L=>(L||[]).find(x=>x.name===baseName(s))||(L||[]).find(x=>x.name===s.name);i=i||S.insp||{};const T=this.T&&this.T.name===i.templateName?this.T:this.by.get(i.templateName),r=(T&&at(T.sections))||at(i.library)||{};this.par.set(r,[T&&T.sections,i.library]);return r},
+  /* the template section an item was added from (it.from, 11i); ts = what sec() gave for the section it is in now */
+  par:new WeakMap(),src(it,ts){if(!it.from)return ts;for(const L of this.par.get(ts)||[]){const x=(L||[]).find(x=>x.name===it.from);if(x)return x}return {}},
   tplOff(s){return !!this.sec(s).phOff},
   off(s){return this.skip||(s.phOff==null?this.tplOff(s):!!s.phOff)},
   toggle(s){const v=!this.off(s);if(v===this.tplOff(s))delete s.phOff;else s.phOff=v?1:0}};
@@ -196,7 +198,7 @@ const lacksPhoto=(s,it)=>['D','M'].includes(kindOf(it))&&!(it.photos||[]).length
 /* Optional items and rows (Jacob 2026-12-27: he often leaves Notes blank). Set in Edit template and read from there, so it also works in inspections already
    started: item.opt = the whole item, item.mopt = its first row, row.opt = another row, item.copt = the comments under no row. Optional things never show
    a ?; optional items are left out of the 6/7 count, filled in or not. They still print when filled in. ti = the template's copy of the item. */
-const tplItem=(it,ts)=>(ts.items||[]).find(x=>x.name===it.name)||(ts.items||[]).find(x=>x.name===itemBase(it))||{};
+const tplItem=(it,ts)=>{const L=PHN.src(it,ts).items||[];return (!it.from&&L.find(x=>x.name===it.name))||L.find(x=>x.name===itemBase(it))||{}};
 const optAll=(it,ts)=>!!tplItem(it,ts).opt;
 /* The template's copy of one row of an item (not the first row); a duplicate goes by the row it was made from (11d) */
 const tplRow=(it,rid,ti)=>{const own=mrowsOf(it).find(r=>r.id===rid);if(own&&own.of)rid=own.of;
@@ -207,7 +209,7 @@ const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt)r
 /* What still has a yellow ? on an item that has something filled in (Jacob 2026-12-27: Kitchen said 8/8 done with no flooring type picked). Same rules as the
    qMark calls in matChips, mrowLine, naTag (Comments buttons) and locChips; location tags only where the template shows them from the start. ts = template section.
    Items rated with the old S/M/D buttons count as answered. */
-function itMiss(it,s,ts){const ti=tplItem(it,ts);if(it.rating||ti.opt)return [];const out=[],C=(it.comments||[]).map(cm),hide=ti.matHide!=null?ti.matHide:ts.matHide;
+function itMiss(it,s,ts){const ti=tplItem(it,ts);if(it.rating||ti.opt)return [];const out=[],C=(it.comments||[]).map(cm),hide=ti.matHide!=null?ti.matHide:PHN.src(it,ts).matHide;
   if(ts.locShow&&!(it.loc||[]).length&&(it.locs||s.locs||LOC0).length)out.push('location');
   if(!ti.mopt&&matsOf(it).length&&!(it.mat||[]).length&&hide!==2)out.push(matName(it)||'type');
   for(const r of mrowsOf(it))if((r.opts||[]).length&&!((it.msel||{})[r.id]||[]).length&&!optRow(it,r.id,ti))out.push(r.name||'type');
@@ -240,7 +242,7 @@ const verTag=()=>`<div class="ver" title="App version and when it was last updat
    Phones: one skinny line that stays the same height at every text size. A tap on it shows the full title, version and word buttons; another tap hides them.
    S.hdOpen = the screen whose bar is open. */
 const topbar=(title,sub='',left='back',right='')=>{const own=right.includes('&#8942;'),op=S.hdOpen===S.view;
-  return `<header class="top${op?' open':''}">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><button type="button" class="hdtog" data-a="hdtog" aria-label="Show title, version and buttons" aria-expanded="${op}"><i aria-hidden="true"></i></button>${right&&!own?`<div class="topbtns">${right}</div>`:''}<div class="vw">${UPD.btn('updtop')}${verTag()}</div><div class="topst">${UR.btns()}${slBtn()}${own?right:'<button class="iconbtn" data-a="barmenu" aria-label="More">&#8942;</button>'}</div></header>`};
+  return `<header class="top${op?' open':''}">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><button type="button" class="hdtog" data-a="hdtog" aria-label="Show title, version and buttons" aria-expanded="${op}"><i aria-hidden="true"></i></button>${right&&!own?`<div class="topbtns">${right}</div>`:''}<div class="vw">${UPD.btn('updtop')}${verTag()}</div><div class="topst">${UPD.bar()}${UR.btns()}${slBtn()}${own?right:'<button class="iconbtn" data-a="barmenu" aria-label="More">&#8942;</button>'}</div></header>`};
 $app.addEventListener('click',e=>{const h=e.target.closest('.top');if(!h||e.target.closest('button:not(.hdtog)'))return;
   const op=h.classList.toggle('open');S.hdOpen=op?S.view:'';h.querySelector('.hdtog').setAttribute('aria-expanded',op)});
 /* ⋮ on any screen. In More it closes More. On phones the word buttons are folded away, so it lists them first. */
@@ -455,7 +457,7 @@ function locChips(it){const list=locsOf(it),sel=it.loc||[],edit=S.locEdit===it.i
    `<button type="button" class="qchip add" data-a="locadd" data-item="${it.id}" aria-label="Add a location tag">+</button>${list.length?`<button type="button" class="qchip add" data-a="locedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}`}
 /* Save an item's location tag list to the item, the inspection's template copy and the saved template */
 async function locApply(it,fn){HIST.tpl=true;it.locs=fn([...locsOf(it)]);
-  const base=baseName(secOfItem(it).name?secOfItem(it):{name:''});
+  const base=srcSec(it);
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.locs=[...it.locs];return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
 /* "Under:" picker options. A big item has hundreds of comments x dozens of materials, so each picker starts with only its current choice and gets the full list when tapped (tcmgFill). */
@@ -585,7 +587,7 @@ function promptText(label,ph='',note=''){return new Promise(res=>{const o=docume
   o.innerHTML=`<form class="dialog"><label class="f">${esc(label)}<input type="text" placeholder="${esc(ph)}"></label>${note?`<div class="muted">${esc(note)}</div>`:''}<div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Add</button></div></form>`;
   document.body.appendChild(o);const ip=o.querySelector('input');ip.focus();o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();o.remove();res(ip.value)}})}
 async function matApply(it,fn){HIST.tpl=true;it.mats=fn([...matsOf(it)]);
-  const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
+  const base=srcSec(it);
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));if(ti){ti.mats=fn([...(ti.mats||MATS[ti.name]||[])]);return true}};
   inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections))await DB.put('templates',t)}
 /* Section photos start open in every section (Jacob 2026-12-27). Ones he minimizes stay minimized on this device, also after leaving the inspection (newest 600 kept). */
@@ -676,7 +678,7 @@ function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.inf
   info.date=today();info.inspector=meName();
   const sections=old.sections.map(s=>({id:uid(),name:s.name,base:s.base||s.name,links:(s.links||[]).map(l=>({...l})),refs:(s.refs||[]).map(r=>({...r,off:false})),
     items:s.items.map(it=>{const prev=(it.off?[]:it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
-      return {id:uid(),name:it.name,...(it.off?{off:1}:{}),rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,mrows:cpRows(it.mrows),msel:JSON.parse(JSON.stringify(it.msel||{})),...(it.matName?{matName:it.matName}:{}),...(it.xrows?{xrows:[...it.xrows]}:{}),comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
+      return {id:uid(),name:it.name,...(it.from?{from:it.from,base:it.base}:{}),...(it.off?{off:1}:{}),rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,mrows:cpRows(it.mrows),msel:JSON.parse(JSON.stringify(it.msel||{})),...(it.matName?{matName:it.matName}:{}),...(it.xrows?{xrows:[...it.xrows]}:{}),comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
   return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||''}}
 /* Re-inspection (repairs check): the client's original inspection, cut down to the items that had a Defect or Maintenance comment.
    Each item shows the original finding and has status comments to pick (green repaired, orange partly, red not repaired, gray not verified),
@@ -860,9 +862,9 @@ function itSum(it){const op=optAll(it,PHN.sec(secOfItem(it))),k=kindOf(it),n=(it
 /* How this section's template wants its items and location tags to start */
 function foldStart(i,s,T){if(S.foldFor!==i.id){S.foldFor=i.id;for(const k of [...OPEN])if(/^(fo|fs|lo|lh|po|ps)_/.test(k))OPEN.delete(k)}
   const at=L=>(L||[]).find(x=>x.name===baseName(s)||x.name===s.name),ts=at(T&&T.sections)||at(i.library)||{};S.locDef=!!ts.locShow;
-  const tiOf=it=>(ts.items||[]).find(x=>x.name===it.name)||(ts.items||[]).find(x=>x.name===itemBase(it));
+  const own=PHN.sec(s,i),tiOf=it=>it.from?tplItem(it,own):(ts.items||[]).find(x=>x.name===it.name)||(ts.items||[]).find(x=>x.name===itemBase(it));
   S.foldDef=new Set(s.items.filter(it=>{const ti=tiOf(it);return ti&&ti.fold!=null?ti.fold:ts.fold}).map(it=>it.id));
-  S.matHide=new Map(s.items.map(it=>{const ti=tiOf(it);return [it.id,(ti&&ti.matHide!=null?ti.matHide:ts.matHide)||0]}))}
+  S.matHide=new Map(s.items.map(it=>{const ti=tiOf(it);return [it.id,(ti&&ti.matHide!=null?ti.matHide:(it.from?PHN.src(it,own):ts).matHide)||0]}))}
 /* Material types hidden by the template (Jacob 2026-12-23): matHide 1 = hide the first row when it has no options (only a + would show), 2 = always hide it.
    s.matHide is for the section, it.matHide (0 or 2) when one item differs. A row with something picked always shows, because it prints in the report. */
 const matHidden=it=>{if(rowGone(it,'m')&&!matsOf(it).length)return true;const h=(S.matHide&&S.matHide.get(it.id))||0;return !!h&&!(it.mat||[]).length&&S.matEdit!==it.id&&(h===2||!matsOf(it).length)};
@@ -935,7 +937,7 @@ async function vSection(){
   `<div class="wide2"><aside class="secnav" aria-label="Sections">${i.sections.map((x,ix)=>{const q=secStats(x);return `<button class="secnavb${ix===S.sec?' on':''}${secTodo(q)?' todo':''}" data-a="secjump" data-ix="${ix}" style="--sc:${edCol(ix)}"${ix===S.sec?' aria-current="true"':''}><span class="secnum">${ix+1}</span><span class="grow">${secNavTxt(x,q)}</span></button>`}).join('')}</aside>
   <main class="secv" style="--sc:${edCol(S.sec)}">${testBanner(i)}<div class="secband">Section ${S.sec+1} of ${i.sections.length} · ${esc(s.name)}</div><div class="row foldrow"><button class="btn grow" data-a="dupsec">+ Add another ${esc(baseName(s))}</button>${s.items.length>1?`<button class="btn" data-a="ifoldall">${foldAllTxt()}</button>`:''}${/* there from the start: showing up at the first pick would push the page down under the finger */s.items.some(it=>(it.comments||[]).length||(it.picked||[]).length)?`<button class="btn" data-a="pkfoldall">${pkAllTxt()}</button>`:''}</div>${inote.trim()?`<details class="card cmts inote" data-det="inote_${s.id}"${OPEN.has('inote_'+s.id)?' open':''}><summary>&#128221; Inspector notes <span class="muted" style="font-weight:400;margin-left:6px">(not in the report)</span></summary><div class="inotetx">${inoteHTML(inote)}</div></details>`:''}${secLinks(s).length?`<div class="card"><b>Code reference</b><div class="codelinks">${secLinks(s).map(l=>linkA(l)).join('')}</div><div class="muted" style="font-size:13px">2020 Indiana Residential Code on ICC's free site. Needs signal.</div></div>`:''}${parts.join('')}
   ${await secPhCard(s)}
-  <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div></div></main></div>
+  <div class="card"><div class="row"><input type="text" id="newitem" placeholder="Add an item to this section" class="grow"><button class="btn" data-a="additem">Add</button></div>${IFS.btn('block ifsbtn')}</div></main></div>
   <nav class="stickybar"><button class="btn" data-a="prev" ${S.sec===0?'disabled':''}>&#8592; Prev</button><button class="btn" data-a="back">Sections</button>${S.sec>=i.sections.length-1?'<button class="btn primary" data-a="secdone">Done &#10003;</button>':'<button class="btn primary" data-a="next">Next &#8594;</button>'}</nav>`;
 }
 

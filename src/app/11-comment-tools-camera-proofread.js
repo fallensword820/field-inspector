@@ -14,7 +14,7 @@ function orderComments(it){const a=(it.comments||[]).map((c,i)=>[cm(c),i]);if(cm
    add=true creates it where missing. */
 /* mg = where the comment is filed: tells apart two comments with the same words under different options (a linked room has other row ids, so the option name counts then) */
 async function libApply(it,text,fn,add=false,mg){
-  const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});
+  const base=srcSec(it);
   const mg0=mg,touch=(list,ti)=>{const mg=mg0===undefined?mg0:rowMg(it,ti,mg0);for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const tw=list.filter(x=>x.t===text);let c=mg!==undefined&&tw.length>1?tw.find(x=>(x.mg||'')===mg)||tw.find(x=>x.mg&&mg&&mgVal0(x.mg)===mgVal0(mg)):tw[0];if(!c&&add){c={t:text,color:'',hl:'',uses:0};list.push(c)}if(c){fn(c);if(c.mg)c.mg=rowMg(it,ti,c.mg)}return !!c};
   const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));return ti?[[secs,ti]]:[]};
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[[S.insp.sections,it],...inSecs(S.insp.library),...inT];
@@ -42,7 +42,7 @@ async function starDef(it,ci){const c={...cm(it.comments[ci])},id=it.id,slot=cSl
   const st=HIST.past[HIST.past.length-1];if(st){st.star=async back=>{it=findItem(id);if(!it)return;if(back)await setOff();else{await clear(was);if(on)await setOn()}};st.what=`${it.name}: ★ default ${on?'set':'off'}`;HIST.paint()}
   await rerender();
   /* say where it was saved: the template only counts when it really holds this comment */
-  const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''}),ts=tp&&tp.sections.find(x=>x.name===base),ti=ts&&ts.items.find(x=>x.name===itemBase(it)),has=!!ti&&(ti.comments||[]).some(x=>cm(x).t===c.t);
+  const base=srcSec(it),ts=tp&&tp.sections.find(x=>x.name===base),ti=ts&&ts.items.find(x=>x.name===itemBase(it)),has=!!ti&&(ti.comments||[]).some(x=>cm(x).t===c.t);
   const f=slotAll(slot)?'':' for '+mgVal0(slot),where=has&&!tp.locked?'Saved to the template too.':has?'In this report only: the template is locked.':'In this report only.';
   UNDO.show(`★ Default${f} ${on?'set':'off'}. ${where}`,async()=>{if(!st||!HIST.past.includes(st))throw new Error('open the inspection first');await HIST.go(true,st)})}
 /* Save an inspection comment back to the template (Jacob 2026-12-19). pkOrig = the template comment a pick came from.
@@ -53,12 +53,12 @@ const pkShowTpl=(it,p)=>!hasPlate(p.src)&&!!String(p.text||'').trim()&&!(it.comm
 /* mode 'upd' replaces the original's text (keeps its style, label, row, star, use count); 'add' puts a new comment right after the original (or at the end).
    Updates every copy of the item in this inspection (Bedroom 2…), the inspection's template copy and the saved template. Returns the saved template or null. */
 async function tplSaveCmt(it,p,txt,orig,mode){
-  const base=baseName(secOfItem(it)),ib=itemBase(it),ot=orig&&orig.t;
+  const base=srcSec(it),ib=itemBase(it),ot=orig&&orig.t;
   const fix=(list,ti)=>{for(let i=0;i<list.length;i++)list[i]=cm(list[i]);const mg=rowMg(it,ti,p.mg)||'',at=ot&&mg?list.findIndex(c=>c.t===ot&&c.mg===mg):-1,k=at>=0?at:ot?list.findIndex(c=>c.t===ot):-1,dup=list.some(c=>c.t===txt);
     if(mode==='upd'&&k>=0){if(dup)list.splice(k,1);else list[k].t=txt;return}
     if(dup)return;const n={...(k>=0?list[k]:{}),t:txt,...sty(p),uses:1};delete n.def;
     if(p.label)n.label=p.label;if(mg&&!n.mg)n.mg=mg;if(p.lead)n.lead=true;list.splice(k>=0?k+1:list.length,0,n)};
-  const inSecs=secs=>{const L=[];for(const ts of secs||[])if(ts.name===base||baseName(ts)===base)for(const ti of ts.items||[])if(itemBase(ti)===ib)L.push([secs,ti]);return L};
+  const inSecs=secs=>{const L=[];for(const ts of secs||[])for(const ti of ts.items||[])if(itemBase(ti)===ib&&(ti.from?ti.from===base:ts.name===base||baseName(ts)===base))L.push([secs,ti]);return L};
   const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName),inT=t&&!t.locked?inSecs(t.sections):[],all=[...inSecs(S.insp.sections),...inSecs(S.insp.library),...inT];
   /* A list shared by several rooms (11b) keeps {room} in the template; this report keeps the room's real name */
   /* The same for {item} and {row} when the template's comment has them, or the list is shared with another item of the section (Front Porch, Back Porch) */
@@ -72,7 +72,7 @@ function tplSaveDlg(it,p){const orig=pkOrig(it,p);return new Promise(res=>{const
   o.innerHTML=`<form class="dialog"><b>Save to template: ${esc(itemBase(it))}</b>
    <label class="f">Comment<textarea rows="4" required style="font-weight:400">${esc(p.text)}</textarea></label>
    ${orig?`<div class="muted" style="font-size:14px">The template now says:<div class="ctext" style="margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--line);${styleCSS(orig)}">${esc(orig.t)}</div></div>`:''}
-   <div class="muted" style="font-size:13px">Saves to the "${esc(S.insp.templateName||'')}" template, so every new inspection has it.${(()=>{const ls=(S.insp.library||[]).find(x=>x.name===baseName(secOfItem(it))),li=ls&&(ls.items||[]).find(x=>itemBase(x)===itemBase(it)),P=li&&shLinked(li)?[...new Set(shRel(S.insp.library,li).filter(x=>shGoes(li,{mg:p.mg},x)).map(x=>x.s.name))]:[];return P.length?` This is shared, so the other ${P.length} linked section${P.length===1?' gets':'s get'} it too.`:''})()}</div>
+   <div class="muted" style="font-size:13px">Saves to the "${esc(S.insp.templateName||'')}" template, so every new inspection has it.${(()=>{const ls=(S.insp.library||[]).find(x=>x.name===srcSec(it)),li=ls&&(ls.items||[]).find(x=>itemBase(x)===itemBase(it)),P=li&&shLinked(li)?[...new Set(shRel(S.insp.library,li).filter(x=>shGoes(li,{mg:p.mg},x)).map(x=>x.s.name))]:[];return P.length?` This is shared, so the other ${P.length} linked section${P.length===1?' gets':'s get'} it too.`:''})()}</div>
    ${orig?`<button type="submit" class="btn primary block" data-m="upd">Update the template comment</button><button type="submit" class="btn block" data-m="add">Add as a new comment (keep both)</button>`:`<button type="submit" class="btn primary block" data-m="add">Add to template</button>`}
    <button type="button" class="btn block" data-x>Cancel</button></form>`;
   document.body.appendChild(o);const ta=o.querySelector('textarea');let m='add';o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{m=b.dataset.m});
@@ -193,7 +193,7 @@ function askSecs(t,info={}){const secs=t.sections||[];if(secs.length<6)return Pr
 function addCopy(base,unit=''){
   unit=unit||'';const secs=S.insp.sections;const pre=unit?`Unit ${unit} - `:'';const same=secs.map((s,i)=>[s,i]).filter(([s])=>baseName(s)===base&&(s.unit||'')===unit);
   const lib=(S.insp.library||[]).find(s=>s.name===base);
-  const src=lib||(same.length?{name:base,items:same[0][0].items.map(i=>({name:i.name,comments:i.comments,mats:i.mats,mrows:i.mrows,matName:i.matName,locs:i.locs})),locs:same[0][0].locs}:{name:base,items:[]});
+  const src=lib||(same.length?{name:base,items:same[0][0].items.map(i=>({name:i.name,comments:i.comments,mats:i.mats,mrows:i.mrows,matName:i.matName,locs:i.locs,...(i.from?{from:i.from,base:i.base}:{})})),locs:same[0][0].locs}:{name:base,items:[]});
   if(same.length===1&&same[0][0].name===pre+base)renameSec(same[0][0],pre+base+' 1');
   let n=same.length+1;while(secs.some(s=>s.name===`${pre}${base} ${n}`))n++;
   const ns=newSection(src,same.length?`${pre}${base} ${n}`:pre+base);ns.base=base;if(unit){ns.unit=unit;for(const it of ns.items)for(const p of it.picked||[])if(p.src)p.text=fillRoom(p.src,ns,it,p.mg)}
@@ -466,7 +466,7 @@ const PLATE_F=[['brand','Manufacturer (brand)'],['age','Age'],['serial','Serial 
 /* Jacob's defaults (2026-12-12): A/C manufacturer, serial, age; furnace and water heater also the type */
 const plateDef=it=>{const k=plateKind(it);return k?{on:true,f:{brand:true,serial:true,age:true,...(k==='cool'?{}:{fuel:true})}}:{on:false,f:{}}};
 const PLATE_TYPES={wh:['Gas','Electric'],heat:['Gas','Electric','Heat pump with electric backup','Heat pump with gas backup'],cool:['Gas','Electric']};
-function plateTplItem(T,sec,it){if(!T||!sec)return null;const ts=(T.sections||[]).find(x=>x.name===baseName(sec))||(T.sections||[]).find(x=>x.name===sec.name);return ts&&(ts.items.find(x=>x.name===itemBase(it))||ts.items.find(x=>x.name===it.name))||null}
+function plateTplItem(T,sec,it){if(!T||!sec)return null;const ts=(T.sections||[]).find(x=>x.name===srcSec(it,sec))||(!it.from&&(T.sections||[]).find(x=>x.name===sec.name));return ts&&(ts.items.find(x=>x.name===itemBase(it))||ts.items.find(x=>x.name===it.name))||null}
 function plateCfgT(T,sec,it){const ti=plateTplItem(T,sec,it);return {...((ti&&ti.pcfg)||plateDef(it)),cmts:plateCmts(ti,it)}}
 /* S.plT: the template the open section screen already loaded, so the reader opens without reading every template again */
 async function plateCfg(it){const sec=S.insp.sections.find(s=>s.items.includes(it));const T=S.insp._tpl||(S.plT&&S.plT.name===S.insp.templateName?S.plT:null)||(await DB.all('templates')).find(x=>x.name===S.insp.templateName);return plateCfgT(T,sec,it)}
