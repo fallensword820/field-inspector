@@ -998,7 +998,7 @@ async function cmtMove(k){const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,src=
   /* File it under the row picked. Each option keeps its own default comment, so a moved default only stays one where there is none yet. */
   const row=(r.mg||'').split('|')[0],taken=dst.comments.some((y,k2)=>y.def&&!(same&&r.sel.includes(k2))&&cSlot(dst,y)===(r.mg||''));
   moving=moving.map(c=>{const x={...c},was=same?cSlot(src,c):null;if(r.mg)x.mg=r.mg;else delete x.mg;if(was!==(r.mg||'')&&taken)delete x.def;return x});
-  if(r.mg)OPEN.add('tcr_'+dst.id+'_'+row);
+  OPEN.add('tcr_'+dst.id+'_'+row);/* row is '' for General comments (TCGEN.det) */
   if(r.copy)moving=moving.map(c=>{const x={...c,uses:0};delete x.def;return x});
   /* A shared comment moved out of its list leaves this room only; the linked rooms keep theirs */
   if(!same){if(!r.copy&&shLinked(src))src.scx=[...new Set([...(src.scx||[]),...r.sel.map(k2=>src.comments[k2].sc).filter(Boolean)])];moving=moving.map(c=>{const x={...c};delete x.sc;delete x.own;delete x.osc;return x})}

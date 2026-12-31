@@ -486,7 +486,7 @@ function tcBoxEl(si,ii,it,ci){const tp=document.createElement('template');tp.inn
 function tcCounts(si,ii,d,box){const s=S.tpl.sections[si],it=s.items[ii],w=$app.querySelector(`[data-tiw="${si}:${ii}"]`);if(!w)return;
   const cb=w.querySelector('[data-a="ticmt"]');if(cb)cb.innerHTML=shCmtLbl(it);
   const row=box&&box.closest('.tcrow');if(row){const sm=row.querySelector(':scope>summary');if(sm)sm.innerHTML=sm.innerHTML.replace(/\((\d+)\)\s*$/,(m,n)=>`(${+n+d})`)}
-  else{const g=w.querySelector('.cgh.gen');if(g)g.innerHTML=g.innerHTML.replace(/(\d+)\s*$/,(m,n)=>String(+n+d))}
+  else{const g=w.querySelector('.tcgen>summary .gcn');if(g)g.textContent=+g.textContent+d}
   const sum=w.closest('.edsec')&&w.closest('.edsec').querySelector('.edsum');if(sum){const nc=s.items.reduce((a,i)=>a+(i.comments||[]).length,0);sum.innerHTML=` &middot; ${esc(s.name)} &middot; ${s.items.length} item${s.items.length===1?'':'s'} &middot; ${nc} comment${nc===1?'':'s'}`}}
 function tcReindex(si,ii,it,from,d){const w=$app.querySelector(`[data-tiw="${si}:${ii}"]`);if(!w)return;const pre=si+':'+ii+':';
   for(const el of w.querySelectorAll('[data-k],[data-tcmg],[data-tc]'))for(const a of ['k','tcmg','tc']){const v=el.dataset[a];if(v&&v.startsWith(pre)){const n=+v.slice(pre.length);if(n>=from)el.dataset[a]=pre+(n+d)}}
@@ -505,7 +505,7 @@ function tcAddFast(si,ii,it){const ci=it.comments.length-1,c=cm(it.comments[ci])
     const n=tcBoxEl(si,ii,it,ci);at.before(n);
     if(!prev||hk(prev)!==c.mg){const h=document.createElement('div');h.className='tcsub';const rn=(row.querySelector(':scope>summary').textContent.match(/Comments for (.*) \(\d+\)\s*$/)||[])[1]||'';h.innerHTML=tcHeadTxt(c.mg,rn);n.before(h)}
     tcCounts(si,ii,1,n);tplPreviewSoon();return true}if([1,TCQ.MIN].includes(it.comments.filter(x=>!cRow(it,cm(x))).length))return false;const ab=$app.querySelector(`[data-tiw="${si}:${ii}"] [data-a="tcadd"]:not([data-mg])`),row=ab&&ab.closest('.row');if(!row)return false;
-  const n=tcBoxEl(si,ii,it,ci);row.before(n);tcCounts(si,ii,1,n);tplPreviewSoon();return true}
+  const n=tcBoxEl(si,ii,it,ci),gen=TCGEN.of(it);if(gen){gen.open=true;gen.append(n)}else row.before(n);tcCounts(si,ii,1,n);tplPreviewSoon();return true}
 function tcRedraw(si,ii,it,...cis){for(const ci of cis){const box=tcBox(it,ci);if(!box)return false;box.replaceWith(tcBoxEl(si,ii,it,ci))}tplPreviewSoon();return true}
 /* What may stay blank in this item (Jacob 2026-12-27): the whole item, or one row of it. See optRow in 04-inspection-screens.js.
    Below it, one tap gives every item with the same name in this template the same setting (rows are matched by name). */
@@ -534,7 +534,7 @@ function tiHTML(s,si,it,ii){if(S.openCmt!==si+':'+ii)TCQ.drop(it);return `<div c
       ${S.tpl.id===RE_TPL?'':optHTML(si,ii,it)}
       ${plateTplHTML(it,si,ii)}
       <div class="row" style="align-items:center;gap:8px"><b class="grow" style="font-size:13px">Comments for ${esc(it.name||'this item')}</b><button type="button" class="btn small" data-a="tplkeys">? Shortcuts</button></div><div class="muted" style="font-size:13px">&#9734; makes a comment the default: it is pre-selected on new reports and drops off when you pick another comment from the same row. It always shows first in its row. Each row (and Other comments) can have its own default.</div>
-      ${(()=>{const keys=mgKeys(it),L=defFirst((it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>!(c.mg&&keys.includes(c.mg))));return (keys.length?`<div class="cgh gen" style="margin-top:8px">General comments (any material) · ${L.length}</div>`:'')+`<div class="shchips">${snaChip(si,ii,it,'')}</div>${snaHint(it,'')}`+TCQ.html('tcr_'+it.id+'_',L.length,keys.length?'general comments':(it.name||'item')+' comments')+L.map(([c,ci])=>tcBoxHTML(si,ii,it,c,ci)).join('')})()}
+      ${(()=>{const keys=mgKeys(it),L=defFirst((it.comments||[]).map((c,ci)=>[cm(c),ci]).filter(([c])=>!(c.mg&&keys.includes(c.mg))));return TCGEN.wrap(it,keys.length,L.length,`<div class="shchips">${snaChip(si,ii,it,'')}</div>${snaHint(it,'')}`+TCQ.html('tcr_'+it.id+'_',L.length,keys.length?'general comments':(it.name||'item')+' comments')+L.map(([c,ci])=>tcBoxHTML(si,ii,it,c,ci)).join(''))})()}
       <div class="row"><button class="btn small grow" data-a="tcadd" data-k="${si}:${ii}">+ Add comment</button><button class="btn small grow" data-a="tcsort" data-k="${si}:${ii}">Sort by most used</button></div>
       <div class="row"><button class="btn small grow" data-a="tclib" data-k="${si}:${ii}">+ From library</button><button class="btn small grow" data-a="tc2lib" data-k="${si}:${ii}">Save these to the library</button></div></div>`:''}</div>`}
 /* Re-draw only the given items ("si:ii") of Edit template. On a big template (thousands of comments) a full render takes 0.5 s on a PC and about 2 s on a phone. Falls back to a full render if an item isn't on screen. */
