@@ -47,7 +47,7 @@ await Promise.all(sizes.map(async([name,vp,zoom])=>{const touch=vp.width<500,ph=
       await p.locator('.hdtog').click();ok((await look()).h<=46,`${name} ${view}: another tap makes it skinny again`)}
   }
   /* with "Update now" in the bar: same height, everything still reachable, Undo and Redo both showing where the screen has them */
-  for(view of views.filter(v=>v!=='agree')){await T(`(async()=>{UPD.on=true;S.view='${view}';await render();for(const b of document.querySelectorAll('.top .histb')){b.hidden=false;b.disabled=false}})()`);await p.waitForTimeout(40);
+  for(view of views.filter(v=>v!=='agree')){await T(`(async()=>{UPD.on=true;S.view='${view}';await render();{const w=document.querySelector('.updnow b');if(${ph})w.style.minWidth='72px'}/* a phone with a wide font: the button is about 76 px */for(const b of document.querySelectorAll('.top .histb')){b.hidden=false;b.disabled=false}})()`);await p.waitForTimeout(40);
     const r=await p.evaluate(()=>{const H=document.querySelector('#app .top'),k=[...H.querySelectorAll('h1,.ver,button')].map(e=>e.getBoundingClientRect()).filter(r=>r.width),u=H.querySelector('.updnow').getBoundingClientRect();
       return {h:H.offsetHeight,un:[Math.round(u.width),Math.round(u.height)],title:Math.round(H.querySelector('h1').getBoundingClientRect().width),out:k.some(r=>r.left<-1||r.right>innerWidth+1),over:k.some((a,i)=>k.some((c,j)=>j>i&&Math.min(a.right,c.right)-Math.max(a.left,c.left)>2&&Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top)>2))}});
     ok(r.un[0]>=44&&r.un[1]>=43&&r.title>20&&!r.out&&!r.over&&r.h<=(ph?46:100),`${name} ${view}, update waiting: ${JSON.stringify(r)}`);if(SHOTS&&/^(sec|sched|job)$/.test(view))await p.screenshot({path:`${SHOTS}/${name}-${view}-upd.png`})}
