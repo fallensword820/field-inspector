@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 31, 2026, 2:22 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 31, 2026, 2:32 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -280,6 +280,7 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .shchips{display:flex;flex-wrap:wrap;gap:6px}.shhid{min-height:36px}.shnow{padding:4px 0}
 .snac{min-height:36px}.snah{font-size:13px;margin:4px 0 2px}
 .shchip{width:auto!important;padding:0 8px!important;font-size:12.5px!important;border-color:var(--accent)!important}.shrchip{align-self:flex-start;min-height:36px}.shchip.own{border-style:dashed!important;border-color:var(--line)!important;color:var(--ink-2)}.shhint{font-size:13px;color:var(--ink-2)}.shrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.shsec select{margin:0 0 6px 36px;width:calc(100% - 40px)}.shhd{font-weight:700;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.shline{display:none;width:auto!important;padding:0 8px!important;font-size:12px!important;white-space:nowrap}.shline.on{border-color:var(--accent)!important;font-weight:700}@media (min-width:700px){.shline{display:inline-block}.shic{display:none}}
+.rcpb{min-height:36px;display:inline-flex;align-items:center;gap:4px}.rcpdlg [data-go]{white-space:nowrap}.rcph{border-top:0;margin-top:0;padding-top:0}.mvck.off{opacity:.6;cursor:default}.rcpdlg .mvck{min-height:44px;align-items:center}.rcpdlg .rcpl{flex:none;overflow:visible}
 .shmode{border-top:1px solid var(--line);padding-top:8px}.shmode:first-child{border-top:0;border-bottom:1px solid var(--line);padding:0 0 6px;margin-bottom:4px}.shinfo{display:block!important;font-size:13px;overflow:visible!important}
 .tcbox{content-visibility:auto;contain-intrinsic-size:auto 190px;display:flex;flex-direction:column;gap:4px;padding:6px 0 8px;border-bottom:1px dashed var(--line)}.tcbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .dialog.dupdlg{max-width:860px;height:min(100%,900px);overflow:hidden!important;gap:10px}.dupbody{flex:1 1 auto!important;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;margin:0 -6px;padding:0 6px}.dupbody>*{flex-shrink:0}.dupbody .seg{display:grid;grid-template-columns:repeat(3,1fr)}.dupbody .seg button{min-width:0}.dupbody .seg small{font-weight:400}.dupfoot [hidden]{display:none}
@@ -2999,7 +3000,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1620 test","t":1798744950133};
+const APP_BUILD={"v":"1.1624 test","t":1798745576276};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -5177,8 +5178,8 @@ function optHTML(si,ii,it){const P=optParts(it),k=si+':'+ii,chip=(id,l)=>{const 
 const ptag=(l,cls='')=>`<span class="ptag${cls?' '+cls:''}" aria-hidden="true"><i>${l}</i></span>`;
 /* One item row of Edit template (and its open comments panel). Wrapped so a comment change re-draws only this item (tiPatch), not the whole template. */
 function tiHTML(s,si,it,ii){if(S.openCmt!==si+':'+ii)TCQ.drop(it);return `<div class="tiw" data-tiw="${si}:${ii}" style="display:contents;--ic:${itCol(si,ii)}"><div class="tplitem" style="padding-left:12px">${ptag('Item')}<input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}">${shHidLine(si,ii,it)}<button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${shCmtLbl(it)}</button>${shLine(si,ii,it)}<button class="mini" data-a="ticopy" data-si="${si}" data-ii="${ii}" aria-label="Copy, duplicate or move ${esc(it.name||'this item')}" title="Copy, duplicate or move to another section or template" style="width:auto;padding:0 6px;font-size:11.5px;line-height:1.1">Copy<br>Move</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" data-x2="this item" title="Tap twice to remove" aria-label="Delete item">&times;</button></div>
-    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)">${shBar(si,ii,it)}<div class="rwg rwon" style="--rc:${rwCol(si,ii,0)}"><label class="f">First row name (leave blank for no name)${ptag('Row','up')}<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder=""></label><label class="f">${matName(it)?esc(matName(it))+' options':'First row options'} (separate with commas)${ptag('Row options','up')}<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?`<div class="shchips">${snaChip(si,ii,it,'m')}${shRowChip(si,ii,it,'m')}${shHidBtn(si,ii,it,'m')}</div>${snaHint(it,'m')}`+tcRowCmts(si,ii,it,'m',matName(it)||'the first row'):''}</div>
-      ${mrowsOf(it).map((r,ri)=>`<div class="tmrow rwon" style="--rc:${rwCol(si,ii,ri+1)}"><div class="row" style="gap:6px">${ptag('Row')}<input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" data-x2="this row" title="Tap twice to remove" aria-label="Remove this row">&times;</button></div><div class="shchips">${snaChip(si,ii,it,r.id)}${shRowChip(si,ii,it,r.id)}${shHidBtn(si,ii,it,r.id)}</div>${snaHint(it,r.id)}${ptag('Row options','up')}<input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
+    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)">${shBar(si,ii,it)}<div class="rwg rwon" style="--rc:${rwCol(si,ii,0)}"><label class="f">First row name (leave blank for no name)${ptag('Row','up')}<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder=""></label><label class="f">${matName(it)?esc(matName(it))+' options':'First row options'} (separate with commas)${ptag('Row options','up')}<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?`<div class="shchips">${snaChip(si,ii,it,'m')}${shRowChip(si,ii,it,'m')}${RCP.btn(si,ii,it,'m')}${shHidBtn(si,ii,it,'m')}</div>${snaHint(it,'m')}`+tcRowCmts(si,ii,it,'m',matName(it)||'the first row'):''}</div>
+      ${mrowsOf(it).map((r,ri)=>`<div class="tmrow rwon" style="--rc:${rwCol(si,ii,ri+1)}"><div class="row" style="gap:6px">${ptag('Row')}<input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" data-x2="this row" title="Tap twice to remove" aria-label="Remove this row">&times;</button></div><div class="shchips">${snaChip(si,ii,it,r.id)}${shRowChip(si,ii,it,r.id)}${RCP.btn(si,ii,it,r.id)}${shHidBtn(si,ii,it,r.id)}</div>${snaHint(it,r.id)}${ptag('Row options','up')}<input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
       <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add a row (its own comment button, e.g. Approx. age)</button>
       <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
       ${S.tpl.id===RE_TPL?'':`<div class="foldopt"><span>In the report editor, this item starts</span><div class="seg">${[['','Same as section'],['0','Open'],['1','Minimized']].map(([v,l])=>`<button type="button" class="${String(it.fold??'')===v?'on':''}" aria-pressed="${String(it.fold??'')===v}" data-a="tifold" data-k="${si}:${ii}" data-v="${v}">${l}</button>`).join('')}</div></div>
@@ -5246,7 +5247,8 @@ const TPLKEYS=[
     ['Label buttons','Give the comment that label and its look.'],
     ['🔗 All sections','The comment is shared with other sections. A change here changes them all; tap it to keep a change in this section only.'],
     ['🔗 Share','Puts the whole item in other sections, or links it with another item of its section (Front Porch, Back Porch), and keeps them the same. On a phone it is under Copy/Move.'],
-    ['🔗 Share only …','The same for one group in an item, such as Lights.']]],
+    ['🔗 Share only …','The same for one group in an item, such as Lights.'],
+    ['⧉ Copy row to…','Puts a separate copy of a row in other items or sections: same name, and its comments can be changed there without changing the first one.']]],
   ['PC keyboard',[
     ['Ctrl + S','Save the template and keep editing.'],
     ['Ctrl + Z','Undo the last change. While you are typing in a box, it undoes the typing.'],
@@ -12585,6 +12587,60 @@ const RCPR={
     if(r.date&&X.isNew&&!E.rep.value&&E.date.value===X.v0){if(E.date.value!==r.date)E.date.value=r.date;got.push('date')}
     F.dispatchEvent(new Event('input'));
     say(got.length?`Filled in from the receipt: ${andList(got)}. Check ${got.length===1?'it':'them'} before you save.${!r.total&&E.amt.value===''?' The total was not clear, so type it in.':''}`:E.amt.value===''?'Could not read the total. Type it in.':'Nothing new to fill in from this receipt.',!got.length)}};
+/* ---------- Copy a row to other items or sections (Jacob 2026-12-31) ----------
+   "Give me the option to copy a row to another item or section. Keep the share feature as is. I want the row names to be the same but have slightly
+   different comments." The copy (name, options, comments) has its own ids and no link (rk, sc, hid), so nothing done to it reaches the row it came from.
+   In an item that is shared with other sections the copy is marked own (only this section), or sharing would send it on to all of them.
+   An item that already has a row of that name can't be picked: two rows with one name in an item can't be told apart. */
+const RCP={
+  btn(si,ii,it,rid){const t=S.tpl;if(!t||t.locked||t.id===RE_TPL||it.npma||!shRows(it).some(r=>r.id===rid))return '';
+    return `<button type="button" class="mini shchip rcpb" data-a="rcopy" data-k="${si}:${ii}:${esc(rid)}" title="Puts a separate copy of this row in other items or sections">&#10697; Copy row to…</button>`},
+  has:(p,nm)=>shRows(p).some(r=>shLow(r.name)===shLow(nm)),
+  /* Put row r of item `it` in item p of section s2. pick = the comments to take, room = a typed "living room" becomes {room} in another section */
+  put(s,it,r,s2,p,pick,room){const id='r'+uid(),own=!!p.share&&shPeers(S.tpl.sections,p).length>0,lids=new Map();
+    for(const c of pick)if(c.lid)lids.set(c.lid,uid());
+    p.mrows=[...mrowsOf(p),{id,name:r.name,opts:[...(r.opts||[])],...(optGet(it,r.id)?{opt:1}:{}),...(snaGet(it,r.id)?{sna:1}:{}),...(own?{own:1}:{})}];
+    p.comments=[...(p.comments||[]).map(cm),...pick.map(c=>{const x=shClone(c);for(const k of ['sc','own','osc'])delete x[k];x.uses=0;x.mg=id+'|'+(mgVal0(c.mg)||'*');
+      /* follow-ons stay with their lead-in when both are copied */
+      if(x.lid)x.lid=lids.get(x.lid);if(x.ul){if(lids.has(x.ul))x.ul=lids.get(x.ul);else delete x.ul}
+      if(room&&s2!==s)x.t=shToRoom(x.t,s);if(own)x.own=1;return x})];
+    return id},
+  dlg(si,ii,rid){const T=S.tpl,s=T.sections[si],it=s.items[ii],r=shRows(it).find(x=>x.id===rid),nm=r.name,A=shRowC(it,r).filter(c=>c.t.trim()),nw=(it.name||'').trim()||nm;
+    const cn=n=>`${n} comment${n===1?'':'s'}`,sel=new Set(),take=new Set(A.keys()),lit=A.filter(c=>shNamesRoom(c.t,s)).length;let q='';const open=new Set();
+    const P=T.sections.map((s2,a)=>({s:s2,a,L:[...s2.items.map((x,b)=>({k:a+':'+b,s:s2,it:x})).filter(x=>x.it!==it&&(x.it.name||'').trim()&&!x.it.npma).map(x=>({...x,has:RCP.has(x.it,nm)})),
+      ...(s2.items.some(x=>shLow(x.name)===shLow(nw))?[]:[{k:a+':',s:s2,nu:1}])]})),all=P.flatMap(x=>x.L);
+    const same=all.filter(x=>x.it&&!x.has&&x.s!==s&&shName(x.it)===shName(it));
+    return new Promise(res=>{const o=document.createElement('div');o.className='overlay';const d=document.createElement('div');d.className='dialog mvdlg shdlg rcpdlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Copy a row to other items');o.appendChild(d);
+      const info=x=>{if(x.has)return `Already has a “${esc(nm)}” row`;const n=x.it&&x.it.share?shPeers(T.sections,x.it).length:0;return n?`Only here, not in the ${n===1?'other section':n+' other sections'} it is shared with`:''};
+      const line=(x,full)=>{const i=x.nu?'':info(x);return `<label class="mvck${x.has?' off':''}"><input type="checkbox" data-ck="${x.k}"${sel.has(x.k)?' checked':''}${x.has?' disabled':''}><span style="display:block">${full?`<b>${esc(x.s.name||'Unnamed section')}</b> › `:''}${x.nu?`+ New item “${esc(nw)}” with only this row`:esc(x.it.name)}${i?`<span class="muted shinfo">${i}</span>`:''}</span></label>`};
+      const list=()=>{if(q){const H=all.filter(x=>hasWords((x.s.name||'')+' '+(x.nu?nw:x.it.name),q));return H.map(x=>line(x,1)).join('')||'<div class="muted">No item matches.</div>'}
+        return (same.length?`<div class="shhd rcph">“${esc(itemBase(it))}” in other sections</div>${same.map(x=>line(x,1)).join('')}<div class="shhd">All sections</div>`:'')+
+          P.filter(x=>x.L.length).map(x=>`<details class="mvgrp" data-s="${x.a}"${open.has(x.a)?' open':''}><summary>${esc(x.s.name||'Unnamed section')}${x.s===s?' <span class="muted">(this section)</span>':''}</summary>${x.L.map(y=>line(y)).join('')}</details>`).join('')};
+      d.innerHTML=`<b>&#10697; Copy “${esc(nm)}” to…</b><div class="muted">Each copy is separate: same row name, and you can change its comments without changing this one.</div>
+       <div class="mvbody"><input type="search" data-mvq placeholder="Find a section or item…" aria-label="Find a section or item"><div class="mvlist rcpl">${list()}</div>
+       ${A.length?`<details class="mvgrp"><summary>Comments to copy: <span data-cn></span></summary>${A.map((c,k)=>`<label class="mvck"><input type="checkbox" data-tk="${k}" checked><span>${c.def?'&#9733; ':''}${esc(cmtShow(c.t))}</span></label>`).join('')}</details>`:'<div class="muted">This row has no comments yet. Its name and options are copied.</div>'}
+       ${lit?`<label class="mvck"><input type="checkbox" data-room checked><span style="display:block">${lit===1?'1 comment says':lit+' comments say'} “${esc(shWords(s)[0])}”. In the copies, use that section's own name<span class="muted shinfo">Changes it to {room} in the copies only.</span></span></label>`:''}</div>
+       <div class="row"><button type="button" class="btn" data-x>Cancel</button><button type="button" class="btn grow" data-go hidden>Copy and open</button><button type="button" class="btn primary grow" data-ok></button></div>`;
+      const ok=d.querySelector('[data-ok]'),go=d.querySelector('[data-go]'),lab=()=>{const n=sel.size;ok.disabled=!n;ok.textContent=n>1?`Copy to ${n} places`:'Copy';go.hidden=n!==1;const c=d.querySelector('[data-cn]');if(c)c.textContent=take.size===A.length?`all ${A.length}`:`${take.size} of ${A.length}`};lab();
+      const done=v=>{o.remove();res(v)};
+      o.addEventListener('click',e=>{const t=e.target;if(t===o||t.closest('[data-x]'))return done(null);
+        if(t.matches('[data-ck]')){t.checked?sel.add(t.dataset.ck):sel.delete(t.dataset.ck);for(const y of d.querySelectorAll(`[data-ck="${t.dataset.ck}"]`))y.checked=t.checked;return lab()}
+        if(t.matches('[data-tk]')){t.checked?take.add(+t.dataset.tk):take.delete(+t.dataset.tk);return lab()}
+        if(t.closest('[data-ok],[data-go]')&&sel.size){const rm=d.querySelector('[data-room]');done({L:all.filter(x=>sel.has(x.k)),pick:A.filter((c,k)=>take.has(k)),room:!!rm&&rm.checked,nw,open:!!t.closest('[data-go]')})}});
+      o.addEventListener('toggle',e=>{const g=e.target.closest&&e.target.closest('.mvgrp[data-s]');if(g)g.open?open.add(+g.dataset.s):open.delete(+g.dataset.s)},true);
+      o.addEventListener('input',e=>{if(e.target.matches('[data-mvq]')){q=e.target.value.trim();d.querySelector('.rcpl').innerHTML=list()}});
+      document.body.appendChild(o)})},
+  async go(k){shFlush();const [a,b,rid]=k.split(':'),T=S.tpl,s=T.sections[+a],it=s.items[+b];it.comments=(it.comments||[]).map(cm);const r=shRows(it).find(x=>x.id===rid);if(!r)return;
+    if(!shLow(r.name)){toast('Give the row a name first');return}
+    const w=await this.dlg(+a,+b,rid);if(!w)return;const nm=r.name;let last;
+    for(const x of w.L){let p=x.it;if(!p){p={id:uid(),name:w.nw,mats:[],comments:[]};x.s.items.push(p)}last={s:x.s,p,id:this.put(s,it,r,x.s,p,w.pick,w.room)}}
+    if(w.open){S.openCmt=T.sections.indexOf(last.s)+':'+last.s.items.indexOf(last.p);OPEN.add('tcr_'+last.p.id+'_'+last.id)}
+    await rerender();if(w.open)this.show(last);
+    toast(`Copied “${nm}” to ${w.L.length===1?`${last.s.name} › ${last.p.name}`:w.L.length+' places'}. Tap Save template to keep it.`)},
+  /* Go to the new row. The sections further down are drawn a moment after the page (Edit template opens in two steps). */
+  show({s,id},n=0){const el=document.getElementById('tmrn_'+id);if(!el){if(n<40)setTimeout(()=>this.show({s,id},n+1),100);return}
+    const sec=tplSecEl(s.id);if(sec&&sec.classList.contains('shut'))edShutToggle(sec);for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
+    const box=el.closest('.tmrow'),to=()=>{if(box.isConnected)scrollBy(0,box.getBoundingClientRect().top-tplTopY()-8)};to();/* again once the comments above have their real height (content-visibility) */for(const ms of [60,200,400])setTimeout(to,ms);box.classList.add('flash');setTimeout(()=>box.classList.remove('flash'),1300)}};
 /* ---------- Word report ---------- */
 let docxLoading=null;
 function loadDocx(){if(window.docx)return Promise.resolve();
@@ -15100,6 +15156,7 @@ $app.addEventListener('click',async e=>{
   case 'tplkeys':showTplKeys();break;
   case 'shlink':await shLinkGo(b.dataset.k);break;
   case 'shrow':await shRowGo(b.dataset.k);break;
+  case 'rcopy':await RCP.go(b.dataset.k);break;
   case 'shhid':await shHidGo(b.dataset.k);break;
   case 'shcmt':await shCmt(b.dataset.k);break;
   case 'shroom':await shRoomFix(b.dataset.k);break;
@@ -16189,4 +16246,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-mybyau8u';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-mybyo9dj';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
