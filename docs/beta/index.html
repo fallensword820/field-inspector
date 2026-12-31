@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 31, 2026, 1:14 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 31, 2026, 1:18 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -156,7 +156,7 @@ textarea{min-height:70px;resize:vertical}
 :root[data-theme="dark"] .pressed{filter:brightness(1.45)!important}
 .edlite{padding:18px 10px;min-height:420px}.edsec.shut>.edlite{display:none}
 .crmnote{align-items:center;gap:8px;margin:2px 0 8px}.crmnote .grow{min-width:0}
-.li .t{font-weight:650}
+.li .t{font-weight:650}.li .tplby{font-size:13px;margin-top:2px}
 .prog{height:6px;background:var(--na-bg);border-radius:4px;overflow:hidden}
 .prog>i{display:block;height:100%;background:var(--accent)}
 .stl .good{color:var(--ok)}.stl.stskip>.grow,.stl.stskip>b{opacity:.55}.li b.neg{color:var(--bad)}
@@ -1717,9 +1717,9 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   w:0,
   /* bg=true: saved by the app on its own (calendar sync, a signed agreement coming in), so it is not an undo step (LHIST) */
-  async put(s,v,keep,bg){const h=keep?null:await LHIST.before(s,v.id,bg),r=await this.put0(s,v,keep);if(h)LHIST.after(s,OM.S.has(s)&&r&&r.id?r:v,h);return r},
-  async put0(s,v,keep){this.w=Date.now();if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
-    if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=await this.nextU(s,v);/* OM.save stamps those itself: it needs the version this copy was read at */v._by=byTag();Sync.soon();Sync.countSoon()}
+  async put(s,v,keep,bg){const h=keep?null:await LHIST.before(s,v.id,bg),r=await this.put0(s,v,keep,bg);if(h)LHIST.after(s,OM.S.has(s)&&r&&r.id?r:v,h);return r},
+  async put0(s,v,keep,bg){this.w=Date.now();const by0=bg&&s==='templates'?byKeep(v):null;if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
+    if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=await this.nextU(s,v);/* OM.save stamps those itself: it needs the version this copy was read at */v._by=by0||byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
     if(!keep&&OM.S.has(s))try{const r=await OM.save(s,v);SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}
     /* A failed save is never silent: a red bar says so (SAVEERR) */
@@ -1800,7 +1800,15 @@ function devLabel(){const n=localGet('devname');if(n)return n;const u=navigator.
   return /iPad/.test(u)?'iPad':/Android|iPhone/.test(u)?(/Mobile|iPhone/.test(u)?'phone':'tablet'):/Windows/.test(u)?(navigator.maxTouchPoints>0?'Surface / tablet':'Windows PC'):/Mac/.test(u)?'Mac':'computer'}
 function byTag(){let p='';try{p=WHO()}catch(e){}return {p:p&&p!=='Unnamed device'?p:'',d:devLabel()}}
 const byText=b=>b?[b.p,b.d].filter(Boolean).join(' · '):'';
-function byLine(r){if(!r||!r._by)return '';let w='';try{w=whenText(r._u||r.updatedAt)}catch(e){}
+/* _by.t is only there when the record was saved later than the person's change: a template the app touched up on its own (bg), or two devices'
+   copies combined (TPM.merge). Without it the save stamp is the time. */
+const byAt=r=>+((r._by||{}).t??(r._u||r.updatedAt))||0,byKeep=r=>({p:'',d:'',...(r._by||{}),t:byAt(r)});
+/* Templates list (Jacob 2026-12-31): when a template was last updated, and by whom. The person, or the device when nobody is picked on it.
+   Built-in templates start with stamp 1, so one nobody has changed yet has no date. */
+function byShort(r){const t=byAt(r);if(t<1e12)return 'Not changed yet';const d=new Date(t),n=new Date(),b=r._by||{},who=b.p||b.d;
+  const w=d.getFullYear()===n.getFullYear()||n-d<7*864e5?whenText(t).replace(/^(Today|Yesterday)/,x=>x.toLowerCase()):d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
+  return `Updated ${esc(w.replace(/ ([AP]M)$/,'\u00a0$1'))}${who?` <span style="display:inline-block">by <b>${esc(who)}</b></span>`:''}`}
+function byLine(r){if(!r||!byText(r._by))return '';let w='';try{w=whenText(byAt(r))}catch(e){}
   return `<div class="muted byline" style="font-size:13px">Last changed by <b>${esc(byText(r._by))}</b>${w?', '+esc(w):''}</div>`}
 /* SHA-256 fingerprint of a file, as hex (sync fix 3) */
 async function sha256hex(x){const buf=typeof x==='string'?new TextEncoder().encode(x):new Uint8Array(await x.arrayBuffer());
@@ -2690,7 +2698,7 @@ const TPM={old:new Map(),K:['comments','refs','links'],
   /* {t, flags} or null when they can't be combined. later: mine was saved last */
   merge(b,mine,theirs,later){if([b,mine,theirs].some(t=>!t||!Array.isArray(t.sections)||this.whole(t)))return null;const U=new Map();
     const B=this.tag(b,new Map()),{res,flags}=merge3(B,this.same(B,this.tag(mine,U),U),this.same(B,this.tag(theirs,U),U),later),L=later?mine:theirs;
-    const t=this.untag(res,U,L);t.updatedAt=Math.max(+mine.updatedAt||0,+theirs.updatedAt||0);if(L._by)t._by=L._by;return {t,flags}},
+    const t=this.untag(res,U,L);t.updatedAt=Math.max(+mine.updatedAt||0,+theirs.updatedAt||0);if(L._by)t._by={...L._by,t:byAt(L)};return {t,flags}},
   /* the copy that lost goes to Recently deleted under a name and id of its own, so bringing it back replaces nothing. The newest 3 per template. */
   async keep(t){if(!DB.db)return;const id=t.id+'-v'+(t._u||1),rec={...t,id,name:(t.name||'Template')+' (older copy)'};delete rec._base;delete rec._u;
     await DB.run('bin','readwrite',o=>o.put({id:'templates/'+id,s:'templates',rid:id,t:Date.now(),by:'merge',rec}));
@@ -2990,7 +2998,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1612 test","t":1798740845174};
+const APP_BUILD={"v":"1.1617 test","t":1798741132808};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4986,7 +4994,7 @@ async function vReport(){
 
 async function vTemplates(){
   const tpls=(await DB.view('templates')).sort((a,b)=>a.name.localeCompare(b.name));
-  const li=t=>`<div class="secrow"><button class="li" data-a="edittpl" data-id="${t.id}" style="flex:1;min-width:0"><div class="grow"><div class="t">${t.locked?'&#128274; ':''}${esc(t.name)}</div><div class="muted">${t.sections.length} sections · ${t.sections.reduce((n,s)=>n+s.items.length,0)} items${t.masterId?' · copy of '+esc((tpls.find(x=>x.id===t.masterId)||{name:'a deleted master'}).name):''}</div></div><span class="count">${t.locked?'View':'Edit'}</span></button><button class="btn" data-a="tsttpl" data-id="${t.id}" style="flex:none;white-space:nowrap;font-size:14px" title="Open a blank test inspection from this template. Nothing in it is saved.">&#9654; Test inspection</button></div>`;
+  const li=t=>`<div class="secrow"><button class="li" data-a="edittpl" data-id="${t.id}" style="flex:1;min-width:0"><div class="grow"><div class="t">${t.locked?'&#128274; ':''}${esc(t.name)}</div><div class="muted">${t.sections.length} sections · ${t.sections.reduce((n,s)=>n+s.items.length,0)} items${t.masterId?' · copy of '+esc((tpls.find(x=>x.id===t.masterId)||{name:'a deleted master'}).name):''}</div><div class="muted tplby">${byShort(t)}</div></div><span class="count">${t.locked?'View':'Edit'}</span></button><button class="btn" data-a="tsttpl" data-id="${t.id}" style="flex:none;white-space:nowrap;font-size:14px" title="Open a blank test inspection from this template. Nothing in it is saved.">&#9654; Test inspection</button></div>`;
   const M=tpls.filter(t=>t.locked),U=tpls.filter(t=>!t.locked),L=await libGet();
   return topbar('Templates')+`<main>${await tsCard()}${await liveDiffCard()}<div class="muted">Changes to a template apply to new inspections. Inspections you already started keep their own copy.</div>
   <button class="btn block" data-a="cmtlib">&#128218; Comment library (${L.groups.reduce((n,g)=>n+g.comments.length,0)} comments${L.locked?', locked':''})</button>
@@ -16170,4 +16178,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-mybvuutx';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-mybw10sc';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
