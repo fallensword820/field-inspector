@@ -15,7 +15,8 @@ const CALI={
   svc(i,t){if(i.kind==='reinsp'){const s=OFF.services.find(x=>/re-?\s?inspect/i.test(x.name||''));return s?{...s}:{id:'x-'+uid(),name:'Re-inspection',price:''}}
     const L=OFF.services,n=i.templateName||'',K=[/drywall/i,/termite|wdi|npma|wood.?destroy/i,/radon/i,/mold/i,/sewer/i,/home inspection|residential|standard/i].find(r=>r.test(n));
     const s=t&&L.find(x=>x.tpl===t.id)||K&&L.find(x=>K.test(x.name||''))||L[0];return s?{...s}:null},
-  async find(info){const a=normAddr(info.address),c=String(info.client||'').trim().toLowerCase();return (await DB.view('jobs')).filter(j=>isJob(j)&&j.status!=='cancelled'&&j.date===info.date&&(a&&normAddr(j.address)===a||c&&cNames(j).trim().toLowerCase()===c)).sort((x,y)=>(x.start||'').localeCompare(y.start||''))},
+  /* the same address, or the same client with the same house number (a typo in the street) or no address on the booking yet */
+  async find(info){const a=normAddr(info.address),no=x=>(/^\d+/.exec(normAddr(x))||[''])[0],c=String(info.client||'').trim().toLowerCase();return (await DB.view('jobs')).filter(j=>isJob(j)&&j.status!=='cancelled'&&j.date===info.date&&(a&&normAddr(j.address)===a||c&&cNames(j).trim().toLowerCase()===c&&(!a||!normAddr(j.address)||no(a)&&no(a)===no(j.address)))).sort((x,y)=>(x.start||'').localeCompare(y.start||''))},
   /* null = cancel, '' = make a new booking, else the booking's id */
   async place(info){const L=await this.find(info);if(!L.length)return '';
     const line=j=>[t12(j.start),j.address,cNames(j)].filter(Boolean).join(', ');

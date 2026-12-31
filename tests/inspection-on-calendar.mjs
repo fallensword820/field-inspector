@@ -44,6 +44,8 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
  ok(await T('S.insp.info.client+S.insp.info.phone+S.insp.info.time')==='Bea Sample812-555-01333:00 PM',n('blanks filled from the booking'),await T('JSON.stringify(S.insp.info)'));
  ok(await p.locator('[data-cali]').count()===0,n('a normal booking needs no extra line'));
 
+ ok(await T(`(async()=>[(await CALI.find({date:today(),address:'77 Boked Rd',client:'bea sample'})).length,(await CALI.find({date:today(),address:'400 Else St',client:'Bea Sample'})).length,(await CALI.find({date:dDay(1),address:'77 Booked Rd'})).length].join())()`)==='1,0,0',n('a typo in the street still matches, another house or day does not'));
+
  /* box off, then added later from the inspection: also what older inspections use */
  await form();await p.fill('#i_address','5 Later Ln');await tap('#n_cal');const n2=await total();ok(await go()&&await total()===n2,n('box off: no booking'));
  await p.waitForSelector('[data-cali="add"]');await p.shot('6-not-on-calendar','[data-cali]');await tap('[data-cali="add"]');await p.waitForTimeout(700);ok(await total()===n2+1&&(await J(`j=>j.address==='5 Later Ln'`)).length===1&&await p.locator('[data-cali="open"]').count()===1,n('added later'));
@@ -57,6 +59,10 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
  const n3=await total();await T(`(async()=>{const i=JSON.parse(JSON.stringify(await DB.get('inspections','demo-insp-2')));i.id='tst-x';i.test=true;delete i.jobId;S.insp=i;S.stack=[{view:'home',sec:0}];S.view='insp';await render()})()`);ok(await p.locator('[data-cali]').count()===0&&await total()===n3,n('test inspection: nothing'));
  /* Undo right after starting one takes both away */
  await form();await p.fill('#i_address','8 Undo Ct');const n4=await total();await go();ok(await total()===n4+1,n('started'));await p.show('home');await T('UR.go(true)');await p.waitForTimeout(900);ok(await total()===n4&&!(await T(`(async()=>(await DB.all('inspections')).some(i=>i.info.address==='8 Undo Ct'))()`)),n('Undo removes the inspection and its booking'),await total()+' '+n4);
+ /* the two buttons that start another inspection of the same house */
+ const again=async(btn)=>{await T(`(async()=>{S.insp=await DB.get('inspections','demo-insp-2');S.stack=[{view:'home',sec:0}];S.view='insp';await render()})()`);const c=await total();await tap(btn);for(let k=0;k<12&&await T('S.insp.id')==='demo-insp-2';k++){const w=p.locator('.overlay [data-x="new"]'),b=await w.count()?w:p.locator('.overlay .btn.primary');if(await b.count())await b.first().click();await p.waitForTimeout(300)}await p.waitForTimeout(400);
+  const j=(await J(`j=>j.id==='job-i-'+S.insp.id`))[0];return {j,one:await total()===c+1,link:!!j&&await T('S.insp.jobId')===j.id}};
+ {const a=await again('[data-a="reinsp"]');ok(a.one&&a.link&&/home/i.test(a.j.services[0].name),n('new inspection of the house: on the calendar'),JSON.stringify(a));const b=await again('[data-a="reinspnew"]');ok(b.one&&b.link&&/re-?inspect/i.test(b.j.services[0].name)&&b.j.dur===90,n('re-inspection: on the calendar as one'),JSON.stringify(b))}
  /* times as typed */
  ok(await T(`['7:45 PM','12:05 am','14:30','9','3','noon','13:00 PM'].map(x=>CALI.hm(x)).join()`)==='19:45,00:05,14:30,09:00,15:00,,',n('start times read'),await T(`['7:45 PM','12:05 am','14:30','9','3','noon','13:00 PM'].map(x=>CALI.hm(x)).join()`));
 }));
