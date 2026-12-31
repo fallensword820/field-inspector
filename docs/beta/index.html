@@ -55,14 +55,18 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .updtop{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 10px;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:10px;background:none;color:inherit;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .updtop i,.updb i{font-style:normal;font-size:20px;line-height:1}.updb i{margin-right:6px}.updtop.busy i,.updb.busy i{animation:updspin 1s linear infinite}@keyframes updspin{to{transform:rotate(360deg)}}.updb i{display:inline-block}
 @media (min-width:641px) and (max-width:1199px){.updtop{border:0;padding:0}.updtop span{display:none}}
+/* "Update now" (07f): takes the place of "Check for updates". Phones: a short "Update" in the skinny line, beside Undo and Redo the small arrow makes room for it */
+.updnow{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 2px;border:0;background:none;color:inherit;font-family:inherit;font-size:14px;cursor:pointer;white-space:nowrap;flex:none}.updnow b{background:var(--bar-ink);color:var(--bar);border-radius:9px;padding:8px 12px;font-weight:700}.top:has(.updnow) .updtop{display:none}
+@media (max-width:1199px){.updnow .unw{display:none}}
+@media (max-width:640px){.updnow b{padding:6px 9px;font-size:13px}.updnow b span{display:none}.top:has(.updnow){--un:70px}.top:not(.open):has(.updnow):has(.histb[data-a="hredo"]:not([hidden]):not(:disabled)){--un:44px}.top:has(.updnow) .topst{margin-left:auto}.top:not(.open):has(.updnow):has(.histb[data-a="hredo"]:not([hidden]):not(:disabled)) .hdtog{display:none}}
 .topst,.topbtns{display:flex;align-items:center;gap:8px;flex:none}.hdtog{display:none}
 /* Phones: one line, the same height at every text size (its zoom undoes the app's). .open shows the rest, in the chosen text size. */
 @media (max-width:640px){body::before,.top{zoom:calc(1/var(--uz,1))}.top{flex-wrap:wrap;min-height:44px;padding-block:0;gap:0 4px;cursor:pointer}.topst{gap:0;order:1}
-  .top h1{flex:0 1 auto;max-width:calc(100% - 170px)}.top:has(.histb) h1{max-width:calc(100% - 214px)}.top:has(.histb[data-a="hredo"]:not([hidden])) h1{max-width:calc(100% - 258px)}.top:not(:has([data-a="back"])) h1{max-width:calc(100% - 130px)}
+  .top h1{flex:0 1 auto;max-width:calc(100% - 170px - var(--un,0px))}.top:has(.histb) h1{max-width:calc(100% - 214px - var(--un,0px))}.top:has(.histb[data-a="hredo"]:not([hidden])) h1{max-width:calc(100% - 258px - var(--un,0px))}.top:not(:has([data-a="back"])) h1{max-width:calc(100% - 130px - var(--un,0px))}
   .hdtog{display:flex;align-items:center;justify-content:center;flex:1 0 26px;justify-content:flex-start;padding:0 0 0 6px;height:44px;border:0;background:none;color:inherit;cursor:pointer}.hdtog i{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);opacity:.8}.top.open .hdtog i{transform:translateY(2px) rotate(225deg)}
   .top .sub,.vw,.topbtns{display:none}
   /* closed bar on other screens: Undo and Redo show only when there is something to undo or redo */
-  .top:not(.open) .hq:disabled{display:none}.top:not(.open):has(.hq):not(:has(.hq:not(:disabled))) h1{max-width:calc(100% - 170px)}.top.open h1{white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:10px 0;font-size:calc(17px*var(--uz,1))}.top.open .sub{display:block;font-size:calc(12px*var(--uz,1))}
+  .top:not(.open) .hq:disabled{display:none}.top:not(.open):has(.hq):not(:has(.hq:not(:disabled))) h1{max-width:calc(100% - 170px - var(--un,0px))}.top.open h1{white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:10px 0;font-size:calc(17px*var(--uz,1))}.top.open .sub{display:block;font-size:calc(12px*var(--uz,1))}
   .top.open .vw{display:flex;order:2;flex:1 0 100%;padding:0 4px 8px}.top.open .updtop{order:1;font-size:calc(13px*var(--uz,1))}.top.open .ver{flex:1;text-align:left;padding:0 4px;font-size:calc(11.5px*var(--uz,1))}
   .top.open .topbtns{display:flex;order:3;flex:1 0 100%;flex-wrap:wrap;padding-bottom:4px}}
 .inotetx{white-space:pre-wrap;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.inotetx .inoteh{display:inline-block;margin-top:6px}.inotetx .codelink{display:inline-block;margin:2px 0}.inotetb{overflow-x:auto;margin:2px 0 6px}.inotetb table{border-collapse:collapse;font-size:13px;white-space:nowrap;letter-spacing:-.2px}.inotetb th,.inotetb td{border:1px solid var(--line);padding:2px 4px;text-align:center}.inotetb th:first-child{position:sticky;left:0;background:var(--surface);white-space:normal;min-width:64px}.inotetb tr:first-child th{background:var(--surface-2);font-size:12px}.inotetb th:first-child{text-align:left}
@@ -2993,7 +2997,7 @@ const verTag=()=>`<div class="ver" title="App version and when it was last updat
    Phones: one skinny line that stays the same height at every text size. A tap on it shows the full title, version and word buttons; another tap hides them.
    S.hdOpen = the screen whose bar is open. */
 const topbar=(title,sub='',left='back',right='')=>{const own=right.includes('&#8942;'),op=S.hdOpen===S.view;
-  return `<header class="top${op?' open':''}">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><button type="button" class="hdtog" data-a="hdtog" aria-label="Show title, version and buttons" aria-expanded="${op}"><i aria-hidden="true"></i></button>${right&&!own?`<div class="topbtns">${right}</div>`:''}<div class="vw">${UPD.btn('updtop')}${verTag()}</div><div class="topst">${UR.btns()}${slBtn()}${own?right:'<button class="iconbtn" data-a="barmenu" aria-label="More">&#8942;</button>'}</div></header>`};
+  return `<header class="top${op?' open':''}">${left==='back'?'<button class="iconbtn" data-a="back" aria-label="Back">&#8592;</button>':'<span style="width:4px"></span>'}<h1>${esc(title)}${sub?`<span class="sub">${esc(sub)}</span>`:''}</h1><button type="button" class="hdtog" data-a="hdtog" aria-label="Show title, version and buttons" aria-expanded="${op}"><i aria-hidden="true"></i></button>${right&&!own?`<div class="topbtns">${right}</div>`:''}<div class="vw">${UPD.btn('updtop')}${verTag()}</div><div class="topst">${UPD.bar()}${UR.btns()}${slBtn()}${own?right:'<button class="iconbtn" data-a="barmenu" aria-label="More">&#8942;</button>'}</div></header>`};
 $app.addEventListener('click',e=>{const h=e.target.closest('.top');if(!h||e.target.closest('button:not(.hdtog)'))return;
   const op=h.classList.toggle('open');S.hdOpen=op?S.view:'';h.querySelector('.hdtog').setAttribute('aria-expanded',op)});
 /* ⋮ on any screen. In More it closes More. On phones the word buttons are folded away, so it lists them first. */
@@ -4787,7 +4791,9 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true;if(d.propAt==='own')d.propAt='ov'}}if(t){d._tn=(t.sections||[]).map(x=>x.name);d._sph=Object.fromEntries((t.sections||[]).filter(x=>x.phUse).map(x=>[x.name,x.phUse]))}if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   d.sumLbl=TRS.sum(t);d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
-/* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
+/* Always-in-report items above (top) or below the section's comments: set in each section only (Jacob 2026-12-31 removed the template-wide choice).
+   design.refsPos is what a template saved with that old choice: a section never set by hand keeps printing where it did. Nothing changes it any more. */
+const refsPosOf=(sec,d)=>sec.refsPos||((d&&d.refsPos)==='top'?'top':'bottom');
 /* Where a section's always-in-report comments print: top / bottom of the section, or above / below one item (refsPos 'before:Item' / 'after:Item', Jacob 2026-12-06). */
 const refsWhere=(s,D)=>{const v=(D.rp&&D.rp[baseName(s)])||D.refsPos||'';const m=/^(before|after):(.*)$/.exec(v);
   if(m&&s.items.some(it=>it.name===m[2]||itemBase(it)===m[2]))return {w:m[1],item:m[2]};return {w:v==='top'?'top':'bottom'}};
@@ -4942,7 +4948,6 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="card"><b>Comments and the item heading</b><div class="muted">Beside saves space: the picked type (like Concrete) and then the first comment start on the heading line and wrap under it.</div>${seg('runin',[['false','Comment under the heading'],['true','Comment beside the heading']])}</div>
   <div class="card"><b>Layout of each item</b><div class="muted">Order things print in. Use ↑ to move a part up.</div>
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
-   <div class="muted">Always-in-report comments &amp; photos (default; each section can change it in Edit templates)</div>${seg('refsPos',[['top','Above the comments'],['bottom','Below the comments']])}
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
    <div class="muted">Section header photo height${D.hpIn?'':` (now ${HPH[D.hph||'M'].l.toLowerCase()}, about ${(HPH[D.hph||'M'].h/96).toFixed(1)}")`}. This is the height of your template's own header pictures. A photo added during an inspection prints as tall as the picture already in that header; with no picture there it uses this height${D.hpIn?'':', or 1.75" until you pick one'}. A full-width header photo has its own height, in Edit template.</div>${seg('hpIn',HPIN.map(v=>[v,v+'"']))}
    <div class="muted">Space under the header photos</div>${seg('hpGap',Object.entries(HPGAP).map(([k,v])=>[k,v.l]))}
@@ -5271,7 +5276,7 @@ function tplSecBody(t,s,si){return `
      <div class="muted" style="margin:4px 0">Only for you during the inspection. Never printed in the report. For example: which code year the GFCI rules changed.</div>
      <textarea id="tin_${s.id}" data-tinote="${si}" rows="4" placeholder="Notes for ${esc(s.name)}">${esc(s.inote||'')}</textarea></details>
     <details class="cmts" data-det="tref_${s.id}"${OPEN.has('tref_'+s.id)?' open':''}><summary>Always-in-report comments &amp; photos (${(s.refs||[]).length})</summary>
-     <div class="muted" style="margin:6px 0 2px">Print these</div><div class="seg">${[['','Template default'],['top','Above the comments'],['bottom','Below the comments']].map(([v,l])=>`<button type="button" class="${(s.refsPos||'')===v?'on':''}" data-a="trpos" data-si="${si}" data-v="${v}">${l}</button>`).join('')}</div>
+     <div class="muted" style="margin:6px 0 2px">Print these</div><div class="seg">${[['top','Above the comments'],['bottom','Below the comments']].map(([v,l])=>`<button type="button" class="${refsPosOf(s,S.tpl.design)===v?'on':''}" data-a="trpos" data-si="${si}" data-v="${v}">${l}</button>`).join('')}</div>
      <select data-trposi="${si}" style="margin-top:6px;font-size:14px" aria-label="Print next to an item"><option value="">Or print next to an item…</option>${s.items.filter(x=>x.name.trim()).map(x=>['before','after'].map(w=>`<option value="${w}:${esc(x.name)}"${s.refsPos===w+':'+x.name?' selected':''}>${w==='before'?'Above':'Below'} ${esc(x.name)}</option>`).join('')).join('')}</select>
      <div class="muted" style="margin:4px 0">These print in this section of every report, whatever the condition. Use them for general advice, e.g. "Having exterior lights on at night helps prevent trip hazards…". Add a photo, a comment, or both.</div>
      <div class="reftpl">${(s.refs||[]).map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="trefdel" data-si="${si}" data-ri="${ri}" data-x2="this" title="Tap twice to remove" aria-label="Remove">&times;</button>
@@ -8254,8 +8259,11 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-offr]');
 /* ---------- "Check for updates" button (Jacob 2026-12-27) ----------
    The app already looks for a new version by itself when it is opened, comes back on screen, and every 30 minutes (end of build.mjs). This does it on a tap,
    so nobody has to close and reopen the app. It sits beside the version in the top bar and in More > This device.
-   A new version downloads fully first; then the usual "Update now" box shows (window.fiUpdShow, from build.mjs / build-beta.mjs). Nothing reloads by itself. */
-const UPD={st:'',
+   A new version downloads fully first; then "Update now" shows in the top bar of every screen (Jacob 2026-12-31: in the header, not a box over the screen) until it is tapped.
+   build.mjs / build-beta.mjs call it through window.fiUpdShow. Nothing reloads by itself. Not on the signing screen, where a client is holding the device. */
+const UPD={st:'',on:false,
+  bar(){return this.on&&S.view!=='agree'?'<button type="button" class="updnow" data-updnow title="A newer version of the app is ready" aria-label="A new version is available. Update now"><span class="unw">New version available</span><b>Update<span> now</span></b></button>':''},
+  show(){this.on=true;const t=$app.querySelector('.top .topst');if(t&&!t.querySelector('.updnow'))t.insertAdjacentHTML('afterbegin',this.bar())},
   can:()=>!EMBEDDED&&'serviceWorker' in navigator,
   word(){return this.st==='check'?'Checking…':this.st==='load'?'Downloading…':'Check for updates'},
   btn(cls){return this.can()?`<button type="button" class="${cls}${this.st?' busy':''}" data-upd title="Check for updates" aria-label="${this.word()}"><i aria-hidden="true">&#8635;</i><span>${this.word()}</span></button>`:''},
@@ -8264,7 +8272,7 @@ const UPD={st:'',
   /* the page can be older than the version already saved on this device, for example when an earlier "Update now" was missed */
   async behind(){try{const mine=window.fiCache,k=await caches.keys();return !!mine&&!k.includes(mine)&&k.some(x=>x.startsWith(mine.split('-')[0]+'-'))}catch(e){return false}},
   ready(){this.set('');window.fiUpdShow()},
-  async check(){if(document.getElementById('fiupd')){toast('A newer version is ready. Tap Update now.');return}if(this.st)return;
+  async check(){if(this.on){toast('A newer version is ready. Tap Update at the top of the screen.');return}if(this.st)return;
     if(!navigator.onLine){toast('No signal. Try again when you have signal.');return}
     this.set('check');const limit=(p,ms)=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>no(new Error('slow')),ms)})]).finally(()=>clearTimeout(t))};
     let r;try{r=await navigator.serviceWorker.getRegistration();
@@ -8274,13 +8282,14 @@ const UPD={st:'',
     const w=r.installing||r.waiting,on=r.active;
     /* a version that arrived a moment ago is still clearing out the old one; behind() can only tell once that is finished */
     if(!w&&on&&on.state==='activating')await limit(new Promise(yes=>{const f=()=>{if(on.state!=='activating')yes()};on.addEventListener('statechange',f);f()}),20000).catch(()=>{});
-    if(!w){if(document.getElementById('fiupd')){this.set('');return}if(await this.behind())return this.ready();
+    if(!w){if(this.on){this.set('');return}if(await this.behind())return this.ready();
       this.set('');toast(`You have the newest version (${APP_BUILD.v}).`);return}
     this.set('load');
     /* a slow download keeps going in the background; the button just stops waiting for it */
     try{await limit(new Promise((yes,no)=>{const f=()=>{if(w.state==='activated')yes();else if(w.state==='redundant')no(new Error('stopped'))};w.addEventListener('statechange',f);navigator.serviceWorker.addEventListener('controllerchange',yes,{once:true});f()}),180000);this.ready()}
-    catch(e){this.set('');toast(e.message==='slow'?'Still downloading the new version. "Update now" shows when it is ready.':'Could not finish downloading the new version. Try again when the signal is better.')}}};
-document.addEventListener('click',e=>{if(e.target.closest('[data-upd]'))UPD.check()});
+    catch(e){this.set('');toast(e.message==='slow'?'Still downloading the new version. "Update" shows at the top when it is ready.':'Could not finish downloading the new version. Try again when the signal is better.')}}};
+document.addEventListener('click',e=>{if(e.target.closest('[data-updnow]'))location.reload();else if(e.target.closest('[data-upd]'))UPD.check()});
+window.fiUpdBar=()=>UPD.show();
 /* ---------- The Access and Utilities buttons on a booking, and changing them (Jacob 2026-12-27) ----------
    "Under access give me the option to change and remove the buttons present for both access and utilities." Edit at the end of each row of buttons
    turns it into a list: rename, move up, remove (×, double tap), + Add. Shared by the whole office: OFF.accBtns and OFF.utBtns (missing = the standard ones).
@@ -14923,7 +14932,7 @@ $app.addEventListener('click',async e=>{
   case 'dzstyle':{const D=designFrom(S.tpl);OPEN.add('tlbl');const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,sz:D.cmtSz},{title:'Default comment style',text:'Comments without their own color print like this.'});
     if(r){Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz});S.tpl.design=D;await rerender()}break}
   case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
-  case 'dzreset':if(!(await askReset('Every report design choice for this template goes back to the default: cover, header and footer, colors, text size, photos, page border and layout.','Nothing is saved until you tap Save design.')))break;S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
+  case 'dzreset':if(!(await askReset('Every report design choice for this template goes back to the default: cover, header and footer, colors, text size, photos, page border and layout.','Nothing is saved until you tap Save design.')))break;S.tpl.design={...DESIGN0,order:[...DESIGN0.order],refsPos:(S.tpl.design||{}).refsPos||'bottom'};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
   case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;const ord=S.tpl.sections.map(x=>x.id);if(cur.sections.every(x=>ord.includes(x.id)))cur.sections.sort((p,q)=>ord.indexOf(p.id)-ord.indexOf(q.id));await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
   case 'sync':Sync.loadGIS().catch(()=>{});go('sync');break;
   case 'cmtc':{localSet('cmttrue',b.dataset.v);applyTheme();await rerender();break}
@@ -15120,7 +15129,7 @@ $app.addEventListener('click',async e=>{
   case 'shsedit':{const sec=S.tpl.sections[+b.dataset.si],k=b.dataset.k,D=designFrom(S.tpl);const r=await styleDialog(sec[k]||(k==='hs'?D.secHead:D.itemHead)||H0,{fonts:true,bg:k==='hs'?D.accent:false,title:(k==='hs'?'Section heading: ':'Item headings: ')+sec.name,text:k==='hs'?sec.name:(sec.items[0]||{}).name||'Item'});
     if(r){const {save,...h}=r;sec[k]=h;await rerender()}break}
   case 'shsreset':{delete S.tpl.sections[+b.dataset.si][b.dataset.k];await rerender();break}
-  case 'trpos':{const sec=S.tpl.sections[+b.dataset.si];if(b.dataset.v)sec.refsPos=b.dataset.v;else delete sec.refsPos;OPEN.add('tref_'+sec.id);await rerender();break}
+  case 'trpos':{const sec=S.tpl.sections[+b.dataset.si];sec.refsPos=b.dataset.v;OPEN.add('tref_'+sec.id);await rerender();break}
   case 'tpljump':document.getElementById('tplprev').scrollIntoView({behavior:'smooth'});break;
   case 'trefaddtxt':{const sec=S.tpl.sections[+b.dataset.si];(sec.refs=sec.refs||[]).push({pid:null,caption:''});OPEN.add('tref_'+sec.id);await rerender();
     document.getElementById(`trc_${sec.id}_${sec.refs.length-1}`)?.focus();break}
