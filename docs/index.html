@@ -880,9 +880,9 @@ const KCOL={red:'D',darkred:'D',orange:'M',gold:'M',green:'S'},KRANK={D:3,M:2,S:
 /* Summary choices (per inspection): a picked comment with nosum, or an item with nosumN (its notes), is left out of the
    summary only; it still prints in its own section. An item whose comments and notes are all unchecked drops out of the summary. */
 /* Standard (default, ★) comments never go in the summary (Jacob 2026-12-09). Every other comment starts checked or unchecked by its
-   label, set in Report settings (REP.sumLbl[labelKey or 'none']===false means unchecked); p.nosum true/false is a choice made in the preview. */
+   label, set in the inspection's template (D.sumLbl[labelKey or 'none']===false means unchecked; D = designOf); p.nosum true/false is a choice made in the preview. */
 const isStdPick=(it,p)=>!!p.auto||(it.comments||[]).some(c=>{c=cm(c);return c.def&&c.t===p.text});
-const sumOn=(it,p)=>isStdPick(it,p)?false:p.nosum!==undefined?!p.nosum:(REP.sumLbl||{})[p.label||'none']!==false;
+const sumOn=(it,p,D)=>isStdPick(it,p)?false:p.nosum!==undefined?!p.nosum:((D&&D.sumLbl)||REP.sumLbl||{})[p.label||'none']!==false;
 /* Lead-in comments (Jacob 2026-12-15): a comment that ends with a colon, or is marked Lead-in in the template (lead), is a header.
    Comments picked on the same item after it get under = its id and print as bullets under it: one finding in the report, Summary,
    Word and PDF. "Make separate" clears under. A bullet whose lead-in was removed prints as a normal comment. */
@@ -903,9 +903,9 @@ const subsOf=(it,p)=>isLead(p)?(it.picked||[]).filter(x=>x.under===p.id):[];
 const pkJoin=it=>(it.picked||[]).filter(p=>!isSub(it,p)).map(p=>{const s=subsOf(it,p);return s.length?{...p,subs:s}:p});
 const pkOrder=it=>pkJoin(it).flatMap(p=>[(it.picked||[]).find(x=>x.id===p.id),...(p.subs||[])]);
 const subsHTML=(p,D)=>(p.subs||[]).length?`<ul class="rsub" style="margin:2px 0 var(--sp-m,6px);padding-left:24px">${p.subs.map(x=>`<li style="${styleCSS(D?effStyle(x,D):x)}">${esc(x.text)}</li>`).join('')}</ul>`:'';
-const sumPicked=it=>pkJoin(it).filter(p=>sumOn(it,p));
+const sumPicked=(it,D)=>pkJoin(it).filter(p=>sumOn(it,p,D));
 const sumNotes=it=>it.notes&&!it.nosumN?it.notes:'';
-const inSum=it=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it).length>0||!!sumNotes(it).trim();
+const inSum=(it,D)=>!((it.picked||[]).length||(it.notes||'').trim())||sumPicked(it,D).length>0||!!sumNotes(it).trim();
 function kindOf(it){if(it.rating)return it.rating;let k='';for(const p of it.picked||[]){const x=KCOL[p.color||''];if(x&&(!k||KRANK[x]>KRANK[k]))k=x}return k}
 const isDone=it=>!!(it.rating||(it.picked||[]).length||(it.notes||'').trim()||(it.photos||[]).length||anyMat(it)||(it.cna||[]).length/* comments marked not needed (11e) */);
 /* Comment text colors (v = on-screen token, hex = Word) and highlight colors (k = Word highlight name) */
@@ -932,22 +932,24 @@ const LBL0=()=>[{k:'maint',name:'Maintenance',color:'orange',hl:'',b:false,u:fal
   {k:'aoc',name:'Area of concern',color:'blue',hl:'',b:false,u:false},{k:'major',name:'Major concern',color:'darkred',hl:'yellow',b:true,u:true}];
 const edShut=t=>new Set(JSON.parse(localGet('edshut_'+(t&&t.id))||'[]'));
 const edShutSave=(t,set)=>localSet('edshut_'+t.id,JSON.stringify([...set]));
-/* Universal labels (Jacob 2026-12-17): one label list for every template, kept in Report settings (REP.labels, syncs to all devices).
-   Until it is first edited, it is the Master Inspection template's own labels (the master or its newest working copy with labels), else the standard four. */
+/* Comment labels belong to each template (Jacob 2026-12-31: "Each template is independent"): t.lbls. A template that never changed its labels uses
+   the list all templates shared before (REP.labels, from 2026-12-17; nothing changes it any more), and gets its own copy with the first change.
+   Not t.labels: that is an even older list, still in many templates and out of date. If the shared list was never edited, it was the Master Inspection template's own labels (the master or its newest working copy with labels), else the standard four. */
 let MLBL=null;
 async function refreshMLbl(){try{const ts=(await DB.view('templates')).filter(x=>(x.id==='tpl-master'||x.masterId==='tpl-master')&&Array.isArray(x.labels)&&x.labels.length).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   MLBL=ts.length?ts[0].labels.map(x=>({...x})):null}catch(e){}}
 const uniLabels=()=>Array.isArray(REP.labels)?REP.labels:(MLBL||LBL0());
-const uniEdit=()=>(REP.labels=uniLabels().map(x=>({...x})));
-const labelsOf=t=>uniLabels();
-const lblRowsHTML=()=>uniLabels().map((l,li)=>`<div class="tplitem" style="gap:6px;flex-wrap:wrap"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700;flex:1 1 220px;min-width:0"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS(l)};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" data-x2="this label" title="Tap twice to remove" aria-label="Remove label">&times;</button></div>`).join('')+`<button class="btn small" data-a="tladd">+ Add a label</button>`;
+const labelsOf=t=>t&&Array.isArray(t.lbls)?t.lbls:uniLabels();
+/* the template's own list, to change; id = k so sync can combine changes from two devices label by label */
+const lblOwn=t=>{if(!Array.isArray(t.lbls))t.lbls=uniLabels().map(x=>({...x,id:x.k}));return t.lbls};
+const lblRowsHTML=t=>labelsOf(t).map((l,li)=>`<div class="tplitem" style="gap:6px;flex-wrap:wrap"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700;flex:1 1 220px;min-width:0"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS(l)};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" data-x2="this label" title="Tap twice to remove" aria-label="Remove label">&times;</button></div>`).join('')+`<button class="btn small" data-a="tladd">+ Add a label</button>`;
 /* Fill in missing labels (Jacob 2026-12-18): suggests a label for every template comment that has none of the current labels.
    Typical cracking = maintenance/recommendation; broken outlets or electrical = safety; mold or leaks = area of concern;
    operated / where an item is / plain fact = standard. He reviews every suggestion (tap to change or skip) before it is applied. */
 const ALK={std:/standard|info|general|fyi|note|observ/i,maint:/maint|recommend|repair|minor|monitor/i,safety:/safe|hazard/i,aoc:/area\s*of\s*concern|^concern|attention|evaluat/i,major:/major|significant|serious/i};
-function alKinds(){const L=uniLabels(),m={};for(const k of ['major','safety','aoc','maint','std']){const l=L.find(x=>ALK[k].test(x.name||'')&&!Object.values(m).includes(x.k));if(l)m[k]=l.k}
+function alKinds(t){const L=labelsOf(t),m={};for(const k of ['major','safety','aoc','maint','std']){const l=L.find(x=>ALK[k].test(x.name||'')&&!Object.values(m).includes(x.k));if(l)m[k]=l.k}
   for(const k of Object.keys(ALK))if(!m[k]&&L.some(l=>l.k===k)&&!Object.values(m).includes(k))m[k]=k;return m}
-const alCount=t=>{const L=new Set(uniLabels().map(l=>l.k));let n=0;for(const s of t.sections||[])for(const it of s.items||[])for(const x of it.comments||[]){const c=cm(x);if(String(c.t||'').trim()&&!(c.label&&L.has(c.label)))n++}return n};
+const alCount=t=>{const L=new Set(labelsOf(t).map(l=>l.k));let n=0;for(const s of t.sections||[])for(const it of s.items||[])for(const x of it.comments||[]){const c=cm(x);if(String(c.t||'').trim()&&!(c.label&&L.has(c.label)))n++}return n};
 const AL_ELEC=/\b(outlets?|receptacles?|gfci|gfi|afci|wir(e|es|ed|ing)|breakers?|panel|junction|j-?box|electric(al)?|switch(es)?|fixtures?|lights?|cords?|conductors?|ground(ed|ing)?|polarity|neutral|amperage|amps?|fuses?|service drop|meter|splices?|romex|knob and tube|aluminum branch)\b/i;
 const AL_BAD=/\b(broken|damaged?|loose|missing|inoperable|inoperative|not (work|function|operat|respond|trip|reset|grounded|secured|protected)|did not|does not|do not|failed|fail(s|ing)?|defective|faulty|exposed|open (ground|neutral|splice|knockout)|reverse(d)? polarity|double[- ]?tap+(ed|ing)?|ungrounded|scorch|burn(t|ed|ing)|melt|spark|arc(ing)?|overheat|improper(ly)?|incorrect(ly)?|unsafe|hazard(ous)?|no cover|without cover|uncovered|unprotected|undersized|oversized|cracked|worn|corrod|rust|frayed|abandoned|live|energized|tripped|hot)\b/i;
 const AL_SAFE=/\b(safety|hazard(s|ous)?|trip(ping)? hazard|shock|electrocut|fire( hazard| risk|stop|wall| separation| rated)?|smoke (detector|alarm)s?|carbon monoxide|\bco (detector|alarm)s?|gas (leak|odor|smell)|smell(ed)? gas|natural gas odor|back ?draft(ing)?|flue gas|spill(age|ing)|handrails?|guard ?rails?|balusters?|graspable|fall(ing)? (hazard|risk)|egress|tempered|safety glass|t&p|tpr|relief valve|discharge (pipe|tube|line)|scald|anti[- ]?tip|auto[- ]?revers(e|ing)|reverse (feature|mechanism|sensor)|photo ?eyes?|pinch|self[- ]?clos(e|ing)|asbestos|lead paint|radon|knob and tube|extension cords?|space heater)\b/i;
@@ -969,10 +971,10 @@ function alGuess(c,K){const t=String(c.t||c.text||'');if(!t.trim())return '';
   if(bad)return pick('maint','std');
   if(AL_SAFE.test(t))return pick('safety','maint');
   return pick('std','maint')}
-function alRows(t){const L=new Set(uniLabels().map(l=>l.k)),K=alKinds(),out=[];
+function alRows(t){const L=new Set(labelsOf(t).map(l=>l.k)),K=alKinds(t),out=[];
   (t.sections||[]).forEach((s,si)=>(s.items||[]).forEach((it,ii)=>(it.comments||[]).forEach((x,ci)=>{const c=cm(x);if(c.label&&L.has(c.label))return;if(!String(c.t||'').trim())return;out.push({si,ii,ci,sec:s.name,item:it.name,t:c.t,g:alGuess(c,K)})})));return out}
 async function autoLabelDlg(){const t=S.tpl;if(!t)return;if(t.locked){toast('This master is locked');return}
-  const L=uniLabels(),rows=alRows(t);if(!rows.length){toast('Every comment in this template already has a label');return}
+  const L=labelsOf(t),rows=alRows(t);if(!rows.length){toast('Every comment in this template already has a label');return}
   let filt=null,shown=100;const PG=100;
   const pickHTML=(r,i)=>`<div class="alrow" data-i="${i}"><div class="alt">${esc(r.t)}</div><div class="pflbls alpk">${L.map(l=>`<button type="button" class="lbl${r.g===l.k?' on':''}" style="${styleCSS(l)}" data-al="${esc(l.k)}" aria-pressed="${r.g===l.k}">${esc(l.name)}</button>`).join('')}<button type="button" class="lbl alskip${r.g?'':' on'}" data-al="" aria-pressed="${!r.g}">No label</button></div></div>`;
   const listHTML=()=>{let h='',last='',n=0;const vis=[];rows.forEach((r,i)=>{if(filt===null||r.f===filt)vis.push(i)});
@@ -2985,7 +2987,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1589","t":1798680628277};
+const APP_BUILD={"v":"1.1599","t":1798738927819};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3654,7 +3656,7 @@ const pkCard=(it,{p,sb,ld,LL,num,kc})=>`<div class="pk${sb?' sub':''}${ld?' lead
        ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
        <span class="pkend"><button type="button" class="mini pkfold" data-a="pkfold" data-pk="${p.id}" aria-expanded="true" aria-label="Minimize this comment" title="Minimize this comment">&#9652;</button><button class="mini" data-a="pkdel" data-x2="this comment" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment (tap twice)" title="Tap twice to remove">&times;</button></span></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`;
 async function vSection(){
-  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.view('templates')).find(x=>x.name===i.templateName);S.plT=T0;await PHN.load(i);if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=uniLabels();
+  const i=S.insp,s=i.sections[S.sec],T0=i._tpl||(await DB.view('templates')).find(x=>x.name===i.templateName);S.plT=T0;await PHN.load(i);if(!Array.isArray(REP.labels))await refreshMLbl();S.lbls=labelsOf(T0);
   /* Inspector notes (Jacob 2026-12-09): from the template section, read live so edits show in open inspections; never printed */
   const inote=((T0&&(T0.sections||[]).find(x=>x.name===baseName(s)||x.name===s.name))||{}).inote||'';
   foldStart(i,s,T0);
@@ -3966,7 +3968,7 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
    sections (shared comments, rows, items) is one step and is taken back everywhere. Undo changes the open template only; Save template keeps it.
    Steps stay after a save, so a delete that was already saved can be undone too. They end when another template is opened, or when this one
    is opened again and is no longer how it was left (Don't save, or a newer copy from another device).
-   Not covered: comment labels (one list for all templates, saved right away) and the Report design screen, which has its own Save. */
+   Not covered: the Report design screen, which has its own Save. */
 const THIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,tk:null,busy:false,dirty:false,away:false,timer:null,whole:false,
   root:()=>S.tpl,save(){},tail:()=>isDirty()?'. Tap Save template to keep it.':'',on:()=>S.view==='tpl'&&!!S.tpl&&!S.tpl.locked,can(){return this.on()},
   SKIP:new Set(['id','sections','updatedAt','createdAt','locked','masterId','_u','_by','_base']),tops(t){return Object.keys(t).filter(k=>!this.SKIP.has(k))},
@@ -4000,7 +4002,7 @@ const THIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,tk:null,busy:false
       const w=!e(b.name,a.name)?'renamed':n(a.mrows)<n(b.mrows)?'row removed':n(a.mrows)>n(b.mrows)?'row added':n(a.comments)<n(b.comments)?(k=>k>1?k+' comments removed':'comment removed')(n(b.comments)-n(a.comments)):n(a.comments)>n(b.comments)?(k=>k>1?k+' comments added':'comment added')(n(a.comments)-n(b.comments)):
         !e(a.comments,b.comments)?(e(a.comments.map(c=>c.t).sort(),b.comments.map(c=>c.t).sort())&&!e(a.comments.map(c=>c.t),b.comments.map(c=>c.t))?'comments moved':'comment changed'):!e([a.mats,a.mrows,a.matName],[b.mats,b.mrows,b.matName])?'choices changed':'settings changed';
       return `${nm}: ${w}`+many(I.length)}
-    const T={name:'Template name',overview:'Overview page',design:'Heading and comment style',defStyle:'★ default style',sections:'Template'},t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Template settings')+' changed';
+    const T={name:'Template name',overview:'Overview page',design:'Heading and comment style',defStyle:'★ default style',lbls:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overviews for inspection types',sections:'Template'},t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Template settings')+' changed';
     const s=K.find(k=>k[0]==='s');if(!s)return 'Change';const [b,a]=val(s),p=x=>[x.hphoto,x.hpL,x.hpR,n(x.refs),n(x.links)],less=(x,y)=>['hphoto','hpL','hpR'].some(k=>y[k]&&!x[k])||n(x.refs)<n(y.refs)||n(x.links)<n(y.links);
     return ((a||b).name||'Section')+(!b||!a?': section changed':b.name!==a.name?': renamed':!e(a.items,b.items)?': items moved':!e(p(a),p(b))?(less(a,b)?': '+(n(a.refs)<n(b.refs)?'always-in-report item':n(a.links)<n(b.links)?'link':'header photo')+' removed':': photos or links changed'):': settings changed')},
   /* Redraw as little as possible (a full redraw of a big template takes 2 s on a phone), open what holds the change and go there */
@@ -4705,7 +4707,7 @@ const DESIGN0={hpGap:'S',spI:'M',spR:'M',runin:true,coverOn:true,ovOn:true,ovTit
    A template saved before this setting (Jacob 2026-12-27) gets its own page when its overview has opening text; short overviews (septic, WDI) and re-inspections keep it on the overview. */
 const propAtOf=(d,t)=>['own','ov','off'].includes(d.propAt)?d.propAt:!d.ovOn||d.ovProp===false?'off':!d.ovIntro||(t&&t.id===RE_TPL)?'ov':'own';
 const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};d.propAt=propAtOf(d,t);if(!TEXT[d.text])d.text='M';d.order=[...new Set([...(d.order||[]),...DESIGN0.order])].filter(k=>BLOCKS[k]);return d};
-/* Overview page for a template: its own text if set, else Report settings; plus always-in-report comments and photos */
+/* Overview page for a template: its own text if set, else the starting text (REP.intro); plus always-in-report comments and photos */
 /* ---------- Rich text (overview page): paragraphs of styled runs {t,color,hl,b,u} ---------- */
 /* ---------- Shared color palette (editable: add any color from the color wheel, remove swatches) ---------- */
 const PALDEF=()=>({text:CCOL.map(c=>c.k).filter(Boolean),hl:HCOL.map(h=>h.k).filter(Boolean),bg:BGCOLS.map(b=>b[0]),
@@ -4770,9 +4772,9 @@ function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="di
    <div class="paper rte" contenteditable="true" data-rteed="${key}" spellcheck="true">${runsHTML(R)}</div>`}
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
   return {intro,walkthrough,introR:o.intro!=null?o.introR||plainRuns(intro):LAL.rich(intro,REP.introR),walkR:o.walkthrough!=null?o.walkthroughR||plainRuns(walkthrough):LAL.rich(walkthrough,REP.walkthroughR),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
-/* Overviews for inspection types (Report settings > Overview page): REP.ovTypes [{id,name,svcs:[service ids],title,intro,walkthrough}].
+/* Overviews for inspection types, per template (Edit template > Inspection overview page; 05f): TRS.types(t) [{id,name,svcs:[service ids],title,intro,walkthrough}].
    A report looks at its job's services tied to its template (More > Prices); if none are, at the services tied to no template. The first with an overview wins. Blank fields fall back to the template's text. */
-async function ovTypeOf(insp,t){const L=REP.ovTypes||[];if(!L.length||!insp.jobId||insp.kind==='reinsp')return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
+async function ovTypeOf(insp,t){const L=TRS.types(t);if(!L.length||!insp.jobId||insp.kind==='reinsp')return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
   const tp=x=>((OFF.services.find(y=>y.id===x.id)||{}).tpl||''),sv=j.services||[],mine=t?sv.filter(x=>tp(x)===t.id):[];
   for(const x of mine.length?mine:sv.filter(x=>!tp(x))){const r=L.find(r=>(r.svcs||[]).includes(x.id));if(r)return r}return null}
 async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName),o=ovFrom(t);
@@ -4784,7 +4786,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
     return {...o,intro:t,introR:plainRuns(t),refs:[],walkthrough:''}}
   return o}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true;if(d.propAt==='own')d.propAt='ov'}}if(t){d._tn=(t.sections||[]).map(x=>x.name);d._sph=Object.fromEntries((t.sections||[]).filter(x=>x.phUse).map(x=>[x.name,x.phUse]))}if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
-  d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
+  d.sumLbl=TRS.sum(t);d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: section setting, else the template's default */
 /* Where a section's always-in-report comments print: top / bottom of the section, or above / below one item (refsPos 'before:Item' / 'after:Item', Jacob 2026-12-06). */
@@ -4825,7 +4827,7 @@ const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
 const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
 /* Section photos together (Jacob 2026-12-13, template setting D.secPh, off by default): item photos print in one grid after the
    section's text instead of under each item. With the Summary on, photos of items in the Summary stay under their own comments. */
-const keepPh=(it,D)=>!D.secPh||!!(D.summary&&!D._re&&['D','M'].includes(kindOf(it))&&inSum(it));
+const keepPh=(it,D)=>!D.secPh||!!(D.summary&&!D._re&&['D','M'].includes(kindOf(it))&&inSum(it,D));
 const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||it._ph||anyMat(it);
 function bandHTML(text,D,h,sec,al){h=h||D.secHead||H0;al=al==='c'||al==='r'?';'+LAL.css(al):'';if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
   if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}${al}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0${al}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
@@ -4953,26 +4955,26 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${headRowHTML({l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
   <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
 async function vReport(){
-  const i=S.insp,st=stats(i),inf=i.info;/* items left out of the report (11f) are skipped, positions stay those of the real list */
+  const T0=(await DB.view('templates')).find(x=>x.name===S.insp.templateName);const i=S.insp,st=stats(i),inf=i.info;/* items left out of the report (11f) are skipped, positions stay those of the real list */
   const kv=infoKV(inf);
   const imgs=async ids=>{if(!ids||!ids.length)return '';const a=[];for(const p of ids)a.push(`<img alt="" src="${await photoURL(p)}">`);return `<div class="rp">${a.join('')}</div>`};
   const flagged=[];for(const s of i.sections)for(const it of s.items){if(it.off)continue;const k=kindOf(it);if(k==='D'||k==='M')flagged.push([s,it])}
   flagged.sort((a,b)=>(kindOf(a[1])==='D'?0:1)-(kindOf(b[1])==='D'?0:1));
   const addr=(s,it)=>i.sections.indexOf(s)+':'+s.items.indexOf(it);let nOn=0,nAll=0;
   const sumRow=(key,on,inner)=>{nAll++;if(on)nOn++;return `<label class="sumpick${on?'':' off'}"><input type="checkbox" data-sumon="${key}" ${on?'checked':''} aria-label="Put this in the summary">${inner}</label>`};
-  let sum='';for(const [s,it] of flagged){const a=addr(s,it),out=!inSum(it);
-    const rows=(it.picked||[]).map((p,pi)=>isSub(it,p)?'':isStdPick(it,p)?`<div class="sumpick off std"><span class="stdmark" title="Standard comment">&#9733;</span><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div></div>`:sumRow(a+':'+pi,sumOn(it,p),`<div><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>${subsHTML({subs:subsOf(it,p)})}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
+  const D=await designOf(i),OV=await overviewOf(i);let sum='';for(const [s,it] of flagged){const a=addr(s,it),out=!inSum(it,D);
+    const rows=(it.picked||[]).map((p,pi)=>isSub(it,p)?'':isStdPick(it,p)?`<div class="sumpick off std"><span class="stdmark" title="Standard comment">&#9733;</span><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div></div>`:sumRow(a+':'+pi,sumOn(it,p,D),`<div><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>${subsHTML({subs:subsOf(it,p)})}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
     sum+=`<tr class="${out?'sumout':''}"><td><span class="pill ${RMAP[kindOf(it)].cls}">${RMAP[kindOf(it)].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}</b>${out?' <span class="muted">(not in the summary)</span>':''}${rows}</td></tr>`}
-  const D=await designOf(i),OV=await overviewOf(i);let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
+  let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="proof" aria-label="Proofread and edit the report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">&#9998; Edit</button><button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
   ${D.coverOn?`<div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>`:'<div class="muted">No cover page (turned off in this template\'s Report design).</div>'}
-  ${D.ovOn?`<h4 style="${LAL.css(OV.titleAl||D.ovTitleAl)}">${esc(OV.title||D.ovTitle||'Inspection overview')}</h4>${OV.type?`<div class="muted" style="font-size:12px">Overview for: ${esc(OV.type)} (Report settings)</div>`:''}${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
+  ${D.ovOn?`<h4 style="${LAL.css(OV.titleAl||D.ovTitleAl)}">${esc(OV.title||D.ovTitle||'Inspection overview')}</h4>${OV.type?`<div class="muted" style="font-size:12px">Overview for: ${esc(OV.type)} (set in Edit template)</div>`:''}${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
   ${D.ovOn&&D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
   ${D.summary?`<h4>Summary</h4><div class="row" style="margin-bottom:8px">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.label}: ${st.c[r.k]}</span>`).join('')}</div>
-  ${flagged.length?`<div class="banner" style="margin:0 0 8px">Uncheck a comment to leave it out of the summary. It still prints in its own section of the report. <b>${nOn} of ${nAll}</b> in the summary. &#9733; Standard comments never go in the summary. <button class="linkbtn" data-a="repset">Which labels start checked</button></div><div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
+  ${flagged.length?`<div class="banner" style="margin:0 0 8px">Uncheck a comment to leave it out of the summary. It still prints in its own section of the report. <b>${nOn} of ${nAll}</b> in the summary. &#9733; Standard comments never go in the summary. ${T0?`<button class="linkbtn" data-a="tplset" data-id="${esc(T0.id)}" data-det="tsum">Which labels start checked</button>`:''}</div><div class="tblwrap"><table>${sum}</table></div>`:'<div class="muted">No defects or maintenance items recorded.</div>'}`:'<div class="muted" style="margin-top:12px">Summary is turned off in this template\'s Report design &amp; layout.</div>'}
   ${i.notes?`<h4>General notes</h4><div style="white-space:pre-wrap">${esc(i.notes)}</div>`:''}
   </div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${body}</div>
   ${await (async()=>{const RC=await reportRcpts(i,D);if(!RC)return '';let x=`<h4>Receipt in the report (${esc((RCPOS({sections:i.sections}).find(o=>o[0]===RC.pos)||['','At the end'])[1].toLowerCase())})</h4>`;for(const id of RC.ids)x+=await receiptHTML(RC.j,id);return x})()}</main>`;
@@ -5316,22 +5318,23 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
    ${(()=>{const D=designFrom(t);return `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)"><b class="grow">Plain comments</b><button class="stylebtn" style="${styleCSS({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU})}" data-a="dzstyle">Aa Change</button></div>`})()}
    <div class="muted">Comments with no label and no color of their own print like this.</div>
    <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Labels</div>
-   <div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
+   <div class="muted">For this template only. During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
    ${alCount(t)&&!t.locked?`<button class="btn small" data-a="autolbl">Fill in missing labels (${alCount(t)} comment${alCount(t)===1?'':'s'} without one)</button>`:''}
-   ${lblRowsHTML()}<div class="muted">These labels are the same in every template. Changes here save right away and show everywhere, also in Report settings.</div></div></details></fieldset>
+   ${lblRowsHTML(t)}</div></details>
+  ${TRS.sumCard(t)}</fieldset>
   ${(()=>{const o=t.overview||{},ov=ovFrom(t),R=o.refs||[];return `<details class="card cmts" data-det="tov"${OPEN.has('tov')?' open':''}><summary>Inspection overview page (page 2)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="muted">Select words, then pick a font, a color, a highlight, B or U. For left, center or right, tap a line (or select several) and use the buttons above the box.</div>
    <label class="f">Overview page title<input type="text" data-dzt="ovTitle" value="${esc(designFrom(t).ovTitle||'')}" placeholder="Inspection Overview"></label>${LAL.titleBar('t',designFrom(t).ovTitleAl||'l')}
    <div class="f fld"><span>What a home inspection is</span>${rteHTML('intro',ov.introR)}</div>
    <label class="row" style="gap:8px;font-size:14px;align-items:center"><input type="checkbox" data-walk ${designFrom(t).walk?'checked':''}> Print the final walk-through note on page 2</label>
    ${designFrom(t).walk?`<div class="f fld"><span>Final walk-through note</span>${rteHTML('walkthrough',ov.walkR)}</div>`:''}
-   ${o.intro!=null||o.walkthrough!=null?'<button class="linkbtn" data-a="tovreset">Use the standard text from Report settings instead</button>':'<div class="muted">Starts with the standard text from Report settings. Edit it here to give this template its own.</div>'}
-   ${(REP.ovTypes||[]).length?`<div class="muted">Inspection types can replace this text: ${esc(REP.ovTypes.map(x=>x.name||'(no name)').join(', '))} (Report settings &gt; Overview page).</div>`:''}
+   ${o.intro!=null||o.walkthrough!=null?'<button class="linkbtn" data-a="tovreset">Go back to the starting text</button>':'<div class="muted">This is the starting text. Changing it here changes this template only.</div>'}
    <b style="font-size:14px;margin-top:6px">Always-in-report comments &amp; photos</b><div class="muted" style="margin-top:-6px">Printed on the overview page of every report from this template.</div>
    <div class="reftpl">${R.map((r,ri)=>`<figure${r.pid?'':' style="grid-column:1/-1"'}>${r.pid?`<img alt="" src="${REFURL[r.pid]||''}">`:''}<button class="mini" data-a="orefdel" data-ri="${ri}" data-x2="this" title="Tap twice to remove" aria-label="Remove">&times;</button>
      ${r.pid?`<textarea id="orc_${ri}" data-orc="${ri}" rows="2" placeholder="Caption (optional)" style="font-size:14px;padding:8px;min-height:0">${esc(r.caption||'')}</textarea>`:rteHTML('or:'+ri,r.capR||plainRuns(r.caption),'padding-right:44px')}</figure>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button class="btn small grow" data-a="orefaddtxt">+ Comment</button><label class="btn small grow" for="oref_in">+ Photos</label></div>
-   <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden></div></details>`})()}
+   <input type="file" id="oref_in" data-oref accept="image/*" multiple hidden>
+   ${TRS.typeCard(t)}</div></details>`})()}
   ${lite?'<details class="card cmts" id="shlite"><summary>&#128279; Shared comments</summary></details>':shCard(t)}
   ${npTplCard(t)}
   ${edColCard()}
@@ -5345,8 +5348,9 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
   ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</div>
   <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100*var(--vh) - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main></div>`;
 }
-async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await DB.view('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
-  const SL=REP.sumLbl||{},sumRow=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600;min-width:min-content;overflow-wrap:break-word">${esc(name).replace(/\//g,'/<wbr>')}</span><div class="seg" style="display:flex;flex-direction:row;min-width:220px"><button type="button" class="${SL[k]!==false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="1" style="flex:1">Checked</button><button type="button" class="${SL[k]===false?'on':''}" data-a="sumlbl" data-k="${esc(k)}" data-v="0" style="flex:1">Unchecked</button></div></div>`;
+/* The cards of the report record (REP) that belong to the whole company; More shows them in its groups (mgBody). The Report settings page is gone (Jacob
+   2026-12-31): comment labels, the summary and the overview page are set in each template. */
+async function vRepSet(){
   const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" id="rs_${k}" data-rs="${k}" value="${esc(REP[k]||'')}"></label>`;
   const H=`
   <!--§logo--><div class="card" id="st-logo"><b>Company logo</b><div class="muted">Prints above the cover photo. Choose its size and the cover layout in Edit templates, then Report design &amp; layout.</div>
@@ -5356,32 +5360,12 @@ async function vRepSet(raw){await refreshMLbl();const LB=uniLabels(),TPLS=(await
   <div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${f('website','Website')}</div>
   <!--§delpin--><div class="card" id="st-delpin"><b>Delete PIN</b><div class="muted">Deleting an inspection, a booked job on the Schedule or a whole template asks for this PIN, on every device. Deleting a section inside an inspection does not.${REP.delPin?'':' No PIN yet: the first delete asks you to create one.'}</div>
    <div class="row">${REP.delPin?'<span class="muted" style="align-self:center">&#10003; PIN is set</span><button class="btn grow" data-a="delpinchg">Change PIN</button>'+(canSetPins()?'<button class="btn" data-a="delpinforgot">Forgot PIN?</button>':''):'<button class="btn grow primary" data-a="delpinnew">Create PIN</button>'}</div></div>
-  <!--§labels--><div class="card" id="st-labels"><b>Comment labels</b><div class="muted">One list for every template. During an inspection, each comment has these buttons. One tap gives the comment that label's look. Tap Aa to set the look. Changes save right away.</div>
-   <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${lblRowsHTML()}</div></div>
-  <!--§summary--><div class="card"><b>Summary: which comments start checked</b><div class="muted">On each report preview (View report), every comment in the summary has a checkbox. Here you choose how each label starts. You can still check or uncheck any comment on any inspection. Unchecked comments still print in their own section.</div>
-   ${LB.map(l=>sumRow(l.k,l.name,styleCSS(l))).join('')}${sumRow('none','Comments with no label','')}
-   <div class="row" style="align-items:center;gap:8px"><span class="grow" style="padding:6px 8px;font-weight:600">&#9733; Standard (default) comments</span><span class="muted">Never in the summary</span></div></div>
-  <!--§overview--><div class="card" id="st-overview"><b>Overview page</b><div class="muted">Each report uses the first overview that fits: 1. one for its inspection type (below), 2. its template's own overview, 3. the standard overview.</div>
-  <div style="font-weight:700;margin-top:6px">Standard overview</div><div class="muted" style="margin-top:-4px">Used by every template and inspection type that doesn't have its own. Tap a line, then left, center or right.</div>
-  ${ovBox('rs:intro','What a home inspection is',LAL.rich(REP.intro,REP.introR))}
-  ${ovBox('rs:walkthrough','Final walk-through note',LAL.rich(REP.walkthrough,REP.walkthroughR))}
-  <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Each template</div><div class="muted" style="margin-top:-4px">Tap Edit to give a template its own overview text, colors, title and always-in-report photos.</div>
-  ${TPLS.map(t=>{const o=t.overview||{},own=o.intro!=null||o.walkthrough!=null||(o.refs||[]).length;return `<div class="row" style="align-items:center;gap:8px"><span class="grow" style="min-width:0"><b>${esc(t.name)}</b><br><span class="muted" style="font-size:13px">${esc(designFrom(t).ovOn===false?'Overview page turned off':(own?'Own overview':'Uses the standard overview')+' · title: '+(designFrom(t).ovTitle||'Inspection Overview'))}</span></span><button type="button" class="btn small" data-a="tplovedit" data-id="${esc(t.id)}">${t.locked?'View':'Edit'}</button></div>`}).join('')}
-  <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Inspection types</div><div class="muted" style="margin-top:-4px">For when one template is used for different kinds of inspections (for example buyer's, pre-listing or new construction). A report gets this overview when its job has one of the chosen services. Leave a box blank to use the template's text.</div>
-  ${(REP.ovTypes||[]).map((a,k)=>`<div class="card" style="background:var(--surface-2)"><label class="f">Name<input type="text" data-ovt="${k}" data-ovf="name" value="${esc(a.name||'')}" placeholder="Pre-listing inspection"></label>
-   <div class="f fld"><span>Use it for these services</span><div class="qchips">${OFF.services.map(x=>`<button type="button" class="qchip${(a.svcs||[]).includes(x.id)?' on':''}" data-a="ovtsvc" data-ix="${k}" data-sid="${x.id}">${esc(x.name||'(no name)')}</button>`).join('')||'<span class="muted">Add services under More &gt; Prices and services first.</span>'}</div>${(a.svcs||[]).length?'':'<div class="muted" style="color:var(--bad)">Pick at least one service, or no report will use it.</div>'}</div>
-   <label class="f">Overview page title (blank = the template's title)<input type="text" data-ovt="${k}" data-ovf="title" value="${esc(a.title||'')}" placeholder="Pre-Listing Inspection Overview"></label>${LAL.titleBar(k,a.titleAl||'')}<div class="muted" style="margin-top:-4px">None picked = the same side as the template. Tap a picked one again to clear it.</div>
-   ${ovBox(`ovt:${k}:intro`,'What a home inspection is (blank = the template\'s text)',LAL.rich(a.intro,a.introR))}
-   ${ovBox(`ovt:${k}:walkthrough`,'Final walk-through note (blank = the template\'s text)',LAL.rich(a.walkthrough,a.walkthroughR))}
-   <button type="button" class="btn danger" data-a="ovtdel" data-ix="${k}">Delete this overview</button></div>`).join('')}
-  <button type="button" class="btn" data-a="ovtadd">+ Add an overview for an inspection type</button></div>
   <!--§npma-->${npFormsCard()}
   <!--§radon-->${rnSetCard()}
   <!--§mold-->${eqSetCard()}
   <!--§rc--><div class="card"><b>Receipts and invoices</b><div class="muted">Your logo, color, mailing address, how to pay, and any other text on every receipt.</div><button class="btn" data-a="o-rcset">Receipt design</button></div>
   `;
-  if(raw)return H;
-  return topbar('Report settings')+'<main><div class="muted">Comment labels, the summary and the overview page, for every report. Agreements have their own button under More &gt; Reports, Templates, &amp; Agreements. Company name, logo and the delete PIN are under More &gt; Company and people.</div>'+mgPick(H,['labels','summary','overview'])+'<button class="btn primary block" data-a="back">Done</button></main>'}
+  return H}
 /* More > Final reports in Google Drive (office-wide switch, off by default) */
 async function rptSetCard(){if(EMBEDDED)return '';const n=(await DB.pre('_rpq-')).length;
   return `<div class="card" id="st-pdf"><label style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:flex-start"><input type="checkbox" data-rptdrive ${RPT.on()?'checked':''} style="margin-top:3px"><span><b>&#128196; Keep final report PDFs in Google Drive</b><span class="muted" style="display:block">Each inspection gets an <b>Add the final PDF</b> button, and can hold more PDFs (radon, sewer scope, re-inspection). PDFs go to the folder <b>${esc(RPT.ROOT)}</b>, one folder per year, in the connected Google account, and stays there for good. Removing an old inspection's photos from a phone never removes its report. Only the PDF is kept, not the Word file, since the app can make the Word file again from the inspection. Same setting on every device.</span></span></label>
@@ -5548,11 +5532,11 @@ async function vIHist(){const i=S.insp,cur=JSON.stringify(i.sections)+JSON.strin
      :'<div class="empty">No earlier versions yet. One is saved after your next change.</div>'}</main>`}
 /* ---------- Left, center or right for each line of the overview page (Jacob 2026-12-27) ----------
    The side is kept on the first styled run of a line: al 'c' or 'r' (left = nothing saved), so it travels with the wording in templates, settings, sync and backups.
-   The page title has its own: design.ovTitleAl per template, titleAl per inspection type (unset = the template's; 'l' = left on purpose). */
+   The page title has its own: design.ovTitleAl per template, titleAl per inspection type (t.ovTypes) (unset = the template's; 'l' = left on purpose). */
 const LAL={
   LIST:[['l','Left',[14,9,14,7]],['c','Center',[14,8,14,8]],['r','Right',[14,9,14,7]]],
   /* The boxes that have the buttons; other rich boxes (receipts, section comments) keep their own placement */
-  has:key=>/^(intro$|walkthrough$|or:|rs:|ovt:)/.test(key),
+  has:key=>/^(intro$|walkthrough$|or:|ovt:)/.test(key),
   of:p=>(p&&p[0]&&p[0].al)||'',
   css:al=>al==='c'?'text-align:center':al==='r'?'text-align:right':'',
   word(al){const A=docx.AlignmentType;return al==='c'?{alignment:A.CENTER}:al==='r'?{alignment:A.RIGHT}:{}},
@@ -5583,15 +5567,15 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-lal]');
   if(b){e.stopPropagation();const ed=document.querySelector(`[data-rteed="${CSS.escape(b.closest('[data-lalbar]').dataset.lalbar)}"]`);if(ed)LAL.set(ed,b.dataset.lal);return}
   const t=e.target.closest('[data-laltitle]');if(!t)return;e.stopPropagation();const v=t.dataset.laltitle;
   if(t.dataset.ix==='t'){const D=designFrom(S.tpl);D.ovTitleAl=v==='l'?'':v;S.tpl.design=D;if(S.view==='tpl')OPEN.add('tov')}
-  else{const a=(REP.ovTypes||[])[+t.dataset.ix];if(!a)return;/* a second tap: same as the template again */if(a.titleAl===v)delete a.titleAl;else a.titleAl=v;saveRepSoon()}
+  else{const a=TRS.own(S.tpl)[+t.dataset.ix];if(!a)return;/* a second tap: same as the template again */if(a.titleAl===v)delete a.titleAl;else a.titleAl=v;TRS.redraw();return}
   await rerender()},true);
-/* A box in Report settings: the side buttons always show; font, color and bold open with Aa (as on Receipt design) */
+/* The boxes of an inspection type's overview (05f): the side buttons always show; font, color and bold open with Aa (as on Receipt design) */
 const ovBox=(key,label,R)=>`<div class="f fld rcrt${S.rcAa===key?' aa':''}"><span class="row" style="gap:8px;align-items:center"><span class="grow">${label}</span><button type="button" class="hlbtn${S.rcAa===key?' on':''}" data-a="o-rcaa" data-k="${key}" aria-expanded="${S.rcAa===key}">Aa Font, color, bold</button></span>${rteHTML(key,R)}</div>`;
 /* Home and More rainbow (Jacob 2026-12-28): its own switch (localStorage rbh) under Section colors, per device, on unless turned off.
    Adds colors to what render() just drew: Home's buttons, headings and rows, and the cards, buttons and groups of More and the settings pages.
    Left alone on purpose: job rows (their color is the inspector's calendar color), warning boxes (.banner, or a card with its own border color) and the Schedule. */
 const HRB={
-  views:new Set(['menu','mgrp','repset','agrset','offset','pricing','devices','sync','templates']),
+  views:new Set(['menu','mgrp','agrset','offset','pricing','devices','sync','templates']),
   on:()=>rbOn('rbh'),
   /* Home leaves out red and gray: red there means something needs attention, and gray looks turned off */
   pal:EDPAL.filter(c=>c!=='#b3261e'&&c!=='#546e7a'),hc:n=>HRB.pal[n%HRB.pal.length],
@@ -5698,6 +5682,51 @@ const DUPC={tab:'same',shown:{},SOME:40,NEAR:.9,o:null,TABS:[['same','Same words
         this.step(()=>{for(const g of G){const k=this.best(g.L);this.cut(g,g.L.filter(y=>y!==k),k)}})}});
     this.key=e=>{if(e.key==='Escape'&&this.o&&[...document.querySelectorAll('.overlay')].pop()===this.o){e.preventDefault();e.stopPropagation();this.close()}};document.addEventListener('keydown',this.key,true);
     document.body.appendChild(o);this.draw(true);o.querySelector('[data-ddone]').focus({preventScroll:true})}};
+/* ---------- Report settings inside each template (Jacob 2026-12-31: "Each template is independent. Have these setting options in each template.") ----------
+   Comment labels (t.lbls, helpers in 01), which labels start checked in the Summary (t.sumLbl) and overviews for inspection types (t.ovTypes) used to be
+   shared by every template on a Report settings page. Until a template changes one of them it uses the old shared one (REP.labels, REP.sumLbl, REP.ovTypes),
+   which nothing changes any more, and the first change gives it a copy of its own. So no report changed by itself, and no template was saved by the update.
+   All of it is part of the open template (S.tpl): Save template keeps it, Undo takes it back, and it syncs with the template. Test: tests/template-report-settings.mjs */
+const TRS={
+  sum:t=>(t&&t.sumLbl)||REP.sumLbl||{},
+  tplOf:async i=>i._tpl||(await DB.view('templates')).find(x=>x.name===i.templateName),
+  /* the labels of an inspection = its template's */
+  async lblsOf(i){if(!Array.isArray(REP.labels))await refreshMLbl();return labelsOf(await this.tplOf(i))},
+  /* ---- Summary ---- */
+  brk:n=>esc(n).replace(/\//g,'/<wbr>'),
+  sumCard(t){const SL=this.sum(t),row=(k,name,st)=>`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="grow" data-sumn="${esc(k)}" style="${st||''};padding:6px 8px;border-radius:8px;font-weight:600;min-width:min-content;overflow-wrap:break-word">${this.brk(name)}</span><div class="seg" role="group" style="display:flex;flex-direction:row;min-width:220px">${[['1','Checked'],['0','Unchecked']].map(([v,l])=>{const on=(SL[k]!==false)===(v==='1');return `<button type="button" class="${on?'on':''}" aria-pressed="${on}" data-a="sumlbl" data-k="${esc(k)}" data-v="${v}" style="flex:1">${l}</button>`}).join('')}</div></div>`;
+    return `<details class="card cmts" data-det="tsum"${OPEN.has('tsum')?' open':''}><summary>Summary: which comments start checked</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+   <div class="muted">For this template only. On each report preview (View report), every comment in the summary has a checkbox. Here you choose how each label starts. You can still check or uncheck any comment on any inspection. Unchecked comments still print in their own section.</div>
+   ${labelsOf(t).map(l=>row(l.k,l.name,styleCSS(l))).join('')}${row('none','Comments with no label','')}
+   <div class="row" style="align-items:center;gap:8px"><span class="grow" style="padding:6px 8px;font-weight:600">&#9733; Standard (default) comments</span><span class="muted">Never in the summary</span></div></div></details>`},
+  /* a label renamed in the box above shows its new name in the Summary list too */
+  named(l){const e=document.querySelector(`[data-sumn="${CSS.escape(l.k)}"]`);if(e)e.innerHTML=this.brk(l.name)},
+  /* only the two buttons change: a full redraw of a big template takes 2 s on a phone */
+  setSum(b){const t=S.tpl,k=b.dataset.k,m={...this.sum(t)};if(b.dataset.v==='1')delete m[k];else m[k]=false;t.sumLbl=m;
+    for(const x of b.parentElement.children){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}},
+  /* ---- Overviews for inspection types ---- */
+  /* a service can be tied to a template (More > Prices): one tied to another template never makes a report from this one */
+  mine:(t,id)=>{const x=((OFF.services||[]).find(y=>y.id===id)||{}).tpl;return !x||x===t.id},
+  types(t){if(t&&Array.isArray(t.ovTypes))return t.ovTypes;const L=REP.ovTypes||[];return t?L.filter(a=>!(a.svcs||[]).length||a.svcs.some(id=>this.mine(t,id))):L},
+  own(t){if(!Array.isArray(t.ovTypes))t.ovTypes=JSON.parse(JSON.stringify(this.types(t)));return t.ovTypes},
+  typeCard(t){if(t.id===RE_TPL)return '';const L=this.types(t);
+    return `<div id="ovtbox" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)"><b style="font-size:14px">Overviews for inspection types</b><div class="muted" style="margin-top:-4px">For when this template is used for different kinds of inspections (for example buyer's, pre-listing or new construction). A report gets this overview when its job has one of the chosen services. Leave a box blank to use the template's text above.</div>
+  ${L.map((a,k)=>{const sv=(OFF.services||[]).filter(x=>this.mine(t,x.id)||(a.svcs||[]).includes(x.id));return `<div class="card" style="background:var(--surface-2)"><label class="f">Name<input type="text" data-ovt="${k}" data-ovf="name" value="${esc(a.name||'')}" placeholder="Pre-listing inspection"></label>
+   <div class="f fld"><span>Use it for these services</span><div class="qchips">${sv.map(x=>`<button type="button" class="qchip${(a.svcs||[]).includes(x.id)?' on':''}" data-a="ovtsvc" data-ix="${k}" data-sid="${x.id}">${esc(x.name||'(no name)')}</button>`).join('')||'<span class="muted">Add services under More &gt; Booking and prices first.</span>'}</div>${(a.svcs||[]).length?'':'<div class="muted" style="color:var(--bad)">Pick at least one service, or no report will use it.</div>'}</div>
+   <label class="f">Overview page title (blank = the template's title)<input type="text" data-ovt="${k}" data-ovf="title" value="${esc(a.title||'')}" placeholder="Pre-Listing Inspection Overview"></label>${LAL.titleBar(k,a.titleAl||'')}<div class="muted" style="margin-top:-4px">None picked = the same side as the template. Tap a picked one again to clear it.</div>
+   ${ovBox(`ovt:${k}:intro`,'What a home inspection is (blank = the template\'s text)',LAL.rich(a.intro,a.introR))}
+   ${ovBox(`ovt:${k}:walkthrough`,'Final walk-through note (blank = the template\'s text)',LAL.rich(a.walkthrough,a.walkthroughR))}
+   <button type="button" class="btn danger" data-a="ovtdel" data-ix="${k}">Delete this overview</button></div>`}).join('')}
+  <button type="button" class="btn" data-a="ovtadd">+ Add an overview for an inspection type</button></div>`},
+  redraw(){const e=document.getElementById('ovtbox');if(e){e.outerHTML=this.typeCard(S.tpl);roleHide(document.getElementById('ovtbox'))}},
+  async tap(a,b){const t=S.tpl;if(a==='ovtadd'){const o=ovFrom(t);this.own(t).push({id:'ov-'+uid(),name:'',svcs:[],title:'',intro:o.intro,...(LAL.styled(o.introR)?{introR:JSON.parse(JSON.stringify(o.introR))}:{}),walkthrough:''})}
+    else{const L=this.own(t),x=L[+b.dataset.ix];if(!x)return;
+      if(a==='ovtdel'){if(!(await ask(`Delete the overview "${x.name||'(no name)'}"? Reports from its services go back to the template's overview.`,'Delete')))return;L.splice(L.indexOf(x),1)}
+      else{const sid=b.dataset.sid,on=(x.svcs||[]).includes(sid);for(const y of L)y.svcs=(y.svcs||[]).filter(z=>z!==sid);if(!on)x.svcs.push(sid)}}
+    this.redraw();if(a==='ovtadd')toast('Added. Its text starts as a copy of this template\'s overview.')},
+  /* Opens a template at one of its cards (det = data-det) */
+  async open(id,det){await USES.flush();const t=await DB.get('templates',id);if(!t){toast('That template was deleted');return}S.tpl=t;await refreshMLbl();S.openCmt=null;OPEN.add(det);go('tpl');
+    const sc=n=>{const el=document.querySelector(`[data-det="${det}"]`);if(el&&S.view==='tpl')el.scrollIntoView({block:'start'});else if(n)setTimeout(()=>sc(n-1),100)};setTimeout(()=>sc(30),50)}};
 /* ---------- More: settings in 7 groups + "Find a setting" (Jacob 2026-12-17) ----------
    More lists the groups; each opens its own page (mgrp). On a wide screen (PC, Surface landscape) the open group shows
    beside the list instead. The cards still come from menuRaw(), vOffSet(true) and vRepSet(true), cut at their
@@ -5711,7 +5740,7 @@ const MG=[
  {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, the Still needed list, Google Maps, address suggestions, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.need','o.maps','o.addr','o.rcbtn']},
  {k:'loanutil',i:'&#128167;',c:'#0b6e99',t:'Loan and utilities',d:'Water, sewer, utilities and loan questions on bookings, and when to ask about a termite (WDI) inspection or well water testing',p:'office',x:['o.wloan','o.wwater','o.wsewer','o.wutils','o.wsvc']},
  {k:'features',i:'&#127899;&#65039;',c:'#a3195b',t:'Features on or off',d:'Needs attention list, agent follow-up, how they found you, client card, on my way text, receipt reading, goals, license reminders, online booking',p:'office',x:['o.feat','o.ftattn','o.ftctf','o.ftsrc','o.ftomw','o.ftlic','o.ftbook']},
- {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports, Templates, & Agreements',d:'Templates, comment library, agreements and which inspection gets which, labels, summary, overview page, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.agrbtn','m.cmtlib','m.repbtn','r.npma','m.reins']},
+ {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports, Templates, & Agreements',d:'Templates (with their labels, summary and overview page), comment library, agreements and which inspection gets which, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.agrbtn','m.cmtlib','r.npma','m.reins']},
  {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
  {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, get ready for no signal, check for updates, log out',x:['m.upd','m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.offr','m.keys']},
@@ -5772,9 +5801,8 @@ async function menuRaw(want){const W=k=>!want||want.has(k);return `
   <!--§offbtn--><button class="btn block" data-a="o-offset">Office settings (inspectors, staff, Google Calendar, booking)</button>
   <!--§prbtn--><button class="btn block" data-a="o-pricing">&#128178; Pricing (services, prices, discounts, travel fee, add-ons)</button>
   <!--§chlog--><button class="btn block" data-a="o-chlog">Change log (who booked or changed what)</button>
-  <!--§repbtn--><button class="btn block" data-a="repset">Report settings (comment labels, summary, overview page)</button>
   <!--§agrbtn--><button class="btn block" data-a="agrset">Agreements (wording, and which inspection gets which)</button>
-  <!--§tpls--><button class="btn block" data-a="templates">Edit templates</button>
+  <!--§tpls--><button class="btn block" data-a="templates">Edit templates (comments, labels, summary, overview page, report design)</button>
   <!--§cmtlib--><button class="btn block" data-a="cmtlib">Comment library</button>
   <!--§edcol-->${edColCard(true)}
   <!--§open--><div class="card"><b>&#128197; When the app opens</b><div class="seg"><button type="button" class="${openSched()?'on':''}" data-a="opensched" data-v="1">Schedule</button><button type="button" class="${openSched()?'':'on'}" data-a="opensched" data-v="0">Home screen</button></div>
@@ -6016,10 +6044,10 @@ function mePerson(){const id=localGet('mestaff')||localGet('myinsp');return peop
 function rolePerms(r){if(r==='manager')return ALLP;return {...(ROLE0[r]||{}),...((OFF.roles||{})[r]||{})}}
 function can(p){if(!OFF.rolesOn)return true;const me=mePerson();if(!me)return false;return !!rolePerms(personRole(me))[p]}
 const roleLbl=r=>(ROLES.find(x=>x[0]===r)||['',r||''])[1];
-const VIEW_PERM={books:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',repset:'office',agrset:'office',aulog:'office',chlog:'office',sync:'office',
+const VIEW_PERM={books:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',agrset:'office',aulog:'office',chlog:'office',sync:'office',
   templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',reports:'inspect',
   sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
-const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expsnap':'expenses','o-expoop':'expenses','o-reimb':'expenses','o-stimp':'expenses','o-stundo':'expenses','o-incadd':'expenses','o-ince':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office','agrset':'office',
+const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expsnap':'expenses','o-expoop':'expenses','o-reimb':'expenses','o-stimp':'expenses','o-stundo':'expenses','o-incadd':'expenses','o-ince':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office','tplset':'templates','agrset':'office',
   'sync':'office','resettings':'office','backup':'office','backupfile':'office','bkpwset':'office','bkpwoff':'office','freshstart':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
   'o-openinsp':'inspect','o-signnow':'inspect','o-startinsp':'inspect','o-receipt':'pay','o-billadd':'pay','o-csv':'analytics','o-sched':'schedule','o-newjob':'schedule','o-work':'schedule','o-crm':'clients','q-new':'quotes','q-list':'quotes','o-wreq':'quotes','o-wrbook':'schedule','o-wrquote':'quotes'};
 const viewOK=v=>!VIEW_PERM[v]||can(VIEW_PERM[v]);
@@ -6273,7 +6301,7 @@ const OG={
    the next tap renews it. Google shows its window for a moment, which looks like the screen flashing black, so (Jacob 2026-12-29):
    - never while an editor is open (EDIT_VIEWS). It waits for the first tap after leaving, or a tap on the sync light;
    - after a renewal that failed, not again for half an hour, unless the sync light is tapped. Locked to the company account. */
-const EDIT_VIEWS=['tpl','design','repset','agrset','agprev','rcptset'];/* sync doesn't redraw these screens either (Sync.apply) */
+const EDIT_VIEWS=['tpl','design','agrset','agprev','rcptset'];/* sync doesn't redraw these screens either (Sync.apply) */
 const RENEW={tc:null,RETRY:30*60e3,
   need(){if(!OG.on()||EMBEDDED||!navigator.onLine||(STAY.ready()&&!STAY.err))return false;try{const t=JSON.parse(localGet('otok')||'null');return !t||t.exp-Date.now()<20*60e3}catch(e){return true}},
   busy:0,fail:0,
@@ -6930,7 +6958,7 @@ async function vSched(){const P=calPickOn(),C=calInit();
   for(const l of by.values())l.sort((a,b)=>(isOff(b)-isOff(a))||((a.allDay?'':a.start)||'').localeCompare((b.allDay?'':b.start)||''));
   const d=parseYmd(C.day),t=today();let body='',label='',hasT=true,tight='';const none=`<div class="empty">${P?'Nothing else booked.':'Nothing booked. Tap <b>Book inspection</b> below.'}</div>`;
   if(C.mode==='month'){const first=new Date(d.getFullYear(),d.getMonth(),1),s=new Date(first);s.setDate(1-first.getDay());label=first.toLocaleDateString([],{month:'long',year:'numeric'});hasT=t.slice(0,7)===ymd(first).slice(0,7);
-    let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k>=35&&x.getMonth()!==d.getMonth())break;const key=ymd(x),js=by.get(key)||[];
+    let cells='';for(let k=0;k<42;k++){const x=new Date(s);x.setDate(s.getDate()+k);if(k===35&&x.getMonth()!==d.getMonth())break;/* a sixth row only when the month needs it, then filled with next month's first days (Jacob 2026-12-30) */const key=ymd(x),js=by.get(key)||[];
       cells+=`<button class="mday${x.getMonth()!==d.getMonth()?' out':''}${key===(P?P.date:C.day)?' sel':''}${key===t?' today':''}" data-a="o-day" data-d="${key}" aria-label="${esc(longDay(key))}, ${js.length} job${js.length===1?'':'s'}">
        <span class="dn">${x.getDate()}</span>${P&&P.date===key?`<span class="evb gchip" title="Drag to another day">${esc(tShort(P.start))}</span>`:''}${js.slice(0,3).map(j=>isOff(j)?`<span class="evb off" style="--ic:${offColor(j)}"><span class="ofw">Off </span>${esc(offName(j).split(' ')[0])}</span>`:`<span class="evb${j.status==='cancelled'?' cx':''}${jobMix(j)?' mix':''}${j.hold?' hold':''}${isWork(j)?' work'+(jIns(j).length>1?' two':''):''}" style="background:${jobBg(j)};color:${jobInk(j)};--ic:${inspColor(jIns(j)[0])}${isWork(j)&&jIns(j).length>1?`;--ic2:${inspColor(jIns(j)[1])}`:''}">${esc(tShort(j.start))} ${j.hold?'Hold ':''}${j.visit?'Visit ':''}${isWork(j)?esc(j.what||'Work'):isPick(j)?'Pickup':esc((j.client&&j.client.name||j.address||'').split(' ').slice(-1)[0])}</span>`).join('')}${js.length>3?`<span class="more">+${js.length-3} more</span>`:''}</button>`}
     const dl=by.get(C.day)||[];tight=tightBanner(dl);
@@ -7872,7 +7900,7 @@ function mvList(k,ds){const T=S.tpl;
   if(k==='tmrup'){const [si,ii,ri]=ds.k.split(':').map(Number);return {a:T.sections[si].items[ii].mrows,ix:ri,nm:x=>x.name||'Unnamed row',save:async()=>rerender()}}
   if(k==='tiup')return {a:T.sections[+ds.si].items,ix:+ds.ii,nm:x=>x.name,save:async()=>render()};
   if(k==='tcup'){const [si,ii,ci]=ds.k.split(':').map(Number);return {a:T.sections[si].items[ii].comments,ix:ci,nm:x=>(typeof x==='string'?x:x.t||'').slice(0,70),save:async()=>tiPatch(si+':'+ii)}}
-  if(k==='tlup'){const L=uniEdit();OPEN.add('tlbl');return {a:L,ix:+ds.li,nm:x=>x.name,save:async()=>{await saveRepNow();await rerender()}}}
+  if(k==='tlup'){const L=lblOwn(T);OPEN.add('tlbl');return {a:L,ix:+ds.li,nm:x=>x.name,save:async()=>rerender()}}
   if(k==='cvup'){const D=designFrom(T),a=cvOf(D);return {a,ix:+ds.ix,nm:x=>CVK[x.k],save:async()=>{D.cv=a;T.design=D;await rerender()}}}
   if(k==='dzup'){const D=designFrom(T);return {a:D.order,ix:+ds.ix,nm:x=>BLOCKS[x],save:async()=>{T.design=D;await rerender()}}}
   if(k==='flup'){const D=designFrom(T),f=flowOf(D,T.sections.map(x=>x.name));return {a:f,ix:+ds.ix,nm:x=>FLOWB[x]||x.slice(4),save:async()=>{
@@ -7939,7 +7967,7 @@ async function vRcptSet(){const who=rcWhoCard(),R=rcFor(S.rcWho);
    <label class="f">Font for the whole receipt${fs('font','Font for the whole receipt')}</label>
    ${RCTC.map(([k,l])=>`<details class="rcpart" data-det="rc-${k}"${OPEN.has('rc-'+k)?' open':''}><summary><span style="font-size:15px;font-weight:600;${rcS(R,k)}">${l}</span></summary><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0">${fs('f_'+k,'Font: '+l)}<button type="button" class="hlbtn${rcB(R,k)?' on':''}" data-a="o-rcb" data-k="${k}" aria-pressed="${rcB(R,k)}" style="font-weight:800;min-width:44px;min-height:44px">B</button></div>${rcPal(R,k,`<button type="button" class="sw${rcC(R,k)?'':' on'}" style="background:var(--surface);border:2px dashed var(--line)" data-a="o-rcv" data-k="${k}" data-v="" aria-label="Normal color" title="Normal color"></button>`)}</details>`).join('')}</div>
   <div class="card"><b>Titles</b><div class="grid2">${tx('title','When money is owed','INVOICE')}${tx('titlePaid','When paid in full','RECEIPT')}</div></div>
-  <div class="card"><b>Your business</b><div class="muted">Company name, phone, email and website come from Report settings. License numbers are at the top of this page.</div>
+  <div class="card"><b>Your business</b><div class="muted">Company name, phone, email and website come from More &gt; Company and people. License numbers are at the top of this page.</div>
    ${rt('addr','Mailing address')}${ck('showContact','Show phone, email and website')}${ck('showLicense','Show license number')}
    ${rt('extra','Other lines under your name','Tax ID, office hours, anything else')}</div>
   <div class="card"><b>What shows about the job</b>${ck('showProp','Property address')}${ck('showInsp','Inspection date and inspector')}${ck('showAgent',"Buyer's agent (client's invoice only)")}${ck('stamp','PAID / UNPAID stamp')}</div>
@@ -10931,7 +10959,7 @@ async function workDialog(rec,preset){const C=S.cal||{},isNew=!rec,all=await DB.
 async function flushEvDeletes(){const t=JSON.parse(localGet('oevdel')||'[]');if(!t.length||!OG.token())return;const left=[];
   for(const ev of t){try{await OG.api(CAL.evURL(ev.cal,ev.id),{method:'DELETE',soft:1})}catch(e){left.push(ev)}}localSet('oevdel',JSON.stringify(left))}
 
-const VIEWS={devices:vDevices,errlog:vErrLog,bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,repset:vRepSet,agrset:vAgrSet,agprev:vAgPrev,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,proof:vProof,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,mgrp:vMgrp,reports:vReports};Object.assign(VIEWS,OVIEWS);Object.assign(VIEWS,{npma:vNpma});
+const VIEWS={devices:vDevices,errlog:vErrLog,bin:vBin,ihist:vIHist,docs:vDocs,agree:vAgree,sync:vSync,design:vDesign,agrset:vAgrSet,agprev:vAgPrev,home:vHome,new:vNew,insp:vInspection,sec:vSection,info:vInfo,report:vReport,proof:vProof,templates:vTemplates,cmtlib:vCmtLib,tpl:vTplEdit,menu:vMenu,mgrp:vMgrp,reports:vReports};Object.assign(VIEWS,OVIEWS);Object.assign(VIEWS,{npma:vNpma});
 /* Only the newest render is shown, so a slow screen (like home after a sync) never covers a newer one */
 let renderSeq=0;
 /* A redraw keeps the box being typed in: its text, the cursor and the focus (a slow redraw can finish while someone is still typing) */
@@ -11808,7 +11836,7 @@ async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
       const del=d.querySelector('[data-del]');if(del)del.onclick=async()=>{close();if(!(await ask('Delete this photo from the inspection?','Delete')))return;W.list.splice(W.list.indexOf(k),1);hpUnlink(k);if(i.phsz)delete i.phsz[k];await DB.del('photos',k);pfRedraw()};
       d.closest('.overlay').addEventListener('click',e=>{if((e.target===d.parentElement||e.target.closest('[data-x]'))&&S.pfDirty){S.pfDirty=0;pfRedraw()}})});return}
   if(a==='pfcm'){const [iid,pkid]=k.split(':'),it=findItem(iid),p=it&&(it.picked||[]).find(x=>x.id===pkid);if(!p)return;
-    if(!Array.isArray(REP.labels))await refreshMLbl();const LB=uniLabels();let lab=p.label||'',st=null;
+    const LB=await TRS.lblsOf(i);let lab=p.label||'',st=null;
     pfSheet(`<b>Comment: ${esc(it.name)}</b><textarea data-pfc rows="${Math.min(10,Math.max(3,Math.ceil(p.text.length/45)))}" style="${styleCSS(p)}" aria-label="Comment text">${esc(p.text)}</textarea>
       ${LB.length?`<div class="muted">Label (sets the look and whether it goes in the Summary)</div><div class="lbls pflbls">${LB.map(l=>`<button type="button" class="lbl${lab===l.k?' on':''}" style="${styleCSS(l)}" data-lk="${esc(l.k)}">${esc(l.name)}</button>`).join('')}<button type="button" class="lbl${lab?'':' on'}" data-lk="">No label</button></div>`:''}
       <div class="row" style="gap:8px"><button type="button" class="btn grow" data-sty>Aa Style</button><button type="button" class="btn grow danger" data-del>Remove from report</button></div>
@@ -12638,10 +12666,10 @@ async function exportWord(insp){insp=prnInsp(insp);
   const SA=sumAt(insp,D),sumBlock=async()=>{
   if(D.summary){body.push(band('Summary',{pageBreakBefore:body.length>0}),P(RSHOW(st).map(r=>`${r.label}: ${st.c[r.k]}`).join('     '),{run:{color:MUTED}}));
   for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){
-    const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);
+    const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it,D))list.push([s,it]);
     if(!list.length)continue;
     body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:`${title} (${list.length})`,color:COL[rk]})]}));
-    for(const [s,it] of list){const SP=sumPicked(it),k=SP.findIndex(p=>(p.subs||[]).length),A=k<0?SP:SP.slice(0,k+1),R=k<0?[]:SP.slice(k+1);
+    for(const [s,it] of list){const SP=sumPicked(it,D),k=SP.findIndex(p=>(p.subs||[]).length),A=k<0?SP:SP.slice(0,k+1),R=k<0?[]:SP.slice(k+1);
       body.push(new Paragraph({bullet:{level:0},spacing:{after:k<0?80:20},children:[new TextRun({text:`${s.name}: ${it.name}${locTxt(it)}. `,bold:true}),...A.map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),...(k<0?[new TextRun(sumNotes(it).replace(/\n/g,' '))]:[])]}));
       if(k>=0){for(const x of SP[k].subs)body.push(new Paragraph({bullet:{level:1},spacing:{after:20},children:[new TextRun(wordRun(x.text,effStyle(x,D)))]}));
         const tail=[...R.flatMap(p=>[new TextRun(wordRun(p.text+' ',effStyle(p,D))),...(p.subs||[]).map(x=>new TextRun(wordRun('• '+x.text+' ',effStyle(x,D))))]),new TextRun(sumNotes(it).replace(/\n/g,' '))];
@@ -12911,8 +12939,8 @@ async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf
   const contact=[insp_&&`Inspector: ${insp_}`,licOf(insp_)&&`License #${licOf(insp_)}`,REP.phone,REP.email,REP.website].filter(Boolean);
   let h=D.coverOn&&!only?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
   const sumH=async()=>{let h='';
-  if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it))list.push([s,it]);if(!list.length)continue;
-      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>${subsHTML(p,D)}`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
+  if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it,D))list.push([s,it]);if(!list.length)continue;
+      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it,D).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>${subsHTML(p,D)}`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
     h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RSHOW(st).map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
       ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
   else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;
@@ -14841,7 +14869,7 @@ $app.addEventListener('click',async e=>{
     Object.assign(p,sty(r));if(r.save){HIST.tpl=true;await libApply(it,p.text,x=>Object.assign(x,sty(r)))}
     await saveInsp();await rerender();if(r.save)toast('Style saved for this comment');break}
   /* Type your own comment and tap its label in one box (Jacob 2026-12-22: a label instead of the color step). The label also gives the comment its style. */
-  case 'addcmt':{const it=findItem(b.dataset.item);if(!Array.isArray(REP.labels))await refreshMLbl();const LB=uniLabels();const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
+  case 'addcmt':{const it=findItem(b.dataset.item);const LB=await TRS.lblsOf(S.insp);const row=b.dataset.row||'',mg=row?row+'|*':'',rn=!row?'':row==='m'?matName(it):(mrowsOf(it).find(r=>r.id===row)||{}).name||'';const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Add a comment to ${esc(it.name)}${rn?': '+esc(rn):''}</b>
      <textarea id="newcmt" rows="3" placeholder="Type the comment…" required></textarea>
      ${LB.length?`<div class="muted" id="nclh">Label (optional)</div><div class="lbls" role="group" aria-labelledby="nclh">${LB.map((l,li)=>`<button type="button" class="lbl" style="${styleCSS(l)}" data-nl="${li}" aria-pressed="false">${esc(l.name)}</button>`).join('')}</div>`:''}
@@ -14877,7 +14905,7 @@ $app.addEventListener('click',async e=>{
   case 'delcover':if(await ask('Remove the cover photo?','Remove')){await DB.del('photos',S.insp.cover);S.insp.cover=null;await saveInsp();await rerender()}break;
   case 'coverfrom':{const pid=b.dataset.pid;const r=await DB.get('photos',pid);if(!r)break;const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo');break}
-  case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';if(MGID[b.dataset.st])mgOpen(MGID[b.dataset.st],null,1);else go('repset');break;
+  case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';if(MGID[b.dataset.st])mgOpen(MGID[b.dataset.st],null,1);else go('templates');break;
   case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';{const ti=designFrom(S.tpl).cvTitleImg;S.cvTitleURL=ti?await photoURL(ti):''}go('design');break;
   case 'cvtimgdel':{const D=designFrom(S.tpl);delete D.cvTitleImg;S.tpl.design=D;S.cvTitleURL='';await rerender();toast('Title uses the typed text');break}
   case 'hfpicdel':{const D=designFrom(S.tpl),H=hfOf(D);delete H[b.dataset.k].wp;delete H[b.dataset.k].wh;D.hf=H;S.tpl.design=D;await rerender();toast('Picture removed');break}
@@ -14993,11 +15021,9 @@ $app.addEventListener('click',async e=>{
   case 'docfdel':{const d=S.insp.docs[+b.dataset.ix],f=d.files[+b.dataset.fi];if(!(await ask(`Remove ${f.name||'this file'}?`,'Remove')))break;for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);d.files.splice(+b.dataset.fi,1);await saveInsp();await rerender();break}
   case 'docdel':{const d=S.insp.docs[+b.dataset.ix];if(!(await ask(`Delete "${d.title||'this item'}" and its files?`,'Delete')))break;for(const f of d.files||[])for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);S.insp.docs.splice(+b.dataset.ix,1);await saveInsp();await rerender();break}
   case 'docpages':{const d=S.insp.docs[+b.dataset.ix];let ok=0,bad=0;for(const f of d.files||[])if(/pdf/.test(f.type||'')&&!(f.pages&&f.pages.length)){if(await docMakePages(f))ok++;else bad++}await saveInsp();await rerender();toast(bad?'Could not read this PDF. It may be damaged or password protected.':'PDF pages added to the report');break}
-  case 'sumlbl':{REP.sumLbl={...(REP.sumLbl||{})};if(b.dataset.v==='1')delete REP.sumLbl[b.dataset.k];else REP.sumLbl[b.dataset.k]=false;await saveRepNow();await rerender();toast('Saved. New choices apply to comments you haven\'t checked or unchecked by hand.');break}
-  case 'ovtadd':{REP.ovTypes=REP.ovTypes||[];REP.ovTypes.push({id:'ov-'+uid(),name:'',svcs:[],title:'',intro:REP.intro,...(REP.introR?{introR:REP.introR}:{}),walkthrough:''});saveRepSoon();await rerender();toast('Added. Its text starts as a copy of the standard overview.');break}
-  case 'ovtsvc':{const a=REP.ovTypes[+b.dataset.ix],sid=b.dataset.sid;a.svcs=a.svcs||[];const k=a.svcs.indexOf(sid);if(k>=0)a.svcs.splice(k,1);else{for(const o of REP.ovTypes)o.svcs=(o.svcs||[]).filter(x=>x!==sid);a.svcs.push(sid)}saveRepSoon();await rerender();break}
-  case 'ovtdel':{const a=REP.ovTypes[+b.dataset.ix];if(!(await ask(`Delete the overview "${a.name||'(no name)'}"? Reports from its services go back to the template's overview.`,'Delete')))break;REP.ovTypes.splice(+b.dataset.ix,1);saveRepSoon();await rerender();break}
-  case 'tplovedit':S.tpl=await DB.get('templates',b.dataset.id);await refreshMLbl();S.openCmt=null;OPEN.add('tov');go('tpl');{const sc=n=>{const el=document.querySelector('[data-det="tov"]');if(el&&S.view==='tpl')el.scrollIntoView({block:'start'});else if(n)setTimeout(()=>sc(n-1),100)};setTimeout(()=>sc(30),50)}break;
+  case 'sumlbl':TRS.setSum(b);break;
+  case 'ovtadd':case 'ovtsvc':case 'ovtdel':await TRS.tap(a,b);break;
+  case 'tplset':await TRS.open(b.dataset.id,b.dataset.det);break;
   case 'agrset':go('agrset');break;
   case 'agxadd':{const id='ag-'+uid();REP.agreements=REP.agreements||[];REP.agreements.push({id,name:'',text:REP.agreement,svcs:[]});OPEN.add('ag_'+id);saveRepSoon();await rerender();const el=document.getElementById('agn_'+id);if(el){el.scrollIntoView({block:'center'});el.focus()}toast('Added. Its wording starts as a copy of the standard agreement.');break}
   case 'agxsvc':{const sid=b.dataset.sid,id=b.dataset.id,on=agIdsForSvc(sid);if(on.includes(id)&&on.length===1){toast('Each inspection needs at least one agreement. Turn on another one first.');break}
@@ -15068,7 +15094,7 @@ $app.addEventListener('click',async e=>{
   case 'ticmt':{const was=S.openCmt;S.openCmt=S.openCmt===b.dataset.k?null:b.dataset.k;await tiPatch(was,was===b.dataset.k?null:b.dataset.k);break}
   case 'orefaddtxt':{const o=S.tpl.overview=S.tpl.overview||{};(o.refs=o.refs||[]).push({pid:null,caption:''});OPEN.add('tov');await rerender();document.getElementById(`orc_${o.refs.length-1}`)?.focus();break}
   case 'orefdel':{S.tpl.overview.refs.splice(+b.dataset.ri,1);await rerender();break}
-  case 'tovreset':{if(!(await askReset('The overview text you wrote for this template is replaced with the standard text from Report settings.','Nothing is saved until you tap Save template.')))break;const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the standard overview text');break}
+  case 'tovreset':{if(!(await askReset('The overview text you wrote for this template is replaced with the text it started with.','Nothing is saved until you tap Save template.')))break;const o=S.tpl.overview=S.tpl.overview||{};delete o.intro;delete o.walkthrough;delete o.introR;delete o.walkthroughR;OPEN.add('tov');await rerender();toast('Using the starting overview text');break}
   case 'hpdel':{const s=S.insp.sections[S.sec],f=b.dataset.k||'hphoto',pid=s[f];if(typeof pid!=='string')break;const it=isItemPid(s,pid);
     if(!it)await DB.del('photos',pid);delete s[f];await saveInsp();await rerender();if(it)toast('Photo is back where it was');break}
   case 'hpadd':await hpPick(S.insp.sections[S.sec],b.dataset.k);break;
@@ -15121,12 +15147,12 @@ $app.addEventListener('click',async e=>{
   case 'tiup':{const x=S.tpl.sections[+b.dataset.si].items,i=+b.dataset.ii;if(i>0){[x[i-1],x[i]]=[x[i],x[i-1]];render()}break}
   case 'tsdel':S.tpl.sections.splice(+b.dataset.si,1);render();break;
   case 'tidel':if(await shItemDel(+b.dataset.si,+b.dataset.ii))await rerender();break;
-  case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':{const L=uniEdit(),li=+b.dataset.li;OPEN.add('tlbl');
-    if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;L.push({k:'l'+uid(),name:'New label',...sty(r)})}
+  case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':{const L=lblOwn(S.tpl),li=+b.dataset.li;OPEN.add('tlbl');
+    if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;const k='l'+uid();L.push({k,id:k,name:'New label',...sty(r)})}
     else if(a==='tldel'){if(!(await ask(`Remove the "${L[li].name}" label? Comments already labeled keep their look.`,'Remove')))break;L.splice(li,1)}
     else if(a==='tlup'){if(li>0)[L[li-1],L[li]]=[L[li],L[li-1]]}
     else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name});if(!r)break;Object.assign(L[li],sty(r))}
-    await saveRepNow();await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
+    await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
   case 'armlbl':{S.arm=S.arm||{};const k=b.dataset.k;if(!k||S.arm[b.dataset.item]===k)delete S.arm[b.dataset.item];else S.arm[b.dataset.item]=k;
     const box=b.closest('.lblside');if(box)box.querySelectorAll('[data-a="armlbl"]').forEach(x=>{const on=(x.dataset.k||'')===(S.arm[b.dataset.item]||'');x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});break}
   case 'pklbl':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk),l=(S.lbls||[])[+b.dataset.li];if(!p||!l)break;
@@ -15171,7 +15197,7 @@ $app.addEventListener('click',async e=>{
     await DB.put('templates',c);S.tpl=c;await rerender();toast(`Working copy "${n}" made. Change it and tap Save template.`);break}
   case 'tplpull':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}const n=tplMerge(S.tpl,m);await rerender();toast(n?`${n} new section${n===1?'':'s'}, item${n===1?'':'s'} or comment${n===1?'':'s'} added from the master. Tap Save template to keep them.`:'Nothing new in the master');break}
   case 'tplreset':{const m=await DB.get('templates',S.tpl.masterId);if(!m){toast('The master was deleted');break}if(!(await askReset(`Everything in this copy is replaced with the master "${m.name}". Changes you made in this copy are lost.`,'Nothing is saved until you tap Save template.')))break;
-    const c=JSON.parse(JSON.stringify(m));for(const k of ['sections','design','overview','labels'])if(c[k]!==undefined)S.tpl[k]=c[k];else delete S.tpl[k];await rerender();toast('Reset to the master. Tap Save template to keep it.');break}
+    const c=JSON.parse(JSON.stringify(m));for(const k of ['sections','design','overview','labels','lbls','sumLbl','ovTypes'])if(c[k]!==undefined)S.tpl[k]=c[k];else delete S.tpl[k];await rerender();toast('Reset to the master. Tap Save template to keep it.');break}
   case 'rbset':localSet(b.dataset.k,b.dataset.v);applyTheme();if(b.dataset.k==='rbh'){await rerender();break}for(const x of b.parentElement.children){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}break;
   case 'edcol':localSet('edcol',b.dataset.v);render();break;
   case 'tpldup':{const c=JSON.parse(JSON.stringify(S.tpl));c.id=uid();c.name=S.tpl.name+' (copy)';await DB.put('templates',c);S.tpl=c;render();toast('Copy created');break}
@@ -15199,7 +15225,7 @@ document.addEventListener('beforeinput',e=>{if(e.inputType==='insertText'||e.inp
 document.addEventListener('compositionstart',()=>penApply(),true);
 function rteSave(ed){const k=ed.dataset.rteed,R=rteParse(ed),txt=runsText(R);
   if(k.startsWith('rc:')){const f=k.slice(3);rcPut(f,txt);rcPut(f+'R',R.some(p=>p.some(r=>r.color||r.hl||r.b||r.u||r.font))?R:null);rcPrevSoon();return}
-  if(k.startsWith('rs:')||k.startsWith('ovt:')){const q=k.split(':'),f=q.pop(),a=q[0]==='rs'?REP:(REP.ovTypes||[])[+q[1]];if(!a)return;a[f]=txt;if(LAL.styled(R))a[f+'R']=R;else delete a[f+'R'];saveRepSoon();return}
+  if(k.startsWith('ovt:')){const q=k.split(':'),f=q.pop(),a=TRS.own(S.tpl)[+q[1]];if(!a)return;a[f]=txt;if(LAL.styled(R))a[f+'R']=R;else delete a[f+'R'];return}
   const o=S.tpl.overview=S.tpl.overview||{};
   if(k.startsWith('sr:')){const [,si,ri]=k.split(':').map(Number);const r=S.tpl.sections[si].refs[ri];r.caption=txt;r.capR=R}
   else if(k.startsWith('or:')){const r=o.refs[+k.split(':')[1]];r.caption=txt;r.capR=R}
@@ -15228,7 +15254,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.pk){const [iid,pid]=d.pk.split(':');const p=(findItem(iid).picked||[]).find(x=>x.id===pid);if(p){const it=findItem(iid);if(!p.src&&p.text!==t.value&&(it.comments||[]).some(c=>cm(c).t===p.text))p.src=p.text;p.text=t.value;p.ed=1;const tb=document.getElementById('pkt_'+pid);if(tb)tb.hidden=!pkShowTpl(it,p);saveInspSoon()}}
   else if(d.gnotes!==undefined){S.insp.notes=t.value;saveInspSoon()}
   else if(d.info&&S.view==='info'){S.insp.info[d.info]=t.value;saveInspSoon()}
-  else if(d.ovt!==undefined){const a=(REP.ovTypes||[])[+d.ovt];if(a){a[d.ovf]=t.value;saveRepSoon()}}
+  else if(d.ovt!==undefined){const a=TRS.own(S.tpl)[+d.ovt];if(a)a[d.ovf]=t.value}
   else if(d.agx!==undefined){const a=(REP.agreements||[]).find(x=>x.id===d.agx);if(a){a[d.agf]=t.value;saveRepSoon()}}
   else if(d.rs){REP[d.rs]=t.value;saveRepSoon()}
   else if(d.tinote!==undefined){S.tpl.sections[+d.tinote].inote=t.value}
@@ -15237,7 +15263,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.orc!==undefined){S.tpl.overview.refs[+d.orc].caption=t.value}
   else if(d.trc){const [si,ri]=d.trc.split(':').map(Number);S.tpl.sections[si].refs[ri].caption=t.value}
   else if(d.tplname!==undefined)S.tpl.name=t.value;
-  else if(d.tlbl!==undefined){uniEdit()[+d.tlbl].name=t.value;saveRepSoon()}
+  else if(d.tlbl!==undefined){const l=lblOwn(S.tpl)[+d.tlbl];l.name=t.value;TRS.named(l)}
   else if(d.tsec){const s=S.tpl.sections[+d.tsec];s.name=t.value;const n=document.querySelector(`.tplnav [data-to="${CSS.escape(s.id)}"] .grow`);if(n)n.textContent=t.value||'(no name)'}
   else if(d.tsloc!==undefined){const v=t.value.split(',').map(x=>x.trim()).filter(Boolean);if(v.length)S.tpl.sections[+d.tsloc].locs=v;else delete S.tpl.sections[+d.tsloc].locs}
   else if(d.tiloc){const [si,ii]=d.tiloc.split(':').map(Number),v=t.value.split(',').map(x=>x.trim()).filter(Boolean),ti=S.tpl.sections[si].items[ii];if(v.length)ti.locs=v;else delete ti.locs}
@@ -15698,4 +15724,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fi-myaw075h';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fi-mybuprd7';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
