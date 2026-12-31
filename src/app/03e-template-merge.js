@@ -44,7 +44,7 @@ const TPM={old:new Map(),K:['comments','refs','links'],
   /* {t, flags} or null when they can't be combined. later: mine was saved last */
   merge(b,mine,theirs,later){if([b,mine,theirs].some(t=>!t||!Array.isArray(t.sections)||this.whole(t)))return null;const U=new Map();
     const B=this.tag(b,new Map()),{res,flags}=merge3(B,this.same(B,this.tag(mine,U),U),this.same(B,this.tag(theirs,U),U),later),L=later?mine:theirs;
-    const t=this.untag(res,U,L);t.updatedAt=Math.max(+mine.updatedAt||0,+theirs.updatedAt||0);if(L._by)t._by=L._by;return {t,flags}},
+    const t=this.untag(res,U,L);t.updatedAt=Math.max(+mine.updatedAt||0,+theirs.updatedAt||0);if(L._by)t._by={...L._by,t:byAt(L)};return {t,flags}},
   /* the copy that lost goes to Recently deleted under a name and id of its own, so bringing it back replaces nothing. The newest 3 per template. */
   async keep(t){if(!DB.db)return;const id=t.id+'-v'+(t._u||1),rec={...t,id,name:(t.name||'Template')+' (older copy)'};delete rec._base;delete rec._u;
     await DB.run('bin','readwrite',o=>o.put({id:'templates/'+id,s:'templates',rid:id,t:Date.now(),by:'merge',rec}));
