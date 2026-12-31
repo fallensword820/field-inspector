@@ -13,11 +13,11 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # The tests take over 15 minutes in one go, so they run in three parts at the same time.
+    # The tests take over 15 minutes in one go, so they run in five parts at the same time.
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2]
+        part: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,7 +31,7 @@ jobs:
       # Carlito has the same letter widths as Calibri, the report's font on a Windows PC
       - run: sudo apt-get install -y poppler-utils fonts-crosextra-carlito
       - run: node build-beta.mjs
-      # Add a new test as a line in this list. Every third line runs in the same part; a failed test doesn't stop the others.
+      # Add a new test as a line in this list. Every fifth line runs in the same part; a failed test doesn't stop the others.
       - name: Tests, part ${{ matrix.part }}
         env:
           PART: ${{ matrix.part }}
@@ -49,6 +49,7 @@ jobs:
             tests/access-buttons.mjs
             tests/access-moved.mjs
             tests/update-booking.mjs
+            tests/inspection-on-calendar.mjs
             tests/quotes-minimize.mjs
             tests/contact-sort.mjs
             tests/slot-tap.mjs
@@ -151,7 +152,7 @@ jobs:
         run: |
           n=0; bad=""
           for f in $TESTS; do
-            if [ $((n % 3)) -eq "$PART" ]; then
+            if [ $((n % 5)) -eq "$PART" ]; then
               echo "::group::$f"; if node "$f"; then echo "::endgroup::"; else echo "::endgroup::"; echo "::error::$f failed"; bad="$bad $f"; fi
             fi
             n=$((n + 1))

@@ -11,8 +11,8 @@ const BKUP={K:['address','city','client','phone','email'],L:{address:'Address',c
   done(){localSet('bkup','')},
   /* after every redraw */
   note(){const i=S.insp;if(!i||i.test||i.archived||i.conflictOf||hoOut(i))return;const w=this.get(),mine=w&&w.i===i.id;
-    if(S.view==='info'){if(!mine)localSet('bkup',JSON.stringify({i:i.id,v:this.pick(i.info)}));return}
-    if(mine&&['insp','sec','report','docs','proof','agree','home','sched','job','reports'].includes(S.view)&&!document.querySelector('.overlay')&&!this.busy){this.busy=true;this.run(i,w.v).catch(e=>console.warn('update booking',e)).finally(()=>{this.busy=false})}},
+    if(S.view==='info'){if(!mine)localSet('bkup',JSON.stringify({i:i.id,v:this.pick(i.info),d:[i.info.date||'',i.info.time||'']}));return}
+    if(mine&&['insp','sec','report','docs','proof','agree','home','sched','job','reports'].includes(S.view)&&!document.querySelector('.overlay')&&!this.busy){this.busy=true;CALI.when(i,w.d).then(()=>this.run(i,w.v)).catch(e=>console.warn('update booking',e)).finally(()=>{this.busy=false})}},
   /* "Pat and Sue Example", "Pat, Lee & Sue" */
   names:v=>String(v||'').split(/\s*(?:,|&|\+|\band\b)\s*/i).filter(Boolean),phones:v=>String(v||'').split(/\s*[,;/]\s*/).filter(Boolean),
   /* What to change on each client of the booking: [{n: which client, name?, phone?, email?}]. odd = names that can't be matched to the booking's clients */
@@ -39,7 +39,7 @@ const BKUP={K:['address','city','client','phone','email'],L:{address:'Address',c
     const cl=j?jClients(j):[],nm=P.list.find(x=>x.name&&String((cl[x.n]||{}).name||'').trim());
     /* he may have gone on in the meantime */
     if(S.insp!==i&&(!S.insp||S.insp.id!==i.id)||S.view==='info'||document.querySelector('.overlay'))return;
-    const a=await this.ask({rows,j,card,others,odd:P.odd,nm:nm&&{old:cl[nm.n].name.trim(),now:nm.name}});this.done();
+    const a=j&&j.walk===i.id&&!P.odd?(nm&&!this.alike(cl[nm.n].name.trim(),nm.name)?'new':'same'):await this.ask({rows,j,card,others,odd:P.odd,nm:nm&&{old:cl[nm.n].name.trim(),now:nm.name}});this.done();
     if(!a)return;if(a==='open'){const x=await DB.get('jobs',j.id);if(x){S.job=JSON.parse(JSON.stringify(x));S.jobNew=false;S.jobDirty=false;await go('job')}return}
     if(j)await this.job(j.id,where,P.list,now,a==='new');else{Object.assign(card,{...(ch.includes('client')?{name:now.client}:{}),...(ch.includes('phone')?{phone:now.phone}:{}),...(ch.includes('email')?{email:now.email}:{})});await putO('clients',card);await ciJobs([['clients',card]])}
     for(const o of others){const x=await DB.get('inspections',o.id);if(!x)continue;for(const k of ch)if(this.tx(k,(x.info||{})[k])===was[k])x.info[k]=now[k];x.updatedAt=Date.now();await DB.put('inspections',x)}

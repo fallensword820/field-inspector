@@ -428,10 +428,11 @@ $app.addEventListener('click',async e=>{
      if(same.length){const x=same[0];const c=await pick('Already started?',`There is already an inspection for ${x.info.address}${x.info.date?' on '+fmtDate(x.info.date):''}${x.info.client?' ('+x.info.client+')':''}.`,[['open','Open that one','primary'],['new','Start a new one anyway',''],['','Cancel','']]);
        if(c==='open'){S.insp=await DB.get('inspections',x.id);S.stack=[{view:'home',sec:0}];S.view='insp';render();break}if(c!=='new')break}}
     if(info.inspector)localSet('inspector',info.inspector);
+    let cal=null;if(CALI.on()&&(document.getElementById('n_cal')||{}).checked){if(!info.date)info.date=today();cal=await CALI.place(info);if(cal===null)break}
     const pk=await askSecs(t,info);if(!pk)break;if(pk.foundation&&!info.foundation)info.foundation=pk.foundation;
     S.insp={id:uid(),dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),
       library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{})};
-    await saveInsp();S.stack=[{view:'home',sec:0}];S.view='insp';render();break}
+    await CALI.put(S.insp,cal);S.stack=[{view:'home',sec:0}];S.view='insp';render();break}
   case 'open':S.foldFor=null;S.insp=await DB.get('inspections',b.dataset.id);if(S.insp.jobId&&!(S.insp.agreement&&S.insp.agreement.signedAt)){const jj=await DB.get('jobs',S.insp.jobId);if(jj){await linkAgree(jj);S.insp=await DB.get('inspections',S.insp.id)}}go('insp');break;
   case 'cfopen':await saveInsp();S.insp=await DB.get('inspections',b.dataset.id);S.stack.pop();go('insp');break;
   case 'cfkeep':{const i=S.insp,orig=i.conflictOf||i.id;const all=await DB.all('inspections'),drop=all.filter(x=>x.id!==i.id&&(x.id===orig||x.conflictOf===orig));
@@ -480,7 +481,7 @@ $app.addEventListener('click',async e=>{
     o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const to=findItem(sel.value);o.remove();if(!to||to===from)return;from.photos=(from.photos||[]).filter(x=>x!==pid);to.photos=[...(to.photos||[]),pid];const cs=i.sections[S.sec];if(!(to.secph?to.id==='sp-'+cs.id:cs.items.includes(to)))hpUnlink(pid);await saveInsp();await rerender();toast('Photo moved to '+to.name)};break}
   case 'reinsp':{const old=S.insp;if(!(await ask(`Start a new inspection of ${old.info.address||'this house'} for a new client? It copies the property details and room layout only. No client or agent info, no ratings, comments or photos. Last time's defects show on each item to re-verify.`,'Start new inspection',false)))break;
-    await saveInsp();S.insp=reInspFrom(old);await saveInsp();S.stack=[{view:'home',sec:0}];S.view='insp';await render();scrollTo(0,0);toast('New inspection started. Fill in the client and today\'s details.');break}
+    await saveInsp();const ni=reInspFrom(old),cal=CALI.on()?await CALI.place(ni.info):null;if(cal===null&&CALI.on())break;S.insp=ni;await CALI.put(ni,cal);S.stack=[{view:'home',sec:0}];S.view='insp';await render();scrollTo(0,0);toast(`New inspection started${ni.jobId?', and it is on the calendar':''}. Fill in the client and today\'s details.`);break}
   case 'o-route':S.route=S.route||{day:today(),who:localGet('myinsp')||''};go('route');break;
   case 'rtday':{const R=S.route;if(b.dataset.v==='0')R.day=today();else{const d=parseYmd(R.day);d.setDate(d.getDate()+ +b.dataset.v);R.day=ymd(d)}await rerender();break}
   case 'rtwho':S.route.who=b.dataset.id;await rerender();break;
@@ -718,7 +719,8 @@ $app.addEventListener('click',async e=>{
   case 'resettings':{S.openCmt=null;let t=await DB.get('templates',RE_TPL);if(!t){t={...makeReinspTemplate(),_u:1};await DB.put('templates',t)}S.tpl=t;go('tpl');break}
   case 'reinspnew':{const old=S.insp;await saveInsp();const n=reinspFrom(old,'',await DB.get('templates',RE_TPL));if(!n.sections.length){toast('This report has no Defect or Maintenance items to re-inspect');break}
     if(!(await ask(`Start a re-inspection of ${old.info.address||'this property'}? It lists the ${n.sections.reduce((k,s)=>k+s.items.length,0)} Defect and Maintenance items from this report, with the same client.`,'Start',false)))break;
-    await DB.put('inspections',n);S.insp=await DB.get('inspections',n.id);S.stack=[{view:'home'}];S.view='insp';S.sec=0;render();toast('Re-inspection started');break}
+    const cal=CALI.on()?await CALI.place(n.info):null;if(cal===null&&CALI.on())break;
+    await CALI.put(n,cal);S.insp=await DB.get('inspections',n.id);S.stack=[{view:'home'}];S.view='insp';S.sec=0;render();toast('Re-inspection started'+(S.insp.jobId?', and it is on the calendar':''));break}
   case 'secnp':{const D=designFrom(S.tpl);D.np={...(D.np||{}),[b.dataset.n]:b.dataset.v==='1'};S.tpl.design=D;OPEN.add('dzflow');await rerender();break}
   case 'flup':case 'tmrup':case 'mv':{const k=a==='mv'?b.dataset.mvk:a;if(k==='tcup'&&b.dataset.dir==='to'){await cmtMove(b.dataset.k);break}
     if(k==='tcup'){const [si,ii,ci]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],nx=tcStep(it,ci,1);if(nx<0){if(cm(it.comments[ci]).def)toast('The default comment always stays first');break}[it.comments[ci],it.comments[nx]]=[it.comments[nx],it.comments[ci]];await tiPatch(si+':'+ii);break}
@@ -765,7 +767,7 @@ $app.addEventListener('click',async e=>{
   case 'delpinnew':await delPinNew();render();break;
   case 'delpinforgot':await PRST.app('del');break;
   case 'delpinchg':{const v=await pinAsk('Enter the current delete PIN','','Next',canSetPins()?()=>PRST.app('del'):null);if(v===null)break;if(await delHash(v)!==REP.delPin){toast('Wrong PIN. Nothing changed.');break}await delPinNew('Choose the new delete PIN');render();break}
-  case 'delinsp':if(await ask(Sync.on()?'Delete this inspection and its photos from every device and Google Drive? You can bring it back for 30 days from More, Recently deleted.':'Delete this inspection and its photos from this device? You can bring it back for 30 days from More, Recently deleted.')&&await delPinCheck()){await inspPhotosGone(S.insp);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);RNS.unlog(S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
+  case 'delinsp':{const cj=await CALI.mine(S.insp),also=cj?` It also comes off the calendar (${shortDay(cj.date)} at ${t12(cj.start)}), and its invoice ${rcptNo(cj)} is marked VOID.`:'';if(await ask((Sync.on()?'Delete this inspection and its photos from every device and Google Drive? You can bring it back for 30 days from More, Recently deleted.':'Delete this inspection and its photos from this device? You can bring it back for 30 days from More, Recently deleted.')+also)&&await delPinCheck()){if(cj)await CALI.gone(cj);await inspPhotosGone(S.insp);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);RNS.unlog(S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break}
   case 'templates':go('templates');break;
   case 'bin':go('bin');break;
   case 'errlog':go('errlog');break;
