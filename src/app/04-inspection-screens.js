@@ -188,7 +188,7 @@ const PHN={T:null,by:new Map(),tp:new Set(),skip:false,
     this.tp=new Set(((T&&T.sections)||[]).flatMap(s=>[s.hpL,s.hphoto,s.hpR,...(s.refs||[]).map(r=>r.pid)]).filter(Boolean))},
   /* the template's copy of a section, also for another inspection than the open one */
   sec(s,i){const at=L=>(L||[]).find(x=>x.name===baseName(s))||(L||[]).find(x=>x.name===s.name);i=i||S.insp||{};const T=this.T&&this.T.name===i.templateName?this.T:this.by.get(i.templateName),r=(T&&at(T.sections))||at(i.library)||{};this.par.set(r,[T&&T.sections,i.library]);return r},
-  /* the template section an item was added from (it.from, 11h); ts = what sec() gave for the section it is in now */
+  /* the template section an item was added from (it.from, 11i); ts = what sec() gave for the section it is in now */
   par:new WeakMap(),src(it,ts){if(!it.from)return ts;for(const L of this.par.get(ts)||[]){const x=(L||[]).find(x=>x.name===it.from);if(x)return x}return {}},
   tplOff(s){return !!this.sec(s).phOff},
   off(s){return this.skip||(s.phOff==null?this.tplOff(s):!!s.phOff)},

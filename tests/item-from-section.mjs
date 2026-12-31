@@ -1,4 +1,4 @@
-// Add an item from another section while inspecting (Jacob 2026-12-31). Code: src/app/11h-item-from-section.js
+// Add an item from another section while inspecting (Jacob 2026-12-31). Code: src/app/11i-item-from-section.js
 // Run: node build-beta.mjs && node tests/item-from-section.mjs   (SHOTS=<folder> also saves phone, tablet and PC screenshots)
 import {start} from './_app.mjs';
 const {open,ok,done}=await start();

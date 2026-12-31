@@ -521,7 +521,7 @@ $app.addEventListener('click',async e=>{
   case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!s)break;/* the × has its own double tap; the Delete button in the list asks */
     if(!('x2' in b.dataset)&&!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`)))break;
     for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();break}/* no toast: it would cover the Undo button */
-  case 'itfrom':IFS.open();break;/* 11h */
+  case 'itfrom':IFS.open();break;/* 11i */
   case 'dupitem':{const s=S.insp.sections[S.sec];const it=s.items.find(x=>x.id===b.dataset.item);const base=itemBase(it);
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){reName(s,[same[0]],()=>{same[0].name=base+' 1'});same[0].base=base}
@@ -783,6 +783,7 @@ $app.addEventListener('click',async e=>{
   case 'tplkeys':showTplKeys();break;
   case 'shlink':await shLinkGo(b.dataset.k);break;
   case 'shrow':await shRowGo(b.dataset.k);break;
+  case 'rcopy':await RCP.go(b.dataset.k);break;
   case 'shhid':await shHidGo(b.dataset.k);break;
   case 'shcmt':await shCmt(b.dataset.k);break;
   case 'shroom':await shRoomFix(b.dataset.k);break;
