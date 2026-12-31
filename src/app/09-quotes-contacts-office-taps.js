@@ -370,7 +370,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
     await upsertContact('clients','clientId',j.client);await upsertContact('realtors','realtorId',j.realtor);
     for(const [k,st] of [['clients2','clients'],['realtors2','realtors']]){j[k]=(j[k]||[]).filter(pOK);if(!j[k].length)delete j[k];else for(const x of j[k]){const {id,...snap}=x;await upsertContact(st,'id',snap,x)}}
     j.services=(j.services||[]).filter(x=>(x.name||'').trim()||+x.price||lnManual(x))}
-  j.calDirty=true;j.updatedAt=Date.now();if(!pk)await giveInvNo(j);
+  j.calDirty=true;j.updatedAt=Date.now();if(!pk)await giveInvNo(j);delete j.walk;
   await putO('jobs',j);if(j.insp)localSet('lastinsp',j.insp);S.jobDirty=false;S.jobNew=false;
   if(j.fromQuote)try{await quoteBooked(j)}catch(e){console.warn('quote',e)}
   {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!j.noAuto&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){

@@ -133,6 +133,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `07o-on-my-way.js` | "On my way" text (`OMW`): opens the phone's text app, the app sends nothing and keeps no record |
 | `07p-license-reminders.js` | Licenses and insurance that run out (`LICR`, `OFF.lic`, `OFF.licDays`) |
 | `07q-online-booking.js` | Online booking (`WEB`), see below |
+| `07r-inspection-on-calendar.js` | An inspection started without a booking makes one (`CALI`), or joins the one already there that day. Job id `job-i-<inspection id>`. `j.walk` = nobody has saved the booking by hand yet: until then it follows the inspection's address, client, day and start time (through `BKUP`), and is voided when the inspection is deleted. Emails stay off for it (`noAuto`). "Not on the calendar" on the inspection screen adds older ones. Test: `tests/inspection-on-calendar.mjs` |
 | `08c-goals.js` | Yearly goal and last year at the top of Analytics (`GOAL`, `OFF.goals`). Uses `incomeRows` and `schedC`, so it always equals "Income (paid)" |
 | `11g-receipt-reader.js` | Store, date and total from a receipt photo (`RCPR`, `receiptParse`) with the data plate reader, on the device. Fills only empty boxes; an unclear total stays blank. Test for all of these: `tests/extra-features.mjs` |
 | `08-bookkeeping.js` | Analytics, expenses, tax report, bookkeeping, W-2, statement import |

@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 30, 2026, 3:59 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Dec 30, 2026, 8:00 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2984,7 +2984,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1579 test","t":1798664397713};
+const APP_BUILD={"v":"1.1583 test","t":1798678835170};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3070,7 +3070,7 @@ async function vNew(){
   return topbar('New inspection')+`<main><div class="card">
   <label class="f">Template<select id="n_tpl">${[...tpls.filter(t=>!t.locked),...tpls.filter(t=>t.locked)].map(t=>`<option value="${t.id}">${esc(t.name)}${t.locked?' (locked master)':''}</option>`).join('')}</select></label>
   ${infoFields({date:today(),time:'',inspector:meName()})}
-  </div><button class="btn primary block" data-a="create">Start inspection</button></main>`;
+  </div>${CALI.box()}<button class="btn primary block" data-a="create">Start inspection</button></main>`;
 }
 /* Property & client fields. mode: 'one' = tap replaces the value, 'multi' = tap adds/removes from a list. */
 const TIMES=['Now','8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'];
@@ -3169,6 +3169,7 @@ async function vInspection(){
     return `<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div>
       <div class="muted">${ok?'Cover photo and all fields filled in':[!i.cover&&'No cover photo',blank.length&&`${blank.length} blank field${blank.length>1?'s':''}`].filter(Boolean).join(' · ')}</div></div>
       <div class="row" style="gap:4px;flex-wrap:nowrap">${!i.cover?'<span class="pill warn">No photo</span>':''}${blank.length?`<span class="pill warn">${blank.length} blank</span>`:''}${ok?'<span class="pill ok">Complete</span>':''}</div></button>`})()}
+  ${await CALI.row(i)}
   ${(()=>{const g=i.agreement;return `<button class="li" data-a="agree"><div class="grow"><div class="t">Pre-inspection agreement</div>
       <div class="muted">${g&&g.signedAt?`Signed by ${esc(g.name)} on ${esc(new Date(g.signedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}`:'Not signed yet. Tap to have your client sign.'}</div></div>
       ${g&&g.signedAt?'<span class="pill ok">Signed</span>':'<span class="pill warn">Not signed</span>'}</button>`})()}
@@ -4091,7 +4092,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   clear(){this.past=[];this.next=[];UR.paint()},
   SETS:new Set(['office','report','fieldopts','cmtlib','palette']),STORES:new Set(['jobs','clients','realtors','quotes','expenses','receipts','templates','inspections']),
   /* parts that are never a step and never put back */
-  SKIP:{'*':['id','updatedAt','createdAt','_u','_by','_base','_b','_h','_s','_un'],jobs:['log','calDirty','ev','evx','esign','esignX','agree','agreeDoc','repSent','invNo','invAt','invOld','reqMarked','noAuto','online','webSt'],
+  SKIP:{'*':['id','updatedAt','createdAt','_u','_by','_base','_b','_h','_s','_un'],jobs:['log','calDirty','ev','evx','esign','esignX','agree','agreeDoc','repSent','invNo','invAt','invOld','reqMarked','noAuto','online','webSt','walk'],
     quotes:['no','sentAt','sentVia','lastSent','sends','follows','reqMarked','total'],office:['dellog','bkStart','signSecret','pinVault','pinResets'],report:['delPin']},
   skips(s,id,k){return this.SKIP['*'].includes(k)||(this.SKIP[s==='settings'?id:s]||[]).includes(k)},
   /* the same, deeper inside a part: calendar ids, PINs, use counts */
@@ -8403,8 +8404,8 @@ const BKUP={K:['address','city','client','phone','email'],L:{address:'Address',c
   done(){localSet('bkup','')},
   /* after every redraw */
   note(){const i=S.insp;if(!i||i.test||i.archived||i.conflictOf||hoOut(i))return;const w=this.get(),mine=w&&w.i===i.id;
-    if(S.view==='info'){if(!mine)localSet('bkup',JSON.stringify({i:i.id,v:this.pick(i.info)}));return}
-    if(mine&&['insp','sec','report','docs','proof','agree','home','sched','job','reports'].includes(S.view)&&!document.querySelector('.overlay')&&!this.busy){this.busy=true;this.run(i,w.v).catch(e=>console.warn('update booking',e)).finally(()=>{this.busy=false})}},
+    if(S.view==='info'){if(!mine)localSet('bkup',JSON.stringify({i:i.id,v:this.pick(i.info),d:[i.info.date||'',i.info.time||'']}));return}
+    if(mine&&['insp','sec','report','docs','proof','agree','home','sched','job','reports'].includes(S.view)&&!document.querySelector('.overlay')&&!this.busy){this.busy=true;CALI.when(i,w.d).then(()=>this.run(i,w.v)).catch(e=>console.warn('update booking',e)).finally(()=>{this.busy=false})}},
   /* "Pat and Sue Example", "Pat, Lee & Sue" */
   names:v=>String(v||'').split(/\s*(?:,|&|\+|\band\b)\s*/i).filter(Boolean),phones:v=>String(v||'').split(/\s*[,;/]\s*/).filter(Boolean),
   /* What to change on each client of the booking: [{n: which client, name?, phone?, email?}]. odd = names that can't be matched to the booking's clients */
@@ -8431,7 +8432,7 @@ const BKUP={K:['address','city','client','phone','email'],L:{address:'Address',c
     const cl=j?jClients(j):[],nm=P.list.find(x=>x.name&&String((cl[x.n]||{}).name||'').trim());
     /* he may have gone on in the meantime */
     if(S.insp!==i&&(!S.insp||S.insp.id!==i.id)||S.view==='info'||document.querySelector('.overlay'))return;
-    const a=await this.ask({rows,j,card,others,odd:P.odd,nm:nm&&{old:cl[nm.n].name.trim(),now:nm.name}});this.done();
+    const a=j&&j.walk===i.id&&!P.odd?(nm&&!this.alike(cl[nm.n].name.trim(),nm.name)?'new':'same'):await this.ask({rows,j,card,others,odd:P.odd,nm:nm&&{old:cl[nm.n].name.trim(),now:nm.name}});this.done();
     if(!a)return;if(a==='open'){const x=await DB.get('jobs',j.id);if(x){S.job=JSON.parse(JSON.stringify(x));S.jobNew=false;S.jobDirty=false;await go('job')}return}
     if(j)await this.job(j.id,where,P.list,now,a==='new');else{Object.assign(card,{...(ch.includes('client')?{name:now.client}:{}),...(ch.includes('phone')?{phone:now.phone}:{}),...(ch.includes('email')?{email:now.email}:{})});await putO('clients',card);await ciJobs([['clients',card]])}
     for(const o of others){const x=await DB.get('inspections',o.id);if(!x)continue;for(const k of ch)if(this.tx(k,(x.info||{})[k])===was[k])x.info[k]=now[k];x.updatedAt=Date.now();await DB.put('inspections',x)}
@@ -8846,6 +8847,57 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};if(!ca
   else if(d.bookins)await WEB.set(x=>{x.ins={...(x.ins||{})};if(t.checked)delete x.ins[d.bookins];else x.ins[d.bookins]=false});
   else if(d.booksv)await WEB.set(x=>{x.svcs={...(x.svcs||{})};const y={...(x.svcs[d.booksv]||{})};if(t.checked)delete y.off;else y.off=1;x.svcs[d.booksv]=y});
   else if(d.bookm)await WEB.set(x=>{x.svcs={...(x.svcs||{})};x.svcs[d.bookm]={...(x.svcs[d.bookm]||{}),m:t.value===''?'':Math.max(0,Math.min(600,Math.round(+t.value)||0))}})});
+/* ---------- Inspections started without a booking go on the Schedule too (Jacob 2026-12-30) ----------
+   "I used the new inspection button on the home screen... it does not show on the calendar." The Schedule draws bookings (jobs) only, and that button made none.
+   place() runs before a new inspection is made: a booking that day at that address, or for that client, is offered instead of making a second one.
+   add() makes the booking or joins the inspection to the one picked. Its id comes from the inspection's id, so two devices make the same one.
+   j.walk = the inspection's id until somebody saves the booking: while it is there, the booking follows the inspection's address, client, day and start time
+   (BKUP, 07i) without asking, and goes away with the inspection. The price is only the usual one for that kind of inspection, so no emails go out on their own (noAuto). */
+const CALI={
+  on(){return can('schedule')},
+  /* "7:45 PM", "14:30", "9" -> "19:45"; '' when it is not a time */
+  hm(v){const m=/^\s*(\d{1,2})(?::(\d{2}))?\s*(?:([ap])\.?\s?m\.?)?\s*$/i.exec(String(v||''));if(!m)return '';let h=+m[1];const n=+(m[2]||0),ap=(m[3]||'').toLowerCase();if(h>23||n>59||ap&&(h<1||h>12))return '';
+    if(ap)h=h%12+(ap==='p'?12:0);else if(h&&h<7)h+=12;return pad2(h)+':'+pad2(n)},
+  start(info){const t=this.hm(info.time);if(t)return t;if(info.date!==today())return OFF.start||'09:00';const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes()-d.getMinutes()%15)},
+  who(info){const L=multiList(info.inspector).map(n=>OFF.inspectors.find(x=>(x.name||'').trim().toLowerCase()===n.toLowerCase())).filter(Boolean).map(x=>x.id);return [...new Set(L)]},
+  /* what it is billed as: the service set to this template, else the one of the same kind, else the first */
+  svc(i,t){if(i.kind==='reinsp'){const s=OFF.services.find(x=>/re-?\s?inspect/i.test(x.name||''));return s?{...s}:{id:'x-'+uid(),name:'Re-inspection',price:''}}
+    const L=OFF.services,n=i.templateName||'',K=[/drywall/i,/termite|wdi|npma|wood.?destroy/i,/radon/i,/mold/i,/sewer/i,/home inspection|residential|standard/i].find(r=>r.test(n));
+    const s=t&&L.find(x=>x.tpl===t.id)||K&&L.find(x=>K.test(x.name||''))||L[0];return s?{...s}:null},
+  async find(info){const a=normAddr(info.address),c=String(info.client||'').trim().toLowerCase();return (await DB.view('jobs')).filter(j=>isJob(j)&&j.status!=='cancelled'&&j.date===info.date&&(a&&normAddr(j.address)===a||c&&cNames(j).trim().toLowerCase()===c)).sort((x,y)=>(x.start||'').localeCompare(y.start||''))},
+  /* null = cancel, '' = make a new booking, else the booking's id */
+  async place(info){const L=await this.find(info);if(!L.length)return '';
+    const line=j=>[t12(j.start),j.address,cNames(j)].filter(Boolean).join(', ');
+    const r=await pick('Already on the calendar?',`${L.length===1?'This booking looks':'These bookings look'} like the same inspection:\n${L.map(line).join('\n')}`,[...L.map((j,k)=>['j'+k,L.length===1?'Yes, use that booking':'Use '+line(j),k?'':'primary']),['new','No, add it as a new one',''],['','Cancel','']]);
+    return !r?null:r==='new'?'':L[+r.slice(1)].id},
+  async add(i,jid){let j=jid&&await DB.get('jobs',jid);const made=!j,I=i.info;
+    if(made){bkStart();/* a first booking ever still gets an invoice number */j=await DB.get('jobs','job-i-'+i.id)||newJob(I.date);const who=this.who(I),t=(await DB.view('templates')).find(x=>x.name===i.templateName),s=this.svc(i,t);
+      Object.assign(j,{id:'job-i-'+i.id,date:I.date||today(),start:this.start(I),address:I.address||'',city:CSZ.norm(I.city),yearBuilt:/^\d{4}$/.test(String(I.yearBuilt||'').trim())?String(I.yearBuilt).trim():'',sqft:String(I.sqft||'').replace(/\D/g,''),
+        client:{name:I.client||'',phone:I.phone||'',email:I.email||''},services:s?[s]:[],inspectionId:i.id,walk:i.id,calDirty:true,updatedAt:Date.now()});
+      if(who.length)j.insp=who[0];if(who.length>1)j.insps=who;if(i.kind==='reinsp')j.dur=90;if(autoCfg().on)j.noAuto=true;
+      await upsertContact('clients','clientId',j.client,j);await giveInvNo(j);await putO('jobs',j);await syncPickup(j)}
+    else{const set={client:cNames(j),phone:pPhones(jClients(j)),email:(j.client||{}).email,time:t12(j.start),yearBuilt:j.yearBuilt,sqft:j.sqft};for(const k in set)if(set[k]&&!String(I[k]||'').trim())I[k]=String(set[k]);
+      if(!j.inspectionId)j.inspectionId=i.id;else if(j.inspectionId!==i.id&&!(j.moreInsp||[]).includes(i.id))j.moreInsp=[...(j.moreInsp||[]),i.id];await putO('jobs',j)}
+    i.jobId=j.id;if(!i.agreement)i.agreement={fee:agJobFee(j)||undefined};i.updatedAt=Date.now();await DB.put('inspections',i);if(!made)await linkAgree(j);OS.soon(800);
+    return j},
+  /* add() for an inspection that was just made: a problem here must never stop the inspection */
+  async put(i,jid){if(!this.on()||jid==null)return;try{const j=await this.add(i,jid);toast(`${jid?'Joined to the booking':'On the calendar'}: ${shortDay(j.date)} at ${t12(j.start)}`)}catch(e){console.warn('calendar',e);toast('The inspection started, but it is not on the calendar. Tap "Not on the calendar" to try again.')}},
+  box(){return this.on()?'<div class="card calibox"><label class="abck"><input type="checkbox" id="n_cal" checked><span><b>Put it on the calendar</b><span class="muted" style="display:block">At the date and start time above. With no start time, it uses the time now.</span></span></label></div>':''},
+  /* on the inspection screen: not on the calendar yet, or put there by itself and not looked at yet */
+  async row(i){if(!this.on()||i.test||i.example||i.conflictOf||i.archived||hoOut(i))return '';const L=await DB.view('jobs'),j=i.jobId?L.find(x=>x.id===i.jobId):L.find(x=>x.inspectionId===i.id||(x.moreInsp||[]).includes(i.id));
+    if(!j)return i.jobId?'':`<button class="li" data-cali="add"><div class="grow"><div class="t">Not on the calendar</div><div class="muted">Tap to add it on ${esc(shortDay(i.info.date||today()))}.</div></div><span class="pill warn">Add</span></button>`;
+    if(j.walk!==i.id||j.status==='cancelled')return '';
+    return `<button class="li" data-cali="open" data-id="${esc(j.id)}"><div class="grow"><div class="t">On the calendar</div><div class="muted">${esc(shortDay(j.date))} at ${esc(t12(j.start))} · ${esc((j.services||[]).map(x=>x.name).join(', '))} ${esc(money(jobTotal(j)))}. Tap to check the time and price.</div></div><span class="pill ok">Booked</span></button>`},
+  /* the inspection's day or start time was changed while the booking still follows it. was = [date, time] when Property & client was opened */
+  async when(i,was){if(!was||!can('schedule'))return;const I=i.info,d=I.date&&I.date!==was[0],t=I.time!==was[1]&&this.hm(I.time);if(!d&&!t)return;const j=await jobOfInsp(i);if(!j||j.walk!==i.id||j.status==='cancelled')return;
+    if(d)j.date=I.date;if(t)j.start=t;j.calDirty=true;j.updatedAt=Date.now();await putO('jobs',j);await syncPickup(j);toast(`Calendar changed to ${shortDay(j.date)} at ${t12(j.start)}`)},
+  /* the inspection is deleted: a booking nobody has touched comes off the calendar with it. It has an invoice number, so it is voided, never deleted (as in o-jdel). */
+  async mine(i){const j=i.jobId&&await DB.get('jobs',i.jobId);return j&&j.walk===i.id&&j.status!=='cancelled'&&!jobPaid(j)?j:null},
+  async gone(j){j.void={at:Date.now(),by:WHO()};j.status='cancelled';delete j.walk;ESQC.add(esOpenToks(j,true),'cancelled');j.calDirty=true;await putO('jobs',j);await syncPickup(j);OS.soon(800)}
+};
+$app.addEventListener('click',async e=>{const b=e.target.closest('[data-cali]'),i=S.insp;if(!b||!i||CALI.busy)return;
+  if(b.dataset.cali==='open'){const j=await DB.get('jobs',b.dataset.id);if(!j)return;await saveInsp();S.job=JSON.parse(JSON.stringify(j));S.jobNew=false;S.jobDirty=false;await go('job');return}
+  CALI.busy=true;try{await saveInsp();if(!i.info.date)i.info.date=today();const r=await CALI.place(i.info);if(r!==null&&S.insp===i){await CALI.put(i,r);await rerender()}}finally{CALI.busy=false}});
 /* ---------- Actions ---------- */
 /* ---------- Analytics (admin) ---------- */
 function anRange(A){const t=parseYmd(today()),y=t.getFullYear(),m=t.getMonth(),f=d=>ymd(d),q0=m-m%3;
@@ -9980,7 +10032,7 @@ async function saveJob(hold){const j=S.job,pk=isPick(j);if(!pk)CSZ.fix(j);
     await upsertContact('clients','clientId',j.client);await upsertContact('realtors','realtorId',j.realtor);
     for(const [k,st] of [['clients2','clients'],['realtors2','realtors']]){j[k]=(j[k]||[]).filter(pOK);if(!j[k].length)delete j[k];else for(const x of j[k]){const {id,...snap}=x;await upsertContact(st,'id',snap,x)}}
     j.services=(j.services||[]).filter(x=>(x.name||'').trim()||+x.price||lnManual(x))}
-  j.calDirty=true;j.updatedAt=Date.now();if(!pk)await giveInvNo(j);
+  j.calDirty=true;j.updatedAt=Date.now();if(!pk)await giveInvNo(j);delete j.walk;
   await putO('jobs',j);if(j.insp)localSet('lastinsp',j.insp);S.jobDirty=false;S.jobNew=false;
   if(j.fromQuote)try{await quoteBooked(j)}catch(e){console.warn('quote',e)}
   {const c=autoCfg();if(c.on&&c.contract.on&&c.contract.onBook&&!j.noAuto&&!pk&&isJob(j)&&!j.visit&&!j.hold&&j.status!=='cancelled'&&!j.esign&&!(j.agree&&j.agree.at)&&/^\S+@\S+\.\S+$/.test(((j.client||{}).email||'').trim())&&ESIGN.on()){
@@ -14628,10 +14680,11 @@ $app.addEventListener('click',async e=>{
      if(same.length){const x=same[0];const c=await pick('Already started?',`There is already an inspection for ${x.info.address}${x.info.date?' on '+fmtDate(x.info.date):''}${x.info.client?' ('+x.info.client+')':''}.`,[['open','Open that one','primary'],['new','Start a new one anyway',''],['','Cancel','']]);
        if(c==='open'){S.insp=await DB.get('inspections',x.id);S.stack=[{view:'home',sec:0}];S.view='insp';render();break}if(c!=='new')break}}
     if(info.inspector)localSet('inspector',info.inspector);
+    let cal=null;if(CALI.on()&&(document.getElementById('n_cal')||{}).checked){if(!info.date)info.date=today();cal=await CALI.place(info);if(cal===null)break}
     const pk=await askSecs(t,info);if(!pk)break;if(pk.foundation&&!info.foundation)info.foundation=pk.foundation;
     S.insp={id:uid(),dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),
       library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{})};
-    await saveInsp();S.stack=[{view:'home',sec:0}];S.view='insp';render();break}
+    await saveInsp();await CALI.put(S.insp,cal);S.stack=[{view:'home',sec:0}];S.view='insp';render();break}
   case 'open':S.foldFor=null;S.insp=await DB.get('inspections',b.dataset.id);if(S.insp.jobId&&!(S.insp.agreement&&S.insp.agreement.signedAt)){const jj=await DB.get('jobs',S.insp.jobId);if(jj){await linkAgree(jj);S.insp=await DB.get('inspections',S.insp.id)}}go('insp');break;
   case 'cfopen':await saveInsp();S.insp=await DB.get('inspections',b.dataset.id);S.stack.pop();go('insp');break;
   case 'cfkeep':{const i=S.insp,orig=i.conflictOf||i.id;const all=await DB.all('inspections'),drop=all.filter(x=>x.id!==i.id&&(x.id===orig||x.conflictOf===orig));
@@ -14680,7 +14733,7 @@ $app.addEventListener('click',async e=>{
     o.querySelector('[data-x]').onclick=()=>o.remove();
     o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const to=findItem(sel.value);o.remove();if(!to||to===from)return;from.photos=(from.photos||[]).filter(x=>x!==pid);to.photos=[...(to.photos||[]),pid];const cs=i.sections[S.sec];if(!(to.secph?to.id==='sp-'+cs.id:cs.items.includes(to)))hpUnlink(pid);await saveInsp();await rerender();toast('Photo moved to '+to.name)};break}
   case 'reinsp':{const old=S.insp;if(!(await ask(`Start a new inspection of ${old.info.address||'this house'} for a new client? It copies the property details and room layout only. No client or agent info, no ratings, comments or photos. Last time's defects show on each item to re-verify.`,'Start new inspection',false)))break;
-    await saveInsp();S.insp=reInspFrom(old);await saveInsp();S.stack=[{view:'home',sec:0}];S.view='insp';await render();scrollTo(0,0);toast('New inspection started. Fill in the client and today\'s details.');break}
+    await saveInsp();const ni=reInspFrom(old),cal=CALI.on()?await CALI.place(ni.info):null;if(cal===null&&CALI.on())break;S.insp=ni;await saveInsp();await CALI.put(ni,cal);S.stack=[{view:'home',sec:0}];S.view='insp';await render();scrollTo(0,0);toast(`New inspection started${ni.jobId?', and it is on the calendar':''}. Fill in the client and today\'s details.`);break}
   case 'o-route':S.route=S.route||{day:today(),who:localGet('myinsp')||''};go('route');break;
   case 'rtday':{const R=S.route;if(b.dataset.v==='0')R.day=today();else{const d=parseYmd(R.day);d.setDate(d.getDate()+ +b.dataset.v);R.day=ymd(d)}await rerender();break}
   case 'rtwho':S.route.who=b.dataset.id;await rerender();break;
@@ -14918,7 +14971,8 @@ $app.addEventListener('click',async e=>{
   case 'resettings':{S.openCmt=null;let t=await DB.get('templates',RE_TPL);if(!t){t={...makeReinspTemplate(),_u:1};await DB.put('templates',t)}S.tpl=t;go('tpl');break}
   case 'reinspnew':{const old=S.insp;await saveInsp();const n=reinspFrom(old,'',await DB.get('templates',RE_TPL));if(!n.sections.length){toast('This report has no Defect or Maintenance items to re-inspect');break}
     if(!(await ask(`Start a re-inspection of ${old.info.address||'this property'}? It lists the ${n.sections.reduce((k,s)=>k+s.items.length,0)} Defect and Maintenance items from this report, with the same client.`,'Start',false)))break;
-    await DB.put('inspections',n);S.insp=await DB.get('inspections',n.id);S.stack=[{view:'home'}];S.view='insp';S.sec=0;render();toast('Re-inspection started');break}
+    const cal=CALI.on()?await CALI.place(n.info):null;if(cal===null&&CALI.on())break;
+    await DB.put('inspections',n);S.insp=await DB.get('inspections',n.id);await CALI.put(S.insp,cal);S.stack=[{view:'home'}];S.view='insp';S.sec=0;render();toast('Re-inspection started'+(S.insp.jobId?', and it is on the calendar':''));break}
   case 'secnp':{const D=designFrom(S.tpl);D.np={...(D.np||{}),[b.dataset.n]:b.dataset.v==='1'};S.tpl.design=D;OPEN.add('dzflow');await rerender();break}
   case 'flup':case 'tmrup':case 'mv':{const k=a==='mv'?b.dataset.mvk:a;if(k==='tcup'&&b.dataset.dir==='to'){await cmtMove(b.dataset.k);break}
     if(k==='tcup'){const [si,ii,ci]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],nx=tcStep(it,ci,1);if(nx<0){if(cm(it.comments[ci]).def)toast('The default comment always stays first');break}[it.comments[ci],it.comments[nx]]=[it.comments[nx],it.comments[ci]];await tiPatch(si+':'+ii);break}
@@ -14965,7 +15019,7 @@ $app.addEventListener('click',async e=>{
   case 'delpinnew':await delPinNew();render();break;
   case 'delpinforgot':await PRST.app('del');break;
   case 'delpinchg':{const v=await pinAsk('Enter the current delete PIN','','Next',canSetPins()?()=>PRST.app('del'):null);if(v===null)break;if(await delHash(v)!==REP.delPin){toast('Wrong PIN. Nothing changed.');break}await delPinNew('Choose the new delete PIN');render();break}
-  case 'delinsp':if(await ask(Sync.on()?'Delete this inspection and its photos from every device and Google Drive? You can bring it back for 30 days from More, Recently deleted.':'Delete this inspection and its photos from this device? You can bring it back for 30 days from More, Recently deleted.')&&await delPinCheck()){await inspPhotosGone(S.insp);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);RNS.unlog(S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break;
+  case 'delinsp':{const cj=await CALI.mine(S.insp),also=cj?` It also comes off the calendar (${shortDay(cj.date)} at ${t12(cj.start)}), and its invoice ${rcptNo(cj)} is marked VOID.`:'';if(await ask((Sync.on()?'Delete this inspection and its photos from every device and Google Drive? You can bring it back for 30 days from More, Recently deleted.':'Delete this inspection and its photos from this device? You can bring it back for 30 days from More, Recently deleted.')+also)&&await delPinCheck()){if(cj)await CALI.gone(cj);await inspPhotosGone(S.insp);await DB.del('inspections',S.insp.id);await DB.del('settings','_ib-'+S.insp.id,true);RNS.unlog(S.insp.id);S.insp=null;S.stack=[];S.view='home';render();toast('Inspection deleted')}break}
   case 'templates':go('templates');break;
   case 'bin':go('bin');break;
   case 'errlog':go('errlog');break;
@@ -16070,4 +16124,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-myamcblh';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-myauxrls';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>

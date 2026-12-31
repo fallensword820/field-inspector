@@ -319,7 +319,7 @@ async function vNew(){
   return topbar('New inspection')+`<main><div class="card">
   <label class="f">Template<select id="n_tpl">${[...tpls.filter(t=>!t.locked),...tpls.filter(t=>t.locked)].map(t=>`<option value="${t.id}">${esc(t.name)}${t.locked?' (locked master)':''}</option>`).join('')}</select></label>
   ${infoFields({date:today(),time:'',inspector:meName()})}
-  </div><button class="btn primary block" data-a="create">Start inspection</button></main>`;
+  </div>${CALI.box()}<button class="btn primary block" data-a="create">Start inspection</button></main>`;
 }
 /* Property & client fields. mode: 'one' = tap replaces the value, 'multi' = tap adds/removes from a list. */
 const TIMES=['Now','8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'];
@@ -418,6 +418,7 @@ async function vInspection(){
     return `<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div>
       <div class="muted">${ok?'Cover photo and all fields filled in':[!i.cover&&'No cover photo',blank.length&&`${blank.length} blank field${blank.length>1?'s':''}`].filter(Boolean).join(' · ')}</div></div>
       <div class="row" style="gap:4px;flex-wrap:nowrap">${!i.cover?'<span class="pill warn">No photo</span>':''}${blank.length?`<span class="pill warn">${blank.length} blank</span>`:''}${ok?'<span class="pill ok">Complete</span>':''}</div></button>`})()}
+  ${await CALI.row(i)}
   ${(()=>{const g=i.agreement;return `<button class="li" data-a="agree"><div class="grow"><div class="t">Pre-inspection agreement</div>
       <div class="muted">${g&&g.signedAt?`Signed by ${esc(g.name)} on ${esc(new Date(g.signedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}`:'Not signed yet. Tap to have your client sign.'}</div></div>
       ${g&&g.signedAt?'<span class="pill ok">Signed</span>':'<span class="pill warn">Not signed</span>'}</button>`})()}
