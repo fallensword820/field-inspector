@@ -324,6 +324,8 @@ node tests/smoke.mjs
 
 Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`, or set `NODE_PATH` to a global install). It serves `docs/` locally, opens `/beta/` at phone and PC sizes, walks the main screens, every inspection section, the Word report, backup file, photo stamps, time limits, time zone and error log. `.github/workflows/tests.yml` runs it, `tests/combine.mjs` and `tests/weak-signal.mjs` on every push to `staging` that touches `src/`, `tests/` or `build-beta.mjs`. The other tests are in the same list there, run in five parts at once to stay under 15 minutes.
 
+Money: `node tests/bookkeeping.mjs` enters made-up books for 2024 and 2025 and checks payments, refunds, voids, sales tax, mileage, the tax report, the year-end package, W-2 paydays and statement import against answers worked out by hand (written in the test). A total that is wrong but waits for the owner's decision is a `known(...)` line: it prints a warning and does not fail the run, and fails once the app is right, so it gets changed to `eq(...)`. Run it after any change to `08-bookkeeping.js` or the invoice functions.
+
 Bug check with big fake data on several simulated devices: `tests/chaos/` (see its README). Not part of the automatic checks; run it after bigger changes.
 
 Change stamps (`_u`) never go by the device's clock alone: `DB.nextU` stamps a change later than the copy it replaces, `DB.delU` a delete at least as late as the record, and `driveIdx` asks Drive for changes since Google's own time (`st.m`). Keep it that way: with a plain `Date.now()`, a device with a slow clock loses edits.
