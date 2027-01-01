@@ -155,7 +155,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `12b-radon.js` | Radon test screen, radon monitors, Indiana annual report |
 | `12c-equipment.js` | Mold equipment (calibration, expiration), supplies left and used per job, take-the-equipment reminder |
 | `12f-photo-room.js` | Section photos card: is there room on the section's page, and where photos without room go (`ROOM`) |
-| `12h-header-photo-match.js` | Inspection photos in a section header spot print as tall as the header logo (`HPM`) |
+| `12h-header-photo-match.js` | Sizes of section header photos: one size in every section (`HPM`) |
 | `12d-border-and-photo-pages.js` | Border around the report pages (`PBDR`), photos sized to the page and photo pages (`PHL`) |
 | `12e-full-width-header.js` | Full-width text and picture in the report header and footer (`HFW`) |
 | `13-backups-setup-main-taps.js` | Backups, setup to-do list, report PDFs in Drive, templates file, the main tap handler (`case '...'`), example report. Test inspection (`openTestInsp`): opens blank like a new inspection, `i.test`, id `tst-`, never saved or synced. Test: `tests/test-inspection.mjs` |
@@ -362,7 +362,7 @@ Header spot photos: `headPids` decides what prints in each spot and `hpLeft` lis
 
 Report design & layout, Cover page: the shared company logo's picture, Change and Remove sit in the Company logo part's own row (`logoBtns` in `vDesign`), beside its position, size and space for that template. They stay when the part is unticked, because invoices use the logo too. Test: `node tests/logo-row.mjs`.
 
-Photos of this inspection in a header spot print as tall as the header logo (`HPM`, `12h-header-photo-match.js`): the tallest template picture in that header sets the height (1" at least); without one it is `design.hpIn`, or 1.75" when unset. `plan` gives the sizes to the PDF, Proofread & edit and Word. Sides are trimmed only when a photo is wider than the space left. Headers with template pictures only still use `headRowHTML`. Test: `node tests/header-photo-match.mjs`.
+Section header photos are one size in every section (`HPM`, `12h-header-photo-match.js`; owner 2027-01-01). Each template picture fits the same box, a third of the page wide and `design.hpIn` tall, also when the spots beside it are empty, so a logo alone is as big as one with photos beside it. Left and right share one height, never taller than the logo; photos of this inspection get that height too (0.75" at least). Without a template picture it is `design.hpIn`, or 1.75" when unset. `size` gives the sizes to the PDF, Proofread & edit, Word and the preview in Report design. Only this inspection's photos are ever trimmed (sides), never template pictures. Full-width header photos are separate (`wideHPHTML`). Test: `node tests/header-photo-match.mjs`.
 
 Header spots while inspecting (`secPhCard`): the template's header pictures are not shown there, only printed. Open spots are small buttons (+ Left / + Center / + Right), a photo added straight to a spot shows small with ×, and with nothing open or added the row is gone. Leaving the template pictures out of one report (`s.hpOff`) is in the section's ⋮ menu. Test: `node tests/header-spots-small.mjs`.
 
