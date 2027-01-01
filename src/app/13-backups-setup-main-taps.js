@@ -841,7 +841,7 @@ $app.addEventListener('click',async e=>{
   case 'trefdel':{const sec=S.tpl.sections[+b.dataset.si];sec.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tsadd':S.tpl.sections.push({id:uid(),name:'New section',items:[]});render();break;
   case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});await render();{const s=S.tpl&&S.tpl.sections[+b.dataset.si],l=s&&s.items[s.items.length-1],el=l&&document.getElementById('ti_'+l.id);if(el)el.focus()}break;
-  case 'tscopy':{const src=S.tpl.sections[+b.dataset.si];const all=(await DB.all('templates')).filter(x=>!x.locked||x.id===S.tpl.id).map(x=>x.id===S.tpl.id?S.tpl:x);
+  case 'tscopy':{const src=S.tpl.sections[+b.dataset.si];const all=(await DB.all('templates')).filter(x=>!x.locked).map(x=>x.id===S.tpl.id?S.tpl:x);if(!all.length){toast('There is no unlocked template to copy to');break}
     const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Copy "${esc(src.name)}" to a template</b>
      <label class="f">Template<select id="cp_t">${all.map(x=>`<option value="${x.id}" ${x.id===S.tpl.id?'':''}>${esc(x.name)}${x.id===S.tpl.id?' (this one)':''}</option>`).join('')}</select></label>
@@ -907,9 +907,8 @@ $app.addEventListener('click',async e=>{
   case 'tclib':{const [si,ii]=b.dataset.k.split(':').map(Number);const n=await libPick(S.tpl.sections[si].items[ii]);if(n){OPEN.add(TCGEN.det(S.tpl.sections[si].items[ii]));await rerender();toast(`${n} comment${n===1?'':'s'} added. Tap Save template to keep them.`)}break}
   case 'tc2lib':{const L=await libGet();if(L.locked){toast('The comment library is locked. Unlock it in Comment library first.');break}const [si,ii]=b.dataset.k.split(':').map(Number),sec=S.tpl.sections[si],it=sec.items[ii];
     const n=libAdd(L,`${sec.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(L);toast(n?`${n} comment${n===1?'':'s'} saved to the library under "${sec.name}: ${it.name}"`:'They are already in the library');break}
-  case 'tpllock':{if(!(await ask(`Lock "${S.tpl.name}" as a master template? It is saved and can't be changed until you unlock it. You can make working copies to change and use.`,'Lock',false)))break;shFlush();
-    S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.locked=true;S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);await rerender();toast('Locked as a master');break}
-  case 'tplunlock':if(await ask(`Unlock the master "${S.tpl.name}" so it can be changed?`,'Unlock',false)){S.tpl.locked=false;S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);await rerender();toast('Unlocked')}break;
+  case 'tpllock':{if(!(await ask(`Lock "${S.tpl.name}" as a master template? It is saved and can't be changed until you unlock it. You can make working copies to change and use.`,'Lock',false)))break;await TLOCK.set(true);break}
+  case 'tplunlock':if(await ask(`Unlock the master "${S.tpl.name}" so it can be changed?`,'Unlock',false))await TLOCK.set(false);break;
   case 'tplcopy':{const m=S.tpl,c=JSON.parse(JSON.stringify(m));c.id=uid();c.locked=false;c.masterId=m.id;c.updatedAt=Date.now();delete c._u;
     const base=m.name.replace(/\s*\(master\)\s*$/i,'');const names=(await DB.all('templates')).map(x=>x.name.toLowerCase());let n=base+' (in use)',k=2;while(names.includes(n.toLowerCase()))n=base+' (in use '+(k++)+')';c.name=n;
     await DB.put('templates',c);S.tpl=c;await rerender();toast(`Working copy "${n}" made. Change it and tap Save template.`);break}

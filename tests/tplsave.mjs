@@ -46,6 +46,6 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   await open();await p.fill('#tc_i32_0','Fifth');await p.click('.savebar button');await p.waitForTimeout(400);await p.click('.top [data-a="back"]');await p.waitForTimeout(700);ok(await view()==='templates'&&await p.locator('.overlay').count()===0,name+': after saving, Back leaves without asking');
   if(pc){await open();await p.fill('#tc_i32_0','Sixth');await p.keyboard.press('Control+s');await p.waitForTimeout(400);ok(await view()==='tpl'&&(await saved())[3][2][1][0]==='Sixth','pc: Ctrl+S saves and stays');
     ok(await p.evaluate(()=>document.activeElement.id)==='tc_i32_0','pc: the cursor stays in the comment after Ctrl+S')}
-  await T(`(async()=>{S.tpl=await DB.get('templates','savetest');S.tpl.locked=true;S.stack=[];return go('tpl')})()`);await p.click('.savebar button');ok(/locked/.test(await toast()),name+': a locked master is still not saved');
+  await T(`(async()=>{S.tpl=await DB.get('templates','savetest');S.tpl.locked=true;S.stack=[];return go('tpl')})()`);ok(/Locked and saved/.test(await p.locator('.savebar button').innerText())&&await p.locator('[data-a="tplsave"]').count()===0,name+': a locked master has no Save button');
   await ctx.close()}));
 await b.close();srv.close();if(bad.length){console.log('\nFAILED:\n'+bad.join('\n'));process.exit(1)}console.log('\nAll Save template checks passed');
