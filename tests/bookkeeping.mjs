@@ -170,7 +170,7 @@ eq('package: the receipt photo',Z['Receipts/2025-02-20 x-supplies 120.50.jpg']?.
 const sums={};for(const q of sheet(Z,'1 Tax'))if(q[0])sums[q[0]]=+q[2];
 const lab=n=>+sheet(Z,'1 Tax').find(q=>q[1].trim().startsWith(n))[2];
 eq('package: expense lines and total match the tax report',Object.fromEntries(['5','7','8','12','16','20','21'].map(k=>[k,sums[k]])),Object.fromEntries(['5','7','8','12','16','20','21'].map(k=>[k,S2025[k]])));
-eq('package: officer pay, distributions, not paid back, refunds, sales tax, miles',[lab('Officer pay'),lab('Owner distributions'),lab('Paid personally'),lab('Refunds given'),lab('of which sales tax'),lab('Business miles')],[600,1000,60,557,69.02,90.6]);
+eq('package: officer pay, distributions, not paid back, refunds, sales tax, miles',[lab('Officer pay'),lab('Owner distributions'),lab('Paid personally'),lab('Refunds given'),lab('Sales tax collected'),lab('Business miles')],[600,1000,60,557,69.02,90.6]);
 const inc=sheet(Z,'2 Income');eq('package: payments received, 12 lines, and the total with the sales tax in it',[inc.length-2,inc.at(-1)[7],inc.at(-1)[8]],[12,'2210.02','69.02']);
 eq('package: the next-year refund is in 2025 with its 2024 invoice number',inc.filter(q=>q[1]==='T2003').map(q=>[q[0],q[2],q[7]]),[['2025-01-15','Refund','-100.00']]);
 eq('package: and not in the 2024 package',sheet(await pack(2024),'2 Income').slice(1).map(q=>[q[1],q[7]]),[['T2003','450.00'],['T2001','400.00'],['T2002','200.00'],['','1050.00']]);
@@ -185,8 +185,9 @@ eq('package: contractor paid 750, 650 counts (card left out), needs a 1099',shee
 eq('package: sales tax by month',sheet(Z,'9 Sales tax').slice(1).filter(q=>+q[2]),[['2025-04','300.00','21.00'],['2025-05','200.00','14.00'],['2025-11','536.00','34.02'],['Total','2141.00','69.02']]);
 eq('package: income not from jobs',sheet(Z,'10 Income not').at(-1)[5],'475.75');
 
-/* ---------- Totals that are wrong today, waiting for Jacob ---------- */
-known('the package counts sales tax as income and profit (lines 1a, 6, 22); the tax report does not',[sums['1a'],sums['6'],sums['22']],[2591,2616.75,44.42]);
+/* ---------- The four totals Jacob had fixed on 2027-01-01 ---------- */
+eq('package: sales tax is not income (lines 1a, 6, 22), the same as the tax report',[sums['1a'],sums['6'],sums['22']],[2591,2616.75,44.42]);
+eq('package: income by month adds up without sales tax',cents(sheet(Z,'3 Income').slice(1).reduce((s,q)=>s+ +q[1],0)),2141);
 /* 2023, apart from everything above. F: 400 + 7% = 428.00 in three parts. L: 400 + 90 termite billed to the seller, who paid, then that invoice is voided. */
 await T(`(async()=>{const J=(id,no,date,o)=>putO('jobs',{...newJob(date),id,invNo:no,insp:'demo-ins-1',start:'09:00',dur:60,address:id+' Sample St',city:'Columbus, IN 47201',client:{name:'Client '+id},services:[{id:'h',name:'Home inspection',price:400}],travelManual:'0',noAge:1,miles:'',taxRate:'',noAuto:true,access:{type:'',on:date},...o});
   await J('F','T1001','2023-03-01',{taxRate:7,pay:{status:'partial',method:'Check',amount:142.67,date:'2023-03-01',more:[{id:'f2',kind:'pay',amt:142.67,date:'2023-04-01'},{id:'f3',kind:'pay',amt:142.66,date:'2023-05-01'}]}});
@@ -194,11 +195,22 @@ await T(`(async()=>{const J=(id,no,date,o)=>putO('jobs',{...newJob(date),id,invN
   await putO('expenses',{id:'x-late',date:'2022-12-28',cat:'supplies',amt:90,vendor:'x-late',note:'',insp:'',rep:'',rcpt:[],createdAt:1,oopBy:'demo-ins-1',reimb:{at:'2023-01-05',method:'Check'}})})()`);
 eq('F: paid off in three uneven parts',await bill('F'),[428,28,428,0,0]);
 const ev=()=>T(`(async()=>{const e=bkPayEvents(await DB.all('jobs'),'2023-01-01','2023-12-31');return {tax:r2(e.filter(x=>x.j.id==='F').reduce((s,x)=>s+x.tax,0)),L:r2(e.filter(x=>x.j.id==='L').reduce((s,x)=>s+x.amt,0))}})()`);
-known('sales tax collected on an invoice paid in three parts is a cent short',(await ev()).tax,28);
+eq('sales tax on an invoice paid in three uneven parts adds up to the cent',(await ev()).tax,28);
 eq('L: 400 + 90 received',(await ev()).L,490);
 await job('L');const lx=p.locator('[data-a="o-billdel"][data-b="ls"]');await lx.scrollIntoViewIfNeeded();await lx.click();await wait(300);await lx.click();const say=await p.locator('.overlay .dialog').innerText();await tap('.overlay [data-x="1"]');await save('L');
-known('voiding a separate invoice that was already paid drops its 90.00 from income',(await ev()).L,490);console.log('      the question before voiding it: '+say.split('\n')[0]);
+ok(/\$90 was paid on it and stays in your income/.test(say),'L: voiding a paid invoice says what happens to the money',say);
+eq('L: the 90.00 stays in income after the void',(await ev()).L,490);
+eq('L: the voided invoice shows what was paid',await T(`(async()=>bkInvoices(await DB.all('jobs'),'2023-06-01','2023-06-30').map(x=>[x.no,x.st,x.tot,x.paid,x.due]))()`),[['T1002','Past due',490,400,90],['T1002-2','Void',90,90,0]]);
+/* When booked: F 400 + L 490, whatever was voided */
+eq('L: when booked (accrual) it counts once',(await report(2023,'accrual')).L['1a'],890);
+/* V: 80 + 7% = 85.60 billed to the seller, paid, 42.80 given back (2.80 tax), then voided */
+await T(`(async()=>{const b={id:'vs',no:2,to:{name:'Seller V'},items:['s:t'],total:85.6,tax:5.6,voidAt:1,pay:{status:'paid',amount:85.6,date:'2023-07-02',more:[{id:'v1',kind:'refund',amt:42.8,date:'2023-07-09'}]}};
+  await putO('jobs',{...newJob('2023-07-01'),id:'V',invNo:'T1003',insp:'demo-ins-1',services:[{id:'h',name:'Home inspection',price:400}],travelManual:'0',noAge:1,miles:'',taxRate:7,voidBills:[b]})})()`);
+eq('V: a voided invoice with tax and a refund [payments, sales tax, its line in the invoice list]',await T(`(async()=>{const J=[await DB.get('jobs','V')],q=bkInvoices(J,'2023-01-01','2023-12-31').find(x=>x.st==='Void');return [bkPayEvents(J,'2023-01-01','2023-12-31').map(x=>[x.no,x.amt,x.tax,x.payer]),[q.sub,q.tax,q.tot,q.paid,q.ref]]})()`),[[['T1003-2',85.6,5.6,'Seller V'],['T1003-2',-42.8,-2.8,'Seller V']],[80,5.6,85.6,85.6,42.8]]);
 const ded=y=>T(`(async()=>r2((await expRows({},'${y}-01-01','${y}-12-31',[])).filter(e=>e.sid==='x-late').reduce((s,e)=>s+e.ded,0)))()`);
-known('bought in December 2022, paid back January 5, 2023: counts in the year it was bought, not when it was paid back [2022, 2023]',[await ded(2022),await ded(2023)],[0,90]);
-console.log(`\n${waiting} known wrong totals waiting for a decision`);
+eq('bought in December 2022, paid back January 5, 2023: counts in 2023 on an S corp [2022, 2023]',[await ded(2022),await ded(2023)],[0,90]);
+await T(`(async()=>{await putO('expenses',{id:'x-rep',date:'2022-11-15',cat:'util',amt:30,vendor:'x-rep',note:'',insp:'',rep:'monthly',repUntil:'2022-12-31',rcpt:[],rcptBy:{},createdAt:1,oopBy:'demo-ins-1',reimbBy:{'2022-11-15':{at:'2022-12-01',method:'Check'},'2022-12-15':{at:'2023-01-10',method:'Check'}}})})()`);
+eq('a monthly one: each time counts when that one was paid back, and keeps its own day for editing',await T(`(async()=>(await expRows({},'2022-01-01','2023-12-31',[])).filter(e=>e.sid==='x-rep').map(e=>[e.date,e.occ,e.ded]).sort())()`),[['2022-12-01','2022-11-15',30],['2023-01-10','2022-12-15',30]]);
+await T(`(async()=>{OFF.bk.form='schc';await saveOff()})()`);eq('Schedule C: still the day it was bought [2022, 2023]',[await ded(2022),await ded(2023)],[90,0]);await T(`(async()=>{OFF.bk.form='scorp';await saveOff()})()`);
+if(waiting)console.log(`\n${waiting} known wrong totals waiting for a decision`);
 await done();

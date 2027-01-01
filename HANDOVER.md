@@ -326,6 +326,8 @@ Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright in
 
 Money: `node tests/bookkeeping.mjs` enters made-up books for 2024 and 2025 and checks payments, refunds, voids, sales tax, mileage, the tax report, the year-end package, W-2 paydays and statement import against answers worked out by hand (written in the test). A total that is wrong but waits for the owner's decision is a `known(...)` line: it prints a warning and does not fail the run, and fails once the app is right, so it gets changed to `eq(...)`. Run it after any change to `08-bookkeeping.js` or the invoice functions.
 
+Money rules in `08-bookkeeping.js` (Jacob 2027-01-01): `payEvents(j)` is the one list of a job's payments and refunds, with the sales tax in each; the tax report, the year-end package and the Bookkeeping page all use it, so never add payments up another way. It also returns payments on voided separate invoices (`j.voidBills`, `vb` on the event): money that came in stays in income until a refund is recorded. Sales tax is never income. On an S corp an expense someone paid personally counts on the day it was paid back (`expDays`; `occ` on the row = the day it was bought, `date` = the day it counts), but a contractor's 1099 goes by the day they were paid.
+
 Bug check with big fake data on several simulated devices: `tests/chaos/` (see its README). Not part of the automatic checks; run it after bigger changes.
 
 Change stamps (`_u`) never go by the device's clock alone: `DB.nextU` stamps a change later than the copy it replaces, `DB.delU` a delete at least as late as the record, and `driveIdx` asks Drive for changes since Google's own time (`st.m`). Keep it that way: with a plain `Date.now()`, a device with a slow clock loses edits.
