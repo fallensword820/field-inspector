@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 1, 2027, 4:31 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 1, 2027, 4:35 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -71,7 +71,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   .top.open .topbtns{display:flex;order:3;flex:1 0 100%;flex-wrap:wrap;padding-bottom:4px}}
 .inotetx{white-space:pre-wrap;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.inotetx .inoteh{display:inline-block;margin-top:6px}.inotetx .codelink{display:inline-block;margin:2px 0}.inotetb{overflow-x:auto;margin:2px 0 6px}.inotetb table{border-collapse:collapse;font-size:13px;white-space:nowrap;letter-spacing:-.2px}.inotetb th,.inotetb td{border:1px solid var(--line);padding:2px 4px;text-align:center}.inotetb th:first-child{position:sticky;left:0;background:var(--surface);white-space:normal;min-width:64px}.inotetb tr:first-child th{background:var(--surface-2);font-size:12px}.inotetb th:first-child{text-align:left}
 .codelinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.codelink{font-size:13px;font-weight:600;color:var(--accent);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none}
-.rtebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.rtebar .sw{width:26px;height:26px}.rtebar .hlbtn{min-height:30px;padding:3px 8px}
+.rtebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.rtebar .sw{width:26px;height:26px}.rtebar .morefonts>summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:600;font-size:14px}
+ .hlbtn{min-height:30px;padding:3px 8px}
 .lalbar{display:flex;gap:4px;align-items:center}/* stays in view above a long text */.lalbar[data-lalbar]{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:3;background:var(--surface);padding:4px 0}@media (max-width:640px){.lalbar[data-lalbar]{top:calc(43px + env(safe-area-inset-top,0px))}}.lalbar .muted{font-size:13px;margin-right:4px;min-width:2.4em}.lalb{display:inline-grid;place-items:center;min-width:48px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;cursor:pointer}.lalb.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .rte{text-align:left;font-weight:400;min-height:90px;outline:none;padding:10px 12px;white-space:normal;font-size:14px;line-height:1.45;cursor:text}.rte:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
 .palrow{align-items:center}.palrow .sw{position:relative}.palx{display:none;position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:var(--bad);color:#fff;font-size:13px;line-height:18px;text-align:center;font-weight:700}
@@ -953,8 +954,8 @@ const SZ={'':{l:'Normal',k:1},S:{l:'Small',k:.85},L:{l:'Large',k:1.2},XL:{l:'Ext
 const szKey=v=>SZ[v]&&v?v:'';
 const styleCSS=x=>`${x.font?`font-family:'${x.font}',sans-serif;`:''}${x.pt?TSZ.css(x.pt):szKey(x.sz)?`font-size:${SZ[x.sz].k}em;`:''}color:${colOf(x.color).v};${hlKey(x.hl)?`background:${hlCss(x.hl)};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
 /* Style a template gives all its ★ default comments (t.defStyle), so 'no defects' comments stand out (Jacob, 2026-12-06). */
-const defSty=x=>({color:x.color||'',hl:hlKey(x.hl)||'',b:!!x.b,u:!!x.u,...(szKey(x.sz)?{sz:x.sz}:{})});
-const sty=x=>({color:x.color||'',hl:hlKey(x.hl),b:!!x.b,u:!!x.u,sz:szKey(x.sz)});
+const defSty=x=>({color:x.color||'',hl:hlKey(x.hl)||'',b:!!x.b,u:!!x.u,...(szKey(x.sz)?{sz:x.sz}:{}),...(x.font?{font:x.font}:{})});
+const sty=x=>({color:x.color||'',hl:hlKey(x.hl),b:!!x.b,u:!!x.u,sz:szKey(x.sz),font:x.font||''});
 /* Comment labels: one tap gives any comment (typed or pre-written) a saved look. Set per template in Edit template. */
 const LBL0=()=>[{k:'maint',name:'Maintenance',color:'orange',hl:'',b:false,u:false},{k:'safety',name:'Safety',color:'red',hl:'yellow',b:true,u:false},
   {k:'aoc',name:'Area of concern',color:'blue',hl:'',b:false,u:false},{k:'major',name:'Major concern',color:'darkred',hl:'yellow',b:true,u:true}];
@@ -3034,7 +3035,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1728 test","t":1798839063795};
+const APP_BUILD={"v":"1.1736 test","t":1798839347346};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3476,7 +3477,7 @@ const DAYKEYS=['client','phone','email','date','time','endTime','inspector','wea
 function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.info||{}))if(!DAYKEYS.includes(k)&&!/client|agent|realtor|buyer|seller/i.test(k))info[k]=v;
   info.date=today();info.inspector=meName();
   const sections=old.sections.map(s=>({id:uid(),name:s.name,base:s.base||s.name,links:(s.links||[]).map(l=>({...l})),refs:(s.refs||[]).map(r=>({...r,off:false})),
-    items:s.items.map(it=>{const prev=(it.off?[]:it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
+    items:s.items.map(it=>{const prev=(it.off?[]:it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.font?{font:p.font}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
       return {id:uid(),name:it.name,...(it.from?{from:it.from,base:it.base}:{}),...(it.off?{off:1}:{}),rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,mrows:cpRows(it.mrows),msel:JSON.parse(JSON.stringify(it.msel||{})),...(it.matName?{matName:it.matName}:{}),...(it.xrows?{xrows:[...it.xrows]}:{}),comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
   return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||''}}
 /* Re-inspection (repairs check): the client's original inspection, cut down to the items that had a Defect or Maintenance comment.
@@ -4686,6 +4687,45 @@ const ADDP={N:2,MS:30000,wait:new Map(),W:[],Q:[],off:false,q:Promise.resolve(),
     /* a redraw that began before the last photo was in can still put an old box back */
     clearTimeout(this.lt);this.lt=setTimeout(()=>{if(!this.wait.size&&$app.querySelector('[data-addp]'))rerender()},1500)}
 };
+/* ---------- Fonts (Jacob 2027-01-01: "across all text editors give me more font options") ----------
+   One list for every font picker. STD fonts come with Windows and Word. The others are files of the app (vendor/fonts, regular and bold, open licenses), so they
+   look the same on every device and with no signal; the PDF gets them from the page and the Word file carries the ones it uses inside (word()).
+   To add a font: put <file>-400.ttf and <file>-700.ttf in vendor/fonts and add a line to OWN. The build and the service worker pick the files up by themselves. */
+const FNT={
+  STD:['Calibri','Arial','Cambria','Georgia','Times New Roman','Verdana','Tahoma'],
+  OWN:[['Clean and modern',['Inter','Montserrat','Nunito','Open Sans','Poppins','Roboto','Work Sans']],['Narrow',['Oswald','Roboto Condensed']],
+    ['Classic',['Bitter','Cormorant Garamond','Crimson Pro','EB Garamond','Noto Serif','Roboto Slab']],['Typewriter and handwriting',['Caveat','Comic Neue','Courier Prime','Kalam']]],
+  names(){return this._n||(this._n=this.OWN.flatMap(g=>g[1]))},
+  url:(f,w)=>`vendor/fonts/${f.toLowerCase().replace(/ /g,'-')}-${w}.ttf`,
+  css(){return this.names().flatMap(f=>[400,700].map(w=>`@font-face{font-family:'${f}';font-weight:${w};font-display:swap;src:url(${this.url(f,w)}) format('truetype')}`)).join('')},
+  groups(){return [['Standard',this.STD],...this.OWN]},
+  /* <option>s for a font list: top = the first line(s), skip = standard fonts left out */
+  opts(top,cur='',skip=[]){return top+this.groups().map(([l,F])=>`<optgroup label="${esc(l)}">${F.filter(f=>!skip.includes(f)).map(f=>`<option value="${f}" style="font-family:'${f}'" ${f===cur?'selected':''}>${f}</option>`).join('')}</optgroup>`).join('')},
+  /* Buttons, each in its own font (style box). The added fonts wait behind "More fonts" so the box stays short; they are open when one of them is in use. */
+  btns(cur){const b=f=>`<button type="button" class="hlbtn" data-font="${f}" style="${f?`font-family:'${f}',sans-serif`:''}">${f||'Report default'}</button>`;
+    return `<div class="muted">Font</div><div class="swrow">${['',...this.STD].map(b).join('')}</div><details class="morefonts" ${this.names().includes(cur)?'open':''}><summary>More fonts (${this.names().length})</summary>${this.OWN.map(([l,F])=>`<div class="muted" style="font-size:12.5px;margin:6px 0 4px">${l}</div><div class="swrow">${F.map(b).join('')}</div>`).join('')}</details>`},
+  ok:new Set(),
+  /* Loads the app's fonts that are named in a text (an inspection, a page), so measuring and printing don't start with a stand-in letter. Never waits longer than 5 seconds. */
+  async need(txt){const L=this.names().filter(f=>!this.ok.has(f)&&txt.includes(f));if(!L.length||!document.fonts)return;let t;
+    await Promise.race([Promise.all(L.map(f=>Promise.all([400,700].map(w=>document.fonts.load(`${w} 16px '${f}'`))).then(r=>{if(r.every(x=>x.length))this.ok.add(f)}).catch(()=>{}))),new Promise(r=>{t=setTimeout(r,5000)})]);clearTimeout(t)},
+  /* Word: puts the fonts a document uses inside the file, so Word shows them on a PC that doesn't have them. The Word builder itself can only add regular letters, so the font list is written here. */
+  async word(doc){const used=new Set(),seen=new Set(),N=this.names(),walk=x=>{if(typeof x==='string'){if(N.includes(x))used.add(x);return}if(!x||typeof x!=='object'||seen.has(x)||ArrayBuffer.isView(x)||x instanceof ArrayBuffer)return;seen.add(x);for(const v of Array.isArray(x)?x:Object.values(x))walk(v)};
+    walk([doc.documentWrapper,doc.headers,doc.footers]);if(!used.size)return doc;
+    const F=[],X=[];let miss=0;
+    for(const f of [...used]){const e=[];for(const [w,tag] of [[400,'w:embedRegular'],[700,'w:embedBold']])try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);let b;try{const r=await fetch(this.url(f,w),{signal:c.signal});if(!r.ok)throw 0;b=new Uint8Array(await r.arrayBuffer())}finally{clearTimeout(t)}
+        F.push({name:f.replace(/ /g,'')+w,data:b});e.push([tag,F.length])}catch(x){miss++}
+      X.push([f,e])}
+    if(miss)toast('A font is not saved on this device yet, so Word may show another one. Open the app once on Wi-Fi.');
+    if(!F.length)return doc;
+    const W=doc.fontWrapper=new doc.fontWrapper.constructor(F),K=W.fontOptionsWithKey,v=(k,s)=>({[k]:{_attr:{'w:val':s}}});
+    const xml={'w:fonts':[{_attr:{'xmlns:w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main','xmlns:r':'http://schemas.openxmlformats.org/officeDocument/2006/relationships'}},
+      ...X.map(([f,e])=>({'w:font':[{_attr:{'w:name':f}},v('w:charset','00'),v('w:family','auto'),v('w:pitch','variable'),...e.map(([tag,n])=>({[tag]:{_attr:{'r:id':'rId'+n,'w:fontKey':`{${K[n-1].fontKey.toUpperCase()}}`}}}))]}))]};
+    W.fontTable={prepForXml:()=>xml};
+    /* Word keeps the fonts when Jacob saves the file again */
+    const R=doc.settings.root,at=R.findIndex(x=>x&&x.rootKey==='w:displayBackgroundShape');R.splice(at<0?1:at+1,0,{'w:embedTrueTypeFonts':{}});
+    return doc}
+};
+{const s=document.createElement('style');s.id='fntcss';s.textContent=FNT.css();document.head.append(s)}
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -4718,7 +4758,7 @@ const HPY={top:0,'':.5,bottom:1};
 const wideHPHTML=(u,o,gap)=>{const h=parseFloat(o.h)||0,q=x=>(x/PAGEIN*100).toFixed(2)+'cqw';
   return `<div class="hpwide" style="container-type:inline-size;margin:0 0 ${gap}px"><img alt="" src="${u}" style="display:block;border-radius:4px;${h?`width:100%;height:auto;max-height:${q(h)};object-fit:cover;object-position:50% ${100*(HPY[o.y||'']??.5)}%`:`width:100%;height:auto;max-height:${q(HPWMAX)};object-fit:contain`}"></div>`};
 /* Heading styles: color ('' = automatic), highlight, bold, underline, size, font */
-const FONTS=['','Calibri','Arial','Cambria','Georgia','Times New Roman','Verdana','Tahoma'];
+const FONTS=['',...FNT.STD,...FNT.names()];/* the list itself: 04o-fonts.js */
 const H0={b:true};
 const hsCSS=(h,auto,pt)=>`${h.color?`color:${colOf(h.color).v};`:auto?`color:${auto};`:''}${hlKey(h.hl)?`background:${hlCss(h.hl)};padding:0 3px;`:''}font-weight:${h.b===false?400:700};${h.u?'text-decoration:underline;':''}${pt?TSZ.css(pt):szKey(h.sz)?`font-size:${SZ[h.sz].k}em;`:''}${h.font?`font-family:'${h.font}',sans-serif;`:''}`;
 const hsRun=(text,h,autoHex,size)=>({text,bold:h.b!==false,color:h.color?colOf(h.color).hex:autoHex,...hlWord(h.hl),underline:h.u?{}:undefined,size:Math.round(size*SZ[szKey(h.sz)].k),font:h.font||undefined});
@@ -4744,7 +4784,7 @@ const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({...o,l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v),...(o.w?{w:hfFill(o.w,v)}:{})});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
-const DESIGN0={hpGap:'S',spI:'M',spR:'M',runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',phPage:true,phSec:'r2',phTrim:false,bdW:'1',bdC:'1F5FA8',newPage:true,unrated:true,rcptPos:'none'};
+const DESIGN0={hpGap:'S',spI:'M',spR:'M',runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',cmtFont:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',phPage:true,phSec:'r2',phTrim:false,bdW:'1',bdC:'1F5FA8',newPage:true,unrated:true,rcptPos:'none'};
 /* D.propAt: where the property information prints. 'own' = its own page (D.flow slot 'prop'), 'ov' = on the overview page, 'off' = left out.
    A template saved before this setting (Jacob 2026-12-27) gets its own page when its overview has opening text; short overviews (septic, WDI) and re-inspections keep it on the overview. */
 const propAtOf=(d,t)=>['own','ov','off'].includes(d.propAt)?d.propAt:!d.ovOn||d.ovProp===false?'off':!d.ovIntro||(t&&t.id===RE_TPL)?'ov':'own';
@@ -4807,7 +4847,7 @@ function rteParse(root){const P=[[]],AL=LAL.has(root.dataset.rteed||''),side=[];
   walk(root);while(P.length>1&&!P[P.length-1].length)P.pop();
   return P.map((p,pi)=>p.reduce((a,r)=>{const l=a[a.length-1];if(l&&l.color===r.color&&l.hl===r.hl&&!!l.b===!!r.b&&!!l.u===!!r.u&&(l.font||'')===(r.font||'')&&(l.pt||0)===(r.pt||0))l.t+=r.t;else a.push({...r});return a},[]).map((r,ri)=>{const o={t:r.t};if(!ri&&/[cr]/.test(side[pi]||''))o.al=side[pi];if(r.color)o.color=r.color;if(r.hl)o.hl=r.hl;if(r.b)o.b=true;if(r.u)o.u=true;if(r.font)o.font=r.font;if(r.pt)o.pt=r.pt;return o}))}
 function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="display:flex;flex-direction:column;gap:4px;${barStyle}"><div class="rtebar">
-   <select data-rtefont="${key}" aria-label="Font for selected words" style="width:auto;padding:4px 6px;font-size:13px;min-height:30px"><option value="">Font…</option>${FONTS.map(f=>`<option value="${esc(f||'Calibri')}">${f||'Report default (Calibri)'}</option>`).join('')}</select>
+   <select data-rtefont="${key}" aria-label="Font for selected words" style="width:auto;padding:4px 6px;font-size:13px;min-height:30px">${FNT.opts('<option value="">Font…</option><option value="Calibri">Report default (Calibri)</option>','',['Calibri'])}</select>
    ${TSZ.bar(key)}<button type="button" class="hlbtn" data-rte="bold" style="font-weight:800">B</button><button type="button" class="hlbtn" data-rte="underline" style="text-decoration:underline">U</button>
    </div><div class="muted" style="font-size:12px">Text color</div>${palRow('text','rtefore','',`<button type="button" class="sw" data-rte="fore" data-v="#1B2530" style="background:#1b2530" title="Default" aria-label="Default text color"></button>`)}
    <div class="muted" style="font-size:12px">Highlight</div>${palRow('hl','rtehili','',`<button type="button" class="hlbtn" data-rte="hili" data-v="transparent">None</button>`)}<div class="rtebar">
@@ -4829,7 +4869,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
     return {...o,intro:t,introR:plainRuns(t),refs:[],walkthrough:''}}
   return o}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true;if(d.propAt==='own')d.propAt='ov'}}if(t){d._tn=(t.sections||[]).map(x=>x.name);d._sph=Object.fromEntries((t.sections||[]).filter(x=>x.phUse).map(x=>[x.name,x.phUse]))}if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
-  d.sumLbl=TRS.sum(t);d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
+  await FNT.need(JSON.stringify([insp.sections,d,t&&t.sections]));d.sumLbl=TRS.sum(t);d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
 const withSecOpts=(d,t)=>{d._lsz=TSZ.lsz(t);d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.rh={};d.tb={};d.sbs={};for(const x of (t&&t.sections)||[]){if(x.sbs)d.sbs[x.name]=1;if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs;if(x.rhs)d.rh[x.name]=x.rhs}return d};
 /* Always-in-report items above (top) or below the section's comments: set in each section only (Jacob 2026-12-31 removed the template-wide choice).
    design.refsPos is what a template saved with that old choice: a section never set by hand keeps printing where it did. Nothing changes it any more. */
@@ -4869,7 +4909,7 @@ const hpBtns=(pid,open)=>open.length?`<span class="hpbs">${open.map(([,f,l])=>`<
 /* Take a photo out of every header spot (it was deleted or moved to another item) */
 const hpUnlink=pid=>{for(const s of S.insp.sections)for(const [,f] of HPK)if(s[f]===pid)delete s[f]};
 const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
-const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),pt:TSZ.cmt(p,D),base:2*TEXT[D.text].pt});
+const effStyle=(p,D)=>({font:p.font||D.cmtFont||'',color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),pt:TSZ.cmt(p,D),base:2*TEXT[D.text].pt});
 /* Section photos together (Jacob 2026-12-13, template setting D.secPh, off by default): item photos print in one grid after the
    section's text instead of under each item. With the Summary on, photos of items in the Summary stay under their own comments. */
 const keepPh=(it,D)=>!D.secPh||!!(D.summary&&!D._re&&['D','M'].includes(kindOf(it))&&inSum(it,D));
@@ -5366,7 +5406,7 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
   <details class="card cmts" data-det="tlbl"${OPEN.has('tlbl')?' open':''}><summary>Comment styles &amp; labels (${labelsOf(t).length} label${labelsOf(t).length===1?'':'s'})</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow">&#9733; Default comments</b><button class="stylebtn" style="${styleCSS(t.defStyle||{})}" data-a="tdefsty">Aa ${t.defStyle?'Change':'Pick a color'}</button></div>
    <div class="muted">Every &#9733; default comment (no defects found) in this template uses this color and style, in the app and in the report.${t.defStyle&&KCOL[t.defStyle.color]==='S'?' Green also counts the item as Satisfactory.':''}</div>
-   ${(()=>{const D=designFrom(t);return `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)"><b class="grow">Plain comments</b><button class="stylebtn" style="${styleCSS({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU})}" data-a="dzstyle">Aa Change</button></div>`})()}
+   ${(()=>{const D=designFrom(t);return `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)"><b class="grow">Plain comments</b><button class="stylebtn" style="${styleCSS({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,font:D.cmtFont})}" data-a="dzstyle">Aa Change</button></div>`})()}
    <div class="muted">Comments with no label and no color of their own print like this.</div>
    <div style="font-weight:700;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)">Labels</div>
    <div class="muted">For this template only. During an inspection, each comment has these buttons. One tap gives the comment that label's bold, underline, text color and highlight. Tap Aa to set the look. You can pick any color from the color wheel and save it to your colors.</div>
@@ -7988,7 +8028,7 @@ async function exportRcptWord(j,bid){try{await loadDocx()}catch(e){toast('Could 
   const {Document,Packer}=window.docx;
   const doc=new Document({creator:REP.company||'Field Inspector',title:(billIsReceipt(j,bid)?'Receipt ':'Invoice ')+billNo(j,bid),styles:{default:{document:{run:{font:'Calibri',size:22,color:'1B2530'}}}},
     sections:[{properties:{page:{size:LETTER,margin:{top:1080,bottom:1080,left:1080,right:1080}}},children:await rcptDocx(j,bid)}]});
-  await saveBlob(billFile(j,bid)+'.docx',await Packer.toBlob(doc),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
+  await saveBlob(billFile(j,bid)+'.docx',await Packer.toBlob(await FNT.word(doc)),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
 /* Which receipts go in this inspection's report, and where (Report design & layout) */
 async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobId)return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
   const ids=[...(j.rcptOff?[]:['main']),...billsOf(j).filter(b=>b.inReport).map(b=>b.id)].filter(id=>billTotal(j,id)>0);
@@ -8194,7 +8234,7 @@ async function vRcptSet(){const who=rcWhoCard(),R=rcFor(S.rcWho);
   const tx=(k,l,ph='',rows=0)=>rows?`<label class="f">${l}<textarea data-rc="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(R[k]||'')}</textarea></label>`:`<label class="f">${l}<input type="text" data-rc="${k}" value="${esc(R[k]||'')}" placeholder="${esc(ph)}"></label>`;
   /* a typed box with font, color and bold for selected words */
   const rt=(k,l,ph='')=>`<div class="f fld rcrt${S.rcAa===k?' aa':''}"><span class="row" style="gap:8px;align-items:center"><span class="grow">${l}</span><button type="button" class="hlbtn${S.rcAa===k?' on':''}" data-a="o-rcaa" data-k="${k}" aria-expanded="${S.rcAa===k}">Aa Font, color, bold</button></span>${ph?`<span class="muted" style="font-weight:400">${ph}</span>`:''}${rteHTML('rc:'+k,rcRuns(R,k))}</div>`;
-  const fs=(k,l)=>`<select data-rc="${k}" aria-label="${esc(l)}" style="width:auto;max-width:100%">${FONTS.filter(f=>f!=='Calibri').map(f=>`<option value="${f}" ${(R[k]||'')===f?'selected':''}>${f||(k==='font'?'Calibri (normal)':'Same as the receipt')}</option>`).join('')}</select>`;
+  const fs=(k,l)=>`<select data-rc="${k}" aria-label="${esc(l)}" style="width:auto;max-width:100%">${FNT.opts(`<option value="">${k==='font'?'Calibri (normal)':'Same as the receipt'}</option>`,R[k]||'',['Calibri'])}</select>`;
   const ck=(k,l)=>`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-rc="${k}" ${R[k]?'checked':''}> ${l}</label>`;
   return topbar('Receipt design','Every invoice and receipt')+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Used for every invoice and receipt: on its own (PDF or Word), and inside the inspection report when the report design puts it there. Changes save as you go.</div>
@@ -12071,22 +12111,21 @@ function tplSaveDlg(it,p){const orig=pkOrig(it,p);return new Promise(res=>{const
   o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};
   o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const t=ta.value.trim();if(!t)return;o.remove();res({t,m,orig})}})}
 /* Color & highlight picker. Resolves {color,hl,save} or null. */
-function styleDialog(cur,{title='Style: size, bold, underline, color & highlight',saveLabel='',text='',fonts=false,bg=false}={}){return new Promise(res=>{let font=cur.font||'',bgc=cur.bg||'';
+function styleDialog(cur,{title='Style: font, size, bold, underline, color & highlight',saveLabel='',text='',bg=false}={}){return new Promise(res=>{let font=cur.font||'',bgc=cur.bg||'';
   let color=cur.color||'',hl=hlKey(cur.hl),bo=!!cur.b,un=!!cur.u,sz=szKey(cur.sz);const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog"><b>${esc(title)}</b>
    <div class="ctext" data-prev style="padding:8px;border-radius:8px;border:1px solid var(--line)">${esc(text||'Sample comment text')}</div>
    <div class="swrow"><button type="button" class="hlbtn" data-bold style="font-weight:800;min-width:64px">B Bold</button><button type="button" class="hlbtn" data-under style="text-decoration:underline;min-width:64px">U Underline</button></div>
    ${bg?`<div class="muted">Heading background (the bar behind the heading)</div>${palRow('bg','bg','',`<button type="button" class="hlbtn" data-bg="">Template color</button><button type="button" class="hlbtn" data-bg="none">None</button><button type="button" class="hlbtn" data-bg="blank" title="No heading at all: the section name is not printed and takes no space">Blank</button>`)}<div class="muted" data-blanknote style="font-size:12.5px" hidden>Blank: the section name is not printed and takes no space in the report. Use it when your own header photo shows the section.</div>`:''}
-   ${fonts?`<div class="muted">Font</div><div class="swrow">${FONTS.map(f=>`<button type="button" class="hlbtn" data-font="${esc(f)}" style="${f?`font-family:'${f}'`:''}">${f||'Report default'}</button>`).join('')}</div>`:''}
+   ${FNT.btns(font)}
    <div class="muted">Text size</div><div class="swrow">${Object.entries(SZ).map(([k,v])=>`<button type="button" class="hlbtn" data-sz="${k}" style="font-size:${Math.round(13*v.k)}px">${v.l}</button>`).join('')}</div>
    <div class="muted">Text color</div>${palRow('text','col','',`<button type="button" class="sw" style="background:var(--ink)" data-col="" aria-label="Default (black)" title="Default (black)"></button>`)}
    <div class="muted">Highlight</div>${palRow('hl','hl','',`<button type="button" class="hlbtn" data-hl="">None</button>`)}
    ${saveLabel?`<label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="stsave" checked> ${esc(saveLabel)}</label>`:''}
    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Apply</button></div></form>`;
   document.body.appendChild(o);
-  const paint=()=>{o.querySelector('[data-prev]').setAttribute('style','padding:8px;border-radius:8px;border:1px solid var(--line);'+styleCSS({color,hl,b:bo,u:un,sz}));
+  const paint=()=>{o.querySelector('[data-prev]').setAttribute('style','padding:8px;border-radius:8px;border:1px solid var(--line);'+styleCSS({color,hl,b:bo,u:un,sz,font}));
     o.querySelectorAll('[data-sz]').forEach(x=>x.classList.toggle('on',x.dataset.sz===sz));o.querySelectorAll('[data-font]').forEach(x=>x.classList.toggle('on',x.dataset.font===font));
-    if(fonts)o.querySelector('[data-prev]').style.fontFamily=font?`'${font}',sans-serif`:'';
     if(bg){o.querySelectorAll('[data-bg]').forEach(x=>x.classList.toggle('on',x.dataset.bg===bgc));const pv=o.querySelector('[data-prev]');const c=bgc==='none'?null:bgc==='blank'?bg:(bgc||bg);o.querySelector('[data-blanknote]').hidden=bgc!=='blank';pv.style.opacity=bgc==='blank'?'.35':'';pv.style.textDecoration=bgc==='blank'?'line-through':'';
       pv.style.background=c?'#'+c:'';if(!color)pv.style.color=c&&!isLight(c)?'#fff':'';}
     o.querySelector('[data-bold]').classList.toggle('on',bo);o.querySelector('[data-under]').classList.toggle('on',un);
@@ -13925,7 +13964,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     styles:{default:{document:{run:{font:'Calibri',size:Z(22),color:INK}}}},
     sections:[...(D.coverOn?[{properties:{page:HF.cover?pageW:page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page:pageW},headers:{default:header},footers:{default:footer},children:body}]});
   WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
-  const blob=await Packer.toBlob(doc);WP.set(100,'Done');WP.close();
+  const blob=await Packer.toBlob(await FNT.word(doc));WP.set(100,'Done');WP.close();
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
   await RFILES.keep(insp,{k:'word',label:RN.is(insp)?'Radon':'Inspection report',name,blob});
   await saveBlob(name,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
@@ -14076,7 +14115,7 @@ async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf
   const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}${spCSS(D,'1pt')}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
   if(only)return {fit:FT};
   const O=await onePage(FT.html,D);
-  return {html:O.html,one:O.word,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
+  await FNT.need(O.html);return {html:O.html,one:O.word,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
@@ -14100,7 +14139,7 @@ async function printDoc({html,addr,company,title,firstHeader,hf}){if(EMBEDDED){t
   const root=document.createElement('div');root.id='pdfroot';root.innerHTML=html;document.body.appendChild(root);
   const st=document.createElement('style');st.id='pdfpage';st.textContent=hf?`@page{size:letter;${PBDR.page(hf.bd,hf.wide)}${hfCSS(hf)}}${hf.cover?'':`@page:first{${hf.wide?PBDR.page(hf.bd)+['top','bottom'].flatMap(v=>['left','right'].map(k=>`@${v}-${k}-corner{content:none;border:0}`)).join(''):''}@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}`}`:`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}${firstHeader?'':'@page:first{@top-right{content:none}@bottom-center{content:none}}'}`;
   document.head.appendChild(st);
-  await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+  await FNT.need(html);await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
   const oldTitle=document.title;document.title=title;
   const done=()=>{document.title=oldTitle;root.remove();st.remove();document.body.classList.remove('printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);
   document.body.classList.add('printing');setTimeout(()=>window.print(),60)}
@@ -16031,8 +16070,8 @@ $app.addEventListener('click',async e=>{
   case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
   case 'dz':{const D=designFrom(S.tpl);let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;D[b.dataset.k]=v;S.tpl.design=D;await rerender();break}
   case 'dzup':{const D=designFrom(S.tpl),k=+b.dataset.ix;if(k>0)[D.order[k-1],D.order[k]]=[D.order[k],D.order[k-1]];S.tpl.design=D;await rerender();break}
-  case 'dzstyle':{const D=designFrom(S.tpl);OPEN.add('tlbl');const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,sz:D.cmtSz},{title:'Default comment style',text:'Comments without their own color print like this.'});
-    if(r){tszDrop(D,'cmt',D.cmtSz,r.sz);Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz});S.tpl.design=D;await rerender()}break}
+  case 'dzstyle':{const D=designFrom(S.tpl);OPEN.add('tlbl');const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,sz:D.cmtSz,font:D.cmtFont},{title:'Default comment style',text:'Comments without their own color print like this.'});
+    if(r){tszDrop(D,'cmt',D.cmtSz,r.sz);Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz,cmtFont:r.font});S.tpl.design=D;await rerender()}break}
   case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
   case 'dzreset':if(!(await askReset('Every report design choice for this template goes back to the default: cover, header and footer, colors, text size, photos, page border and layout.','Nothing is saved until you tap Save design.')))break;S.tpl.design={...DESIGN0,order:[...DESIGN0.order],refsPos:(S.tpl.design||{}).refsPos||'bottom'};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
   case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;const ord=S.tpl.sections.map(x=>x.id);if(cur.sections.every(x=>ord.includes(x.id)))cur.sections.sort((p,q)=>ord.indexOf(p.id)-ord.indexOf(q.id));await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
@@ -16227,9 +16266,9 @@ $app.addEventListener('click',async e=>{
     else if(k==='use')sec.hpW=v;else if(v)sec[k]=v;else delete sec[k];
     await rerender();break}
   case 'thpdel':{const sec=S.tpl.sections[+b.dataset.si];delete sec[b.dataset.k||'hphoto'];await rerender();break}
-  case 'hsedit':{const D=designFrom(S.tpl),k=b.dataset.k;const r=await styleDialog(D[k]||H0,{fonts:true,bg:k==='secHead'?D.accent:false,title:{secHead:'Section headings',itemHead:'Item headings',rowHead:'Row headings'}[k],text:{secHead:'Grounds & Site',itemHead:'Driveway',rowHead:'Outlets:'}[k]});
+  case 'hsedit':{const D=designFrom(S.tpl),k=b.dataset.k;const r=await styleDialog(D[k]||H0,{bg:k==='secHead'?D.accent:false,title:{secHead:'Section headings',itemHead:'Item headings',rowHead:'Row headings'}[k],text:{secHead:'Grounds & Site',itemHead:'Driveway',rowHead:'Outlets:'}[k]});
     if(r){const {save,...h}=r;tszDrop(D,{secHead:'sec',itemHead:'item',rowHead:'row'}[k],(D[k]||H0).sz,h.sz);D[k]=h;S.tpl.design=D;await rerender();toast('Heading style changed. Tap Save '+(S.view==='design'?'design':'template')+' to keep it.')}break}
-  case 'shsedit':{const sec=S.tpl.sections[+b.dataset.si],k=b.dataset.k,D=designFrom(S.tpl);const r=await styleDialog(sec[k]||(k==='hs'?D.secHead:k==='ihs'?D.itemHead:D.rowHead)||H0,{fonts:true,bg:k==='hs'?D.accent:false,title:(k==='hs'?'Section heading: ':k==='ihs'?'Item headings: ':'Row headings: ')+sec.name,text:k==='hs'?sec.name:k==='rhs'?'Outlets:':(sec.items[0]||{}).name||'Item'});
+  case 'shsedit':{const sec=S.tpl.sections[+b.dataset.si],k=b.dataset.k,D=designFrom(S.tpl);const r=await styleDialog(sec[k]||(k==='hs'?D.secHead:k==='ihs'?D.itemHead:D.rowHead)||H0,{bg:k==='hs'?D.accent:false,title:(k==='hs'?'Section heading: ':k==='ihs'?'Item headings: ':'Row headings: ')+sec.name,text:k==='hs'?sec.name:k==='rhs'?'Outlets:':(sec.items[0]||{}).name||'Item'});
     if(r){const {save,...h}=r;sec[k]=h;await rerender()}break}
   case 'shsreset':{delete S.tpl.sections[+b.dataset.si][b.dataset.k];await rerender();break}
   case 'trpos':{const sec=S.tpl.sections[+b.dataset.si];sec.refsPos=b.dataset.v;OPEN.add('tref_'+sec.id);await rerender();break}
@@ -17274,4 +17313,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-mydic0tc';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-mydii3lt';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
