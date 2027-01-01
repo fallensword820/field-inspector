@@ -97,5 +97,5 @@ const run=async size=>{const N=size+': ',p=await open(size),T=p.T,wait=ms=>p.wai
   await T(`(async()=>{OFF.rolesOn=true;const x=OFF.inspectors.find(i=>i.id==='demo-ins-1');x.access='inspector';await saveOff()})()`);await p.show('bmatch');ok(await p.locator('.bmst').count()===0,N+'an inspector can\'t open the statements');
   await T(`(async()=>{OFF.rolesOn=false;await saveOff();await FEAT.set('bmatch',false)})()`);await p.show('books');ok(await p.locator('#bmcard').count()===0,N+'turned off: hidden again');ok(await T(`(async()=>(await DB.all('bank')).length>3)()`),N+'and the statements are kept');
   const w=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(w<=0,N+'nothing runs off the side')};
-await Promise.all([run('pc'),run('phone')]);
+await Promise.all((process.env.ONLY||'pc,phone').split(',').map(run));
 await done();
