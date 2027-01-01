@@ -314,7 +314,7 @@ async function vBooks(){const ty=+today().slice(0,4),y=S.bkY||(+today().slice(5,
    <div class="list" style="margin-top:6px">${owed.slice(0,40).map(j=>`<button class="li" data-a="o-job" data-id="${esc(j.id)}"><span class="grow"><b>${esc(rcptNo(j))}</b> · ${esc(fmtDate(j.date))} · ${esc(j.address||'')}<br><span class="muted">${esc((j.client||{}).name||'')}${pastDue(j)?` · ${daysLate(j)} day${daysLate(j)===1?'':'s'} late`:` · due ${esc(fmtDate(jDueDate(j)))}`}</span></span><b>${money(jobDue(j))}</b>${LK.paid(j)?'<span class="pill warn">Payment waiting</span>':pastDue(j)?'<span class="pill bad">Past due</span>':''}</button>`).join('')||'<div class="empty">Nothing owed. Nice.</div>'}</div>
    <label class="f">When is an invoice due?<select data-bk="payDays" ${ro}>${[[0,'On the day of the inspection'],[7,'7 days after'],[15,'15 days after'],[30,'30 days after']].map(([k,l])=>`<option value="${k}" ${+B.payDays===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
   ${payC}
-  ${bkIncomeCards(y,oth,edx)}
+  ${bkIncomeCard(y,oth,edx)}
   ${await BM.card()}
   ${await BS.card()}
   ${await LK.card()}
@@ -538,12 +538,14 @@ async function stUndo(id){const B=bkOf(),x=(B.imports||[]).find(i=>i.id===id);if
   if(!await LK.may([...recs.map(e=>['expenses',e,null]),...(await DB.all('bank')).filter(s=>s.kind==='stmt'&&s.imp===id).map(s=>['bank',s,null])]))return false;
   for(const e of recs)await delO('expenses',e.id);await BM.undone(id);bkSave({...B,imports:(B.imports||[]).filter(i=>i.id!==id)});await saveOff();toast(`Took out ${recs.length} line${recs.length===1?'':'s'}`);return true}
 /* Cards on the Bookkeeping page */
-function bkIncomeCards(y,oth,ed){const B=bkOf(),imps=(B.imports||[]).slice(0,8),tot=r2(oth.reduce((s,e)=>s+e.amt,0));
+function bkIncomeCard(y,oth,ed){const tot=r2(oth.reduce((s,e)=>s+e.amt,0));
   return `<div class="card"><div class="row" style="align-items:center"><b class="grow">Income not from a job</b><b>${money(tot)}</b></div>
    <div class="muted">Consulting, teaching, work for another inspector, a referral fee paid to you. It counts in Profit and loss and the tax summary. Job payments are already counted.</div>
    <div class="list" style="margin-top:6px">${oth.slice(0,30).map(e=>`<button class="li" data-a="o-ince" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.vendor||'Income')}</b><span class="muted"> · ${esc(fmtDate(e.date))}</span><br><span class="muted">${esc(e.note||'')}${e.note?' · ':''}${INCSH[e.line]}${e.acct?' · from '+esc(e.acct):''}</span></span><b class="${e.amt<0?'neg':''}">${money(e.amt)}</b></button>`).join('')||`<div class="empty">None in ${y}.</div>`}${oth.length>30?`<div class="muted">+ ${oth.length-30} more (all in the year-end package)</div>`:''}</div>
-   ${ed?'<button class="btn" data-a="o-incadd">+ Add income</button>':''}</div>
-  <div class="card"><b>Import a statement</b><div class="muted">Bring in a bank or credit card statement, or your Amazon order list. You pick what each line is: a business expense, income, or skip. Lines you already have, transfers and job payments are skipped for you, and the app remembers your picks for next time.</div>
+   ${ed?'<button class="btn" data-a="o-incadd">+ Add income</button>':''}</div>`}
+/* Sits right under Expenses and receipts (Jacob 2027-01-01) */
+function bkStmtCard(ed){const imps=(bkOf().imports||[]).slice(0,8);
+  return `<div class="card" id="stimpcard"><b>Import a statement</b><div class="muted">Bring in a bank or credit card statement, or your Amazon order list. You pick what each line is: a business expense, income, or skip. Lines you already have, transfers and job payments are skipped for you, and the app remembers your picks for next time.</div>
    ${ed?'<button class="btn primary block" data-a="o-stimp" style="margin-top:8px">&#11014; Import bank, card or Amazon file</button>':''}
    ${imps.length?`<div class="list" style="margin-top:6px">${imps.map(x=>`<div class="li" style="cursor:default"><span class="grow"><b>${esc(x.acct)}</b><span class="muted"> · ${esc(fmtDate(ymd(new Date(x.at))))}</span><br><span class="muted">${esc(x.file)} · ${x.nx} expense${x.nx===1?'':'s'} ${money(x.tx)}${x.ni?` · ${x.ni} income ${money(x.ti)}`:''}</span></span>${ed?`<button class="btn small" data-a="o-stundo" data-id="${esc(x.id)}">Undo</button>`:''}</div>`).join('')}</div>`:''}</div>`}
 /* Repeating expenses (Jacob 2026-12-11): e.rep monthly | quarterly | yearly from e.date (the effective date, can be in the past),
@@ -731,6 +733,7 @@ async function bkExpCard(y,from,to,all,ed){const ex=await expRows({},from,to,all
    <div class="muted">${own.length} expense${own.length===1?'':'s'} typed in for ${y}${ex.length>own.length?`, plus driving to ${ex.length-own.length} job${ex.length-own.length===1?'':'s'}`:''}.${noR.length?` <b>${noR.length} ${noR.length===1?'has':'have'} no receipt photo.</b>`:''}${back.length?` ${back.length} paid back to your people (${money(r2(back.reduce((t,e)=>t+e.amount,0)))}).`:''}</div>
    ${ed?`<div class="bkxb"><button class="btn primary" data-a="o-expsnap">&#128247; Snap a receipt</button><button class="btn" data-a="o-expadd">+ Add expense</button><button class="btn" data-a="o-expoop">+ Paid with my own money</button></div>`:''}
    <button class="btn block" data-a="o-exp" style="margin-top:6px">See all expenses and miles &rsaquo;</button></div>
+  ${bkStmtCard(ed)}
   ${oopCardHTML(owed)}`}
 /* Mark everything owed to one person as paid back */
 async function oopPayBack(pid){const g=(await oopOwed()).find(x=>x.id===pid);if(!g)return;

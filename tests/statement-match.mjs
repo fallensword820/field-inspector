@@ -31,6 +31,7 @@ const run=async size=>{const N=size+': ',p=await open(size),T=p.T,wait=ms=>p.wai
   const t0=await T(TOT);eq(N+'the books to start with [gross, income, expenses, net]',t0,[1405,1405,0,1405]);
   /* Off: nothing shows, importing is as before */
   await p.show('books');ok(await p.locator('#bmcard').count()===0,N+'off at the start: no card on Bookkeeping');ok(await T(`!FEAT.on('bmatch')`),N+'the switch starts off');
+  eq(N+'Import a statement sits right under Expenses and receipts',await p.evaluate(()=>{const c=document.querySelector('#stimpcard');return [document.querySelectorAll('[data-a="o-stimp"]').length,c.previousElementSibling.querySelector('b').textContent]}),[1,'Expenses and receipts']);
   await T(`FEAT.set('bmatch',true)`);eq(N+'turning it on changes no total',await T(TOT),t0);await p.show('books');ok(await p.locator('#bmcard').count()===1,N+'on: the card shows');
 
   /* A bank statement, one cent off first */
