@@ -425,6 +425,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .rband:first-child{margin-top:0}
 .rband.text{background:none;border-bottom:3px solid;padding:2px 0}
 .ritem{margin:var(--sp-i,10px) 0;display:flex;flex-direction:column;gap:var(--sp-r,4px)}.ritem div.ctext{margin-bottom:var(--sp-t,3px)}
+.sbs{display:flex;flex-wrap:wrap;column-gap:24px;row-gap:var(--sp-r,4px)}.sbs>div{flex:0 1 auto;max-width:100%;box-sizing:border-box}.rhead .sbs>.ctext{padding:0;margin:0}.ptbl td .sbs>div+div{margin-top:0}
 .rhead{border-bottom:1px solid #d5dbe2;padding-bottom:3px;font-size:14px}
 .rbadge{color:#fff;font-size:10px;font-weight:700;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .rmat{font-size:12px;color:#5f6b77}.rmat b{color:#5f6b77}
@@ -3017,7 +3018,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1663","t":1798776952167};
+const APP_BUILD={"v":"1.1675","t":1798778033431};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4699,12 +4700,6 @@ const HPY={top:0,'':.5,bottom:1};
 /* Heights are a share of the page width (cqw), so a small preview trims the photo exactly like the printed page */
 const wideHPHTML=(u,o,gap)=>{const h=parseFloat(o.h)||0,q=x=>(x/PAGEIN*100).toFixed(2)+'cqw';
   return `<div class="hpwide" style="container-type:inline-size;margin:0 0 ${gap}px"><img alt="" src="${u}" style="display:block;border-radius:4px;${h?`width:100%;height:auto;max-height:${q(h)};object-fit:cover;object-position:50% ${100*(HPY[o.y||'']??.5)}%`:`width:100%;height:auto;max-height:${q(HPWMAX)};object-fit:contain`}"></div>`};
-function headRowHTML(u,D){const h=hpPx(D),g=hpGapOf(D);
-  if(u.w)return wideHPHTML(u.w,u.wo||{},g.px);
-  if(u.l||u.r){const im=(x,al)=>`<div style="flex:1;min-width:0;text-align:${al}">${x?`<img alt="" src="${x}" style="max-width:100%;max-height:${h}px;border-radius:4px">`:''}</div>`;
-    return `<div style="display:flex;gap:8px;align-items:center;margin:0 0 ${g.px}px">${im(u.l,'left')}${im(u.c,'center')}${im(u.r,'right')}</div>`}
-  if(u.c)return `<div style="text-align:center;margin:0 0 ${g.px}px"><img alt="" src="${u.c}" style="max-width:${D.hpIn?100:Math.round(HPH[D.hph||'M'].w/6.4)}%;max-height:${h}px;border-radius:4px"></div>`;
-  return ''}
 /* Heading styles: color ('' = automatic), highlight, bold, underline, size, font */
 const FONTS=['','Calibri','Arial','Cambria','Georgia','Times New Roman','Verdana','Tahoma'];
 const H0={b:true};
@@ -4817,7 +4812,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
   return o}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true;if(d.propAt==='own')d.propAt='ov'}}if(t){d._tn=(t.sections||[]).map(x=>x.name);d._sph=Object.fromEntries((t.sections||[]).filter(x=>x.phUse).map(x=>[x.name,x.phUse]))}if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   d.sumLbl=TRS.sum(t);d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
-const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};for(const x of (t&&t.sections)||[]){if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
+const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};d.sbs={};for(const x of (t&&t.sections)||[]){if(x.sbs)d.sbs[x.name]=1;if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: set in each section only (Jacob 2026-12-31 removed the template-wide choice).
    design.refsPos is what a template saved with that old choice: a section never set by hand keeps printing where it did. Nothing changes it any more. */
 const refsPosOf=(sec,d)=>sec.refsPos||((d&&d.refsPos)==='top'?'top':'bottom');
@@ -4878,10 +4873,11 @@ function besideHead(it,D){const M=matBlocks(it,pkJoin(it)),blocks=M.blocks.map(b
   if(open&&plain(rest[0]))bits.push({label:'',val:'',sep:'',cm:rest.shift()});
   bits.forEach((x,i)=>{if(i<bits.length-1&&!x.cm&&x.val)x.sep=/[.!?]$/.test(x.val)?' ':'. '});
   o.on=bits.length>0;return o}
-function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=besideHead(it,D),ri=BH.on,pc=p=>pfA('pfcm',it.id+':'+p.id);
+function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=besideHead(it,D),ri=BH.on,pc=p=>pfA('pfcm',it.id+':'+p.id),SB=SBS.plan(BH.blocks,D,D._sbs,{head:D._sbs&&SBS.head(it,D,BH)}),
+    row=R=>`${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span${pc(R.first)} style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}`;
   const grid=(u,n)=>u.length?gridHTML(u,D,n):'';
-  const B={head:`<div class="rhead"${pfA('pfit',it.id)}${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}><span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${BH.bits.map(x=>(x.label||x.val?` <span class="ctext">${x.label?`<b>${esc(x.label)}:</b> `:''}${esc(x.val)}${x.sep}</span>`:' ')+(x.cm?`<span class="ctext"${pc(x.cm)} style="font-weight:normal;${styleCSS(effStyle(x.cm,D))}">${esc(x.cm.text)}</span>`:'')).join('')}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
-    mat:BH.blocks.map(R=>{return (R.label||R.val||R.first?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span${pc(R.first)} style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')}).join(''),
+  const B={head:`<div class="rhead"${pfA('pfit',it.id)}${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}>${SB.hd?`<div class="sbs"><div style="min-width:calc(${(SB.hd.at*100).toFixed(2)}% - ${SBS.GAP}px)">`:''}<span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${BH.bits.map(x=>(x.label||x.val?` <span class="ctext">${x.label?`<b>${esc(x.label)}:</b> `:''}${esc(x.val)}${x.sep}</span>`:' ')+(x.cm?`<span class="ctext"${pc(x.cm)} style="font-weight:normal;${styleCSS(effStyle(x.cm,D))}">${esc(x.cm.text)}</span>`:'')).join('')}${SB.hd?`</div><div class="ctext">${row(SB.hd.R2)}</div></div>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
+    mat:SB.rows.map(({R,R2,at})=>{return (R2?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${SBS.html(row(R),row(R2),at)}</div>`:R.label||R.val||R.first?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${row(R)}</div>`:'')+R.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')}).join(''),
     cmt:BH.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
     notes:it.notes?`<div${pfA('pfit',it.id)} style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
@@ -4889,9 +4885,9 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=b
   return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s0,D){s0=prnSec(s0);const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(rest,D);PHL.reg(s,rest,D);
-  const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const HU={l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},HM=await HPM.plan(s,D),head=HM?HPM.html(HM,HU,D):headRowHTML(HU,D);
+  const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const HU={l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},HM=await HPM.plan(s,D),head=HM?HPM.html(HM,HU,D):HU.w?wideHPHTML(HU.w,HU.wo||{},hpGapOf(D).px):'';
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
-      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;return M.blocks.map(b=>{const R=blkRow(b,one);return (R.label||R.val||R.first?`<div>${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;const row=R=>`${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}`;return SBS.plan(M.blocks.map(b=>blkRow(b,one)),D,SBS.on(s,D),{W:SBS.TD}).rows.map(({R,R2,at})=>{return (R2?SBS.html(row(R),row(R2),at):R.label||R.val||R.first?`<div>${row(R)}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     for(const p of s.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""></figure>`;
     if(D.phPage!==false&&ph){const U=[];for(const p of [...s.items.flatMap(it=>it.photos||[]),...(s.photos||[])])U.push(await photoURL(p));return bandHTML(s.name,D,secHS(s,D),1)+head+`<table class="ptbl">${rows}</table>`+gridHTML(U,D,PHOTO[D.photo].per,'rgrid rcap')+more}
@@ -4899,7 +4895,7 @@ async function sectionHTML(s0,D){s0=prnSec(s0);const {s,rest}=PHL.split(hpStrip(
   const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}${(await Promise.all(alp.map(async x=>`<div style="text-align:${x.align};margin:6px 0"><figure style="display:inline-block;margin:0;max-width:${Math.round(100/PHOTO[D.photo].per)}%;text-align:center"><img src="${await photoURL(x.pid)}" alt="" style="max-width:100%"><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure></div>`))).join('')}</div>`}
   const take=async k=>{const l=G[k];delete G[k];return mk(l)};
-  const DI={...D,itemHead:itemHS(s,D)};
+  const DI={...D,itemHead:itemHS(s,D),_sbs:SBS.on(s,D)};
   const secG=[];let items='';for(const it of s.items){items+=await take('before:'+it.name)+await take('before:'+itemBase(it));const shown=D.unrated||hasContent(it);let ih='';const kp=keepPh(it,D);if(!kp)for(const p of it.photos||[])secG.push(await photoURL(p));if(shown){const urls=[];if(kp)for(const p of it.photos||[])urls.push(await photoURL(p));ih=itemHTML(it,DI,urls)}
     /* Always-in-report comments right after an item sit tight under it; the item's divider moves below them (Jacob 2026-12-09, option A) */
     let aft=await take('after:'+it.name)+await take('after:'+itemBase(it));
@@ -4912,6 +4908,7 @@ async function sectionHTML(s0,D){s0=prnSec(s0);const {s,rest}=PHL.split(hpStrip(
   const sg=secG.length?gridHTML(secG,D,PHOTO[D.photo].per,'rgrid rsecph',';margin-top:10px'):'';
   return bandHTML(s.name,D,secHS(s,D),1)+head+rtop+items+rbot+sg+more}
 /* Sample photo for the layout preview */
+const SAMPLE_DIM={w:4,h:3};
 const SAMPLE_PH='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#9cc3e6"/><rect y="200" width="400" height="100" fill="#5e9e48"/><polygon points="80,140 200,60 320,140" fill="#6b4f3a"/><rect x="100" y="140" width="200" height="110" fill="#e8dcc4"/><rect x="185" y="190" width="30" height="60" fill="#7a3b2e"/></svg>');
 async function vDesign(){const t=S.tpl,D=designFrom(t);
   const HV={address:'123 Main St, Anytown',client:'Pat Client',date:today(),inspector:REP.inspectorName||''};S.hfW=await HFW.make(D,HV);
@@ -4976,14 +4973,14 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="card"><b>Layout of each item</b><div class="muted">Order things print in. Use ↑ to move a part up.</div>
    ${D.order.map((k,ix)=>`<div class="tplitem"><span class="grow" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)">${ix+1}. ${BLOCKS[k]}</span><button class="mini" data-a="dzup" data-ix="${ix}" aria-label="Move ${BLOCKS[k]} up" ${ix?'':'disabled'}>&#8593;</button></div>`).join('')}
    <div class="muted">Sections</div>${seg('newPage',[['true','Each on a new page'],['false','Run together']])}
-   <div class="muted">Section header photo height${D.hpIn?'':` (now ${HPH[D.hph||'M'].l.toLowerCase()}, about ${(HPH[D.hph||'M'].h/96).toFixed(1)}")`}. This is the height of your template's own header pictures. A photo added during an inspection prints as tall as the picture already in that header; with no picture there it uses this height${D.hpIn?'':', or 1.75" until you pick one'}. A full-width header photo has its own height, in Edit template.</div>${seg('hpIn',HPIN.map(v=>[v,v+'"']))}
+   <div class="muted">Section header photo height${D.hpIn?'':` (now ${HPH[D.hph||'M'].l.toLowerCase()}, about ${(HPH[D.hph||'M'].h/96).toFixed(1)}")`}. This is the tallest a header picture prints. Each one also stays within a third of the page width, so your section logos are the same size in every section, with or without photos beside them. Photos beside a logo are never taller than the logo${D.hpIn?'':'. A header without a template picture uses 1.75" until you pick a height'}. A full-width header photo has its own height, in Edit template.</div>${seg('hpIn',HPIN.map(v=>[v,v+'"']))}
    <div class="muted">Space under the header photos</div>${seg('hpGap',Object.entries(HPGAP).map(([k,v])=>[k,v.l]))}
    <div class="muted">Final walk-through note on page 2</div>${seg('walk',[['true','Show it'],['false','Leave it out']])}
    <div class="muted">Items with nothing recorded</div>${seg('unrated',[['true','Show them'],['false','Leave them out']])}
    <div class="muted">Receipt (from the scheduled job)</div><select data-dzsel="rcptPos" aria-label="Where the receipt goes in the report">${RCPOS(t).map(([v,l])=>`<option value="${esc(v)}" ${D.rcptPos===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
    <div class="muted">Prints the job's receipt on its own page at that spot. On each job, under Payment, you choose which receipts go in. <button class="linkbtn" data-a="o-rcset">Receipt design</button></div></div>
   <button class="btn" data-a="dzreset">Reset to default</button></div>
-  <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${headRowHTML({l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
+  <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${HPM.html(HPM.size({l:SAMPLE_DIM,c:SAMPLE_DIM,r:SAMPLE_DIM},()=>false,D),{l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
   <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
 async function vReport(){
   const T0=(await DB.view('templates')).find(x=>x.name===S.insp.templateName);const i=S.insp,st=stats(i),inf=i.info;/* items left out of the report (11f) are skipped, positions stay those of the real list */
@@ -5280,7 +5277,7 @@ function showTplKeys(){const o=document.createElement('div');o.className='overla
 const tset=(k,html)=>html.trim()?`<details class="tset" data-det="tset_${esc(k)}"${OPEN.has('tset_'+k)?' open':''}><summary class="btn small"><span class="o">+ Setting</span><span class="m">&minus; Setting</span></summary>${html}</details>`:'';
 /* How one section opens in the report editor (Jacob 2026-12-23). The card that set every section at once is gone (Jacob 2026-12-27) */
 const foldSeg=(a,on,si,L)=>`<div class="seg">${L.map(([v,l])=>`<button type="button" class="${on===v?'on':''}" aria-pressed="${on===v}" data-a="${a}" data-si="${si}" data-v="${v}">${l}</button>`).join('')}</div>`;
-const foldOpts=(s,si)=>`<div class="foldopt"><span>Items start</span>${foldSeg('tfold',s.fold?1:0,si,[[0,'Open'],[1,'Minimized']])}</div><div class="foldopt"><span>&#128205; Location tags start</span>${foldSeg('tlocshow',s.locShow?1:0,si,[[0,'Hidden'],[1,'Showing']])}</div><div class="foldopt"><span>Material types</span>${foldSeg('tmathide',s.matHide||0,si,[[0,'Show'],[1,'Hide empty'],[2,'Hide all']])}</div><div class="foldopt"><span>&#128247; Remind me if there are no photos</span>${foldSeg('tphoff',s.phOff?1:0,si,[[0,'Yes'],[1,'No']])}</div><div class="foldopt"><span>&#128247; Section photos in the report</span>${foldSeg('tphuse',s.phUse||'',si,[['','Fill the page'],['2','2 pack, same page'],['6','6 pack, next page']])}</div>`;
+const foldOpts=(s,si)=>`<div class="foldopt"><span>Items start</span>${foldSeg('tfold',s.fold?1:0,si,[[0,'Open'],[1,'Minimized']])}</div><div class="foldopt"><span>&#128205; Location tags start</span>${foldSeg('tlocshow',s.locShow?1:0,si,[[0,'Hidden'],[1,'Showing']])}</div><div class="foldopt"><span>Material types</span>${foldSeg('tmathide',s.matHide||0,si,[[0,'Show'],[1,'Hide empty'],[2,'Hide all']])}</div><div class="foldopt"><span>&#128247; Remind me if there are no photos</span>${foldSeg('tphoff',s.phOff?1:0,si,[[0,'Yes'],[1,'No']])}</div><div class="foldopt"><span>&#128247; Section photos in the report</span>${foldSeg('tphuse',s.phUse||'',si,[['','Fill the page'],['2','2 pack, same page'],['6','6 pack, next page']])}</div>${SBS.opt(s,si)}`;
 /* ---------- Edit template opens in two steps (Jacob 2026-12-26) ----------
    The Master template has over 20,000 fields and buttons; drawing them all took 1.7 s on a phone. When a template is opened, the first sections are drawn
    right away and the others get only their bar; TLITE fills them in a moment later, the ones on the screen first. Any tap besides the top bar
@@ -5786,6 +5783,35 @@ const TLOCK={OK:new Set(['tplcopy','tplunlock','exword','expdf','tsttpl','tplkey
     t.locked=on;t.updatedAt=Date.now();await DB.put('templates',t);if(S.view!=='tpl'||S.tpl!==t)return;
     LSNAP.tpl={obj:t,json:GUARD.tpl.str(t)};await rerender();toast(on?'Saved and locked as a master':'Unlocked')}};
 new MutationObserver(()=>TLOCK.look()).observe($app,{childList:true,subtree:true});
+/* Short rows side by side (Jacob 2027-01-01), On / Off per template section (section.sbs, Edit template > + Setting; off unless turned on):
+   two named rows of ONE item that follow each other share a printed line when both fit on it whole ("Adequate Flow: Adequate   Adequate Drainage: Adequate").
+   Never more than two, never cut or made smaller, and a row with more comments or bullets under it keeps its own line. A named row on the heading line
+   ([Electric] Outlets: ...) can take the next row too; a comment there without a row name can't.
+   The fit is worked out once, with Calibri's letter widths on any device, so the screen, the PDF and Word pair the same rows. If a device's own letters are wider, the second row just moves under the first. */
+const SBS={GAP:24,W:672,TD:470,/* px at 96 per inch: between the two, the page's text, the right cell of a section printed as a table */
+  on:(s,D)=>{const M=D.sbs||{};return !!(M[baseName(s)]??M[s.name])},
+  /* Width of [[text, {b, sz, font}]...] with base letters of px pixels */
+  cx:null,
+  w(runs,px){const c=this.cx||(this.cx=document.createElement('canvas').getContext('2d')),T='The quick brown fox jumps over the lazy dog. INSPECTION 0123456789';c.font='100px Calibri,Carlito,sans-serif';const k=CALIBRI_W/c.measureText(T).width;let w=0;
+    for(const [t,o={}] of runs){if(!t)continue;const own=o.font&&o.font!=='Calibri';c.font=`${o.b?'700 ':''}100px ${own?`'${o.font}',`:''}Calibri,Carlito,sans-serif`;w+=c.measureText(t).width/100*px*SZ[szKey(o.sz)].k*(own?1:k)}return w*1.02},
+  px:D=>TEXT[D.text].pt*96/72,
+  runs(R,D){const e=R.first?effStyle(R.first,D):{};return [[R.label?R.label+': ':'',{b:1}],[R.val+R.sep],[R.first?R.first.text:'',{...e}]]},
+  can:R=>!!(R&&R.label&&(R.val||R.first)&&!R.rest.length&&!/\n/.test(R.first?R.first.text:'')),
+  /* Where the second row starts (px from the left): the middle of the line, so pairs line up under each other, or right after a longer first row. 0 = no room */
+  x(a,b,W){const G=this.GAP,at=a+G<=W/2&&b<=W/2?W/2:a+G;return at+b<=W?at:0},
+  /* blocks (blkRow results) -> [{R, R2, at}]: at = the second row's start as a share of the line. head = what stands on the heading line: {w, R} */
+  plan(blocks,D,on,{W=this.W,head=null}={}){const px=this.px(D),out=[],wd=R=>this.w(this.runs(R,D),px);let k=0,hd=null;
+    if(on&&head&&this.can(blocks[0])){const x=this.x(head,wd(blocks[0]),W);if(x)hd={R2:blocks[k++],at:x/W}}
+    while(k<blocks.length){const R=blocks[k++],n=blocks[k],x=on&&this.can(R)&&this.can(n)?this.x(wd(R),wd(n),W):0;if(x){out.push({R,R2:n,at:x/W});k++}else out.push({R})}
+    return {hd,rows:out}},
+  /* Width of the heading line, when its only row is a named one and the rows print right under it; else 0 */
+  head(it,D,BH){const b=BH.bits[0],o=D.order||[];if(BH.bits.length!==1||!b.label||!(b.val||b.cm)||/\n/.test(b.cm?b.cm.text:'')||o.indexOf('mat')!==o.indexOf('head')+1)return 0;
+    const h=D.itemHead||H0,px=this.px(D),r=RMAP[it.rating];
+    return this.w([[it.name+locTxt(it),{b:h.b!==false,sz:h.sz,font:h.font}]],px*12/11)+(r?this.w([['  '+r.label.toUpperCase()+'  ',{b:1}]],px)+8:0)+14+this.w(this.runs({label:b.label,val:b.val,sep:b.sep,first:b.cm},D),px)},
+  /* Screen and PDF: two boxes that wrap under each other when they don't fit after all */
+  html:(a,b,at)=>`<div class="sbs"><div style="min-width:calc(${(at*100).toFixed(2)}% - ${SBS.GAP}px)">${a}</div><div>${b}</div></div>`,
+  /* Edit template */
+  opt(s,si){const d=S.tpl.sections.filter(x=>x!==s&&!!x.sbs!==!!s.sbs).length;return `<div class="foldopt"><span>Short rows side by side in the report</span>${foldSeg('tsbs',s.sbs?1:0,si,[[0,'Off'],[1,'On']])}</div><div class="muted" style="font-size:13px">On: two short rows of the same item print on one line when both fit.</div>${d?`<button type="button" class="btn small" data-a="tsbsall" data-si="${si}" style="align-self:flex-start">Turn it ${s.sbs?'on':'off'} in the other ${d===1?'section':d+' sections'} too</button>`:''}`}};
 /* ---------- More: settings in 7 groups + "Find a setting" (Jacob 2026-12-17) ----------
    More lists the groups; each opens its own page (mgrp). On a wide screen (PC, Surface landscape) the open group shows
    beside the list instead. The cards still come from menuRaw(), vOffSet(true) and vRepSet(true), cut at their
@@ -12806,6 +12832,9 @@ async function exportWord(insp){insp=prnInsp(insp);
   const inf=insp.info,st=stats(insp);
   const D=await designOf(insp),PH=PHOTO[D.photo];
   /* Row spacing (SPI / SPR). An empty spacing paragraph is a whole line high; with Tight it shrinks to almost nothing */
+  /* One row of an item, and the tab before a second row on the same line (SBS) */
+  const rowRuns=R=>[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])],
+    sbTab=(at,W=SBS.W)=>({tabStops:[{type:window.docx.TabStopType.LEFT,position:Math.round(at*W*15)}]}),tabRun=()=>new TextRun({children:[new window.docx.Tab()]});
   const IG=n=>Math.round(n*spI(D).w),RG=n=>Math.round(n*spR(D).w),spacer=s=>new Paragraph(D.spI==='S'?{spacing:{before:IG(s.before||0),after:IG(s.after||0),line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}:{spacing:{before:IG(s.before||0),after:IG(s.after||0)},children:[]});
   const K=TEXT[D.text].pt/11,Z=n=>Math.round(n*K);const NAVY=D.accent,INK='1B2530',MUTED='5F6B77',LIGHT='EEF1F4';
   const COL={S:'2E7D4F',M:'A86A00',D:'B3261E',NI:'5F6B77',NP:'5F6B77'};
@@ -12968,12 +12997,9 @@ async function exportWord(insp){insp=prnInsp(insp);
   /* ---- Sections ---- */
   for(const [six,s0] of insp.sections.entries()){const S1=PHL.split(hpStrip(s0,D),D),{s,rest}=PHL.kick(S1.s,S1.rest,PMOV[s0.id]);
     {const o={pageBreakBefore:secNP(s,D)&&body.length>0};body.push(isBlankH(secHS(s,D))?new Paragraph({...o,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}):band(s.name,o,secHS(s,D)))}const IH=itemHS(s,D);
-    {const HP=headPids(s,D),z=HPH[D.hph||'M'],zh=hpPx(D),gt=hpGapOf(D).tw,HM=await HPM.plan(s,D);
+    {const HP=headPids(s,D),HM=await HPM.plan(s,D);
      if(HM)body.push(...await HPM.word(docx,HM,D,NOB,async(b,o)=>fit(o.trim?await trimTo(b,o.w/o.h):b,o.w,o.h)));
-     else if(HP.w){const ph=await DB.get('photos',HP.w);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fitWide(ph.blob,wideOf(s,D))]}))}
-     else if(HP.l||HP.r){const cell=async(pid,al)=>{const ph=pid&&await DB.get('photos',pid);return new TableCell({width:{size:33,type:WidthType.PERCENTAGE},verticalAlign:VerticalAlign.CENTER,children:[new Paragraph({alignment:al,children:ph?[await fit(ph.blob,Math.min(z.w,200),zh)]:[]})]})};
-       body.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows:[new TableRow({children:[await cell(HP.l,AlignmentType.LEFT),await cell(HP.c,AlignmentType.CENTER),await cell(HP.r,AlignmentType.RIGHT)]})]}),new Paragraph({spacing:{before:0,after:gt,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}))}
-     else{const ph=HP.c&&await DB.get('photos',HP.c);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:gt},children:[await fit(ph.blob,D.hpIn?624:z.w,zh)]}))}}
+     else if(HP.w){const ph=await DB.get('photos',HP.w);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:hpGapOf(D).tw},children:[await fitWide(ph.blob,wideOf(s,D))]}))}}
     const G=refGroups(s,D);
     const refBlock=async(list=[])=>{const rph=list.filter(x=>x.pid),rtx=list.filter(x=>!x.pid&&(x.caption||'').trim());if(!rph.length&&!rtx.length)return [];const out=[spacer({before:120})];
       const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT},grid=rph.filter(x=>!x.align);
@@ -12984,7 +13010,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     if(isTbl(s,D)){const BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
         if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:RG(40)}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pw=p=>wSubs(p,D,RG(40));
-        for(const b of M.blocks){const R=blkRow(b,one);if(R.label||R.val||R.first)right.push(new Paragraph({spacing:{after:RG(40)},children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]}));right.push(...R.rest.flatMap(pw))}
+        for(const {R,R2,at} of SBS.plan(M.blocks.map(b=>blkRow(b,one)),D,SBS.on(s,D),{W:SBS.TD}).rows){if(R.label||R.val||R.first)right.push(new Paragraph({spacing:{after:RG(40)},...(R2?sbTab(at,SBS.TD):{}),children:[...rowRuns(R),...(R2?[tabRun(),...rowRuns(R2)]:[])]}));right.push(...R.rest.flatMap(pw))}
         right.push(...M.rest.flatMap(pw))}
         if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:RG(40)},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
         rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:IG(40),bottom:IG(40)},children:[P(it.name,{spacing:{after:0}})]}),
@@ -12999,14 +13025,14 @@ async function exportWord(insp){insp=prnInsp(insp);
     for(const it of s.items){const kp=keepPh(it,D),iph=kp?(it.photos||[]):[];if(!kp)secG.push(...(it.photos||[]));
       body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
       if(D.unrated||hasContent(it)){
-      const r=RMAP[it.rating],BH=besideHead(it,D),RI=BH.on;
+      const r=RMAP[it.rating],BH=besideHead(it,D),RI=BH.on,DH={...D,itemHead:IH},SB=SBS.plan(BH.blocks,DH,SBS.on(s,D),{head:SBS.head(it,DH,BH)});
       const B={
-        head:()=>[new Paragraph({spacing:{before:IG(200),after:RG(80)},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,Z(24))),
+        head:()=>[new Paragraph({spacing:{before:IG(200),after:RG(80)},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),...(SB.hd?sbTab(SB.hd.at):{}),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,Z(24))),
           ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
-          ...BH.bits.flatMap((x,i)=>[new TextRun({text:i?' ':'  '}),...(x.label?[new TextRun({text:x.label+': ',bold:true})]:[]),...(x.val?[new TextRun({text:x.val+x.sep.trimEnd()+(x.cm&&x.sep?' ':'')})]:[]),...(x.cm?[new TextRun(wordRun(x.cm.text,effStyle(x.cm,D)))]:[])])]}),
+          ...BH.bits.flatMap((x,i)=>[new TextRun({text:i?' ':'  '}),...(x.label?[new TextRun({text:x.label+': ',bold:true})]:[]),...(x.val?[new TextRun({text:x.val+x.sep.trimEnd()+(x.cm&&x.sep?' ':'')})]:[]),...(x.cm?[new TextRun(wordRun(x.cm.text,effStyle(x.cm,D)))]:[])]),...(SB.hd?[tabRun(),...rowRuns(SB.hd.R2)]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:RG(60)},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:RG(40)},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
-        mat:()=>BH.blocks.flatMap(R=>{return [...(R.label||R.val||R.first?[new Paragraph({spacing:{before:RG(60),after:RG(R.rest.length?40:80)},keepNext:!!R.rest.length,children:[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,RG(80)))]}),
+        mat:()=>SB.rows.flatMap(({R,R2,at})=>{return [...(R.label||R.val||R.first?[new Paragraph({spacing:{before:RG(60),after:RG(R.rest.length?40:80)},keepNext:!!R.rest.length,...(R2?sbTab(at):{}),children:[...rowRuns(R),...(R2?[tabRun(),...rowRuns(R2)]:[])]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,RG(80)))]}),
         cmt:()=>BH.rest.flatMap(p=>wSubs(p,D,RG(80))),
         notes:()=>lines(it.notes,{spacing:{after:RG(100)}}),
         photos:async()=>{const g=await photoGrid(iph);if(g.length&&D.spI==='S')g[g.length-1]=spacer({after:120});return g}};
@@ -14490,22 +14516,28 @@ const DXP={
     const x0=len,N=off.length;w(`xref\n0 ${N}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${N}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${x0}\n%%EOF\n`);
     this.C=null;return {blob:new Blob(out,{type:'application/pdf'}),pages:P.length,k:C.k,over}}
 };
-/* ---------- Report photos in a header spot print as tall as the header logo (Jacob 2026-12-28) ----------
-   Only for section headers with a photo of this inspection in the left / center / right spots; template pictures alone print as before.
-   Height: the tallest template picture in that header at its own printed size. Without one: the height set in Report design & layout, or 1.75" when none was picked.
-   Each photo keeps its shape. Its sides are trimmed only when it is too wide for the space beside the logo.
-   plan() works the sizes out once, in px (96 per inch) on a 7" wide page, for the PDF, Proofread & edit (html) and Word (word). */
-const HPM={W:672,GAP:8,DEF:168,MIN:96,/* a very flat logo doesn't shrink the photos below 1" */
+/* ---------- Section header photos: one size in every section (Jacob 2026-12-28, 2027-01-01) ----------
+   Used for every header with photos in the left / center / right spots; a full-width photo has its own size (wideHPHTML).
+   Each template picture fits the same box, a third of the page wide and as tall as the height set in Report design & layout, also when the spots beside it are empty.
+   So the section logo is the same size in every section. Left and right are as tall as each other and never taller than the logo.
+   Photos of this inspection get that same height. Without any template picture: the height set in Report design, or 1.75" when none was picked.
+   Every picture keeps its shape. Only photos of this inspection are ever trimmed (at the sides, when too wide for the space); template pictures never are, they often hold text.
+   size() works the sizes out in px (96 per inch) on a 7" wide page, for the PDF, Proofread & edit (html), Word (word) and the preview in Report design. */
+const HPM={W:672,GAP:8,DEF:168,MIN:72,/* a very flat picture doesn't shrink the others below 0.75" */
   dims(url){return new Promise(r=>{if(!url)return r(null);const m=new Image();m.onload=()=>r(m.naturalWidth&&m.naturalHeight?{w:m.naturalWidth,h:m.naturalHeight}:null);m.onerror=()=>r(null);m.src=url})},
-  async plan(s,D){const HP=headPids(s,D);if(HP.w)return null;const T=tplHP(s,D),own=k=>!!HP[k]&&HP[k]!==T[k],K=['l','c','r'].filter(k=>HP[k]);if(!K.some(own))return null;
-    const W=this.W,G=this.GAP,third=(W-2*G)/3,d={},o={};for(const k of K)d[k]=await this.dims(await photoURL(HP[k]))||{w:4,h:3};
-    for(const k of K)if(!own(k)){const f=Math.min(third/d[k].w,hpPx(D)/d[k].h);o[k]={w:d[k].w*f,h:d[k].h*f}}
-    const logo=Math.max(0,...Object.values(o).map(x=>x.h)),H=logo?Math.max(logo,this.MIN):D.hpIn?hpPx(D):this.DEF,
-      need=k=>!HP[k]?0:own(k)?d[k].w/d[k].h*H:o[k].w,cap={};
-    if(HP.c){/* the center stays in the middle, so both sides get the same room */const side=Math.max(third,(W-2*G-need('c'))/2),used=Math.max(...['l','r'].map(k=>Math.min(need(k),side)));cap.l=cap.r=side;cap.c=used?W-2*G-2*used:W}
-    else for(const [k,q] of [['l','r'],['r','l']])cap[k]=HP[q]?Math.max((W-G)/2,W-G-need(q)):W;
+  /* null = nothing in the header, or one full-width photo */
+  async plan(s,D){const HP=headPids(s,D);if(HP.w)return null;const T=tplHP(s,D),K=['l','c','r'].filter(k=>HP[k]);if(!K.length)return null;
+    const d={};for(const k of K)d[k]=await this.dims(await photoURL(HP[k]))||{w:4,h:3};
+    const o=this.size(d,k=>HP[k]!==T[k],D);for(const k of K)o[k].pid=HP[k];return o},
+  /* d = the pictures' own sizes by spot, own(k) = a photo of this inspection */
+  size(d,own,D){const W=this.W,G=this.GAP,third=(W-2*G)/3,K=Object.keys(d),T=K.filter(k=>!own(k)),o={},
+      tall=k=>Math.min(third/d[k].w*d[k].h,hpPx(D)),H=T.length?Math.max(this.MIN,Math.min(...T.map(tall))):D.hpIn?hpPx(D):this.DEF;
+    for(const k of T){const h=k==='c'?tall(k):Math.min(tall(k),H);o[k]={w:d[k].w/d[k].h*h,h}}
+    const need=k=>!d[k]?0:own(k)?d[k].w/d[k].h*H:o[k].w,cap={};
+    if(d.c){/* the center stays in the middle, so both sides get the same room */const side=Math.max(third,(W-2*G-need('c'))/2),used=Math.max(...['l','r'].map(k=>Math.min(need(k),side)));cap.l=cap.r=side;cap.c=used?W-2*G-2*used:W}
+    else for(const [k,q] of [['l','r'],['r','l']])cap[k]=d[q]?Math.max((W-G)/2,W-G-need(q)):W;
     for(const k of K)if(own(k)){const n=need(k),w=Math.min(n,cap[k]);o[k]={w,h:H,trim:n-w>1}}
-    for(const k of K){o[k].pid=HP[k];o[k].w=Math.round(o[k].w);o[k].h=Math.round(o[k].h)}return o},
+    for(const k of K){o[k].w=Math.round(o[k].w);o[k].h=Math.round(o[k].h)}return o},
   /* On a narrower page (phone preview) everything shrinks together */
   html(o,u,D){const q=x=>`min(${x}px,${(x/this.W*100).toFixed(3)}cqw)`,im=(k,st)=>`<div style="${st}">${o[k]?`<img alt="" src="${u[k]}" style="display:inline-block;vertical-align:middle;width:${q(o[k].w)};height:${q(o[k].h)};max-width:none;max-height:none;object-fit:cover;border-radius:4px">`:''}</div>`,side=o.c?'flex:1 1 0;min-width:0;':'flex:none;';
     return `<div class="hpmatch" style="container-type:inline-size;margin:0 0 ${hpGapOf(D).px}px"><div style="display:flex;align-items:center;justify-content:space-between">${im('l',side+'text-align:left')}${o.c?im('c','flex:none'):''}${im('r',side+'text-align:right')}</div></div>`},
@@ -15403,6 +15435,8 @@ $app.addEventListener('click',async e=>{
   case 'tlocshow':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.locShow=1;else delete s.locShow;await rerender();break}
   case 'tmathide':{const s=S.tpl.sections[+b.dataset.si],v=+b.dataset.v;if(v)s.matHide=v;else delete s.matHide;await rerender();break}
   case 'tphoff':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.phOff=1;else delete s.phOff;await rerender();break}
+  case 'tsbs':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.sbs=1;else delete s.sbs;await rerender();break}
+  case 'tsbsall':{const on=S.tpl.sections[+b.dataset.si].sbs;for(const s of S.tpl.sections)if(on)s.sbs=1;else delete s.sbs;await rerender();toast(`Short rows side by side: ${on?'on':'off'} in every section`);break}
   case 'tphuse':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v)s.phUse=b.dataset.v;else delete s.phUse;await rerender();break}
   case 'timat':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.matHide;else it.matHide=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'tisna':await FADE.tap(b.dataset.k,b.dataset.r,b.dataset.kind);break;/* 11j */
@@ -15958,4 +15992,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fi-mychcr53';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fi-mychzxg7';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
