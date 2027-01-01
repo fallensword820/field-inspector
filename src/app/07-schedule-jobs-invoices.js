@@ -926,7 +926,7 @@ async function exportRcptWord(j,bid){try{await loadDocx()}catch(e){toast('Could 
   const {Document,Packer}=window.docx;
   const doc=new Document({creator:REP.company||'Field Inspector',title:(billIsReceipt(j,bid)?'Receipt ':'Invoice ')+billNo(j,bid),styles:{default:{document:{run:{font:'Calibri',size:22,color:'1B2530'}}}},
     sections:[{properties:{page:{size:LETTER,margin:{top:1080,bottom:1080,left:1080,right:1080}}},children:await rcptDocx(j,bid)}]});
-  await saveBlob(billFile(j,bid)+'.docx',await Packer.toBlob(doc),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
+  await saveBlob(billFile(j,bid)+'.docx',await Packer.toBlob(await FNT.word(doc)),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
 /* Which receipts go in this inspection's report, and where (Report design & layout) */
 async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobId)return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
   const ids=[...(j.rcptOff?[]:['main']),...billsOf(j).filter(b=>b.inReport).map(b=>b.id)].filter(id=>billTotal(j,id)>0);
@@ -1132,7 +1132,7 @@ async function vRcptSet(){const who=rcWhoCard(),R=rcFor(S.rcWho);
   const tx=(k,l,ph='',rows=0)=>rows?`<label class="f">${l}<textarea data-rc="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(R[k]||'')}</textarea></label>`:`<label class="f">${l}<input type="text" data-rc="${k}" value="${esc(R[k]||'')}" placeholder="${esc(ph)}"></label>`;
   /* a typed box with font, color and bold for selected words */
   const rt=(k,l,ph='')=>`<div class="f fld rcrt${S.rcAa===k?' aa':''}"><span class="row" style="gap:8px;align-items:center"><span class="grow">${l}</span><button type="button" class="hlbtn${S.rcAa===k?' on':''}" data-a="o-rcaa" data-k="${k}" aria-expanded="${S.rcAa===k}">Aa Font, color, bold</button></span>${ph?`<span class="muted" style="font-weight:400">${ph}</span>`:''}${rteHTML('rc:'+k,rcRuns(R,k))}</div>`;
-  const fs=(k,l)=>`<select data-rc="${k}" aria-label="${esc(l)}" style="width:auto;max-width:100%">${FONTS.filter(f=>f!=='Calibri').map(f=>`<option value="${f}" ${(R[k]||'')===f?'selected':''}>${f||(k==='font'?'Calibri (normal)':'Same as the receipt')}</option>`).join('')}</select>`;
+  const fs=(k,l)=>`<select data-rc="${k}" aria-label="${esc(l)}" style="width:auto;max-width:100%">${FNT.opts(`<option value="">${k==='font'?'Calibri (normal)':'Same as the receipt'}</option>`,R[k]||'',['Calibri'])}</select>`;
   const ck=(k,l)=>`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-rc="${k}" ${R[k]?'checked':''}> ${l}</label>`;
   return topbar('Receipt design','Every invoice and receipt')+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Used for every invoice and receipt: on its own (PDF or Word), and inside the inspection report when the report design puts it there. Changes save as you go.</div>

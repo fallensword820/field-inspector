@@ -263,7 +263,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     styles:{default:{document:{run:{font:'Calibri',size:Z(22),color:INK}}}},
     sections:[...(D.coverOn?[{properties:{page:HF.cover?pageW:page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page:pageW},headers:{default:header},footers:{default:footer},children:body}]});
   WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
-  const blob=await Packer.toBlob(doc);WP.set(100,'Done');WP.close();
+  const blob=await Packer.toBlob(await FNT.word(doc));WP.set(100,'Done');WP.close();
   const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
   await RFILES.keep(insp,{k:'word',label:RN.is(insp)?'Radon':'Inspection report',name,blob});
   await saveBlob(name,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
@@ -414,7 +414,7 @@ async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf
   const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}${spCSS(D)}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
   if(only)return {fit:FT};
   const O=await onePage(FT.html,D);
-  return {html:O.html,one:O.word,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
+  await FNT.need(O.html);return {html:O.html,one:O.word,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
 const cssStr=t=>'"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';
 async function exportPDF(insp){if(EMBEDDED){toast('PDF works in the installed app, not this preview');return}
   toast('Preparing PDF…');const {html,addr,company,hf}=await pdfHTML(insp);
@@ -438,7 +438,7 @@ async function printDoc({html,addr,company,title,firstHeader,hf}){if(EMBEDDED){t
   const root=document.createElement('div');root.id='pdfroot';root.innerHTML=html;document.body.appendChild(root);
   const st=document.createElement('style');st.id='pdfpage';st.textContent=hf?`@page{size:letter;${PBDR.page(hf.bd,hf.wide)}${hfCSS(hf)}}${hf.cover?'':`@page:first{${hf.wide?PBDR.page(hf.bd)+['top','bottom'].flatMap(v=>['left','right'].map(k=>`@${v}-${k}-corner{content:none;border:0}`)).join(''):''}@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}`}`:`@page{size:letter;margin:.7in .7in .75in;@top-right{content:${cssStr(addr)};font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}@bottom-center{content:${cssStr(company?company+'   |   ':'')} "Page " counter(page) " of " counter(pages);font:8pt Calibri,Carlito,sans-serif;color:#5f6b77}}${firstHeader?'':'@page:first{@top-right{content:none}@bottom-center{content:none}}'}`;
   document.head.appendChild(st);
-  await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+  await FNT.need(html);await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
   const oldTitle=document.title;document.title=title;
   const done=()=>{document.title=oldTitle;root.remove();st.remove();document.body.classList.remove('printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);
   document.body.classList.add('printing');setTimeout(()=>window.print(),60)}

@@ -87,8 +87,8 @@ const SZ={'':{l:'Normal',k:1},S:{l:'Small',k:.85},L:{l:'Large',k:1.2},XL:{l:'Ext
 const szKey=v=>SZ[v]&&v?v:'';
 const styleCSS=x=>`${x.font?`font-family:'${x.font}',sans-serif;`:''}${szKey(x.sz)?`font-size:${SZ[x.sz].k}em;`:''}color:${colOf(x.color).v};${hlKey(x.hl)?`background:${hlCss(x.hl)};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
 /* Style a template gives all its ★ default comments (t.defStyle), so 'no defects' comments stand out (Jacob, 2026-12-06). */
-const defSty=x=>({color:x.color||'',hl:hlKey(x.hl)||'',b:!!x.b,u:!!x.u,...(szKey(x.sz)?{sz:x.sz}:{})});
-const sty=x=>({color:x.color||'',hl:hlKey(x.hl),b:!!x.b,u:!!x.u,sz:szKey(x.sz)});
+const defSty=x=>({color:x.color||'',hl:hlKey(x.hl)||'',b:!!x.b,u:!!x.u,...(szKey(x.sz)?{sz:x.sz}:{}),...(x.font?{font:x.font}:{})});
+const sty=x=>({color:x.color||'',hl:hlKey(x.hl),b:!!x.b,u:!!x.u,sz:szKey(x.sz),font:x.font||''});
 /* Comment labels: one tap gives any comment (typed or pre-written) a saved look. Set per template in Edit template. */
 const LBL0=()=>[{k:'maint',name:'Maintenance',color:'orange',hl:'',b:false,u:false},{k:'safety',name:'Safety',color:'red',hl:'yellow',b:true,u:false},
   {k:'aoc',name:'Area of concern',color:'blue',hl:'',b:false,u:false},{k:'major',name:'Major concern',color:'darkred',hl:'yellow',b:true,u:true}];

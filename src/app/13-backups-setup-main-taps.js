@@ -631,8 +631,8 @@ $app.addEventListener('click',async e=>{
   case 'logodel':if(await ask('Remove the company logo from your reports?','Remove')){await DB.del('photos',REP.logo);REP.logo='';saveRepSoon();S.logoURL='';await rerender()}break;
   case 'dz':{const D=designFrom(S.tpl);let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;D[b.dataset.k]=v;S.tpl.design=D;await rerender();break}
   case 'dzup':{const D=designFrom(S.tpl),k=+b.dataset.ix;if(k>0)[D.order[k-1],D.order[k]]=[D.order[k],D.order[k-1]];S.tpl.design=D;await rerender();break}
-  case 'dzstyle':{const D=designFrom(S.tpl);OPEN.add('tlbl');const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,sz:D.cmtSz},{title:'Default comment style',text:'Comments without their own color print like this.'});
-    if(r){Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz});S.tpl.design=D;await rerender()}break}
+  case 'dzstyle':{const D=designFrom(S.tpl);OPEN.add('tlbl');const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,sz:D.cmtSz,font:D.cmtFont},{title:'Default comment style',text:'Comments without their own color print like this.'});
+    if(r){Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz,cmtFont:r.font});S.tpl.design=D;await rerender()}break}
   case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
   case 'dzreset':if(!(await askReset('Every report design choice for this template goes back to the default: cover, header and footer, colors, text size, photos, page border and layout.','Nothing is saved until you tap Save design.')))break;S.tpl.design={...DESIGN0,order:[...DESIGN0.order],refsPos:(S.tpl.design||{}).refsPos||'bottom'};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
   case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;const ord=S.tpl.sections.map(x=>x.id);if(cur.sections.every(x=>ord.includes(x.id)))cur.sections.sort((p,q)=>ord.indexOf(p.id)-ord.indexOf(q.id));await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
@@ -827,9 +827,9 @@ $app.addEventListener('click',async e=>{
     else if(k==='use')sec.hpW=v;else if(v)sec[k]=v;else delete sec[k];
     await rerender();break}
   case 'thpdel':{const sec=S.tpl.sections[+b.dataset.si];delete sec[b.dataset.k||'hphoto'];await rerender();break}
-  case 'hsedit':{const D=designFrom(S.tpl),k=b.dataset.k;const r=await styleDialog(D[k]||H0,{fonts:true,bg:k==='secHead'?D.accent:false,title:k==='secHead'?'Section headings':'Item headings',text:k==='secHead'?'Grounds & Site':'Driveway'});
+  case 'hsedit':{const D=designFrom(S.tpl),k=b.dataset.k;const r=await styleDialog(D[k]||H0,{bg:k==='secHead'?D.accent:false,title:k==='secHead'?'Section headings':'Item headings',text:k==='secHead'?'Grounds & Site':'Driveway'});
     if(r){const {save,...h}=r;D[k]=h;S.tpl.design=D;await rerender();toast('Heading style changed. Tap Save template to keep it.')}break}
-  case 'shsedit':{const sec=S.tpl.sections[+b.dataset.si],k=b.dataset.k,D=designFrom(S.tpl);const r=await styleDialog(sec[k]||(k==='hs'?D.secHead:D.itemHead)||H0,{fonts:true,bg:k==='hs'?D.accent:false,title:(k==='hs'?'Section heading: ':'Item headings: ')+sec.name,text:k==='hs'?sec.name:(sec.items[0]||{}).name||'Item'});
+  case 'shsedit':{const sec=S.tpl.sections[+b.dataset.si],k=b.dataset.k,D=designFrom(S.tpl);const r=await styleDialog(sec[k]||(k==='hs'?D.secHead:D.itemHead)||H0,{bg:k==='hs'?D.accent:false,title:(k==='hs'?'Section heading: ':'Item headings: ')+sec.name,text:k==='hs'?sec.name:(sec.items[0]||{}).name||'Item'});
     if(r){const {save,...h}=r;sec[k]=h;await rerender()}break}
   case 'shsreset':{delete S.tpl.sections[+b.dataset.si][b.dataset.k];await rerender();break}
   case 'trpos':{const sec=S.tpl.sections[+b.dataset.si];sec.refsPos=b.dataset.v;OPEN.add('tref_'+sec.id);await rerender();break}
