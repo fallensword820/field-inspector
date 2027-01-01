@@ -85,7 +85,7 @@ const hlWord=h=>{h=hlKey(h);return !h?{}:isHex(h)?{shading:{type:'clear',fill:h.
 /* Comment text size, relative to the report's text size */
 const SZ={'':{l:'Normal',k:1},S:{l:'Small',k:.85},L:{l:'Large',k:1.2},XL:{l:'Extra large',k:1.45}};
 const szKey=v=>SZ[v]&&v?v:'';
-const styleCSS=x=>`${x.font?`font-family:'${x.font}',sans-serif;`:''}${szKey(x.sz)?`font-size:${SZ[x.sz].k}em;`:''}color:${colOf(x.color).v};${hlKey(x.hl)?`background:${hlCss(x.hl)};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
+const styleCSS=x=>`${x.font?`font-family:'${x.font}',sans-serif;`:''}${x.pt?TSZ.css(x.pt):szKey(x.sz)?`font-size:${SZ[x.sz].k}em;`:''}color:${colOf(x.color).v};${hlKey(x.hl)?`background:${hlCss(x.hl)};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
 /* Style a template gives all its ★ default comments (t.defStyle), so 'no defects' comments stand out (Jacob, 2026-12-06). */
 const defSty=x=>({color:x.color||'',hl:hlKey(x.hl)||'',b:!!x.b,u:!!x.u,...(szKey(x.sz)?{sz:x.sz}:{}),...(x.font?{font:x.font}:{})});
 const sty=x=>({color:x.color||'',hl:hlKey(x.hl),b:!!x.b,u:!!x.u,sz:szKey(x.sz),font:x.font||''});
@@ -162,7 +162,7 @@ async function autoLabelDlg(){const t=S.tpl;if(!t)return;if(t.locked){toast('Thi
     const x=e.target.closest('[data-x]');if(!x)return;o.remove();if(x.dataset.x!=='1')return res(false);
     let n=0;for(const r of rows){if(!r.g)continue;const l=L.find(z=>z.k===r.g),list=t.sections[r.si].items[r.ii].comments;if(!l)continue;list[r.ci]=cm(list[r.ci]);Object.assign(list[r.ci],sty(l));list[r.ci].label=l.k;n++}
     await rerender();toast(`${n} comment${n===1?'':'s'} labeled. Tap Save template to keep it.`);res(true)})})}
-const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,...hlWord(x.hl),bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
+const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(x.pt?TSZ.w(x.pt):szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,...hlWord(x.hl),bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
 /* Library comments may be plain strings (older) or {t,color,hl,uses} */
 const cm=c=>typeof c==='string'?{t:c,color:'',hl:'',uses:0}:c;
 const styledHTML=it=>pkJoin(it).map(p=>`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>${subsHTML(p)}`).join('')+(it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'');
