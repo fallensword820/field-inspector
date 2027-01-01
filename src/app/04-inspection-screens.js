@@ -203,7 +203,7 @@ const optAll=(it,ts)=>!!tplItem(it,ts).opt;
 /* The template's copy of one row of an item (not the first row); a duplicate goes by the row it was made from (11d) */
 const tplRow=(it,rid,ti)=>{const own=mrowsOf(it).find(r=>r.id===rid);if(own&&own.of)rid=own.of;
   const L=ti.mrows||[],nm=((mrowsOf(it).find(r=>r.id===rid)||{}).name||'').replace(/\s+\d+$/,'');return L.find(r=>r.id===rid)||(nm&&L.find(r=>r.name===nm))||null};
-const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt)return true;
+const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt||roOn(it,rid,ti))return true;
   const own=mrowsOf(it).find(r=>r.id===rid);if((own&&own.of||rid)==='m')return !!ti.mopt;if(!rid)return !!ti.copt;
   return !!(tplRow(it,rid,ti)||{}).opt};
 /* What still has a yellow ? on an item that has something filled in (Jacob 2026-12-27: Kitchen said 8/8 done with no flooring type picked). Same rules as the
@@ -211,7 +211,7 @@ const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt)r
    Items rated with the old S/M/D buttons count as answered. */
 function itMiss(it,s,ts){const ti=tplItem(it,ts);if(it.rating||ti.opt)return [];const out=[],C=(it.comments||[]).map(cm),hide=ti.matHide!=null?ti.matHide:PHN.src(it,ts).matHide;
   if(ts.locShow&&!(it.loc||[]).length&&(it.locs||s.locs||LOC0).length)out.push('location');
-  if(!ti.mopt&&matsOf(it).length&&!(it.mat||[]).length&&hide!==2)out.push(matName(it)||'type');
+  if(!optRow(it,'m',ti)&&matsOf(it).length&&!(it.mat||[]).length&&hide!==2)out.push(matName(it)||'type');
   for(const r of mrowsOf(it))if((r.opts||[]).length&&!((it.msel||{})[r.id]||[]).length&&!optRow(it,r.id,ti))out.push(r.name||'type');
   if(C.length){const K=new Set(mgKeys(it)),by=new Map();for(const c of C){const r=c.mg&&K.has(c.mg)?c.mg.split('|')[0]:'';if(!by.has(r))by.set(r,[]);by.get(r).push(c)}
     const pk=(it.picked||[]).length,one=by.size===1&&by.has('');
@@ -570,16 +570,16 @@ function cgParts(it,pkP){const all=orderComments(it),keys=mgKeys(it),chip=cmtChi
   const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
   const lastIx=blocks.map(b=>!!b.L).lastIndexOf(true);
   blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body):'';
-    if(b.id==='m')out.m=h;else if(b.id){const x=pkP.after(((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h,b.id);if(x)out.rows+=rwBox(it,bi,x)}else out.gen=h});
+    if(b.id==='m')out.m=h;else if(b.id){const x=pkP.after(((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h,b.id);if(x)out.rows+=rwBox(it,bi,x,true,b.id)}else out.gen=h});
   /* comments under no row; at the bottom of the item when that is where they all go */
   if(pkP.mode!=='bottom')out.gen=pkP.after(out.gen);
   return out}
-function mrowChips(it){return mrowsOf(it).map((r,ri)=>(r.opts||[]).length?rwBox(it,ri+1,mrowLine(it,r)):'').join('')}
+function mrowChips(it){return mrowsOf(it).map((r,ri)=>(r.opts||[]).length?rwBox(it,ri+1,mrowLine(it,r),true,r.id):'').join('')}
 /* One row of an item (its options and its Comments button) in a box that only shows when Row colors is on. ri 0 = the first row, as in Edit template. */
-function rwBox(it,ri,html,used=true){const L=((S.insp||{}).sections||[]).map(s=>s.items.indexOf(it)),si=L.findIndex(x=>x>=0);return `<div class="rwg${used?' rwon':''}" style="--rc:${rwCol(Math.max(si,0),Math.max(L[si]||0,0),ri)}">${html}</div>`}
-function mrowLine(it,r){{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${qMark(!sel.length&&!optRow(it,r.id),r.name)}${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button>${rowBtnOpt(it,r.id)}</div>`}}
+function rwBox(it,ri,html,used=true,rid='m'){const L=((S.insp||{}).sections||[]).map(s=>s.items.indexOf(it)),si=L.findIndex(x=>x>=0);return `<div class="rwg${used?' rwon':''}${used&&roOn(it,rid)?' rwoff':''}" style="--rc:${rwCol(Math.max(si,0),Math.max(L[si]||0,0),ri)}">${html}</div>`}
+function mrowLine(it,r){{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${qMark(!sel.length&&!optRow(it,r.id),r.name)}${roOn(it,r.id)?'<span class="natag">N/A</span> ':''}${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button>${rowBtnOpt(it,r.id)}</div>`}}
 function matChips(it){const list=matsOf(it),sel=it.mat||[],edit=S.matEdit===it.id;
-  const q=qMark(!edit&&list.length&&!sel.length&&!optRow(it,'m'),matName(it));
+  const q=!edit&&list.length&&roOn(it,'m')?'<span class="natag">N/A</span> ':qMark(!edit&&list.length&&!sel.length&&!optRow(it,'m'),matName(it));
   return (matName(it)?`<span class="muted" style="align-self:center;font-weight:600">${q}${esc(matName(it))}:</span>`:q?`<span style="align-self:center">${q}</span>`:'')+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'matdel':'mat'}" data-item="${it.id}" data-v="${esc(o)}"${edit?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${edit?' &times;':''}</button>`).join('')+
    `<button type="button" class="qchip add" data-a="matadd" data-item="${it.id}" aria-label="Add a material option">+</button>${list.length?`<button type="button" class="qchip add" data-a="matedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}${edit?'':rowBtnOpt(it,'m')}`}
 /* Update an item's material options here, in the inspection's template copy, and in the saved template */

@@ -13,7 +13,7 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);aw
     window.__sec=async()=>{S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.sec=0;S.view='sec';S.foldFor=null;await render()};window.__tpl=async k=>{S.tpl=await DB.get('templates','sftpl');S.openCmt=k;S.stack=[{view:'home',sec:0}];S.view='tpl';await render()}})()`);
   const A=s=>p.T(`(()=>{const [P,N,W]=S.insp.sections[0].items;return ${s}})()`),X=(i,r='')=>p.locator(`[data-a="cmtna"][data-item="${i}"][data-row="${r}"]`),tap=async(i,r)=>{await X(i,r).click();await X(i,r).click();await wait()},
     loc=async v=>{await p.locator(`#it_ip [data-a="mat"][data-v="${v}"]`).click();await wait()},left=()=>A(`leftTxt(secStats(S.insp.sections[0])).replace(/<[^>]+>/g,'')`),faded=(i,r='')=>X(i,r).evaluate(e=>e.classList.contains('on')&&+getComputedStyle(e.parentNode.querySelector('.cmtbtn')).opacity<.6),
-    chip=r=>p.locator(`[data-a="tisna"][data-r="${r}"]`),fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
+    chip=r=>p.locator(`[data-a="tisna"][data-kind="cmt"][data-r="${r}"]`),fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
   const pdf=()=>p.T(`(async()=>JSON.stringify(await pdfHTML(S.insp)))()`);
   await p.T(`__sec()`);await loc('Garage');ok(!await faded('ip','m')&&/Location comments/.test(await left()),z+': before the setting, Garage still asks for comments',await left());const rep=await pdf();
   /* Edit template */
@@ -44,6 +44,6 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);aw
   /* new inspection, copied section, duplicated row, linked items */
   ok(await p.T(`(async()=>{const t=await DB.get('templates','sftpl'),x=newSection(t.sections[0]);S.insp.sections.push({...x,id:'d2',name:'Electrical 2'});const it=S.insp.sections[1].items[0];return naOn(it,'m')&&!naOn(it,'tpa')&&(it.mat=['Bathroom'],!naOn(it,'m'))})()`),z+': a new section starts faded');
   ok(await p.T(`(()=>{const it=S.insp.sections[1].items[0];it.mat=['Garage'];it.mrows.push({id:'dupm',of:'m',name:'Location 2',opts:['Garage','Bathroom']});it.comments=[...it.comments,{t:'x',mg:'dupm|Bathroom'}];const a=naOn(it,'dupm');it.msel={dupm:['Bathroom']};return a&&!naOn(it,'dupm')})()`),z+': a duplicated row goes by the row it came from');
-  ok(await p.T(`(async()=>{S.tpl=await DB.get('templates','sftpl');const a=S.tpl.sections[0].items[0],b=S.tpl.sections[1].items[0];a.mrk=b.mrk='rk1';const n=snaTap(a,'m');const off=!a.msna&&!b.msna;snaTap(a,'m');return n===1&&off&&a.msna===1&&b.msna===1&&!b.mrows[0].sna})()`),z+': a linked row gets the same setting');
+  ok(await p.T(`(async()=>{S.tpl=await DB.get('templates','sftpl');const a=S.tpl.sections[0].items[0],b=S.tpl.sections[1].items[0];a.mrk=b.mrk='rk1';b.msna=1;const P=FADE.places(a,'m','cmt');FADE.set(a,'m','cmt',false);return P.length===2&&P[1].it===b&&!a.msna&&b.msna===1})()`),z+': a linked row keeps its own setting');
 }));
 await done();

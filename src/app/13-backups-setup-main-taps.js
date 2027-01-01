@@ -491,7 +491,7 @@ $app.addEventListener('click',async e=>{
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await itRedraw(it);await saveInsp();break}
   case 'delphoto':{const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);hpUnlink(b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const L=S.insp.sections[S.sec].items;const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;L.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});itFold(L[L.length-1],false);await saveInsp();render();break}
-  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);if((it.comments||[]).some(c=>c.mg)){await itRedraw(it);await saveInsp();break}await saveInsp();const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it);break}
+  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);if((it.comments||[]).some(c=>c.mg)||roSet(it,'m')){await itRedraw(it);await saveInsp();break}await saveInsp();const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it);break}
   case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);if((it.comments||[]).some(c=>c.mg)){await itRedraw(it);await saveInsp();break}await saveInsp();
     const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
   case 'rowmenu':rowMenu(b.dataset.item,b.dataset.r);break;
@@ -526,7 +526,7 @@ $app.addEventListener('click',async e=>{
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){reName(s,[same[0]],()=>{same[0].name=base+' 1'});same[0].base=base}
     let n=same.length+1;while(s.items.some(x=>x.name===`${base} ${n}`))n++;
-    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.from?{from:it.from}:{}),...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
+    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs,...(roSet(it,'m')?{msro:1}:{})}),name:`${base} ${n}`,base,...(it.from?{from:it.from}:{}),...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
   case 'delitem':await offTap(b.dataset.item);break;/* fades it, nothing is deleted (11f) */
@@ -888,7 +888,7 @@ $app.addEventListener('click',async e=>{
   case 'tphoff':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.phOff=1;else delete s.phOff;await rerender();break}
   case 'tphuse':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v)s.phUse=b.dataset.v;else delete s.phUse;await rerender();break}
   case 'timat':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.matHide;else it.matHide=+b.dataset.v;await tiPatch(b.dataset.k);break}
-  case 'tisna':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],n=snaTap(it,b.dataset.r);await tiPatch(b.dataset.k);if(n)toast(`Also set in ${n} linked ${n>1?'places':'place'}. Tap Save template to keep it.`);break}
+  case 'tisna':await FADE.tap(b.dataset.k,b.dataset.r,b.dataset.kind);break;/* 11j */
   case 'tiopt':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],p=b.dataset.p;optSet(it,p,!optGet(it,p));await tiPatch(b.dataset.k);break}
   case 'tioptall':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],n=optCopy(it).length;await tiPatch(b.dataset.k);toast(`${n} more \u201c${it.name.trim()}\u201d item${n>1?'s':''} changed. Tap Save template to keep it.`);break}
   case 'tifold':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.fold;else it.fold=+b.dataset.v;await tiPatch(b.dataset.k);break}

@@ -458,7 +458,8 @@ function optSync(it,was){if(S.insp&&S.insp.kind==='reinsp')return;const now=optS
     return W.find(c=>c.def&&was.has(c.mg)&&!now.has(c.mg)&&(!p.mg||p.mg===c.mg))};
   it.picked=(it.picked||[]).flatMap(p=>{if(p.ed)return [p];const o=offDef(p);if(!o&&(!p.auto||slotAll(p.mg)||!rows.has(ro(p.mg))||now.has(p.mg)))return [p];
     const q=o?{...p,mg:o.mg}:p,c=D.find(c=>same(q,c));return c?[{...p,mg:c.mg}]:[]});
-  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!naOn(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it),it))}
+  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!naOn(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it),it));
+  roSync(it,new Set([...was].map(ro)),rows)}
 /* Fill-ins (Jacob 2026-12-14): a comment can hold tap-pick choices like [bricks|stones|tiles] and {room} (the room's name).
    Tapping one asks for each choice (one tap per blank) and fills {room} from the section, so one comment replaces a group of look-alikes. */
 const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
@@ -500,10 +501,10 @@ function pickAsk(t){if(!hasChoice(t))return Promise.resolve(t);return new Promis
     const b=e.target.closest('[data-g]');if(!b)return;pick[+b.dataset.g]=groups[+b.dataset.g][+b.dataset.w];
     if(pick.every(x=>x!==null)){let n=0;o.remove();res(t.replace(FILL_RE,()=>pick[n++]));return}draw()});
   document.body.appendChild(o)})}
-const defPick=ti=>{const x={...ti,mat:ti.defMat||[],msel:{}},L=slotDefs(x,k=>slotAll(k)||mgOn(x,k));return L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t&&cRow(x,y)===cRow(x,c))).map(c=>autoPk(c))};
+const defPick=ti=>{const x={...ti,mat:ti.defMat||[],msel:{}},ro=new Set([...(ti.msro&&!x.mat.length?['m']:[]),...(ti.mrows||[]).filter(r=>r.sro).map(r=>r.id)])/* rows that start faded (11j) */,L=slotDefs(x,k=>(slotAll(k)||mgOn(x,k))&&!(k&&ro.has(k.split('|')[0])));return L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t&&cRow(x,y)===cRow(x,c))).map(c=>autoPk(c))};
 const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||(row!==undefined&&cRow(it,p)!==row))};
 const newItem=ti=>({id:uid(),name:ti.name,...(ti.from?{from:ti.from,base:ti.base}:{}),rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),...(ti.share?{share:ti.share}:{}),...(ti.scx?{scx:[...ti.scx]}:{}),...(ti.mrk?{mrk:ti.mrk}:{}),...(ti.mown?{mown:1}:{}),...(ti.hid?{hid:ti.hid}:{}),...(ti.mhid?{mhid:ti.mhid}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
-const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
+const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(ti=>{const n=newItem(ti);if(ti.soff&&!ti.npma)n.off=1/* starts faded (11j) */;return n}),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
   for(const it of ns.items)fillPicks(it,ns);return ns};
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
 const MATS={
@@ -580,7 +581,7 @@ const matsOf=it=>it.mats||MATS[itemBase(it)]||MATS[it.name]||[];
 /* Extra material/type rows per item (Jacob 2026-12-11, e.g. Main Panel: Amperage, Main wire, Branch wire). Template item: mrows [{id,name,opts}].
    Inspection item: msel {rowId:[values]}. Comments can sit under one material option: c.mg = 'm|Value' (main row) or rowId+'|Value'. */
 const mrowsOf=it=>it.mrows||[];
-const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),...(x.opt?{opt:1}:{}),...(x.sna?{sna:1}:{}),...(x.of?{of:x.of}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
+const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),...(x.opt?{opt:1}:{}),...(x.sna?{sna:1}:{}),...(x.sro?{sro:1}:{}),...(x.of?{of:x.of}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
 /* Jacob 2026-12-15: a blank first-row name stays blank (no "Material / type" label on screen or in the report). matLbl is only for Edit template wording. */
 const matName=it=>(it.matName||'').trim();
 const matLbl=it=>matName(it)||'Type';

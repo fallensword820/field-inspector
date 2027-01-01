@@ -14,20 +14,16 @@ const naOn=(it,row,ti)=>!naHas(it,row)&&((it.cna||[]).includes(row)||naAuto(it,r
    its own (Bathroom), nor when he brought it back himself: it.cnb = those row ids. A ★ default still picks itself, and a row with a picked comment is never faded. */
 const snaGet=(ti,row)=>!!(row==='m'?ti.msna:row===''?ti.csna:(mrowsOf(ti).find(r=>r.id===row)||{}).sna);
 const naWake=(it,row)=>!!row&&(it.comments||[]).some(c=>{c=cm(c);return c.mg&&c.mg.split('|')[0]===row&&!slotAll(c.mg)&&mgKeys(it).includes(c.mg)&&mgOn(it,c.mg)});
-function naAuto(it,row,ti){if((it.cnb||[]).includes(row))return false;ti=ti||tplItem(it,PHN.sec(secOfItem(it)));
+function naAuto(it,row,ti){if((it.cnb||[]).includes(row))return false;ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(roOn(it,row,ti))return true; /* the whole row starts faded (11j) */
   const own=mrowsOf(it).find(r=>r.id===row),b=own&&own.of||row; /* a duplicate goes by the row it was made from (11d) */
   return (!b||b==='m'?snaGet(ti,b):!!(tplRow(it,b,ti)||{}).sna)&&!naWake(it,row)}
-/* An item with nothing but faded comments (no options to pick) has nothing left to do, just as if he had tapped the X on all of them */
-function itDone(it,ts){if(isDone(it))return true;const C=(it.comments||[]).map(cm);if(!C.length||matsOf(it).length||mrowsOf(it).some(r=>(r.opts||[]).length))return false;
-  const ti=tplItem(it,ts);return [...new Set(C.map(c=>cRow(it,c)))].every(r=>naOn(it,r,ti))}
-/* Edit template: the button in each row's box. Linked rows (11b) get the same setting. */
+/* An item with nothing but faded comments and faded rows has nothing left to do, just as if he had tapped the X on all of them */
+function itDone(it,ts){if(isDone(it))return true;const C=(it.comments||[]).map(cm),R=[...(matsOf(it).length?['m']:[]),...mrowsOf(it).filter(r=>(r.opts||[]).length).map(r=>r.id)];if(!C.length&&!R.length)return false;
+  const ti=tplItem(it,ts);return R.every(r=>roOn(it,r,ti))&&[...new Set(C.map(c=>cRow(it,c)))].every(r=>naOn(it,r,ti))}
+/* Edit template: the button in each row's box. Linked rows (11b) each keep their own setting; FADE (11j) draws the button and lists the places. */
 function snaSet(it,row,on){const o=!row||row==='m'?it:mrowsOf(it).find(r=>r.id===row),k=row==='m'?'msna':row===''?'csna':'sna';if(!o)return;if(on)o[k]=1;else delete o[k]}
-function snaTap(it,row){const on=!snaGet(it,row);snaSet(it,row,on);let n=0;const r=row?shRows(it).find(x=>x.id===row):null;
-  for(const x of shRel(S.tpl.sections,it)){if(!row){if(x.full){snaSet(x.it,'',on);n++}continue}
-    if(!r||r.own||!(x.full||(r.rk&&x.rks.has(r.rk))))continue;const id=shRow(it,x.it,row);if(id!=null){snaSet(x.it,id,on);n++}}
-  return n}
 function snaChip(si,ii,it,row){if(S.tpl.id===RE_TPL)return '';const L=(it.comments||[]).map(cm).filter(c=>cRow(it,c)===row),on=snaGet(it,row);if(!L.length&&!on)return '';
-  return `<button type="button" class="qchip snac${on?' on':''}" data-a="tisna" data-k="${si}:${ii}" data-r="${esc(row)}" aria-pressed="${on}">${on?'&#10003; ':'&#10005; '}Start comments faded</button>`}
+  return FADE.chip(si,ii,it,row,'cmt')}
 function snaHint(it,row){if(S.tpl.id===RE_TPL||!snaGet(it,row))return '';const L=(it.comments||[]).map(cm).filter(c=>cRow(it,c)===row),
     own=[...new Set(L.filter(c=>!slotAll(cSlot(it,c))).map(c=>mgVal0(c.mg)))],st=L.some(c=>c.def&&slotAll(cSlot(it,c)));
   return `<div class="muted snah">Not needed unless you double tap the X${own.length?` or pick ${esc(own.length>1?own.slice(0,-1).join(', ')+' or '+own[own.length-1]:own[0])}`:''}.${st?' The &#9733; default still picks itself, so turn the &#9733; off if you want this row faded.':''}</div>`}
