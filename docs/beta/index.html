@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 1, 2027, 3:29 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 1, 2027, 3:39 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -710,6 +710,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .oopbox{background:var(--surface-2);border-radius:10px;padding:8px 10px;margin:4px 0}.oopcard{border-left:4px solid #c55a11}
 .wrcard{display:grid;gap:6px;border-left:4px solid #1f5fa8}.wrcard .btn{text-decoration:none}.wrbtn{margin-bottom:8px;background:#e8f0fb;border-color:#1f5fa8;color:#1a2f6b;font-weight:700}
 .aubox{margin:8px 0;padding:6px 12px}.aubox.on{border-color:var(--accent);padding-bottom:10px}.auhd{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}.auhd input,.autick input{width:auto;flex:none}.auhd .muted{display:block}.autick{display:flex;gap:8px;align-items:center;min-height:44px}.auh{margin:14px 0 4px;font-size:16px}#auprev .esprev{max-height:calc(55*var(--vh));overflow:auto}.esprev{background:#fff;color:#1b2530;border:1px solid var(--line);border-radius:10px;padding:12px;margin:6px 0;overflow-wrap:anywhere}.esprev .eshd{font-size:13px;color:#55626f;border-bottom:1px solid #d5dbe2;padding-bottom:8px;margin-bottom:10px;line-height:1.5}.estips{margin:6px 0;padding-left:20px;line-height:1.6}.aupractice{background:#fff4d6;border-radius:8px;padding:8px 10px}
+.xdup{background:#fff4d6;color:#4a3600;border:2px solid #d99a00;border-radius:10px;padding:10px 12px;display:grid;gap:8px;font-size:15px}.xdup[hidden]{display:none}.xdup .muted{color:#5c4600}.xdrow{display:grid;gap:8px;overflow-wrap:anywhere}.xdup .btn{min-height:44px;white-space:normal}.xdupok{background:none;border:1px solid var(--line)}.xdupok .muted{color:var(--ink-2)}@keyframes xdupgo{30%{box-shadow:0 0 0 6px rgba(217,154,0,.45)}}.xdupgo{animation:xdupgo .5s 2}
 .anwarn{background:#fff4d6;color:#6b4e00;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}.exli .price{text-align:right;font-weight:700}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:700px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kpi .v{font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap}.kpi .l{font-size:12px;color:var(--ink-2);font-weight:600}.kpi .s{font-size:12px;color:var(--ink-2)}
@@ -3030,7 +3031,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1708 test","t":1798835367398};
+const APP_BUILD={"v":"1.1713 test","t":1798835973038};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -9698,6 +9699,7 @@ function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{
     <div class="grid2" id="xrbf"><label class="f">On<input type="date" name="rbd" value="${esc((rb0&&rb0.at)||today())}"></label><label class="f">How<select name="rbm">${REIMBM.map(x=>`<option ${(rb0&&rb0.method)===x?'selected':''}>${x}</option>`).join('')}</select></label></div></div>
    <div class="f"><span style="font-weight:600">Receipt photos${k0?` for ${esc(fmtDate(k0))}`:''}</span>${k0?'<div class="muted">Each month keeps its own receipt. Open that month in the list to add its photo.</div>':''}<div class="rcthumbs" id="xrc"></div>
     <label class="btn" style="display:inline-flex;gap:6px;cursor:pointer">&#128247; Add receipt photo<input type="file" accept="image/*" multiple hidden id="xrcin"></label></div>
+   <div id="xdup" class="xdup" role="status" hidden></div>
    <div class="muted" id="xerr" style="color:var(--bad)"></div>
    <div class="row">${e0?`<button type="button" class="btn danger" data-x="del">Delete</button>`:''}<button type="button" class="btn grow" data-x="no">Cancel</button><button class="btn grow primary">Save</button></div></form>`;
   document.body.appendChild(o);const F=o.querySelector('form'),v=n=>F.elements[n]?F.elements[n].value:'';
@@ -9709,17 +9711,18 @@ function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{
     const n=rp?expOcc({date:v('date'),rep:rp,repUntil:v('repUntil')},'0000-01-01','9999-12-31').length:0;
     o.querySelector('#xrepn').textContent=rp?`Pick a past date and the earlier ${rp==='yearly'?'years':'months'} fill in. ${n} so far, through today.`:'';
     const rate=mileRate(v('date'));const ln=expLn(v('cat'));o.querySelector('#xline').textContent=(v('cat')==='dist'?'Not an expense: money the owners take out (Schedule K line 16d). Doesn\'t lower profit.':ln?`${TF().short} line ${ln}`:`Not a deduction on ${TF().short}`)+(m?` · ${has(v('miles'))?v('miles'):0} mi × $${rate} = ${money(r2((+v('miles')||0)*rate))}`:v('cat')==='meals'?' · half counts as a deduction':'')};
-  const RX={o,isNew:!e0,v0:v('date')};
+  const RX={o,isNew:!e0,v0:v('date')},DUP=e0?null:XDUP.bind({o,F,added,done:res});/* 08g */
   thumbs();draw();F.addEventListener('input',draw);F.addEventListener('change',draw);if(kind==='snap')o.querySelector('#xrcin').click();else setTimeout(()=>F.elements[kind==='oop'&&!e.oopBy?'oop':e.cat==='mile'?'miles':'amt'].focus(),50);
-  o.querySelector('#xrcin').addEventListener('change',async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;o.querySelector('#xrc').insertAdjacentHTML('beforeend','<span class="muted">Adding…</span>');added.push(...await rcptAddFiles(fs));thumbs();RCPR.into(fs[0],RX)});
+  o.querySelector('#xrcin').addEventListener('change',async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;o.querySelector('#xrc').insertAdjacentHTML('beforeend','<span class="muted">Adding…</span>');added.push(...await rcptAddFiles(fs));thumbs();if(DUP)DUP.look();RCPR.into(fs[0],RX)});
   o.addEventListener('click',async ev=>{const rv=ev.target.closest('[data-rv]');if(rv){rcptView(rv.src);return}
-    const rd=ev.target.closest('[data-rdel]');if(rd){const id=rd.dataset.rdel,k=added.findIndex(r=>r.id===id);if(k>=0)added.splice(k,1);else dropped.add(id);thumbs();return}
+    const rd=ev.target.closest('[data-rdel]');if(rd){const id=rd.dataset.rdel,k=added.findIndex(r=>r.id===id);if(k>=0)added.splice(k,1);else dropped.add(id);thumbs();if(DUP)DUP.look();return}
     const b=ev.target.closest('[data-x]');if(!b)return;
     if(b.dataset.x==='no'){o.remove();res(null);return}
     if(b.dataset.x==='del'){o.remove();if(await ask(e.rep?'Delete this repeating expense? Every time it came due comes out. To stop it from now on instead, set an end date.':'Delete this expense?','Delete')){for(const id of allR(e))await delO('receipts',id);await delO('expenses',e.id);toast('Expense deleted');res('del')}else res(null)}});
   F.onsubmit=async ev=>{ev.preventDefault();const m=v('cat')==='mile',err=t=>{o.querySelector('#xerr').textContent=t};if(!v('date'))return err('Pick a date.');
     if(m?!(+v('miles')>0):!(+v('amt')>0))return err(m?'Type the miles.':'Type the amount.');if(m&&!v('insp')&&OFF.inspectors.length)return err('Pick whose miles these are. Each person has their own mileage log.');
     const rp=v('rep'),un=rp?v('repUntil'):'';if(un&&un<v('date'))return err('The end date is before the start.');
+    if(DUP&&await DUP.stop())return;
     const vals={cont:v('cat')==='labor'?v('cont'):'',payM:v('cat')==='labor'?v('payM'):'',cat:v('cat'),amt:m?'':r2(v('amt')),miles:m?+v('miles'):'',vendor:v('vendor').trim(),note:v('note').trim(),insp:v('insp'),rep:rp,repUntil:un,oopBy:v('oop')};
     const rbNow=v('oop')&&F.elements.rbk.checked?{at:v('rbd')||today(),method:v('rbm')}:null,rbK=k0||v('date'),rbBy={...(e.reimbBy||{})};if(rp){if(rbNow)rbBy[rbK]=rbNow;else delete rbBy[rbK]}
     for(const r of added)await putO('receipts',r);for(const id of dropped)await delO('receipts',id);
@@ -10550,6 +10553,43 @@ $app.addEventListener('click',e=>{const b=e.target.closest('[data-bs]');if(!b||b
 $app.addEventListener('change',e=>{const d=e.target.dataset;if(d.bsd!==undefined){if(e.target.value){S.bsD=e.target.value;rerender()}}else if(d.bod!==undefined&&S.bo){S.bo.date=e.target.value;rerender()}else if(d.bow!==undefined&&S.bo&&e.target.value){(S.bo.ol=S.bo.ol||{})[e.target.value]='';rerender()}});
 $app.addEventListener('input',async e=>{const t=e.target,k=t.dataset.bo;if(!k||!S.bo)return;const v=BM.typed(t.value),p=k.split('.');t.setAttribute('aria-invalid',v!==''&&isNaN(v));let o=S.bo;for(const x of p.slice(0,-1))o=o[x]=o[x]||{};o[p[p.length-1]]=v===''||isNaN(v)?'':r2('neg' in t.dataset?-v||0:v);
   const Q=await BS.data(),X=await BM.ctx(),b=document.getElementById('boc');if(b&&S.bo)b.innerHTML=BS.chk(S.bo,X,Q)});
+/* ---------- "Looks already added" when an expense is typed in or snapped (Jacob 2027-01-01) ----------
+   Importing a statement already skips purchases that are in the books. This is the other order: the statement first, the receipt after.
+   A match = the same amount, within 3 days (the import's rule), or within 10 days at the same store, because a card can post late.
+   Two stores we know by name that are different are never a match. Only for a new, one-time expense, never for miles.
+   It never blocks: "It's the same one" keeps the record that is there (its amount, date, category and statement match stay) and moves the new
+   receipt photo onto it; "It's a different purchase" saves a second one. Photos and notes are not part of a locked month (LK.cut), so that works there too. */
+const XDUP={
+  store(v){const k=RCPT_STORES.find(x=>x[1].test(v||''));return k?k[0]:''},
+  word:v=>(stKey(v).replace(/[^a-z ]/g,'').split(' ').find(w=>w.length>2&&w!=='the')||''),
+  /* true = the same store, false = surely another one, null = can't tell */
+  same(a,b){const x=this.store(a),y=this.store(b);if(x&&y)return x===y;const p=this.word(a),q=this.word(b);return p&&p===q?true:null},
+  /* n: {date, amt, vendor, oopBy}. Every expense it could be, best first: {e, d (the day it came due), k} */
+  async find(n){const c=Math.round((+n.amt||0)*100),out=[];if(!(c>0)||!n.date)return out;const from=addDays(n.date,-10),to=addDays(n.date,10);
+    for(const e of await DB.view('expenses')){if(isInc(e)||e.cat==='mile'||e.cat==='dist'||e.pr||e.bsi||!e.date||Math.round(expAmt(e)*100)!==c)continue;
+      if(n.oopBy&&e.imp&&!e.oopBy&&e.imp.t!=='amazon')continue;/* paid with their own money: it can't be on the business card */
+      const s=this.same(n.vendor,e.vendor);if(s===false)continue;
+      for(const d of expOcc(e,from,to))if(s||stNear(d,n.date,3))out.push({e,d,k:e.id+'@'+d,s:!!s,ph:((e.rep?(e.rcptBy||{})[d]:e.rcpt)||[]).length})}
+    const far=x=>Math.abs(parseYmd(x.d)-parseYmd(n.date));return out.sort((x,y)=>(y.s-x.s)||((x.ph>0)-(y.ph>0))||far(x)-far(y)).slice(0,3)},
+  /* Called by the expense box. X: {o, F, added (new photos), done(record)} */
+  bind(X){const {o,F}=X,box=o.querySelector('#xdup'),E=F.elements,no=new Set();let M=[],run=0,tried=false,busy=false,shown='';
+    const now=()=>({date:E.date.value,amt:E.amt.value,vendor:E.vendor.value,oopBy:E.oop.value}),open=()=>M.filter(m=>!no.has(m.k));
+    const row=m=>{const {e}=m,own=E.oop.value&&!e.oopBy;return `<div class="xdrow"><div><b>${esc(e.vendor||catShort(e.cat))}</b> · ${money(expAmt(e))} · ${esc(fmtDate(m.d))}<br><span class="muted">${esc([catShort(e.cat),e.note,e.imp?'from '+(e.acct||'a statement'):'typed in',e.rep?'repeats':'',e.oopBy?'paid by '+personName(e.oopBy):'',m.ph?'has a receipt photo':'no receipt photo'].filter(Boolean).join(' · '))}</span></div>
+      ${own?`<div class="muted">That one isn't marked as paid with someone's own money. If it's the same purchase, cancel this and change that one.</div>`:`<button type="button" class="btn primary block" data-dup="${esc(m.k)}">It's the same one: ${X.added.length?`put my photo${X.added.length>1?'s':''} on it`:"don't add it again"}</button>`}</div>`};
+    const draw=()=>{const L=open();box.hidden=!M.length;if(!M.length){box.innerHTML=shown='';return}box.classList.toggle('xdupok',!L.length);
+      const h=L.length?`<b>&#9888;&#65039; Looks already added</b>${L.map(row).join('')}<button type="button" class="btn block" data-dup="no">It's a different purchase${tried?': add it':''}</button>`:'<span class="muted">OK, this will be saved as a separate purchase.</span>';
+      if(h!==shown)box.innerHTML=shown=h/* tapping a button leaves the box typed in, which looks again: drawing the same buttons anew would lose the tap */};
+    const get=async()=>E.cat.value==='mile'||E.rep.value?[]:this.find(now()),look=async()=>{const r=++run,L=await get();if(r!==run||!o.isConnected)return;M=L;if(!open().length)tried=false;draw()};
+    F.addEventListener('input',look);F.addEventListener('change',look);
+    box.addEventListener('click',async ev=>{const b=ev.target.closest('[data-dup]');if(!b||busy)return;
+      if(b.dataset.dup==='no'){const go=tried;for(const m of M)no.add(m.k);tried=false;draw();if(go)F.requestSubmit();return}
+      const m=M.find(x=>x.k===b.dataset.dup),e=m&&await DB.get('expenses',m.e.id);if(!e){toast('That expense is gone');look();return}
+      busy=true;const ids=X.added.map(r=>r.id),note=E.note.value.trim(),put=note&&!e.note&&!e.rep;
+      if(ids.length||put){for(const r of X.added)await putO('receipts',r);if(ids.length){if(e.rep)e.rcptBy={...(e.rcptBy||{}),[m.d]:[...((e.rcptBy||{})[m.d]||[]),...ids]};else e.rcpt=[...(e.rcpt||[]),...ids]}if(put)e.note=note;await putO('expenses',e)}
+      o.remove();toast(ids.length?`Receipt photo${ids.length>1?'s':''} put on ${e.vendor||'the expense'}. Nothing was added twice.`:'Nothing was added. The one already there was kept.');X.done(e)});
+    look();
+    return {look,/* true = stop: there is a match nobody has answered yet */
+      async stop(){const L=await get();run++;M=L;if(!open().length)return false;tried=true;draw();box.scrollIntoView({block:'center'});box.classList.remove('xdupgo');void box.offsetWidth;box.classList.add('xdupgo');return true}}}};
 /* ---------- Quotes (Jacob 2026-12-09): price a job, email it, track which quotes turn into jobs ----------
    A quote has the same shape as a job (client, agent, property, services, discounts, travel), so the job's pricing
    and the job editor's fields work on it unchanged. Quotes live in their own 'quotes' store and sync with the office data. */
@@ -17160,4 +17200,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-mydg4snd';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-mydghrz8';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
