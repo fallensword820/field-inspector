@@ -155,7 +155,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `12b-radon.js` | Radon test screen, radon monitors, Indiana annual report |
 | `12c-equipment.js` | Mold equipment (calibration, expiration), supplies left and used per job, take-the-equipment reminder |
 | `12f-photo-room.js` | Section photos card: is there room on the section's page, and where photos without room go (`ROOM`) |
-| `12h-header-photo-match.js` | Inspection photos in a section header spot print as tall as the header logo (`HPM`) |
+| `12h-header-photo-match.js` | Sizes of section header photos: one size in every section (`HPM`) |
 | `12d-border-and-photo-pages.js` | Border around the report pages (`PBDR`), photos sized to the page and photo pages (`PHL`) |
 | `12e-full-width-header.js` | Full-width text and picture in the report header and footer (`HFW`) |
 | `13-backups-setup-main-taps.js` | Backups, setup to-do list, report PDFs in Drive, templates file, the main tap handler (`case '...'`), example report. Test inspection (`openTestInsp`): opens blank like a new inspection, `i.test`, id `tst-`, never saved or synced. Test: `tests/test-inspection.mjs` |
@@ -356,13 +356,15 @@ Left, center or right on the overview page (`05b-line-align.js`, `LAL`): each li
 
 "Comment beside the heading" (`design.runin`): `besideHead` (`05-report-design-and-template-editor.js`) decides what sits on the heading line, for both the screen/PDF and Word: the picked types (Concrete), then the first comment. Rows without a comment of their own follow each other there; after the first comment everything prints under. Table sections and re-inspections are not affected. Test: `node tests/beside-heading.mjs`.
 
+Short rows side by side (`05i-rows-side-by-side.js`, `SBS`): On / Off per template section (`section.sbs`, Edit template > + Setting; unset = off; read through `D.sbs` by `SBS.on`). Two named rows of one item that follow each other share a printed line when both fit whole; never three, and a row with more comments or bullets under it stays alone. `SBS.plan` decides once with Calibri's widths on every device, for the screen, PDF and Word (a tab stop); a narrow screen just wraps the second row under the first. Test: `node tests/rows-side-by-side.mjs`.
+
 Row spacing (per template, Report design & layout): `design.spI` = between items, `design.spR` = between the rows inside an item; `S` / `M` / `L`, unset = `M`. The sizes are in `SPI` / `SPR` (`05-report-design-and-template-editor.js`). The screen, the PDF and Proofread & edit get them as CSS variables on the report's outer box (`spCSS`); Word multiplies its own spacing (`IG`, `RG`, `spacer` in `12-reports-and-forms.js`). Test: `node tests/row-spacing.mjs`.
 
 Header spot photos: `headPids` decides what prints in each spot and `hpLeft` lists this inspection's own photos whose spot is taken (full-width header, or a template picture); those print with the section photos. Sections laid out as a table print the header photos too. Test: `node tests/header-photo-kept.mjs`.
 
 Report design & layout, Cover page: the shared company logo's picture, Change and Remove sit in the Company logo part's own row (`logoBtns` in `vDesign`), beside its position, size and space for that template. They stay when the part is unticked, because invoices use the logo too. Test: `node tests/logo-row.mjs`.
 
-Photos of this inspection in a header spot print as tall as the header logo (`HPM`, `12h-header-photo-match.js`): the tallest template picture in that header sets the height (1" at least); without one it is `design.hpIn`, or 1.75" when unset. `plan` gives the sizes to the PDF, Proofread & edit and Word. Sides are trimmed only when a photo is wider than the space left. Headers with template pictures only still use `headRowHTML`. Test: `node tests/header-photo-match.mjs`.
+Section header photos are one size in every section (`HPM`, `12h-header-photo-match.js`; owner 2027-01-01). Each template picture fits the same box, a third of the page wide and `design.hpIn` tall, also when the spots beside it are empty, so a logo alone is as big as one with photos beside it. Left and right share one height, never taller than the logo; photos of this inspection get that height too (0.75" at least). Without a template picture it is `design.hpIn`, or 1.75" when unset. `size` gives the sizes to the PDF, Proofread & edit, Word and the preview in Report design. Only this inspection's photos are ever trimmed (sides), never template pictures. Full-width header photos are separate (`wideHPHTML`). Test: `node tests/header-photo-match.mjs`.
 
 Header spots while inspecting (`secPhCard`): the template's header pictures are not shown there, only printed. Open spots are small buttons (+ Left / + Center / + Right), a photo added straight to a spot shows small with ×, and with nothing open or added the row is gone. Leaving the template pictures out of one report (`s.hpOff`) is in the section's ⋮ menu. Test: `node tests/header-spots-small.mjs`.
 

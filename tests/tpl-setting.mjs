@@ -12,7 +12,7 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);aw
   ok(!await p.locator('.foldbox:visible,.foldopt:visible,[data-tpcfg]:visible').count(),z+': the settings are out of the way');
   ok(await p.locator('[data-tsloc="0"]').isVisible()&&await p.locator('[data-tiloc="0:0"]').isVisible()&&await p.locator('[data-a="tcadd"]:not([data-mg])').isVisible(),z+': the rest is still there');await p.shot('1-closed','.edsec');
   ok((await btn(sec).boundingBox()).height>=44&&(await btn(item).boundingBox()).height>=44,z+': big enough to tap');
-  await btn(sec).click();await wait();ok(await sec.locator('.foldopt:visible').count()===5&&!await isOpen(item),z+': one tap opens the five section settings only');await p.shot('2-section-open','.edsec');
+  await btn(sec).click();await wait();ok(await sec.locator('.foldopt:visible').count()===6&&!await isOpen(item),z+': one tap opens the six section settings only');await p.shot('2-section-open','.edsec');
   await sec.locator('[data-a="tfold"][data-v="1"]').click();await wait();ok(await p.T('S.tpl.sections[0].fold')===1&&await isOpen(sec),z+': a setting changes and the box stays open');
   await btn(item).click();await wait();ok(await item.locator('.foldopt:visible').count()===2&&await item.locator('.optbox').isVisible()&&await item.locator('[data-tpcfg="0:0:on"]').isVisible(),z+': the item button opens its settings');await p.shot('3-item-open','[data-tiw="0:0"]');
   await item.locator('[data-a="tifold"][data-v="0"]').click();await wait();await item.locator('[data-a="tiopt"][data-p="ra"]').click();await wait();await item.locator('[data-tpcfg="0:0:on"]').click();await wait();
