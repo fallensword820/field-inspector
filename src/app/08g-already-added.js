@@ -17,13 +17,14 @@ const XDUP={
       for(const d of expOcc(e,from,to))if(s||stNear(d,n.date,3))out.push({e,d,k:e.id+'@'+d,s:!!s,ph:((e.rep?(e.rcptBy||{})[d]:e.rcpt)||[]).length})}
     const far=x=>Math.abs(parseYmd(x.d)-parseYmd(n.date));return out.sort((x,y)=>(y.s-x.s)||((x.ph>0)-(y.ph>0))||far(x)-far(y)).slice(0,3)},
   /* Called by the expense box. X: {o, F, added (new photos), done(record)} */
-  bind(X){const {o,F}=X,box=o.querySelector('#xdup'),E=F.elements,no=new Set();let M=[],run=0,tried=false,busy=false;
+  bind(X){const {o,F}=X,box=o.querySelector('#xdup'),E=F.elements,no=new Set();let M=[],run=0,tried=false,busy=false,shown='';
     const now=()=>({date:E.date.value,amt:E.amt.value,vendor:E.vendor.value,oopBy:E.oop.value}),open=()=>M.filter(m=>!no.has(m.k));
     const row=m=>{const {e}=m,own=E.oop.value&&!e.oopBy;return `<div class="xdrow"><div><b>${esc(e.vendor||catShort(e.cat))}</b> · ${money(expAmt(e))} · ${esc(fmtDate(m.d))}<br><span class="muted">${esc([catShort(e.cat),e.note,e.imp?'from '+(e.acct||'a statement'):'typed in',e.rep?'repeats':'',e.oopBy?'paid by '+personName(e.oopBy):'',m.ph?'has a receipt photo':'no receipt photo'].filter(Boolean).join(' · '))}</span></div>
       ${own?`<div class="muted">That one isn't marked as paid with someone's own money. If it's the same purchase, cancel this and change that one.</div>`:`<button type="button" class="btn primary block" data-dup="${esc(m.k)}">It's the same one: ${X.added.length?`put my photo${X.added.length>1?'s':''} on it`:"don't add it again"}</button>`}</div>`};
-    const draw=()=>{const L=open();box.hidden=!M.length;if(!M.length){box.innerHTML='';return}box.classList.toggle('xdupok',!L.length);
-      box.innerHTML=L.length?`<b>&#9888;&#65039; Looks already added</b>${L.map(row).join('')}<button type="button" class="btn block" data-dup="no">It's a different purchase${tried?': add it':''}</button>`:'<span class="muted">OK, this will be saved as a separate purchase.</span>'};
-    const look=async()=>{const r=++run,L=E.cat.value==='mile'||E.rep.value?[]:await this.find(now());if(r!==run||!o.isConnected)return;M=L;if(!open().length)tried=false;draw()};
+    const draw=()=>{const L=open();box.hidden=!M.length;if(!M.length){box.innerHTML=shown='';return}box.classList.toggle('xdupok',!L.length);
+      const h=L.length?`<b>&#9888;&#65039; Looks already added</b>${L.map(row).join('')}<button type="button" class="btn block" data-dup="no">It's a different purchase${tried?': add it':''}</button>`:'<span class="muted">OK, this will be saved as a separate purchase.</span>';
+      if(h!==shown)box.innerHTML=shown=h/* tapping a button leaves the box typed in, which looks again: drawing the same buttons anew would lose the tap */};
+    const get=async()=>E.cat.value==='mile'||E.rep.value?[]:this.find(now()),look=async()=>{const r=++run,L=await get();if(r!==run||!o.isConnected)return;M=L;if(!open().length)tried=false;draw()};
     F.addEventListener('input',look);F.addEventListener('change',look);
     box.addEventListener('click',async ev=>{const b=ev.target.closest('[data-dup]');if(!b||busy)return;
       if(b.dataset.dup==='no'){const go=tried;for(const m of M)no.add(m.k);tried=false;draw();if(go)F.requestSubmit();return}
@@ -33,4 +34,4 @@ const XDUP={
       o.remove();toast(ids.length?`Receipt photo${ids.length>1?'s':''} put on ${e.vendor||'the expense'}. Nothing was added twice.`:'Nothing was added. The one already there was kept.');X.done(e)});
     look();
     return {look,/* true = stop: there is a match nobody has answered yet */
-      async stop(){await look();if(!open().length)return false;tried=true;draw();box.scrollIntoView({block:'center'});box.classList.remove('xdupgo');void box.offsetWidth;box.classList.add('xdupgo');return true}}}};
+      async stop(){const L=await get();run++;M=L;if(!open().length)return false;tried=true;draw();box.scrollIntoView({block:'center'});box.classList.remove('xdupgo');void box.offsetWidth;box.classList.add('xdupgo');return true}}}};
