@@ -10,7 +10,7 @@ const RCP={
   /* Put row r of item `it` in item p of section s2. pick = the comments to take, room = a typed "living room" becomes {room} in another section */
   put(s,it,r,s2,p,pick,room){const id='r'+uid(),own=!!p.share&&shPeers(S.tpl.sections,p).length>0,lids=new Map();
     for(const c of pick)if(c.lid)lids.set(c.lid,uid());
-    p.mrows=[...mrowsOf(p),{id,name:r.name,opts:[...(r.opts||[])],...(optGet(it,r.id)?{opt:1}:{}),...(snaGet(it,r.id)?{sna:1}:{}),...(own?{own:1}:{})}];
+    p.mrows=[...mrowsOf(p),{id,name:r.name,opts:[...(r.opts||[])],...(optGet(it,r.id)?{opt:1}:{}),...(snaGet(it,r.id)?{sna:1}:{}),...(FADE.get(it,r.id,'row')?{sro:1}:{}),...(own?{own:1}:{})}];
     p.comments=[...(p.comments||[]).map(cm),...pick.map(c=>{const x=shClone(c);for(const k of ['sc','own','osc'])delete x[k];x.uses=0;x.mg=id+'|'+(mgVal0(c.mg)||'*');
       /* follow-ons stay with their lead-in when both are copied */
       if(x.lid)x.lid=lids.get(x.lid);if(x.ul){if(lids.has(x.ul))x.ul=lids.get(x.ul);else delete x.ul}
